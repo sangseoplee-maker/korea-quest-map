@@ -207,7 +207,18 @@ async function buildArea(area, loader) {
   // 외국어 이름이 있고 사진이 있는 곳을 우선 (외국인 관광객 기준)
   const score = (p) => Object.keys(p.n).length * 2 + (p.img ? 3 : 0);
   places.sort((a, b) => score(b) - score(a));
-  return places.slice(0, MAX_PER_AREA).map((p) => {
+  // 카테고리별로 번갈아 뽑아 한 종류(예: 쇼핑)가 지도를 덮지 않게
+  const byCat = new Map();
+  for (const p of places) {
+    if (!byCat.has(p.c)) byCat.set(p.c, []);
+    byCat.get(p.c).push(p);
+  }
+  const picked = [];
+  const queues = [...byCat.values()];
+  while (picked.length < MAX_PER_AREA && queues.some((q) => q.length)) {
+    for (const q of queues) if (q.length && picked.length < MAX_PER_AREA) picked.push(q.shift());
+  }
+  return picked.map((p) => {
     if (!p.img) delete p.img;
     if (!p.tel) delete p.tel;
     return p;
