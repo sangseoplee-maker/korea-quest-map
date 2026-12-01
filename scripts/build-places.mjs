@@ -217,6 +217,27 @@ async function main() {
     console.log("TOURAPI_KEY가 없어 관광지 수집을 건너뜁니다.");
     return;
   }
+  // 진단: 서울 전체(지역기반)·반경 20km(위치기반)에서 서버가 알려주는 전체 개수
+  const diag = {};
+  for (const [name, op, params] of [
+    ["ko 서울 관광지(areaCode=1)", "areaBasedList", { areaCode: 1, contentTypeId: 12, numOfRows: 1, pageNo: 1, arrange: "A" }],
+    ["ko 서울 음식점(areaCode=1)", "areaBasedList", { areaCode: 1, contentTypeId: 39, numOfRows: 1, pageNo: 1, arrange: "A" }],
+    ["ko 서울 전체(lDongRegnCd=11)", "areaBasedList", { lDongRegnCd: 11, numOfRows: 1, pageNo: 1, arrange: "A" }],
+    ["ko 시청 반경20km 관광지", "locationBasedList", { mapX: 126.978, mapY: 37.5665, radius: 20000, contentTypeId: 12, numOfRows: 1, pageNo: 1, arrange: "E" }],
+    ["ko 경복궁 반경2km 전체", "locationBasedList", { mapX: 126.977, mapY: 37.5788, radius: 2000, numOfRows: 3, pageNo: 1, arrange: "E" }],
+    ["en 서울 관광지(areaCode=1)", "areaBasedList", { areaCode: 1, contentTypeId: 76, numOfRows: 1, pageNo: 1, arrange: "A" }],
+  ]) {
+    try {
+      const svc = name.startsWith("en") ? "EngService" : "KorService";
+      const j = await call(svc, op, params);
+      diag[name] = { total: j?.response?.body?.totalCount, sample: asList(j).slice(0, 3).map((x) => `${x.title} (${x.contenttypeid}) ${x.mapy},${x.mapx}`) };
+    } catch (e) {
+      diag[name] = String(e.message).replace(/serviceKey=[^&\s]+/g, "***").slice(0, 200);
+    }
+  }
+  REPORT._diag = diag;
+  console.log(JSON.stringify(diag, null, 1));
+
   const only = args.filter((a, i) => !a.startsWith("--") && i !== mockIdx + 1);
   const list = only.length ? AREAS.filter((a) => only.includes(a.id)) : AREAS;
   for (const area of list) {

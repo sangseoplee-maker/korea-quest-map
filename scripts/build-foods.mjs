@@ -72,6 +72,21 @@ async function main() {
   }
   const prevByKey = new Map(prev.foods.map((f) => [f.k, f]));
 
+  // 진단: 언어 코드 없이, 카테고리 코드 조회
+  const diag = {};
+  for (const [name, op, params] of [
+    ["목록(언어 미지정)", "foodList", { numOfRows: 3, pageNo: 1 }],
+    ["카테고리(kor)", "foodCtgryCode", { langDivCd: "kor", numOfRows: 50, pageNo: 1 }],
+    ["동기화목록(eng)", "foodSyncList", { langDivCd: "eng", numOfRows: 3, pageNo: 1 }],
+  ]) {
+    try {
+      const j = await call(op, params);
+      diag[name] = { total: j?.response?.body?.totalCount, sample: asList(j).slice(0, 5).map((x) => x.foodNm || x.name || JSON.stringify(x).slice(0, 80)) };
+    } catch (e) {
+      diag[name] = String(e.message).replace(/serviceKey=[^&\s]+/g, "***").slice(0, 200);
+    }
+  }
+
   // 1) 언어별 전체 목록
   const foods = new Map();
   const report = {};
@@ -101,7 +116,7 @@ async function main() {
   }
   if (!foods.size) {
     console.warn("받은 음식이 없어 기존 파일을 유지합니다.");
-    await writeFile(join(ROOT, "scripts", "foods-report.json"), JSON.stringify({ at: new Date().toISOString(), report }, null, 1));
+    await writeFile(join(ROOT, "scripts", "foods-report.json"), JSON.stringify({ at: new Date().toISOString(), report, diag }, null, 1));
     return;
   }
 
@@ -136,7 +151,7 @@ async function main() {
   const withDesc = list.filter((f) => Object.keys(f.d).length).length;
   await writeFile(
     join(ROOT, "scripts", "foods-report.json"),
-    JSON.stringify({ at: new Date().toISOString(), report, foods: list.length, withDesc, detailCallsThisRun: fetched, totalCalls: calls }, null, 1),
+    JSON.stringify({ at: new Date().toISOString(), report, diag, foods: list.length, withDesc, detailCallsThisRun: fetched, totalCalls: calls }, null, 1),
   );
   console.log(`✓ 음식 ${list.length}종 (설명 있는 음식 ${withDesc}종, 이번에 받은 설명 ${fetched}건) → ${(json.length / 1024).toFixed(0)} KB`);
 }
