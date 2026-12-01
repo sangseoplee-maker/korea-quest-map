@@ -493,34 +493,35 @@ export class SceneController {
   private addCableCar(base: THREE.Vector3, tower: THREE.Vector3) {
     const top = base.clone().lerp(tower, 0.72);
     top.y = this.heightAt(top.x, top.z);
-    const A = base.clone().setY(base.y + 22);
-    const B = top.clone().setY(top.y + 22);
+    const A = base.clone().setY(base.y + 34);
+    const B = top.clone().setY(top.y + 34);
     const g = new THREE.Group();
     const stationMat = new THREE.MeshStandardMaterial({ color: "#d9d4cc", flatShading: true });
     for (const p of [base, top]) {
-      const st = new THREE.Mesh(new THREE.BoxGeometry(26, 24, 18), stationMat);
-      st.position.set(p.x, p.y + 12, p.z);
+      const st = new THREE.Mesh(new THREE.BoxGeometry(44, 34, 30), stationMat);
+      st.position.set(p.x, p.y + 17, p.z);
       st.castShadow = true;
       g.add(st);
     }
     const dir = B.clone().sub(A);
-    const side = new THREE.Vector3(-dir.z, 0, dir.x).normalize().multiplyScalar(6);
+    const side = new THREE.Vector3(-dir.z, 0, dir.x).normalize().multiplyScalar(12);
     const sag = (u: number) => -dir.length() * 0.06 * 4 * u * (1 - u);
     const pt = (u: number, off: number) => A.clone().lerp(B, u).addScaledVector(side, off).setY(A.y + (B.y - A.y) * u + sag(u));
-    const lineMat = new THREE.LineBasicMaterial({ color: "#3a3a3a" });
+    // 케이블: 화면에서 보이도록 굵은 관으로
+    const wire = new THREE.MeshStandardMaterial({ color: "#2b2b2b", roughness: 0.6 });
     for (const off of [-1, 1]) {
       const pts: THREE.Vector3[] = [];
       for (let i = 0; i <= 24; i++) pts.push(pt(i / 24, off));
-      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 1.6, 5), wire));
     }
     const cabins = ["#e03131", "#ffd43b"].map((c, i) => {
       const cab = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.BoxGeometry(9, 7, 9), new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.5, emissive: c, emissiveIntensity: 0.15 }));
-      body.position.y = -9;
-      const win = new THREE.Mesh(new THREE.BoxGeometry(9.3, 2.4, 9.3), new THREE.MeshStandardMaterial({ color: "#cfe3f2", emissive: "#ffd98a", emissiveIntensity: 0 }));
-      win.position.y = -8;
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.6, 6, 0.6), new THREE.MeshBasicMaterial({ color: "#3a3a3a" }));
-      arm.position.y = -3;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(22, 17, 22), new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.5, emissive: c, emissiveIntensity: 0.15 }));
+      body.position.y = -20;
+      const win = new THREE.Mesh(new THREE.BoxGeometry(22.6, 5.5, 22.6), new THREE.MeshStandardMaterial({ color: "#cfe3f2", emissive: "#ffd98a", emissiveIntensity: 0 }));
+      win.position.y = -17;
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(1.4, 12, 1.4), new THREE.MeshBasicMaterial({ color: "#3a3a3a" }));
+      arm.position.y = -6;
       cab.add(body, win, arm);
       body.castShadow = true;
       cab.userData.win = win.material;

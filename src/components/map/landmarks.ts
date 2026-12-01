@@ -204,9 +204,9 @@ function seoulTower(night: boolean): LandmarkModel {
   const shaftLight = new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: "#6fa8ff", emissiveIntensity: 1.1, flatShading: true });
   shaft.material = shaftLight;
   const beams = new THREE.Group();
-  const beamMat = new THREE.MeshBasicMaterial({ color: "#fff2c4", transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const beamMat = new THREE.MeshBasicMaterial({ color: "#fff2c4", transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
   for (let i = 0; i < 4; i++) {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(55, 420, 16, 1, true), beamMat);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(28, 380, 16, 1, true), beamMat);
     cone.position.set(0, 210, 0);
     const arm = new THREE.Group();
     arm.add(cone);

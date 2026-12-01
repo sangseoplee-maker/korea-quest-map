@@ -141,6 +141,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     }));
     const extra: Pin[] = tour
       .filter((t) => !areaPlaces.some((p) => nearM(p, t) < 60))
+      .filter((t) => t.n[L] || t.n.en || (L !== "ko" && t.n.ko))
       .map((t) => ({
         id: t.id, cat: t.c, lat: t.lat, lon: t.lon, name: pickName(t.n, L), nameKo: t.n.ko || pickName(t.n, L),
         addr: pickName(t.a, L), img: t.img, tel: t.tel, curated: false,
