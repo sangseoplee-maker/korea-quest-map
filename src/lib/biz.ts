@@ -152,7 +152,11 @@ export interface PublicMerchant {
 export async function publicMerchants(area: string): Promise<{ list: PublicMerchant[]; coupons: Coupon[] }> {
   try {
     const h = { apikey: SUPABASE_KEY };
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/public_merchants?area=eq.${encodeURIComponent(area)}&limit=300`, { headers: h });
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/shops_in`, {
+      method: "POST",
+      headers: { ...h, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_area: area }),
+    });
     const list = r.ok ? ((await r.json()) as PublicMerchant[]) : [];
     const ids = list.filter((m) => m.ads_ok).map((m) => m.id);
     let coupons: Coupon[] = [];

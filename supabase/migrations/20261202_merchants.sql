@@ -165,3 +165,15 @@ end $$;
 revoke all on function public.review_merchant, public.review_coupon, public.admin_stats from public, anon;
 grant execute on function public.review_merchant, public.review_coupon, public.admin_stats to authenticated;
 revoke all on function public.merchants_guard, public.coupons_guard from public, anon, authenticated;
+
+-- 지도용 공개 목록은 뷰 대신 함수로 (공개 칸만)
+create or replace function public.shops_in(p_area text)
+returns table (id uuid, category text, name jsonb, description jsonb, address text, phone text, lat double precision, lon double precision, area text, ads_ok boolean)
+language sql security definer stable set search_path = public as $$
+  select id, category, name, description, address, phone, lat, lon, area, public.ads_allowed(category)
+  from merchants where status = 'approved' and area = p_area limit 300
+$$;
+revoke all on function public.shops_in(text) from public;
+grant execute on function public.shops_in(text) to anon, authenticated;
+alter view public.public_merchants set (security_invoker = true);
+revoke all on public.public_merchants from anon, authenticated;
