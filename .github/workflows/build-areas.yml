@@ -1,0 +1,48 @@
+# 서울 관광지역 지도 데이터를 OpenStreetMap에서 받아 public/areas/*.json으로 만들어 커밋한다.
+# 지역 목록(src/data/areas.json)이나 생성 스크립트가 바뀌면 자동 실행, Actions 탭에서 수동 실행도 가능.
+name: Build area maps
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/build-areas.mjs
+      - src/data/areas.json
+      - .github/workflows/build-areas.yml
+  workflow_dispatch:
+    inputs:
+      areas:
+        description: "특정 지역만 (공백으로 구분, 비우면 전체)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-areas
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download and convert OpenStreetMap data
+        run: node scripts/build-areas.mjs ${{ github.event.inputs.areas }}
+      - name: Commit map data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/areas
+          if git diff --cached --quiet; then
+            echo "변경된 지도 데이터 없음"
+          else
+            git commit -m "지역 지도 데이터 갱신 (OpenStreetMap)"
+            git pull --rebase origin main
+            git push
+          fi

@@ -1,0 +1,356 @@
+#!/usr/bin/env node
+/**
+ * 서울 관광지역 지도 데이터 생성기
+ *
+ * OpenStreetMap(Overpass API)에서 지역별 건물·도로·물·녹지를 한 번 받아
+ * 앱이 바로 그릴 수 있는 작은 JSON(public/areas/<id>.json)으로 만든다.
+ * 실시간 지도 서버가 필요 없고, 결과 파일은 정적 호스팅으로 배포된다.
+ *
+ * 사용법:
+ *   node scripts/build-areas.mjs              # 모든 지역
+ *   node scripts/build-areas.mjs myeongdong   # 특정 지역만
+ *   node scripts/build-areas.mjs --input raw.json --area myeongdong  # 저장된 Overpass 응답으로 (오프라인 테스트)
+ *
+ * 지도 데이터 © OpenStreetMap 기여자, ODbL 라이선스. 앱 화면에 출처를 표시한다.
+ */
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const OUT = join(ROOT, "public", "areas");
+const AREAS = JSON.parse(await readFile(join(ROOT, "src", "data", "areas.json"), "utf8"));
+
+const MIRRORS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+];
+
+const ROAD_WIDTH = {
+  motorway: 22, trunk: 20, primary: 18, secondary: 14, tertiary: 11,
+  unclassified: 8, residential: 7, living_street: 6, pedestrian: 7, service: 5, footway: 3, path: 3,
+};
+
+const GREEN = {
+  leisure: ["park", "garden", "pitch", "playground", "golf_course"],
+  landuse: ["grass", "forest", "recreation_ground", "meadow", "village_green", "cemetery"],
+  natural: ["wood", "scrub", "grassland", "heath"],
+};
+
+const TRAD_BUILDING = new Set(["temple", "shrine", "palace", "hanok", "pagoda", "gate"]);
+
+// ───────── 좌표 변환
+
+function projector(area) {
+  const [s, w, n, e] = area.bbox;
+  const lat0 = (s + n) / 2, lon0 = (w + e) / 2;
+  const kx = 111320 * Math.cos((lat0 * Math.PI) / 180), kz = 110540;
+  const to = (lat, lon) => [(lon - lon0) * kx, -(lat - lat0) * kz];
+  const [x0] = to(lat0, w), [x1] = to(lat0, e), [, z0] = to(n, lon0), [, z1] = to(s, lon0);
+  return { to, box: { x0, x1, z0, z1 } };
+}
+
+const r1 = (v) => Math.round(v * 2) / 2; // 0.5m 단위로 반올림
+
+// ───────── 자르기 (지역 경계 밖은 잘라냄)
+
+function clipPolygon(pts, b) {
+  // Sutherland–Hodgman, 사각형 경계
+  const edges = [
+    (p) => p[0] >= b.x0, (p) => p[0] <= b.x1, (p) => p[1] >= b.z0, (p) => p[1] <= b.z1,
+  ];
+  const cut = [
+    (a, c) => [b.x0, a[1] + ((c[1] - a[1]) * (b.x0 - a[0])) / (c[0] - a[0])],
+    (a, c) => [b.x1, a[1] + ((c[1] - a[1]) * (b.x1 - a[0])) / (c[0] - a[0])],
+    (a, c) => [a[0] + ((c[0] - a[0]) * (b.z0 - a[1])) / (c[1] - a[1]), b.z0],
+    (a, c) => [a[0] + ((c[0] - a[0]) * (b.z1 - a[1])) / (c[1] - a[1]), b.z1],
+  ];
+  let out = pts;
+  for (let k = 0; k < 4 && out.length; k++) {
+    const inp = out;
+    out = [];
+    for (let i = 0; i < inp.length; i++) {
+      const cur = inp[i], prev = inp[(i + inp.length - 1) % inp.length];
+      const ci = edges[k](cur), pi = edges[k](prev);
+      if (ci) {
+        if (!pi) out.push(cut[k](prev, cur));
+        out.push(cur);
+      } else if (pi) out.push(cut[k](prev, cur));
+    }
+  }
+  return out;
+}
+
+function clipLine(pts, b) {
+  // 선분마다 Liang–Barsky로 잘라 경계 안 구간들로 나눔
+  const runs = [];
+  let run = [];
+  const inside = (p) => p[0] >= b.x0 && p[0] <= b.x1 && p[1] >= b.z0 && p[1] <= b.z1;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
+    const dx = bx - ax, dz = bz - az;
+    let t0 = 0, t1 = 1, ok = true;
+    for (const [p, q] of [[-dx, ax - b.x0], [dx, b.x1 - ax], [-dz, az - b.z0], [dz, b.z1 - az]]) {
+      if (p === 0) {
+        if (q < 0) ok = false;
+      } else {
+        const t = q / p;
+        if (p < 0) t0 = Math.max(t0, t);
+        else t1 = Math.min(t1, t);
+      }
+    }
+    if (!ok || t0 > t1) {
+      if (run.length > 1) runs.push(run);
+      run = [];
+      continue;
+    }
+    const s = [ax + dx * t0, az + dz * t0], e = [ax + dx * t1, az + dz * t1];
+    if (!run.length) run.push(s);
+    run.push(e);
+    if (!inside(pts[i])) {
+      if (run.length > 1) runs.push(run);
+      run = [];
+    }
+  }
+  if (run.length > 1) runs.push(run);
+  return runs;
+}
+
+// ───────── 단순화 (Douglas–Peucker)
+
+function simplify(pts, tol) {
+  if (pts.length < 4) return pts;
+  const keep = new Uint8Array(pts.length);
+  keep[0] = keep[pts.length - 1] = 1;
+  const stack = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop();
+    let maxD = 0, idx = -1;
+    const [ax, az] = pts[a], [bx, bz] = pts[b];
+    const L = Math.hypot(bx - ax, bz - az) || 1e-9;
+    for (let i = a + 1; i < b; i++) {
+      const d = Math.abs((bx - ax) * (az - pts[i][1]) - (ax - pts[i][0]) * (bz - az)) / L;
+      if (d > maxD) (maxD = d), (idx = i);
+    }
+    if (maxD > tol) {
+      keep[idx] = 1;
+      stack.push([a, idx], [idx, b]);
+    }
+  }
+  return pts.filter((_, i) => keep[i]);
+}
+
+/** 닫힌 고리 단순화: 시작점에서 가장 먼 점에서 둘로 나눠 각각 단순화 */
+function simplifyRing(pts, tol) {
+  if (pts.length < 5) return pts;
+  let far = 1, fd = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const d = Math.hypot(pts[i][0] - pts[0][0], pts[i][1] - pts[0][1]);
+    if (d > fd) (fd = d), (far = i);
+  }
+  const a = simplify(pts.slice(0, far + 1), tol);
+  const b = simplify(pts.slice(far).concat([pts[0]]), tol);
+  return a.concat(b.slice(1, -1));
+}
+
+function area2(pts) {
+  let s = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const [x1, z1] = pts[i], [x2, z2] = pts[(i + 1) % pts.length];
+    s += x1 * z2 - x2 * z1;
+  }
+  return Math.abs(s) / 2;
+}
+
+const flat = (pts) => pts.flatMap(([x, z]) => [r1(x), r1(z)]);
+
+// ───────── 멀티폴리곤 외곽선 잇기
+
+function stitch(ways) {
+  const segs = ways.map((w) => w.slice());
+  const rings = [];
+  const same = (a, b) => Math.abs(a.lat - b.lat) < 1e-7 && Math.abs(a.lon - b.lon) < 1e-7;
+  while (segs.length) {
+    let ring = segs.shift();
+    let grew = true;
+    while (!same(ring[0], ring[ring.length - 1]) && grew) {
+      grew = false;
+      for (let i = 0; i < segs.length; i++) {
+        const s = segs[i];
+        const end = ring[ring.length - 1];
+        if (same(end, s[0])) ring = ring.concat(s.slice(1));
+        else if (same(end, s[s.length - 1])) ring = ring.concat(s.slice(0, -1).reverse());
+        else continue;
+        segs.splice(i, 1);
+        grew = true;
+        break;
+      }
+    }
+    if (ring.length > 3) rings.push(ring);
+  }
+  return rings;
+}
+
+// ───────── 분류
+
+function heightOf(tags, id) {
+  const h = parseFloat(String(tags.height || "").replace(/[^0-9.]/g, ""));
+  if (h > 0) return Math.min(h, 400);
+  const lv = parseFloat(tags["building:levels"]);
+  if (lv > 0) return Math.min(lv * 3.3 + 1, 400);
+  const pseudo = ((id * 2654435761) >>> 0) / 4294967295;
+  const t = tags.building;
+  if (["house", "detached", "hanok", "garage", "shed", "kiosk", "roof"].includes(t)) return 5 + pseudo * 4;
+  if (["apartments", "office", "commercial", "hotel"].includes(t)) return 22 + pseudo * 40;
+  return 8 + pseudo * 14;
+}
+
+function isTraditional(tags) {
+  return (
+    TRAD_BUILDING.has(tags.building) ||
+    !!tags.historic ||
+    tags["building:architecture"] === "traditional" ||
+    (tags.amenity === "place_of_worship" && tags.religion === "buddhist") ||
+    !!tags["heritage"]
+  );
+}
+
+function isGreen(tags) {
+  return Object.entries(GREEN).some(([k, vals]) => vals.includes(tags[k]));
+}
+
+function isWater(tags) {
+  return tags.natural === "water" || tags.waterway === "riverbank" || tags.landuse === "reservoir" || tags.landuse === "basin";
+}
+
+// ───────── Overpass
+
+function query(area) {
+  const [s, w, n, e] = area.bbox;
+  const bb = `${s},${w},${n},${e}`;
+  return `[out:json][timeout:180];
+(
+  way["building"](${bb});
+  relation["building"](${bb});
+  way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|service|footway)$"](${bb});
+  way["natural"="water"](${bb});
+  relation["natural"="water"](${bb});
+  way["waterway"="riverbank"](${bb});
+  way["landuse"~"^(reservoir|basin|grass|forest|recreation_ground|meadow|village_green|cemetery)$"](${bb});
+  relation["landuse"~"^(grass|forest|recreation_ground)$"](${bb});
+  way["leisure"~"^(park|garden|pitch|playground|golf_course)$"](${bb});
+  relation["leisure"="park"](${bb});
+  way["natural"~"^(wood|scrub|grassland|heath)$"](${bb});
+  relation["natural"~"^(wood|water)$"](${bb});
+);
+out geom;`;
+}
+
+async function fetchOverpass(area) {
+  let lastErr;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    for (const url of MIRRORS) {
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "korea-quest-map/0.1 (tourism beta)" },
+          body: "data=" + encodeURIComponent(query(area)),
+        });
+        if (!res.ok) throw new Error(`${url} → ${res.status}`);
+        return await res.json();
+      } catch (e) {
+        lastErr = e;
+        console.warn(`  ! ${e.message}`);
+      }
+    }
+    await new Promise((r) => setTimeout(r, 15000));
+  }
+  throw lastErr;
+}
+
+// ───────── 변환
+
+export function convert(area, osm) {
+  const { to, box } = projector(area);
+  const out = { v: 1, id: area.id, b: [], r: [], w: [], g: [] };
+  const ring = (geom) => geom.map((p) => to(p.lat, p.lon));
+
+  const addPoly = (pts, kind, tags, id) => {
+    if (pts.length > 1) {
+      const [a, z] = [pts[0], pts[pts.length - 1]];
+      if (Math.hypot(a[0] - z[0], a[1] - z[1]) < 0.01) pts = pts.slice(0, -1); // 닫는 중복점 제거
+    }
+    let p = clipPolygon(pts, box);
+    if (p.length < 3) return;
+    p = simplifyRing(p, kind === "b" ? 0.4 : 1.2);
+    if (p.length < 3) return;
+    const a = area2(p);
+    if (a < (kind === "b" ? 10 : 60)) return;
+    if (kind === "b") out.b.push([Math.round(heightOf(tags, id)), isTraditional(tags) ? 1 : 0, ...flat(p)]);
+    else out[kind].push(flat(p));
+  };
+
+  for (const el of osm.elements || []) {
+    const tags = el.tags || {};
+    if (el.type === "way" && el.geometry) {
+      if (tags.building) addPoly(ring(el.geometry), "b", tags, el.id);
+      else if (tags.highway) {
+        const w = ROAD_WIDTH[tags.highway];
+        if (!w || tags.area === "yes") continue;
+        for (const run of clipLine(ring(el.geometry), box)) {
+          const s = simplify(run, 1);
+          if (s.length > 1) out.r.push([w, ...flat(s)]);
+        }
+      } else if (isWater(tags)) addPoly(ring(el.geometry), "w", tags, el.id);
+      else if (isGreen(tags)) addPoly(ring(el.geometry), "g", tags, el.id);
+    } else if (el.type === "relation" && el.members) {
+      const outers = el.members.filter((m) => m.type === "way" && m.role !== "inner" && m.geometry).map((m) => m.geometry);
+      const kind = tags.building ? "b" : isWater(tags) ? "w" : isGreen(tags) ? "g" : null;
+      if (!kind) continue;
+      for (const r of stitch(outers)) addPoly(ring(r), kind, tags, el.id);
+    }
+  }
+  // 큰 녹지·물을 먼저(아래에) 그리도록 정렬
+  out.g.sort((a, b) => b.length - a.length);
+  out.w.sort((a, b) => b.length - a.length);
+  return out;
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const inputIdx = args.indexOf("--input");
+  const areaIdx = args.indexOf("--area");
+  await mkdir(OUT, { recursive: true });
+
+  if (inputIdx >= 0) {
+    const area = AREAS.find((a) => a.id === args[areaIdx + 1]);
+    if (!area) throw new Error("--area <id> 필요");
+    const osm = JSON.parse(await readFile(args[inputIdx + 1], "utf8"));
+    await write(area, convert(area, osm));
+    return;
+  }
+
+  const only = args.filter((a) => !a.startsWith("--"));
+  const list = only.length ? AREAS.filter((a) => only.includes(a.id)) : AREAS;
+  for (const area of list) {
+    console.log(`▶ ${area.id} (${area.name.ko}) 다운로드 중…`);
+    const osm = await fetchOverpass(area);
+    await write(area, convert(area, osm));
+    await new Promise((r) => setTimeout(r, 5000)); // 공개 서버 예의상 간격
+  }
+}
+
+async function write(area, data) {
+  const file = join(OUT, `${area.id}.json`);
+  const json = JSON.stringify(data);
+  await writeFile(file, json);
+  console.log(`  ✓ ${area.id}: 건물 ${data.b.length}, 도로 ${data.r.length}, 물 ${data.w.length}, 녹지 ${data.g.length} → ${(json.length / 1024).toFixed(0)} KB`);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main().catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
+}

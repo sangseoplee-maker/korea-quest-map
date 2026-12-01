@@ -1,0 +1,87 @@
+import { areaExtent, areaOrigin, toLocal, type AreaMeta } from "@/lib/areas";
+import type { Place } from "@/lib/places";
+
+/**
+ * 미리 만든 지역 지도 데이터 (scripts/build-areas.mjs가 OpenStreetMap에서 생성).
+ * 좌표는 지역 원점 기준 미터, x=동쪽, z=남쪽.
+ *  b: 건물   [높이, 전통건축(1/0), x0, z0, x1, z1, ...]
+ *  r: 도로   [폭, x0, z0, x1, z1, ...]
+ *  w: 물     [x0, z0, ...]  (다각형)
+ *  g: 녹지   [x0, z0, ...]  (다각형)
+ */
+export interface AreaData {
+  v: number;
+  b: number[][];
+  r: number[][];
+  w: number[][];
+  g: number[][];
+  sample?: boolean;
+}
+
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
+export async function loadAreaData(area: AreaMeta, places: Place[]): Promise<AreaData> {
+  try {
+    const res = await fetch(`${BASE}/areas/${area.id}.json`, { cache: "force-cache" });
+    if (!res.ok) throw new Error(String(res.status));
+    const data = (await res.json()) as AreaData;
+    if (!data.b?.length) throw new Error("empty");
+    return data;
+  } catch {
+    return sampleArea(area, places);
+  }
+}
+
+function rng(seed: number) {
+  let s = seed % 2147483647 || 7;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+}
+
+function hashId(id: string) {
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) | 0;
+  return Math.abs(h) + 1;
+}
+
+const rect = (x: number, z: number, w: number, d: number) => [x - w / 2, z - d / 2, x + w / 2, z - d / 2, x + w / 2, z + d / 2, x - w / 2, z + d / 2];
+
+/** 실제 데이터가 아직 없을 때 쓰는 절차적 샘플 지도 */
+export function sampleArea(area: AreaMeta, places: Place[]): AreaData {
+  const r = rng(hashId(area.id));
+  const { hw, hd } = areaExtent(area);
+  const o = areaOrigin(area);
+  const pts = places.map((p) => toLocal(p.lat, p.lon, o));
+  const nearPlace = (x: number, z: number, d: number) => pts.some(([px, pz]) => Math.hypot(px - x, pz - z) < d);
+
+  const data: AreaData = { v: 1, b: [], r: [], w: [], g: [], sample: true };
+  const step = 150;
+  for (let x = -hw; x <= hw; x += step) data.r.push([12, x, -hd, x, hd]);
+  for (let z = -hd; z <= hd; z += step) data.r.push([12, -hw, z, hw, z]);
+  for (let x = -hw + step / 2; x <= hw; x += step) data.r.push([6, x, -hd, x, hd]);
+
+  // 공원 몇 곳
+  for (let i = 0; i < 3; i++) {
+    const x = (r() * 2 - 1) * hw * 0.7, z = (r() * 2 - 1) * hd * 0.7;
+    data.g.push(rect(x, z, 120 + r() * 140, 100 + r() * 120));
+  }
+  // 한강이 지나는 지역
+  if (area.id === "yeouido") data.w.push(rect(0, -hd + 180, hw * 2, 330));
+  if (area.id === "jamsil") data.w.push(rect(260, 420, 260, 150));
+
+  for (let bx = -hw + 10; bx < hw - 30; bx += step / 2) {
+    for (let bz = -hd + 10; bz < hd - 30; bz += step) {
+      for (let k = 0; k < 6; k++) {
+        const w = 14 + r() * 22, d = 14 + r() * 26;
+        const x = bx + 6 + w / 2 + r() * (step / 2 - w - 14);
+        const z = bz + 8 + d / 2 + r() * (step - d - 18);
+        if (nearPlace(x, z, 70)) continue;
+        const inPark = data.g.some((p) => x > p[0] && x < p[2] && z > p[1] && z < p[5]);
+        const inWater = data.w.some((p) => x > p[0] && x < p[2] && z > p[1] && z < p[5]);
+        if (inPark || inWater) continue;
+        const h = 8 + Math.pow(r(), 2.4) * 70;
+        data.b.push([Math.round(h), 0, ...rect(x, z, w, d)]);
+      }
+    }
+  }
+  return data;
+}
