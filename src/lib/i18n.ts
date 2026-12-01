@@ -149,6 +149,18 @@ const ko = {
   tooMany: "잠시 후 다시 시도해 주세요 (메일 발송 제한).",
   catView: "전망·야경",
   must: "꼭 가볼 곳",
+  notif: "알림",
+  notifInfo: "📢 서울 퀘스트 소식 (정보)",
+  notifInfoHint: "우리가 직접 만드는 정보만 보내요: 아침마다 오늘의 날씨·미세먼지, 축제·공연, 요즘 뜨는 곳. 광고는 없어요.",
+  notifAds: "🎟️ 가맹점 쿠폰·광고 (광고)",
+  notifAdsHint: "승인된 가게의 쿠폰·할인 소식이에요. 제목에 (광고)가 붙고, 밤 9시~아침 8시엔 보내지 않아요. 병원·약국 광고는 없어요. 언제든 여기서 끌 수 있어요.",
+  notifIos: "아이폰은 Safari 공유 버튼 → '홈 화면에 추가' 후, 홈 화면 아이콘으로 열면 알림을 켤 수 있어요.",
+  notifDenied: "브라우저에서 알림이 차단돼 있어요. 사이트 설정에서 알림을 허용해 주세요.",
+  notifNo: "이 브라우저는 알림을 지원하지 않아요.",
+  notifOn: "알림 설정을 저장했어요",
+  notifErr: "알림 설정에 실패했어요. 잠시 후 다시 시도해 주세요.",
+  inbox: "최근 소식",
+  adMark: "(광고)",
 };
 
 type Dict = typeof ko;
@@ -284,6 +296,18 @@ const en: Dict = {
   tooMany: "Please try again in a little while (email limit).",
   catView: "Views & night",
   must: "Must-see",
+  notif: "Notifications",
+  notifInfo: "📢 Seoul Quest news (info)",
+  notifInfoHint: "Only info we create ourselves: today's weather & dust each morning, festivals & shows, trending spots. No ads.",
+  notifAds: "🎟️ Shop coupons & ads (advertising)",
+  notifAdsHint: "Coupons and deals from approved shops. Titled [Ad], never sent 9 pm–8 am, no hospital/pharmacy ads. Turn off here anytime.",
+  notifIos: "On iPhone: Safari Share → 'Add to Home Screen', then open from the home-screen icon to enable notifications.",
+  notifDenied: "Notifications are blocked in your browser. Please allow them in site settings.",
+  notifNo: "This browser doesn't support notifications.",
+  notifOn: "Notification settings saved",
+  notifErr: "Couldn't update notifications. Please try again.",
+  inbox: "Recent news",
+  adMark: "[Ad]",
 };
 
 const zh: Dict = {
@@ -417,6 +441,18 @@ const zh: Dict = {
   tooMany: "请稍后再试（邮件发送限制）。",
   catView: "观景·夜景",
   must: "必去",
+  notif: "通知",
+  notifInfo: "📢 首尔探索消息（资讯）",
+  notifInfoHint: "只发送我们自己整理的资讯：每天早上的天气·微尘、庆典·演出、热门地点。没有广告。",
+  notifAds: "🎟️ 商家优惠券·广告（广告）",
+  notifAdsHint: "来自已审核商家的优惠信息。标题带[广告]，晚9点至早8点不发送，不含医院·药店广告。可随时在此关闭。",
+  notifIos: "iPhone：在 Safari 点“分享”→“添加到主屏幕”，再从主屏幕图标打开即可开启通知。",
+  notifDenied: "浏览器已屏蔽通知，请在网站设置中允许。",
+  notifNo: "此浏览器不支持通知。",
+  notifOn: "已保存通知设置",
+  notifErr: "通知设置失败，请稍后再试。",
+  inbox: "最新消息",
+  adMark: "[广告]",
 };
 
 const ja: Dict = {
@@ -550,6 +586,18 @@ const ja: Dict = {
   tooMany: "しばらくしてからもう一度お試しください（メール送信の制限）。",
   catView: "展望・夜景",
   must: "必見",
+  notif: "通知",
+  notifInfo: "📢 ソウルクエストのお知らせ（情報）",
+  notifInfoHint: "私たちが作る情報だけ：毎朝の天気・PM、祭り・公演、話題のスポット。広告はありません。",
+  notifAds: "🎟️ 加盟店のクーポン・広告（広告）",
+  notifAdsHint: "承認済みのお店のクーポン・セール情報です。タイトルに[広告]が付き、夜9時〜朝8時は送りません。病院・薬局の広告はありません。いつでもここでオフにできます。",
+  notifIos: "iPhoneはSafariの共有→「ホーム画面に追加」後、ホーム画面のアイコンから開くと通知をオンにできます。",
+  notifDenied: "ブラウザで通知がブロックされています。サイト設定で許可してください。",
+  notifNo: "このブラウザは通知に対応していません。",
+  notifOn: "通知設定を保存しました",
+  notifErr: "通知設定に失敗しました。しばらくしてからお試しください。",
+  inbox: "最近のお知らせ",
+  adMark: "[広告]",
 };
 
 export const DICT: Record<Locale, Dict> = { ko, en, zh, ja };

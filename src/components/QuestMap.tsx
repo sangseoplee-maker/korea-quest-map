@@ -16,6 +16,7 @@ import EventsPanel, { EventRow, type EventLabels } from "./EventsPanel";
 import { isOn, loadEvents, todayKST, VENUE_ICON, VENUES, type CultureEvent } from "@/lib/events";
 import AvatarEditor from "./AvatarEditor";
 import AccountPanel from "./AccountPanel";
+import { applyPush, loadPrefs, pushSupport, recentNotices, updatePushArea, type Notice, type PushPrefs } from "@/lib/push";
 import { flag, loadProfile, saveProfile, suggestLook, watchSession, type Profile } from "@/lib/account";
 import { loadLook, randomLook, saveLook, type AvatarLook } from "@/lib/avatar";
 import { fetchNeighbors, leavePresence, presenceReady, publishPresence, snapToCell, type Neighbor } from "@/lib/presence";
@@ -135,6 +136,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [email, setEmail] = useState<string | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const uidRef = useRef<string | null>(null);
+  const tokenRef = useRef<string | undefined>(undefined);
+  // 알림 (정보성 / 광고성 따로)
+  const [push, setPush] = useState<PushPrefs>({ info: false, ads: false, adsNight: false });
+  const [pushMsg, setPushMsg] = useState("");
+  const [notices, setNotices] = useState<Notice[]>([]);
   const lookSaveTimer = useRef(0);
   // 내 아바타·위치
   const [look, setLook] = useState<AvatarLook | null>(null);
@@ -208,6 +214,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     const q = new URLSearchParams(window.location.search).get("area");
     if (q && AREAS.some((a) => a.id === q)) setAreaId(q);
     setLook(loadLook());
+    setPush(loadPrefs());
     loadFoods().then(setFoods);
     loadWeather().then(setWx);
     /* eslint-enable react-hooks/set-state-in-effect */
@@ -222,6 +229,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     watchSession(async (sess) => {
       if (dead) return;
       const uid = sess?.user.id ?? null;
+      tokenRef.current = sess?.access_token;
       if (uid === uidRef.current) return;
       uidRef.current = uid;
       setEmail(sess?.user.email ?? null);
@@ -565,6 +573,26 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     );
   };
 
+  // 알림: 구독 중이면 지금 보는 지역(동네)만 갱신
+  useEffect(() => {
+    if (ready) void updatePushArea(L, area.id);
+  }, [ready, area.id, L]);
+  useEffect(() => {
+    if (panel === "settings") recentNotices(push.ads).then(setNotices);
+  }, [panel, push.ads]);
+
+  const togglePush = async (patch: Partial<PushPrefs>) => {
+    const want = { ...push, ...patch };
+    setPushMsg("…");
+    try {
+      const r = await applyPush(want, L, area.id, tokenRef.current);
+      setPush(r.prefs);
+      setPushMsg(r.error === "denied" ? t("notifDenied") : r.error ? t("notifErr") : r.prefs.info || r.prefs.ads ? `✅ ${t("notifOn")}` : "");
+    } catch {
+      setPushMsg(t("notifErr"));
+    }
+  };
+
   // 아바타 모양 반영 (위치를 켰을 때만 지도에 보임)
   useEffect(() => {
     ctrlRef.current?.setAvatar(meMode !== "off" ? look : null);
@@ -848,6 +876,43 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             </span>
             <input type="range" min={0.3} max={3} step={0.1} value={settings.speed} onChange={(e) => update({ speed: +e.target.value })} />
           </label>
+          {/* 알림: 정보성과 광고성은 따로 고름 */}
+          <h4 className={s.subHead}>🔔 {t("notif")}</h4>
+          {pushSupport() === "ok" ? (
+            <>
+              <label className={s.optRow}>
+                <input type="checkbox" checked={push.info} onChange={(e) => togglePush({ info: e.target.checked })} />
+                <span>
+                  {t("notifInfo")}
+                  <small>{t("notifInfoHint")}</small>
+                </span>
+              </label>
+              <label className={`${s.optRow} ${s.optAd}`}>
+                <input type="checkbox" checked={push.ads} onChange={(e) => togglePush({ ads: e.target.checked })} />
+                <span>
+                  {t("notifAds")}
+                  <small>{t("notifAdsHint")}</small>
+                </span>
+              </label>
+              {pushMsg && <p className={s.note}>{pushMsg}</p>}
+            </>
+          ) : (
+            <p className={s.note}>{pushSupport() === "ios-install" ? t("notifIos") : t("notifNo")}</p>
+          )}
+          {notices.length > 0 && (
+            <div className={s.inbox}>
+              <b>{t("inbox")}</b>
+              {notices.map((n) => (
+                <a key={n.id} href={n.url ?? undefined} className={n.kind === "ad" ? s.inboxAd : ""}>
+                  <span>
+                    {n.kind === "ad" ? `${t("adMark")} ` : ""}
+                    {n.title[L] || n.title.en || n.title.ko}
+                  </span>
+                  <small>{n.body[L] || n.body.en || n.body.ko}</small>
+                </a>
+              ))}
+            </div>
+          )}
           <button className={s.wide} onClick={() => ctrlRef.current?.resetCamera()}>
             {t("reset")}
           </button>
