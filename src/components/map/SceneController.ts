@@ -8,6 +8,7 @@ import { HorizontalTiltShiftShader } from "three/examples/jsm/shaders/Horizontal
 import { VerticalTiltShiftShader } from "three/examples/jsm/shaders/VerticalTiltShiftShader.js";
 import { HueSaturationShader } from "three/examples/jsm/shaders/HueSaturationShader.js";
 import { VignetteShader } from "three/examples/jsm/shaders/VignetteShader.js";
+import { BrightnessContrastShader } from "three/examples/jsm/shaders/BrightnessContrastShader.js";
 import { areaExtent, areaOrigin, toLocal, type AreaMeta } from "@/lib/areas";
 import type { Place } from "@/lib/places";
 import type { AreaData } from "./areaData";
@@ -216,9 +217,14 @@ export class SceneController {
     this.composer = new EffectComposer(this.renderer);
     this.renderPass = new RenderPass(this.scene, this.camera);
     this.composer.addPass(this.renderPass);
+    // 미니어처: 장난감처럼 진한 색 + 높은 대비
     const sat = new ShaderPass(HueSaturationShader);
-    sat.uniforms["saturation"].value = 0.3;
+    sat.uniforms["saturation"].value = 0.42;
     this.composer.addPass(sat);
+    const bc = new ShaderPass(BrightnessContrastShader);
+    bc.uniforms["brightness"].value = -0.04;
+    bc.uniforms["contrast"].value = 0.16;
+    this.composer.addPass(bc);
     this.tiltH = new ShaderPass(HorizontalTiltShiftShader);
     this.tiltV = new ShaderPass(VerticalTiltShiftShader);
     this.tiltH.uniforms["r"].value = 0.52;
@@ -227,7 +233,7 @@ export class SceneController {
     this.composer.addPass(this.tiltV);
     const vig = new ShaderPass(VignetteShader);
     vig.uniforms["offset"].value = 0.95;
-    vig.uniforms["darkness"].value = 1.1;
+    vig.uniforms["darkness"].value = 1.25;
     this.composer.addPass(vig);
     this.composer.addPass(new OutputPass());
 
@@ -257,6 +263,7 @@ export class SceneController {
   }
 
   setView(v: ViewMode) {
+    if (v === "mini" && this.view !== "mini") this.viewHGoal = this.clampH(Math.min(this.viewHGoal, 760)); // 미니어처는 가까이
     this.view = v;
     this.camera = VIEWS[v].persp ? this.persp : this.ortho;
     this.renderPass.camera = this.camera;
@@ -663,8 +670,8 @@ export class SceneController {
     this.h = Math.max(1, r.height);
     this.renderer.setSize(this.w, this.h);
     this.composer.setSize(this.w, this.h);
-    this.tiltH.uniforms["h"].value = 3.4 / this.w;
-    this.tiltV.uniforms["v"].value = 3.4 / this.h;
+    this.tiltH.uniforms["h"].value = 2.4 / this.w;
+    this.tiltV.uniforms["v"].value = 2.4 / this.h;
   }
 
   private updateCamera(dt: number) {
