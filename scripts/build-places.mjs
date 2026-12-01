@@ -112,20 +112,26 @@ function categoryOf(kind, it) {
   return "culture";
 }
 
+const REPORT = {};
+
 async function buildArea(area, loader) {
   const raw = {};
+  const rep = (REPORT[area.id] = {});
   for (const lang of Object.keys(LANGS)) {
     raw[lang] = [];
     for (const [typeId, kind] of Object.entries(LANGS[lang].types)) {
       try {
         const list = await loader(lang, Number(typeId), area);
+        rep[`${lang}-${typeId}`] = list.length;
         for (const it of list) {
           const p = { lat: Number(it.mapy), lon: Number(it.mapx) };
           if (!p.lat || !p.lon || !inBox(p, area.bbox)) continue;
           raw[lang].push({ ...p, kind, cat: categoryOf(kind, it), it });
         }
       } catch (e) {
-        console.warn(`  ! ${area.id} ${lang} ${typeId}: ${e.message}`);
+        const msg = String(e.message).replace(/serviceKey=[^&\s]+/g, "serviceKey=***");
+        rep[`${lang}-${typeId}`] = `오류: ${msg.slice(0, 200)}`;
+        console.warn(`  ! ${area.id} ${lang} ${typeId}: ${msg}`);
       }
       await sleep(150);
     }
@@ -146,14 +152,16 @@ async function buildArea(area, loader) {
   for (const lang of ["en", "zh", "ja"]) {
     const used = new Set();
     for (const r of raw[lang]) {
-      let best = -1, bd = 45;
+      // 같은 종류는 45m, 종류가 달라도 15m 안이면 같은 장소로 봄
+      let best = -1, bd = Infinity;
       places.forEach((p, i) => {
-        if (used.has(i) || p.c !== r.cat) return;
+        if (used.has(i) || p.n[lang]) return;
         const d = distM(p, r);
-        if (d < bd) {
-        bd = d;
-        best = i;
-      }
+        const lim = p.c === r.cat ? 45 : 15;
+        if (d < lim && d < bd) {
+          bd = d;
+          best = i;
+        }
       });
       if (best >= 0) {
         used.add(best);
@@ -213,10 +221,13 @@ async function main() {
       continue;
     }
     const json = JSON.stringify({ v: 1, source: "TourAPI", updated: new Date().toISOString().slice(0, 10), places });
+    REPORT[area.id].total = places.length;
     await writeFile(join(OUT, `${area.id}.json`), json);
     const by = places.reduce((m, p) => ((m[p.c] = (m[p.c] || 0) + 1), m), {});
     console.log(`  ✓ ${places.length}곳 ${JSON.stringify(by)} → ${(json.length / 1024).toFixed(0)} KB`);
   }
+  // 언어·타입별로 몇 곳을 받았는지, 어떤 오류가 났는지 남김 (인증키는 기록하지 않음)
+  await writeFile(join(ROOT, "scripts", "places-report.json"), JSON.stringify({ at: new Date().toISOString(), areas: REPORT }, null, 1));
 }
 
 main().catch((e) => {

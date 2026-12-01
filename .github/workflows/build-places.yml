@@ -43,7 +43,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/places
+          git add public/places scripts/places-report.json
           if git diff --cached --quiet; then
             echo "변경된 관광 정보 없음"
           else
