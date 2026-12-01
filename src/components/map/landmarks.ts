@@ -214,10 +214,21 @@ function seoulTower(night: boolean): LandmarkModel {
   const shaftLight = new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: "#6fa8ff", emissiveIntensity: 1.1, flatShading: true });
   shaft.material = shaftLight;
   const beams = new THREE.Group();
-  const beamMat = new THREE.MeshBasicMaterial({ color: "#fff2c4", transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  // 빛줄기: 꼭대기(광원)에서 좁게 시작해 멀어질수록 넓고 흐려짐
+  const beamMat = new THREE.MeshBasicMaterial({ color: "#fff2c4", vertexColors: true, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const beamGeo = new THREE.ConeGeometry(20, 340, 16, 8, true);
+  beamGeo.rotateX(Math.PI); // 뾰족한 쪽(광원)을 아래로
+  beamGeo.translate(0, 170, 0); // 광원이 원점
+  const bp = beamGeo.attributes.position;
+  const bc = new Float32Array(bp.count * 3);
+  for (let i = 0; i < bp.count; i++) {
+    const f = Math.pow(1 - bp.getY(i) / 340, 1.6);
+    bc.set([f, f, f], i * 3);
+  }
+  beamGeo.setAttribute("color", new THREE.BufferAttribute(bc, 3));
   for (let i = 0; i < 4; i++) {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(28, 380, 16, 1, true), beamMat);
-    cone.position.set(0, 210, 0);
+    const cone = new THREE.Mesh(beamGeo, beamMat);
+    cone.position.set(0, 12, 0);
     const arm = new THREE.Group();
     arm.add(cone);
     arm.rotation.set(0, (i * Math.PI) / 2, Math.PI / 2.6);
@@ -559,7 +570,7 @@ function fountain(night: boolean): LandmarkModel {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 2.8, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: night ? 0.62 : 0.6, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
   pts.frustumCulled = false;
   g.add(pts);
   let cursor = 0;
@@ -570,7 +581,7 @@ function fountain(night: boolean): LandmarkModel {
     clear: 0,
     update: (t) => {
       const dt = 1 / 60;
-      for (let k = 0; k < 40; k++) {
+      for (let k = 0; k < 28; k++) {
         const i = cursor;
         cursor = (cursor + 1) % N;
         const side = Math.random() < 0.5 ? -1 : 1;
@@ -578,7 +589,7 @@ function fountain(night: boolean): LandmarkModel {
         pos.set([side * 13, 16, z], i * 3);
         vel.set([side * (16 + Math.random() * 6), 10 + Math.random() * 5, (Math.random() - 0.5) * 2], i * 3);
         life[i] = 1;
-        if (night) c.setHSL(((z - L1) / (L0 - L1) + t * 0.15) % 1, 0.9, 0.6);
+        if (night) c.setHSL(((z - L1) / (L0 - L1) + t * 0.15) % 1, 0.95, 0.45);
         else c.setRGB(0.75, 0.85, 0.95);
         col.set([c.r, c.g, c.b], i * 3);
       }

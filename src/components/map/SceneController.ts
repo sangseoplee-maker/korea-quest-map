@@ -24,6 +24,7 @@ export interface MapPoint {
   lat: number;
   lon: number;
   landmark?: LandmarkKind;
+  heading?: number; // 북쪽 기준 시계방향 도
 }
 
 export type ViewMode = "iso" | "bird" | "anim" | "mini";
@@ -428,7 +429,7 @@ export class SceneController {
     this.addFlat(data.w, this.mats.water, 0.25);
     this.addFlat(data.g, this.mats.green, 0.4);
     this.addRoads(data.r, P);
-    this.bikeMesh = this.addRibbons(data.c ?? [], "#2fb344", 3.4, 0.9, "#69db7c");
+    this.bikeMesh = this.addRibbons(data.c ?? [], "#4c9a5a", 3.4, 0.9, "#51cf66");
     this.trailMesh = this.addRibbons(data.k ?? [], "#e8590c", 2.4, 0.85, "#ffa94d");
     this.buildLandmarks();
     this.addBuildings(data.b, P);
@@ -461,6 +462,7 @@ export class SceneController {
         const k = LANDMARK_SCALE[p.landmark];
         lm.group.scale.setScalar(k);
         lm.group.position.set(x, base, z);
+        if (p.heading) lm.group.rotation.y = (-p.heading * Math.PI) / 180;
         this.landmarksGroup.add(lm.group);
         this.landmarkClears.push({ x, z, r: lm.clear * k });
         this.anchors.set(p.id, new THREE.Vector3(x, base + lm.height * k, z));
@@ -547,11 +549,11 @@ export class SceneController {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, emissive: glow, emissiveIntensity: 0.15, roughness: 0.8, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, emissive: glow, emissiveIntensity: 0.05, roughness: 0.8, side: THREE.DoubleSide }));
     m.receiveShadow = true;
     this.world.add(m);
     const mat = m.material as THREE.MeshStandardMaterial;
-    this.worldAnimators.push(() => (mat.emissiveIntensity = 0.15 + 0.6 * (1 - this.look.dayF)));
+    this.worldAnimators.push(() => (mat.emissiveIntensity = 0.05 + 0.65 * (1 - this.look.dayF)));
     return m;
   }
 

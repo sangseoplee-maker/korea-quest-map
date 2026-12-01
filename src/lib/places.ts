@@ -29,6 +29,8 @@ export interface Place {
   name: L10n;
   desc: L10n;
   landmark?: LandmarkKind;
+  /** 랜드마크 방향 (북쪽 기준 시계방향 도) — 다리처럼 길쭉한 모형용 */
+  heading?: number;
 }
 
 export const CAT_ICON: Record<Category, string> = {
@@ -370,7 +372,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "rainbow-fountain", area: "banpo", cat: "fun", lat: 37.5116, lon: 126.9958, landmark: "fountain",
+    id: "rainbow-fountain", area: "banpo", cat: "fun", lat: 37.5111, lon: 126.9983, landmark: "fountain", heading: -21.5,
     name: { ko: "달빛무지개분수", en: "Moonlight Rainbow Fountain", zh: "月光彩虹喷泉", ja: "月光レインボー噴水" },
     desc: {
       ko: "반포대교에서 뿜어지는 세계 최장 교량 분수. 4~10월 저녁 쇼.",

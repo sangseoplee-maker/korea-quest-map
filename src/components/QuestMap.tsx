@@ -205,8 +205,10 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           if (!el || !a) continue;
           const sc = c.project(a);
           // 핀끼리 겹치면 우선순위가 낮은 쪽을 숨김 (큐레이션·선택한 핀은 항상 표시)
-          const gap = near ? 30 : 40;
-          const clash = sc && !p.curated && p.id !== selId && taken.some(([x, y]) => Math.abs(x - sc.x) < gap && Math.abs(y - sc.y) < gap * 0.8);
+          // 멀리서 볼 땐 간격을 넓히고 일반 핀 수를 제한해 지도가 덮이지 않게
+          const gap = near ? 34 : 58;
+          const free = p.curated || p.id === selId;
+          const clash = sc && !free && (taken.some(([x, y]) => Math.abs(x - sc.x) < gap && Math.abs(y - sc.y) < gap * 0.8) || (!near && taken.length >= 45));
           if (!sc || clash) {
             el.style.visibility = "hidden";
             continue;
