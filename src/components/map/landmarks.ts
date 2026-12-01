@@ -29,6 +29,8 @@ export const LANDMARK_SCALE: Record<LandmarkKind, number> = {
   dome: 1.15,
   opera: 1.3,
   fountain: 1,
+  ddp: 1.15,
+  moon: 1.6,
   jbug: 1.3,
   citywall: 1.5,
 };
@@ -642,6 +644,80 @@ function citywall(night: boolean): LandmarkModel {
   };
 }
 
+/** DDP: 은빛 곡면 우주선 같은 건물, 밤엔 LED 장미정원 */
+function ddp(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const skin = mat("#c9ced6", { metalness: 0.75, roughness: 0.28 });
+  const body = mesh(new THREE.CapsuleGeometry(30, 90, 10, 32), skin);
+  body.rotation.z = Math.PI / 2;
+  body.scale.set(0.42, 1, 0.95);
+  body.position.y = 12;
+  g.add(body);
+  const wing = mesh(new THREE.SphereGeometry(34, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), skin);
+  wing.scale.set(1.3, 0.55, 0.9);
+  wing.position.set(-58, 0, 30);
+  g.add(wing);
+  // 패널 줄무늬
+  for (let i = -5; i <= 5; i++) {
+    const r = mesh(new THREE.TorusGeometry(25, 0.5, 4, 40, Math.PI), mat(night ? "#9fe8ff" : "#aab2bc", night ? { emissive: "#7fd8ff", emissiveIntensity: 0.45 } : {}));
+    r.position.set(i * 13, 2, 0);
+    r.rotation.y = Math.PI / 2;
+    r.scale.set(1, 0.95, 1);
+    g.add(r);
+  }
+  let update: LandmarkModel["update"];
+  if (night) {
+    // LED 장미 1만 송이 대신 반짝이는 점들
+    const N = 400, pos = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) pos.set([60 + Math.random() * 50, 1.5, -40 + Math.random() * 80], i * 3);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const pm = new THREE.PointsMaterial({ color: "#ffe3ee", size: 2.2, sizeAttenuation: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    g.add(new THREE.Points(geo, pm));
+    update = (t) => {
+      pm.opacity = 0.4 + Math.sin(t * 3) * 0.2;
+    };
+  }
+  return { group: g, height: 42, clear: 90, update };
+}
+
+/** 서울달: 여의도 하늘에 뜨는 달 모양 계류식 가스 기구 (오르락내리락) */
+function moon(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const ball = mesh(
+    new THREE.SphereGeometry(11, 32, 20),
+    mat("#fff4c9", night ? { emissive: "#ffd86b", emissiveIntensity: 1.3, roughness: 0.6 } : { roughness: 0.6, emissive: "#fff1b8", emissiveIntensity: 0.15 }),
+  );
+  // 달 표면 무늬
+  for (const [x, y, z, r] of [[4, 5, 9, 2.2], [-5, -2, 9.4, 1.6], [2, -6, 8.5, 1.3], [-3, 6, 9, 1]]) {
+    const c = mesh(new THREE.SphereGeometry(r, 10, 8), mat("#e8d79a", night ? { emissive: "#e0b84a", emissiveIntensity: 0.8 } : {}));
+    c.position.set(x, y, z);
+    c.scale.z = 0.3;
+    ball.add(c);
+  }
+  const basket = mesh(new THREE.TorusGeometry(4.5, 0.8, 8, 24), mat("#4a5568"));
+  basket.rotation.x = Math.PI / 2;
+  basket.position.y = -13.5;
+  const lift = new THREE.Group();
+  lift.add(ball, basket);
+  g.add(lift);
+  const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 1, 4), mat("#333333"));
+  g.add(rope);
+  g.add(box(14, 2, 14, mat("#9aa5b1"), 1));
+  return {
+    group: g,
+    height: 16, // 핀은 아래쪽에, 달은 핀 위로 떠오름
+    clear: 20,
+    update: (t) => {
+      const h = 40 + (Math.sin(t * 0.15) + 1) * 28; // 천천히 오르내림
+      lift.position.y = h;
+      lift.rotation.y = t * 0.1;
+      rope.scale.y = h - 13;
+      rope.position.y = (h - 13) / 2;
+    },
+  };
+}
+
 export function buildLandmark(kind: LandmarkKind, night: boolean): LandmarkModel {
   switch (kind) {
     case "palace":
@@ -678,5 +754,9 @@ export function buildLandmark(kind: LandmarkKind, night: boolean): LandmarkModel
       return jbug(night);
     case "citywall":
       return citywall(night);
+    case "ddp":
+      return ddp(night);
+    case "moon":
+      return moon(night);
   }
 }

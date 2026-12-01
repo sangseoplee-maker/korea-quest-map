@@ -1,6 +1,6 @@
 import type { L10n } from "./i18n";
 
-export type Category = "culture" | "nature" | "food" | "fun" | "shop" | "show" | "outdoor";
+export type Category = "culture" | "nature" | "food" | "fun" | "shop" | "show" | "outdoor" | "view";
 export type LandmarkKind =
   | "palace"
   | "gate"
@@ -18,7 +18,9 @@ export type LandmarkKind =
   | "opera"
   | "fountain"
   | "jbug"
-  | "citywall";
+  | "citywall"
+  | "ddp"
+  | "moon";
 
 export interface Place {
   id: string;
@@ -31,6 +33,8 @@ export interface Place {
   landmark?: LandmarkKind;
   /** 랜드마크 방향 (북쪽 기준 시계방향 도) — 다리처럼 길쭉한 모형용 */
   heading?: number;
+  /** 1 = ⭐ 꼭 가볼 곳, 2 = 추천 (근거: docs/must-see.md) */
+  tier?: 1 | 2;
 }
 
 export const CAT_ICON: Record<Category, string> = {
@@ -41,6 +45,7 @@ export const CAT_ICON: Record<Category, string> = {
   shop: "🛍️",
   show: "🎭",
   outdoor: "🥾",
+  view: "🌆",
 };
 
 export const CAT_COLOR: Record<Category, string> = {
@@ -51,13 +56,14 @@ export const CAT_COLOR: Record<Category, string> = {
   shop: "#ef476f",
   show: "#c2255c",
   outdoor: "#5c940d",
+  view: "#3b5bdb",
 };
 
 // 베타용 큐레이션 샘플. 정식 데이터는 TourAPI 동기화로 교체 예정.
 export const PLACES: Place[] = [
   // ── 경복궁·북촌·인사동
   {
-    id: "gyeongbokgung", area: "gyeongbok", cat: "culture", lat: 37.5788, lon: 126.977, landmark: "palace",
+    id: "gyeongbokgung", area: "gyeongbok", cat: "culture", tier: 1, lat: 37.5788, lon: 126.977, landmark: "palace",
     name: { ko: "경복궁", en: "Gyeongbokgung Palace", zh: "景福宫", ja: "景福宮" },
     desc: {
       ko: "조선의 법궁. 근정전과 수문장 교대식이 볼거리예요. 한복을 입으면 입장이 무료예요.",
@@ -67,7 +73,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "gwanghwamun", area: "gyeongbok", cat: "culture", lat: 37.5759, lon: 126.9768, landmark: "gate",
+    id: "gwanghwamun", area: "gyeongbok", cat: "culture", tier: 2, lat: 37.5759, lon: 126.9768, landmark: "gate",
     name: { ko: "광화문", en: "Gwanghwamun Gate", zh: "光化门", ja: "光化門" },
     desc: {
       ko: "경복궁의 정문. 광화문광장과 세종대왕 동상으로 이어져요.",
@@ -77,7 +83,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "bukchon", area: "gyeongbok", cat: "culture", lat: 37.5826, lon: 126.983, landmark: "hanok",
+    id: "bukchon", area: "gyeongbok", cat: "culture", tier: 1, lat: 37.5826, lon: 126.983, landmark: "hanok",
     name: { ko: "북촌 한옥마을", en: "Bukchon Hanok Village", zh: "北村韩屋村", ja: "北村韓屋村" },
     desc: {
       ko: "전통 한옥 골목. 주민이 사는 곳이라 조용히 둘러봐 주세요.",
@@ -87,7 +93,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "insadong", area: "gyeongbok", cat: "shop", lat: 37.5741, lon: 126.9856,
+    id: "insadong", area: "gyeongbok", cat: "shop", tier: 1, lat: 37.5741, lon: 126.9856,
     name: { ko: "인사동", en: "Insadong", zh: "仁寺洞", ja: "仁寺洞" },
     desc: {
       ko: "전통 공예품 가게와 찻집, 쌈지길이 있는 거리.",
@@ -97,7 +103,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "changdeokgung", area: "gyeongbok", cat: "culture", lat: 37.5794, lon: 126.991,
+    id: "changdeokgung", area: "gyeongbok", cat: "culture", tier: 1, lat: 37.5794, lon: 126.991,
     name: { ko: "창덕궁", en: "Changdeokgung Palace", zh: "昌德宫", ja: "昌徳宮" },
     desc: {
       ko: "유네스코 세계유산. 후원(비원)은 예약 투어로 볼 수 있어요.",
@@ -107,7 +113,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "samcheong", area: "gyeongbok", cat: "food", lat: 37.5835, lon: 126.9812,
+    id: "samcheong", area: "gyeongbok", cat: "food", tier: 2, lat: 37.5835, lon: 126.9812,
     name: { ko: "삼청동 카페거리", en: "Samcheong-dong Café Street", zh: "三清洞咖啡街", ja: "三清洞カフェ通り" },
     desc: {
       ko: "한옥 카페와 갤러리가 이어지는 산책길.",
@@ -118,7 +124,7 @@ export const PLACES: Place[] = [
   },
   // ── 명동·남산
   {
-    id: "myeongdong-street", area: "myeongdong", cat: "shop", lat: 37.5636, lon: 126.9822, landmark: "stalls",
+    id: "myeongdong-street", area: "myeongdong", cat: "shop", tier: 1, lat: 37.5636, lon: 126.9822, landmark: "stalls",
     name: { ko: "명동 거리", en: "Myeongdong Street", zh: "明洞街", ja: "明洞通り" },
     desc: {
       ko: "K-뷰티 쇼핑과 저녁 길거리 음식의 중심.",
@@ -128,7 +134,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "nseoultower", area: "myeongdong", cat: "nature", lat: 37.5512, lon: 126.9882, landmark: "tower",
+    id: "nseoultower", area: "myeongdong", cat: "view", tier: 1, lat: 37.5512, lon: 126.9882, landmark: "tower",
     name: { ko: "N서울타워", en: "N Seoul Tower", zh: "N首尔塔", ja: "Nソウルタワー" },
     desc: {
       ko: "남산 꼭대기 전망대. 케이블카나 산책로로 올라가요.",
@@ -138,7 +144,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "namdaemun", area: "myeongdong", cat: "food", lat: 37.5592, lon: 126.9776,
+    id: "namdaemun", area: "myeongdong", cat: "food", tier: 1, lat: 37.5592, lon: 126.9776,
     name: { ko: "남대문시장", en: "Namdaemun Market", zh: "南大门市场", ja: "南大門市場" },
     desc: {
       ko: "600년 역사의 전통시장. 갈치조림 골목과 호떡이 유명해요.",
@@ -148,7 +154,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "cathedral", area: "myeongdong", cat: "culture", lat: 37.5633, lon: 126.9873, landmark: "cathedral",
+    id: "cathedral", area: "myeongdong", cat: "culture", tier: 2, lat: 37.5633, lon: 126.9873, landmark: "cathedral",
     name: { ko: "명동성당", en: "Myeongdong Cathedral", zh: "明洞圣堂", ja: "明洞聖堂" },
     desc: {
       ko: "1898년 완공된 한국 최초의 고딕 성당.",
@@ -158,7 +164,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "namsan-cable", area: "myeongdong", cat: "fun", lat: 37.5578, lon: 126.9824,
+    id: "namsan-cable", area: "myeongdong", cat: "fun", tier: 2, lat: 37.5578, lon: 126.9824,
     name: { ko: "남산 케이블카", en: "Namsan Cable Car", zh: "南山缆车", ja: "南山ケーブルカー" },
     desc: {
       ko: "명동에서 걸어갈 수 있는 탑승장. 남산 정상까지 약 3분.",
@@ -169,7 +175,7 @@ export const PLACES: Place[] = [
   },
   // ── 홍대·연남
   {
-    id: "hongdae-street", area: "hongdae", cat: "fun", lat: 37.5563, lon: 126.9236, landmark: "stage",
+    id: "hongdae-street", area: "hongdae", cat: "fun", tier: 1, lat: 37.5563, lon: 126.9236, landmark: "stage",
     name: { ko: "홍대 거리", en: "Hongdae Street", zh: "弘大街", ja: "弘大通り" },
     desc: {
       ko: "버스킹과 인디 공연, 클럽이 모인 젊음의 거리.",
@@ -179,7 +185,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "yeontral", area: "hongdae", cat: "nature", lat: 37.5617, lon: 126.9234,
+    id: "yeontral", area: "hongdae", cat: "nature", tier: 2, lat: 37.5617, lon: 126.9234,
     name: { ko: "연트럴파크", en: "Yeontral Park", zh: "延南洞林荫道", ja: "ヨントラルパーク" },
     desc: {
       ko: "옛 철길을 공원으로 바꾼 경의선숲길. 피크닉 명소.",
@@ -189,7 +195,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "yeonnam-food", area: "hongdae", cat: "food", lat: 37.564, lon: 126.925,
+    id: "yeonnam-food", area: "hongdae", cat: "food", tier: 2, lat: 37.564, lon: 126.925,
     name: { ko: "연남동 맛집 골목", en: "Yeonnam-dong Food Alleys", zh: "延南洞美食巷", ja: "延南洞グルメ路地" },
     desc: {
       ko: "작은 식당과 카페가 골목마다 숨어 있어요.",
@@ -199,7 +205,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "sangsang", area: "hongdae", cat: "show", lat: 37.5509, lon: 126.921,
+    id: "sangsang", area: "hongdae", cat: "show", tier: 2, lat: 37.5509, lon: 126.921,
     name: { ko: "KT&G 상상마당", en: "KT&G Sangsangmadang", zh: "KT&G想象庭院", ja: "KT&Gサンサンマダン" },
     desc: {
       ko: "공연장·갤러리·디자인숍이 있는 복합문화공간.",
@@ -210,7 +216,7 @@ export const PLACES: Place[] = [
   },
   // ── 성수·서울숲
   {
-    id: "seoulforest", area: "seongsu", cat: "nature", lat: 37.5444, lon: 127.0374,
+    id: "seoulforest", area: "seongsu", cat: "nature", tier: 1, lat: 37.5444, lon: 127.0374,
     name: { ko: "서울숲", en: "Seoul Forest", zh: "首尔林", ja: "ソウルの森" },
     desc: {
       ko: "사슴 우리가 있는 도심 속 대형 공원.",
@@ -220,7 +226,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "seongsu-cafe", area: "seongsu", cat: "food", lat: 37.5446, lon: 127.0557, landmark: "warehouse",
+    id: "seongsu-cafe", area: "seongsu", cat: "food", tier: 2, lat: 37.5446, lon: 127.0557, landmark: "warehouse",
     name: { ko: "성수동 카페거리", en: "Seongsu Café Street", zh: "圣水洞咖啡街", ja: "聖水洞カフェ通り" },
     desc: {
       ko: "공장과 창고를 고친 카페가 모인 '서울의 브루클린'.",
@@ -230,7 +236,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "seongsu-popup", area: "seongsu", cat: "shop", lat: 37.5447, lon: 127.053,
+    id: "seongsu-popup", area: "seongsu", cat: "shop", tier: 1, lat: 37.5447, lon: 127.053,
     name: { ko: "성수 팝업스토어 거리", en: "Seongsu Pop-up Street", zh: "圣水快闪店街", ja: "聖水ポップアップ通り" },
     desc: {
       ko: "브랜드 팝업이 매주 바뀌는 쇼핑 거리.",
@@ -240,7 +246,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "understand", area: "seongsu", cat: "fun", lat: 37.5434, lon: 127.0447,
+    id: "understand", area: "seongsu", cat: "fun", tier: 2, lat: 37.5434, lon: 127.0447,
     name: { ko: "언더스탠드에비뉴", en: "Understand Avenue", zh: "Understand Avenue", ja: "アンダースタンドアベニュー" },
     desc: {
       ko: "컨테이너로 만든 문화·쇼핑 공간. 서울숲 입구에 있어요.",
@@ -251,7 +257,7 @@ export const PLACES: Place[] = [
   },
   // ── 잠실·롯데월드
   {
-    id: "lotte-tower", area: "jamsil", cat: "fun", lat: 37.5126, lon: 127.1025, landmark: "lotte",
+    id: "lotte-tower", area: "jamsil", cat: "view", tier: 1, lat: 37.5126, lon: 127.1025, landmark: "lotte",
     name: { ko: "롯데월드타워", en: "Lotte World Tower", zh: "乐天世界塔", ja: "ロッテワールドタワー" },
     desc: {
       ko: "555m 초고층 빌딩. 118층 유리 바닥 전망대 '서울스카이'.",
@@ -261,7 +267,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "lotte-world", area: "jamsil", cat: "fun", lat: 37.5111, lon: 127.098,
+    id: "lotte-world", area: "jamsil", cat: "fun", tier: 1, lat: 37.5111, lon: 127.098,
     name: { ko: "롯데월드 어드벤처", en: "Lotte World Adventure", zh: "乐天世界探险", ja: "ロッテワールド・アドベンチャー" },
     desc: {
       ko: "실내외로 이어진 대형 테마파크. 교복 대여가 인기예요.",
@@ -271,7 +277,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "seokchon", area: "jamsil", cat: "nature", lat: 37.5085, lon: 127.105,
+    id: "seokchon", area: "jamsil", cat: "nature", tier: 1, lat: 37.5085, lon: 127.105,
     name: { ko: "석촌호수", en: "Seokchon Lake", zh: "石村湖", ja: "石村湖" },
     desc: {
       ko: "호수 둘레 산책로. 봄 벚꽃이 특히 유명해요.",
@@ -282,7 +288,7 @@ export const PLACES: Place[] = [
   },
   // ── 여의도·한강
   {
-    id: "hangang-park", area: "yeouido", cat: "nature", lat: 37.5284, lon: 126.934,
+    id: "hangang-park", area: "yeouido", cat: "nature", tier: 1, lat: 37.5284, lon: 126.934,
     name: { ko: "여의도 한강공원", en: "Yeouido Hangang Park", zh: "汝矣岛汉江公园", ja: "汝矣島漢江公園" },
     desc: {
       ko: "치킨과 맥주로 즐기는 강변 피크닉의 성지.",
@@ -292,7 +298,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "sixtythree", area: "yeouido", cat: "fun", lat: 37.5199, lon: 126.9402, landmark: "sixtythree",
+    id: "sixtythree", area: "yeouido", cat: "view", tier: 2, lat: 37.5199, lon: 126.9402, landmark: "sixtythree",
     name: { ko: "63빌딩", en: "63 Building", zh: "63大厦", ja: "63ビル" },
     desc: {
       ko: "금빛 외관의 랜드마크. 수족관과 전망대가 있어요.",
@@ -302,7 +308,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "thehyundai", area: "yeouido", cat: "shop", lat: 37.5259, lon: 126.9284,
+    id: "thehyundai", area: "yeouido", cat: "shop", tier: 2, lat: 37.5259, lon: 126.9284,
     name: { ko: "더현대 서울", en: "The Hyundai Seoul", zh: "现代百货首尔", ja: "ザ・現代ソウル" },
     desc: {
       ko: "실내 정원이 있는 백화점. 팝업과 맛집이 많아요.",
@@ -312,7 +318,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "yeouido-park", area: "yeouido", cat: "nature", lat: 37.5257, lon: 126.9227,
+    id: "yeouido-park", area: "yeouido", cat: "nature", tier: 2, lat: 37.5257, lon: 126.9227,
     name: { ko: "여의도공원", en: "Yeouido Park", zh: "汝矣岛公园", ja: "汝矣島公園" },
     desc: {
       ko: "빌딩 숲 한가운데의 넓은 공원. 자전거 타기 좋아요.",
@@ -322,7 +328,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "magic-island", area: "jamsil", cat: "fun", lat: 37.5094, lon: 127.1006, landmark: "castle",
+    id: "magic-island", area: "jamsil", cat: "fun", tier: 2, lat: 37.5094, lon: 127.1006, landmark: "castle",
     name: { ko: "롯데월드 매직아일랜드", en: "Lotte World Magic Island", zh: "乐天世界魔幻岛", ja: "ロッテワールド マジックアイランド" },
     desc: {
       ko: "석촌호수 위 성. 밤이면 성에 불이 켜지고 퍼레이드가 열려요.",
@@ -332,7 +338,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "peace-gate", area: "olympic", cat: "culture", lat: 37.5203, lon: 127.1157, landmark: "peacegate",
+    id: "peace-gate", area: "olympic", cat: "culture", tier: 2, lat: 37.5203, lon: 127.1157, landmark: "peacegate",
     name: { ko: "세계평화의 문", en: "World Peace Gate", zh: "世界和平之门", ja: "世界平和の門" },
     desc: {
       ko: "1988 서울올림픽 기념 상징물. 날개를 펼친 지붕 아래 꺼지지 않는 불꽃이 있어요.",
@@ -342,7 +348,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "olympic-park", area: "olympic", cat: "nature", lat: 37.5196, lon: 127.1215,
+    id: "olympic-park", area: "olympic", cat: "nature", tier: 2, lat: 37.5196, lon: 127.1215,
     name: { ko: "올림픽공원 나홀로나무", en: "Olympic Park 'Lone Tree'", zh: "奥林匹克公园孤独树", ja: "オリンピック公園 ひとりぼっちの木" },
     desc: {
       ko: "몽촌토성 언덕 위 한 그루 나무. 사진 명소예요.",
@@ -352,7 +358,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "inwangsan", area: "inwangsan", cat: "outdoor", lat: 37.5856, lon: 126.958, landmark: "citywall",
+    id: "inwangsan", area: "inwangsan", cat: "outdoor", tier: 2, lat: 37.5856, lon: 126.958, landmark: "citywall",
     name: { ko: "인왕산 성곽길", en: "Inwangsan Fortress Trail", zh: "仁王山城郭路", ja: "仁王山 城郭道" },
     desc: {
       ko: "한양도성을 따라 정상(338m)까지 1시간. 서울 도심 전망이 최고예요.",
@@ -362,7 +368,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "seochon", area: "inwangsan", cat: "culture", lat: 37.5797, lon: 126.969,
+    id: "seochon", area: "inwangsan", cat: "culture", tier: 1, lat: 37.5797, lon: 126.969,
     name: { ko: "서촌 골목", en: "Seochon Alleys", zh: "西村胡同", ja: "西村の路地" },
     desc: {
       ko: "한옥 카페와 작은 갤러리, 통인시장 엽전 도시락.",
@@ -372,7 +378,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "rainbow-fountain", area: "banpo", cat: "fun", lat: 37.5111, lon: 126.9983, landmark: "fountain", heading: -21.5,
+    id: "rainbow-fountain", area: "banpo", cat: "fun", tier: 1, lat: 37.5111, lon: 126.9983, landmark: "fountain", heading: -21.5,
     name: { ko: "달빛무지개분수", en: "Moonlight Rainbow Fountain", zh: "月光彩虹喷泉", ja: "月光レインボー噴水" },
     desc: {
       ko: "반포대교에서 뿜어지는 세계 최장 교량 분수. 4~10월 저녁 쇼.",
@@ -382,7 +388,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "sebitseom", area: "banpo", cat: "fun", lat: 37.5114, lon: 126.9944,
+    id: "sebitseom", area: "banpo", cat: "fun", tier: 2, lat: 37.5114, lon: 126.9944,
     name: { ko: "세빛섬", en: "Some Sevit Floating Islands", zh: "三光岛", ja: "セビッ島" },
     desc: {
       ko: "한강 위에 떠 있는 인공섬. 밤 조명이 아름다워요.",
@@ -402,7 +408,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "jabeolle", area: "ttukseom", cat: "fun", lat: 37.5307, lon: 127.0671, landmark: "jbug",
+    id: "jabeolle", area: "ttukseom", cat: "fun", tier: 2, lat: 37.5307, lon: 127.0671, landmark: "jbug",
     name: { ko: "뚝섬 자벌레", en: "Ttukseom J-Bug", zh: "纛岛尺蠖展望台", ja: "トゥクソム J-Bug" },
     desc: {
       ko: "애벌레 모양 전망·문화 공간. 한강을 내려다봐요.",
@@ -412,7 +418,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "ttukseom-park", area: "ttukseom", cat: "nature", lat: 37.5295, lon: 127.07,
+    id: "ttukseom-park", area: "ttukseom", cat: "nature", tier: 2, lat: 37.5295, lon: 127.07,
     name: { ko: "뚝섬한강공원", en: "Ttukseom Hangang Park", zh: "纛岛汉江公园", ja: "トゥクソム漢江公園" },
     desc: {
       ko: "수영장·캠핑·윈드서핑까지 즐기는 한강공원.",
@@ -422,7 +428,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "mangwon-park", area: "mangwon", cat: "nature", lat: 37.5545, lon: 126.896,
+    id: "mangwon-park", area: "mangwon", cat: "nature", tier: 2, lat: 37.5545, lon: 126.896,
     name: { ko: "망원한강공원", en: "Mangwon Hangang Park", zh: "望远汉江公园", ja: "望遠漢江公園" },
     desc: {
       ko: "노을 명소. 망원시장에서 간식을 사 들고 가요.",
@@ -432,7 +438,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "mangwon-market", area: "mangwon", cat: "food", lat: 37.5563, lon: 126.9061,
+    id: "mangwon-market", area: "mangwon", cat: "food", tier: 2, lat: 37.5563, lon: 126.9061,
     name: { ko: "망원시장", en: "Mangwon Market", zh: "望远市场", ja: "望遠市場" },
     desc: {
       ko: "고로케·닭강정·칼국수가 유명한 동네 시장.",
@@ -442,7 +448,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "namsan-trail", area: "myeongdong", cat: "outdoor", lat: 37.5528, lon: 126.9905,
+    id: "namsan-trail", area: "myeongdong", cat: "outdoor", tier: 2, lat: 37.5528, lon: 126.9905,
     name: { ko: "남산 둘레길", en: "Namsan Dulle-gil Trail", zh: "南山环山步道", ja: "南山ドゥレギル" },
     desc: {
       ko: "남산을 한 바퀴 도는 7.5km 숲길. 경사가 완만해요.",
@@ -462,13 +468,304 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "gyeongui-path", area: "hongdae", cat: "outdoor", lat: 37.565, lon: 126.9215,
+    id: "gyeongui-path", area: "hongdae", cat: "outdoor", tier: 2, lat: 37.565, lon: 126.9215,
     name: { ko: "경의선숲길 산책로", en: "Gyeongui Line Forest Path", zh: "京义线林荫步道", ja: "京義線森の道" },
     desc: {
       ko: "연남동부터 공덕까지 이어지는 6.3km 공원길.",
       en: "A 6.3 km park path from Yeonnam-dong to Gongdeok.",
       zh: "从延南洞延伸到孔德的6.3公里公园步道。",
       ja: "延南洞から孔徳まで続く6.3kmの公園道。",
+    },
+  },
+  // ── 데이터로 고른 꼭 가볼 곳·추천 (docs/must-see.md)
+  {
+    id: "cheongwadae", area: "gyeongbok", cat: "culture", tier: 1, lat: 37.5866, lon: 126.9748, landmark: "palace",
+    name: { ko: "청와대", en: "Cheong Wa Dae (Blue House)", zh: "青瓦台", ja: "青瓦台" },
+    desc: {
+      ko: "푸른 기와의 옛 대통령 관저. 2022년부터 시민에게 열린 정원과 본관을 둘러볼 수 있어요.",
+      en: "The former presidential residence with its blue-tiled roof, open to the public since 2022.",
+      zh: "蓝瓦屋顶的前总统府，2022年起对公众开放。",
+      ja: "青い瓦屋根の旧大統領府。2022年から一般公開されています。",
+    },
+  },
+  {
+    id: "gwanghwamun-square", area: "gyeongbok", cat: "culture", tier: 1, lat: 37.5725, lon: 126.9769,
+    name: { ko: "광화문광장", en: "Gwanghwamun Square", zh: "光化门广场", ja: "光化門広場" },
+    desc: {
+      ko: "세종대왕·이순신 동상이 있는 서울의 중심 광장. 밤 분수와 미디어 파사드가 멋져요.",
+      en: "Seoul’s central square with statues of King Sejong and Admiral Yi; lovely fountains at night.",
+      zh: "有世宗大王和李舜臣铜像的首尔中心广场，夜晚喷泉很美。",
+      ja: "世宗大王と李舜臣の像があるソウルの中心広場。夜の噴水も素敵。",
+    },
+  },
+  {
+    id: "jongmyo", area: "gyeongbok", cat: "culture", tier: 1, lat: 37.5744, lon: 126.9941, landmark: "palace",
+    name: { ko: "종묘", en: "Jongmyo Shrine", zh: "宗庙", ja: "宗廟" },
+    desc: {
+      ko: "조선 왕과 왕비의 신주를 모신 유네스코 세계유산. 101m 정전이 장엄해요.",
+      en: "A UNESCO World Heritage royal shrine with a majestic 101 m main hall.",
+      zh: "供奉朝鲜王室神位的世界遗产，101米长的正殿非常壮观。",
+      ja: "朝鮮王室の位牌を祀る世界遺産。101mの正殿は圧巻。",
+    },
+  },
+  {
+    id: "changgyeonggung", area: "gyeongbok", cat: "culture", tier: 1, lat: 37.5789, lon: 126.9949,
+    name: { ko: "창경궁", en: "Changgyeonggung Palace", zh: "昌庆宫", ja: "昌慶宮" },
+    desc: {
+      ko: "5대 궁궐 중 하나. 유리 온실 대온실이 사진 명소예요.",
+      en: "One of the Five Grand Palaces; its glass greenhouse is a photo favorite.",
+      zh: "五大宫之一，玻璃大温室是拍照胜地。",
+      ja: "五大宮の一つ。ガラスの大温室が写真スポット。",
+    },
+  },
+  {
+    id: "ikseondong", area: "gyeongbok", cat: "food", tier: 2, lat: 37.574, lon: 126.9897,
+    name: { ko: "익선동 한옥거리", en: "Ikseon-dong Hanok Street", zh: "益善洞韩屋街", ja: "益善洞韓屋通り" },
+    desc: {
+      ko: "좁은 한옥 골목에 카페·식당이 빼곡한 레트로 핫플.",
+      en: "Narrow hanok alleys packed with retro cafés and restaurants.",
+      zh: "狭窄韩屋小巷里满是复古咖啡馆与餐厅。",
+      ja: "細い韓屋路地にレトロなカフェや食堂が並ぶ。",
+    },
+  },
+  {
+    id: "jogyesa", area: "gyeongbok", cat: "culture", tier: 2, lat: 37.573, lon: 126.9816,
+    name: { ko: "조계사", en: "Jogyesa Temple", zh: "曹溪寺", ja: "曹渓寺" },
+    desc: {
+      ko: "도심 속 대표 사찰. 연등 축제 때 특히 화려해요.",
+      en: "Seoul’s main downtown Buddhist temple, dazzling during the Lotus Lantern Festival.",
+      zh: "市中心的代表寺庙，燃灯节时格外绚丽。",
+      ja: "都心の代表的な寺院。燃灯祭の時期は特に華やか。",
+    },
+  },
+  {
+    id: "tongin-market", area: "inwangsan", cat: "food", tier: 2, lat: 37.5811, lon: 126.97, landmark: "stalls",
+    name: { ko: "통인시장", en: "Tongin Market", zh: "通仁市场", ja: "通仁市場" },
+    desc: {
+      ko: "엽전으로 반찬을 골라 담는 '엽전 도시락'과 기름떡볶이가 명물.",
+      en: "Buy old-style coins and fill a lunchbox stall by stall; try oil tteokbokki.",
+      zh: "用古钱币挑小菜的“铜钱便当”和油炒年糕是招牌。",
+      ja: "古銭で惣菜を選ぶ「古銭弁当」と油トッポッキが名物。",
+    },
+  },
+  {
+    id: "yundongju", area: "inwangsan", cat: "culture", tier: 2, lat: 37.5905, lon: 126.9661,
+    name: { ko: "윤동주문학관·시인의 언덕", en: "Yun Dong-ju Literary Museum", zh: "尹东柱文学馆", ja: "尹東柱文学館" },
+    desc: {
+      ko: "시인 윤동주를 기리는 문학관. 언덕 위에서 서울 도심이 내려다보여요.",
+      en: "Museum honoring poet Yun Dong-ju, with a hilltop view over downtown.",
+      zh: "纪念诗人尹东柱的文学馆，山丘上可俯瞰市区。",
+      ja: "詩人・尹東柱の文学館。丘の上から都心を一望。",
+    },
+  },
+  {
+    id: "deoksugung", area: "myeongdong", cat: "culture", tier: 1, lat: 37.5658, lon: 126.9751, landmark: "palace",
+    name: { ko: "덕수궁·돌담길", en: "Deoksugung Palace & Stone Wall Road", zh: "德寿宫·石墙路", ja: "徳寿宮・石垣道" },
+    desc: {
+      ko: "석조전과 한옥이 어우러진 궁궐. 돌담길 산책과 수문장 교대식이 인기예요.",
+      en: "A palace mixing stone Western halls and hanok; stroll its famous stone-wall road.",
+      zh: "西式石造殿与韩屋并存的宫殿，石墙路散步很受欢迎。",
+      ja: "石造殿と韓屋が並ぶ宮殿。石垣道の散歩が人気。",
+    },
+  },
+  {
+    id: "sungnyemun", area: "myeongdong", cat: "culture", tier: 2, lat: 37.56, lon: 126.9753, landmark: "gate",
+    name: { ko: "숭례문", en: "Sungnyemun Gate", zh: "崇礼门", ja: "崇礼門" },
+    desc: {
+      ko: "한양도성의 남대문, 국보 1호였던 서울의 상징.",
+      en: "The Great South Gate of old Seoul.",
+      zh: "汉阳都城的南大门，首尔象征。",
+      ja: "漢陽都城の南大門。ソウルの象徴。",
+    },
+  },
+  {
+    id: "seoul-plaza", area: "myeongdong", cat: "fun", tier: 2, lat: 37.5663, lon: 126.9779,
+    name: { ko: "서울광장", en: "Seoul Plaza", zh: "首尔广场", ja: "ソウル広場" },
+    desc: {
+      ko: "시청 앞 잔디광장. 겨울엔 스케이트장, 여름엔 공연이 열려요.",
+      en: "Lawn plaza by City Hall: ice rink in winter, concerts in summer.",
+      zh: "市政厅前草坪广场，冬季滑冰场、夏季演出。",
+      ja: "市庁前の芝生広場。冬はスケート場に。",
+    },
+  },
+  {
+    id: "namsangol", area: "myeongdong", cat: "culture", tier: 2, lat: 37.5593, lon: 126.9945, landmark: "hanok",
+    name: { ko: "남산골한옥마을", en: "Namsangol Hanok Village", zh: "南山谷韩屋村", ja: "南山谷韓屋村" },
+    desc: {
+      ko: "옮겨 지은 전통 한옥 5채와 전통놀이 체험. 입장 무료.",
+      en: "Five relocated traditional houses and folk games; free entry.",
+      zh: "5座迁建传统韩屋与民俗游戏体验，免费入场。",
+      ja: "移築された伝統韓屋と伝統遊び体験。入場無料。",
+    },
+  },
+  {
+    id: "itaewon", area: "yongsan", cat: "fun", tier: 2, lat: 37.5345, lon: 126.9946,
+    name: { ko: "이태원", en: "Itaewon", zh: "梨泰院", ja: "梨泰院" },
+    desc: {
+      ko: "세계 음식과 바가 모인 국제 거리. 할랄 식당과 이슬람 사원도 있어요.",
+      en: "Seoul’s global street of world food and bars, with halal restaurants and a mosque.",
+      zh: "汇集世界美食和酒吧的国际街，有清真餐厅和清真寺。",
+      ja: "世界の料理とバーが集まる国際通り。ハラール店やモスクも。",
+    },
+  },
+  {
+    id: "yongridan", area: "yongsan", cat: "food", tier: 2, lat: 37.531, lon: 126.9715,
+    name: { ko: "용리단길", en: "Yongridan-gil", zh: "龙理团路", ja: "ヨンリダンギル" },
+    desc: {
+      ko: "신용산역 뒤 맛집·카페 골목. 요즘 서울에서 가장 뜨는 동네 중 하나.",
+      en: "A buzzing food and café alley behind Sinyongsan Station.",
+      zh: "新龙山站后的美食咖啡街，首尔新晋热门街区。",
+      ja: "新龍山駅裏のグルメ・カフェ通り。今注目のエリア。",
+    },
+  },
+  {
+    id: "seoul-dal", area: "yeouido", cat: "view", tier: 2, lat: 37.5243, lon: 126.9216, landmark: "moon",
+    name: { ko: "서울달", en: "Seoul Dal (Moon Balloon)", zh: "首尔月亮气球", ja: "ソウルダル（月の気球）" },
+    desc: {
+      ko: "여의도공원에서 130m까지 오르는 달 모양 열기구. 한강과 도심 야경이 한눈에.",
+      en: "A moon-shaped tethered balloon rising 130 m over Yeouido Park for river and city views.",
+      zh: "在汝矣岛公园升至130米的月亮气球，可俯瞰汉江与城市夜景。",
+      ja: "汝矣島公園から130mまで上がる月形気球。漢江と夜景を一望。",
+    },
+  },
+  {
+    id: "hangang-cruise", area: "yeouido", cat: "fun", tier: 2, lat: 37.528, lon: 126.933,
+    name: { ko: "한강 유람선 (여의도 선착장)", en: "Han River Cruise (Yeouido Pier)", zh: "汉江游船（汝矣岛码头）", ja: "漢江遊覧船（汝矣島船着場）" },
+    desc: {
+      ko: "한강을 따라 도는 유람선. 해 질 녘과 불꽃·음악 크루즈가 인기예요.",
+      en: "River cruises from Yeouido; sunset and music cruises are popular.",
+      zh: "沿汉江的游船，日落与音乐游船很受欢迎。",
+      ja: "漢江を巡る遊覧船。夕暮れや音楽クルーズが人気。",
+    },
+  },
+  {
+    id: "goto-mall", area: "banpo", cat: "shop", tier: 2, lat: 37.505, lon: 127.0049,
+    name: { ko: "고속터미널 지하상가 (GOTO MALL)", en: "GOTO MALL (Express Bus Terminal Underground)", zh: "高速巴士站地下商街", ja: "高速ターミナル地下商店街" },
+    desc: {
+      ko: "880m 지하상가에 옷·소품 가게 600여 곳. 저렴한 쇼핑 명소.",
+      en: "About 600 shops along an 880 m underground arcade — budget shopping heaven.",
+      zh: "880米长地下街约600家店铺，平价购物圣地。",
+      ja: "880mの地下街に約600店。プチプラ買い物の聖地。",
+    },
+  },
+  {
+    id: "mongchon", area: "olympic", cat: "culture", tier: 2, lat: 37.52, lon: 127.118,
+    name: { ko: "몽촌토성", en: "Mongchontoseong Fortress", zh: "梦村土城", ja: "夢村土城" },
+    desc: {
+      ko: "백제 초기의 흙 성. 완만한 언덕 산책길과 '나홀로나무'가 유명해요.",
+      en: "An early Baekje earthen fortress with gentle trails and the famous lone tree.",
+      zh: "百济早期土城，缓坡步道和“孤独树”很有名。",
+      ja: "百済初期の土城。なだらかな散歩道と「一本木」が有名。",
+    },
+  },
+  {
+    id: "ddp", area: "dongdaemun", cat: "culture", tier: 1, lat: 37.5665, lon: 127.0092, landmark: "ddp",
+    name: { ko: "동대문디자인플라자 (DDP)", en: "Dongdaemun Design Plaza (DDP)", zh: "东大门设计广场 (DDP)", ja: "東大門デザインプラザ (DDP)" },
+    desc: {
+      ko: "자하 하디드가 설계한 곡선 건축. 전시·야간 미디어쇼와 LED 장미정원이 볼거리예요.",
+      en: "Zaha Hadid’s curving landmark with exhibitions, night media shows and an LED rose garden.",
+      zh: "扎哈·哈迪德设计的曲线建筑，有展览、夜间媒体秀和LED玫瑰园。",
+      ja: "ザハ・ハディド設計の曲線建築。展示や夜のメディアショーが見どころ。",
+    },
+  },
+  {
+    id: "gwangjang", area: "dongdaemun", cat: "food", tier: 1, lat: 37.5701, lon: 126.9997, landmark: "stalls",
+    name: { ko: "광장시장", en: "Gwangjang Market", zh: "广藏市场", ja: "広蔵市場" },
+    desc: {
+      ko: "빈대떡·마약김밥·육회가 유명한 120년 전통시장. 외국인 방문이 가장 빠르게 늘고 있어요.",
+      en: "A 120-year-old market famous for mung-bean pancakes, mini gimbap and yukhoe.",
+      zh: "以绿豆煎饼、迷你紫菜包饭和生拌牛肉闻名的百年市场。",
+      ja: "ピンデトック、麻薬キンパ、ユッケで有名な老舗市場。",
+    },
+  },
+  {
+    id: "naksan", area: "dongdaemun", cat: "view", tier: 1, lat: 37.5808, lon: 127.0077,
+    name: { ko: "낙산공원·한양도성", en: "Naksan Park & City Wall", zh: "骆山公园·汉阳都城", ja: "駱山公園・漢陽都城" },
+    desc: {
+      ko: "성곽을 따라 걷는 야경 명소. '케이팝 데몬 헌터스' 배경으로 외국인 방문이 크게 늘었어요.",
+      en: "Walk the old city wall for night views; a setting in 'KPop Demon Hunters'.",
+      zh: "沿城墙散步的夜景胜地，也是《KPop猎魔女团》取景地。",
+      ja: "城壁沿いの夜景スポット。『KPopガールズ！デーモン・ハンターズ』の舞台。",
+    },
+  },
+  {
+    id: "heunginjimun", area: "dongdaemun", cat: "culture", tier: 2, lat: 37.5711, lon: 127.0095, landmark: "gate",
+    name: { ko: "흥인지문 (동대문)", en: "Heunginjimun Gate", zh: "兴仁之门（东大门）", ja: "興仁之門（東大門）" },
+    desc: {
+      ko: "한양도성의 동쪽 대문. 밤 조명이 아름다워요.",
+      en: "The Great East Gate of old Seoul, beautifully lit at night.",
+      zh: "汉阳都城东大门，夜晚灯光很美。",
+      ja: "漢陽都城の東の大門。夜のライトアップが美しい。",
+    },
+  },
+  {
+    id: "ihwa", area: "dongdaemun", cat: "view", tier: 2, lat: 37.5795, lon: 127.0063,
+    name: { ko: "이화 벽화마을", en: "Ihwa Mural Village", zh: "梨花壁画村", ja: "梨花洞壁画村" },
+    desc: {
+      ko: "낙산 비탈의 벽화 골목. 주민이 사는 곳이니 조용히 둘러봐요.",
+      en: "Mural-painted lanes on Naksan’s slope — a residential area, so please be quiet.",
+      zh: "骆山坡上的壁画小巷，居民区请保持安静。",
+      ja: "駱山の斜面の壁画路地。住宅地なので静かに。",
+    },
+  },
+  {
+    id: "dongdaemun-fashion", area: "dongdaemun", cat: "shop", tier: 2, lat: 37.5675, lon: 127.007,
+    name: { ko: "동대문 패션타운", en: "Dongdaemun Fashion Town", zh: "东大门时装街", ja: "東大門ファッションタウン" },
+    desc: {
+      ko: "새벽까지 여는 의류 도매·소매 쇼핑몰 밀집 지역.",
+      en: "Clusters of fashion malls open until the small hours.",
+      zh: "服装批发零售商场云集，营业至凌晨。",
+      ja: "深夜まで営業するファッションビルの集まり。",
+    },
+  },
+  {
+    id: "cheonggyecheon", area: "dongdaemun", cat: "nature", tier: 2, lat: 37.5693, lon: 127.002,
+    name: { ko: "청계천", en: "Cheonggyecheon Stream", zh: "清溪川", ja: "清渓川" },
+    desc: {
+      ko: "도심을 가로지르는 11km 개천 산책로. 여름밤 발 담그기 좋아요.",
+      en: "An 11 km stream walk through downtown — dip your feet on summer nights.",
+      zh: "贯穿市中心的11公里溪边步道。",
+      ja: "都心を流れる11kmの小川の散歩道。",
+    },
+  },
+  {
+    id: "coex", area: "coex", cat: "shop", tier: 1, lat: 37.51, lon: 127.06,
+    name: { ko: "코엑스몰·별마당도서관", en: "COEX Mall & Starfield Library", zh: "COEX商场·星空图书馆", ja: "COEXモール・ピョルマダン図書館" },
+    desc: {
+      ko: "13m 높이 책장의 별마당도서관이 있는 아시아 최대 지하 쇼핑몰.",
+      en: "Asia’s largest underground mall, home to the 13 m-high Starfield Library.",
+      zh: "拥有13米高书墙“星空图书馆”的亚洲最大地下商场。",
+      ja: "高さ13mの本棚がある図書館を擁する巨大地下モール。",
+    },
+  },
+  {
+    id: "coex-wave", area: "coex", cat: "view", tier: 2, lat: 37.5118, lon: 127.0596,
+    name: { ko: "코엑스 K-POP 광장 대형 전광판", en: "COEX K-POP Square Media Wall", zh: "COEX K-POP广场巨型屏幕", ja: "COEX K-POP広場の大型ビジョン" },
+    desc: {
+      ko: "파도가 넘실대는 착시 영상으로 유명한 초대형 LED 전광판.",
+      en: "The giant LED wall famous for its 3D wave illusion.",
+      zh: "以3D海浪错觉影像闻名的超大LED屏。",
+      ja: "3Dの波の映像で有名な巨大LEDビジョン。",
+    },
+  },
+  {
+    id: "bongeunsa", area: "coex", cat: "culture", tier: 2, lat: 37.5154, lon: 127.0573, landmark: "hanok",
+    name: { ko: "봉은사", en: "Bongeunsa Temple", zh: "奉恩寺", ja: "奉恩寺" },
+    desc: {
+      ko: "코엑스 맞은편 1,200년 사찰. 템플스테이 체험도 있어요.",
+      en: "A 1,200-year-old temple across from COEX, with temple-stay programs.",
+      zh: "COEX对面的千年古刹，可体验寺院寄宿。",
+      ja: "COEX向かいの千年古刹。テンプルステイ体験も。",
+    },
+  },
+  {
+    id: "coex-aquarium", area: "coex", cat: "fun", tier: 2, lat: 37.5127, lon: 127.0587,
+    name: { ko: "코엑스 아쿠아리움", en: "COEX Aquarium", zh: "COEX水族馆", ja: "COEXアクアリウム" },
+    desc: {
+      ko: "650여 종 바다생물이 사는 도심 수족관. 비 오는 날 코스로 좋아요.",
+      en: "A city aquarium with about 650 species — great for rainy days.",
+      zh: "约650种海洋生物的城市水族馆，雨天好去处。",
+      ja: "約650種の海の生き物がいる水族館。雨の日に最適。",
     },
   },
 ];

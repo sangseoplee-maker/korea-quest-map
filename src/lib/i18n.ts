@@ -147,6 +147,8 @@ const ko = {
   loginErr: "문제가 생겼어요:",
   signedIn: "로그인됨",
   tooMany: "잠시 후 다시 시도해 주세요 (메일 발송 제한).",
+  catView: "전망·야경",
+  must: "꼭 가볼 곳",
 };
 
 type Dict = typeof ko;
@@ -280,6 +282,8 @@ const en: Dict = {
   loginErr: "Something went wrong:",
   signedIn: "Logged in",
   tooMany: "Please try again in a little while (email limit).",
+  catView: "Views & night",
+  must: "Must-see",
 };
 
 const zh: Dict = {
@@ -411,6 +415,8 @@ const zh: Dict = {
   loginErr: "出现问题：",
   signedIn: "已登录",
   tooMany: "请稍后再试（邮件发送限制）。",
+  catView: "观景·夜景",
+  must: "必去",
 };
 
 const ja: Dict = {
@@ -542,6 +548,8 @@ const ja: Dict = {
   loginErr: "問題が発生しました：",
   signedIn: "ログイン中",
   tooMany: "しばらくしてからもう一度お試しください（メール送信の制限）。",
+  catView: "展望・夜景",
+  must: "必見",
 };
 
 export const DICT: Record<Locale, Dict> = { ko, en, zh, ja };

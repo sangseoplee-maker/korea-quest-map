@@ -44,7 +44,8 @@ const DEFAULTS: Settings = {
 };
 const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️" };
 const VIEW_ORDER: ViewMode[] = ["iso", "bird", "anim", "mini"];
-const CATS: ("all" | Category)[] = ["all", "show", "culture", "nature", "outdoor", "food", "fun", "shop"];
+type CatFilter = "all" | "must" | Category;
+const CATS: CatFilter[] = ["must", "all", "culture", "view", "show", "nature", "outdoor", "food", "fun", "shop"];
 const COMPASS: Record<Locale, string[]> = {
   ko: ["북", "동", "남", "서"],
   en: ["N", "E", "S", "W"],
@@ -65,6 +66,7 @@ interface Pin {
   img?: string;
   tel?: string;
   curated: boolean;
+  tier?: 1 | 2;
   landmark?: LandmarkKind;
   icon?: string;
   venue?: string; // 공연장·미술관·박물관 id
@@ -122,7 +124,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [dayF, setDayF] = useState(1);
   const [wx, setWx] = useState<WeatherData | null>(null);
   const [clock, setClock] = useState(0);
-  const [cat, setCat] = useState<"all" | Category>("all");
+  const [cat, setCat] = useState<CatFilter>("all");
   const [sel, setSel] = useState<Pin | null>(null);
   const [tour, setTour] = useState<TourPlace[]>([]);
   const [events, setEvents] = useState<CultureEvent[]>([]);
@@ -166,7 +168,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   // 큐레이션 관광지가 먼저, 같은 자리(60m 이내)의 TourAPI 장소는 중복으로 보고 뺌
   const pins = useMemo<Pin[]>(() => {
     const cur: Pin[] = areaPlaces.map((p) => ({
-      id: p.id, cat: p.cat, lat: p.lat, lon: p.lon, name: p.name[L], nameKo: p.name.ko, desc: p.desc[L], curated: true, landmark: p.landmark,
+      id: p.id, cat: p.cat, lat: p.lat, lon: p.lon, name: p.name[L], nameKo: p.name.ko, desc: p.desc[L], curated: true, landmark: p.landmark, tier: p.tier,
     }));
     const extra: Pin[] = tour
       .filter((t) => !areaPlaces.some((p) => nearM(p, t) < 60))
@@ -177,7 +179,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       }));
     // 미술관·박물관·공연장 (큰 핀) + 공연장 밖의 행사 (작은 핀)
     const venues: Pin[] = VENUES.filter((v) => v.area === area.id).map((v) => ({
-      id: `v-${v.id}`, cat: "show", lat: v.lat, lon: v.lon, name: v.name[L], nameKo: v.name.ko, curated: true, icon: VENUE_ICON[v.kind], venue: v.id, landmark: v.landmark,
+      id: `v-${v.id}`, cat: "show", lat: v.lat, lon: v.lon, name: v.name[L], nameKo: v.name.ko, curated: true, icon: VENUE_ICON[v.kind], venue: v.id, landmark: v.landmark, tier: v.tier,
     }));
     const today = todayKST();
     const evs: Pin[] = events
@@ -189,9 +191,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     return [...cur, ...venues, ...extra, ...evs];
   }, [areaPlaces, tour, events, area.id, L]);
   const visible = useMemo(() => {
-    const v = pins.filter((p) => cat === "all" || p.cat === cat);
+    const v = pins.filter((p) => cat === "all" || (cat === "must" ? p.tier === 1 : p.cat === cat));
     // 겹칠 때 남길 순서: 큐레이션 → 사진 있는 곳 → 나머지
-    return v.sort((a, b) => Number(b.curated) - Number(a.curated) || Number(!!b.img) - Number(!!a.img));
+    return v.sort((a, b) => (a.tier ?? 9) - (b.tier ?? 9) || Number(b.curated) - Number(a.curated) || Number(!!b.img) - Number(!!a.img));
   }, [pins, cat]);
   const xp = stamps.length * 50 + eaten.length * 30;
   const level = Math.floor(xp / 100) + 1;
@@ -651,7 +653,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                 if (el) pinRefs.current.set(p.id, el);
                 else pinRefs.current.delete(p.id);
               }}
-              className={`${s.pin} ${p.curated ? "" : s.pinSmall} ${sel?.id === p.id ? s.pinSel : ""}`}
+              className={`${s.pin} ${p.curated ? "" : s.pinSmall} ${p.tier === 1 ? s.pinMust : ""} ${sel?.id === p.id ? s.pinSel : ""}`}
               style={{ ["--c" as string]: CAT_COLOR[p.cat] }}
               onClick={() => pick(p)}
               aria-label={p.name}
@@ -716,7 +718,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         <div className={`${s.hud} ${s.chips}`}>
           {CATS.map((c) => (
             <button key={c} className={c === cat ? s.on : ""} onClick={() => setCat(c)}>
-              {c === "all" ? t("all") : `${CAT_ICON[c]} ${t(c)}`}
+              {c === "all" ? t("all") : c === "must" ? `⭐ ${t("must")}` : `${CAT_ICON[c]} ${t(c === "view" ? "catView" : c)}`}
             </button>
           ))}
         </div>

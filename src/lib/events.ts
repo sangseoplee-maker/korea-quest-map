@@ -14,6 +14,7 @@ export interface Venue {
   name: L10n;
   keywords: string[];
   landmark?: LandmarkKind;
+  tier?: 1 | 2;
 }
 
 /** 공연·전시·축제 (scripts/build-events.mjs가 매일 만든 public/events.json) */
