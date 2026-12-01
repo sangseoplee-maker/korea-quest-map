@@ -24,7 +24,7 @@ export interface Neighbor {
   lon: number;
 }
 
-function device() {
+export function device() {
   try {
     const v = localStorage.getItem("kqm-presence");
     if (v) return JSON.parse(v) as { id: string; secret: string };

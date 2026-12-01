@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { areaOrigin, getArea, toLocal } from "@/lib/areas";
 import { crowd, type CrowdCell, type Merchant } from "@/lib/biz";
+import { dropPos } from "@/lib/drops";
 import type { AreaData } from "@/components/map/areaData";
 import c from "./console.module.css";
 
@@ -16,7 +17,7 @@ const CELL = { lat: 0.0045, lon: 0.0057 };
  * 약 500m 칸마다 광고 받을 수 있는 사람·아바타 공유 여행자 수를 열지도로 보여줌.
  * 사람 수는 익명 집계, 3명 미만 칸은 '1~2'로만 표시.
  */
-export default function CrowdMap({ m, radius }: { m: Merchant; radius: number }) {
+export default function CrowdMap({ m, radius, drop }: { m: Merchant; radius: number; drop?: { n: number; r: number } }) {
   const [base, setBase] = useState<AreaData | null>(null);
   const [cells, setCells] = useState<CrowdCell[]>([]);
   const [at, setAt] = useState("");
@@ -136,6 +137,20 @@ export default function CrowdMap({ m, radius }: { m: Merchant; radius: number })
           <circle key={r} cx={sx} cy={sz} r={r} fill="none" stroke="#868e96" strokeDasharray="30 25" strokeWidth={6} opacity={0.6} />
         ))}
         <circle cx={sx} cy={sz} r={radius} fill="rgba(77,150,255,0.08)" stroke="#4d96ff" strokeWidth={10} />
+        {drop && drop.n > 0 && (
+          <g>
+            <circle cx={sx} cy={sz} r={drop.r} fill="rgba(255,193,7,0.12)" stroke="#f59f00" strokeWidth={8} strokeDasharray="20 16" />
+            {Array.from({ length: drop.n }, (_, s) => {
+              const p = dropPos(1, s, m.lat, m.lon, drop.r);
+              const [x, z] = toLocal(p.lat, p.lon, origin);
+              return (
+                <text key={s} x={x} y={z} textAnchor="middle" dominantBaseline="middle" fontSize={drop.r <= 100 ? 40 : 70}>
+                  🎁
+                </text>
+              );
+            })}
+          </g>
+        )}
         <text x={sx} y={sz - 40} textAnchor="middle" fontSize={150}>
           📍
         </text>

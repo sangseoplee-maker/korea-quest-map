@@ -64,6 +64,10 @@ export interface Coupon {
   radius_m?: number;
   views?: number;
   opens?: number;
+  quantity?: number; // 지도에 뿌린 장수 (0 = 안 뿌림)
+  drop_radius?: number; // 뿌린 범위 (m)
+  claimed?: number; // 주워 간 수
+  used?: number; // 가게에서 사용한 수
 }
 
 /** 좌표가 들어가는 지도 지역 */

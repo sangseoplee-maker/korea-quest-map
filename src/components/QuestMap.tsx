@@ -22,6 +22,8 @@ import { applyPush, couponSeen, loadPrefs, pushSupport, recentNotices, updatePus
 import { flag, loadProfile, saveProfile, suggestLook, watchSession, type Profile } from "@/lib/account";
 import { loadLook, randomLook, saveLook, type AvatarLook } from "@/lib/avatar";
 import { fetchNeighbors, leavePresence, presenceReady, publishPresence, snapToCell, type Neighbor } from "@/lib/presence";
+import { claimDrop, dropPos, fetchDrops, myCoupons, PICK_RANGE, redeem, type DropItem, type MyCoupon } from "@/lib/drops";
+import CouponWallet from "./CouponWallet";
 import s from "./QuestMap.module.css";
 
 interface Settings {
@@ -103,6 +105,25 @@ function nearM(a: { lat: number; lon: number }, b: { lat: number; lon: number })
   return Math.hypot((a.lon - b.lon) * 88300, (a.lat - b.lat) * 110540);
 }
 
+/** 체험 모드 (?demo=drops): 지역 첫 명소 주변에 가짜 쿠폰 두 종류를 뿌림. 서버와 무관 */
+function demoDrops(areaId: string): DropItem[] {
+  const p = PLACES.find((x) => x.area === areaId);
+  if (!p) return [];
+  const kinds = [
+    { coupon: 9001, n: 30, r: 300, shop: { ko: "체험 카페", en: "Demo Café", zh: "体验咖啡", ja: "体験カフェ" }, title: { ko: "아메리카노 1+1", en: "Americano 1+1", zh: "美式咖啡买一送一", ja: "アメリカーノ1+1" } },
+    { coupon: 9002, n: 12, r: 100, shop: { ko: "체험 분식", en: "Demo Snack Bar", zh: "体验小吃", ja: "体験軽食" }, title: { ko: "떡볶이 20% 할인", en: "20% off Tteokbokki", zh: "炒年糕8折", ja: "トッポッキ20%オフ" } },
+  ];
+  const out: DropItem[] = [];
+  kinds.forEach((k, i) => {
+    const lat = p.lat + (i ? 0.0012 : -0.0008), lon = p.lon + (i ? -0.0015 : 0.001);
+    for (let sl = 0; sl < k.n; sl++) {
+      const q = dropPos(k.coupon, sl, lat, lon, k.r);
+      out.push({ id: `d-${k.coupon}-${sl}`, coupon: k.coupon, slot: sl, lat: q.lat, lon: q.lon, shop: k.shop, title: k.title });
+    }
+  });
+  return out;
+}
+
 function mapLinks(p: Pin) {
   const q = encodeURIComponent(p.nameKo);
   return {
@@ -152,7 +173,15 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [events, setEvents] = useState<CultureEvent[]>([]);
   const pendingSel = useRef<string | null>(null);
   const [stamps, setStamps] = useState<string[]>([]);
-  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account">("none");
+  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account" | "wallet">("none");
+  // 지도에 떨어진 쿠폰 (게임 아이템) · 내 쿠폰함
+  const [drops, setDrops] = useState<DropItem[]>([]);
+  const [wallet, setWallet] = useState<MyCoupon[]>([]);
+  const [nearDrop, setNearDrop] = useState<DropItem | null>(null);
+  const [demo, setDemo] = useState(false);
+  const dropRefs = useRef(new Map<string, HTMLButtonElement>());
+  const walletBtn = useRef<HTMLButtonElement>(null);
+  const dropCycle = useRef(0);
   // 회원
   const [email, setEmail] = useState<string | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -255,6 +284,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     const sp = new URLSearchParams(window.location.search);
     const shop = sp.get("shop");
     if (shop) deepLink.current = { shop, c: Number(sp.get("c")) || 0 }; // 쿠폰 알림에서 열었을 때
+    if (sp.get("demo") === "drops") setDemo(true);
     const q = sp.get("area");
     if (q && AREAS.some((a) => a.id === q)) setAreaId(q);
     setLook(loadLook());
@@ -350,6 +380,13 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           el.style.visibility = "visible";
           el.dataset.near = near ? "1" : "";
           el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`;
+        }
+        // 쿠폰 상자 누르는 자리
+        for (const [id, el] of dropRefs.current) {
+          const a = c.getAnchor(id);
+          const sc = a && c.project(a);
+          el.style.visibility = sc ? "visible" : "hidden";
+          if (sc) el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -50%)`;
         }
         // 내 이름표·주변 여행자 이름표
         const tags: [HTMLDivElement | null, string][] = [[meTagRef.current, "me"]];
@@ -611,6 +648,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         .filter(([, d]) => d < 80)
         .sort((a, b) => a[1] - b[1]);
       setNear(cand[0]?.[0] ?? null);
+      checkNearDrop(g);
       if (look) share(g.lat, g.lon, inArea.id, look);
       // 광고 동의자: 근처 가게 쿠폰을 받을 수 있게 동네 칸만 갱신 (칸이 바뀌거나 10분마다)
       const cellKey = `${Math.floor(g.lat / 0.0045)},${Math.floor(g.lon / 0.0057)}`;
@@ -644,6 +682,121 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       (e) => onPosErr.current(e),
       { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 },
     );
+  };
+
+  // ───────── 지도에 떨어진 쿠폰 줍기
+
+  const owned = useMemo(() => new Set(wallet.map((w) => w.coupon_id)), [wallet]);
+  const shownDrops = useMemo(() => drops.filter((d) => !owned.has(d.coupon)), [drops, owned]);
+  const shownRef = useRef<DropItem[]>([]);
+
+  function checkNearDrop(g: { lat: number; lon: number }) {
+    const best = shownRef.current
+      .map((d) => [d, nearM(d, g)] as const)
+      .filter(([, m]) => m <= PICK_RANGE)
+      .sort((a, b) => a[1] - b[1])[0];
+    setNearDrop(best?.[0] ?? null);
+  }
+
+  // 이 지역 쿠폰: 1분마다 새로 (다른 사람이 주운 상자는 사라짐)
+  useEffect(() => {
+    if (!ready) return;
+    let stop = false;
+    const tick = async () => {
+      const list = demo ? demoDrops(area.id) : await fetchDrops(area.id);
+      if (!stop) setDrops(list);
+    };
+    void tick();
+    const id = demo ? 0 : window.setInterval(tick, 60000);
+    return () => {
+      stop = true;
+      window.clearInterval(id);
+    };
+  }, [ready, area.id, demo]);
+  useEffect(() => {
+    if (!demo) void myCoupons().then(setWallet);
+  }, [demo]);
+  useEffect(() => {
+    shownRef.current = shownDrops;
+    ctrlRef.current?.setDrops(shownDrops);
+    const g = gpsRef.current;
+    if (g && meModeRef.current === "gps") checkNearDrop(g);
+    else setNearDrop(null);
+  }, [shownDrops, ready]);
+
+  /** 주운 쿠폰 티켓이 🎒로 날아가는 효과 */
+  function flyToWallet(from: { x: number; y: number } | null) {
+    const host = hostRef.current?.parentElement;
+    const to = walletBtn.current?.getBoundingClientRect();
+    if (!host || !from || !to) return;
+    const r = host.getBoundingClientRect();
+    const el = document.createElement("div");
+    el.className = s.flyTicket;
+    el.textContent = "🎟️";
+    host.appendChild(el);
+    const tx = to.left - r.left + to.width / 2, ty = to.top - r.top + to.height / 2;
+    el.animate(
+      [
+        { transform: `translate(${from.x}px, ${from.y}px) translate(-50%,-50%) scale(0.6) rotate(0deg)`, opacity: 1 },
+        { transform: `translate(${from.x}px, ${from.y - 70}px) translate(-50%,-50%) scale(1.8) rotate(-12deg)`, opacity: 1, offset: 0.3 },
+        { transform: `translate(${tx}px, ${ty}px) translate(-50%,-50%) scale(0.5) rotate(20deg)`, opacity: 0.9 },
+      ],
+      { duration: 1100, easing: "cubic-bezier(.5,0,.3,1)" },
+    ).onfinish = () => {
+      el.remove();
+      walletBtn.current?.animate([{ transform: "scale(1)" }, { transform: "scale(1.35)" }, { transform: "scale(1)" }], { duration: 380 });
+    };
+  }
+
+  const grab = async (d: DropItem) => {
+    let code: string | null = null;
+    if (demo) code = Math.random().toString(16).slice(2, 8).toUpperCase();
+    else {
+      const g = gpsRef.current;
+      if (meModeRef.current !== "gps" || !g) {
+        ctrlRef.current?.focus(d.id);
+        flash(`🎁 ${pickName(d.title, L)} — ${t("dropNeedLoc")}`, 4000);
+        return;
+      }
+      const m = nearM(d, g);
+      if (m > PICK_RANGE) {
+        ctrlRef.current?.focus(d.id);
+        flash(`🎁 ${t("dropFar")} (≈${Math.round(m)}m)`, 3000);
+        return;
+      }
+      const r = await claimDrop(d, g.lat, g.lon);
+      if (!r.code) {
+        const e = r.error ?? "";
+        if (/taken|soldout|gone/.test(e)) setDrops((list) => list.filter((x) => (e === "taken" ? x.id !== d.id : x.coupon !== d.coupon)));
+        flash(/already/.test(e) ? t("dropAlready") : /taken|soldout|gone/.test(e) ? `😮 ${t("dropTaken")}` : /far/.test(e) ? t("dropFar") : t("dropErr"), 3000);
+        return;
+      }
+      code = r.code;
+    }
+    const from = ctrlRef.current?.collectDrop(d.id) ?? null;
+    flyToWallet(from);
+    setNearDrop(null);
+    flash(`🎟️ +1 ${t("gotCoupon")} ${pickName(d.title, L)}`, 3200);
+    const mine: MyCoupon = {
+      id: Date.now(), coupon_id: d.coupon, code: code!, claimed_at: new Date().toISOString(), used_at: null, title: d.title, body: {},
+      valid_to: todayKST(), shop: d.shop, lat: d.lat, lon: d.lon, area: area.id,
+    };
+    // 지도에서 바로 빼고(같은 쿠폰의 다른 상자도), 쿠폰함은 서버 값으로 다시 읽음
+    window.setTimeout(() => {
+      setDrops((list) => list.filter((x) => x.id !== d.id));
+      if (demo) setWallet((w) => [mine, ...w]);
+      else void myCoupons().then(setWallet);
+    }, 50);
+  };
+
+  const nextDrop = () => {
+    if (!shownDrops.length) return;
+    const g = gpsRef.current;
+    const list = g ? [...shownDrops].sort((a, b) => nearM(a, g) - nearM(b, g)) : shownDrops;
+    const d = list[dropCycle.current++ % list.length];
+    setSel(null);
+    ctrlRef.current?.focus(d.id);
+    flash(`🎁 ${pickName(d.shop, L)} · ${pickName(d.title, L)}${g ? ` (≈${Math.round(nearM(d, g))}m)` : ""}`, 3000);
   };
 
   // 알림: 구독 중이면 지금 보는 지역(동네)만 갱신
@@ -783,6 +936,20 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             👋 {flag(n.look.flag ?? "")} {n.look.name || "🙂"}
           </div>
         ))}
+        {shownDrops.map((d) => (
+          <button
+            key={d.id}
+            className={`${s.dropHit} ${nearDrop?.id === d.id ? s.dropReady : ""}`}
+            ref={(el) => {
+              if (el) dropRefs.current.set(d.id, el);
+              else dropRefs.current.delete(d.id);
+            }}
+            onClick={() => void grab(d)}
+            aria-label={`${pickName(d.shop, L)} ${pickName(d.title, L)}`}
+          >
+            {nearDrop?.id === d.id && <span>{t("pickUp")}</span>}
+          </button>
+        ))}
       </div>
 
       {/* 좌상단: 지역·언어, 그 아래 카테고리 (세로로 쌓여 겹치지 않음) */}
@@ -875,6 +1042,10 @@ export default function QuestMap({ locale }: { locale: Locale }) {
 
       {/* 우하단: 조작 */}
       <div className={`${s.hud} ${s.ctl}`}>
+        <button ref={walletBtn} className={s.walletBtn} onClick={() => setPanel(panel === "wallet" ? "none" : "wallet")} title={t("wallet")}>
+          🎒
+          {wallet.some((w) => !w.used_at) && <i>{wallet.filter((w) => !w.used_at).length}</i>}
+        </button>
         <button className={meMode !== "off" ? s.live : ""} onClick={locate} title={t("myLoc")}>
           📍
         </button>
@@ -1109,7 +1280,53 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         </section>
       )}
 
-      {near && !sel && (
+      {shownDrops.length > 0 && !nearDrop && (
+        <button className={`${s.hud} ${s.dropChip}`} onClick={nextDrop}>
+          🎁 <b>{t("dropsHere")}</b> {new Set(shownDrops.map((d) => d.coupon)).size > 1 ? `${shownDrops.length}` : `×${shownDrops.length}`} ›
+        </button>
+      )}
+      {demo && <div className={`${s.hud} ${s.sample}`}>🧪 {t("demoDrops")}</div>}
+
+      {nearDrop && !sel && (
+        <div className={`${s.hud} ${s.nearBar} ${s.dropBar}`}>
+          <span>
+            🎁 <b>{t("dropNear")}</b>
+            <br />
+            <small>
+              {pickName(nearDrop.shop, L)} · {pickName(nearDrop.title, L)}
+            </small>
+          </span>
+          <button className={s.primary} onClick={() => void grab(nearDrop)}>
+            {t("pickUp")}
+          </button>
+        </div>
+      )}
+
+      {panel === "wallet" && (
+        <CouponWallet
+          list={wallet}
+          locale={L}
+          labels={{
+            wallet: t("wallet"), walletEmpty: t("walletEmpty"), useAtShop: t("useAtShop"), usedMark: t("usedMark"), showStaff: t("showStaff"),
+            markUsed: t("markUsed"), confirmUse: t("confirmUse"), until: t("until"), goShop: t("goShop"), close: t("close"),
+          }}
+          onUse={async (c) => {
+            const e = demo ? null : await redeem(c.id);
+            if (e) return t("dropErr");
+            setWallet((w) => w.map((x) => (x.id === c.id ? { ...x, used_at: new Date().toISOString() } : x)));
+            return null;
+          }}
+          onShop={(c) => {
+            setPanel("none");
+            if (c.area && c.area !== area.id) setAreaId(c.area);
+            const pin = pins.find((p) => p.biz && Math.abs(p.lat - c.lat) < 1e-6 && Math.abs(p.lon - c.lon) < 1e-6);
+            if (pin) pick(pin);
+          }}
+          onClose={() => setPanel("none")}
+        />
+      )}
+
+      {near && !sel && !nearDrop && (
         <div className={`${s.hud} ${s.nearBar}`}>
           <span>
             📍 <b>{near.name}</b> {t("nearPlace")}

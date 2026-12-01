@@ -97,6 +97,7 @@ function MerchantCard({ m, onEdit }: { m: Merchant; onEdit: () => void }) {
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [adding, setAdding] = useState(false);
   const [radius, setRadius] = useState(1000);
+  const [drop, setDrop] = useState({ n: 30, r: 300 });
   const [decorate, setDecorate] = useState(false);
   const canAds = !NO_ADS.includes(m.category);
   const reload = useCallback(() => couponsOf(m.id).then(setCoupons), [m.id]);
@@ -136,7 +137,7 @@ function MerchantCard({ m, onEdit }: { m: Merchant; onEdit: () => void }) {
       {decorate && <ShopDecorator m={m} onSaved={() => undefined} />}
 
       {m.status === "approved" && !canAds && <p className={c.hint}>병원·약국은 지도에 위치와 연락처만 표시되고, 쿠폰·광고는 올릴 수 없어요.</p>}
-      {m.status === "approved" && <CrowdMap m={m} radius={radius} />}
+      {m.status === "approved" && <CrowdMap m={m} radius={radius} drop={adding ? drop : undefined} />}
       {m.status === "approved" && canAds && (
         <>
           <div className={c.row}>
@@ -150,6 +151,8 @@ function MerchantCard({ m, onEdit }: { m: Merchant; onEdit: () => void }) {
               merchantId={m.id}
               radius={radius}
               onRadius={setRadius}
+              drop={drop}
+              onDrop={setDrop}
               onDone={() => {
                 setAdding(false);
                 void reload();
@@ -163,6 +166,13 @@ function MerchantCard({ m, onEdit }: { m: Merchant; onEdit: () => void }) {
               {cp.want_push && <span className={c.badge}>📣 알림 요청</span>}
               <br />
               {cp.valid_from} ~ {cp.valid_to} · 반경 {(cp.radius_m ?? 1000) >= 1000 ? `${(cp.radius_m ?? 1000) / 1000}km` : `${cp.radius_m}m`} · 👀 노출 {cp.views ?? 0} · 📲 알림으로 방문 {cp.opens ?? 0}
+              {(cp.quantity ?? 0) > 0 && (
+                <>
+                  <br />
+                  🎁 지도에 {cp.quantity}장 뿌림 (반경 {cp.drop_radius}m) · 🙌 주워 감 <b>{cp.claimed ?? 0}</b> · ✅ 가게에서 사용 <b>{cp.used ?? 0}</b>
+                  {(cp.claimed ?? 0) >= (cp.quantity ?? 0) && " · 모두 소진"}
+                </>
+              )}
               {cp.reject_reason && <span className={c.warn}> · 반려: {cp.reject_reason}</span>}{" "}
               <a href="#" onClick={(e) => (e.preventDefault(), deleteCoupon(cp.id).then(reload))}>
                 삭제
@@ -299,7 +309,22 @@ function MerchantForm({ init, onDone }: { init: Partial<Merchant>; onDone: () =>
   );
 }
 
-function CouponForm({ merchantId, radius, onRadius, onDone }: { merchantId: string; radius: number; onRadius: (r: number) => void; onDone: () => void }) {
+type Drop = { n: number; r: number };
+function CouponForm({
+  merchantId,
+  radius,
+  onRadius,
+  drop,
+  onDrop,
+  onDone,
+}: {
+  merchantId: string;
+  radius: number;
+  onRadius: (r: number) => void;
+  drop: Drop;
+  onDrop: (d: Drop) => void;
+  onDone: () => void;
+}) {
   const [reach, setReach] = useState<number | null>(null);
   useEffect(() => {
     let stop = false;
@@ -352,6 +377,36 @@ function CouponForm({ merchantId, radius, onRadius, onDone }: { merchantId: stri
           {reach === null ? "" : reach > 0 ? `지금 보내면 약 ${reach}명이 받아요` : "지금은 반경 안에 받을 사람이 3명 미만이에요 (승인 후 하루 안에 발송)"}
         </span>
       </div>
+      <div className={c.row}>
+        <b>🎁 지도에 뿌리기</b>
+        {[0, 10, 30, 50, 100].map((n) => (
+          <button key={n} className={drop.n === n ? c.btnPrimary : c.btn} onClick={() => onDrop({ ...drop, n })}>
+            {n === 0 ? "안 뿌림" : `${n}장`}
+          </button>
+        ))}
+        <input
+          type="number"
+          min={0}
+          max={200}
+          value={drop.n}
+          onChange={(e) => onDrop({ ...drop, n: Math.max(0, Math.min(200, Math.round(Number(e.target.value) || 0))) })}
+          style={{ width: 72 }}
+          aria-label="뿌릴 장수"
+        />
+      </div>
+      {drop.n > 0 && (
+        <div className={c.row}>
+          <b>뿌릴 범위</b>
+          {[100, 300, 600].map((r) => (
+            <button key={r} className={drop.r === r ? c.btnPrimary : c.btn} onClick={() => onDrop({ ...drop, r })}>
+              가게 주변 {r}m
+            </button>
+          ))}
+          <span className={c.hint}>
+            승인되면 쿠폰 {drop.n}장이 가게 주변 {drop.r}m 안 골목 곳곳에 선물 상자로 떨어져요. 여행자가 근처(약 100m)까지 와야 주울 수 있고, 한 사람은 한 장만 주울 수 있어요. 위 지도의 🎁는 배치 예시예요.
+          </span>
+        </div>
+      )}
       <label className={c.row}>
         <input type="checkbox" checked={t.push} onChange={(e) => setT({ ...t, push: e.target.checked })} />
         <span>
@@ -372,6 +427,8 @@ function CouponForm({ merchantId, radius, onRadius, onDone }: { merchantId: stri
               valid_to: t.to,
               want_push: t.push,
               radius_m: radius,
+              quantity: drop.n,
+              drop_radius: drop.r,
             });
             if (e) setMsg(/check/.test(e) ? "기간을 확인해 주세요 (최대 90일)." : e);
             else onDone();

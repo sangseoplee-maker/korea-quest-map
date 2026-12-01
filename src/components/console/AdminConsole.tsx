@@ -256,6 +256,12 @@ function Coupons({ db, onChange }: { db: SupabaseClient; onChange: () => void })
                 📣 광고 알림 요청 — 승인하면 이 지역의 광고 수신 동의자에게 낮 시간에 (광고) 표시로 발송돼요.
               </>
             )}
+            {(cp.quantity ?? 0) > 0 && (
+              <>
+                <br />
+                🎁 지도에 {cp.quantity}장 뿌리기 (가게 주변 {cp.drop_radius}m) — 승인하면 바로 지도에 선물 상자로 나타나요.
+              </>
+            )}
           </div>
           <div className={c.row}>
             <button className={c.btnPrimary} onClick={() => review(cp.id, true)}>

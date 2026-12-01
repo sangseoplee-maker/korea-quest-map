@@ -19,6 +19,7 @@ import { DEFAULT_ENV, envLook, palette, season, type EnvLook, type EnvState } fr
 import { FACADE, Fireworks, patchFacade, Precipitation, SkyBackground, treeSpots } from "./effects";
 import { buildAvatar, type AvatarModel } from "./avatar3d";
 import { buildShop } from "./shop3d";
+import { buildGift, PickupBurst, type GiftModel } from "./drop3d";
 import type { ShopDeco } from "@/lib/shopDeco";
 import type { AvatarLook } from "@/lib/avatar";
 import { InkShader, patchToonWater, syncToon, TOON_WATER, toonify, type ToonPair } from "./toon";
@@ -148,6 +149,10 @@ export class SceneController {
   // 주변 여행자 (동네 가운데 근처를 어슬렁)
   private othersRoot = new THREE.Group();
   private others = new Map<string, { model: AvatarModel; lat: number; lon: number; key: string; home: THREE.Vector3; seed: number; face: number }>();
+  // 지도에 뿌려진 쿠폰 (선물 상자)
+  private dropsRoot = new THREE.Group();
+  private drops = new Map<string, { gift: GiftModel; lat: number; lon: number; seed: number }>();
+  private bursts: PickupBurst[] = [];
   private miniSat: ShaderPass;
   private toonPairs: ToonPair[] = [];
   private miniPasses: ShaderPass[] = [];
@@ -244,7 +249,7 @@ export class SceneController {
     pmrem.dispose();
 
     this.scene.add(this.hemi, this.sun, this.sun.target, this.world, this.precip.group);
-    this.avScene.add(this.avHemi, this.avSun, this.avSun.target, this.avatarRoot, this.othersRoot);
+    this.avScene.add(this.avHemi, this.avSun, this.avSun.target, this.avatarRoot, this.othersRoot, this.dropsRoot);
     this.avatarRoot.visible = false;
     this.scene.background = this.sky.texture;
     this.scene.fog = this.fog;
@@ -483,6 +488,80 @@ export class SceneController {
     }
   }
 
+  // ───────────────────────── 쿠폰 아이템
+
+  /** 지도에 뿌려진 쿠폰들 (id: d-<쿠폰>-<칸>) */
+  setDrops(list: { id: string; lat: number; lon: number }[]) {
+    const keep = new Set<string>();
+    for (const d of list.slice(0, 160)) {
+      keep.add(d.id);
+      if (this.drops.has(d.id)) continue;
+      let seed = 0;
+      for (const ch of d.id) seed = (seed * 31 + ch.charCodeAt(0)) % 100000;
+      const gift = buildGift(seed);
+      this.dropsRoot.add(gift.group);
+      this.drops.set(d.id, { gift, lat: d.lat, lon: d.lon, seed });
+    }
+    for (const id of [...this.drops.keys()]) if (!keep.has(id)) this.removeDrop(id);
+    this.placeDrops();
+  }
+
+  private removeDrop(id: string) {
+    const d = this.drops.get(id);
+    if (!d) return;
+    this.dropsRoot.remove(d.gift.group);
+    this.drops.delete(id);
+    this.anchors.delete(id);
+  }
+
+  private placeDrops() {
+    if (!this.meta) return;
+    const o = areaOrigin(this.meta);
+    for (const [id, d] of this.drops) {
+      const [x, z] = toLocal(d.lat, d.lon, o);
+      d.gift.group.position.set(x, this.heightAt(x, z), z);
+      this.anchors.set(id, d.gift.group.position.clone());
+    }
+  }
+
+  /** 줍기 효과: 상자가 튀어 오르고 반짝 터짐. 그 자리의 화면 좌표를 돌려줌 */
+  collectDrop(id: string) {
+    const d = this.drops.get(id);
+    if (!d) return null;
+    const pos = d.gift.group.position.clone();
+    const sc = d.gift.group.scale.x;
+    this.dropsRoot.remove(d.gift.group);
+    this.drops.delete(id);
+    const a = this.anchors.get(id);
+    const screen = a ? this.project(a) : null;
+    this.anchors.delete(id);
+    const b = new PickupBurst(pos, sc, d.gift);
+    this.dropsRoot.add(b.group);
+    this.bursts.push(b);
+    this.avatar?.hop();
+    return screen;
+  }
+
+  private updateDrops(t: number, dt: number) {
+    if (this.drops.size) {
+      const sc = Math.min(30, Math.max(5, this.viewH * 0.022));
+      for (const [id, d] of this.drops) {
+        d.gift.group.scale.setScalar(sc);
+        d.gift.update(t);
+        const a = this.anchors.get(id);
+        if (a) a.set(d.gift.group.position.x, d.gift.group.position.y + sc * 1.1, d.gift.group.position.z);
+      }
+    }
+    if (this.bursts.length) {
+      for (const b of this.bursts) b.update(dt, t);
+      for (const b of this.bursts.filter((x) => x.done)) {
+        this.dropsRoot.remove(b.group);
+        b.dispose();
+      }
+      this.bursts = this.bursts.filter((x) => !x.done);
+    }
+  }
+
   /** 아바타 기쁨 점프 (스탬프 받을 때) */
   cheer() {
     this.avatar?.hop();
@@ -670,6 +749,7 @@ export class SceneController {
       this.othersRoot.add(p.model.group);
     }
     this.placeOthers();
+    this.placeDrops();
     this.setOptions({});
     this.animGroup.visible = this.view === "anim";
     this.applyEnv();
@@ -1345,6 +1425,7 @@ export class SceneController {
     for (const a of this.worldAnimators) a();
     this.updateAvatar(t, dt);
     this.updateOthers(t);
+    this.updateDrops(t, dt);
     this.fireworks?.update(dt, this.look.dayF < 0.45 || this.view === "anim");
 
     const mini = this.view === "mini";
@@ -1357,7 +1438,7 @@ export class SceneController {
       syncToon(this.toonPairs);
       TOON_WATER.uTime.value = t;
     }
-    const avOn = this.avatarRoot.visible || this.others.size > 0;
+    const avOn = this.avatarRoot.visible || this.others.size > 0 || this.drops.size > 0 || this.bursts.length > 0;
     this.avPass.enabled = avOn;
     if (mini || bloomOn || toon) this.composer.render();
     else {
