@@ -24,7 +24,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,11 +32,21 @@ jobs:
           node-version: 22
       - name: Install osmium
         run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
-      - name: Download OSM extract (BBBike Seoul → Geofabrik Korea)
+      - name: Month key
+        id: month
+        run: echo "key=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - name: Cache OSM extract (monthly)
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: kr.osm.pbf
+          key: osm-korea-${{ steps.month.outputs.key }}
+      - name: Download OSM extract (Geofabrik Korea → BBBike Seoul)
+        if: steps.cache.outputs.cache-hit != 'true'
         run: |
-          # 서울만 담긴 작은 파일을 먼저 시도하고, 안 되면 한국 전체 파일
-          curl -fsSL --retry 2 --max-time 420 -o kr.osm.pbf https://download.bbbike.org/osm/bbbike/Seoul/Seoul.osm.pbf \
-            || curl -fsSL --retry 2 --max-time 1200 -o kr.osm.pbf https://download.geofabrik.de/asia/south-korea-latest.osm.pbf
+          # 한강처럼 서울 밖까지 이어지는 큰 다각형이 온전하려면 한국 전체 파일이 필요
+          curl -fsSL --retry 2 --max-time 1500 -o kr.osm.pbf https://download.geofabrik.de/asia/south-korea-latest.osm.pbf \
+            || curl -fsSL --retry 2 --max-time 420 -o kr.osm.pbf https://download.bbbike.org/osm/bbbike/Seoul/Seoul.osm.pbf
           ls -lh kr.osm.pbf
       - name: Filter map features
         run: |
