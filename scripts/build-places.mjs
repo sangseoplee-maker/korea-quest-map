@@ -89,7 +89,9 @@ async function fetchDistrict(lang, code) {
   const out = [];
   out.total = 0;
   for (let page = 1; page <= 30; page++) {
-    const json = await call(LANGS[lang].svc, "areaBasedList", { areaCode: 1, sigunguCode: code, arrange: "C", numOfRows: 200, pageNo: page });
+    // 국문은 2025 개편 후 법정동 코드(서울 11 + 시군구), 외국어는 기존 지역코드(서울 1 + 시군구)
+    const where = lang === "ko" ? { lDongRegnCd: 11, lDongSignguCd: code } : { areaCode: 1, sigunguCode: code };
+    const json = await call(LANGS[lang].svc, "areaBasedList", { ...where, arrange: "C", numOfRows: 200, pageNo: page });
     out.push(...asList(json));
     out.endpoint = json._endpoint;
     out.total = Number(json?.response?.body?.totalCount || 0);
@@ -103,7 +105,7 @@ async function fetchDistrict(lang, code) {
 async function fetchList(lang, _typeId, area) {
   const out = [];
   out.total = 0;
-  for (const code of area.sigungu || []) {
+  for (const code of (lang === "ko" ? area.ldong : area.sigungu) || []) {
     const list = await fetchDistrict(lang, code);
     out.push(...list);
     out.total += list.total;

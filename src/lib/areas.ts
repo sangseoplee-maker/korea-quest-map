@@ -13,7 +13,8 @@ export interface AreaMeta {
   bbox: [number, number, number, number]; // [남, 서, 북, 동]
   hills: Hill[];
   name: L10n;
-  sigungu?: number[]; // TourAPI 서울 시군구 코드 (관광지 수집용)
+  sigungu?: number[]; // TourAPI 서울 시군구 코드 (외국어 관광지 수집용)
+  ldong?: number[]; // 법정동 시군구 코드 (국문 관광지 수집용)
 }
 
 export const AREAS = areasJson as unknown as AreaMeta[];
