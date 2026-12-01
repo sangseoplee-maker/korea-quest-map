@@ -14,9 +14,9 @@ import { BrightnessContrastShader } from "three/examples/jsm/shaders/BrightnessC
 import { areaExtent, areaOrigin, toLocal, type AreaMeta } from "@/lib/areas";
 import type { LandmarkKind } from "@/lib/places";
 import type { AreaData } from "./areaData";
-import { buildLandmark } from "./landmarks";
+import { buildLandmark, LANDMARK_SCALE } from "./landmarks";
 import { DEFAULT_ENV, envLook, palette, season, type EnvLook, type EnvState } from "./environment";
-import { FACADE, patchFacade, Precipitation, SkyBackground, treeSpots } from "./effects";
+import { FACADE, Fireworks, patchFacade, Precipitation, SkyBackground, treeSpots } from "./effects";
 
 /** 지도에 올릴 지점 (큐레이션 관광지 + TourAPI 장소) */
 export interface MapPoint {
@@ -149,6 +149,9 @@ export class SceneController {
     hill?: THREE.MeshStandardMaterial;
   } = {};
   private crowns?: THREE.InstancedMesh;
+  // 명소 애니메이션 (케이블카·조명·후광·불꽃놀이)
+  private animators: ((t: number, dt: number) => void)[] = [];
+  private fireworks?: Fireworks;
   private crownBase: THREE.Color[] = [];
   private treeSnow = -1;
 
@@ -220,7 +223,7 @@ export class SceneController {
     this.renderPass = new RenderPass(this.scene, this.camera);
     this.composer.addPass(this.renderPass);
     // 밤: 창문·가로등 빛 번짐
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.75, 0.55, 0.78);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.42, 0.35, 0.9);
     this.composer.addPass(this.bloom);
     // 미니어처: 진한 색 + 대비 + 틸트시프트 + 비네팅
     const sat = new ShaderPass(HueSaturationShader);
@@ -375,6 +378,8 @@ export class SceneController {
     }
     this.cars = undefined;
     this.crowns = undefined;
+    this.animators = [];
+    this.fireworks = undefined;
     this.treeSnow = -1;
     this.clouds = [];
     this.anchors.clear();
@@ -429,23 +434,109 @@ export class SceneController {
     if (!this.meta) return;
     disposeTree(this.landmarksGroup);
     this.landmarksGroup.clear();
+    this.animators = [];
+    this.fireworks = undefined;
     const o = areaOrigin(this.meta);
     const night = this.look.dayF < 0.4;
     this.litLandmarks = night;
     this.landmarkClears = [];
+    const at = new Map<string, THREE.Vector3>();
     for (const p of this.places) {
       const [x, z] = toLocal(p.lat, p.lon, o);
       const base = this.heightAt(x, z);
+      at.set(p.id, new THREE.Vector3(x, base, z));
       if (p.landmark) {
         const lm = buildLandmark(p.landmark, night);
+        const k = LANDMARK_SCALE[p.landmark];
+        lm.group.scale.setScalar(k);
         lm.group.position.set(x, base, z);
         this.landmarksGroup.add(lm.group);
-        this.landmarkClears.push({ x, z, r: lm.clear });
-        this.anchors.set(p.id, new THREE.Vector3(x, base + lm.height, z));
+        this.landmarkClears.push({ x, z, r: lm.clear * k });
+        this.anchors.set(p.id, new THREE.Vector3(x, base + lm.height * k, z));
+        if (lm.update) this.animators.push((t) => lm.update!(t));
+        this.addHalo(x, base, z, Math.max(30, lm.clear * k * 0.9));
       } else {
         this.anchors.set(p.id, new THREE.Vector3(x, base + 6, z));
       }
     }
+    // 남산 케이블카: 명동 쪽 탑승장 ↔ 남산 정상(타워 옆)
+    const cable = at.get("namsan-cable");
+    const tower = at.get("nseoultower");
+    if (cable && tower) this.addCableCar(cable, tower);
+    // 여의도 한강 불꽃놀이
+    const park = at.get("hangang-park");
+    if (park) {
+      this.fireworks = new Fireworks(new THREE.Vector3(park.x + 60, 0, park.z - 220));
+      this.landmarksGroup.add(this.fireworks.points);
+    }
+  }
+
+  /** 명소 발밑의 반짝이는 링 */
+  private addHalo(x: number, y: number, z: number, r: number) {
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(r * 0.88, r, 48),
+      new THREE.MeshBasicMaterial({ color: "#ffd166", transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(x, y + 1.2, z);
+    this.landmarksGroup.add(ring);
+    const mat = ring.material as THREE.MeshBasicMaterial;
+    const phase = Math.random() * 6;
+    this.animators.push((t) => {
+      const p = (Math.sin(t * 2 + phase) + 1) / 2;
+      ring.scale.setScalar(1 + p * 0.12);
+      mat.opacity = 0.25 + p * 0.45;
+    });
+  }
+
+  /** 케이블과 곤돌라 두 대 (서로 엇갈리며 오르내림, 크기는 과장) */
+  private addCableCar(base: THREE.Vector3, tower: THREE.Vector3) {
+    const top = base.clone().lerp(tower, 0.72);
+    top.y = this.heightAt(top.x, top.z);
+    const A = base.clone().setY(base.y + 22);
+    const B = top.clone().setY(top.y + 22);
+    const g = new THREE.Group();
+    const stationMat = new THREE.MeshStandardMaterial({ color: "#d9d4cc", flatShading: true });
+    for (const p of [base, top]) {
+      const st = new THREE.Mesh(new THREE.BoxGeometry(26, 24, 18), stationMat);
+      st.position.set(p.x, p.y + 12, p.z);
+      st.castShadow = true;
+      g.add(st);
+    }
+    const dir = B.clone().sub(A);
+    const side = new THREE.Vector3(-dir.z, 0, dir.x).normalize().multiplyScalar(6);
+    const sag = (u: number) => -dir.length() * 0.06 * 4 * u * (1 - u);
+    const pt = (u: number, off: number) => A.clone().lerp(B, u).addScaledVector(side, off).setY(A.y + (B.y - A.y) * u + sag(u));
+    const lineMat = new THREE.LineBasicMaterial({ color: "#3a3a3a" });
+    for (const off of [-1, 1]) {
+      const pts: THREE.Vector3[] = [];
+      for (let i = 0; i <= 24; i++) pts.push(pt(i / 24, off));
+      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
+    }
+    const cabins = ["#e03131", "#ffd43b"].map((c, i) => {
+      const cab = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(9, 7, 9), new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.5, emissive: c, emissiveIntensity: 0.15 }));
+      body.position.y = -9;
+      const win = new THREE.Mesh(new THREE.BoxGeometry(9.3, 2.4, 9.3), new THREE.MeshStandardMaterial({ color: "#cfe3f2", emissive: "#ffd98a", emissiveIntensity: 0 }));
+      win.position.y = -8;
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.6, 6, 0.6), new THREE.MeshBasicMaterial({ color: "#3a3a3a" }));
+      arm.position.y = -3;
+      cab.add(body, win, arm);
+      body.castShadow = true;
+      cab.userData.win = win.material;
+      cab.userData.off = i === 0 ? -1 : 1;
+      g.add(cab);
+      return cab;
+    });
+    this.landmarksGroup.add(g);
+    this.animators.push((t) => {
+      const u = (Math.sin(t * 0.22) + 1) / 2; // 왕복
+      cabins.forEach((cab, i) => {
+        const uu = i === 0 ? u : 1 - u;
+        cab.position.copy(pt(uu, cab.userData.off));
+        (cab.userData.win as THREE.MeshStandardMaterial).emissiveIntensity = this.look.dayF < 0.4 ? 1.2 : 0;
+      });
+    });
   }
 
   private addFlat(polys: number[][], mat: THREE.Material, y: number) {
@@ -768,7 +859,7 @@ export class SceneController {
       m.roads.roughness = wet ? 0.28 : 0.92;
       m.roads.metalness = wet ? 0.25 : 0;
       m.roads.emissive.set(snow ? "#ffffff" : "#ff9a4a");
-      m.roads.emissiveIntensity = snow ? 0.18 : night * 0.22;
+      m.roads.emissiveIntensity = snow ? 0.18 : night * 0.1;
     }
     if (m.water) m.water.color.copy(C(P.water).multiplyScalar(0.55 + 0.45 * L.dayF));
     if (this.treeSnow !== snow) {
@@ -884,6 +975,9 @@ export class SceneController {
     this.updateCamera(dt);
     if (this.view === "anim") this.updateAnim(dt);
     this.precip.update(dt, this.target);
+    const t = now / 1000;
+    for (const a of this.animators) a(t, dt);
+    this.fireworks?.update(dt, this.look.dayF < 0.45 || this.view === "anim");
 
     const mini = this.view === "mini";
     const bloomOn = this.env.quality === "high" && this.look.dayF < 0.55;

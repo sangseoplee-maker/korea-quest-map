@@ -30,7 +30,7 @@ export function patchFacade(mat: THREE.MeshStandardMaterial, windows: boolean) {
           float w = step(0.22, cu) * step(cu, 0.78) * step(0.3, cv) * step(cv, 0.8);
           diffuseColor.rgb = mix(diffuseColor.rgb, uGlass, w * uWin);
           vec2 cell = vec2(floor(u / 3.1), floor(vWPos.y / 3.4)) + floor(vWPos.xz / 41.0) * 7.0;
-          kLit = w * step(0.6, kHash(cell));
+          kLit = w * step(0.7, kHash(cell)) * (0.55 + 0.45 * kHash(cell + 3.1));
         }`
       : "";
     sh.fragmentShader =
@@ -46,7 +46,7 @@ export function patchFacade(mat: THREE.MeshStandardMaterial, windows: boolean) {
         )
         .replace(
           "#include <emissivemap_fragment>",
-          "#include <emissivemap_fragment>\n  totalEmissiveRadiance += kLit * uNight * vec3(1.0, 0.74, 0.4) * 2.2;",
+          "#include <emissivemap_fragment>\n  totalEmissiveRadiance += kLit * uNight * vec3(1.0, 0.76, 0.45) * 1.25;",
         );
   };
   mat.customProgramCacheKey = () => (windows ? "kqm-facade-w" : "kqm-facade");
@@ -220,5 +220,85 @@ export class SkyBackground {
     this.ctx.fillStyle = g;
     this.ctx.fillRect(0, 0, 4, 256);
     this.texture.needsUpdate = true;
+  }
+}
+
+// ───────────────────────── 불꽃놀이 (여의도 한강)
+
+export class Fireworks {
+  readonly points: THREE.Points;
+  private pos: Float32Array;
+  private col: Float32Array;
+  private vel: Float32Array;
+  private life: Float32Array;
+  private base: Float32Array; // 원래 색
+  private next = 0;
+  private cursor = 0;
+  private readonly N = 2400;
+  private readonly PER = 160;
+  private palette = ["#ff4d6d", "#ffd166", "#4cc9f0", "#b5179e", "#80ffdb", "#ffffff", "#f77f00"].map((c) => new THREE.Color(c));
+
+  constructor(private center: THREE.Vector3, private spread = 260) {
+    this.pos = new Float32Array(this.N * 3);
+    this.col = new Float32Array(this.N * 3);
+    this.vel = new Float32Array(this.N * 3);
+    this.life = new Float32Array(this.N);
+    this.base = new Float32Array(this.N * 3);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(this.pos, 3));
+    g.setAttribute("color", new THREE.BufferAttribute(this.col, 3));
+    this.points = new THREE.Points(
+      g,
+      new THREE.PointsMaterial({ size: 4.5, sizeAttenuation: false, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
+    );
+    this.points.frustumCulled = false;
+  }
+
+  private burst() {
+    const c = this.palette[Math.floor(Math.random() * this.palette.length)];
+    const c2 = this.palette[Math.floor(Math.random() * this.palette.length)];
+    const ox = this.center.x + (Math.random() * 2 - 1) * this.spread;
+    const oz = this.center.z + (Math.random() * 2 - 1) * this.spread * 0.4;
+    const oy = 170 + Math.random() * 110;
+    const speed = 45 + Math.random() * 35;
+    for (let k = 0; k < this.PER; k++) {
+      const i = this.cursor;
+      this.cursor = (this.cursor + 1) % this.N;
+      const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = Math.sqrt(1 - u * u);
+      const sp = speed * (0.85 + Math.random() * 0.3);
+      this.pos.set([ox, oy, oz], i * 3);
+      this.vel.set([r * Math.cos(a) * sp, u * sp, r * Math.sin(a) * sp], i * 3);
+      const cc = k % 3 === 0 ? c2 : c;
+      this.base.set([cc.r, cc.g, cc.b], i * 3);
+      this.life[i] = 1;
+    }
+  }
+
+  update(dt: number, active: boolean) {
+    this.points.visible = active || this.life.some((l) => l > 0);
+    if (!this.points.visible) return;
+    this.next -= dt;
+    if (active && this.next <= 0) {
+      this.burst();
+      if (Math.random() < 0.35) this.burst();
+      this.next = 0.6 + Math.random() * 0.9;
+    }
+    const p = this.pos, v = this.vel, L = this.life;
+    for (let i = 0; i < this.N; i++) {
+      if (L[i] <= 0) continue;
+      L[i] -= dt / 2.4;
+      v[i * 3 + 1] -= 28 * dt; // 중력
+      v[i * 3] *= 0.985;
+      v[i * 3 + 2] *= 0.985;
+      p[i * 3] += v[i * 3] * dt;
+      p[i * 3 + 1] += v[i * 3 + 1] * dt;
+      p[i * 3 + 2] += v[i * 3 + 2] * dt;
+      const f = Math.max(0, L[i]) ** 1.5 * (0.7 + 0.3 * Math.random()); // 반짝이며 사라짐
+      this.col[i * 3] = this.base[i * 3] * f;
+      this.col[i * 3 + 1] = this.base[i * 3 + 1] * f;
+      this.col[i * 3 + 2] = this.base[i * 3 + 2] * f;
+    }
+    this.points.geometry.attributes.position.needsUpdate = true;
+    this.points.geometry.attributes.color.needsUpdate = true;
   }
 }

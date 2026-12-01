@@ -9,7 +9,19 @@ export interface LandmarkModel {
   group: THREE.Group;
   height: number; // 핀을 올릴 꼭대기 높이
   clear: number; // 이 반경 안의 OSM 건물은 그리지 않음
+  update?: (t: number) => void; // 매 프레임 애니메이션 (조명 등)
 }
+
+/** 꼭 가봐야 할 명소는 실제보다 크게 (게임 지도처럼 한눈에 보이게) */
+export const LANDMARK_SCALE: Record<LandmarkKind, number> = {
+  palace: 1.45,
+  gate: 1.6,
+  hanok: 1.5,
+  tower: 1.35,
+  cathedral: 1.8,
+  lotte: 1.15,
+  sixtythree: 1.3,
+};
 
 const SQ2 = Math.SQRT2;
 
@@ -186,7 +198,35 @@ function seoulTower(night: boolean): LandmarkModel {
     seg.position.y = 134 + 4.5 + i * 9;
     g.add(seg);
   }
-  return { group: g, height: 192, clear: 30 };
+  if (!night) return { group: g, height: 192, clear: 30 };
+
+  // 밤: 몸통 조명 색이 천천히 바뀌고, 꼭대기에서 빛줄기 네 개가 돈다
+  const shaftLight = new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: "#6fa8ff", emissiveIntensity: 1.1, flatShading: true });
+  shaft.material = shaftLight;
+  const beams = new THREE.Group();
+  const beamMat = new THREE.MeshBasicMaterial({ color: "#fff2c4", transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  for (let i = 0; i < 4; i++) {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(55, 420, 16, 1, true), beamMat);
+    cone.position.set(0, 210, 0);
+    const arm = new THREE.Group();
+    arm.add(cone);
+    arm.rotation.set(0, (i * Math.PI) / 2, Math.PI / 2.6);
+    beams.add(arm);
+  }
+  beams.position.y = 180;
+  g.add(beams);
+  const col = new THREE.Color();
+  return {
+    group: g,
+    height: 192,
+    clear: 30,
+    update: (t) => {
+      beams.rotation.y = t * 0.35;
+      col.setHSL((t * 0.04) % 1, 0.75, 0.55);
+      shaftLight.emissive.copy(col);
+      (glass as THREE.MeshStandardMaterial).emissive.setHSL((t * 0.04 + 0.5) % 1, 0.8, 0.55);
+    },
+  };
 }
 
 function cathedral(): LandmarkModel {
