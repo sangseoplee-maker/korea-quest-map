@@ -17,7 +17,7 @@ import { isOn, loadEvents, todayKST, VENUE_ICON, VENUES, type CultureEvent } fro
 import AvatarEditor from "./AvatarEditor";
 import { BIZ_ICON, publicMerchants, type BizCat, type Coupon, type PublicMerchant } from "@/lib/biz";
 import AccountPanel from "./AccountPanel";
-import { applyPush, loadPrefs, pushSupport, recentNotices, updatePushArea, type Notice, type PushPrefs } from "@/lib/push";
+import { applyPush, couponSeen, loadPrefs, pushSupport, recentNotices, updatePushArea, updatePushCell, type Notice, type PushPrefs } from "@/lib/push";
 import { flag, loadProfile, saveProfile, suggestLook, watchSession, type Profile } from "@/lib/account";
 import { loadLook, randomLook, saveLook, type AvatarLook } from "@/lib/avatar";
 import { fetchNeighbors, leavePresence, presenceReady, publishPresence, snapToCell, type Neighbor } from "@/lib/presence";
@@ -48,9 +48,19 @@ const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", ra
 const VIEW_ORDER: ViewMode[] = ["iso", "bird", "anim", "mini"];
 type CatFilter = "all" | "must" | Category;
 const CATS: CatFilter[] = ["must", "all", "culture", "view", "show", "nature", "outdoor", "food", "fun", "shop", "service"];
+// 세부 분류: 쇼핑·먹거리를 고르면 한 줄 더 나옴. 이름으로 판별 (TourAPI·가맹점 공통)
+type Sub = "market" | "mart";
+const SUBS: Record<Sub, { icon: string; test: RegExp }> = {
+  market: { icon: "🏮", test: /시장|market|市场|市場/i },
+  mart: { icon: "🛒", test: /(?<!스)마트|슈퍼|수퍼|이마트|홈플러스|편의점|GS25|CU |세븐일레븐|이마트24|supermarket|mart\b|超市|スーパー|コンビニ/i },
+};
+const SUB_CATS: CatFilter[] = ["shop", "food"];
+const subOf = (name: string, nameKo: string): Sub | undefined =>
+  (["mart", "market"] as Sub[]).find((k) => SUBS[k].test.test(nameKo) || SUBS[k].test.test(name)); // 'Supermarket'이 시장으로 잡히지 않게 마트 먼저
+
 // 가맹점 업종 → 지도 분류
 const BIZ_TO_CAT: Record<BizCat, Category> = {
-  beauty: "shop", shop: "shop", mall: "shop", dutyfree: "shop", restaurant: "food", cafe: "food",
+  beauty: "shop", shop: "shop", mall: "shop", dutyfree: "shop", restaurant: "food", cafe: "food", market: "shop", supermarket: "shop",
   experience: "fun", lodging: "service", pharmacy: "service", hospital: "service", other: "service",
 };
 const COMPASS: Record<Locale, string[]> = {
@@ -79,6 +89,7 @@ interface Pin {
   venue?: string; // 공연장·미술관·박물관 id
   event?: CultureEvent; // 공연장에 속하지 않은 개별 행사
   biz?: { adsOk: boolean; coupons: Coupon[] }; // 제휴 가맹점
+  sub?: Sub; // 재래시장·수퍼마켓
 }
 
 // 공연·축제는 지역과 상관없이 한 번만 불러옴
@@ -133,6 +144,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [wx, setWx] = useState<WeatherData | null>(null);
   const [clock, setClock] = useState(0);
   const [cat, setCat] = useState<CatFilter>("all");
+  const [sub, setSub] = useState<Sub | null>(null);
   const [sel, setSel] = useState<Pin | null>(null);
   const [tour, setTour] = useState<TourPlace[]>([]);
   const [shops, setShops] = useState<{ list: PublicMerchant[]; coupons: Coupon[] }>({ list: [], coupons: [] });
@@ -161,6 +173,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const focusMeAfterLoad = useRef(false);
   const meModeRef = useRef(meMode);
   const lastPub = useRef({ at: 0, cell: "" });
+  const lastCell = useRef({ k: "", at: 0 });
+  const seenCoupons = useRef(new Set<number>());
+  const deepLink = useRef<{ shop: string; c: number } | null>(null);
   const meTagRef = useRef<HTMLDivElement>(null);
   const otherTagRefs = useRef(new Map<string, HTMLDivElement>());
   const toastTimer = useRef(0);
@@ -202,19 +217,30 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         id: `e-${e.id}`, cat: "show", lat: e.lat!, lon: e.lon!, name: e.t[L] || e.t.en || e.t.ko || "", nameKo: e.t.ko || "", img: e.img, curated: false,
         icon: e.type === "festival" ? "🎉" : "🎫", event: e,
       }));
+    // 가맹점은 업종으로 바로 판별
+    const bizSub = new Map<string, Sub>(
+      shops.list
+        .filter((m) => m.category === "market" || m.category === "supermarket")
+        .map((m) => [`m-${m.id}`, m.category === "market" ? "market" : "mart"] as [string, Sub]),
+    );
     const biz: Pin[] = shops.list.map((m) => ({
       id: `m-${m.id}`, cat: BIZ_TO_CAT[m.category] ?? "service", lat: m.lat, lon: m.lon,
       name: pickName(m.name, L) || "", nameKo: m.name.ko || pickName(m.name, L) || "", desc: pickName(m.description, L) || undefined,
       addr: m.address ?? undefined, tel: m.phone ?? undefined, curated: false, icon: BIZ_ICON[m.category],
       biz: { adsOk: m.ads_ok, coupons: m.ads_ok ? shops.coupons.filter((c) => c.merchant_id === m.id) : [] },
     }));
-    return [...cur, ...venues, ...extra, ...evs, ...biz];
+    return [...cur, ...venues, ...extra, ...evs, ...biz].map((p) => {
+      const sb2 = p.id.startsWith("m-") ? bizSub.get(p.id) : subOf(p.name, p.nameKo);
+      return sb2 ? { ...p, sub: sb2 } : p;
+    });
   }, [areaPlaces, tour, events, shops, area.id, L]);
   const visible = useMemo(() => {
-    const v = pins.filter((p) => cat === "all" || (cat === "must" ? p.tier === 1 : p.cat === cat));
+    const v = pins.filter((p) =>
+      sub ? p.sub === sub : cat === "all" || (cat === "must" ? p.tier === 1 : p.cat === cat),
+    );
     // 겹칠 때 남길 순서: 큐레이션 → 사진 있는 곳 → 나머지
     return v.sort((a, b) => (a.tier ?? 9) - (b.tier ?? 9) || Number(b.curated) - Number(a.curated) || Number(!!b.img) - Number(!!a.img));
-  }, [pins, cat]);
+  }, [pins, cat, sub]);
   const xp = stamps.length * 50 + eaten.length * 30;
   const level = Math.floor(xp / 100) + 1;
 
@@ -225,7 +251,10 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     const prog = load<{ ids: string[]; foods: string[] }>("kqm-progress", { ids: [], foods: [] });
     setStamps(prog.ids);
     setEaten(prog.foods);
-    const q = new URLSearchParams(window.location.search).get("area");
+    const sp = new URLSearchParams(window.location.search);
+    const shop = sp.get("shop");
+    if (shop) deepLink.current = { shop, c: Number(sp.get("c")) || 0 }; // 쿠폰 알림에서 열었을 때
+    const q = sp.get("area");
     if (q && AREAS.some((a) => a.id === q)) setAreaId(q);
     setLook(loadLook());
     setPush(loadPrefs());
@@ -346,6 +375,27 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     visibleRef.current = visible;
     selRef.current = sel?.id ?? null;
   }, [visible, sel]);
+
+  // 쿠폰 알림을 눌러 들어왔을 때: 그 가게를 열고 열람 수 기록
+  useEffect(() => {
+    if (loading || !deepLink.current) return;
+    const p = pins.find((x) => x.id === deepLink.current!.shop);
+    if (!p) return;
+    if (deepLink.current.c) couponSeen(deepLink.current.c, true);
+    deepLink.current = null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 지역을 다 불러온 뒤 한 번
+    setSel(p);
+    ctrlRef.current?.focus(p.id);
+  }, [loading, pins]);
+
+  // 쿠폰이 화면에 보이면 노출 수 기록 (한 번만)
+  useEffect(() => {
+    for (const cp of sel?.biz?.coupons ?? []) {
+      if (seenCoupons.current.has(cp.id)) continue;
+      seenCoupons.current.add(cp.id);
+      couponSeen(cp.id);
+    }
+  }, [sel]);
 
   // 다른 지역의 행사를 골랐을 때: 지역을 불러온 뒤 그 핀을 선택
   useEffect(() => {
@@ -561,6 +611,12 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         .sort((a, b) => a[1] - b[1]);
       setNear(cand[0]?.[0] ?? null);
       if (look) share(g.lat, g.lon, inArea.id, look);
+      // 광고 동의자: 근처 가게 쿠폰을 받을 수 있게 동네 칸만 갱신 (칸이 바뀌거나 10분마다)
+      const cellKey = `${Math.floor(g.lat / 0.0045)},${Math.floor(g.lon / 0.0057)}`;
+      if (cellKey !== lastCell.current.k || Date.now() - lastCell.current.at > 600000) {
+        lastCell.current = { k: cellKey, at: Date.now() };
+        void updatePushCell(g.lat, g.lon);
+      }
     };
     onPosErr.current = (e) => {
       if (meModeRef.current !== "off" && !firstFix.current) return; // 이미 자리 잡은 뒤의 일시 오류는 무시
@@ -761,11 +817,27 @@ export default function QuestMap({ locale }: { locale: Locale }) {
 
         <div className={`${s.hud} ${s.chips}`}>
           {CATS.map((c) => (
-            <button key={c} className={c === cat ? s.on : ""} onClick={() => setCat(c)}>
+            <button
+              key={c}
+              className={c === cat ? s.on : ""}
+              onClick={() => {
+                setCat(c);
+                setSub(null);
+              }}
+            >
               {c === "all" ? t("all") : c === "must" ? `⭐ ${t("must")}` : `${CAT_ICON[c]} ${t(c === "view" ? "catView" : c === "service" ? "catService" : c)}`}
             </button>
           ))}
         </div>
+        {SUB_CATS.includes(cat) && (
+          <div className={`${s.hud} ${s.chips} ${s.subChips}`}>
+            {(Object.keys(SUBS) as Sub[]).map((k) => (
+              <button key={k} className={sub === k ? s.on : ""} onClick={() => setSub(sub === k ? null : k)}>
+                {SUBS[k].icon} {t(k === "market" ? "subMarket" : "subMart")}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* 우상단: 레벨·방위표시 */}

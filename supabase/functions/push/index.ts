@@ -87,15 +87,23 @@ async function sendDue() {
   let total = 0;
   for (const n of due ?? []) {
     if (n.kind === "ad" && night) continue; // 광고는 낮에만 (야간 동의가 있어도 운영 원칙상 보류)
-    let q = sb.from("push_subs").select("endpoint, p256dh, auth, lang").eq(n.kind === "ad" ? "ads" : "info", true);
-    if (n.area) q = q.eq("area", n.area);
-    const { data: subs } = await q.limit(5000);
+    // 광고: 가게 반경 안(동네 격자)에 최근 2시간 안에 있던 광고 동의자, 1인 하루 3건까지
+    // 정보: 정보 동의자 (지역 지정 시 그 지역)
+    let subs: { endpoint: string; p256dh: string; auth: string; lang: string }[] | null;
+    if (n.kind === "ad") {
+      ({ data: subs } = await sb.rpc("ad_targets", { p_notice: n.id }));
+    } else {
+      let q = sb.from("push_subs").select("endpoint, p256dh, auth, lang").eq("info", true);
+      if (n.area) q = q.eq("area", n.area);
+      ({ data: subs } = await q.limit(5000));
+    }
     let sent = 0;
     const gone: string[] = [];
+    const ok: string[] = [];
     for (let i = 0; i < (subs ?? []).length; i += 50) {
       await Promise.all(
         subs!.slice(i, i + 50).map(async (s) => {
-          const l = (LANGS.includes(s.lang) ? s.lang : "en") as L;
+          const l = (LANGS.includes(s.lang as L) ? s.lang : "en") as L;
           const ad = n.kind === "ad";
           const t = (n.title[l] || n.title.en || n.title.ko) as string;
           const b = (n.body[l] || n.body.en || n.body.ko) as string;
@@ -109,6 +117,7 @@ async function sendDue() {
           try {
             await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 6 * 3600 });
             sent++;
+            ok.push(s.endpoint);
           } catch (e) {
             const code = (e as { statusCode?: number }).statusCode;
             if (code === 404 || code === 410) gone.push(s.endpoint);
@@ -117,6 +126,7 @@ async function sendDue() {
       );
     }
     if (gone.length) await sb.from("push_subs").delete().in("endpoint", gone);
+    if (n.kind === "ad" && ok.length) await sb.rpc("ad_sent", { p_endpoints: ok });
     await sb.from("notices").update({ status: "sent", sent_at: new Date().toISOString(), sent_count: sent }).eq("id", n.id);
     total += sent;
   }

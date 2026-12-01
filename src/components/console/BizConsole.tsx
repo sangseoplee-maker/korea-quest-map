@@ -6,9 +6,10 @@ import type { Session } from "@supabase/supabase-js";
 import { signOut, watchSession } from "@/lib/account";
 import { AREAS } from "@/lib/areas";
 import {
-  areaOf, BIZ_CAT_LABEL, BIZ_CATS, couponsOf, deleteCoupon, myMerchants, NO_ADS, parseLatLon, saveCoupon, saveMerchant, validBizNo,
+  areaOf, BIZ_CAT_LABEL, BIZ_CATS, couponsOf, deleteCoupon, myMerchants, NO_ADS, parseLatLon, reachEstimate, saveCoupon, saveMerchant, validBizNo,
   type BizCat, type Coupon, type Merchant,
 } from "@/lib/biz";
+import CrowdMap from "./CrowdMap";
 import EmailLogin from "./EmailLogin";
 import c from "./console.module.css";
 
@@ -94,6 +95,7 @@ export default function BizConsole() {
 function MerchantCard({ m, onEdit }: { m: Merchant; onEdit: () => void }) {
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [adding, setAdding] = useState(false);
+  const [radius, setRadius] = useState(1000);
   const canAds = !NO_ADS.includes(m.category);
   const reload = useCallback(() => couponsOf(m.id).then(setCoupons), [m.id]);
   useEffect(() => {
@@ -126,6 +128,7 @@ function MerchantCard({ m, onEdit }: { m: Merchant; onEdit: () => void }) {
       </div>
 
       {m.status === "approved" && !canAds && <p className={c.hint}>병원·약국은 지도에 위치와 연락처만 표시되고, 쿠폰·광고는 올릴 수 없어요.</p>}
+      {m.status === "approved" && <CrowdMap m={m} radius={radius} />}
       {m.status === "approved" && canAds && (
         <>
           <div className={c.row}>
@@ -137,6 +140,8 @@ function MerchantCard({ m, onEdit }: { m: Merchant; onEdit: () => void }) {
           {adding && (
             <CouponForm
               merchantId={m.id}
+              radius={radius}
+              onRadius={setRadius}
               onDone={() => {
                 setAdding(false);
                 void reload();
@@ -149,7 +154,7 @@ function MerchantCard({ m, onEdit }: { m: Merchant; onEdit: () => void }) {
               <span className={`${c.badge} ${c[cp.status]}`}>{STATUS[cp.status]}</span>
               {cp.want_push && <span className={c.badge}>📣 알림 요청</span>}
               <br />
-              {cp.valid_from} ~ {cp.valid_to}
+              {cp.valid_from} ~ {cp.valid_to} · 반경 {(cp.radius_m ?? 1000) >= 1000 ? `${(cp.radius_m ?? 1000) / 1000}km` : `${cp.radius_m}m`} · 👀 노출 {cp.views ?? 0} · 📲 알림으로 방문 {cp.opens ?? 0}
               {cp.reject_reason && <span className={c.warn}> · 반려: {cp.reject_reason}</span>}{" "}
               <a href="#" onClick={(e) => (e.preventDefault(), deleteCoupon(cp.id).then(reload))}>
                 삭제
@@ -286,7 +291,15 @@ function MerchantForm({ init, onDone }: { init: Partial<Merchant>; onDone: () =>
   );
 }
 
-function CouponForm({ merchantId, onDone }: { merchantId: string; onDone: () => void }) {
+function CouponForm({ merchantId, radius, onRadius, onDone }: { merchantId: string; radius: number; onRadius: (r: number) => void; onDone: () => void }) {
+  const [reach, setReach] = useState<number | null>(null);
+  useEffect(() => {
+    let stop = false;
+    reachEstimate(merchantId, radius).then((n) => !stop && setReach(n));
+    return () => {
+      stop = true;
+    };
+  }, [merchantId, radius]);
   const [t, setT] = useState(() => {
     const day = (d: number) => new Date(Date.now() + 9 * 3600e3 + d * 864e5).toISOString().slice(0, 10);
     return { ko: "", en: "", bko: "", ben: "", from: day(0), to: day(14), push: false };
@@ -320,11 +333,22 @@ function CouponForm({ merchantId, onDone }: { merchantId: string; onDone: () => 
           <input type="date" value={t.to} onChange={(e) => setT({ ...t, to: e.target.value })} />
         </label>
       </div>
+      <div className={c.row}>
+        <b>알림 반경</b>
+        {[500, 1000, 2000].map((r) => (
+          <button key={r} className={radius === r ? c.btnPrimary : c.btn} onClick={() => onRadius(r)}>
+            {r >= 1000 ? `${r / 1000}km` : `${r}m`}
+          </button>
+        ))}
+        <span className={c.hint}>
+          {reach === null ? "" : reach > 0 ? `지금 보내면 약 ${reach}명이 받아요` : "지금은 반경 안에 받을 사람이 3명 미만이에요 (승인 후 하루 안에 발송)"}
+        </span>
+      </div>
       <label className={c.row}>
         <input type="checkbox" checked={t.push} onChange={(e) => setT({ ...t, push: e.target.checked })} />
         <span>
           📣 근처 사용자에게 광고 알림으로도 보내기
-          <span className={c.hint}> — 광고 수신에 동의한 사람에게만, 제목에 (광고)가 붙어 낮 시간에 발송돼요.</span>
+          <span className={c.hint}> — 광고 수신에 동의하고 최근 이 반경 안에 있던 사람에게만, 제목에 (광고)가 붙어 낮 시간에 발송돼요. 가게당 하루 1번, 받는 사람당 하루 최대 3건.</span>
         </span>
       </label>
       <div className={c.row}>
@@ -339,6 +363,7 @@ function CouponForm({ merchantId, onDone }: { merchantId: string; onDone: () => 
               valid_from: t.from,
               valid_to: t.to,
               want_push: t.push,
+              radius_m: radius,
             });
             if (e) setMsg(/check/.test(e) ? "기간을 확인해 주세요 (최대 90일)." : e);
             else onDone();

@@ -153,7 +153,7 @@ const ko = {
   notifInfo: "📢 서울 퀘스트 소식 (정보)",
   notifInfoHint: "우리가 직접 만드는 정보만 보내요: 아침마다 오늘의 날씨·미세먼지, 축제·공연, 요즘 뜨는 곳. 광고는 없어요.",
   notifAds: "🎟️ 가맹점 쿠폰·광고 (광고)",
-  notifAdsHint: "승인된 가게의 쿠폰·할인 소식이에요. 제목에 (광고)가 붙고, 밤 9시~아침 8시엔 보내지 않아요. 병원·약국 광고는 없어요. 언제든 여기서 끌 수 있어요.",
+  notifAdsHint: "승인된 가게의 쿠폰·할인 소식이에요. 근처 가게 소식을 위해 위치를 켰을 때 동네(약 500m) 단위 위치만 써요. 제목에 (광고)가 붙고, 밤 9시~아침 8시엔 안 보내며 하루 최대 3건이에요. 병원·약국 광고는 없어요. 언제든 여기서 끌 수 있어요.",
   notifIos: "아이폰은 Safari 공유 버튼 → '홈 화면에 추가' 후, 홈 화면 아이콘으로 열면 알림을 켤 수 있어요.",
   notifDenied: "브라우저에서 알림이 차단돼 있어요. 사이트 설정에서 알림을 허용해 주세요.",
   notifNo: "이 브라우저는 알림을 지원하지 않아요.",
@@ -165,6 +165,8 @@ const ko = {
   catService: "여행 편의",
   partner: "제휴 가맹점",
   medicalNote: "병원·약국은 위치와 연락처만 안내해요",
+  subMarket: "재래시장",
+  subMart: "수퍼마켓·편의점",
 };
 
 type Dict = typeof ko;
@@ -304,7 +306,7 @@ const en: Dict = {
   notifInfo: "📢 Seoul Quest news (info)",
   notifInfoHint: "Only info we create ourselves: today's weather & dust each morning, festivals & shows, trending spots. No ads.",
   notifAds: "🎟️ Shop coupons & ads (advertising)",
-  notifAdsHint: "Coupons and deals from approved shops. Titled [Ad], never sent 9 pm–8 am, no hospital/pharmacy ads. Turn off here anytime.",
+  notifAdsHint: "Coupons and deals from approved shops nearby. Uses only your neighborhood (~500 m) while location is on. Titled [Ad], max 3 a day, never 9 pm–8 am, no hospital/pharmacy ads. Turn off here anytime.",
   notifIos: "On iPhone: Safari Share → 'Add to Home Screen', then open from the home-screen icon to enable notifications.",
   notifDenied: "Notifications are blocked in your browser. Please allow them in site settings.",
   notifNo: "This browser doesn't support notifications.",
@@ -316,6 +318,8 @@ const en: Dict = {
   catService: "Services",
   partner: "Partner shop",
   medicalNote: "Hospitals & pharmacies: location and contact only",
+  subMarket: "Traditional markets",
+  subMart: "Supermarkets & convenience",
 };
 
 const zh: Dict = {
@@ -453,7 +457,7 @@ const zh: Dict = {
   notifInfo: "📢 首尔探索消息（资讯）",
   notifInfoHint: "只发送我们自己整理的资讯：每天早上的天气·微尘、庆典·演出、热门地点。没有广告。",
   notifAds: "🎟️ 商家优惠券·广告（广告）",
-  notifAdsHint: "来自已审核商家的优惠信息。标题带[广告]，晚9点至早8点不发送，不含医院·药店广告。可随时在此关闭。",
+  notifAdsHint: "附近已审核商家的优惠信息。开启定位时仅使用约500米范围的街区位置。标题带[广告]，每天最多3条，晚9点至早8点不发送，不含医院·药店广告。可随时在此关闭。",
   notifIos: "iPhone：在 Safari 点“分享”→“添加到主屏幕”，再从主屏幕图标打开即可开启通知。",
   notifDenied: "浏览器已屏蔽通知，请在网站设置中允许。",
   notifNo: "此浏览器不支持通知。",
@@ -465,6 +469,8 @@ const zh: Dict = {
   catService: "旅行便利",
   partner: "合作商家",
   medicalNote: "医院·药店仅提供位置和联系方式",
+  subMarket: "传统市场",
+  subMart: "超市·便利店",
 };
 
 const ja: Dict = {
@@ -602,7 +608,7 @@ const ja: Dict = {
   notifInfo: "📢 ソウルクエストのお知らせ（情報）",
   notifInfoHint: "私たちが作る情報だけ：毎朝の天気・PM、祭り・公演、話題のスポット。広告はありません。",
   notifAds: "🎟️ 加盟店のクーポン・広告（広告）",
-  notifAdsHint: "承認済みのお店のクーポン・セール情報です。タイトルに[広告]が付き、夜9時〜朝8時は送りません。病院・薬局の広告はありません。いつでもここでオフにできます。",
+  notifAdsHint: "近くの承認済み店舗のクーポン・セール情報です。位置情報オン時に約500m単位の地域だけを使います。[広告]表示、1日最大3件、夜9時〜朝8時は送りません。病院・薬局の広告はありません。いつでもここでオフにできます。",
   notifIos: "iPhoneはSafariの共有→「ホーム画面に追加」後、ホーム画面のアイコンから開くと通知をオンにできます。",
   notifDenied: "ブラウザで通知がブロックされています。サイト設定で許可してください。",
   notifNo: "このブラウザは通知に対応していません。",
@@ -614,6 +620,8 @@ const ja: Dict = {
   catService: "旅のサービス",
   partner: "提携店",
   medicalNote: "病院・薬局は場所と連絡先のみ",
+  subMarket: "伝統市場",
+  subMart: "スーパー・コンビニ",
 };
 
 export const DICT: Record<Locale, Dict> = { ko, en, zh, ja };

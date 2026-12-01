@@ -145,3 +145,27 @@ export async function recentNotices(ads: boolean): Promise<Notice[]> {
     return [];
   }
 }
+
+/** 광고 동의자만: 가게 근처 쿠폰을 받을 수 있게 지금 동네(약 500m 격자)를 알림. 서버에서도 격자로 뭉갬 */
+export async function updatePushCell(lat: number, lon: number) {
+  const p = loadPrefs();
+  if (!p.ads || pushSupport() !== "ok" || Notification.permission !== "granted") return;
+  const d = device();
+  if (!d) return;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration(`${BASE}/`);
+    const sub = await reg?.pushManager.getSubscription();
+    if (!sub) return;
+    // 보내기 전에 기기에서 먼저 격자로 뭉갬
+    const glat = (Math.floor(lat / 0.0045) + 0.5) * 0.0045;
+    const glon = (Math.floor(lon / 0.0057) + 0.5) * 0.0057;
+    await rpc("update_push_cell", { p_endpoint: sub.endpoint, p_secret: d.secret, p_lat: glat, p_lon: glon });
+  } catch {
+    /* 무시 */
+  }
+}
+
+/** 쿠폰 노출·알림 열람 수 (가게 통계) */
+export function couponSeen(id: number, open = false) {
+  void rpc("coupon_seen", { p_id: id, p_open: open }).catch(() => {});
+}

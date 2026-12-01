@@ -3,7 +3,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from "./supabaseConfig";
 import { AREAS } from "./areas";
 
 /** 가맹점 업종. 병원·약국은 위치만 표시하고 쿠폰·광고는 못 올림 */
-export const BIZ_CATS = ["beauty", "restaurant", "cafe", "shop", "mall", "dutyfree", "lodging", "experience", "pharmacy", "hospital", "other"] as const;
+export const BIZ_CATS = ["beauty", "restaurant", "cafe", "shop", "market", "supermarket", "mall", "dutyfree", "lodging", "experience", "pharmacy", "hospital", "other"] as const;
 export type BizCat = (typeof BIZ_CATS)[number];
 export const NO_ADS: BizCat[] = ["pharmacy", "hospital"];
 
@@ -12,6 +12,8 @@ export const BIZ_CAT_LABEL: Record<BizCat, string> = {
   restaurant: "🍽️ 식당",
   cafe: "☕ 카페·디저트",
   shop: "🛍️ 상점·편집숍",
+  market: "🏮 재래시장 점포",
+  supermarket: "🛒 수퍼마켓·마트·편의점",
   mall: "🏬 백화점·쇼핑몰",
   dutyfree: "🛂 면세점",
   lodging: "🏨 숙소",
@@ -21,7 +23,7 @@ export const BIZ_CAT_LABEL: Record<BizCat, string> = {
   other: "📍 기타",
 };
 export const BIZ_ICON: Record<BizCat, string> = {
-  beauty: "💄", restaurant: "🍽️", cafe: "☕", shop: "🛍️", mall: "🏬", dutyfree: "🛂",
+  beauty: "💄", restaurant: "🍽️", cafe: "☕", shop: "🛍️", market: "🏮", supermarket: "🛒", mall: "🏬", dutyfree: "🛂",
   lodging: "🏨", experience: "🎨", pharmacy: "💊", hospital: "🏥", other: "📍",
 };
 
@@ -57,6 +59,9 @@ export interface Coupon {
   status: "pending" | "approved" | "rejected" | "ended";
   reject_reason: string | null;
   created_at: string;
+  radius_m?: number;
+  views?: number;
+  opens?: number;
 }
 
 /** 좌표가 들어가는 지도 지역 */
@@ -168,4 +173,25 @@ export async function publicMerchants(area: string): Promise<{ list: PublicMerch
   } catch {
     return { list: [], coupons: [] };
   }
+}
+
+// ───────── 사장님: 내 주변 사람 수 (익명, 약 500m 칸, 3명 미만은 -1)
+
+export interface CrowdCell {
+  lat: number;
+  lon: number;
+  sharing: number; // 아바타 공유 중인 여행자
+  reachable: number; // 광고 알림을 받을 수 있는 사람
+}
+
+export async function crowd(merchantId: string): Promise<CrowdCell[]> {
+  const c = await sb();
+  const { data } = await c.rpc("merchant_crowd", { p_merchant: merchantId });
+  return (data as CrowdCell[]) ?? [];
+}
+
+export async function reachEstimate(merchantId: string, radius: number): Promise<number> {
+  const c = await sb();
+  const { data } = await c.rpc("reach_estimate", { p_merchant: merchantId, p_radius: radius });
+  return (data as number) ?? 0;
 }
