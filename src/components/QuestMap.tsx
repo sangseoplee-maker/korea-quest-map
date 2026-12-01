@@ -15,6 +15,7 @@ import FoodDex, { dishesFor, foodName, loadFoods, type Food } from "./FoodDex";
 import EventsPanel, { EventRow, type EventLabels } from "./EventsPanel";
 import { isOn, loadEvents, todayKST, VENUE_ICON, VENUES, type CultureEvent } from "@/lib/events";
 import AvatarEditor from "./AvatarEditor";
+import { BIZ_ICON, publicMerchants, type BizCat, type Coupon, type PublicMerchant } from "@/lib/biz";
 import AccountPanel from "./AccountPanel";
 import { applyPush, loadPrefs, pushSupport, recentNotices, updatePushArea, type Notice, type PushPrefs } from "@/lib/push";
 import { flag, loadProfile, saveProfile, suggestLook, watchSession, type Profile } from "@/lib/account";
@@ -46,7 +47,12 @@ const DEFAULTS: Settings = {
 const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️" };
 const VIEW_ORDER: ViewMode[] = ["iso", "bird", "anim", "mini"];
 type CatFilter = "all" | "must" | Category;
-const CATS: CatFilter[] = ["must", "all", "culture", "view", "show", "nature", "outdoor", "food", "fun", "shop"];
+const CATS: CatFilter[] = ["must", "all", "culture", "view", "show", "nature", "outdoor", "food", "fun", "shop", "service"];
+// 가맹점 업종 → 지도 분류
+const BIZ_TO_CAT: Record<BizCat, Category> = {
+  beauty: "shop", shop: "shop", mall: "shop", dutyfree: "shop", restaurant: "food", cafe: "food",
+  experience: "fun", lodging: "service", pharmacy: "service", hospital: "service", other: "service",
+};
 const COMPASS: Record<Locale, string[]> = {
   ko: ["북", "동", "남", "서"],
   en: ["N", "E", "S", "W"],
@@ -72,6 +78,7 @@ interface Pin {
   icon?: string;
   venue?: string; // 공연장·미술관·박물관 id
   event?: CultureEvent; // 공연장에 속하지 않은 개별 행사
+  biz?: { adsOk: boolean; coupons: Coupon[] }; // 제휴 가맹점
 }
 
 // 공연·축제는 지역과 상관없이 한 번만 불러옴
@@ -128,6 +135,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [cat, setCat] = useState<CatFilter>("all");
   const [sel, setSel] = useState<Pin | null>(null);
   const [tour, setTour] = useState<TourPlace[]>([]);
+  const [shops, setShops] = useState<{ list: PublicMerchant[]; coupons: Coupon[] }>({ list: [], coupons: [] });
   const [events, setEvents] = useState<CultureEvent[]>([]);
   const pendingSel = useRef<string | null>(null);
   const [stamps, setStamps] = useState<string[]>([]);
@@ -194,8 +202,14 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         id: `e-${e.id}`, cat: "show", lat: e.lat!, lon: e.lon!, name: e.t[L] || e.t.en || e.t.ko || "", nameKo: e.t.ko || "", img: e.img, curated: false,
         icon: e.type === "festival" ? "🎉" : "🎫", event: e,
       }));
-    return [...cur, ...venues, ...extra, ...evs];
-  }, [areaPlaces, tour, events, area.id, L]);
+    const biz: Pin[] = shops.list.map((m) => ({
+      id: `m-${m.id}`, cat: BIZ_TO_CAT[m.category] ?? "service", lat: m.lat, lon: m.lon,
+      name: pickName(m.name, L) || "", nameKo: m.name.ko || pickName(m.name, L) || "", desc: pickName(m.description, L) || undefined,
+      addr: m.address ?? undefined, tel: m.phone ?? undefined, curated: false, icon: BIZ_ICON[m.category],
+      biz: { adsOk: m.ads_ok, coupons: m.ads_ok ? shops.coupons.filter((c) => c.merchant_id === m.id) : [] },
+    }));
+    return [...cur, ...venues, ...extra, ...evs, ...biz];
+  }, [areaPlaces, tour, events, shops, area.id, L]);
   const visible = useMemo(() => {
     const v = pins.filter((p) => cat === "all" || (cat === "must" ? p.tier === 1 : p.cat === cat));
     // 겹칠 때 남길 순서: 큐레이션 → 사진 있는 곳 → 나머지
@@ -354,13 +368,14 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     let cancel = false;
     /* eslint-disable-next-line react-hooks/set-state-in-effect -- 로딩 표시 */
     setLoading(true);
-    Promise.all([loadAreaData(area, areaPlaces), loadTourPlaces(area), getEvents()]).then(([data, tp, ev]) => {
+    Promise.all([loadAreaData(area, areaPlaces), loadTourPlaces(area), getEvents(), publicMerchants(area.id)]).then(([data, tp, ev, shop]) => {
       if (cancel || !ctrlRef.current) return;
       const pts: MapPoint[] = [
         ...areaPlaces,
         ...tp.map((t) => ({ id: t.id, lat: t.lat, lon: t.lon })),
         ...VENUES.filter((v) => v.area === area.id).map((v) => ({ id: `v-${v.id}`, lat: v.lat, lon: v.lon, landmark: v.landmark })),
         ...ev.filter((e) => e.area === area.id && !e.venue && e.lat && e.lon).map((e) => ({ id: `e-${e.id}`, lat: e.lat!, lon: e.lon! })),
+        ...shop.list.map((m) => ({ id: `m-${m.id}`, lat: m.lat, lon: m.lon })),
       ];
       ctrlRef.current.setArea(area, data, pts);
       if (meModeRef.current === "traveler") ctrlRef.current.setMe(travelerSpot(area.id), true);
@@ -369,6 +384,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         ctrlRef.current.focusMe();
       }
       setTour(tp);
+      setShops(shop);
       setEvents(ev);
       setSample(!!data.sample);
       setLoading(false);
@@ -746,7 +762,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         <div className={`${s.hud} ${s.chips}`}>
           {CATS.map((c) => (
             <button key={c} className={c === cat ? s.on : ""} onClick={() => setCat(c)}>
-              {c === "all" ? t("all") : c === "must" ? `⭐ ${t("must")}` : `${CAT_ICON[c]} ${t(c === "view" ? "catView" : c)}`}
+              {c === "all" ? t("all") : c === "must" ? `⭐ ${t("must")}` : `${CAT_ICON[c]} ${t(c === "view" ? "catView" : c === "service" ? "catService" : c)}`}
             </button>
           ))}
         </div>
@@ -977,6 +993,19 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           )}
           {sel.desc && <p>{sel.desc}</p>}
           {sel.addr && <p className={s.meta}>📍 {sel.addr}</p>}
+          {sel.biz && (
+            <div className={s.bizBox}>
+              <small>🤝 {t("partner")}</small>
+              {!sel.biz.adsOk && <small> · {t("medicalNote")}</small>}
+              {sel.biz.coupons.map((cp) => (
+                <div key={cp.id} className={s.coupon}>
+                  <b>🎟️ {pickName(cp.title, L)}</b>
+                  {pickName(cp.body, L) && <span>{pickName(cp.body, L)}</span>}
+                  <small>~ {cp.valid_to}</small>
+                </div>
+              ))}
+            </div>
+          )}
           {sel.tel && (
             <p className={s.meta}>
               📞 <a href={`tel:${sel.tel.split(/[,~]/)[0].trim()}`}>{sel.tel}</a>

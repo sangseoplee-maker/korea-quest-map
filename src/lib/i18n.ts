@@ -161,6 +161,10 @@ const ko = {
   notifErr: "알림 설정에 실패했어요. 잠시 후 다시 시도해 주세요.",
   inbox: "최근 소식",
   adMark: "(광고)",
+  bizLink: "사장님이신가요? 가게 등록·쿠폰 관리",
+  catService: "여행 편의",
+  partner: "제휴 가맹점",
+  medicalNote: "병원·약국은 위치와 연락처만 안내해요",
 };
 
 type Dict = typeof ko;
@@ -308,6 +312,10 @@ const en: Dict = {
   notifErr: "Couldn't update notifications. Please try again.",
   inbox: "Recent news",
   adMark: "[Ad]",
+  bizLink: "Own a shop? List your business & coupons",
+  catService: "Services",
+  partner: "Partner shop",
+  medicalNote: "Hospitals & pharmacies: location and contact only",
 };
 
 const zh: Dict = {
@@ -453,6 +461,10 @@ const zh: Dict = {
   notifErr: "通知设置失败，请稍后再试。",
   inbox: "最新消息",
   adMark: "[广告]",
+  bizLink: "商家入驻·优惠券管理",
+  catService: "旅行便利",
+  partner: "合作商家",
+  medicalNote: "医院·药店仅提供位置和联系方式",
 };
 
 const ja: Dict = {
@@ -598,6 +610,10 @@ const ja: Dict = {
   notifErr: "通知設定に失敗しました。しばらくしてからお試しください。",
   inbox: "最近のお知らせ",
   adMark: "[広告]",
+  bizLink: "お店の方へ：店舗登録・クーポン管理",
+  catService: "旅のサービス",
+  partner: "提携店",
+  medicalNote: "病院・薬局は場所と連絡先のみ",
 };
 
 export const DICT: Record<Locale, Dict> = { ko, en, zh, ja };

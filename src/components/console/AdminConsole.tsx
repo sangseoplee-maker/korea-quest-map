@@ -1,0 +1,397 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import type { Session, SupabaseClient } from "@supabase/supabase-js";
+import { sb, signOut, watchSession } from "@/lib/account";
+import { AREAS } from "@/lib/areas";
+import { BIZ_CAT_LABEL, bizCheck, type Coupon, type Merchant, type Txt } from "@/lib/biz";
+import EmailLogin from "./EmailLogin";
+import c from "./console.module.css";
+
+type Tab = "merchants" | "coupons" | "notice" | "log";
+const STATUS: Record<string, string> = { pending: "심사 중", approved: "승인", rejected: "반려", suspended: "정지", ended: "종료", sent: "발송됨", draft: "임시" };
+const areaName = (id: string | null) => (id ? (AREAS.find((a) => a.id === id)?.name.ko ?? id) : "지도 밖");
+
+interface NoticeRow {
+  id: number;
+  kind: "info" | "ad";
+  area: string | null;
+  title: Txt;
+  body: Txt;
+  status: string;
+  send_after: string;
+  sent_at: string | null;
+  sent_count: number;
+}
+
+/** 운영자 페이지: 가맹점·쿠폰 심사, 정보성 소식 발송, 통계 */
+export default function AdminConsole() {
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [admin, setAdmin] = useState<boolean | null>(null);
+  const [tab, setTab] = useState<Tab>("merchants");
+  const [stats, setStats] = useState<Record<string, number> | null>(null);
+  const [client, setClient] = useState<SupabaseClient | null>(null);
+
+  useEffect(() => {
+    let off: (() => void) | undefined;
+    sb().then(setClient);
+    watchSession(setSession).then((u) => (off = u));
+    return () => off?.();
+  }, []);
+  const loadStats = useCallback(async () => {
+    if (!client) return;
+    const { data } = await client.rpc("admin_stats");
+    setStats(data as Record<string, number>);
+  }, [client]);
+  useEffect(() => {
+    if (!session || !client) return;
+    client.rpc("is_admin").then(({ data }) => {
+      setAdmin(!!data);
+      if (data) void loadStats();
+    });
+  }, [session, client, loadStats]);
+
+  return (
+    <main className={c.page}>
+      <div className={c.wrap}>
+        <div className={c.top}>
+          <h1>🛠️ 관리자 · Seoul Quest Map</h1>
+          <span>
+            <Link href="/">← 지도로</Link>
+            {session && (
+              <>
+                {" · "}
+                <a href="#" onClick={(e) => (e.preventDefault(), signOut())}>
+                  로그아웃
+                </a>
+              </>
+            )}
+          </span>
+        </div>
+        {session === undefined ? (
+          <p className={c.hint}>불러오는 중…</p>
+        ) : !session ? (
+          <EmailLogin title="관리자 로그인" hint="관리자로 등록된 이메일로 로그인하세요." />
+        ) : admin === null ? (
+          <p className={c.hint}>권한 확인 중…</p>
+        ) : !admin ? (
+          <div className={c.card}>
+            <h2>관리자 권한이 없어요</h2>
+            <p className={c.hint}>
+              {session.user.email} 계정은 관리자가 아니에요. 운영자에게 이 계정을 관리자로 등록해 달라고 요청하세요.
+              <br />
+              계정 ID: <code>{session.user.id}</code>
+            </p>
+          </div>
+        ) : (
+          client && (
+            <>
+              {stats && (
+                <div className={c.stats}>
+                  <Stat n={stats.users} label="회원" />
+                  <Stat n={stats.subs_info} label="정보 알림 구독" />
+                  <Stat n={stats.subs_ads} label="광고 알림 동의" />
+                  <Stat n={stats.merchants_pending} label="가맹점 심사 대기" />
+                  <Stat n={stats.merchants_approved} label="승인된 가맹점" />
+                  <Stat n={stats.coupons_pending} label="쿠폰 심사 대기" />
+                  <Stat n={stats.presence_now} label="지금 공유 중인 여행자" />
+                </div>
+              )}
+              <div className={c.tabs}>
+                {(
+                  [
+                    ["merchants", "🏪 가맹점 심사"],
+                    ["coupons", "🎟️ 쿠폰 심사"],
+                    ["notice", "📢 소식 보내기"],
+                    ["log", "📜 발송 기록"],
+                  ] as [Tab, string][]
+                ).map(([k, l]) => (
+                  <button key={k} className={tab === k ? c.on : ""} onClick={() => setTab(k)}>
+                    {l}
+                  </button>
+                ))}
+              </div>
+              {tab === "merchants" && <Merchants db={client} onChange={loadStats} />}
+              {tab === "coupons" && <Coupons db={client} onChange={loadStats} />}
+              {tab === "notice" && <NoticeForm db={client} onSent={() => setTab("log")} />}
+              {tab === "log" && <NoticeLog db={client} />}
+            </>
+          )
+        )}
+      </div>
+    </main>
+  );
+}
+
+function Stat({ n, label }: { n: number; label: string }) {
+  return (
+    <div className={c.stat}>
+      <b>{n ?? 0}</b>
+      <span>{label}</span>
+    </div>
+  );
+}
+
+function Merchants({ db, onChange }: { db: SupabaseClient; onChange: () => void }) {
+  const [filter, setFilter] = useState<"pending" | "approved" | "rejected" | "all">("pending");
+  const [rows, setRows] = useState<Merchant[]>([]);
+  const [reason, setReason] = useState<Record<string, string>>({});
+  const load = useCallback(async () => {
+    let q = db.from("merchants").select("*").order("created_at", { ascending: false }).limit(200);
+    if (filter !== "all") q = q.eq("status", filter);
+    const { data } = await q;
+    setRows((data as Merchant[]) ?? []);
+  }, [db, filter]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 목록
+    void load();
+  }, [load]);
+  const review = async (id: string, ok: boolean) => {
+    await db.rpc("review_merchant", { p_id: id, p_approve: ok, p_reason: reason[id] || null });
+    void load();
+    onChange();
+  };
+  return (
+    <>
+      <div className={c.tabs}>
+        {(["pending", "approved", "rejected", "all"] as const).map((k) => (
+          <button key={k} className={filter === k ? c.on : ""} onClick={() => setFilter(k)}>
+            {k === "all" ? "전체" : STATUS[k]}
+          </button>
+        ))}
+      </div>
+      {rows.length === 0 && <p className={c.hint}>없어요.</p>}
+      {rows.map((m) => (
+        <div key={m.id} className={c.card}>
+          <h3>
+            {m.name.ko || m.biz_name} {m.name.en && <small>· {m.name.en}</small>}
+            <span className={`${c.badge} ${c[m.status]}`}>{STATUS[m.status]}</span>
+          </h3>
+          <div className={c.meta}>
+            {BIZ_CAT_LABEL[m.category]} · {areaName(m.area)} · 상호 {m.biz_name} · 사업자 {m.biz_no}
+            <br />
+            사업자 확인:{" "}
+            {m.biz_check
+              ? m.biz_check.state === "active"
+                ? "✅ 계속사업자"
+                : m.biz_check.state === "unchecked"
+                  ? "⏳ 자동확인 키 미설정 — 직접 확인 필요"
+                  : `⚠️ ${m.biz_check.b_stt || m.biz_check.tax_type || m.biz_check.state}`
+              : "아직 안 함"}{" "}
+            <a href="#" onClick={(e) => (e.preventDefault(), bizCheck(m.id).then(load))}>
+              다시 확인
+            </a>
+            <br />
+            {m.address} · {m.phone} ·{" "}
+            <a href={`https://map.kakao.com/link/map/${encodeURIComponent(m.name.ko || m.biz_name)},${m.lat},${m.lon}`} target="_blank" rel="noreferrer">
+              위치 보기
+            </a>
+            {m.description.ko && (
+              <>
+                <br />
+                {m.description.ko}
+              </>
+            )}
+            {m.reject_reason && <span className={c.warn}> · 반려 사유: {m.reject_reason}</span>}
+          </div>
+          <div className={c.row}>
+            {m.status !== "approved" && (
+              <button className={c.btnPrimary} onClick={() => review(m.id, true)}>
+                승인
+              </button>
+            )}
+            <input
+              className={c.btn}
+              placeholder="반려·정지 사유"
+              value={reason[m.id] ?? ""}
+              onChange={(e) => setReason({ ...reason, [m.id]: e.target.value })}
+            />
+            <button className={c.btnDanger} onClick={() => review(m.id, false)}>
+              {m.status === "approved" ? "승인 취소" : "반려"}
+            </button>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function Coupons({ db, onChange }: { db: SupabaseClient; onChange: () => void }) {
+  const [rows, setRows] = useState<(Coupon & { merchants: Pick<Merchant, "biz_name" | "name" | "area" | "category"> })[]>([]);
+  const [reason, setReason] = useState<Record<number, string>>({});
+  const load = useCallback(async () => {
+    const { data } = await db
+      .from("coupons")
+      .select("*, merchants(biz_name, name, area, category)")
+      .eq("status", "pending")
+      .order("created_at")
+      .limit(100);
+    setRows((data as typeof rows) ?? []);
+  }, [db]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 목록
+    void load();
+  }, [load]);
+  const review = async (id: number, ok: boolean) => {
+    await db.rpc("review_coupon", { p_id: id, p_approve: ok, p_reason: reason[id] || null });
+    void load();
+    onChange();
+  };
+  return (
+    <>
+      {rows.length === 0 && <p className={c.hint}>심사할 쿠폰이 없어요.</p>}
+      {rows.map((cp) => (
+        <div key={cp.id} className={c.card}>
+          <h3>
+            🎟️ {cp.title.ko} {cp.title.en && <small>· {cp.title.en}</small>}
+          </h3>
+          <div className={c.meta}>
+            {cp.merchants?.name?.ko || cp.merchants?.biz_name} · {areaName(cp.merchants?.area ?? null)} · {cp.valid_from} ~ {cp.valid_to}
+            <br />
+            {cp.body.ko} {cp.body.en && `/ ${cp.body.en}`}
+            {cp.want_push && (
+              <>
+                <br />
+                📣 광고 알림 요청 — 승인하면 이 지역의 광고 수신 동의자에게 낮 시간에 (광고) 표시로 발송돼요.
+              </>
+            )}
+          </div>
+          <div className={c.row}>
+            <button className={c.btnPrimary} onClick={() => review(cp.id, true)}>
+              승인{cp.want_push ? " + 알림 발송" : ""}
+            </button>
+            <input className={c.btn} placeholder="반려 사유" value={reason[cp.id] ?? ""} onChange={(e) => setReason({ ...reason, [cp.id]: e.target.value })} />
+            <button className={c.btnDanger} onClick={() => review(cp.id, false)}>
+              반려
+            </button>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function NoticeForm({ db, onSent }: { db: SupabaseClient; onSent: () => void }) {
+  const [f, setF] = useState({ area: "", ko: "", en: "", zh: "", ja: "", bko: "", ben: "", bzh: "", bja: "", url: "", when: "" });
+  const [msg, setMsg] = useState("");
+  const set = (p: Partial<typeof f>) => setF({ ...f, ...p });
+  const pick = (a: Record<string, string>) => Object.fromEntries(Object.entries(a).filter(([, v]) => v.trim()));
+  return (
+    <div className={c.card}>
+      <h2>📢 정보성 소식 보내기</h2>
+      <p className={c.hint}>
+        우리가 직접 만든 순수 정보만 보내요 (축제·날씨·교통·안전·추천 코스 등). 광고·쿠폰은 여기서 보내지 말고 가맹점 쿠폰 심사로만 보내요. 정보 알림을 켠 사람에게만 가요.
+      </p>
+      <div className={c.grid}>
+        <label className={c.field}>
+          대상 지역
+          <select value={f.area} onChange={(e) => set({ area: e.target.value })}>
+            <option value="">서울 전체</option>
+            {AREAS.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name.ko}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={c.field}>
+          보낼 시각 (비우면 바로, 15분 안에)
+          <input type="datetime-local" value={f.when} onChange={(e) => set({ when: e.target.value })} />
+        </label>
+        <label className={c.field}>
+          누르면 열 주소 (선택)
+          <input value={f.url} onChange={(e) => set({ url: e.target.value })} placeholder="https://…" />
+        </label>
+      </div>
+      <div className={c.grid} style={{ marginTop: 10 }}>
+        {(["ko", "en", "zh", "ja"] as const).map((l) => (
+          <div key={l}>
+            <label className={c.field}>
+              제목 ({l}){l === "ko" ? " *" : ""}
+              <input value={f[l]} maxLength={60} onChange={(e) => set({ [l]: e.target.value })} />
+            </label>
+            <label className={c.field} style={{ marginTop: 6 }}>
+              내용 ({l})
+              <textarea
+                value={f[`b${l}` as "bko"]}
+                maxLength={160}
+                onChange={(e) => set({ [`b${l}`]: e.target.value } as Partial<typeof f>)}
+              />
+            </label>
+          </div>
+        ))}
+      </div>
+      <p className={c.hint}>번역이 빈 언어는 영어(없으면 한국어)로 나가요.</p>
+      <div className={c.row}>
+        <button
+          className={c.btnPrimary}
+          disabled={!f.ko.trim()}
+          onClick={async () => {
+            const { error } = await db.from("notices").insert({
+              kind: "info",
+              area: f.area || null,
+              title: pick({ ko: f.ko, en: f.en, zh: f.zh, ja: f.ja }),
+              body: pick({ ko: f.bko, en: f.ben, zh: f.bzh, ja: f.bja }),
+              url: f.url.trim() || null,
+              status: "approved",
+              send_after: f.when ? new Date(f.when).toISOString() : new Date().toISOString(),
+            });
+            if (error) setMsg(error.message);
+            else onSent();
+          }}
+        >
+          발송 예약
+        </button>
+      </div>
+      {msg && <p className={`${c.hint} ${c.warn}`}>{msg}</p>}
+    </div>
+  );
+}
+
+function NoticeLog({ db }: { db: SupabaseClient }) {
+  const [rows, setRows] = useState<NoticeRow[]>([]);
+  const load = useCallback(async () => {
+    const { data } = await db.from("notices").select("*").order("id", { ascending: false }).limit(50);
+    setRows((data as NoticeRow[]) ?? []);
+  }, [db]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 목록
+    void load();
+  }, [load]);
+  return (
+    <>
+      {rows.length === 0 && <p className={c.hint}>아직 보낸 알림이 없어요.</p>}
+      {rows.map((n) => (
+        <div key={n.id} className={c.card}>
+          <div className={c.split}>
+            <div>
+              <h3>
+                {n.kind === "ad" ? "🎟️ (광고) " : "📢 "}
+                {n.title.ko || n.title.en}
+                <span className={`${c.badge} ${c[n.status] ?? ""}`}>{STATUS[n.status] ?? n.status}</span>
+              </h3>
+              <div className={c.meta}>
+                {areaName(n.area) === "지도 밖" ? "서울 전체" : areaName(n.area)} · 예약 {new Date(n.send_after).toLocaleString("ko-KR")}
+                {n.sent_at && ` · 발송 ${new Date(n.sent_at).toLocaleString("ko-KR")} · ${n.sent_count}명`}
+                <br />
+                {n.body.ko || n.body.en}
+              </div>
+            </div>
+            {n.status === "approved" && (
+              <button
+                className={c.btnDanger}
+                onClick={async () => {
+                  await db.from("notices").update({ status: "rejected" }).eq("id", n.id);
+                  void load();
+                }}
+              >
+                발송 취소
+              </button>
+            )}
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}

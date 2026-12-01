@@ -1,0 +1,167 @@
+import { sb } from "./account";
+import { SUPABASE_KEY, SUPABASE_URL } from "./supabaseConfig";
+import { AREAS } from "./areas";
+
+/** 가맹점 업종. 병원·약국은 위치만 표시하고 쿠폰·광고는 못 올림 */
+export const BIZ_CATS = ["beauty", "restaurant", "cafe", "shop", "mall", "dutyfree", "lodging", "experience", "pharmacy", "hospital", "other"] as const;
+export type BizCat = (typeof BIZ_CATS)[number];
+export const NO_ADS: BizCat[] = ["pharmacy", "hospital"];
+
+export const BIZ_CAT_LABEL: Record<BizCat, string> = {
+  beauty: "💄 뷰티·화장품 (올리브영 등)",
+  restaurant: "🍽️ 식당",
+  cafe: "☕ 카페·디저트",
+  shop: "🛍️ 상점·편집숍",
+  mall: "🏬 백화점·쇼핑몰",
+  dutyfree: "🛂 면세점",
+  lodging: "🏨 숙소",
+  experience: "🎨 체험·클래스",
+  pharmacy: "💊 약국 (위치만 표시)",
+  hospital: "🏥 병원 (위치만 표시)",
+  other: "📍 기타",
+};
+export const BIZ_ICON: Record<BizCat, string> = {
+  beauty: "💄", restaurant: "🍽️", cafe: "☕", shop: "🛍️", mall: "🏬", dutyfree: "🛂",
+  lodging: "🏨", experience: "🎨", pharmacy: "💊", hospital: "🏥", other: "📍",
+};
+
+export type Txt = Partial<Record<"ko" | "en" | "zh" | "ja", string>>;
+
+export interface Merchant {
+  id: string;
+  owner?: string;
+  biz_no: string;
+  biz_name: string;
+  category: BizCat;
+  name: Txt;
+  description: Txt;
+  address: string | null;
+  phone: string | null;
+  lat: number;
+  lon: number;
+  area: string | null;
+  biz_check: { state: string; b_stt?: string; tax_type?: string; note?: string } | null;
+  status: "pending" | "approved" | "rejected" | "suspended";
+  reject_reason: string | null;
+  created_at: string;
+}
+
+export interface Coupon {
+  id: number;
+  merchant_id: string;
+  title: Txt;
+  body: Txt;
+  valid_from: string;
+  valid_to: string;
+  want_push: boolean;
+  status: "pending" | "approved" | "rejected" | "ended";
+  reject_reason: string | null;
+  created_at: string;
+}
+
+/** 좌표가 들어가는 지도 지역 */
+export function areaOf(lat: number, lon: number) {
+  return AREAS.find((a) => lat >= a.bbox[0] && lat <= a.bbox[2] && lon >= a.bbox[1] && lon <= a.bbox[3])?.id ?? null;
+}
+
+/** 구글·카카오·네이버 지도 링크나 "37.5, 126.9" 에서 좌표 꺼내기 */
+export function parseLatLon(s: string): [number, number] | null {
+  const m = s.match(/(3[3-9]\.\d+)[,\s/]+(12[4-9]\.\d+)/) || s.match(/@(3[3-9]\.\d+),(12[4-9]\.\d+)/);
+  if (m) return [parseFloat(m[1]), parseFloat(m[2])];
+  const r = s.match(/(12[4-9]\.\d+)[,\s]+(3[3-9]\.\d+)/); // 경도,위도 순서 (네이버)
+  return r ? [parseFloat(r[2]), parseFloat(r[1])] : null;
+}
+
+export function validBizNo(n: string) {
+  const d = n.replace(/\D/g, "");
+  if (d.length !== 10) return false;
+  // 사업자등록번호 체크섬
+  const w = [1, 3, 7, 1, 3, 7, 1, 3, 5];
+  let sum = 0;
+  for (let i = 0; i < 9; i++) sum += +d[i] * w[i];
+  sum += Math.floor((+d[8] * 5) / 10);
+  return (10 - (sum % 10)) % 10 === +d[9];
+}
+
+export async function myMerchants(): Promise<Merchant[]> {
+  const c = await sb();
+  const { data } = await c.from("merchants").select("*").order("created_at", { ascending: false });
+  return (data as Merchant[]) ?? [];
+}
+
+export async function saveMerchant(m: Partial<Merchant>) {
+  const c = await sb();
+  const row = { ...m };
+  delete row.status;
+  delete row.biz_check;
+  delete row.reject_reason;
+  delete row.created_at;
+  const q = m.id ? c.from("merchants").update(row).eq("id", m.id).select().single() : c.from("merchants").insert(row).select().single();
+  const { data, error } = await q;
+  if (error) return { error: error.message };
+  void bizCheck((data as Merchant).id);
+  return { data: data as Merchant };
+}
+
+/** 국세청 사업자 상태 확인 (서버에서) */
+export async function bizCheck(id: string) {
+  const c = await sb();
+  const { data } = await c.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) return null;
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/biz-check`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ merchant_id: id }),
+  }).catch(() => null);
+  return r?.ok ? r.json() : null;
+}
+
+export async function couponsOf(merchantId: string): Promise<Coupon[]> {
+  const c = await sb();
+  const { data } = await c.from("coupons").select("*").eq("merchant_id", merchantId).order("created_at", { ascending: false });
+  return (data as Coupon[]) ?? [];
+}
+
+export async function saveCoupon(cp: Partial<Coupon>) {
+  const c = await sb();
+  const { error } = await c.from("coupons").insert(cp);
+  return error?.message ?? null;
+}
+
+export async function deleteCoupon(id: number) {
+  const c = await sb();
+  await c.from("coupons").delete().eq("id", id);
+}
+
+// ───────── 지도용 (누구나)
+
+export interface PublicMerchant {
+  id: string;
+  category: BizCat;
+  name: Txt;
+  description: Txt;
+  address: string | null;
+  phone: string | null;
+  lat: number;
+  lon: number;
+  area: string | null;
+  ads_ok: boolean;
+}
+
+export async function publicMerchants(area: string): Promise<{ list: PublicMerchant[]; coupons: Coupon[] }> {
+  try {
+    const h = { apikey: SUPABASE_KEY };
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/public_merchants?area=eq.${encodeURIComponent(area)}&limit=300`, { headers: h });
+    const list = r.ok ? ((await r.json()) as PublicMerchant[]) : [];
+    const ids = list.filter((m) => m.ads_ok).map((m) => m.id);
+    let coupons: Coupon[] = [];
+    if (ids.length) {
+      const c = await fetch(`${SUPABASE_URL}/rest/v1/coupons?select=id,merchant_id,title,body,valid_from,valid_to&merchant_id=in.(${ids.join(",")})`, { headers: h });
+      coupons = c.ok ? ((await c.json()) as Coupon[]) : [];
+    }
+    return { list, coupons };
+  } catch {
+    return { list: [], coupons: [] };
+  }
+}

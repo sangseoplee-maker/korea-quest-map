@@ -1,6 +1,6 @@
 import type { L10n } from "./i18n";
 
-export type Category = "culture" | "nature" | "food" | "fun" | "shop" | "show" | "outdoor" | "view";
+export type Category = "culture" | "nature" | "food" | "fun" | "shop" | "show" | "outdoor" | "view" | "service";
 export type LandmarkKind =
   | "palace"
   | "gate"
@@ -46,6 +46,7 @@ export const CAT_ICON: Record<Category, string> = {
   show: "🎭",
   outdoor: "🥾",
   view: "🌆",
+  service: "🧳",
 };
 
 export const CAT_COLOR: Record<Category, string> = {
@@ -57,6 +58,7 @@ export const CAT_COLOR: Record<Category, string> = {
   show: "#c2255c",
   outdoor: "#5c940d",
   view: "#3b5bdb",
+  service: "#868e96",
 };
 
 // 베타용 큐레이션 샘플. 정식 데이터는 TourAPI 동기화로 교체 예정.

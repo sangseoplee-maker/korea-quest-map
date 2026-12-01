@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { COUNTRIES, deleteAccount, flag, sendLogin, signOut, verifyCode, type Profile } from "@/lib/account";
 import type { DictKey, Locale } from "@/lib/i18n";
-import { CAT_ICON, type Category } from "@/lib/places";
+import { CAT_ICON } from "@/lib/places";
 import s from "./QuestMap.module.css";
 
-const INTERESTS: Category[] = ["culture", "food", "shop", "show", "nature", "outdoor", "fun"];
+const INTERESTS = ["culture", "food", "shop", "show", "nature", "outdoor", "fun"] as const;
 
 /** 계정: 로그아웃 상태면 이메일 로그인, 로그인 상태면 내 정보 + 아바타 연결 */
 export default function AccountPanel({
@@ -110,6 +111,9 @@ export default function AccountPanel({
           <button className={s.wide} onClick={onEditAvatar}>
             {t("noLogin")}
           </button>
+          <Link className={s.bizLink} href="/biz/">
+            🏪 {t("bizLink")}
+          </Link>
         </>
       ) : (
         <>
@@ -167,6 +171,9 @@ export default function AccountPanel({
           <button className={s.wide} onClick={onEditAvatar}>
             {t("editAvatar")}
           </button>
+          <Link className={s.bizLink} href="/biz/">
+            🏪 {t("bizLink")}
+          </Link>
           <div className={s.acctFoot}>
             <button onClick={() => signOut()}>{t("logout")}</button>
             {!confirmDel ? (
