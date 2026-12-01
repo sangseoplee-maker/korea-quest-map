@@ -17,6 +17,7 @@ import type { AreaData } from "./areaData";
 import { buildLandmark, LANDMARK_SCALE } from "./landmarks";
 import { DEFAULT_ENV, envLook, palette, season, type EnvLook, type EnvState } from "./environment";
 import { FACADE, Fireworks, patchFacade, Precipitation, SkyBackground, treeSpots } from "./effects";
+import { InkShader, patchToonWater, syncToon, TOON_WATER, toonify, type ToonPair } from "./toon";
 
 /** 지도에 올릴 지점 (큐레이션 관광지 + TourAPI 장소) */
 export interface MapPoint {
@@ -123,6 +124,9 @@ export class SceneController {
   private composer: EffectComposer;
   private renderPass: RenderPass;
   private bloom: UnrealBloomPass;
+  private ink: ShaderPass;
+  private miniSat: ShaderPass;
+  private toonPairs: ToonPair[] = [];
   private miniPasses: ShaderPass[] = [];
   private tiltH: ShaderPass;
   private tiltV: ShaderPass;
@@ -228,11 +232,15 @@ export class SceneController {
     this.composer = new EffectComposer(this.renderer);
     this.renderPass = new RenderPass(this.scene, this.camera);
     this.composer.addPass(this.renderPass);
+    // 만화풍: 잉크 윤곽선
+    this.ink = new ShaderPass(InkShader);
+    this.composer.addPass(this.ink);
     // 밤: 창문·가로등 빛 번짐
     this.bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.42, 0.35, 0.9);
     this.composer.addPass(this.bloom);
     // 미니어처: 진한 색 + 대비 + 틸트시프트 + 비네팅
     const sat = new ShaderPass(HueSaturationShader);
+    this.miniSat = sat;
     sat.uniforms["saturation"].value = 0.38;
     const bc = new ShaderPass(BrightnessContrastShader);
     bc.uniforms["brightness"].value = -0.03;
@@ -394,6 +402,7 @@ export class SceneController {
     this.clouds = [];
     this.anchors.clear();
     this.mats = {};
+    this.toonPairs = [];
   }
 
   private rebuild() {
@@ -425,6 +434,7 @@ export class SceneController {
     }
 
     this.mats.water = new THREE.MeshStandardMaterial({ color: P.water, roughness: this.env.style === "real" ? 0.08 : 0.5, metalness: 0.1 });
+    if (this.toon) patchToonWater(this.mats.water);
     this.mats.green = new THREE.MeshStandardMaterial({ color: P.green, roughness: 0.95 });
     this.addFlat(data.w, this.mats.water, 0.25);
     this.addFlat(data.g, this.mats.green, 0.4);
@@ -435,9 +445,16 @@ export class SceneController {
     this.addBuildings(data.b, P);
     this.addTrees(data.g);
     this.addAnimLayer(data.r);
+    if (this.toon) {
+      for (const c of this.world.children) if (c !== this.landmarksGroup) toonify(c, this.toonPairs, "world");
+    }
     this.setOptions({});
     this.animGroup.visible = this.view === "anim";
     this.applyEnv();
+  }
+
+  private get toon() {
+    return this.env.style === "toon";
   }
 
   /** 랜드마크 (밤에는 조명이 켜진 모델로 교체) */
@@ -459,7 +476,7 @@ export class SceneController {
       at.set(p.id, new THREE.Vector3(x, base, z));
       if (p.landmark) {
         const lm = buildLandmark(p.landmark, night);
-        const k = LANDMARK_SCALE[p.landmark];
+        const k = LANDMARK_SCALE[p.landmark] * (this.toon ? 1.3 : 1); // 만화풍은 명소를 더 크게
         lm.group.scale.setScalar(k);
         lm.group.position.set(x, base, z);
         if (p.heading) lm.group.rotation.y = (-p.heading * Math.PI) / 180;
@@ -485,6 +502,8 @@ export class SceneController {
       this.fireworks = new Fireworks(new THREE.Vector3(park.x + 60, 0, park.z - 220));
       this.landmarksGroup.add(this.fireworks.points);
     }
+    this.toonPairs = this.toonPairs.filter((p) => p.tag !== "lm");
+    if (this.toon) toonify(this.landmarksGroup, this.toonPairs, "lm");
   }
 
   /** 산등성이를 따라 남북으로 이어지는 성곽 (여장 포함) */
@@ -697,6 +716,7 @@ export class SceneController {
     const tradRoof = new THREE.Color(P.tradRoof);
     const clears = this.landmarkClears;
     const real = this.env.style === "real";
+    const toonHouse = ["#fff6e3", "#ffe9cc", "#fff0f0", "#eef5ff", "#fdf3c8"].map((t) => new THREE.Color(t));
 
     list.forEach((b, i) => {
       const h = Math.max(3, b[0]);
@@ -738,6 +758,12 @@ export class SceneController {
       g.translate(0, base, 0);
       const c = clean(g);
       const isGlass = real && h >= 45;
+      if (this.env.style === "toon" && h < 14) {
+        // 만화풍 작은 집: 크림색 벽 + 알록달록 지붕
+        paint(c, toonHouse[Math.floor(hash(i + 7) * toonHouse.length)], walls[Math.floor(hash(i) * walls.length)]);
+        normal.push(c);
+        return;
+      }
       const tint = isGlass ? glassC[Math.floor(hash(i) * glassC.length)] : walls[Math.floor(hash(i) * walls.length)];
       paint(c, tint, real ? tint.clone().lerp(roofGray, 0.55) : tint.clone().lerp(roofGray, 0.45));
       (isGlass ? glass : normal).push(c);
@@ -766,7 +792,9 @@ export class SceneController {
 
   /** 공원·산의 나무 (인스턴싱: 수천 그루도 그리기 호출 몇 번) */
   private addTrees(green: number[][]) {
-    const spots = treeSpots(green, this.hills, (x, z) => this.heightAt(x, z) + 0.3);
+    const { hw, hd } = this.extent;
+    // 지도 판 밖으로 삐져나온 나무는 빼기
+    const spots = treeSpots(green, this.hills, (x, z) => this.heightAt(x, z) + 0.3).filter((t) => Math.abs(t.x) < hw - 2 && Math.abs(t.z) < hd - 2);
     if (!spots.length) return;
     const s = season();
     const n = spots.length;
@@ -797,7 +825,11 @@ export class SceneController {
       autumn: ["#d08a3c", "#c4582f", "#d9b04a", "#7f9a45"],
       winter: ["#8b7d6d", "#7a6e62", "#9a8b78"],
     }[s].map((c) => new THREE.Color(c));
-    const pineColor = ["#2f5d3a", "#35683f", "#28503a"].map((c) => new THREE.Color(c));
+    if (this.toon && s !== "winter") {
+      // 만화풍: 계절색은 살리되 더 쨍하게
+      leafColor.forEach((c) => c.offsetHSL(0, 0.25, 0.06));
+    }
+    const pineColor = (this.toon ? ["#2e9e4f", "#36b25a", "#279046"] : ["#2f5d3a", "#35683f", "#28503a"]).map((c) => new THREE.Color(c));
     this.crownBase = [];
     spots.forEach((t, i) => {
       sc.setScalar(t.s);
@@ -922,7 +954,10 @@ export class SceneController {
     this.sun.color.copy(L.sunColor);
     this.sun.intensity = L.sunI;
     this.scene.environmentIntensity = L.envI;
-    this.renderer.toneMappingExposure = L.exposure;
+    this.sun.shadow.intensity = this.toon ? 0.45 : 1; // 만화풍은 그림자를 옅게
+    this.miniSat.uniforms["saturation"].value = this.toon ? 0.04 : 0.38;
+    this.renderer.toneMapping = this.toon ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = this.toon ? L.exposure * 0.95 : L.exposure;
 
     if (mini) {
       this.scene.background = new THREE.Color(P.desk).multiplyScalar(0.35 + 0.65 * L.dayF);
@@ -992,6 +1027,9 @@ export class SceneController {
     this.renderer.setSize(this.w, this.h);
     this.composer.setSize(this.w, this.h);
     this.bloom.resolution.set(this.w / 2, this.h / 2);
+    const pr = this.renderer.getPixelRatio();
+    const lw = pr >= 2 ? 1.6 : 1.1; // 잉크 선 굵기 (화면 픽셀)
+    this.ink.uniforms.uTexel.value.set(lw / (this.w * pr), lw / (this.h * pr));
     this.tiltH.uniforms["h"].value = 2.4 / this.w;
     this.tiltV.uniforms["v"].value = 2.4 / this.h;
   }
@@ -1071,7 +1109,13 @@ export class SceneController {
     const bloomOn = this.env.quality === "high" && this.look.dayF < 0.55;
     this.bloom.enabled = bloomOn;
     this.miniPasses.forEach((p) => (p.enabled = mini));
-    if (mini || bloomOn) this.composer.render();
+    const toon = this.toon;
+    this.ink.enabled = toon;
+    if (toon) {
+      syncToon(this.toonPairs);
+      TOON_WATER.uTime.value = t;
+    }
+    if (mini || bloomOn || toon) this.composer.render();
     else this.renderer.render(this.scene, this.camera);
     this.onFrame?.();
   }

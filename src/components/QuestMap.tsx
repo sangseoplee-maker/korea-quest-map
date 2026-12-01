@@ -517,7 +517,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           <div className={s.row}>
             <span>{t("style")}</span>
             <div className={s.seg}>
-              {(["real", "game"] as Style[]).map((v) => (
+              {(["real", "game", "toon"] as Style[]).map((v) => (
                 <button key={v} className={settings.style === v ? s.on : ""} onClick={() => update({ style: v })}>
                   {t(v)}
                 </button>

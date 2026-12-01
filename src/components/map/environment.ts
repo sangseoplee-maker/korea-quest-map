@@ -3,7 +3,7 @@ import * as THREE from "three";
 /** 시간 모드: 자동은 지금 서울 시각 */
 export type TimeMode = "auto" | "morning" | "day" | "sunset" | "night";
 export type Weather = "clear" | "cloudy" | "rain" | "snow";
-export type Style = "real" | "game";
+export type Style = "real" | "game" | "toon";
 
 export interface EnvState {
   time: TimeMode;
@@ -96,6 +96,13 @@ export function envLook(state: EnvState, now = new Date()): EnvLook {
   const sunI = moon ? 0.32 * (1 - cloud * 0.7) : 3.1 * sm(-2, 12, el) * (1 - cloud * 0.68) * (1 - dust * 0.25);
   const sunDir = moon ? new THREE.Vector3(-0.35, 0.75, -0.55).normalize() : dir.clone().setY(Math.max(0.06, dir.y)).normalize();
 
+  // 만화풍: 하늘을 쨍한 원색으로, 빛은 더 밝고 고르게
+  const toon = state.style === "toon";
+  if (toon) {
+    top = mix(top, mix(C("#1b1f5e"), C("#1e9be8"), dayF), 0.75 * (1 - cloud * 0.5));
+    hor = mix(hor, mix(C("#4b3f8f"), C("#9fe3ff"), dayF), 0.7 * (1 - cloud * 0.5));
+  }
+
   const fogK = Math.max(0.55, 3.4 - dust * 2.3 - cloud * 0.5 - (state.weather === "rain" ? 0.7 : 0) - (state.weather === "snow" ? 0.6 : 0));
 
   return {
@@ -106,12 +113,12 @@ export function envLook(state: EnvState, now = new Date()): EnvLook {
     moon,
     hemiSky: mix(C("#26305a"), mix(C("#cfe0f5"), C("#d9dde2"), cloud), dayF),
     hemiGround: mix(C("#141220"), C("#8f8472"), dayF),
-    hemiI: 0.4 + 0.65 * dayF + cloud * 0.35 * dayF,
+    hemiI: (0.4 + 0.65 * dayF + cloud * 0.35 * dayF) * (toon ? 1.25 + 0.9 * (1 - dayF) : 1),
     envI: 0.12 + 0.5 * dayF,
     exposure: 1.0 + 0.25 * (1 - dayF),
     skyTop: top,
     horizon: hor,
-    fogK,
+    fogK: toon ? fogK * 1.6 : fogK,
     label: `${date.getHours()}`,
   };
 }
@@ -128,6 +135,16 @@ export function season(now = new Date()): "spring" | "summer" | "autumn" | "wint
 /** 스타일별 색 */
 export function palette(style: Style, s: ReturnType<typeof season>) {
   const grass = { spring: "#8fbf6a", summer: "#6fa356", autumn: "#a8a060", winter: "#a7a27f" }[s];
+  if (style === "toon") {
+    // 그림 관광지도: 모래색 땅, 새파란 물, 쨍한 초록, 원색 건물
+    return {
+      ground: "#f8df9c", side: "#e0a35c", road: "#fff4d6", roadMajor: "#ffffff", water: "#2fb3f2",
+      green: s === "winter" ? "#8fd48a" : "#58cc5f", hill: s === "winter" ? "#7cc77a" : "#3dbb55",
+      walls: ["#ff5a5f", "#ffc93c", "#4d96ff", "#ff8fab", "#ff9f45", "#6bcb77", "#b088f9", "#fff3dc", "#3ecfc4", "#ffe14d"],
+      glass: ["#7fd8ff", "#a5f3fc"],
+      tradWall: "#fff6e6", tradRoof: "#38507a", windows: 0, desk: "#ffe7a8",
+    };
+  }
   if (style === "game") {
     return {
       ground: "#f1ead6", side: "#c9b48c", road: "#fdfbf6", roadMajor: "#ffeac2", water: "#7cc4ea",
