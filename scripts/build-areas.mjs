@@ -29,7 +29,7 @@ const MIRRORS = [
 
 const ROAD_WIDTH = {
   motorway: 22, trunk: 20, primary: 18, secondary: 14, tertiary: 11,
-  unclassified: 8, residential: 7, living_street: 6, pedestrian: 7, service: 5, footway: 3, path: 3,
+  unclassified: 8, residential: 7, living_street: 6, pedestrian: 7, service: 5, footway: 3,
 };
 
 const GREEN = {
@@ -239,7 +239,7 @@ function query(area) {
 (
   way["building"](${bb});
   relation["building"](${bb});
-  way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|service|footway)$"](${bb});
+  way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|service|footway|cycleway|path|track|steps)$"](${bb});
   way["natural"="water"](${bb});
   relation["natural"="water"](${bb});
   way["waterway"="riverbank"](${bb});
@@ -280,7 +280,8 @@ async function fetchOverpass(area) {
 
 export function convert(area, osm) {
   const { to, box } = projector(area);
-  const out = { v: 1, id: area.id, b: [], r: [], w: [], g: [] };
+  const out = { v: 1, id: area.id, b: [], r: [], w: [], g: [], c: [], k: [] };
+  const TRAIL = new Set(["path", "track", "steps", "bridleway"]);
   const ring = (geom) => geom.map((p) => to(p.lat, p.lon));
 
   const addPoly = (pts, kind, tags, id) => {
@@ -302,7 +303,19 @@ export function convert(area, osm) {
     const tags = el.tags || {};
     if (el.type === "way" && el.geometry) {
       if (tags.building) addPoly(ring(el.geometry), "b", tags, el.id);
-      else if (tags.highway) {
+      else if (tags.highway === "cycleway" || (tags.highway && tags.bicycle === "designated" && !ROAD_WIDTH[tags.highway])) {
+        // 자전거 도로
+        for (const run of clipLine(ring(el.geometry), box)) {
+          const s = simplify(run, 1.5);
+          if (s.length > 1) out.c.push(flat(s));
+        }
+      } else if (TRAIL.has(tags.highway)) {
+        // 등산로·산책로
+        for (const run of clipLine(ring(el.geometry), box)) {
+          const s = simplify(run, 1.5);
+          if (s.length > 1) out.k.push(flat(s));
+        }
+      } else if (tags.highway) {
         const w = ROAD_WIDTH[tags.highway];
         if (!w || tags.area === "yes") continue;
         for (const run of clipLine(ring(el.geometry), box)) {
@@ -403,7 +416,7 @@ async function write(area, data) {
   const file = join(OUT, `${area.id}.json`);
   const json = JSON.stringify(data);
   await writeFile(file, json);
-  console.log(`  ✓ ${area.id}: 건물 ${data.b.length}, 도로 ${data.r.length}, 물 ${data.w.length}, 녹지 ${data.g.length} → ${(json.length / 1024).toFixed(0)} KB`);
+  console.log(`  ✓ ${area.id}: 건물 ${data.b.length}, 도로 ${data.r.length}, 물 ${data.w.length}, 녹지 ${data.g.length}, 자전거 ${data.c?.length ?? 0}, 등산로 ${data.k?.length ?? 0} → ${(json.length / 1024).toFixed(0)} KB`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

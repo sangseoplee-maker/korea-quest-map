@@ -16,6 +16,8 @@ export interface AreaData {
   r: number[][];
   w: number[][];
   g: number[][];
+  c?: number[][]; // 자전거 도로 [x0, z0, x1, z1, ...]
+  k?: number[][]; // 등산로·산책로
   sample?: boolean;
 }
 

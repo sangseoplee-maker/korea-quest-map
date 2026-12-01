@@ -95,6 +95,9 @@ const ko = {
   game: "게임풍",
   quality: "고품질 효과 (빛 번짐·반사)",
   forecast: "예보",
+  outdoor: "하이킹·자전거",
+  bike: "자전거 도로",
+  trails: "등산로·산책로",
 };
 
 type Dict = typeof ko;
@@ -176,6 +179,9 @@ const en: Dict = {
   game: "Game",
   quality: "High-quality effects (glow, reflections)",
   forecast: "Forecast",
+  outdoor: "Hiking & Biking",
+  bike: "Bike lanes",
+  trails: "Hiking trails",
 };
 
 const zh: Dict = {
@@ -255,6 +261,9 @@ const zh: Dict = {
   game: "游戏风",
   quality: "高品质效果 (光晕·反射)",
   forecast: "预报",
+  outdoor: "徒步·骑行",
+  bike: "自行车道",
+  trails: "登山步道",
 };
 
 const ja: Dict = {
@@ -334,6 +343,9 @@ const ja: Dict = {
   game: "ゲーム風",
   quality: "高品質エフェクト (光・反射)",
   forecast: "予報",
+  outdoor: "ハイキング・自転車",
+  bike: "自転車道",
+  trails: "登山道・散策路",
 };
 
 export const DICT: Record<Locale, Dict> = { ko, en, zh, ja };

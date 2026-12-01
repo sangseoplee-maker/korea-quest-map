@@ -28,6 +28,9 @@ export const LANDMARK_SCALE: Record<LandmarkKind, number> = {
   peacegate: 1.6,
   dome: 1.15,
   opera: 1.3,
+  fountain: 1,
+  jbug: 1.3,
+  citywall: 1.5,
 };
 
 const SQ2 = Math.SQRT2;
@@ -543,6 +546,91 @@ function opera(night: boolean): LandmarkModel {
   return { group: g, height: 50, clear: 70 };
 }
 
+/** 반포대교 달빛무지개분수: 다리 양옆으로 물줄기, 밤엔 무지개색 */
+function fountain(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const L0 = 80, L1 = -560; // 다리 남쪽 끝 ~ 북쪽(지도 끝)
+  const deckM = mat("#b7b2a8");
+  const deck = box(26, 4, L0 - L1, deckM, 14, 0, (L0 + L1) / 2);
+  g.add(deck);
+  for (let z = L0 - 40; z > L1; z -= 60) g.add(box(8, 14, 8, mat("#9a958c"), 0, 0, z));
+  const N = 2600;
+  const pos = new Float32Array(N * 3), vel = new Float32Array(N * 3), col = new Float32Array(N * 3), life = new Float32Array(N);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  pts.frustumCulled = false;
+  g.add(pts);
+  let cursor = 0;
+  const c = new THREE.Color();
+  return {
+    group: g,
+    height: 40,
+    clear: 0,
+    update: (t) => {
+      const dt = 1 / 60;
+      for (let k = 0; k < 40; k++) {
+        const i = cursor;
+        cursor = (cursor + 1) % N;
+        const side = Math.random() < 0.5 ? -1 : 1;
+        const z = L0 - 20 - Math.random() * (L0 - L1 - 40);
+        pos.set([side * 13, 16, z], i * 3);
+        vel.set([side * (16 + Math.random() * 6), 10 + Math.random() * 5, (Math.random() - 0.5) * 2], i * 3);
+        life[i] = 1;
+        if (night) c.setHSL(((z - L1) / (L0 - L1) + t * 0.15) % 1, 0.9, 0.6);
+        else c.setRGB(0.75, 0.85, 0.95);
+        col.set([c.r, c.g, c.b], i * 3);
+      }
+      for (let i = 0; i < N; i++) {
+        if (life[i] <= 0) continue;
+        life[i] -= dt / 1.8;
+        vel[i * 3 + 1] -= 14 * dt;
+        pos[i * 3] += vel[i * 3] * dt;
+        pos[i * 3 + 1] = Math.max(0, pos[i * 3 + 1] + vel[i * 3 + 1] * dt);
+        pos[i * 3 + 2] += vel[i * 3 + 2] * dt;
+        if (pos[i * 3 + 1] <= 0) life[i] = 0;
+      }
+      geo.attributes.position.needsUpdate = true;
+      geo.attributes.color.needsUpdate = true;
+    },
+  };
+}
+
+/** 뚝섬 자벌레: 기둥 위에 누운 애벌레 모양 건물 */
+function jbug(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const body = mat("#d8dee4", { metalness: 0.4, roughness: 0.35 });
+  const caps = mesh(new THREE.CapsuleGeometry(11, 150, 8, 16), body);
+  caps.rotation.z = Math.PI / 2;
+  caps.position.y = 26;
+  g.add(caps);
+  for (let x = -60; x <= 60; x += 30) g.add(box(4, 15, 4, mat("#8e959c"), 0, x, 0));
+  const strip = mat(night ? "#ffe8a3" : "#5c6f80", night ? { emissive: "#ffcf5c", emissiveIntensity: 1.1 } : { metalness: 0.3 });
+  const win = box(140, 3.5, 22.4, strip, 25);
+  g.add(win);
+  return { group: g, height: 45, clear: 80 };
+}
+
+/** 인왕산 정상: 바위 + 봉수대 (성곽은 SceneController가 산을 따라 그림) */
+function citywall(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const rock = mesh(new THREE.IcosahedronGeometry(14, 0), mat("#b8b2a6"));
+  rock.scale.set(1.3, 0.7, 1);
+  rock.position.y = 6;
+  g.add(rock);
+  const fire = mat("#ff922b", { emissive: "#ff6b00", emissiveIntensity: night ? 1.8 : 0.6 });
+  const f = mesh(new THREE.ConeGeometry(2.5, 6, 8), fire);
+  f.position.y = 18;
+  g.add(box(7, 4, 7, mat("#8d8579"), 11), f);
+  return {
+    group: g,
+    height: 26,
+    clear: 0,
+    update: (t) => f.scale.set(1 + 0.15 * Math.sin(t * 9), 1 + 0.25 * Math.sin(t * 6), 1),
+  };
+}
+
 export function buildLandmark(kind: LandmarkKind, night: boolean): LandmarkModel {
   switch (kind) {
     case "palace":
@@ -573,5 +661,11 @@ export function buildLandmark(kind: LandmarkKind, night: boolean): LandmarkModel
       return dome(night);
     case "opera":
       return opera(night);
+    case "fountain":
+      return fountain(night);
+    case "jbug":
+      return jbug(night);
+    case "citywall":
+      return citywall(night);
   }
 }

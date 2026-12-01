@@ -27,15 +27,17 @@ interface Settings {
   landmarks: boolean;
   shadows: boolean;
   speed: number;
+  bike: boolean;
+  trails: boolean;
 }
 
 const DEFAULTS: Settings = {
   view: "iso", time: "auto", weather: "auto", dust: -1, style: "real", quality: true,
-  labels: true, buildings: true, landmarks: true, shadows: true, speed: 1,
+  labels: true, buildings: true, landmarks: true, shadows: true, speed: 1, bike: true, trails: true,
 };
 const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️" };
 const VIEW_ORDER: ViewMode[] = ["iso", "bird", "anim", "mini"];
-const CATS: ("all" | Category)[] = ["all", "show", "culture", "nature", "food", "fun", "shop"];
+const CATS: ("all" | Category)[] = ["all", "show", "culture", "nature", "outdoor", "food", "fun", "shop"];
 const COMPASS: Record<Locale, string[]> = {
   ko: ["북", "동", "남", "서"],
   en: ["N", "E", "S", "W"],
@@ -279,7 +281,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     if (!c) return;
     c.setView(settings.view);
     c.setEnv({ time: settings.time, weather: weatherNow, dust: dustNow, style: settings.style, quality: settings.quality ? "high" : "low" });
-    c.setOptions({ buildings: settings.buildings, landmarks: settings.landmarks, shadows: settings.shadows, speed: settings.speed });
+    c.setOptions({ buildings: settings.buildings, landmarks: settings.landmarks, shadows: settings.shadows, speed: settings.speed, bike: settings.bike, trails: settings.trails });
   }, [ready, settings, weatherNow, dustNow]);
 
   const update = (patch: Partial<Settings>) => {
@@ -505,7 +507,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             <span>{t("quality")}</span>
             <input type="checkbox" checked={settings.quality} onChange={(e) => update({ quality: e.target.checked })} />
           </label>
-          {(["labels", "buildings", "landmarks", "shadows"] as const).map((k) => (
+          {(["labels", "buildings", "landmarks", "bike", "trails", "shadows"] as const).map((k) => (
             <label key={k} className={s.row}>
               <span>{t(k)}</span>
               <input type="checkbox" checked={settings[k]} onChange={(e) => update({ [k]: e.target.checked })} />

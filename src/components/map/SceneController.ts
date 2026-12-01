@@ -32,6 +32,8 @@ export interface SceneOptions {
   landmarks: boolean;
   shadows: boolean;
   speed: number;
+  bike: boolean; // 자전거 도로
+  trails: boolean; // 등산로·산책로
 }
 
 interface ViewPreset {
@@ -151,6 +153,7 @@ export class SceneController {
   private crowns?: THREE.InstancedMesh;
   // 명소 애니메이션 (케이블카·조명·후광·불꽃놀이)
   private animators: ((t: number, dt: number) => void)[] = [];
+  private worldAnimators: (() => void)[] = []; // 지도 레이어용 (랜드마크 재생성과 무관)
   private fireworks?: Fireworks;
   private crownBase: THREE.Color[] = [];
   private treeSnow = -1;
@@ -167,7 +170,9 @@ export class SceneController {
   private env: EnvState = { ...DEFAULT_ENV };
   private look: EnvLook = envLook(DEFAULT_ENV);
   private litLandmarks = false;
-  private opts: SceneOptions = { buildings: true, landmarks: true, shadows: true, speed: 1 };
+  private opts: SceneOptions = { buildings: true, landmarks: true, shadows: true, speed: 1, bike: true, trails: true };
+  private bikeMesh?: THREE.Mesh;
+  private trailMesh?: THREE.Mesh;
 
   private target = new THREE.Vector3();
   private targetGoal = new THREE.Vector3();
@@ -291,6 +296,8 @@ export class SceneController {
     this.buildingsGroup.visible = this.opts.buildings;
     this.landmarksGroup.visible = this.opts.landmarks;
     this.sun.castShadow = this.opts.shadows;
+    if (this.bikeMesh) this.bikeMesh.visible = this.opts.bike;
+    if (this.trailMesh) this.trailMesh.visible = this.opts.trails;
   }
 
   rotate(dir: 1 | -1) {
@@ -379,6 +386,8 @@ export class SceneController {
     this.cars = undefined;
     this.crowns = undefined;
     this.animators = [];
+    this.worldAnimators = [];
+    this.bikeMesh = this.trailMesh = undefined;
     this.fireworks = undefined;
     this.treeSnow = -1;
     this.clouds = [];
@@ -419,6 +428,8 @@ export class SceneController {
     this.addFlat(data.w, this.mats.water, 0.25);
     this.addFlat(data.g, this.mats.green, 0.4);
     this.addRoads(data.r, P);
+    this.bikeMesh = this.addRibbons(data.c ?? [], "#2fb344", 3.4, 0.9, "#69db7c");
+    this.trailMesh = this.addRibbons(data.k ?? [], "#e8590c", 2.4, 0.85, "#ffa94d");
     this.buildLandmarks();
     this.addBuildings(data.b, P);
     this.addTrees(data.g);
@@ -465,10 +476,83 @@ export class SceneController {
     if (cable && tower) this.addCableCar(cable, tower);
     // 여의도 한강 불꽃놀이
     const park = at.get("hangang-park");
+    // 인왕산: 산등성이를 따라 한양도성 성곽
+    const peak = at.get("inwangsan");
+    if (peak) this.addCityWall(peak);
     if (park) {
       this.fireworks = new Fireworks(new THREE.Vector3(park.x + 60, 0, park.z - 220));
       this.landmarksGroup.add(this.fireworks.points);
     }
+  }
+
+  /** 산등성이를 따라 남북으로 이어지는 성곽 (여장 포함) */
+  private addCityWall(peak: THREE.Vector3) {
+    const stone = new THREE.MeshStandardMaterial({ color: "#cfc8b8", flatShading: true, roughness: 0.95 });
+    const geos: THREE.BufferGeometry[] = [];
+    const pts: THREE.Vector3[] = [];
+    for (let i = -20; i <= 20; i++) {
+      const z = peak.z + i * 30;
+      const x = peak.x + Math.sin(i * 0.35) * 40 + i * 6;
+      pts.push(new THREE.Vector3(x, this.heightAt(x, z), z));
+    }
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      const len = Math.hypot(b.x - a.x, b.z - a.z);
+      const seg = new THREE.BoxGeometry(5, 8, len + 1);
+      const m = new THREE.Matrix4().lookAt(new THREE.Vector3(a.x, 0, a.z), new THREE.Vector3(b.x, 0, b.z), new THREE.Vector3(0, 1, 0));
+      seg.applyMatrix4(m);
+      seg.translate((a.x + b.x) / 2, (a.y + b.y) / 2 + 3, (a.z + b.z) / 2);
+      geos.push(clean(seg));
+      for (let k = 0; k < len; k += 6) {
+        const t = k / len;
+        const c = new THREE.BoxGeometry(5.4, 2.2, 3);
+        c.applyMatrix4(m);
+        c.translate(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t + 8, a.z + (b.z - a.z) * t);
+        geos.push(clean(c));
+      }
+    }
+    const merged = mergeGeometries(geos);
+    geos.forEach((g) => g.dispose());
+    if (!merged) return;
+    const wall = new THREE.Mesh(merged, stone);
+    wall.castShadow = true;
+    wall.receiveShadow = true;
+    this.landmarksGroup.add(wall);
+    // 밤엔 성곽 조명
+    const lights = new THREE.Points(
+      new THREE.BufferGeometry().setFromPoints(pts.map((p) => p.clone().setY(p.y + 13))),
+      new THREE.PointsMaterial({ color: "#ffd8a8", size: 5, sizeAttenuation: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
+    );
+    this.landmarksGroup.add(lights);
+    this.animators.push(() => (lights.visible = this.look.dayF < 0.45));
+  }
+
+  /** 자전거 도로·등산로를 색 띠로 (밤엔 은은하게 빛남) */
+  private addRibbons(lines: number[][], color: string, w: number, lift: number, glow: string): THREE.Mesh | undefined {
+    const pos: number[] = [];
+    for (const l of lines) {
+      for (let i = 0; i + 3 < l.length; i += 2) {
+        let x1 = l[i], z1 = l[i + 1], x2 = l[i + 2], z2 = l[i + 3];
+        const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+        if (len < 0.01) continue;
+        const ux = dx / len, uz = dz / len;
+        x1 -= ux * w * 0.5; z1 -= uz * w * 0.5; x2 += ux * w * 0.5; z2 += uz * w * 0.5;
+        const nx = -uz * w * 0.5, nz = ux * w * 0.5;
+        for (const [qx, qz] of [[x1 + nx, z1 + nz], [x2 + nx, z2 + nz], [x2 - nx, z2 - nz], [x1 + nx, z1 + nz], [x2 - nx, z2 - nz], [x1 - nx, z1 - nz]]) {
+          pos.push(qx, lift + this.heightAt(qx, qz) + 0.2, qz);
+        }
+      }
+    }
+    if (!pos.length) return undefined;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, emissive: glow, emissiveIntensity: 0.15, roughness: 0.8, side: THREE.DoubleSide }));
+    m.receiveShadow = true;
+    this.world.add(m);
+    const mat = m.material as THREE.MeshStandardMaterial;
+    this.worldAnimators.push(() => (mat.emissiveIntensity = 0.15 + 0.6 * (1 - this.look.dayF)));
+    return m;
   }
 
   /** 명소 발밑의 반짝이는 링 */
@@ -978,6 +1062,7 @@ export class SceneController {
     this.precip.update(dt, this.target);
     const t = now / 1000;
     for (const a of this.animators) a(t, dt);
+    for (const a of this.worldAnimators) a();
     this.fireworks?.update(dt, this.look.dayF < 0.45 || this.view === "anim");
 
     const mini = this.view === "mini";

@@ -1,6 +1,6 @@
 import type { L10n } from "./i18n";
 
-export type Category = "culture" | "nature" | "food" | "fun" | "shop" | "show";
+export type Category = "culture" | "nature" | "food" | "fun" | "shop" | "show" | "outdoor";
 export type LandmarkKind =
   | "palace"
   | "gate"
@@ -15,7 +15,10 @@ export type LandmarkKind =
   | "stalls"
   | "peacegate"
   | "dome"
-  | "opera";
+  | "opera"
+  | "fountain"
+  | "jbug"
+  | "citywall";
 
 export interface Place {
   id: string;
@@ -35,6 +38,7 @@ export const CAT_ICON: Record<Category, string> = {
   fun: "🎡",
   shop: "🛍️",
   show: "🎭",
+  outdoor: "🥾",
 };
 
 export const CAT_COLOR: Record<Category, string> = {
@@ -44,6 +48,7 @@ export const CAT_COLOR: Record<Category, string> = {
   fun: "#8e7dff",
   shop: "#ef476f",
   show: "#c2255c",
+  outdoor: "#5c940d",
 };
 
 // 베타용 큐레이션 샘플. 정식 데이터는 TourAPI 동기화로 교체 예정.
@@ -342,6 +347,126 @@ export const PLACES: Place[] = [
       en: "A single tree on the Mongchon fortress hill — a famous photo spot.",
       zh: "梦村土城山坡上的一棵树，著名拍照点。",
       ja: "夢村土城の丘に立つ一本の木。写真スポット。",
+    },
+  },
+  {
+    id: "inwangsan", area: "inwangsan", cat: "outdoor", lat: 37.5856, lon: 126.958, landmark: "citywall",
+    name: { ko: "인왕산 성곽길", en: "Inwangsan Fortress Trail", zh: "仁王山城郭路", ja: "仁王山 城郭道" },
+    desc: {
+      ko: "한양도성을 따라 정상(338m)까지 1시간. 서울 도심 전망이 최고예요.",
+      en: "A 1-hour climb along the Seoul City Wall to a 338 m peak with city views.",
+      zh: "沿汉阳都城登顶约1小时，可俯瞰首尔市中心。",
+      ja: "漢陽都城沿いに山頂まで約1時間。都心の眺めが絶景。",
+    },
+  },
+  {
+    id: "seochon", area: "inwangsan", cat: "culture", lat: 37.5797, lon: 126.969,
+    name: { ko: "서촌 골목", en: "Seochon Alleys", zh: "西村胡同", ja: "西村の路地" },
+    desc: {
+      ko: "한옥 카페와 작은 갤러리, 통인시장 엽전 도시락.",
+      en: "Hanok cafés, small galleries and the Tongin Market coin lunchbox.",
+      zh: "韩屋咖啡馆、小画廊和通仁市场铜钱便当。",
+      ja: "韓屋カフェと小さなギャラリー、通仁市場のお弁当。",
+    },
+  },
+  {
+    id: "rainbow-fountain", area: "banpo", cat: "fun", lat: 37.5116, lon: 126.9958, landmark: "fountain",
+    name: { ko: "달빛무지개분수", en: "Moonlight Rainbow Fountain", zh: "月光彩虹喷泉", ja: "月光レインボー噴水" },
+    desc: {
+      ko: "반포대교에서 뿜어지는 세계 최장 교량 분수. 4~10월 저녁 쇼.",
+      en: "The world’s longest bridge fountain on Banpo Bridge; evening shows Apr–Oct.",
+      zh: "盘浦大桥上的世界最长桥梁喷泉，4–10月晚间表演。",
+      ja: "盤浦大橋の世界最長の橋の噴水。4〜10月の夜にショー。",
+    },
+  },
+  {
+    id: "sebitseom", area: "banpo", cat: "fun", lat: 37.5114, lon: 126.9944,
+    name: { ko: "세빛섬", en: "Some Sevit Floating Islands", zh: "三光岛", ja: "セビッ島" },
+    desc: {
+      ko: "한강 위에 떠 있는 인공섬. 밤 조명이 아름다워요.",
+      en: "Floating islands on the Han River, beautifully lit at night.",
+      zh: "汉江上的人工浮岛，夜景很美。",
+      ja: "漢江に浮かぶ人工島。夜のライトアップが美しい。",
+    },
+  },
+  {
+    id: "banpo-bike", area: "banpo", cat: "outdoor", lat: 37.509, lon: 126.9925,
+    name: { ko: "한강 자전거길 (반포)", en: "Han River Bike Path (Banpo)", zh: "汉江自行车道 (盘浦)", ja: "漢江サイクリングロード (盤浦)" },
+    desc: {
+      ko: "따릉이를 빌려 한강을 따라 달려 보세요.",
+      en: "Rent a Ttareungyi public bike and ride along the river.",
+      zh: "租一辆首尔公共自行车沿江骑行。",
+      ja: "公共自転車タルンイで川沿いを走ろう。",
+    },
+  },
+  {
+    id: "jabeolle", area: "ttukseom", cat: "fun", lat: 37.5307, lon: 127.0671, landmark: "jbug",
+    name: { ko: "뚝섬 자벌레", en: "Ttukseom J-Bug", zh: "纛岛尺蠖展望台", ja: "トゥクソム J-Bug" },
+    desc: {
+      ko: "애벌레 모양 전망·문화 공간. 한강을 내려다봐요.",
+      en: "A caterpillar-shaped culture space overlooking the river.",
+      zh: "毛毛虫造型的展望文化空间。",
+      ja: "イモムシ形の展望・文化空間。",
+    },
+  },
+  {
+    id: "ttukseom-park", area: "ttukseom", cat: "nature", lat: 37.5295, lon: 127.07,
+    name: { ko: "뚝섬한강공원", en: "Ttukseom Hangang Park", zh: "纛岛汉江公园", ja: "トゥクソム漢江公園" },
+    desc: {
+      ko: "수영장·캠핑·윈드서핑까지 즐기는 한강공원.",
+      en: "Pools, camping and windsurfing by the Han.",
+      zh: "可游泳、露营、帆板的汉江公园。",
+      ja: "プールやキャンプ、ウインドサーフィン。",
+    },
+  },
+  {
+    id: "mangwon-park", area: "mangwon", cat: "nature", lat: 37.5545, lon: 126.896,
+    name: { ko: "망원한강공원", en: "Mangwon Hangang Park", zh: "望远汉江公园", ja: "望遠漢江公園" },
+    desc: {
+      ko: "노을 명소. 망원시장에서 간식을 사 들고 가요.",
+      en: "A sunset spot — grab snacks at Mangwon Market first.",
+      zh: "看晚霞的好地方，先去望远市场买零食。",
+      ja: "夕焼けの名所。望遠市場でおやつを買って。",
+    },
+  },
+  {
+    id: "mangwon-market", area: "mangwon", cat: "food", lat: 37.5563, lon: 126.9061,
+    name: { ko: "망원시장", en: "Mangwon Market", zh: "望远市场", ja: "望遠市場" },
+    desc: {
+      ko: "고로케·닭강정·칼국수가 유명한 동네 시장.",
+      en: "A local market famous for croquettes, fried chicken and noodles.",
+      zh: "以可乐饼、炸鸡块和刀削面闻名的市场。",
+      ja: "コロッケ、タッカンジョン、カルグクスが名物。",
+    },
+  },
+  {
+    id: "namsan-trail", area: "myeongdong", cat: "outdoor", lat: 37.5528, lon: 126.9905,
+    name: { ko: "남산 둘레길", en: "Namsan Dulle-gil Trail", zh: "南山环山步道", ja: "南山ドゥレギル" },
+    desc: {
+      ko: "남산을 한 바퀴 도는 7.5km 숲길. 경사가 완만해요.",
+      en: "A gentle 7.5 km forest loop around Namsan.",
+      zh: "环绕南山的7.5公里林间步道，坡度平缓。",
+      ja: "南山を一周する7.5kmのなだらかな森の道。",
+    },
+  },
+  {
+    id: "yeouido-bike", area: "yeouido", cat: "outdoor", lat: 37.53, lon: 126.93,
+    name: { ko: "여의도 한강 자전거길", en: "Yeouido Han River Bike Path", zh: "汝矣岛汉江自行车道", ja: "汝矣島 漢江サイクリングロード" },
+    desc: {
+      ko: "여의나루역 따릉이 대여소에서 출발하기 좋아요.",
+      en: "Start from the Ttareungyi station at Yeouinaru.",
+      zh: "从汝矣渡口站的公共自行车站出发。",
+      ja: "汝矣ナル駅のタルンイ乗り場から出発。",
+    },
+  },
+  {
+    id: "gyeongui-path", area: "hongdae", cat: "outdoor", lat: 37.565, lon: 126.9215,
+    name: { ko: "경의선숲길 산책로", en: "Gyeongui Line Forest Path", zh: "京义线林荫步道", ja: "京義線森の道" },
+    desc: {
+      ko: "연남동부터 공덕까지 이어지는 6.3km 공원길.",
+      en: "A 6.3 km park path from Yeonnam-dong to Gongdeok.",
+      zh: "从延南洞延伸到孔德的6.3公里公园步道。",
+      ja: "延南洞から孔徳まで続く6.3kmの公園道。",
     },
   },
 ];
