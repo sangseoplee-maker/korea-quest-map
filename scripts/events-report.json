@@ -1,14 +1,14 @@
 {
- "at": "2026-12-01T10:05:17.134Z",
+ "at": "2026-12-01T10:11:51.084Z",
  "report": {
-  "culture-A": "오류: HTTP 403 <?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<OpenAPI_ServiceResponse>\n<cmmMsgHeader>\n  <errMsg>SERVICE_KEY_IS_NOT_REGISTERED_",
-  "culture-B": "오류: HTTP 403 <?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<OpenAPI_ServiceResponse>\n<cmmMsgHeader>\n  <errMsg>SERVICE_KEY_IS_NOT_REGISTERED_",
+  "culture-A": "368/368",
+  "culture-B": "13/13",
   "tour-ko": 126,
   "tour-en": 35,
   "tour-zh": 16,
   "tour-ja": 21,
-  "events": 22,
-  "withVenue": 3,
-  "inArea": 11
+  "events": 399,
+  "withVenue": 119,
+  "inArea": 183
  }
 }
