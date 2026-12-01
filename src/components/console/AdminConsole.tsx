@@ -9,7 +9,7 @@ import { BIZ_CAT_LABEL, bizCheck, type Coupon, type Merchant, type Txt } from "@
 import EmailLogin from "./EmailLogin";
 import c from "./console.module.css";
 
-type Tab = "merchants" | "coupons" | "notice" | "log";
+type Tab = "merchants" | "coupons" | "notice" | "log" | "reports";
 const STATUS: Record<string, string> = { pending: "심사 중", approved: "승인", rejected: "반려", suspended: "정지", ended: "종료", sent: "발송됨", draft: "임시" };
 const areaName = (id: string | null) => (id ? (AREAS.find((a) => a.id === id)?.name.ko ?? id) : "지도 밖");
 
@@ -105,6 +105,7 @@ export default function AdminConsole() {
                     ["coupons", "🎟️ 쿠폰 심사"],
                     ["notice", "📢 소식 보내기"],
                     ["log", "📜 발송 기록"],
+                    ["reports", "🚩 커뮤니티 신고"],
                   ] as [Tab, string][]
                 ).map(([k, l]) => (
                   <button key={k} className={tab === k ? c.on : ""} onClick={() => setTab(k)}>
@@ -116,6 +117,7 @@ export default function AdminConsole() {
               {tab === "coupons" && <Coupons db={client} onChange={loadStats} />}
               {tab === "notice" && <NoticeForm db={client} onSent={() => setTab("log")} />}
               {tab === "log" && <NoticeLog db={client} />}
+              {tab === "reports" && <Reports db={client} />}
             </>
           )
         )}
@@ -395,6 +397,88 @@ function NoticeLog({ db }: { db: SupabaseClient }) {
                 발송 취소
               </button>
             )}
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+interface ReportRow {
+  kind: "post" | "comment" | "activity" | "message";
+  target: number;
+  n: number;
+  reasons: string[] | null;
+  preview: string | null;
+  author: string | null;
+  author_name: string | null;
+  hidden: boolean | null;
+  last_at: string;
+}
+const KIND_KO = { post: "게시글", comment: "댓글", activity: "모임", message: "대화 메시지" };
+
+/** 커뮤니티 신고 처리: 3건이면 이미 자동으로 숨겨져 있음. 관리자가 숨김 유지/복구, 이용 정지 결정 */
+function Reports({ db }: { db: SupabaseClient }) {
+  const [rows, setRows] = useState<ReportRow[] | null>(null);
+  const load = useCallback(async () => {
+    const { data } = await db.rpc("mod_queue");
+    setRows((data as ReportRow[]) ?? []);
+  }, [db]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 목록
+    void load();
+  }, [load]);
+  const decide = async (r: ReportRow, hide: boolean) => {
+    await db.rpc("mod_decide", { p_kind: r.kind, p_target: r.target, p_hide: hide });
+    void load();
+  };
+  return (
+    <>
+      <p className={c.hint}>
+        신고가 3건 쌓이면 자동으로 숨겨져요. 내용을 보고 <b>숨김</b>(규칙 위반) 또는 <b>문제없음</b>(다시 보이기)을 골라 주세요. 반복 위반자는 <b>이용 정지</b>하면 글쓰기·참가·대화를 못 해요. 메시지는 신고된 것만 볼 수 있어요.
+      </p>
+      {rows && rows.length === 0 && <p className={c.hint}>처리할 신고가 없어요. 👍</p>}
+      {rows?.map((r) => (
+        <div key={`${r.kind}-${r.target}`} className={c.card}>
+          <div className={c.split}>
+            <div>
+              <h3>
+                🚩 {KIND_KO[r.kind]} #{r.target} · 신고 {r.n}건
+                {r.hidden && <span className={`${c.badge} ${c.rejected ?? ""}`}>숨겨짐</span>}
+              </h3>
+              <div className={c.meta}>
+                작성자: {r.author_name ?? "?"} · 최근 신고 {new Date(r.last_at).toLocaleString("ko-KR")}
+                <br />
+                <q>{r.preview ?? "(삭제됨)"}</q>
+                {r.reasons?.length ? (
+                  <>
+                    <br />
+                    신고 이유: {r.reasons.join(" / ")}
+                  </>
+                ) : null}
+              </div>
+            </div>
+            <div className={c.row}>
+              <button className={c.btnDanger} onClick={() => decide(r, true)}>
+                숨김
+              </button>
+              <button className={c.btn} onClick={() => decide(r, false)}>
+                문제없음
+              </button>
+              {r.author && (
+                <button
+                  className={c.btnDanger}
+                  onClick={async () => {
+                    const why = window.prompt(`${r.author_name} 님을 커뮤니티 이용 정지할까요? 이유를 적어 주세요.`);
+                    if (why === null) return;
+                    await db.rpc("mod_ban", { p_user: r.author, p_ban: true, p_reason: why });
+                    await decide(r, true);
+                  }}
+                >
+                  이용 정지
+                </button>
+              )}
+            </div>
           </div>
         </div>
       ))}

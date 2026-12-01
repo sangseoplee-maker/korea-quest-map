@@ -24,6 +24,8 @@ import { loadLook, randomLook, saveLook, type AvatarLook } from "@/lib/avatar";
 import { fetchNeighbors, leavePresence, presenceReady, publishPresence, snapToCell, type Neighbor } from "@/lib/presence";
 import { claimDrop, dropPos, fetchDrops, myCoupons, PICK_RANGE, redeem, type DropItem, type MyCoupon } from "@/lib/drops";
 import CouponWallet from "./CouponWallet";
+import CommunityPanel, { type CommunityOpen } from "./CommunityPanel";
+import { listActivities, listPosts, myRooms, onMessages, POST_ICON, type Activity, type Post } from "@/lib/community";
 import s from "./QuestMap.module.css";
 
 interface Settings {
@@ -173,7 +175,14 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [events, setEvents] = useState<CultureEvent[]>([]);
   const pendingSel = useRef<string | null>(null);
   const [stamps, setStamps] = useState<string[]>([]);
-  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account" | "wallet">("none");
+  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account" | "wallet" | "community">("none");
+  // 커뮤니티: 지도 위 모임·장소 글, 안 읽은 대화 수
+  const [uid, setUid] = useState<string | null>(null);
+  const [commOpen, setCommOpen] = useState<CommunityOpen>({});
+  const [unread, setUnread] = useState(0);
+  const [social, setSocial] = useState<{ acts: Activity[]; posts: Post[] }>({ acts: [], posts: [] });
+  const [socialTick, setSocialTick] = useState(0);
+  const socialRefs = useRef(new Map<string, HTMLButtonElement>());
   // 지도에 떨어진 쿠폰 (게임 아이템) · 내 쿠폰함
   const [drops, setDrops] = useState<DropItem[]>([]);
   const [wallet, setWallet] = useState<MyCoupon[]>([]);
@@ -306,6 +315,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       tokenRef.current = sess?.access_token;
       if (uid === uidRef.current) return;
       uidRef.current = uid;
+      setUid(uid);
       setEmail(sess?.user.email ?? null);
       if (!uid) {
         setProfile(null);
@@ -380,6 +390,13 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           el.style.visibility = "visible";
           el.dataset.near = near ? "1" : "";
           el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`;
+        }
+        // 커뮤니티 핀 (모임·장소 글)
+        for (const [id, el] of socialRefs.current) {
+          const a = c.getAnchor(id);
+          const sc = a && c.project(a);
+          el.style.visibility = sc ? "visible" : "hidden";
+          if (sc) el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`;
         }
         // 쿠폰 상자 누르는 자리
         for (const [id, el] of dropRefs.current) {
@@ -684,6 +701,47 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     );
   };
 
+  // ───────── 커뮤니티: 이 동네 모임·장소 글을 지도에 (1분마다 새로)
+  useEffect(() => {
+    if (!ready) return;
+    let stop = false;
+    const load = async () => {
+      const [acts, posts] = await Promise.all([listActivities(area.id, !!uid), listPosts(area.id, undefined, !!uid)]);
+      if (!stop) setSocial({ acts, posts: posts.filter((p) => p.lat != null && p.lon != null).slice(0, 30) });
+    };
+    void load().catch(() => {});
+    const id = window.setInterval(() => void load().catch(() => {}), 60000);
+    return () => {
+      stop = true;
+      window.clearInterval(id);
+    };
+  }, [ready, area.id, uid, socialTick]);
+  useEffect(() => {
+    ctrlRef.current?.setSocial([
+      ...social.acts.map((a) => ({ id: `s-a${a.id}`, lat: a.lat, lon: a.lon })),
+      ...social.posts.map((p) => ({ id: `s-p${p.id}`, lat: p.lat!, lon: p.lon! })),
+    ]);
+  }, [social, ready]);
+  // 안 읽은 대화 수: 로그인하면 실시간으로
+  useEffect(() => {
+    if (!uid) return;
+    let stop = false;
+    let off: (() => void) | null = null;
+    const count = () => void myRooms().then((l) => !stop && setUnread(l.reduce((n, r) => n + r.unread, 0)));
+    count();
+    void onMessages(count).then((f) => (stop ? f() : (off = f)));
+    return () => {
+      stop = true;
+      off?.();
+    };
+  }, [uid]);
+  const openCommunity = (o: CommunityOpen) => {
+    setSel(null);
+    setCommOpen(o);
+    setPanel("community");
+  };
+  const onUnreadCb = useCallback((n: number) => setUnread(n), []);
+
   // ───────── 지도에 떨어진 쿠폰 줍기
 
   const owned = useMemo(() => new Set(wallet.map((w) => w.coupon_id)), [wallet]);
@@ -936,6 +994,36 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             👋 {flag(n.look.flag ?? "")} {n.look.name || "🙂"}
           </div>
         ))}
+        {social.acts.map((a) => (
+          <button
+            key={`a${a.id}`}
+            className={`${s.socialPin} ${s.socialAct}`}
+            ref={(el) => {
+              if (el) socialRefs.current.set(`s-a${a.id}`, el);
+              else socialRefs.current.delete(`s-a${a.id}`);
+            }}
+            onClick={() => openCommunity({ tab: "act", act: a.id })}
+          >
+            🙋 <b>{a.title.length > 14 ? `${a.title.slice(0, 13)}…` : a.title}</b>
+            <i>
+              {new Date(a.starts_at).toLocaleTimeString(L, { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Seoul" })} · {a.joined}/{a.capacity}
+            </i>
+          </button>
+        ))}
+        {social.posts.map((p) => (
+          <button
+            key={`p${p.id}`}
+            className={s.socialPin}
+            title={p.title}
+            ref={(el) => {
+              if (el) socialRefs.current.set(`s-p${p.id}`, el);
+              else socialRefs.current.delete(`s-p${p.id}`);
+            }}
+            onClick={() => openCommunity({ tab: "board", post: p.id })}
+          >
+            {POST_ICON[p.kind]}
+          </button>
+        ))}
         {shownDrops.map((d) => (
           <button
             key={d.id}
@@ -1042,6 +1130,10 @@ export default function QuestMap({ locale }: { locale: Locale }) {
 
       {/* 우하단: 조작 */}
       <div className={`${s.hud} ${s.ctl}`}>
+        <button className={s.walletBtn} onClick={() => (panel === "community" ? setPanel("none") : openCommunity({}))} title={t("community")}>
+          👥
+          {uid && unread > 0 && <i>{unread > 99 ? "99+" : unread}</i>}
+        </button>
         <button ref={walletBtn} className={s.walletBtn} onClick={() => setPanel(panel === "wallet" ? "none" : "wallet")} title={t("wallet")}>
           🎒
           {wallet.some((w) => !w.used_at) && <i>{wallet.filter((w) => !w.used_at).length}</i>}
@@ -1300,6 +1392,26 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             {t("pickUp")}
           </button>
         </div>
+      )}
+
+      {panel === "community" && (
+        <CommunityPanel
+          locale={L}
+          area={area.id}
+          areaName={area.name[L]}
+          uid={uid}
+          nickname={profile?.nickname ?? ""}
+          open={commOpen}
+          center={() => ctrlRef.current?.centerLatLon() ?? null}
+          onLogin={() => setPanel("account")}
+          onFocus={(lat, lon) => {
+            ctrlRef.current?.focusAt(lat, lon);
+            if (window.innerWidth < 700) setPanel("none");
+          }}
+          onChanged={() => setSocialTick((n) => n + 1)}
+          onUnread={onUnreadCb}
+          onClose={() => setPanel("none")}
+        />
       )}
 
       {panel === "wallet" && (

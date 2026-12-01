@@ -11,7 +11,7 @@ import { VerticalTiltShiftShader } from "three/examples/jsm/shaders/VerticalTilt
 import { HueSaturationShader } from "three/examples/jsm/shaders/HueSaturationShader.js";
 import { VignetteShader } from "three/examples/jsm/shaders/VignetteShader.js";
 import { BrightnessContrastShader } from "three/examples/jsm/shaders/BrightnessContrastShader.js";
-import { areaExtent, areaOrigin, toLocal, type AreaMeta } from "@/lib/areas";
+import { areaExtent, areaOrigin, fromLocal, toLocal, type AreaMeta } from "@/lib/areas";
 import type { LandmarkKind } from "@/lib/places";
 import type { AreaData } from "./areaData";
 import { buildLandmark, LANDMARK_SCALE } from "./landmarks";
@@ -376,6 +376,14 @@ export class SceneController {
     this.viewHGoal = this.clampH(Math.min(this.viewHGoal, 700));
   }
 
+  /** 위도·경도로 카메라 이동 */
+  focusAt(lat: number, lon: number) {
+    if (!this.meta) return;
+    const [x, z] = toLocal(lat, lon, areaOrigin(this.meta));
+    this.targetGoal.set(x, 0, z);
+    this.viewHGoal = this.clampH(Math.min(this.viewHGoal, 600));
+  }
+
   /** 화면 세로에 보이는 범위(미터). 작을수록 확대된 상태 */
   get zoomMeters() {
     return this.viewH;
@@ -486,6 +494,30 @@ export class SceneController {
       const a = this.anchors.get(`o-${id}`);
       if (a) a.set(g.position.x, g.position.y + p.model.height * sc + 3, g.position.z);
     }
+  }
+
+  // ───────────────────────── 커뮤니티 (모임·장소 글) 핀 자리
+
+  private social: { id: string; lat: number; lon: number }[] = [];
+  setSocial(list: { id: string; lat: number; lon: number }[]) {
+    for (const p of this.social) this.anchors.delete(p.id);
+    this.social = list;
+    this.placeSocial();
+  }
+  private placeSocial() {
+    if (!this.meta) return;
+    const o = areaOrigin(this.meta);
+    for (const p of this.social) {
+      const [x, z] = toLocal(p.lat, p.lon, o);
+      this.anchors.set(p.id, new THREE.Vector3(x, this.heightAt(x, z) + 6, z));
+    }
+  }
+
+  /** 지금 화면 가운데의 위도·경도 (글·모임 장소로 씀) */
+  centerLatLon(): { lat: number; lon: number } | null {
+    if (!this.meta) return null;
+    const [lat, lon] = fromLocal(this.target.x, this.target.z, areaOrigin(this.meta));
+    return { lat, lon };
   }
 
   // ───────────────────────── 쿠폰 아이템
@@ -750,6 +782,7 @@ export class SceneController {
     }
     this.placeOthers();
     this.placeDrops();
+    this.placeSocial();
     this.setOptions({});
     this.animGroup.visible = this.view === "anim";
     this.applyEnv();
