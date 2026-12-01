@@ -17,6 +17,8 @@ import type { AreaData } from "./areaData";
 import { buildLandmark, LANDMARK_SCALE } from "./landmarks";
 import { DEFAULT_ENV, envLook, palette, season, type EnvLook, type EnvState } from "./environment";
 import { FACADE, Fireworks, patchFacade, Precipitation, SkyBackground, treeSpots } from "./effects";
+import { buildAvatar, type AvatarModel } from "./avatar3d";
+import type { AvatarLook } from "@/lib/avatar";
 import { InkShader, patchToonWater, syncToon, TOON_WATER, toonify, type ToonPair } from "./toon";
 
 /** 지도에 올릴 지점 (큐레이션 관광지 + TourAPI 장소) */
@@ -125,6 +127,24 @@ export class SceneController {
   private renderPass: RenderPass;
   private bloom: UnrealBloomPass;
   private ink: ShaderPass;
+  // 내 아바타
+  private avatar?: AvatarModel;
+  private avatarLook?: AvatarLook;
+  private avatarRoot = new THREE.Group();
+  // 아바타는 건물에 가려지지 않게 따로 그림 (게임처럼 항상 보이게)
+  private avScene = new THREE.Scene();
+  private avHemi = new THREE.HemisphereLight();
+  private avSun = new THREE.DirectionalLight();
+  private avPass: RenderPass;
+  private accRing?: THREE.Mesh;
+  private me?: { lat: number; lon: number; acc: number };
+  private mePos = new THREE.Vector3();
+  private meGoal = new THREE.Vector3();
+  private meMoving = 0;
+  private meFace = 0;
+  // 주변 여행자 (동네 가운데 근처를 어슬렁)
+  private othersRoot = new THREE.Group();
+  private others = new Map<string, { model: AvatarModel; lat: number; lon: number; key: string; home: THREE.Vector3; seed: number; face: number }>();
   private miniSat: ShaderPass;
   private toonPairs: ToonPair[] = [];
   private miniPasses: ShaderPass[] = [];
@@ -221,6 +241,8 @@ export class SceneController {
     pmrem.dispose();
 
     this.scene.add(this.hemi, this.sun, this.sun.target, this.world, this.precip.group);
+    this.avScene.add(this.avHemi, this.avSun, this.avSun.target, this.avatarRoot, this.othersRoot);
+    this.avatarRoot.visible = false;
     this.scene.background = this.sky.texture;
     this.scene.fog = this.fog;
     this.sun.castShadow = true;
@@ -232,6 +254,10 @@ export class SceneController {
     this.composer = new EffectComposer(this.renderer);
     this.renderPass = new RenderPass(this.scene, this.camera);
     this.composer.addPass(this.renderPass);
+    this.avPass = new RenderPass(this.avScene, this.camera);
+    this.avPass.clear = false;
+    this.avPass.clearDepth = true;
+    this.composer.addPass(this.avPass);
     // 만화풍: 잉크 윤곽선
     this.ink = new ShaderPass(InkShader);
     this.composer.addPass(this.ink);
@@ -286,6 +312,7 @@ export class SceneController {
     this.view = v;
     this.camera = VIEWS[v].persp ? this.persp : this.ortho;
     this.renderPass.camera = this.camera;
+    this.avPass.camera = this.camera;
     this.animGroup.visible = v === "anim";
     this.applyGroundThickness();
     this.applyEnv();
@@ -354,6 +381,188 @@ export class SceneController {
     tmpV.copy(p).project(this.camera);
     if (tmpV.z > 1 || tmpV.x < -1.2 || tmpV.x > 1.2 || tmpV.y < -1.2 || tmpV.y > 1.2) return null;
     return { x: ((tmpV.x + 1) / 2) * this.w, y: ((1 - tmpV.y) / 2) * this.h };
+  }
+
+  // ───────────────────────── 내 아바타
+
+  /** 아바타 모양 (null이면 숨김) */
+  setAvatar(look: AvatarLook | null) {
+    this.avatarLook = look ?? undefined;
+    this.buildAvatarModel();
+  }
+
+  /** 내 위치 (위도·경도, 정확도 m). instant면 걷지 않고 바로 이동 */
+  setMe(pos: { lat: number; lon: number; acc?: number } | null, instant = false) {
+    this.me = pos ? { lat: pos.lat, lon: pos.lon, acc: pos.acc ?? 0 } : undefined;
+    this.placeMe(instant);
+  }
+
+  /** 아바타를 화면 가운데로 */
+  focusMe() {
+    if (!this.me || !this.meta) return;
+    const [x, z] = toLocal(this.me.lat, this.me.lon, areaOrigin(this.meta));
+    this.targetGoal.set(x, 0, z);
+    this.viewHGoal = this.clampH(Math.min(this.viewHGoal, 620));
+  }
+
+  /** 주변 여행자들 (위치는 동네 격자 가운데) */
+  setOthers(list: { id: string; look: AvatarLook; lat: number; lon: number }[]) {
+    const keep = new Set<string>();
+    for (const o of list.slice(0, 24)) {
+      keep.add(o.id);
+      const key = JSON.stringify(o.look);
+      const cur = this.others.get(o.id);
+      if (cur && cur.key === key) {
+        cur.lat = o.lat;
+        cur.lon = o.lon;
+        continue;
+      }
+      if (cur) this.dropOther(o.id);
+      const model = buildAvatar(o.look);
+      if (this.toon) toonify(model.group, this.toonPairs, "others");
+      this.othersRoot.add(model.group);
+      let seed = 0;
+      for (const ch of o.id) seed = (seed * 31 + ch.charCodeAt(0)) % 100000;
+      this.others.set(o.id, { model, lat: o.lat, lon: o.lon, key, home: new THREE.Vector3(), seed, face: 0 });
+    }
+    for (const id of [...this.others.keys()]) if (!keep.has(id)) this.dropOther(id);
+    this.placeOthers();
+  }
+
+  private dropOther(id: string) {
+    const o = this.others.get(id);
+    if (!o) return;
+    disposeTree(o.model.group);
+    this.othersRoot.remove(o.model.group);
+    this.others.delete(id);
+    this.anchors.delete(`o-${id}`);
+  }
+
+  private placeOthers() {
+    if (!this.meta) return;
+    const o = areaOrigin(this.meta);
+    const { hw, hd } = this.extent;
+    for (const [id, p] of this.others) {
+      // 격자 가운데에서 사람마다 다른 방향으로 조금 떨어진 곳 (겹치지 않게)
+      const [x0, z0] = toLocal(p.lat, p.lon, o);
+      const a = (p.seed % 360) * (Math.PI / 180), r = 40 + (p.seed % 120);
+      const x = Math.max(-hw + 20, Math.min(hw - 20, x0 + Math.cos(a) * r));
+      const z = Math.max(-hd + 20, Math.min(hd - 20, z0 + Math.sin(a) * r));
+      p.home.set(x, this.heightAt(x, z), z);
+      p.model.group.position.copy(p.home);
+      this.anchors.set(`o-${id}`, p.home.clone());
+    }
+  }
+
+  private updateOthers(t: number) {
+    if (!this.others.size) return;
+    const sc = Math.min(46, Math.max(8, this.viewH * 0.034));
+    for (const [id, p] of this.others) {
+      // 집 주변을 천천히 어슬렁: 걷다 멈췄다
+      const ph = t * 0.12 + p.seed;
+      const walk = Math.max(0, Math.sin(ph * 1.7));
+      const x = p.home.x + Math.cos(ph) * 25, z = p.home.z + Math.sin(ph * 0.8) * 25;
+      const g = p.model.group;
+      const dx = x - g.position.x, dz = z - g.position.z;
+      if (walk > 0.15) {
+        g.position.x += dx * 0.02 * walk;
+        g.position.z += dz * 0.02 * walk;
+        if (Math.hypot(dx, dz) > 0.5) p.face = Math.atan2(dx, dz);
+      }
+      g.position.y = this.heightAt(g.position.x, g.position.z);
+      let dr = p.face - g.rotation.y;
+      dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+      g.rotation.y += dr * 0.08;
+      g.scale.setScalar(sc);
+      p.model.update(t + p.seed, walk > 0.15 ? walk : 0);
+      const a = this.anchors.get(`o-${id}`);
+      if (a) a.set(g.position.x, g.position.y + p.model.height * sc + 3, g.position.z);
+    }
+  }
+
+  /** 아바타 기쁨 점프 (스탬프 받을 때) */
+  cheer() {
+    this.avatar?.hop();
+  }
+
+  private buildAvatarModel() {
+    if (this.avatar) {
+      disposeTree(this.avatar.group);
+      this.avatarRoot.remove(this.avatar.group);
+      this.avatar = undefined;
+    }
+    if (this.accRing) {
+      disposeTree(this.accRing);
+      this.avatarRoot.remove(this.accRing);
+      this.accRing = undefined;
+    }
+    this.toonPairs = this.toonPairs.filter((p) => p.tag !== "avatar");
+    if (!this.avatarLook) {
+      this.avatarRoot.visible = false;
+      return;
+    }
+    this.avatar = buildAvatar(this.avatarLook);
+    this.avatarRoot.add(this.avatar.group);
+    // 위치 정확도 원 (GPS 오차 범위)
+    this.accRing = new THREE.Mesh(
+      new THREE.CircleGeometry(1, 48),
+      new THREE.MeshBasicMaterial({ color: "#4dabf7", transparent: true, opacity: 0.16, depthWrite: false }),
+    );
+    this.accRing.rotation.x = -Math.PI / 2;
+    this.avatarRoot.add(this.accRing);
+    if (this.toon) toonify(this.avatar.group, this.toonPairs, "avatar");
+    this.placeMe(true);
+  }
+
+  private placeMe(instant: boolean) {
+    if (!this.me || !this.meta || !this.avatar) {
+      this.avatarRoot.visible = false;
+      this.anchors.delete("me");
+      return;
+    }
+    const [x, z] = toLocal(this.me.lat, this.me.lon, areaOrigin(this.meta));
+    this.meGoal.set(x, this.heightAt(x, z), z);
+    if (instant || !this.avatarRoot.visible) this.mePos.copy(this.meGoal);
+    this.avatarRoot.visible = true;
+    this.anchors.set("me", this.mePos.clone());
+  }
+
+  private updateAvatar(t: number, dt: number) {
+    if (!this.avatar || !this.avatarRoot.visible) return;
+    const d = Math.hypot(this.meGoal.x - this.mePos.x, this.meGoal.z - this.mePos.z);
+    let movingNow = 0;
+    if (d > 0.5) {
+      // 먼 곳은 빨리, 가까운 곳은 천천히 걸어감
+      const sp = Math.min(Math.max(d * 1.3, 30), 420) * dt;
+      const k = Math.min(1, sp / d);
+      const dx = this.meGoal.x - this.mePos.x, dz = this.meGoal.z - this.mePos.z;
+      this.mePos.x += dx * k;
+      this.mePos.z += dz * k;
+      this.mePos.y = this.heightAt(this.mePos.x, this.mePos.z);
+      this.meFace = Math.atan2(dx, dz);
+      movingNow = 1;
+    } else {
+      // 가만히 있으면 카메라 쪽을 봄
+      const c = this.camera.position;
+      this.meFace = Math.atan2(c.x - this.mePos.x, c.z - this.mePos.z);
+    }
+    this.meMoving += (movingNow - this.meMoving) * Math.min(1, dt * 6);
+    const g = this.avatar.group;
+    let dr = this.meFace - g.rotation.y;
+    dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+    g.rotation.y += dr * Math.min(1, dt * 8);
+    // 확대·축소해도 화면에서 비슷한 크기로 (명소처럼 과장)
+    const sc = Math.min(60, Math.max(10, this.viewH * 0.045));
+    g.scale.setScalar(sc);
+    g.position.copy(this.mePos);
+    this.avatar.update(t, this.meMoving);
+    if (this.accRing && this.me) {
+      const r = Math.min(160, Math.max(sc * 1.4, this.me.acc));
+      this.accRing.scale.setScalar(r * (1 + Math.sin(t * 2.5) * 0.04));
+      this.accRing.position.set(this.mePos.x, this.mePos.y + 0.6, this.mePos.z);
+    }
+    const a = this.anchors.get("me");
+    if (a) a.set(this.mePos.x, this.mePos.y + this.avatar.height * sc + 4, this.mePos.z);
   }
 
   dispose() {
@@ -448,6 +657,16 @@ export class SceneController {
     if (this.toon) {
       for (const c of this.world.children) if (c !== this.landmarksGroup) toonify(c, this.toonPairs, "world");
     }
+    this.buildAvatarModel();
+    for (const p of this.others.values()) {
+      // 스타일이 바뀌었을 수 있으니 다시 만듦
+      disposeTree(p.model.group);
+      this.othersRoot.remove(p.model.group);
+      p.model = buildAvatar(JSON.parse(p.key));
+      if (this.toon) toonify(p.model.group, this.toonPairs, "others");
+      this.othersRoot.add(p.model.group);
+    }
+    this.placeOthers();
     this.setOptions({});
     this.animGroup.visible = this.view === "anim";
     this.applyEnv();
@@ -953,6 +1172,12 @@ export class SceneController {
     this.hemi.intensity = L.hemiI;
     this.sun.color.copy(L.sunColor);
     this.sun.intensity = L.sunI;
+    this.avHemi.color.copy(L.hemiSky);
+    this.avHemi.groundColor.copy(L.hemiGround);
+    this.avHemi.intensity = L.hemiI * 1.15 + 0.35; // 밤에도 아바타는 잘 보이게
+    this.avSun.color.copy(L.sunColor);
+    this.avSun.intensity = Math.max(0.8, L.sunI);
+    this.avSun.position.copy(L.sunDir).multiplyScalar(100);
     this.scene.environmentIntensity = L.envI;
     this.sun.shadow.intensity = this.toon ? 0.45 : 1; // 만화풍은 그림자를 옅게
     this.miniSat.uniforms["saturation"].value = this.toon ? 0.04 : 0.38;
@@ -1103,6 +1328,8 @@ export class SceneController {
     const t = now / 1000;
     for (const a of this.animators) a(t, dt);
     for (const a of this.worldAnimators) a();
+    this.updateAvatar(t, dt);
+    this.updateOthers(t);
     this.fireworks?.update(dt, this.look.dayF < 0.45 || this.view === "anim");
 
     const mini = this.view === "mini";
@@ -1115,8 +1342,18 @@ export class SceneController {
       syncToon(this.toonPairs);
       TOON_WATER.uTime.value = t;
     }
+    const avOn = this.avatarRoot.visible || this.others.size > 0;
+    this.avPass.enabled = avOn;
     if (mini || bloomOn || toon) this.composer.render();
-    else this.renderer.render(this.scene, this.camera);
+    else {
+      this.renderer.render(this.scene, this.camera);
+      if (avOn) {
+        this.renderer.autoClear = false;
+        this.renderer.clearDepth();
+        this.renderer.render(this.avScene, this.camera);
+        this.renderer.autoClear = true;
+      }
+    }
     this.onFrame?.();
   }
 

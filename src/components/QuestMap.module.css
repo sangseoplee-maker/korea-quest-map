@@ -761,3 +761,217 @@
 .dust1 { color: #2b8a3e; }
 .dust2 { color: #e8590c; }
 .dust3 { color: #c92a2a; }
+
+/* ───────── 내 아바타 */
+.xp {
+  cursor: pointer;
+}
+.ctl button.live {
+  background: #4dabf7;
+  border-color: #4dabf7;
+  animation: livePulse 1.8s ease-in-out infinite;
+}
+@keyframes livePulse {
+  50% {
+    box-shadow: 0 0 0 6px rgba(77, 171, 247, 0.25);
+  }
+}
+.meTag,
+.otherTag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+.meTag {
+  background: #4dabf7;
+  color: #fff;
+  border: 2px solid #fff;
+}
+.meTag::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top-color: #fff;
+  border-bottom: 0;
+}
+.otherTag {
+  background: rgba(255, 255, 255, 0.92);
+  color: #333;
+  font-size: 11px;
+}
+.nearBar {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  width: min(420px, calc(100% - 76px));
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  font-size: 13px;
+  z-index: 4;
+  animation: nearIn 0.35s ease-out;
+}
+.nearBar .primary {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+@keyframes nearIn {
+  from {
+    transform: translate(-50%, 20px);
+    opacity: 0;
+  }
+}
+.avatarPanel {
+  right: 62px;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  width: min(360px, calc(100% - 80px));
+  max-height: calc(100% - 150px);
+  overflow: auto;
+  padding: 12px;
+  font-size: 13px;
+  z-index: 6;
+}
+.avatarPanel h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.avTop {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.avPreview {
+  flex: 0 0 auto;
+  width: 150px;
+  height: 150px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, #fff7d6, #ffd6e0 60%, #cfe8ff);
+  cursor: pointer;
+}
+.avPreview canvas {
+  width: 150px !important;
+  height: 150px !important;
+}
+.avSide {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.avSide .col {
+  margin: 0;
+}
+.avSide input {
+  font: inherit;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--bd);
+  background: transparent;
+  color: var(--tx);
+  min-width: 0;
+}
+.avSide .primary {
+  min-width: 0;
+}
+.avRows > div {
+  margin: 8px 0;
+}
+.avRows > div > span {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--mu);
+  margin-bottom: 4px;
+}
+.avChips {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.avChips::-webkit-scrollbar {
+  display: none;
+}
+.avChips button {
+  border: 1px solid var(--bd);
+  background: transparent;
+  color: var(--tx);
+  border-radius: 9px;
+  padding: 4px 9px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.avSw {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.avSw button {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 0, 0, 0.15);
+  padding: 0;
+}
+.avSw .swOn {
+  outline: 3px solid var(--ac);
+  outline-offset: 1px;
+}
+.shareRow {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 10px 0 4px;
+  padding: 8px;
+  border-radius: 10px;
+  background: rgba(77, 171, 247, 0.12);
+  font-weight: 700;
+  font-size: 12px;
+}
+.shareRow small {
+  display: block;
+  font-weight: 400;
+  color: var(--mu);
+  margin-top: 2px;
+}
+@media (max-width: 520px) {
+  .avatarPanel {
+    right: 56px;
+    width: calc(100% - 66px);
+    max-height: calc(100% - 130px);
+  }
+  .avPreview,
+  .avPreview canvas {
+    width: 120px !important;
+    height: 120px !important;
+  }
+}
+.avBadge {
+  position: absolute;
+  left: -9px;
+  bottom: -9px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+  font-size: 15px;
+}

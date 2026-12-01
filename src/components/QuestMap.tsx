@@ -14,6 +14,9 @@ import AreaPicker from "./AreaPicker";
 import FoodDex, { dishesFor, foodName, loadFoods, type Food } from "./FoodDex";
 import EventsPanel, { EventRow, type EventLabels } from "./EventsPanel";
 import { isOn, loadEvents, todayKST, VENUE_ICON, VENUES, type CultureEvent } from "@/lib/events";
+import AvatarEditor from "./AvatarEditor";
+import { loadLook, randomLook, saveLook, type AvatarLook } from "@/lib/avatar";
+import { fetchNeighbors, leavePresence, presenceReady, publishPresence, snapToCell, type Neighbor } from "@/lib/presence";
 import s from "./QuestMap.module.css";
 
 interface Settings {
@@ -30,11 +33,12 @@ interface Settings {
   speed: number;
   bike: boolean;
   trails: boolean;
+  share: boolean; // 주변 여행자에게 내 아바타 보이기 (동네 단위)
 }
 
 const DEFAULTS: Settings = {
   view: "iso", time: "auto", weather: "auto", dust: -1, style: "real", quality: true,
-  labels: true, buildings: true, landmarks: true, shadows: true, speed: 1, bike: true, trails: true,
+  labels: true, buildings: true, landmarks: true, shadows: true, speed: 1, bike: true, trails: true, share: false,
 };
 const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️" };
 const VIEW_ORDER: ViewMode[] = ["iso", "bird", "anim", "mini"];
@@ -122,7 +126,21 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [events, setEvents] = useState<CultureEvent[]>([]);
   const pendingSel = useRef<string | null>(null);
   const [stamps, setStamps] = useState<string[]>([]);
-  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events">("none");
+  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar">("none");
+  // 내 아바타·위치
+  const [look, setLook] = useState<AvatarLook | null>(null);
+  const [meMode, setMeMode] = useState<"off" | "gps" | "traveler">("off");
+  const [near, setNear] = useState<Pin | null>(null);
+  const [neighbors, setNeighbors] = useState<Neighbor[]>([]);
+  const watchRef = useRef<number | null>(null);
+  const gpsRef = useRef<{ lat: number; lon: number; acc: number } | null>(null);
+  const firstFix = useRef(true);
+  const focusMeAfterLoad = useRef(false);
+  const meModeRef = useRef(meMode);
+  const lastPub = useRef({ at: 0, cell: "" });
+  const meTagRef = useRef<HTMLDivElement>(null);
+  const otherTagRefs = useRef(new Map<string, HTMLDivElement>());
+  const toastTimer = useRef(0);
   const [foods, setFoods] = useState<Food[]>([]);
   const [eaten, setEaten] = useState<string[]>([]);
   const [dexAt, setDexAt] = useState<string | undefined>();
@@ -180,6 +198,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     setEaten(prog.foods);
     const q = new URLSearchParams(window.location.search).get("area");
     if (q && AREAS.some((a) => a.id === q)) setAreaId(q);
+    setLook(loadLook());
     loadFoods().then(setFoods);
     loadWeather().then(setWx);
     /* eslint-enable react-hooks/set-state-in-effect */
@@ -200,6 +219,10 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       c.onFrame = () => {
         const near = c.zoomMeters < 650;
         const taken: [number, number][] = [];
+        // 내 아바타 자리는 비워 둠 (일반 핀이 아바타를 가리지 않게)
+        const meA = c.getAnchor("me");
+        const meS = meA && c.project(meA);
+        if (meS) for (let k = 0; k <= 3; k++) taken.push([meS.x, meS.y + k * 22]);
         const selId = selRef.current;
         for (const p of visibleRef.current) {
           const el = pinRefs.current.get(p.id);
@@ -219,6 +242,16 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           el.style.visibility = "visible";
           el.dataset.near = near ? "1" : "";
           el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`;
+        }
+        // 내 이름표·주변 여행자 이름표
+        const tags: [HTMLDivElement | null, string][] = [[meTagRef.current, "me"]];
+        for (const [id, el] of otherTagRefs.current) tags.push([el, `o-${id}`]);
+        for (const [el, key] of tags) {
+          if (!el) continue;
+          const a = c.getAnchor(key);
+          const sc = a && c.project(a);
+          el.style.visibility = sc ? "visible" : "hidden";
+          if (sc) el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`;
         }
       };
       ctrlRef.current = c;
@@ -266,6 +299,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         ...ev.filter((e) => e.area === area.id && !e.venue && e.lat && e.lon).map((e) => ({ id: `e-${e.id}`, lat: e.lat!, lon: e.lon! })),
       ];
       ctrlRef.current.setArea(area, data, pts);
+      if (meModeRef.current === "traveler") ctrlRef.current.setMe(travelerSpot(area.id), true);
+      if (focusMeAfterLoad.current) {
+        focusMeAfterLoad.current = false;
+        ctrlRef.current.focusMe();
+      }
       setTour(tp);
       setEvents(ev);
       setSample(!!data.sample);
@@ -299,14 +337,14 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const cycleView = () => {
     const next = VIEW_ORDER[(VIEW_ORDER.indexOf(settings.view) + 1) % VIEW_ORDER.length];
     update({ view: next });
-    setToast(t(next));
-    window.setTimeout(() => setToast(""), 1400);
+    flash(`🎥 ${t(next)}`, 1400);
   };
 
   const stamp = (p: Pin) => {
     if (stamps.includes(p.id)) return;
     const next = [...stamps, p.id];
     setStamps(next);
+    ctrlRef.current?.cheer();
     save("kqm-progress", { ids: next, foods: eaten });
   };
 
@@ -350,6 +388,190 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     setSel(p);
     setPanel("none");
     ctrlRef.current?.focus(p.id);
+    // 여행자 모드: 고른 곳으로 아바타가 걸어감
+    if (meMode === "traveler") ctrlRef.current?.setMe({ lat: p.lat, lon: p.lon });
+  };
+
+  // ───────── 내 아바타·위치
+
+  function flash(msg: string, ms = 1600) {
+    setToast(msg);
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(""), ms);
+  }
+
+  /** 여행자 모드에서 서 있을 곳: 그 지역 첫 번째 명소 */
+  function travelerSpot(id: string) {
+    const p = PLACES.find((x) => x.area === id);
+    const a = getArea(id);
+    return p ? { lat: p.lat, lon: p.lon } : { lat: (a.bbox[0] + a.bbox[2]) / 2, lon: (a.bbox[1] + a.bbox[3]) / 2 };
+  }
+
+  const ensureLook = () => {
+    if (look) return look;
+    const l = loadLook() ?? randomLook("");
+    setLook(l);
+    saveLook(l);
+    return l;
+  };
+
+  const setMode = (m: "off" | "gps" | "traveler") => {
+    meModeRef.current = m;
+    setMeMode(m);
+  };
+
+  const startTraveler = (msg: string) => {
+    setMode("traveler");
+    ctrlRef.current?.setMe(travelerSpot(area.id), true);
+    ctrlRef.current?.focusMe();
+    flash(msg, 5000);
+  };
+
+  const stopLocate = () => {
+    if (watchRef.current !== null) navigator.geolocation.clearWatch(watchRef.current);
+    watchRef.current = null;
+    gpsRef.current = null;
+    setMode("off");
+    setNear(null);
+    ctrlRef.current?.setMe(null);
+    if (settings.share) void leavePresence();
+  };
+
+  const share = (lat: number, lon: number, areaOf: string, l: AvatarLook, force = false) => {
+    if (!presenceReady || !settings.share) return;
+    const c = snapToCell(lat, lon);
+    const cell = `${areaOf}:${c.lat.toFixed(4)},${c.lon.toFixed(4)}`;
+    if (!force && cell === lastPub.current.cell && Date.now() - lastPub.current.at < 60000) return;
+    lastPub.current = { at: Date.now(), cell };
+    void publishPresence(areaOf, lat, lon, l);
+  };
+
+  // GPS 위치가 올 때마다 (최신 상태를 쓰도록 ref로)
+  const onPos = useRef<(p: GeolocationPosition) => void>(() => {});
+  const onPosErr = useRef<(e: GeolocationPositionError) => void>(() => {});
+  useEffect(() => {
+    onPos.current = (pos) => {
+      const g = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy };
+      gpsRef.current = g;
+      const first = firstFix.current;
+      firstFix.current = false;
+      const inArea = AREAS.find((a) => g.lat >= a.bbox[0] && g.lat <= a.bbox[2] && g.lon >= a.bbox[1] && g.lon <= a.bbox[3]);
+      if (!inArea) {
+        if (first || meModeRef.current !== "traveler") startTraveler(`✈️ ${t("locOutside")}`);
+        return;
+      }
+      const wasGps = meModeRef.current === "gps";
+      setMode("gps");
+      ctrlRef.current?.setMe(g, first || !wasGps);
+      if (inArea.id !== area.id) {
+        focusMeAfterLoad.current = true;
+        setAreaId(inArea.id);
+        flash(`📍 ${t("locHere")} ${inArea.name[L]}`, 3000);
+      } else if (first || !wasGps) {
+        ctrlRef.current?.focusMe();
+        setToast("");
+      }
+      // 큐레이션 명소 80m 안에 오면 스탬프 안내
+      const cand = pins
+        .filter((p) => p.curated && !stamps.includes(p.id))
+        .map((p) => [p, nearM(p, g)] as const)
+        .filter(([, d]) => d < 80)
+        .sort((a, b) => a[1] - b[1]);
+      setNear(cand[0]?.[0] ?? null);
+      if (look) share(g.lat, g.lon, inArea.id, look);
+    };
+    onPosErr.current = (e) => {
+      if (meModeRef.current !== "off" && !firstFix.current) return; // 이미 자리 잡은 뒤의 일시 오류는 무시
+      firstFix.current = false;
+      startTraveler(e.code === 1 ? `🔒 ${t("locDenied")}` : `✈️ ${t("locOutside")}`);
+    };
+  });
+
+  const locate = () => {
+    ensureLook();
+    if (meMode !== "off") {
+      stopLocate();
+      flash(`📍 ${t("locOff")}`);
+      return;
+    }
+    if (!("geolocation" in navigator)) {
+      startTraveler(`✈️ ${t("locOutside")}`);
+      return;
+    }
+    flash(`📍 ${t("locating")}`, 10000);
+    firstFix.current = true;
+    watchRef.current = navigator.geolocation.watchPosition(
+      (p) => onPos.current(p),
+      (e) => onPosErr.current(e),
+      { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 },
+    );
+  };
+
+  // 아바타 모양 반영 (위치를 켰을 때만 지도에 보임)
+  useEffect(() => {
+    ctrlRef.current?.setAvatar(meMode !== "off" ? look : null);
+    if (meMode !== "off" && gpsRef.current && meMode === "gps") ctrlRef.current?.setMe(gpsRef.current, true);
+    else if (meMode === "traveler") ctrlRef.current?.setMe(travelerSpot(area.id), true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 지역이 바뀔 땐 지역 로딩 쪽에서 처리
+  }, [ready, look, meMode]);
+
+  // 주변 여행자: 30초마다 이 지역의 공유 아바타 불러오기
+  useEffect(() => {
+    if (!ready || !presenceReady) return;
+    let stop = false;
+    const tick = () =>
+      fetchNeighbors(area.id).then((list) => {
+        if (stop) return;
+        setNeighbors(list);
+        ctrlRef.current?.setOthers(list);
+      });
+    tick();
+    const id = window.setInterval(tick, 30000);
+    return () => {
+      stop = true;
+      window.clearInterval(id);
+    };
+  }, [ready, area.id]);
+
+  // 공유 중이면 1분마다 "아직 여기 있어요" (동네 단위)
+  useEffect(() => {
+    if (meMode !== "gps" || !settings.share) return;
+    const id = window.setInterval(() => {
+      const g = gpsRef.current;
+      if (g && look) {
+        lastPub.current.at = 0;
+        share(g.lat, g.lon, area.id, look);
+      }
+    }, 60000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meMode, settings.share, look, area.id]);
+
+  // 페이지를 떠나면 위치 추적 끄기
+  useEffect(
+    () => () => {
+      if (watchRef.current !== null) navigator.geolocation.clearWatch(watchRef.current);
+    },
+    [],
+  );
+
+  const changeLook = (l: AvatarLook) => {
+    setLook(l);
+    saveLook(l);
+    const g = gpsRef.current;
+    if (g && meMode === "gps") share(g.lat, g.lon, area.id, l, true);
+  };
+
+  const toggleShare = (on: boolean) => {
+    update({ share: on });
+    if (!on) void leavePresence();
+    else {
+      const g = gpsRef.current;
+      if (g && look && meMode === "gps") {
+        lastPub.current = { at: 0, cell: "" };
+        void publishPresence(area.id, g.lat, g.lon, look);
+      }
+    }
   };
 
   return (
@@ -378,6 +600,24 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             </button>
           );
         })}
+        {meMode !== "off" && look && (
+          <div ref={meTagRef} className={s.meTag}>
+            {look.name || t("me")}
+            {meMode === "traveler" ? " ✈️" : ""}
+          </div>
+        )}
+        {neighbors.map((n) => (
+          <div
+            key={n.id}
+            className={s.otherTag}
+            ref={(el) => {
+              if (el) otherTagRefs.current.set(n.id, el);
+              else otherTagRefs.current.delete(n.id);
+            }}
+          >
+            👋 {n.look.name || "🙂"}
+          </div>
+        ))}
       </div>
 
       {/* 좌상단: 지역·언어, 그 아래 카테고리 (세로로 쌓여 겹치지 않음) */}
@@ -421,7 +661,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       </div>
 
       {/* 우상단: 레벨·방위표시 */}
-      <div className={`${s.hud} ${s.xp}`}>
+      <div className={`${s.hud} ${s.xp}`} role="button" tabIndex={0} title={t("avatar")} onClick={() => { ensureLook(); setPanel(panel === "avatar" ? "none" : "avatar"); }}>
+        <span className={s.avBadge}>🧑‍🎨</span>
         <b>
           {t("level")} {level}
         </b>{" "}
@@ -453,6 +694,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
 
       {/* 우하단: 조작 */}
       <div className={`${s.hud} ${s.ctl}`}>
+        <button className={meMode !== "off" ? s.live : ""} onClick={locate} title={t("myLoc")}>
+          📍
+        </button>
         <button onClick={() => setPanel(panel === "settings" ? "none" : "settings")} title={t("settings")}>
           ⚙️
         </button>
@@ -634,7 +878,45 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         </section>
       )}
 
-      {toast && <div className={`${s.hud} ${s.toast}`}>🎥 {toast}</div>}
+      {near && !sel && (
+        <div className={`${s.hud} ${s.nearBar}`}>
+          <span>
+            📍 <b>{near.name}</b> {t("nearPlace")}
+          </span>
+          <button
+            className={s.primary}
+            onClick={() => {
+              stamp(near);
+              setNear(null);
+            }}
+          >
+            {t("stamp")}
+          </button>
+        </div>
+      )}
+
+      {panel === "avatar" && look && (
+        <AvatarEditor
+          look={look}
+          locale={L}
+          share={presenceReady ? settings.share : undefined}
+          onShare={toggleShare}
+          labels={{
+            title: t("avatar"), name: t("name"), skin: t("skin"), hair: t("hair"), hairColor: t("hairColor"), eyes: t("eyes"),
+            outfit: t("outfit"), outfitColor: t("outfitColor"), hat: t("hat"), acc: t("acc"), pet: t("pet"), random: t("random"),
+            done: t("done"), myLoc: t("myLoc"), privacy: t("locPrivacy"), close: t("close"), share: t("share"), shareHint: t("shareHint"),
+          }}
+          onChange={changeLook}
+          onClose={() => setPanel("none")}
+          onLocate={() => {
+            setPanel("none");
+            if (meMode === "off") locate();
+            else ctrlRef.current?.focusMe();
+          }}
+        />
+      )}
+
+      {toast && <div className={`${s.hud} ${s.toast}`}>{toast}</div>}
       {loading && <div className={`${s.hud} ${s.loading}`}>{t("loading")}</div>}
       {sample && !loading && <div className={`${s.hud} ${s.sample}`}>{t("sample")}</div>}
       <footer className={s.attr}>
