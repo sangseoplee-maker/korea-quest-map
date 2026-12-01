@@ -8,6 +8,7 @@ import { CAT_COLOR, CAT_ICON, PLACES, type Category, type LandmarkKind } from "@
 import { loadAreaData, loadTourPlaces, type TourPlace } from "./map/areaData";
 import type { MapPoint, SceneController, ViewMode } from "./map/SceneController";
 import AreaPicker from "./AreaPicker";
+import FoodDex, { dishesFor, foodName, loadFoods, type Food } from "./FoodDex";
 import s from "./QuestMap.module.css";
 
 type Theme = "auto" | "light" | "dark";
@@ -95,7 +96,10 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [sel, setSel] = useState<Pin | null>(null);
   const [tour, setTour] = useState<TourPlace[]>([]);
   const [stamps, setStamps] = useState<string[]>([]);
-  const [panel, setPanel] = useState<"none" | "settings" | "areas">("none");
+  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex">("none");
+  const [foods, setFoods] = useState<Food[]>([]);
+  const [eaten, setEaten] = useState<string[]>([]);
+  const [dexAt, setDexAt] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
   const [sample, setSample] = useState(false);
   const [toast, setToast] = useState("");
@@ -122,16 +126,19 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     // 겹칠 때 남길 순서: 큐레이션 → 사진 있는 곳 → 나머지
     return v.sort((a, b) => Number(b.curated) - Number(a.curated) || Number(!!b.img) - Number(!!a.img));
   }, [pins, cat]);
-  const xp = stamps.length * 50;
+  const xp = stamps.length * 50 + eaten.length * 30;
   const level = Math.floor(xp / 100) + 1;
 
   // 저장된 설정·진행 상황, URL의 지역 불러오기
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- 브라우저 저장소는 마운트 후에만 읽을 수 있음 */
     setSettings(load("kqm-settings", DEFAULTS));
-    setStamps(load<{ ids: string[] }>("kqm-progress", { ids: [] }).ids);
+    const prog = load<{ ids: string[]; foods: string[] }>("kqm-progress", { ids: [], foods: [] });
+    setStamps(prog.ids);
+    setEaten(prog.foods);
     const q = new URLSearchParams(window.location.search).get("area");
     if (q && AREAS.some((a) => a.id === q)) setAreaId(q);
+    loadFoods().then(setFoods);
     const mq = matchMedia("(prefers-color-scheme: dark)");
     setPrefersDark(mq.matches);
     /* eslint-enable react-hooks/set-state-in-effect */
@@ -240,7 +247,18 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     if (stamps.includes(p.id)) return;
     const next = [...stamps, p.id];
     setStamps(next);
-    save("kqm-progress", { ids: next });
+    save("kqm-progress", { ids: next, foods: eaten });
+  };
+
+  const toggleFood = (k: string) => {
+    const next = eaten.includes(k) ? eaten.filter((x) => x !== k) : [...eaten, k];
+    setEaten(next);
+    save("kqm-progress", { ids: stamps, foods: next });
+  };
+
+  const openDex = (k?: string) => {
+    setDexAt(k);
+    setPanel("dex");
   };
 
   const pick = (p: Pin) => {
@@ -328,6 +346,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         <button onClick={() => setPanel(panel === "settings" ? "none" : "settings")} title={t("settings")}>
           ⚙️
         </button>
+        <button onClick={() => (panel === "dex" ? setPanel("none") : openDex())} title={t("dex")}>
+          🍲
+        </button>
         <button onClick={cycleView} title={t("view")}>
           🎥
         </button>
@@ -392,6 +413,19 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         />
       )}
 
+      {panel === "dex" && (
+        <FoodDex
+          key={dexAt ?? "all"}
+          locale={L}
+          foods={foods}
+          eaten={eaten}
+          initial={dexAt}
+          labels={{ title: t("dex"), ate: t("ate"), ateDone: t("ateDone"), empty: t("dexEmpty"), eaten: t("eaten"), all: t("allFoods"), src: t("foodSrc"), close: t("close") }}
+          onToggle={toggleFood}
+          onClose={() => setPanel("none")}
+        />
+      )}
+
       {sel && (
         <section className={`${s.hud} ${s.detail}`}>
           <button className={s.x} onClick={() => setSel(null)} aria-label={t("close")}>
@@ -410,6 +444,16 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             <p className={s.meta}>
               📞 <a href={`tel:${sel.tel.split(/[,~]/)[0].trim()}`}>{sel.tel}</a>
             </p>
+          )}
+          {sel.cat === "food" && dishesFor(sel.nameKo, foods).length > 0 && (
+            <div className={s.dishes}>
+              <span>🍲 {t("tryHere")}</span>
+              {dishesFor(sel.nameKo, foods).map((f) => (
+                <button key={f.k} onClick={() => openDex(f.k)}>
+                  {foodName(f, L)}
+                </button>
+              ))}
+            </div>
           )}
           <div className={s.actions}>
             <button className={s.primary} disabled={stamps.includes(sel.id)} onClick={() => stamp(sel)}>

@@ -66,6 +66,7 @@ async function call(svc, op, params) {
         const json = JSON.parse(text);
         const code = json?.response?.header?.resultCode;
         if (code && code !== "0000" && code !== "00") throw new Error(`${s}/${o} ${code} ${json.response.header.resultMsg}`);
+        json._endpoint = s;
         return json;
       } catch (e) {
         lastErr = e;
@@ -82,16 +83,21 @@ async function fetchList(lang, typeId, area) {
   const c = { lat: (s + n) / 2, lon: (w + e) / 2 };
   const radius = Math.ceil(distM(c, { lat: n, lon: e })) + 50;
   const out = [];
-  for (let page = 1; page <= 2; page++) {
+  out.total = 0;
+  let total = 0;
+  for (let page = 1; page <= 3; page++) {
+    // E = 거리순 (사진 유무와 관계없이 가까운 곳부터). 사진 있는 곳은 나중에 우리가 앞으로 정렬
     const json = await call(LANGS[lang].svc, "locationBasedList", {
-      mapX: c.lon, mapY: c.lat, radius, contentTypeId: typeId, arrange: "O", numOfRows: 100, pageNo: page,
+      mapX: c.lon, mapY: c.lat, radius, contentTypeId: typeId, arrange: "E", numOfRows: 100, pageNo: page,
     });
     const list = asList(json);
     out.push(...list);
-    const total = Number(json?.response?.body?.totalCount || 0);
+    out.endpoint = json._endpoint;
+    total = Number(json?.response?.body?.totalCount || 0);
     if (page * 100 >= total) break;
     await sleep(250);
   }
+  out.total = total;
   return out;
 }
 
@@ -122,7 +128,7 @@ async function buildArea(area, loader) {
     for (const [typeId, kind] of Object.entries(LANGS[lang].types)) {
       try {
         const list = await loader(lang, Number(typeId), area);
-        rep[`${lang}-${typeId}`] = list.length;
+        rep[`${lang}-${typeId}`] = `${list.length}/${list.total ?? "?"} via ${list.endpoint ?? "-"}`;
         for (const it of list) {
           const p = { lat: Number(it.mapy), lon: Number(it.mapx) };
           if (!p.lat || !p.lon || !inBox(p, area.bbox)) continue;

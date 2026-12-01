@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - scripts/build-places.mjs
+      - scripts/build-foods.mjs
       - src/data/areas.json
       - .github/workflows/build-places.yml
   schedule:
@@ -39,11 +40,16 @@ jobs:
         env:
           TOURAPI_KEY: ${{ secrets.TOURAPI_KEY }}
         run: node scripts/build-places.mjs ${{ github.event.inputs.areas }}
+      - name: Fetch K-food dex (FoodService)
+        if: ${{ !github.event.inputs.areas }}
+        env:
+          TOURAPI_KEY: ${{ secrets.TOURAPI_KEY }}
+        run: node scripts/build-foods.mjs
       - name: Commit places
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/places scripts/places-report.json
+          git add public/places public/foods.json scripts/places-report.json scripts/foods-report.json 2>/dev/null || git add public/places
           if git diff --cached --quiet; then
             echo "변경된 관광 정보 없음"
           else

@@ -56,6 +56,14 @@ const ko = {
   hint: "드래그로 이동 · 휠/두 손가락으로 확대",
   openIn: "지도 앱에서 보기",
   tourSrc: "관광정보: 한국관광공사 TourAPI",
+  dex: "K-푸드 도감",
+  ate: "먹어봤어요",
+  ateDone: "먹어봤어요 ✓",
+  tryHere: "이 가게와 어울리는 음식",
+  foodSrc: "음식 정보: 한국관광공사 관광음식 정보 서비스",
+  dexEmpty: "음식 데이터를 준비 중이에요",
+  eaten: "먹은 음식",
+  allFoods: "전체",
 };
 
 type Dict = typeof ko;
@@ -98,6 +106,14 @@ const en: Dict = {
   hint: "Drag to move · wheel or pinch to zoom",
   openIn: "Open in",
   tourSrc: "Travel info: Korea Tourism Organization TourAPI",
+  dex: "K-Food Dex",
+  ate: "I tried it",
+  ateDone: "Tried ✓",
+  tryHere: "Dishes to try here",
+  foodSrc: "Food info: Korea Tourism Organization",
+  dexEmpty: "Food data is being prepared",
+  eaten: "Tried",
+  allFoods: "All",
 };
 
 const zh: Dict = {
@@ -138,6 +154,14 @@ const zh: Dict = {
   hint: "拖动移动 · 滚轮或双指缩放",
   openIn: "在地图应用中打开",
   tourSrc: "旅游信息：韩国观光公社 TourAPI",
+  dex: "韩食图鉴",
+  ate: "吃过了",
+  ateDone: "吃过了 ✓",
+  tryHere: "这家店推荐的美食",
+  foodSrc: "美食信息：韩国观光公社",
+  dexEmpty: "美食数据准备中",
+  eaten: "已品尝",
+  allFoods: "全部",
 };
 
 const ja: Dict = {
@@ -178,6 +202,14 @@ const ja: Dict = {
   hint: "ドラッグで移動 · ホイール/ピンチで拡大",
   openIn: "地図アプリで見る",
   tourSrc: "観光情報：韓国観光公社 TourAPI",
+  dex: "Kフード図鑑",
+  ate: "食べた！",
+  ateDone: "食べた ✓",
+  tryHere: "このお店で味わいたい料理",
+  foodSrc: "料理情報：韓国観光公社",
+  dexEmpty: "料理データを準備中です",
+  eaten: "食べた料理",
+  allFoods: "すべて",
 };
 
 export const DICT: Record<Locale, Dict> = { ko, en, zh, ja };
