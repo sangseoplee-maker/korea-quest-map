@@ -78,22 +78,36 @@ async function call(svc, op, params) {
   throw lastErr;
 }
 
-/** 한 언어의 위치기반 목록 전체 (타입 조건 없이, 거리순 최대 6페이지) */
-async function fetchList(lang, _typeId, area) {
-  const [s, w, n, e] = area.bbox;
-  const c = { lat: (s + n) / 2, lon: (w + e) / 2 };
-  const radius = Math.ceil(distM(c, { lat: n, lon: e })) + 50;
+/**
+ * 한 언어의 구(시군구) 단위 전체 목록. 위치기반 검색은 반경 안 장소를 일부만 돌려줘서
+ * 지역기반(areaCode=1 서울 + sigunguCode)으로 구 전체를 받고, 지도 범위 안의 것만 쓴다.
+ */
+const districtCache = new Map();
+async function fetchDistrict(lang, code) {
+  const key = `${lang}-${code}`;
+  if (districtCache.has(key)) return districtCache.get(key);
   const out = [];
   out.total = 0;
-  for (let page = 1; page <= 6; page++) {
-    const json = await call(LANGS[lang].svc, "locationBasedList", {
-      mapX: c.lon, mapY: c.lat, radius, arrange: "E", numOfRows: 100, pageNo: page,
-    });
+  for (let page = 1; page <= 30; page++) {
+    const json = await call(LANGS[lang].svc, "areaBasedList", { areaCode: 1, sigunguCode: code, arrange: "C", numOfRows: 200, pageNo: page });
     out.push(...asList(json));
     out.endpoint = json._endpoint;
     out.total = Number(json?.response?.body?.totalCount || 0);
-    if (page * 100 >= out.total) break;
-    await sleep(250);
+    if (page * 200 >= out.total) break;
+    await sleep(200);
+  }
+  districtCache.set(key, out);
+  return out;
+}
+
+async function fetchList(lang, _typeId, area) {
+  const out = [];
+  out.total = 0;
+  for (const code of area.sigungu || []) {
+    const list = await fetchDistrict(lang, code);
+    out.push(...list);
+    out.total += list.total;
+    out.endpoint = list.endpoint;
   }
   return out;
 }

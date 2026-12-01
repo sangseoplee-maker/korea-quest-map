@@ -20,7 +20,11 @@
       "en": "Gyeongbokgung · Bukchon · Insadong",
       "zh": "景福宫·北村·仁寺洞",
       "ja": "景福宮・北村・仁寺洞"
-    }
+    },
+    "sigungu": [
+      23,
+      24
+    ]
   },
   {
     "id": "myeongdong",
@@ -43,7 +47,11 @@
       "en": "Myeongdong · Namsan",
       "zh": "明洞·南山",
       "ja": "明洞・南山"
-    }
+    },
+    "sigungu": [
+      24,
+      21
+    ]
   },
   {
     "id": "hongdae",
@@ -59,7 +67,10 @@
       "en": "Hongdae · Yeonnam",
       "zh": "弘大·延南",
       "ja": "弘大・延南"
-    }
+    },
+    "sigungu": [
+      13
+    ]
   },
   {
     "id": "seongsu",
@@ -75,7 +86,10 @@
       "en": "Seongsu · Seoul Forest",
       "zh": "圣水·首尔林",
       "ja": "聖水・ソウルの森"
-    }
+    },
+    "sigungu": [
+      16
+    ]
   },
   {
     "id": "jamsil",
@@ -91,7 +105,10 @@
       "en": "Jamsil · Lotte World",
       "zh": "蚕室·乐天世界",
       "ja": "蚕室・ロッテワールド"
-    }
+    },
+    "sigungu": [
+      18
+    ]
   },
   {
     "id": "yeouido",
@@ -107,7 +124,10 @@
       "en": "Yeouido · Hangang",
       "zh": "汝矣岛·汉江",
       "ja": "汝矣島・漢江"
-    }
+    },
+    "sigungu": [
+      20
+    ]
   },
   {
     "id": "yongsan",
@@ -123,7 +143,10 @@
       "en": "Yongsan · National Museum · Leeum",
       "zh": "龙山·国立中央博物馆·Leeum",
       "ja": "龍山・国立中央博物館・リウム"
-    }
+    },
+    "sigungu": [
+      21
+    ]
   },
   {
     "id": "sac",
@@ -146,7 +169,10 @@
       "en": "Seoul Arts Center · Seocho",
       "zh": "艺术殿堂·瑞草",
       "ja": "芸術の殿堂・瑞草"
-    }
+    },
+    "sigungu": [
+      15
+    ]
   },
   {
     "id": "olympic",
@@ -162,6 +188,10 @@
       "en": "Olympic Park · KSPO DOME",
       "zh": "奥林匹克公园·KSPO DOME",
       "ja": "オリンピック公園・KSPO DOME"
-    }
+    },
+    "sigungu": [
+      18,
+      2
+    ]
   }
 ]

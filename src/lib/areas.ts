@@ -13,9 +13,10 @@ export interface AreaMeta {
   bbox: [number, number, number, number]; // [남, 서, 북, 동]
   hills: Hill[];
   name: L10n;
+  sigungu?: number[]; // TourAPI 서울 시군구 코드 (관광지 수집용)
 }
 
-export const AREAS = areasJson as AreaMeta[];
+export const AREAS = areasJson as unknown as AreaMeta[];
 export const DEFAULT_AREA = "gyeongbok";
 
 export function getArea(id: string | null | undefined): AreaMeta {
