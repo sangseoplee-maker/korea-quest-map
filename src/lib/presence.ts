@@ -1,12 +1,13 @@
 import type { AvatarLook } from "./avatar";
+import { SUPABASE_KEY, SUPABASE_URL } from "./supabaseConfig";
 
 /**
  * 주변 여행자 (동의한 사람만, 동네 단위).
  * 정확한 좌표는 이 기기를 떠나지 않는다: 보내기 전에 약 500m 격자로 반올림하고,
  * 서버 함수도 한 번 더 격자로 반올림해 저장한다. 10분 동안 소식이 없으면 사라진다.
  */
-const URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-const KEY = process.env.NEXT_PUBLIC_SUPABASE_KEY || "";
+const URL = SUPABASE_URL;
+const KEY = SUPABASE_KEY;
 export const presenceReady = !!(URL && KEY);
 
 // 약 500m 격자 (서울 위도 기준: 위도 0.0045° ≈ 500m, 경도 0.0057° ≈ 500m)
@@ -40,7 +41,7 @@ async function rpc<T>(fn: string, body: unknown): Promise<T | null> {
   try {
     const res = await fetch(`${URL}/rest/v1/rpc/${fn}`, {
       method: "POST",
-      headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
+      headers: { apikey: KEY, "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
     if (!res.ok) return null;

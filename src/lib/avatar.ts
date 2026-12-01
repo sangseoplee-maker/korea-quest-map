@@ -12,6 +12,7 @@ export interface AvatarLook {
   hat: Hat;
   acc: Acc;
   pet: Pet;
+  flag?: string; // 나라 코드 (회원 정보에서) — 이름표에 국기로
 }
 
 export const SKINS = ["#ffe3cc", "#f6caa5", "#e2a97f", "#bd7d57", "#8a5538"];

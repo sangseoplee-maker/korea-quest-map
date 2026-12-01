@@ -15,6 +15,8 @@ import FoodDex, { dishesFor, foodName, loadFoods, type Food } from "./FoodDex";
 import EventsPanel, { EventRow, type EventLabels } from "./EventsPanel";
 import { isOn, loadEvents, todayKST, VENUE_ICON, VENUES, type CultureEvent } from "@/lib/events";
 import AvatarEditor from "./AvatarEditor";
+import AccountPanel from "./AccountPanel";
+import { flag, loadProfile, saveProfile, suggestLook, watchSession, type Profile } from "@/lib/account";
 import { loadLook, randomLook, saveLook, type AvatarLook } from "@/lib/avatar";
 import { fetchNeighbors, leavePresence, presenceReady, publishPresence, snapToCell, type Neighbor } from "@/lib/presence";
 import s from "./QuestMap.module.css";
@@ -126,7 +128,12 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [events, setEvents] = useState<CultureEvent[]>([]);
   const pendingSel = useRef<string | null>(null);
   const [stamps, setStamps] = useState<string[]>([]);
-  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar">("none");
+  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account">("none");
+  // 회원
+  const [email, setEmail] = useState<string | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const uidRef = useRef<string | null>(null);
+  const lookSaveTimer = useRef(0);
   // 내 아바타·위치
   const [look, setLook] = useState<AvatarLook | null>(null);
   const [meMode, setMeMode] = useState<"off" | "gps" | "traveler">("off");
@@ -204,6 +211,53 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     /* eslint-enable react-hooks/set-state-in-effect */
     const id = window.setInterval(() => setClock(Date.now()), 10 * 60 * 1000); // 10분마다 예보 시각 갱신
     return () => window.clearInterval(id);
+  }, []);
+
+  // 로그인 상태: 로그인하면 계정의 아바타·스탬프를 이 기기와 합침
+  useEffect(() => {
+    let off: (() => void) | undefined;
+    let dead = false;
+    watchSession(async (sess) => {
+      if (dead) return;
+      const uid = sess?.user.id ?? null;
+      if (uid === uidRef.current) return;
+      uidRef.current = uid;
+      setEmail(sess?.user.email ?? null);
+      if (!uid) {
+        setProfile(null);
+        return;
+      }
+      const prof = await loadProfile(uid);
+      if (!prof || dead) return;
+      const localLook = loadLook();
+      const localProg = load<{ ids: string[]; foods: string[] }>("kqm-progress", { ids: [], foods: [] });
+      const ids = [...new Set([...prof.stamps, ...localProg.ids])];
+      const foodsAll = [...new Set([...prof.foods, ...localProg.foods])];
+      setStamps(ids);
+      setEaten(foodsAll);
+      save("kqm-progress", { ids, foods: foodsAll });
+      const patch: Partial<Profile> = {};
+      if (ids.length !== prof.stamps.length || foodsAll.length !== prof.foods.length) Object.assign(patch, { stamps: ids, foods: foodsAll });
+      if (prof.look) {
+        setLook(prof.look);
+        saveLook(prof.look);
+      } else if (localLook) patch.look = localLook;
+      if (Object.keys(patch).length) void saveProfile(uid, patch);
+      setProfile({ ...prof, ...patch });
+      // 처음 가입했으면 내 정보부터
+      if (!prof.nickname) setPanel("account");
+    })
+      .then((u) => {
+        if (dead) u();
+        else off = u;
+      })
+      .catch(() => {
+        /* 로그인 서버에 못 닿아도 지도는 그대로 */
+      });
+    return () => {
+      dead = true;
+      off?.();
+    };
   }, []);
 
   // 3D 엔진 생성 (three.js는 브라우저에서만 불러옴)
@@ -345,6 +399,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     const next = [...stamps, p.id];
     setStamps(next);
     ctrlRef.current?.cheer();
+    if (uidRef.current) void saveProfile(uidRef.current, { stamps: next });
     save("kqm-progress", { ids: next, foods: eaten });
   };
 
@@ -352,6 +407,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     const next = eaten.includes(k) ? eaten.filter((x) => x !== k) : [...eaten, k];
     setEaten(next);
     save("kqm-progress", { ids: stamps, foods: next });
+    if (uidRef.current) void saveProfile(uidRef.current, { foods: next });
   };
 
   const evLabels: EventLabels = {
@@ -558,6 +614,12 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const changeLook = (l: AvatarLook) => {
     setLook(l);
     saveLook(l);
+    // 계정에도 저장 (꾸미는 동안 너무 자주 보내지 않게 1초 모아서)
+    const uid = uidRef.current;
+    if (uid) {
+      window.clearTimeout(lookSaveTimer.current);
+      lookSaveTimer.current = window.setTimeout(() => void saveProfile(uid, { look: l }), 1000);
+    }
     const g = gpsRef.current;
     if (g && meMode === "gps") share(g.lat, g.lon, area.id, l, true);
   };
@@ -602,7 +664,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         })}
         {meMode !== "off" && look && (
           <div ref={meTagRef} className={s.meTag}>
-            {look.name || t("me")}
+            {flag(look.flag ?? "")} {look.name || t("me")}
             {meMode === "traveler" ? " ✈️" : ""}
           </div>
         )}
@@ -615,7 +677,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               else otherTagRefs.current.delete(n.id);
             }}
           >
-            👋 {n.look.name || "🙂"}
+            👋 {flag(n.look.flag ?? "")} {n.look.name || "🙂"}
           </div>
         ))}
       </div>
@@ -661,8 +723,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       </div>
 
       {/* 우상단: 레벨·방위표시 */}
-      <div className={`${s.hud} ${s.xp}`} role="button" tabIndex={0} title={t("avatar")} onClick={() => { ensureLook(); setPanel(panel === "avatar" ? "none" : "avatar"); }}>
-        <span className={s.avBadge}>🧑‍🎨</span>
+      <div className={`${s.hud} ${s.xp}`} role="button" tabIndex={0} title={t("account")} onClick={() => setPanel(panel === "account" || panel === "avatar" ? "none" : "account")}>
+        <span className={s.avBadge}>{email ? flag(profile?.country ?? "") || "👤" : "🧑‍🎨"}</span>
         <b>
           {t("level")} {level}
         </b>{" "}
@@ -893,6 +955,40 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             {t("stamp")}
           </button>
         </div>
+      )}
+
+      {panel === "account" && (
+        <AccountPanel
+          key={`${email ?? ""}-${profile ? 1 : 0}`}
+          locale={L}
+          t={t}
+          email={email}
+          profile={profile}
+          onSave={async (info) => {
+            const uid = uidRef.current;
+            if (!uid) return null;
+            const e = await saveProfile(uid, info);
+            if (!e) {
+              setProfile((p) => (p ? { ...p, ...info } : p));
+              if (look) changeLook({ ...look, name: info.nickname || look.name, flag: info.country || undefined });
+            }
+            return e;
+          }}
+          onSuggest={(info) => {
+            const uid = uidRef.current;
+            if (uid) {
+              void saveProfile(uid, info);
+              setProfile((p) => (p ? { ...p, ...info } : p));
+            }
+            changeLook(suggestLook(look ?? loadLook() ?? randomLook(""), info));
+            setPanel("avatar");
+          }}
+          onEditAvatar={() => {
+            ensureLook();
+            setPanel("avatar");
+          }}
+          onClose={() => setPanel("none")}
+        />
       )}
 
       {panel === "avatar" && look && (
