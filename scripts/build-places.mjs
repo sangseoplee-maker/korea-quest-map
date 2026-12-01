@@ -213,6 +213,11 @@ async function buildArea(area, loader) {
     if (!byCat.has(p.c)) byCat.set(p.c, []);
     byCat.get(p.c).push(p);
   }
+  // 쇼핑은 일반 상점이 대부분이라 지역 전체의 30%까지만 (사진·외국어 이름 있는 곳 우선)
+  if (byCat.has("shop")) {
+    const others = places.length - byCat.get("shop").length;
+    byCat.set("shop", byCat.get("shop").slice(0, Math.max(20, Math.round(others * 0.43))));
+  }
   const picked = [];
   const queues = [...byCat.values()];
   while (picked.length < MAX_PER_AREA && queues.some((q) => q.length)) {
