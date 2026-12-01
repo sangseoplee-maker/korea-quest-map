@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AREAS, DEFAULT_AREA, getArea } from "@/lib/areas";
 import { DICT, LOCALES, LOCALE_LABEL, type DictKey, type Locale } from "@/lib/i18n";
@@ -101,6 +102,7 @@ function save(key: string, v: unknown) {
 
 export default function QuestMap({ locale }: { locale: Locale }) {
   const t = useCallback((k: DictKey) => DICT[locale][k], [locale]);
+  const router = useRouter();
   const hostRef = useRef<HTMLDivElement>(null);
   const ctrlRef = useRef<SceneController | null>(null);
   const compassRef = useRef<HTMLDivElement>(null);
@@ -378,27 +380,44 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         })}
       </div>
 
-      {/* 상단: 제목·지역·언어 */}
-      <header className={`${s.hud} ${s.top}`}>
-        <button className={s.areaBtn} onClick={() => setPanel(panel === "areas" ? "none" : "areas")}>
-          <b>🗺️ {area.name[L]}</b>
-          <span>▾</span>
-        </button>
-        <nav className={s.langs} aria-label="language">
-          {LOCALES.map((l) => (
-            <Link key={l} href={`/${l}/?area=${area.id}`} className={l === locale ? s.on : ""} prefetch={false}>
-              {LOCALE_LABEL[l]}
-            </Link>
-          ))}
-        </nav>
-      </header>
-
-      <div className={`${s.hud} ${s.chips}`}>
-        {CATS.map((c) => (
-          <button key={c} className={c === cat ? s.on : ""} onClick={() => setCat(c)}>
-            {c === "all" ? t("all") : `${CAT_ICON[c]} ${t(c)}`}
+      {/* 좌상단: 지역·언어, 그 아래 카테고리 (세로로 쌓여 겹치지 않음) */}
+      <div className={s.leftCol}>
+        <header className={`${s.hud} ${s.top}`}>
+          <button className={s.areaBtn} onClick={() => setPanel(panel === "areas" ? "none" : "areas")}>
+            <b>🗺️ {area.name[L]}</b>
+            <span>▾</span>
           </button>
-        ))}
+          <nav className={s.langs} aria-label="language">
+            {LOCALES.map((l) => (
+              <Link key={l} href={`/${l}/?area=${area.id}`} className={l === locale ? s.on : ""} prefetch={false}>
+                {LOCALE_LABEL[l]}
+              </Link>
+            ))}
+          </nav>
+          {/* 좁은 화면: 언어는 드롭다운 하나로 */}
+          <label className={s.langSel}>
+            <span aria-hidden>🌐</span>
+            <select
+              aria-label="language"
+              value={locale}
+              onChange={(e) => router.push(`/${e.target.value}/?area=${area.id}`)}
+            >
+              {LOCALES.map((l) => (
+                <option key={l} value={l}>
+                  {LOCALE_LABEL[l]}
+                </option>
+              ))}
+            </select>
+          </label>
+        </header>
+
+        <div className={`${s.hud} ${s.chips}`}>
+          {CATS.map((c) => (
+            <button key={c} className={c === cat ? s.on : ""} onClick={() => setCat(c)}>
+              {c === "all" ? t("all") : `${CAT_ICON[c]} ${t(c)}`}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* 우상단: 레벨·방위표시 */}

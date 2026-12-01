@@ -41,15 +41,50 @@
   cursor: pointer;
 }
 
-.top {
+.leftCol {
+  position: absolute;
   left: 10px;
   top: calc(10px + env(safe-area-inset-top, 0px));
+  /* 오른쪽 레벨·날씨 칸(128px)과 겹치지 않게 */
+  max-width: calc(100% - 160px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  z-index: 3;
+  pointer-events: none;
+}
+.leftCol > .hud {
+  position: relative;
+  pointer-events: auto;
+  max-width: 100%;
+}
+.top {
   display: flex;
   gap: 8px;
   align-items: center;
   flex-wrap: wrap;
   padding: 6px 8px;
-  max-width: calc(100% - 150px);
+}
+.langSel {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--bd);
+  border-radius: 9px;
+  padding: 2px 4px;
+  font-size: 12px;
+}
+.langSel select {
+  field-sizing: content; /* 고른 언어 길이만큼만 차지 */
+  font: inherit;
+  color: var(--tx);
+  background: transparent;
+  border: 0;
+  padding: 2px 0;
+}
+.langSel option {
+  color: #111;
 }
 .areaBtn {
   display: flex;
@@ -83,14 +118,14 @@
   border-color: var(--ac) !important;
 }
 .chips {
-  left: 10px;
-  top: calc(62px + env(safe-area-inset-top, 0px));
   display: flex;
   gap: 5px;
   padding: 6px;
-  max-width: calc(100% - 20px);
   overflow-x: auto;
   scrollbar-width: none;
+}
+.chips::-webkit-scrollbar {
+  display: none;
 }
 
 .xp {
@@ -445,6 +480,36 @@
 }
 
 @media (max-width: 520px) {
+  .langs {
+    display: none;
+  }
+  .langSel {
+    display: flex;
+  }
+  .top {
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 4px 6px;
+  }
+  .areaBtn {
+    font-size: 14px;
+    min-width: 0;
+    gap: 2px;
+    padding: 2px;
+  }
+  .areaBtn b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .leftCol {
+    max-width: calc(100% - 146px);
+    gap: 6px;
+  }
+  .xp,
+  .wx {
+    width: 118px;
+  }
   .compass {
     width: 64px;
     height: 64px;
