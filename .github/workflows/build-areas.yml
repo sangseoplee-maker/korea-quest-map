@@ -32,8 +32,12 @@ jobs:
           node-version: 22
       - name: Install osmium
         run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
-      - name: Download South Korea OSM extract (Geofabrik)
-        run: curl -fsSL -o kr.osm.pbf https://download.geofabrik.de/asia/south-korea-latest.osm.pbf && ls -lh kr.osm.pbf
+      - name: Download OSM extract (BBBike Seoul → Geofabrik Korea)
+        run: |
+          # 서울만 담긴 작은 파일을 먼저 시도하고, 안 되면 한국 전체 파일
+          curl -fsSL --retry 2 --max-time 420 -o kr.osm.pbf https://download.bbbike.org/osm/bbbike/Seoul/Seoul.osm.pbf \
+            || curl -fsSL --retry 2 --max-time 1200 -o kr.osm.pbf https://download.geofabrik.de/asia/south-korea-latest.osm.pbf
+          ls -lh kr.osm.pbf
       - name: Filter map features
         run: |
           osmium tags-filter kr.osm.pbf \
