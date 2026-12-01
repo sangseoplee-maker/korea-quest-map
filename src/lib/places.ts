@@ -1,6 +1,6 @@
 import type { L10n } from "./i18n";
 
-export type Category = "culture" | "nature" | "food" | "fun" | "shop";
+export type Category = "culture" | "nature" | "food" | "fun" | "shop" | "show";
 export type LandmarkKind =
   | "palace"
   | "gate"
@@ -27,6 +27,7 @@ export const CAT_ICON: Record<Category, string> = {
   food: "🍜",
   fun: "🎡",
   shop: "🛍️",
+  show: "🎭",
 };
 
 export const CAT_COLOR: Record<Category, string> = {
@@ -35,6 +36,7 @@ export const CAT_COLOR: Record<Category, string> = {
   food: "#f4a261",
   fun: "#8e7dff",
   shop: "#ef476f",
+  show: "#c2255c",
 };
 
 // 베타용 큐레이션 샘플. 정식 데이터는 TourAPI 동기화로 교체 예정.
@@ -183,7 +185,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "sangsang", area: "hongdae", cat: "culture", lat: 37.5509, lon: 126.921,
+    id: "sangsang", area: "hongdae", cat: "show", lat: 37.5509, lon: 126.921,
     name: { ko: "KT&G 상상마당", en: "KT&G Sangsangmadang", zh: "KT&G想象庭院", ja: "KT&Gサンサンマダン" },
     desc: {
       ko: "공연장·갤러리·디자인숍이 있는 복합문화공간.",

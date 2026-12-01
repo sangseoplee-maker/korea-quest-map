@@ -64,6 +64,16 @@ const ko = {
   dexEmpty: "음식 데이터를 준비 중이에요",
   eaten: "먹은 음식",
   allFoods: "전체",
+  show: "공연·전시",
+  events: "공연·축제",
+  nowOn: "지금 진행 중",
+  soon: "곧 시작",
+  noEvents: "지금 등록된 공연·전시가 없어요",
+  more: "예매·자세히",
+  eventSrc: "공연·전시 정보: 한국문화정보원·한국관광공사",
+  festival: "축제",
+  showOnMap: "지도에서 보기",
+  updated: "매일 갱신",
 };
 
 type Dict = typeof ko;
@@ -114,6 +124,16 @@ const en: Dict = {
   dexEmpty: "Food data is being prepared",
   eaten: "Tried",
   allFoods: "All",
+  show: "Shows & Arts",
+  events: "Shows & Festivals",
+  nowOn: "On now",
+  soon: "Coming soon",
+  noEvents: "No shows or exhibitions listed right now",
+  more: "Tickets & info",
+  eventSrc: "Event info: Korea Culture Information Service Agency, KTO",
+  festival: "Festival",
+  showOnMap: "Show on map",
+  updated: "Updated daily",
 };
 
 const zh: Dict = {
@@ -162,6 +182,16 @@ const zh: Dict = {
   dexEmpty: "美食数据准备中",
   eaten: "已品尝",
   allFoods: "全部",
+  show: "演出·展览",
+  events: "演出·庆典",
+  nowOn: "正在进行",
+  soon: "即将开始",
+  noEvents: "目前没有登记的演出或展览",
+  more: "购票·详情",
+  eventSrc: "演出信息：韩国文化信息院、韩国观光公社",
+  festival: "庆典",
+  showOnMap: "在地图上查看",
+  updated: "每日更新",
 };
 
 const ja: Dict = {
@@ -210,6 +240,16 @@ const ja: Dict = {
   dexEmpty: "料理データを準備中です",
   eaten: "食べた料理",
   allFoods: "すべて",
+  show: "公演・展示",
+  events: "公演・祭り",
+  nowOn: "開催中",
+  soon: "まもなく開始",
+  noEvents: "現在登録された公演・展示はありません",
+  more: "チケット・詳細",
+  eventSrc: "公演情報：韓国文化情報院・韓国観光公社",
+  festival: "祭り",
+  showOnMap: "地図で見る",
+  updated: "毎日更新",
 };
 
 export const DICT: Record<Locale, Dict> = { ko, en, zh, ja };

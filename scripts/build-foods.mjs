@@ -101,7 +101,13 @@ async function main() {
           const k = keyOf(it);
           const f = foods.get(k) || { k, ids: {}, n: {}, d: {}, c: it.foodCtgry1 || "", img: "" };
           f.ids[lang] = String(it.contentId);
-          f.n[lang] = it.foodNm;
+          // 예: "Abalone Porridge (전복죽 / Jeonbokjuk)" → 영문 "Abalone Porridge", 한글 "전복죽"
+          const m = String(it.foodNm || "").match(/^(.*?)\s*\(([^/()]+?)\s*\/\s*([^()]+)\)\s*$/);
+          if (m && /[가-힣]/.test(m[2])) {
+            f.n[lang] = m[1].trim();
+            f.n.ko = f.n.ko || m[2].trim();
+            f.rom = m[3].trim();
+          } else f.n[lang] = it.foodNm;
           f.img = f.img || https(it.firstimage || it.firstimage2);
           foods.set(k, f);
         }
@@ -144,7 +150,7 @@ async function main() {
 
   const list = [...foods.values()]
     .filter((f) => f.n.ko || f.n.en)
-    .map(({ k, n, d, c, img }) => ({ k, c, ...(img ? { img } : {}), n, d }))
+    .map(({ k, n, d, c, img, rom }) => ({ k, c, ...(img ? { img } : {}), ...(rom ? { rom } : {}), n, d }))
     .sort((a, b) => Number(!!b.img) - Number(!!a.img) || (a.n.en || a.n.ko).localeCompare(b.n.en || b.n.ko));
   const json = JSON.stringify({ v: 1, source: "TourAPI FoodService", updated: new Date().toISOString().slice(0, 10), foods: list });
   await writeFile(OUT, json);

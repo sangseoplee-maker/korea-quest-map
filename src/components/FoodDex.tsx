@@ -16,7 +16,7 @@ const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 export async function loadFoods(): Promise<Food[]> {
   try {
-    const res = await fetch(`${BASE}/foods.json`, { cache: "force-cache" });
+    const res = await fetch(`${BASE}/foods.json?v=${process.env.NEXT_PUBLIC_BUILD_ID || ""}`);
     if (!res.ok) return [];
     return ((await res.json()) as { foods?: Food[] }).foods ?? [];
   } catch {

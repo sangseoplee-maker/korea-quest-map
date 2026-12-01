@@ -9,6 +9,8 @@ import { loadAreaData, loadTourPlaces, type TourPlace } from "./map/areaData";
 import type { MapPoint, SceneController, ViewMode } from "./map/SceneController";
 import AreaPicker from "./AreaPicker";
 import FoodDex, { dishesFor, foodName, loadFoods, type Food } from "./FoodDex";
+import EventsPanel, { EventRow, type EventLabels } from "./EventsPanel";
+import { isOn, loadEvents, todayKST, VENUE_ICON, VENUES, type CultureEvent } from "@/lib/events";
 import s from "./QuestMap.module.css";
 
 type Theme = "auto" | "light" | "dark";
@@ -24,7 +26,7 @@ interface Settings {
 
 const DEFAULTS: Settings = { view: "iso", theme: "auto", labels: true, buildings: true, landmarks: true, shadows: true, speed: 1 };
 const VIEW_ORDER: ViewMode[] = ["iso", "bird", "anim", "mini"];
-const CATS: ("all" | Category)[] = ["all", "culture", "nature", "food", "fun", "shop"];
+const CATS: ("all" | Category)[] = ["all", "show", "culture", "nature", "food", "fun", "shop"];
 const COMPASS: Record<Locale, string[]> = {
   ko: ["북", "동", "남", "서"],
   en: ["N", "E", "S", "W"],
@@ -46,7 +48,14 @@ interface Pin {
   tel?: string;
   curated: boolean;
   landmark?: LandmarkKind;
+  icon?: string;
+  venue?: string; // 공연장·미술관·박물관 id
+  event?: CultureEvent; // 공연장에 속하지 않은 개별 행사
 }
+
+// 공연·축제는 지역과 상관없이 한 번만 불러옴
+let eventsOnce: Promise<CultureEvent[]> | null = null;
+const getEvents = () => (eventsOnce ??= loadEvents());
 
 const pickName = (n: Partial<Record<Locale, string>>, l: Locale) => n[l] || n.en || n.ko || n.ja || n.zh || "";
 
@@ -95,8 +104,10 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [cat, setCat] = useState<"all" | Category>("all");
   const [sel, setSel] = useState<Pin | null>(null);
   const [tour, setTour] = useState<TourPlace[]>([]);
+  const [events, setEvents] = useState<CultureEvent[]>([]);
+  const pendingSel = useRef<string | null>(null);
   const [stamps, setStamps] = useState<string[]>([]);
-  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex">("none");
+  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events">("none");
   const [foods, setFoods] = useState<Food[]>([]);
   const [eaten, setEaten] = useState<string[]>([]);
   const [dexAt, setDexAt] = useState<string | undefined>();
@@ -119,8 +130,19 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         id: t.id, cat: t.c, lat: t.lat, lon: t.lon, name: pickName(t.n, L), nameKo: t.n.ko || pickName(t.n, L),
         addr: pickName(t.a, L), img: t.img, tel: t.tel, curated: false,
       }));
-    return [...cur, ...extra];
-  }, [areaPlaces, tour, L]);
+    // 미술관·박물관·공연장 (큰 핀) + 공연장 밖의 행사 (작은 핀)
+    const venues: Pin[] = VENUES.filter((v) => v.area === area.id).map((v) => ({
+      id: `v-${v.id}`, cat: "show", lat: v.lat, lon: v.lon, name: v.name[L], nameKo: v.name.ko, curated: true, icon: VENUE_ICON[v.kind], venue: v.id,
+    }));
+    const today = todayKST();
+    const evs: Pin[] = events
+      .filter((e) => e.area === area.id && !e.venue && e.lat && e.lon && e.e >= today)
+      .map((e) => ({
+        id: `e-${e.id}`, cat: "show", lat: e.lat!, lon: e.lon!, name: e.t[L] || e.t.en || e.t.ko || "", nameKo: e.t.ko || "", img: e.img, curated: false,
+        icon: e.type === "festival" ? "🎉" : "🎫", event: e,
+      }));
+    return [...cur, ...venues, ...extra, ...evs];
+  }, [areaPlaces, tour, events, area.id, L]);
   const visible = useMemo(() => {
     const v = pins.filter((p) => cat === "all" || p.cat === cat);
     // 겹칠 때 남길 순서: 큐레이션 → 사진 있는 곳 → 나머지
@@ -193,6 +215,17 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     selRef.current = sel?.id ?? null;
   }, [visible, sel]);
 
+  // 다른 지역의 행사를 골랐을 때: 지역을 불러온 뒤 그 핀을 선택
+  useEffect(() => {
+    if (loading || !pendingSel.current) return;
+    const p = pins.find((x) => x.id === pendingSel.current);
+    pendingSel.current = null;
+    if (p) {
+      setSel(p);
+      ctrlRef.current?.focus(p.id);
+    }
+  }, [loading, pins]);
+
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
@@ -203,11 +236,17 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     let cancel = false;
     /* eslint-disable-next-line react-hooks/set-state-in-effect -- 로딩 표시 */
     setLoading(true);
-    Promise.all([loadAreaData(area, areaPlaces), loadTourPlaces(area)]).then(([data, tp]) => {
+    Promise.all([loadAreaData(area, areaPlaces), loadTourPlaces(area), getEvents()]).then(([data, tp, ev]) => {
       if (cancel || !ctrlRef.current) return;
-      const pts: MapPoint[] = [...areaPlaces, ...tp.map((t) => ({ id: t.id, lat: t.lat, lon: t.lon }))];
+      const pts: MapPoint[] = [
+        ...areaPlaces,
+        ...tp.map((t) => ({ id: t.id, lat: t.lat, lon: t.lon })),
+        ...VENUES.filter((v) => v.area === area.id).map((v) => ({ id: `v-${v.id}`, lat: v.lat, lon: v.lon })),
+        ...ev.filter((e) => e.area === area.id && !e.venue && e.lat && e.lon).map((e) => ({ id: `e-${e.id}`, lat: e.lat!, lon: e.lon! })),
+      ];
       ctrlRef.current.setArea(area, data, pts);
       setTour(tp);
+      setEvents(ev);
       setSample(!!data.sample);
       setLoading(false);
     });
@@ -256,6 +295,31 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     save("kqm-progress", { ids: stamps, foods: next });
   };
 
+  const evLabels: EventLabels = {
+    title: t("events"), nowOn: t("nowOn"), soon: t("soon"), empty: t("noEvents"), more: t("more"), src: t("eventSrc"),
+    festival: t("festival"), show: t("show"), all: t("all"), showOnMap: t("showOnMap"), updated: t("updated"), close: t("close"),
+  };
+
+  /** 행사 → 해당 지역으로 이동해 공연장(또는 행사) 핀 선택. 우리 지역 밖이면 지도 앱으로 */
+  const goEvent = (e: CultureEvent) => {
+    const pinId = e.venue ? `v-${e.venue}` : `e-${e.id}`;
+    const areaOf = e.venue ? VENUES.find((v) => v.id === e.venue)?.area : e.area;
+    if (!areaOf) {
+      if (e.lat && e.lon) window.open(`https://map.kakao.com/link/map/${encodeURIComponent(e.t.ko || e.place)},${e.lat},${e.lon}`, "_blank");
+      return;
+    }
+    setPanel("none");
+    setCat("all");
+    if (areaOf === area.id) {
+      const p = pins.find((x) => x.id === pinId);
+      if (p) pick(p);
+    } else {
+      pendingSel.current = pinId;
+      setSel(null);
+      setAreaId(areaOf);
+    }
+  };
+
   const openDex = (k?: string) => {
     setDexAt(k);
     setPanel("dex");
@@ -287,7 +351,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               onClick={() => pick(p)}
               aria-label={p.name}
             >
-              <span className={s.pinHead}>{done ? "⭐" : CAT_ICON[p.cat]}</span>
+              <span className={s.pinHead}>{done ? "⭐" : (p.icon ?? CAT_ICON[p.cat])}</span>
               {settings.labels && <span className={s.pinLabel}>{p.name}</span>}
               <span className={s.pinStem} />
             </button>
@@ -345,6 +409,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       <div className={`${s.hud} ${s.ctl}`}>
         <button onClick={() => setPanel(panel === "settings" ? "none" : "settings")} title={t("settings")}>
           ⚙️
+        </button>
+        <button onClick={() => setPanel(panel === "events" ? "none" : "events")} title={t("events")}>
+          🎤
         </button>
         <button onClick={() => (panel === "dex" ? setPanel("none") : openDex())} title={t("dex")}>
           🍲
@@ -413,6 +480,16 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         />
       )}
 
+      {panel === "events" && (
+        <EventsPanel
+          locale={L}
+          events={events}
+          labels={evLabels}
+          onGo={goEvent}
+          onClose={() => setPanel("none")}
+        />
+      )}
+
       {panel === "dex" && (
         <FoodDex
           key={dexAt ?? "all"}
@@ -436,8 +513,15 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             <img className={s.photo} src={sel.img} alt="" loading="lazy" referrerPolicy="no-referrer" />
           )}
           <h3>
-            {CAT_ICON[sel.cat]} {sel.name}
+            {sel.icon ?? CAT_ICON[sel.cat]} {sel.name}
           </h3>
+          {(sel.venue || sel.event) && (
+            <VenueEvents
+              list={sel.event ? [sel.event] : events.filter((e) => e.venue === sel.venue)}
+              locale={L}
+              labels={evLabels}
+            />
+          )}
           {sel.desc && <p>{sel.desc}</p>}
           {sel.addr && <p className={s.meta}>📍 {sel.addr}</p>}
           {sel.tel && (
@@ -477,6 +561,30 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         {t("osm")}
         {tour.length > 0 && ` · ${t("tourSrc")}`}
       </footer>
+    </div>
+  );
+}
+
+/** 공연장 상세: 지금 진행 중 / 곧 시작 */
+function VenueEvents({ list, locale, labels }: { list: CultureEvent[]; locale: Locale; labels: EventLabels }) {
+  const today = todayKST();
+  const now = list.filter((e) => isOn(e, today));
+  const soon = list.filter((e) => e.s > today).sort((a, b) => a.s.localeCompare(b.s)).slice(0, 5);
+  if (!now.length && !soon.length) return <p className={s.meta}>{labels.empty}</p>;
+  return (
+    <div className={s.venueEvents}>
+      {now.length > 0 && <h5>🔴 {labels.nowOn}</h5>}
+      <ul className={s.events}>
+        {now.slice(0, 8).map((e) => (
+          <EventRow key={e.id} e={e} locale={locale} labels={labels} />
+        ))}
+      </ul>
+      {soon.length > 0 && <h5>⏳ {labels.soon}</h5>}
+      <ul className={s.events}>
+        {soon.map((e) => (
+          <EventRow key={e.id} e={e} locale={locale} labels={labels} />
+        ))}
+      </ul>
     </div>
   );
 }

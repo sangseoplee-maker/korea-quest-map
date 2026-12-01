@@ -1,0 +1,338 @@
+[
+ {
+  "id": "mmca",
+  "area": "gyeongbok",
+  "kind": "gallery",
+  "lat": 37.5788,
+  "lon": 126.98,
+  "name": {
+   "ko": "국립현대미술관 서울",
+   "en": "MMCA Seoul",
+   "zh": "国立现代美术馆 首尔馆",
+   "ja": "国立現代美術館 ソウル館"
+  },
+  "keywords": [
+   "국립현대미술관 서울",
+   "국립현대미술관"
+  ]
+ },
+ {
+  "id": "folkmuseum",
+  "area": "gyeongbok",
+  "kind": "museum",
+  "lat": 37.5815,
+  "lon": 126.9789,
+  "name": {
+   "ko": "국립민속박물관",
+   "en": "National Folk Museum of Korea",
+   "zh": "国立民俗博物馆",
+   "ja": "国立民俗博物館"
+  },
+  "keywords": [
+   "국립민속박물관"
+  ]
+ },
+ {
+  "id": "palacemuseum",
+  "area": "gyeongbok",
+  "kind": "museum",
+  "lat": 37.5767,
+  "lon": 126.975,
+  "name": {
+   "ko": "국립고궁박물관",
+   "en": "National Palace Museum of Korea",
+   "zh": "国立古宫博物馆",
+   "ja": "国立古宮博物館"
+  },
+  "keywords": [
+   "국립고궁박물관"
+  ]
+ },
+ {
+  "id": "sejong",
+  "area": "gyeongbok",
+  "kind": "concert",
+  "lat": 37.5725,
+  "lon": 126.9757,
+  "name": {
+   "ko": "세종문화회관",
+   "en": "Sejong Center for the Performing Arts",
+   "zh": "世宗文化会馆",
+   "ja": "世宗文化会館"
+  },
+  "keywords": [
+   "세종문화회관"
+  ]
+ },
+ {
+  "id": "historymuseum",
+  "area": "gyeongbok",
+  "kind": "museum",
+  "lat": 37.5747,
+  "lon": 126.978,
+  "name": {
+   "ko": "대한민국역사박물관",
+   "en": "National Museum of Korean Contemporary History",
+   "zh": "大韩民国历史博物馆",
+   "ja": "大韓民国歴史博物館"
+  },
+  "keywords": [
+   "대한민국역사박물관"
+  ]
+ },
+ {
+  "id": "sema",
+  "area": "myeongdong",
+  "kind": "gallery",
+  "lat": 37.5641,
+  "lon": 126.9737,
+  "name": {
+   "ko": "서울시립미술관",
+   "en": "Seoul Museum of Art",
+   "zh": "首尔市立美术馆",
+   "ja": "ソウル市立美術館"
+  },
+  "keywords": [
+   "서울시립미술관",
+   "서소문본관"
+  ]
+ },
+ {
+  "id": "myeongdongtheater",
+  "area": "myeongdong",
+  "kind": "theater",
+  "lat": 37.5643,
+  "lon": 126.984,
+  "name": {
+   "ko": "명동예술극장",
+   "en": "Myeongdong Theater",
+   "zh": "明洞艺术剧场",
+   "ja": "明洞芸術劇場"
+  },
+  "keywords": [
+   "명동예술극장"
+  ]
+ },
+ {
+  "id": "lotteconcert",
+  "area": "jamsil",
+  "kind": "concert",
+  "lat": 37.5133,
+  "lon": 127.103,
+  "name": {
+   "ko": "롯데콘서트홀",
+   "en": "Lotte Concert Hall",
+   "zh": "乐天音乐厅",
+   "ja": "ロッテコンサートホール"
+  },
+  "keywords": [
+   "롯데콘서트홀"
+  ]
+ },
+ {
+  "id": "charlotte",
+  "area": "jamsil",
+  "kind": "theater",
+  "lat": 37.5108,
+  "lon": 127.099,
+  "name": {
+   "ko": "샤롯데씨어터",
+   "en": "Charlotte Theater",
+   "zh": "夏洛特剧院",
+   "ja": "シャーロッテシアター"
+  },
+  "keywords": [
+   "샤롯데씨어터",
+   "샤롯데"
+  ]
+ },
+ {
+  "id": "kbshall",
+  "area": "yeouido",
+  "kind": "concert",
+  "lat": 37.5248,
+  "lon": 126.9176,
+  "name": {
+   "ko": "KBS홀",
+   "en": "KBS Hall",
+   "zh": "KBS礼堂",
+   "ja": "KBSホール"
+  },
+  "keywords": [
+   "KBS홀",
+   "KBS 홀"
+  ]
+ },
+ {
+  "id": "nmk",
+  "area": "yongsan",
+  "kind": "museum",
+  "lat": 37.5239,
+  "lon": 126.9803,
+  "name": {
+   "ko": "국립중앙박물관",
+   "en": "National Museum of Korea",
+   "zh": "国立中央博物馆",
+   "ja": "国立中央博物館"
+  },
+  "keywords": [
+   "국립중앙박물관"
+  ]
+ },
+ {
+  "id": "hangeul",
+  "area": "yongsan",
+  "kind": "museum",
+  "lat": 37.5212,
+  "lon": 126.98,
+  "name": {
+   "ko": "국립한글박물관",
+   "en": "National Hangeul Museum",
+   "zh": "国立韩文博物馆",
+   "ja": "国立ハングル博物館"
+  },
+  "keywords": [
+   "국립한글박물관"
+  ]
+ },
+ {
+  "id": "leeum",
+  "area": "yongsan",
+  "kind": "gallery",
+  "lat": 37.5384,
+  "lon": 126.999,
+  "name": {
+   "ko": "리움미술관",
+   "en": "Leeum Museum of Art",
+   "zh": "Leeum美术馆",
+   "ja": "リウム美術館"
+  },
+  "keywords": [
+   "리움",
+   "Leeum"
+  ]
+ },
+ {
+  "id": "warmemorial",
+  "area": "yongsan",
+  "kind": "museum",
+  "lat": 37.5365,
+  "lon": 126.9772,
+  "name": {
+   "ko": "전쟁기념관",
+   "en": "The War Memorial of Korea",
+   "zh": "战争纪念馆",
+   "ja": "戦争記念館"
+  },
+  "keywords": [
+   "전쟁기념관"
+  ]
+ },
+ {
+  "id": "sac",
+  "area": "sac",
+  "kind": "concert",
+  "lat": 37.4786,
+  "lon": 127.0118,
+  "name": {
+   "ko": "예술의전당",
+   "en": "Seoul Arts Center",
+   "zh": "艺术殿堂",
+   "ja": "芸術の殿堂"
+  },
+  "keywords": [
+   "예술의전당",
+   "한가람미술관",
+   "한가람디자인미술관",
+   "서울서예박물관",
+   "콘서트홀",
+   "오페라극장",
+   "IBK"
+  ]
+ },
+ {
+  "id": "gugak",
+  "area": "sac",
+  "kind": "concert",
+  "lat": 37.4776,
+  "lon": 127.0083,
+  "name": {
+   "ko": "국립국악원",
+   "en": "National Gugak Center",
+   "zh": "国立国乐院",
+   "ja": "国立国楽院"
+  },
+  "keywords": [
+   "국립국악원"
+  ]
+ },
+ {
+  "id": "kspo",
+  "area": "olympic",
+  "kind": "concert",
+  "lat": 37.5193,
+  "lon": 127.127,
+  "name": {
+   "ko": "KSPO DOME",
+   "en": "KSPO DOME",
+   "zh": "KSPO DOME",
+   "ja": "KSPO DOME"
+  },
+  "keywords": [
+   "KSPO DOME",
+   "KSPO돔",
+   "올림픽체조경기장",
+   "체조경기장"
+  ]
+ },
+ {
+  "id": "olympichall",
+  "area": "olympic",
+  "kind": "concert",
+  "lat": 37.5164,
+  "lon": 127.1252,
+  "name": {
+   "ko": "올림픽홀",
+   "en": "Olympic Hall",
+   "zh": "奥林匹克大厅",
+   "ja": "オリンピックホール"
+  },
+  "keywords": [
+   "올림픽홀",
+   "뮤즈라이브"
+  ]
+ },
+ {
+  "id": "soma",
+  "area": "olympic",
+  "kind": "gallery",
+  "lat": 37.5167,
+  "lon": 127.1166,
+  "name": {
+   "ko": "소마미술관",
+   "en": "SOMA Museum of Art",
+   "zh": "SOMA美术馆",
+   "ja": "SOMA美術館"
+  },
+  "keywords": [
+   "소마미술관"
+  ]
+ },
+ {
+  "id": "ticketlink",
+  "area": "olympic",
+  "kind": "concert",
+  "lat": 37.5206,
+  "lon": 127.1258,
+  "name": {
+   "ko": "티켓링크 라이브 아레나",
+   "en": "Ticketlink Live Arena",
+   "zh": "Ticketlink Live Arena",
+   "ja": "チケットリンク ライブアリーナ"
+  },
+  "keywords": [
+   "티켓링크 라이브 아레나",
+   "핸드볼경기장"
+  ]
+ }
+]

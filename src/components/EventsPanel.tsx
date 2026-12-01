@@ -1,0 +1,130 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { getArea } from "@/lib/areas";
+import { eventTitle, isOn, period, realmLabel, todayKST, VENUES, type CultureEvent } from "@/lib/events";
+import type { Locale } from "@/lib/i18n";
+import s from "./QuestMap.module.css";
+
+export interface EventLabels {
+  title: string;
+  nowOn: string;
+  soon: string;
+  empty: string;
+  more: string;
+  src: string;
+  festival: string;
+  show: string;
+  all: string;
+  showOnMap: string;
+  updated: string;
+  close: string;
+}
+
+/** 행사 한 줄 (패널·상세에서 같이 씀) */
+export function EventRow({ e, locale, labels, onMap }: { e: CultureEvent; locale: Locale; labels: EventLabels; onMap?: () => void }) {
+  const venue = VENUES.find((v) => v.id === e.venue);
+  return (
+    <li className={s.event}>
+      {e.img && (
+        // eslint-disable-next-line @next/next/no-img-element -- 정적 내보내기
+        <img src={e.img} alt="" loading="lazy" referrerPolicy="no-referrer" />
+      )}
+      <div>
+        <b>{eventTitle(e, locale)}</b>
+        <small>
+          {realmLabel(e, locale)} · {period(e)}
+        </small>
+        <small>{venue ? venue.name[locale] : e.place}</small>
+        <span className={s.eventLinks}>
+          {onMap && (
+            <button onClick={onMap}>
+              📍 {labels.showOnMap}
+            </button>
+          )}
+          {e.url && (
+            <a href={e.url} target="_blank" rel="noreferrer">
+              🎟️ {labels.more}
+            </a>
+          )}
+        </span>
+      </div>
+    </li>
+  );
+}
+
+export default function EventsPanel({
+  locale,
+  events,
+  labels,
+  onGo,
+  onClose,
+}: {
+  locale: Locale;
+  events: CultureEvent[];
+  labels: EventLabels;
+  onGo: (e: CultureEvent) => void;
+  onClose: () => void;
+}) {
+  const today = todayKST();
+  const [tab, setTab] = useState<"now" | "soon">("now");
+  const [type, setType] = useState<"all" | "show" | "festival">("all");
+  const list = useMemo(
+    () =>
+      events
+        .filter((e) => (tab === "now" ? isOn(e, today) : e.s > today))
+        .filter((e) => type === "all" || e.type === type)
+        .sort((a, b) => Number(!!b.venue) - Number(!!a.venue) || Number(!!b.area) - Number(!!a.area) || a.s.localeCompare(b.s))
+        .slice(0, 120),
+    [events, tab, type, today],
+  );
+
+  return (
+    <section className={`${s.hud} ${s.dex}`}>
+      <button className={s.x} onClick={onClose} aria-label={labels.close}>
+        ✕
+      </button>
+      <h4>
+        🎤 {labels.title} <small>{labels.updated}</small>
+      </h4>
+      <div className={s.seg}>
+        <button className={tab === "now" ? s.on : ""} onClick={() => setTab("now")}>
+          {labels.nowOn}
+        </button>
+        <button className={tab === "soon" ? s.on : ""} onClick={() => setTab("soon")}>
+          {labels.soon}
+        </button>
+        <span style={{ width: 8 }} />
+        {(["all", "show", "festival"] as const).map((k) => (
+          <button key={k} className={type === k ? s.on : ""} onClick={() => setType(k)}>
+            {k === "all" ? labels.all : k === "show" ? labels.show : labels.festival}
+          </button>
+        ))}
+      </div>
+      {list.length === 0 ? (
+        <p className={s.meta}>{labels.empty}</p>
+      ) : (
+        <ul className={s.events}>
+          {list.map((e) => (
+            <EventRow
+              key={e.id}
+              e={e}
+              locale={locale}
+              labels={labels}
+              onMap={
+                e.area || e.lat
+                  ? () => onGo(e)
+                  : undefined
+              }
+            />
+          ))}
+        </ul>
+      )}
+      <small className={s.src}>{labels.src}</small>
+    </section>
+  );
+}
+
+export function areaLabel(id: string | undefined, locale: Locale) {
+  return id ? getArea(id).name[locale] : "";
+}

@@ -20,6 +20,8 @@ export interface AreaData {
 }
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
+// 배포마다 바뀌는 값: 예전 응답(404 포함)이 브라우저 캐시에 남지 않게
+const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
 
 /** TourAPI에서 미리 받아 둔 관광지 (scripts/build-places.mjs) */
 export interface TourPlace {
@@ -35,7 +37,7 @@ export interface TourPlace {
 
 export async function loadTourPlaces(area: AreaMeta): Promise<TourPlace[]> {
   try {
-    const res = await fetch(`${BASE}/places/${area.id}.json`, { cache: "force-cache" });
+    const res = await fetch(`${BASE}/places/${area.id}.json?v=${VER}`);
     if (!res.ok) return [];
     const data = (await res.json()) as { places?: TourPlace[] };
     return data.places ?? [];
@@ -46,7 +48,7 @@ export async function loadTourPlaces(area: AreaMeta): Promise<TourPlace[]> {
 
 export async function loadAreaData(area: AreaMeta, places: Place[]): Promise<AreaData> {
   try {
-    const res = await fetch(`${BASE}/areas/${area.id}.json`, { cache: "force-cache" });
+    const res = await fetch(`${BASE}/areas/${area.id}.json?v=${VER}`);
     if (!res.ok) throw new Error(String(res.status));
     const data = (await res.json()) as AreaData;
     if (!data.b?.length) throw new Error("empty");

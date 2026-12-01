@@ -21,6 +21,7 @@ const BASE = "https://apis.data.go.kr/B551011";
 
 // 언어별 서비스와 콘텐츠 타입 (우리 카테고리로 변환)
 const LANGS = {
+  // 2025 분류 개편 이후 타입 필터로 받으면 누락이 많아, 타입 없이 받은 뒤 아래 표로 분류 (숙박·코스는 제외)
   ko: { svc: "KorService", types: { 12: "sight", 14: "culture", 15: "fun", 28: "fun", 38: "shop", 39: "food" } },
   en: { svc: "EngService", types: { 76: "sight", 78: "culture", 85: "fun", 75: "fun", 79: "shop", 82: "food" } },
   zh: { svc: "ChsService", types: { 76: "sight", 78: "culture", 85: "fun", 75: "fun", 79: "shop", 82: "food" } },
@@ -77,27 +78,23 @@ async function call(svc, op, params) {
   throw lastErr;
 }
 
-/** 한 언어·한 타입의 위치기반 목록 (최대 2페이지) */
-async function fetchList(lang, typeId, area) {
+/** 한 언어의 위치기반 목록 전체 (타입 조건 없이, 거리순 최대 6페이지) */
+async function fetchList(lang, _typeId, area) {
   const [s, w, n, e] = area.bbox;
   const c = { lat: (s + n) / 2, lon: (w + e) / 2 };
   const radius = Math.ceil(distM(c, { lat: n, lon: e })) + 50;
   const out = [];
   out.total = 0;
-  let total = 0;
-  for (let page = 1; page <= 3; page++) {
-    // E = 거리순 (사진 유무와 관계없이 가까운 곳부터). 사진 있는 곳은 나중에 우리가 앞으로 정렬
+  for (let page = 1; page <= 6; page++) {
     const json = await call(LANGS[lang].svc, "locationBasedList", {
-      mapX: c.lon, mapY: c.lat, radius, contentTypeId: typeId, arrange: "E", numOfRows: 100, pageNo: page,
+      mapX: c.lon, mapY: c.lat, radius, arrange: "E", numOfRows: 100, pageNo: page,
     });
-    const list = asList(json);
-    out.push(...list);
+    out.push(...asList(json));
     out.endpoint = json._endpoint;
-    total = Number(json?.response?.body?.totalCount || 0);
-    if (page * 100 >= total) break;
+    out.total = Number(json?.response?.body?.totalCount || 0);
+    if (page * 100 >= out.total) break;
     await sleep(250);
   }
-  out.total = total;
   return out;
 }
 
@@ -125,21 +122,23 @@ async function buildArea(area, loader) {
   const rep = (REPORT[area.id] = {});
   for (const lang of Object.keys(LANGS)) {
     raw[lang] = [];
-    for (const [typeId, kind] of Object.entries(LANGS[lang].types)) {
-      try {
-        const list = await loader(lang, Number(typeId), area);
-        rep[`${lang}-${typeId}`] = `${list.length}/${list.total ?? "?"} via ${list.endpoint ?? "-"}`;
-        for (const it of list) {
-          const p = { lat: Number(it.mapy), lon: Number(it.mapx) };
-          if (!p.lat || !p.lon || !inBox(p, area.bbox)) continue;
-          raw[lang].push({ ...p, kind, cat: categoryOf(kind, it), it });
-        }
-      } catch (e) {
-        const msg = String(e.message).replace(/serviceKey=[^&\s]+/g, "serviceKey=***");
-        rep[`${lang}-${typeId}`] = `오류: ${msg.slice(0, 200)}`;
-        console.warn(`  ! ${area.id} ${lang} ${typeId}: ${msg}`);
+    try {
+      const list = await loader(lang, null, area);
+      const types = {};
+      for (const it of list) {
+        const t = String(it.contenttypeid);
+        types[t] = (types[t] || 0) + 1;
+        const kind = LANGS[lang].types[t];
+        if (!kind) continue; // 숙박·여행코스 등
+        const p = { lat: Number(it.mapy), lon: Number(it.mapx) };
+        if (!p.lat || !p.lon || !inBox(p, area.bbox)) continue;
+        raw[lang].push({ ...p, kind, cat: categoryOf(kind, it), it });
       }
-      await sleep(150);
+      rep[lang] = `${list.length}/${list.total ?? "?"} via ${list.endpoint ?? "-"} 타입 ${JSON.stringify(types)}`;
+    } catch (e) {
+      const msg = String(e.message).replace(/serviceKey=[^&\s]+/g, "serviceKey=***");
+      rep[lang] = `오류: ${msg.slice(0, 200)}`;
+      console.warn(`  ! ${area.id} ${lang}: ${msg}`);
     }
     console.log(`  · ${lang}: ${raw[lang].length}곳`);
   }
@@ -206,12 +205,15 @@ async function main() {
   const mockIdx = args.indexOf("--mock");
   if (mockIdx >= 0) {
     const dir = args[mockIdx + 1];
-    loader = async (lang, typeId, area) => {
-      try {
-        return asList(JSON.parse(await readFile(join(dir, `${area.id}-${lang}-${typeId}.json`), "utf8")));
-      } catch {
-        return [];
+    const { readdir } = await import("node:fs/promises");
+    loader = async (lang, _t, area) => {
+      const files = (await readdir(dir)).filter((f) => f.startsWith(`${area.id}-${lang}-`));
+      const out = [];
+      for (const f of files) {
+        const tid = f.split("-").pop().replace(".json", "");
+        for (const it of asList(JSON.parse(await readFile(join(dir, f), "utf8")))) out.push({ contenttypeid: tid, ...it });
       }
+      return out;
     };
   } else if (!KEY) {
     console.log("TOURAPI_KEY가 없어 관광지 수집을 건너뜁니다.");
