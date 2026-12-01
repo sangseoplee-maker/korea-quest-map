@@ -1,5 +1,6 @@
 import { areaExtent, areaOrigin, toLocal, type AreaMeta } from "@/lib/areas";
-import type { Place } from "@/lib/places";
+import type { Category, Place } from "@/lib/places";
+import type { L10n } from "@/lib/i18n";
 
 /**
  * 미리 만든 지역 지도 데이터 (scripts/build-areas.mjs가 OpenStreetMap에서 생성).
@@ -19,6 +20,29 @@ export interface AreaData {
 }
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
+/** TourAPI에서 미리 받아 둔 관광지 (scripts/build-places.mjs) */
+export interface TourPlace {
+  id: string;
+  c: Category;
+  lat: number;
+  lon: number;
+  n: Partial<L10n>;
+  a: Partial<L10n>;
+  img?: string;
+  tel?: string;
+}
+
+export async function loadTourPlaces(area: AreaMeta): Promise<TourPlace[]> {
+  try {
+    const res = await fetch(`${BASE}/places/${area.id}.json`, { cache: "force-cache" });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { places?: TourPlace[] };
+    return data.places ?? [];
+  } catch {
+    return [];
+  }
+}
 
 export async function loadAreaData(area: AreaMeta, places: Place[]): Promise<AreaData> {
   try {

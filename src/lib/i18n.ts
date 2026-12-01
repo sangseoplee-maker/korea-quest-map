@@ -54,6 +54,8 @@ const ko = {
   osm: "지도 데이터 © OpenStreetMap 기여자",
   north: "북쪽으로",
   hint: "드래그로 이동 · 휠/두 손가락으로 확대",
+  openIn: "지도 앱에서 보기",
+  tourSrc: "관광정보: 한국관광공사 TourAPI",
 };
 
 type Dict = typeof ko;
@@ -94,6 +96,8 @@ const en: Dict = {
   osm: "Map data © OpenStreetMap contributors",
   north: "Face north",
   hint: "Drag to move · wheel or pinch to zoom",
+  openIn: "Open in",
+  tourSrc: "Travel info: Korea Tourism Organization TourAPI",
 };
 
 const zh: Dict = {
@@ -132,6 +136,8 @@ const zh: Dict = {
   osm: "地图数据 © OpenStreetMap 贡献者",
   north: "朝北",
   hint: "拖动移动 · 滚轮或双指缩放",
+  openIn: "在地图应用中打开",
+  tourSrc: "旅游信息：韩国观光公社 TourAPI",
 };
 
 const ja: Dict = {
@@ -170,6 +176,8 @@ const ja: Dict = {
   osm: "地図データ © OpenStreetMap 貢献者",
   north: "北向きに",
   hint: "ドラッグで移動 · ホイール/ピンチで拡大",
+  openIn: "地図アプリで見る",
+  tourSrc: "観光情報：韓国観光公社 TourAPI",
 };
 
 export const DICT: Record<Locale, Dict> = { ko, en, zh, ja };

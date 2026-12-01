@@ -459,3 +459,65 @@
     border-top-width: 15px;
   }
 }
+
+/* TourAPI 장소: 작은 핀, 확대했을 때만 이름 표시 */
+.pinSmall .pinHead {
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+  border-width: 2.5px;
+  animation: none;
+}
+.pinSmall .pinStem {
+  height: 8px;
+  width: 2px;
+}
+.pinSmall .pinLabel {
+  display: none;
+  font-size: 10px;
+  font-weight: 600;
+}
+.pinSmall[data-near="1"] .pinLabel,
+.pinSmall.pinSel .pinLabel {
+  display: block;
+}
+
+.photo {
+  display: block;
+  width: calc(100% + 28px);
+  margin: -12px -14px 10px;
+  height: 150px;
+  object-fit: cover;
+  border-radius: 14px 14px 0 0;
+}
+.meta {
+  margin: 2px 0 !important;
+  font-size: 12px !important;
+}
+.meta a {
+  color: inherit;
+}
+.maps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--mu);
+}
+.maps a {
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  padding: 4px 9px;
+  color: var(--tx);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 12px;
+}
+.src {
+  display: block;
+  margin-top: 8px;
+  font-size: 10px;
+  color: var(--mu);
+}

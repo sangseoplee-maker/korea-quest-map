@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AREAS, DEFAULT_AREA, getArea } from "@/lib/areas";
 import { DICT, LOCALES, LOCALE_LABEL, type DictKey, type Locale } from "@/lib/i18n";
-import { CAT_COLOR, CAT_ICON, PLACES, type Category, type Place } from "@/lib/places";
-import { loadAreaData } from "./map/areaData";
-import type { SceneController, ViewMode } from "./map/SceneController";
+import { CAT_COLOR, CAT_ICON, PLACES, type Category, type LandmarkKind } from "@/lib/places";
+import { loadAreaData, loadTourPlaces, type TourPlace } from "./map/areaData";
+import type { MapPoint, SceneController, ViewMode } from "./map/SceneController";
 import AreaPicker from "./AreaPicker";
 import s from "./QuestMap.module.css";
 
@@ -31,6 +31,37 @@ const COMPASS: Record<Locale, string[]> = {
   ja: ["北", "東", "南", "西"],
 };
 
+/** 지도 위 핀 하나 (큐레이션 관광지 또는 TourAPI 장소) */
+interface Pin {
+  id: string;
+  cat: Category;
+  lat: number;
+  lon: number;
+  name: string;
+  nameKo: string;
+  desc?: string;
+  addr?: string;
+  img?: string;
+  tel?: string;
+  curated: boolean;
+  landmark?: LandmarkKind;
+}
+
+const pickName = (n: Partial<Record<Locale, string>>, l: Locale) => n[l] || n.en || n.ko || n.ja || n.zh || "";
+
+function nearM(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
+  return Math.hypot((a.lon - b.lon) * 88300, (a.lat - b.lat) * 110540);
+}
+
+function mapLinks(p: Pin) {
+  const q = encodeURIComponent(p.nameKo);
+  return {
+    google: `https://www.google.com/maps/search/${q}/@${p.lat},${p.lon},18z`,
+    naver: `https://map.naver.com/p/search/${q}?c=${p.lon},${p.lat},17,0,0,0,dh`,
+    kakao: `https://map.kakao.com/link/map/${q},${p.lat},${p.lon}`,
+  };
+}
+
 function load<T>(key: string, fallback: T): T {
   try {
     const v = localStorage.getItem(key);
@@ -53,14 +84,16 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const ctrlRef = useRef<SceneController | null>(null);
   const compassRef = useRef<HTMLDivElement>(null);
   const pinRefs = useRef(new Map<string, HTMLButtonElement>());
-  const visibleRef = useRef<Place[]>([]);
+  const selRef = useRef<string | null>(null);
+  const visibleRef = useRef<Pin[]>([]);
 
   const [ready, setReady] = useState(false);
   const [areaId, setAreaId] = useState(DEFAULT_AREA);
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
   const [prefersDark, setPrefersDark] = useState(false);
   const [cat, setCat] = useState<"all" | Category>("all");
-  const [sel, setSel] = useState<Place | null>(null);
+  const [sel, setSel] = useState<Pin | null>(null);
+  const [tour, setTour] = useState<TourPlace[]>([]);
   const [stamps, setStamps] = useState<string[]>([]);
   const [panel, setPanel] = useState<"none" | "settings" | "areas">("none");
   const [loading, setLoading] = useState(true);
@@ -70,7 +103,25 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const area = getArea(areaId);
   const night = settings.theme === "dark" || (settings.theme === "auto" && prefersDark);
   const areaPlaces = useMemo(() => PLACES.filter((p) => p.area === area.id), [area.id]);
-  const visible = useMemo(() => areaPlaces.filter((p) => cat === "all" || p.cat === cat), [areaPlaces, cat]);
+  const L: Locale = LOCALES.indexOf(locale) >= 0 ? locale : "en";
+  // 큐레이션 관광지가 먼저, 같은 자리(60m 이내)의 TourAPI 장소는 중복으로 보고 뺌
+  const pins = useMemo<Pin[]>(() => {
+    const cur: Pin[] = areaPlaces.map((p) => ({
+      id: p.id, cat: p.cat, lat: p.lat, lon: p.lon, name: p.name[L], nameKo: p.name.ko, desc: p.desc[L], curated: true, landmark: p.landmark,
+    }));
+    const extra: Pin[] = tour
+      .filter((t) => !areaPlaces.some((p) => nearM(p, t) < 60))
+      .map((t) => ({
+        id: t.id, cat: t.c, lat: t.lat, lon: t.lon, name: pickName(t.n, L), nameKo: t.n.ko || pickName(t.n, L),
+        addr: pickName(t.a, L), img: t.img, tel: t.tel, curated: false,
+      }));
+    return [...cur, ...extra];
+  }, [areaPlaces, tour, L]);
+  const visible = useMemo(() => {
+    const v = pins.filter((p) => cat === "all" || p.cat === cat);
+    // 겹칠 때 남길 순서: 큐레이션 → 사진 있는 곳 → 나머지
+    return v.sort((a, b) => Number(b.curated) - Number(a.curated) || Number(!!b.img) - Number(!!a.img));
+  }, [pins, cat]);
   const xp = stamps.length * 50;
   const level = Math.floor(xp / 100) + 1;
 
@@ -99,16 +150,24 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         if (compassRef.current) compassRef.current.style.transform = `rotate(${deg}deg)`;
       };
       c.onFrame = () => {
+        const near = c.zoomMeters < 650;
+        const taken: [number, number][] = [];
+        const selId = selRef.current;
         for (const p of visibleRef.current) {
           const el = pinRefs.current.get(p.id);
           const a = c.getAnchor(p.id);
           if (!el || !a) continue;
           const sc = c.project(a);
-          if (!sc) {
+          // 핀끼리 겹치면 우선순위가 낮은 쪽을 숨김 (큐레이션·선택한 핀은 항상 표시)
+          const gap = near ? 30 : 40;
+          const clash = sc && !p.curated && p.id !== selId && taken.some(([x, y]) => Math.abs(x - sc.x) < gap && Math.abs(y - sc.y) < gap * 0.8);
+          if (!sc || clash) {
             el.style.visibility = "hidden";
             continue;
           }
+          taken.push([sc.x, sc.y]);
           el.style.visibility = "visible";
+          el.dataset.near = near ? "1" : "";
           el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`;
         }
       };
@@ -124,7 +183,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
 
   useEffect(() => {
     visibleRef.current = visible;
-  }, [visible]);
+    selRef.current = sel?.id ?? null;
+  }, [visible, sel]);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -136,9 +196,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     let cancel = false;
     /* eslint-disable-next-line react-hooks/set-state-in-effect -- 로딩 표시 */
     setLoading(true);
-    loadAreaData(area, areaPlaces).then((data) => {
+    Promise.all([loadAreaData(area, areaPlaces), loadTourPlaces(area)]).then(([data, tp]) => {
       if (cancel || !ctrlRef.current) return;
-      ctrlRef.current.setArea(area, data, areaPlaces);
+      const pts: MapPoint[] = [...areaPlaces, ...tp.map((t) => ({ id: t.id, lat: t.lat, lon: t.lon }))];
+      ctrlRef.current.setArea(area, data, pts);
+      setTour(tp);
       setSample(!!data.sample);
       setLoading(false);
     });
@@ -174,20 +236,18 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     window.setTimeout(() => setToast(""), 1400);
   };
 
-  const stamp = (p: Place) => {
+  const stamp = (p: Pin) => {
     if (stamps.includes(p.id)) return;
     const next = [...stamps, p.id];
     setStamps(next);
     save("kqm-progress", { ids: next });
   };
 
-  const pick = (p: Place) => {
+  const pick = (p: Pin) => {
     setSel(p);
     setPanel("none");
     ctrlRef.current?.focus(p.id);
   };
-
-  const L = LOCALES.indexOf(locale) >= 0 ? locale : "en";
 
   return (
     <div className={`${s.root} ${night ? s.night : ""}`}>
@@ -204,13 +264,13 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                 if (el) pinRefs.current.set(p.id, el);
                 else pinRefs.current.delete(p.id);
               }}
-              className={`${s.pin} ${sel?.id === p.id ? s.pinSel : ""}`}
+              className={`${s.pin} ${p.curated ? "" : s.pinSmall} ${sel?.id === p.id ? s.pinSel : ""}`}
               style={{ ["--c" as string]: CAT_COLOR[p.cat] }}
               onClick={() => pick(p)}
-              aria-label={p.name[L]}
+              aria-label={p.name}
             >
               <span className={s.pinHead}>{done ? "⭐" : CAT_ICON[p.cat]}</span>
-              {settings.labels && <span className={s.pinLabel}>{p.name[L]}</span>}
+              {settings.labels && <span className={s.pinLabel}>{p.name}</span>}
               <span className={s.pinStem} />
             </button>
           );
@@ -337,28 +397,42 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           <button className={s.x} onClick={() => setSel(null)} aria-label={t("close")}>
             ✕
           </button>
+          {sel.img && (
+            // eslint-disable-next-line @next/next/no-img-element -- 정적 내보내기라 next/image 최적화 미사용
+            <img className={s.photo} src={sel.img} alt="" loading="lazy" referrerPolicy="no-referrer" />
+          )}
           <h3>
-            {CAT_ICON[sel.cat]} {sel.name[L]}
+            {CAT_ICON[sel.cat]} {sel.name}
           </h3>
-          <p>{sel.desc[L]}</p>
+          {sel.desc && <p>{sel.desc}</p>}
+          {sel.addr && <p className={s.meta}>📍 {sel.addr}</p>}
+          {sel.tel && (
+            <p className={s.meta}>
+              📞 <a href={`tel:${sel.tel.split(/[,~]/)[0].trim()}`}>{sel.tel}</a>
+            </p>
+          )}
           <div className={s.actions}>
             <button className={s.primary} disabled={stamps.includes(sel.id)} onClick={() => stamp(sel)}>
               {stamps.includes(sel.id) ? `⭐ ${t("stamped")}` : t("stamp")}
             </button>
-            <a className={s.alt} href={`https://www.google.com/maps/dir/?api=1&destination=${sel.lat},${sel.lon}`} target="_blank" rel="noreferrer">
-              Google Maps
-            </a>
-            <a className={s.alt} href={`https://map.kakao.com/link/to/${encodeURIComponent(sel.name.ko)},${sel.lat},${sel.lon}`} target="_blank" rel="noreferrer">
-              Kakao Map
-            </a>
           </div>
+          <div className={s.maps}>
+            <span>{t("openIn")}</span>
+            <a href={mapLinks(sel).google} target="_blank" rel="noreferrer">Google</a>
+            <a href={mapLinks(sel).naver} target="_blank" rel="noreferrer">NAVER</a>
+            <a href={mapLinks(sel).kakao} target="_blank" rel="noreferrer">Kakao</a>
+          </div>
+          {!sel.curated && <small className={s.src}>{t("tourSrc")}</small>}
         </section>
       )}
 
       {toast && <div className={`${s.hud} ${s.toast}`}>🎥 {toast}</div>}
       {loading && <div className={`${s.hud} ${s.loading}`}>{t("loading")}</div>}
       {sample && !loading && <div className={`${s.hud} ${s.sample}`}>{t("sample")}</div>}
-      <footer className={s.attr}>{t("osm")}</footer>
+      <footer className={s.attr}>
+        {t("osm")}
+        {tour.length > 0 && ` · ${t("tourSrc")}`}
+      </footer>
     </div>
   );
 }

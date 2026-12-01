@@ -10,7 +10,15 @@ import { HueSaturationShader } from "three/examples/jsm/shaders/HueSaturationSha
 import { VignetteShader } from "three/examples/jsm/shaders/VignetteShader.js";
 import { BrightnessContrastShader } from "three/examples/jsm/shaders/BrightnessContrastShader.js";
 import { areaExtent, areaOrigin, toLocal, type AreaMeta } from "@/lib/areas";
-import type { Place } from "@/lib/places";
+import type { LandmarkKind } from "@/lib/places";
+
+/** 지도에 올릴 지점 (큐레이션 관광지 + TourAPI 장소) */
+export interface MapPoint {
+  id: string;
+  lat: number;
+  lon: number;
+  landmark?: LandmarkKind;
+}
 import type { AreaData } from "./areaData";
 import { buildLandmark } from "./landmarks";
 
@@ -185,7 +193,7 @@ export class SceneController {
 
   private meta?: AreaMeta;
   private data?: AreaData;
-  private places: Place[] = [];
+  private places: MapPoint[] = [];
   private anchors = new Map<string, THREE.Vector3>();
   private hills: { x: number; z: number; r: number; h: number }[] = [];
 
@@ -248,7 +256,7 @@ export class SceneController {
 
   // ───────────────────────── 공개 API
 
-  setArea(meta: AreaMeta, data: AreaData, places: Place[]) {
+  setArea(meta: AreaMeta, data: AreaData, places: MapPoint[]) {
     this.meta = meta;
     this.data = data;
     this.places = places;
@@ -317,6 +325,11 @@ export class SceneController {
     if (!a) return;
     this.targetGoal.set(a.x, 0, a.z);
     this.viewHGoal = this.clampH(Math.min(this.viewHGoal, 700));
+  }
+
+  /** 화면 세로에 보이는 범위(미터). 작을수록 확대된 상태 */
+  get zoomMeters() {
+    return this.viewH;
   }
 
   getAnchor(id: string) {

@@ -1,0 +1,52 @@
+# 한국관광공사 TourAPI에서 지역별 먹거리·놀거리·관광명소·쇼핑 정보를 받아 public/places/*.json으로 커밋한다.
+# 저장소 Secrets에 TOURAPI_KEY(공공데이터포털 일반 인증키)가 있어야 한다. 매주 월요일 새벽 자동 갱신.
+name: Build places (TourAPI)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/build-places.mjs
+      - src/data/areas.json
+      - .github/workflows/build-places.yml
+  schedule:
+    - cron: "17 18 * * 0" # 월요일 03:17 KST
+  workflow_dispatch:
+    inputs:
+      areas:
+        description: "특정 지역만 (공백으로 구분, 비우면 전체)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-places
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch TourAPI places
+        env:
+          TOURAPI_KEY: ${{ secrets.TOURAPI_KEY }}
+        run: node scripts/build-places.mjs ${{ github.event.inputs.areas }}
+      - name: Commit places
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/places
+          if git diff --cached --quiet; then
+            echo "변경된 관광 정보 없음"
+          else
+            git commit -m "관광지 정보 갱신 (TourAPI)"
+            git pull --rebase origin main
+            git push
+          fi

@@ -1,0 +1,225 @@
+#!/usr/bin/env node
+/**
+ * 관광지 정보 수집기 — 한국관광공사 TourAPI 4.0
+ *
+ * 지역(src/data/areas.json)마다 위치기반 목록을 국문·영문·중문(간체)·일문 서비스에서 받아
+ * 하나로 합친 뒤 public/places/<지역>.json 으로 저장한다. 앱은 이 파일만 읽는다.
+ *
+ *   TOURAPI_KEY=<공공데이터포털 일반 인증키> node scripts/build-places.mjs [지역...]
+ *   node scripts/build-places.mjs --mock <폴더>   # 저장된 응답으로 오프라인 테스트
+ *
+ * 관광정보 출처: 한국관광공사 TourAPI (공공누리). 사진은 상업 이용이 가능한 유형(1·3)만 사용.
+ */
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const OUT = join(ROOT, "public", "places");
+const AREAS = JSON.parse(await readFile(join(ROOT, "src", "data", "areas.json"), "utf8"));
+const BASE = "https://apis.data.go.kr/B551011";
+
+// 언어별 서비스와 콘텐츠 타입 (우리 카테고리로 변환)
+const LANGS = {
+  ko: { svc: "KorService", types: { 12: "sight", 14: "culture", 15: "fun", 28: "fun", 38: "shop", 39: "food" } },
+  en: { svc: "EngService", types: { 76: "sight", 78: "culture", 85: "fun", 75: "fun", 79: "shop", 82: "food" } },
+  zh: { svc: "ChsService", types: { 76: "sight", 78: "culture", 85: "fun", 75: "fun", 79: "shop", 82: "food" } },
+  ja: { svc: "JpnService", types: { 76: "sight", 78: "culture", 85: "fun", 75: "fun", 79: "shop", 82: "food" } },
+};
+const MAX_PER_AREA = 420;
+
+const KEY = process.env.TOURAPI_KEY || "";
+const keyParam = KEY.includes("%") ? KEY : encodeURIComponent(KEY);
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function distM(a, b) {
+  const kx = 111320 * Math.cos((a.lat * Math.PI) / 180);
+  return Math.hypot((a.lon - b.lon) * kx, (a.lat - b.lat) * 110540);
+}
+
+function inBox(p, [s, w, n, e]) {
+  return p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e;
+}
+
+function asList(json) {
+  const items = json?.response?.body?.items;
+  if (!items || items === "") return [];
+  const it = items.item;
+  return Array.isArray(it) ? it : it ? [it] : [];
+}
+
+/** 버전2 엔드포인트를 먼저, 안 되면 버전1로 */
+async function call(svc, op, params) {
+  const qs = Object.entries({ MobileOS: "ETC", MobileApp: "KoreaQuestMap", _type: "json", ...params })
+    .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+    .join("&");
+  let lastErr;
+  for (const [s, o] of [[`${svc}2`, `${op}2`], [`${svc}1`, `${op}1`]]) {
+    const url = `${BASE}/${s}/${o}?serviceKey=${keyParam}&${qs}`;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await fetch(url, { headers: { accept: "application/json" } });
+        const text = await res.text();
+        if (!res.ok) throw new Error(`${s}/${o} HTTP ${res.status}`);
+        if (text.trim().startsWith("<")) throw new Error(`${s}/${o} XML 오류: ${text.slice(0, 160).replace(/\s+/g, " ")}`);
+        const json = JSON.parse(text);
+        const code = json?.response?.header?.resultCode;
+        if (code && code !== "0000" && code !== "00") throw new Error(`${s}/${o} ${code} ${json.response.header.resultMsg}`);
+        return json;
+      } catch (e) {
+        lastErr = e;
+        await sleep(800 * (attempt + 1));
+      }
+    }
+  }
+  throw lastErr;
+}
+
+/** 한 언어·한 타입의 위치기반 목록 (최대 2페이지) */
+async function fetchList(lang, typeId, area) {
+  const [s, w, n, e] = area.bbox;
+  const c = { lat: (s + n) / 2, lon: (w + e) / 2 };
+  const radius = Math.ceil(distM(c, { lat: n, lon: e })) + 50;
+  const out = [];
+  for (let page = 1; page <= 2; page++) {
+    const json = await call(LANGS[lang].svc, "locationBasedList", {
+      mapX: c.lon, mapY: c.lat, radius, contentTypeId: typeId, arrange: "O", numOfRows: 100, pageNo: page,
+    });
+    const list = asList(json);
+    out.push(...list);
+    const total = Number(json?.response?.body?.totalCount || 0);
+    if (page * 100 >= total) break;
+    await sleep(250);
+  }
+  return out;
+}
+
+const okImage = (it) => {
+  const img = it.firstimage || it.firstimage2 || "";
+  const lic = String(it.cpyrhtDivCd || "");
+  // Type1(출처표시), Type3(출처표시+변경금지)만 상업 서비스에서 사용
+  if (!img || !/^Type[13]$/.test(lic)) return "";
+  return img.replace(/^http:/, "https:");
+};
+
+function categoryOf(kind, it) {
+  if (kind !== "sight") return kind;
+  const c1 = String(it.cat1 || "");
+  const l1 = String(it.lclsSystm1 || "");
+  if (c1 === "A01" || l1 === "NA") return "nature";
+  if (c1 === "A03" || l1 === "LS") return "fun";
+  return "culture";
+}
+
+async function buildArea(area, loader) {
+  const raw = {};
+  for (const lang of Object.keys(LANGS)) {
+    raw[lang] = [];
+    for (const [typeId, kind] of Object.entries(LANGS[lang].types)) {
+      try {
+        const list = await loader(lang, Number(typeId), area);
+        for (const it of list) {
+          const p = { lat: Number(it.mapy), lon: Number(it.mapx) };
+          if (!p.lat || !p.lon || !inBox(p, area.bbox)) continue;
+          raw[lang].push({ ...p, kind, cat: categoryOf(kind, it), it });
+        }
+      } catch (e) {
+        console.warn(`  ! ${area.id} ${lang} ${typeId}: ${e.message}`);
+      }
+      await sleep(150);
+    }
+    console.log(`  · ${lang}: ${raw[lang].length}곳`);
+  }
+
+  // 국문을 기준으로 다른 언어를 위치·종류로 짝지음 (없으면 외국어 전용 항목으로 추가)
+  const places = raw.ko.map((r) => ({
+    id: `t${r.it.contentid}`,
+    c: r.cat,
+    lat: +r.lat.toFixed(6),
+    lon: +r.lon.toFixed(6),
+    n: { ko: r.it.title },
+    a: { ko: r.it.addr1 || "" },
+    img: okImage(r.it),
+    tel: r.it.tel || "",
+  }));
+  for (const lang of ["en", "zh", "ja"]) {
+    const used = new Set();
+    for (const r of raw[lang]) {
+      let best = -1, bd = 45;
+      places.forEach((p, i) => {
+        if (used.has(i) || p.c !== r.cat) return;
+        const d = distM(p, r);
+        if (d < bd) {
+        bd = d;
+        best = i;
+      }
+      });
+      if (best >= 0) {
+        used.add(best);
+        places[best].n[lang] = r.it.title;
+        places[best].a[lang] = r.it.addr1 || "";
+        if (!places[best].img) places[best].img = okImage(r.it);
+      } else {
+        places.push({
+          id: `t${lang}${r.it.contentid}`,
+          c: r.cat,
+          lat: +r.lat.toFixed(6),
+          lon: +r.lon.toFixed(6),
+          n: { [lang]: r.it.title },
+          a: { [lang]: r.it.addr1 || "" },
+          img: okImage(r.it),
+          tel: r.it.tel || "",
+        });
+      }
+    }
+  }
+
+  // 외국어 이름이 있고 사진이 있는 곳을 우선 (외국인 관광객 기준)
+  const score = (p) => Object.keys(p.n).length * 2 + (p.img ? 3 : 0);
+  places.sort((a, b) => score(b) - score(a));
+  return places.slice(0, MAX_PER_AREA).map((p) => {
+    if (!p.img) delete p.img;
+    if (!p.tel) delete p.tel;
+    return p;
+  });
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  await mkdir(OUT, { recursive: true });
+  let loader = fetchList;
+  const mockIdx = args.indexOf("--mock");
+  if (mockIdx >= 0) {
+    const dir = args[mockIdx + 1];
+    loader = async (lang, typeId, area) => {
+      try {
+        return asList(JSON.parse(await readFile(join(dir, `${area.id}-${lang}-${typeId}.json`), "utf8")));
+      } catch {
+        return [];
+      }
+    };
+  } else if (!KEY) {
+    console.log("TOURAPI_KEY가 없어 관광지 수집을 건너뜁니다.");
+    return;
+  }
+  const only = args.filter((a, i) => !a.startsWith("--") && i !== mockIdx + 1);
+  const list = only.length ? AREAS.filter((a) => only.includes(a.id)) : AREAS;
+  for (const area of list) {
+    console.log(`▶ ${area.id} (${area.name.ko})`);
+    const places = await buildArea(area, loader);
+    if (!places.length) {
+      console.warn(`  ! ${area.id}: 받은 장소가 없어 기존 파일을 유지합니다`);
+      continue;
+    }
+    const json = JSON.stringify({ v: 1, source: "TourAPI", updated: new Date().toISOString().slice(0, 10), places });
+    await writeFile(join(OUT, `${area.id}.json`), json);
+    const by = places.reduce((m, p) => ((m[p.c] = (m[p.c] || 0) + 1), m), {});
+    console.log(`  ✓ ${places.length}곳 ${JSON.stringify(by)} → ${(json.length / 1024).toFixed(0)} KB`);
+  }
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

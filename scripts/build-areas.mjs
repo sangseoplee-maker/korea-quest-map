@@ -131,7 +131,10 @@ function simplify(pts, tol) {
     const L = Math.hypot(bx - ax, bz - az) || 1e-9;
     for (let i = a + 1; i < b; i++) {
       const d = Math.abs((bx - ax) * (az - pts[i][1]) - (ax - pts[i][0]) * (bz - az)) / L;
-      if (d > maxD) (maxD = d), (idx = i);
+      if (d > maxD) {
+        maxD = d;
+        idx = i;
+      }
     }
     if (maxD > tol) {
       keep[idx] = 1;
@@ -147,7 +150,10 @@ function simplifyRing(pts, tol) {
   let far = 1, fd = 0;
   for (let i = 1; i < pts.length; i++) {
     const d = Math.hypot(pts[i][0] - pts[0][0], pts[i][1] - pts[0][1]);
-    if (d > fd) (fd = d), (far = i);
+    if (d > fd) {
+        fd = d;
+        far = i;
+      }
   }
   const a = simplify(pts.slice(0, far + 1), tol);
   const b = simplify(pts.slice(far).concat([pts[0]]), tol);
@@ -256,6 +262,7 @@ async function fetchOverpass(area) {
           method: "POST",
           headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "korea-quest-map/0.1 (tourism beta)" },
           body: "data=" + encodeURIComponent(query(area)),
+          signal: AbortSignal.timeout(240000), // 서버가 응답 없이 붙잡고 있으면 다음 서버로
         });
         if (!res.ok) throw new Error(`${url} → ${res.status}`);
         return await res.json();
@@ -333,12 +340,19 @@ async function main() {
 
   const only = args.filter((a) => !a.startsWith("--"));
   const list = only.length ? AREAS.filter((a) => only.includes(a.id)) : AREAS;
+  let ok = 0;
   for (const area of list) {
     console.log(`▶ ${area.id} (${area.name.ko}) 다운로드 중…`);
-    const osm = await fetchOverpass(area);
-    await write(area, convert(area, osm));
+    try {
+      const osm = await fetchOverpass(area);
+      await write(area, convert(area, osm));
+      ok++;
+    } catch (e) {
+      console.error(`  ✗ ${area.id} 실패: ${e.message} (다음 실행 때 다시 시도)`);
+    }
     await new Promise((r) => setTimeout(r, 5000)); // 공개 서버 예의상 간격
   }
+  if (!ok) throw new Error("모든 지역 다운로드 실패");
 }
 
 async function write(area, data) {
