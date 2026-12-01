@@ -324,11 +324,55 @@ export function convert(area, osm) {
   return out;
 }
 
+/** osmium export(GeoJSON) 결과를 Overpass 응답 형태로 바꿔 같은 변환기를 씀 */
+function featuresToOsm(lines) {
+  const elements = [];
+  let n = 0;
+  for (const line of lines) {
+    const t = line.replace(/^\x1e/, "").trim();
+    if (!t) continue;
+    let f;
+    try {
+      f = JSON.parse(t);
+    } catch {
+      continue;
+    }
+    const tags = f.properties || {};
+    const g = f.geometry;
+    if (!g) continue;
+    const pt = ([lon, lat]) => ({ lat, lon });
+    const id = ++n;
+    if (g.type === "LineString") elements.push({ type: "way", id, tags, geometry: g.coordinates.map(pt) });
+    else if (g.type === "Polygon") elements.push({ type: "way", id, tags, geometry: g.coordinates[0].map(pt) });
+    else if (g.type === "MultiPolygon")
+      for (const poly of g.coordinates) elements.push({ type: "way", id: ++n, tags, geometry: poly[0].map(pt) });
+  }
+  return { elements };
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const inputIdx = args.indexOf("--input");
   const areaIdx = args.indexOf("--area");
   await mkdir(OUT, { recursive: true });
+
+  // osmium으로 잘라 둔 지역별 GeoJSON 폴더 (GitHub Actions 기본 경로)
+  const geoIdx = args.indexOf("--geojson-dir");
+  if (geoIdx >= 0) {
+    const dir = args[geoIdx + 1];
+    let ok = 0;
+    for (const area of AREAS) {
+      try {
+        const text = await readFile(join(dir, `${area.id}.geojsonseq`), "utf8");
+        await write(area, convert(area, featuresToOsm(text.split("\n"))));
+        ok++;
+      } catch (e) {
+        console.error(`  ✗ ${area.id}: ${e.message}`);
+      }
+    }
+    if (!ok) throw new Error("변환된 지역이 없음");
+    return;
+  }
 
   if (inputIdx >= 0) {
     const area = AREAS.find((a) => a.id === args[areaIdx + 1]);

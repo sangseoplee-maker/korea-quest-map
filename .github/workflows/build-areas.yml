@@ -1,5 +1,6 @@
-# 서울 관광지역 지도 데이터를 OpenStreetMap에서 받아 public/areas/*.json으로 만들어 커밋한다.
-# 지역 목록(src/data/areas.json)이나 생성 스크립트가 바뀌면 자동 실행, Actions 탭에서 수동 실행도 가능.
+# 서울 관광지역 지도 데이터를 만든다.
+# Geofabrik의 한국 OpenStreetMap 파일을 한 번 받아 osmium으로 지역별로 잘라
+# public/areas/*.json(건물·도로·물·녹지)으로 변환해 커밋한다. 공개 API 대기 없이 안정적으로 동작.
 name: Build area maps
 
 on:
@@ -9,12 +10,9 @@ on:
       - scripts/build-areas.mjs
       - src/data/areas.json
       - .github/workflows/build-areas.yml
+  schedule:
+    - cron: "41 17 1 * *" # 매월 2일 02:41 KST 갱신
   workflow_dispatch:
-    inputs:
-      areas:
-        description: "특정 지역만 (공백으로 구분, 비우면 전체)"
-        required: false
-        default: ""
 
 permissions:
   contents: write
@@ -26,14 +24,37 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Download and convert OpenStreetMap data
-        run: node scripts/build-areas.mjs ${{ github.event.inputs.areas }}
+      - name: Install osmium
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - name: Download South Korea OSM extract (Geofabrik)
+        run: curl -fsSL -o kr.osm.pbf https://download.geofabrik.de/asia/south-korea-latest.osm.pbf && ls -lh kr.osm.pbf
+      - name: Filter map features
+        run: |
+          osmium tags-filter kr.osm.pbf \
+            nwr/building \
+            w/highway=motorway,trunk,primary,secondary,tertiary,unclassified,residential,living_street,pedestrian,service,footway \
+            nwr/natural=water,wood,scrub,grassland,heath \
+            nwr/waterway=riverbank \
+            nwr/landuse=reservoir,basin,grass,forest,recreation_ground,meadow,village_green,cemetery \
+            nwr/leisure=park,garden,pitch,playground,golf_course \
+            -o filtered.osm.pbf --overwrite
+      - name: Cut each area
+        run: |
+          mkdir -p geo
+          node -e "for (const a of require('./src/data/areas.json')) { const [s,w,n,e]=a.bbox; console.log(a.id, w, s, e, n) }" | \
+          while read id w s e n; do
+            osmium extract -s smart -b "$w,$s,$e,$n" filtered.osm.pbf -o "geo/$id.osm.pbf" --overwrite
+            osmium export "geo/$id.osm.pbf" -f geojsonseq -o "geo/$id.geojsonseq" --overwrite
+            ls -lh "geo/$id.geojsonseq"
+          done
+      - name: Convert to app map data
+        run: node scripts/build-areas.mjs --geojson-dir geo
       - name: Commit map data
         run: |
           git config user.name "github-actions[bot]"
