@@ -7,16 +7,21 @@ import { DICT, LOCALES, LOCALE_LABEL, type DictKey, type Locale } from "@/lib/i1
 import { CAT_COLOR, CAT_ICON, PLACES, type Category, type LandmarkKind } from "@/lib/places";
 import { loadAreaData, loadTourPlaces, type TourPlace } from "./map/areaData";
 import type { MapPoint, SceneController, ViewMode } from "./map/SceneController";
+import type { Style, TimeMode, Weather } from "./map/environment";
+import { currentWeather, loadWeather, type WeatherData } from "@/lib/weather";
 import AreaPicker from "./AreaPicker";
 import FoodDex, { dishesFor, foodName, loadFoods, type Food } from "./FoodDex";
 import EventsPanel, { EventRow, type EventLabels } from "./EventsPanel";
 import { isOn, loadEvents, todayKST, VENUE_ICON, VENUES, type CultureEvent } from "@/lib/events";
 import s from "./QuestMap.module.css";
 
-type Theme = "auto" | "light" | "dark";
 interface Settings {
   view: ViewMode;
-  theme: Theme;
+  time: TimeMode;
+  weather: "auto" | Weather;
+  dust: number; // -1 = 예보 따름, 0~3
+  style: Style;
+  quality: boolean;
   labels: boolean;
   buildings: boolean;
   landmarks: boolean;
@@ -24,7 +29,11 @@ interface Settings {
   speed: number;
 }
 
-const DEFAULTS: Settings = { view: "iso", theme: "auto", labels: true, buildings: true, landmarks: true, shadows: true, speed: 1 };
+const DEFAULTS: Settings = {
+  view: "iso", time: "auto", weather: "auto", dust: -1, style: "real", quality: true,
+  labels: true, buildings: true, landmarks: true, shadows: true, speed: 1,
+};
+const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️" };
 const VIEW_ORDER: ViewMode[] = ["iso", "bird", "anim", "mini"];
 const CATS: ("all" | Category)[] = ["all", "show", "culture", "nature", "food", "fun", "shop"];
 const COMPASS: Record<Locale, string[]> = {
@@ -100,7 +109,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [ready, setReady] = useState(false);
   const [areaId, setAreaId] = useState(DEFAULT_AREA);
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
-  const [prefersDark, setPrefersDark] = useState(false);
+  const [dayF, setDayF] = useState(1);
+  const [wx, setWx] = useState<WeatherData | null>(null);
+  const [clock, setClock] = useState(0);
   const [cat, setCat] = useState<"all" | Category>("all");
   const [sel, setSel] = useState<Pin | null>(null);
   const [tour, setTour] = useState<TourPlace[]>([]);
@@ -116,7 +127,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [toast, setToast] = useState("");
 
   const area = getArea(areaId);
-  const night = settings.theme === "dark" || (settings.theme === "auto" && prefersDark);
+  const night = dayF < 0.35;
+  // 날씨·미세먼지: 설정이 '자동'이면 매일 받아 둔 예보에서 지금 시각 값을 씀
+  const fc = useMemo(() => currentWeather(wx, clock ? new Date(clock) : undefined), [wx, clock]);
+  const weatherNow: Weather = settings.weather === "auto" ? (fc?.weather ?? "clear") : settings.weather;
+  const dustNow = settings.dust >= 0 ? settings.dust : (fc?.dust ?? 1);
   const areaPlaces = useMemo(() => PLACES.filter((p) => p.area === area.id), [area.id]);
   const L: Locale = LOCALES.indexOf(locale) >= 0 ? locale : "en";
   // 큐레이션 관광지가 먼저, 같은 자리(60m 이내)의 TourAPI 장소는 중복으로 보고 뺌
@@ -161,12 +176,10 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     const q = new URLSearchParams(window.location.search).get("area");
     if (q && AREAS.some((a) => a.id === q)) setAreaId(q);
     loadFoods().then(setFoods);
-    const mq = matchMedia("(prefers-color-scheme: dark)");
-    setPrefersDark(mq.matches);
+    loadWeather().then(setWx);
     /* eslint-enable react-hooks/set-state-in-effect */
-    const on = (e: MediaQueryListEvent) => setPrefersDark(e.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
+    const id = window.setInterval(() => setClock(Date.now()), 10 * 60 * 1000); // 10분마다 예보 시각 갱신
+    return () => window.clearInterval(id);
   }, []);
 
   // 3D 엔진 생성 (three.js는 브라우저에서만 불러옴)
@@ -175,6 +188,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     import("./map/SceneController").then(({ SceneController }) => {
       if (disposed || !hostRef.current) return;
       const c = new SceneController(hostRef.current);
+      c.onDaylight = (d) => setDayF((prev) => (Math.abs(prev - d) > 0.05 ? d : prev));
       c.onBearing = (deg) => {
         if (compassRef.current) compassRef.current.style.transform = `rotate(${deg}deg)`;
       };
@@ -263,9 +277,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     const c = ctrlRef.current;
     if (!c) return;
     c.setView(settings.view);
-    c.setNight(night);
+    c.setEnv({ time: settings.time, weather: weatherNow, dust: dustNow, style: settings.style, quality: settings.quality ? "high" : "low" });
     c.setOptions({ buildings: settings.buildings, landmarks: settings.landmarks, shadows: settings.shadows, speed: settings.speed });
-  }, [ready, settings, night]);
+  }, [ready, settings, weatherNow, dustNow]);
 
   const update = (patch: Partial<Settings>) => {
     setSettings((prev) => {
@@ -393,6 +407,14 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         </div>
         <small>{xp} XP</small>
       </div>
+      <div className={`${s.hud} ${s.wx}`} title={t("weather")}>
+        {WX_ICON[weatherNow]} {t(weatherNow)}
+        {fc?.tmp !== undefined && settings.weather === "auto" ? ` ${fc.tmp}°` : ""}
+        <br />
+        <small>
+          {t("dust")} <b className={s[`dust${dustNow}`]}>{t(`dust${dustNow}` as DictKey)}</b>
+        </small>
+      </div>
       <button className={`${s.hud} ${s.compass}`} onClick={() => ctrlRef.current?.faceNorth()} title={t("north")}>
         <div ref={compassRef} className={s.rose}>
           <span className={s.needleN} />
@@ -439,15 +461,49 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             </div>
           </div>
           <div className={s.row}>
-            <span>{t("theme")}</span>
+            <span>{t("time")}</span>
             <div className={s.seg}>
-              {(["auto", "light", "dark"] as Theme[]).map((th) => (
-                <button key={th} className={settings.theme === th ? s.on : ""} onClick={() => update({ theme: th })}>
-                  {t(th)}
+              {(["auto", "morning", "day", "sunset", "night"] as TimeMode[]).map((v) => (
+                <button key={v} className={settings.time === v ? s.on : ""} onClick={() => update({ time: v })}>
+                  {t(v === "auto" ? "tNow" : v === "night" ? "nightT" : v)}
                 </button>
               ))}
             </div>
           </div>
+          <div className={s.row}>
+            <span>{t("weather")}</span>
+            <div className={s.seg}>
+              {(["auto", "clear", "cloudy", "rain", "snow"] as const).map((v) => (
+                <button key={v} className={settings.weather === v ? s.on : ""} onClick={() => update({ weather: v })}>
+                  {v === "auto" ? t("forecast") : `${WX_ICON[v]} ${t(v)}`}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className={s.row}>
+            <span>{t("dust")}</span>
+            <div className={s.seg}>
+              {[-1, 0, 1, 2, 3].map((v) => (
+                <button key={v} className={settings.dust === v ? s.on : ""} onClick={() => update({ dust: v })}>
+                  {v < 0 ? t("forecast") : t(`dust${v}` as DictKey)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className={s.row}>
+            <span>{t("style")}</span>
+            <div className={s.seg}>
+              {(["real", "game"] as Style[]).map((v) => (
+                <button key={v} className={settings.style === v ? s.on : ""} onClick={() => update({ style: v })}>
+                  {t(v)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className={s.row}>
+            <span>{t("quality")}</span>
+            <input type="checkbox" checked={settings.quality} onChange={(e) => update({ quality: e.target.checked })} />
+          </label>
           {(["labels", "buildings", "landmarks", "shadows"] as const).map((k) => (
             <label key={k} className={s.row}>
               <span>{t(k)}</span>

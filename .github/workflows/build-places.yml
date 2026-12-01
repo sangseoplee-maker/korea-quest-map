@@ -11,6 +11,7 @@ on:
       - scripts/build-places.mjs
       - scripts/build-foods.mjs
       - scripts/build-events.mjs
+      - scripts/build-weather.mjs
       - src/data/venues.json
       - src/data/areas.json
       - .github/workflows/build-places.yml
@@ -53,12 +54,17 @@ jobs:
         env:
           TOURAPI_KEY: ${{ secrets.TOURAPI_KEY }}
         run: node scripts/build-events.mjs
+      - name: Fetch Seoul weather and fine-dust forecast
+        if: ${{ !github.event.inputs.areas }}
+        env:
+          TOURAPI_KEY: ${{ secrets.TOURAPI_KEY }}
+        run: node scripts/build-weather.mjs
       - name: Commit places
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/places
-          git add public/foods.json public/events.json scripts/*-report.json 2>/dev/null || true
+          git add public/foods.json public/events.json public/weather.json scripts/*-report.json 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "변경된 관광 정보 없음"
           else

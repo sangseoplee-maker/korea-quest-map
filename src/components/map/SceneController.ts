@@ -1,9 +1,11 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { HorizontalTiltShiftShader } from "three/examples/jsm/shaders/HorizontalTiltShiftShader.js";
 import { VerticalTiltShiftShader } from "three/examples/jsm/shaders/VerticalTiltShiftShader.js";
 import { HueSaturationShader } from "three/examples/jsm/shaders/HueSaturationShader.js";
@@ -11,6 +13,10 @@ import { VignetteShader } from "three/examples/jsm/shaders/VignetteShader.js";
 import { BrightnessContrastShader } from "three/examples/jsm/shaders/BrightnessContrastShader.js";
 import { areaExtent, areaOrigin, toLocal, type AreaMeta } from "@/lib/areas";
 import type { LandmarkKind } from "@/lib/places";
+import type { AreaData } from "./areaData";
+import { buildLandmark } from "./landmarks";
+import { DEFAULT_ENV, envLook, palette, season, type EnvLook, type EnvState } from "./environment";
+import { FACADE, patchFacade, Precipitation, SkyBackground, treeSpots } from "./effects";
 
 /** 지도에 올릴 지점 (큐레이션 관광지 + TourAPI 장소) */
 export interface MapPoint {
@@ -19,8 +25,6 @@ export interface MapPoint {
   lon: number;
   landmark?: LandmarkKind;
 }
-import type { AreaData } from "./areaData";
-import { buildLandmark } from "./landmarks";
 
 export type ViewMode = "iso" | "bird" | "anim" | "mini";
 export interface SceneOptions {
@@ -31,7 +35,7 @@ export interface SceneOptions {
 }
 
 interface ViewPreset {
-  elev: number; // 카메라 고도각 (도)
+  elev: number;
   persp: boolean;
   fov: number;
 }
@@ -39,48 +43,9 @@ interface ViewPreset {
 const VIEWS: Record<ViewMode, ViewPreset> = {
   iso: { elev: 35.264, persp: false, fov: 0 }, // 정통 아이소메트릭
   bird: { elev: 62, persp: false, fov: 0 }, // 위에서 내려다보는 조감도
-  anim: { elev: 36, persp: true, fov: 38 }, // 천천히 도는 카메라 + 움직이는 차·구름
+  anim: { elev: 34, persp: true, fov: 38 }, // 천천히 도는 카메라 + 움직이는 차·구름
   mini: { elev: 40, persp: true, fov: 18 }, // 망원 + 틸트시프트 = 미니어처
 };
-
-const PAL = {
-  day: {
-    bg: "#bfe4f7",
-    desk: "#d8c39e",
-    ground: "#f1ead6",
-    side: "#c9b48c",
-    road: "#fdfbf6",
-    roadMajor: "#ffeac2",
-    water: "#7cc4ea",
-    green: "#a9dc9c",
-    hill: "#8fcf8a",
-    tints: ["#f7d6c4", "#f9e7b5", "#cfe3f2", "#d8d1f0", "#f2c9d4", "#cdebd7", "#f4dfcf", "#ebe6dc"],
-    tradWall: "#f3eee2",
-    tradRoof: "#4b5563",
-    car: ["#ff6b6b", "#4dabf7", "#ffd43b", "#ffffff", "#69db7c"],
-    hemi: [0xffffff, 0xd8c9a8, 1.15] as const,
-    sun: [0xfff2dc, 1.7] as const,
-  },
-  night: {
-    bg: "#141a33",
-    desk: "#3a2f25",
-    ground: "#2c3350",
-    side: "#1d2238",
-    road: "#5b6488",
-    roadMajor: "#9a8a5e",
-    water: "#203d6b",
-    green: "#2c5646",
-    hill: "#2b5a44",
-    tints: ["#4a4f6e", "#565b7d", "#3f4b6a", "#5a5270", "#4b5a73", "#605a7a"],
-    tradWall: "#8b8478",
-    tradRoof: "#2a303c",
-    car: ["#ffe08a", "#ff8787"],
-    hemi: [0x8fa3ff, 0x2a2440, 0.55] as const,
-    sun: [0x9db4ff, 0.45] as const,
-  },
-};
-
-type Palette = (typeof PAL)["day"] | (typeof PAL)["night"];
 
 const tmpV = new THREE.Vector3();
 
@@ -93,9 +58,7 @@ function hash(i: number) {
 function shapeFrom(c: number[], start: number, scale = 1, cx = 0, cz = 0): THREE.Shape | null {
   const pts: THREE.Vector2[] = [];
   for (let i = start; i + 1 < c.length; i += 2) {
-    const x = cx + (c[i] - cx) * scale;
-    const z = cz + (c[i + 1] - cz) * scale;
-    pts.push(new THREE.Vector2(x, -z)); // shape y = -z (rotateX(-90°) 후 z가 됨)
+    pts.push(new THREE.Vector2(cx + (c[i] - cx) * scale, -(cz + (c[i + 1] - cz) * scale)));
   }
   if (pts.length > 3 && pts[0].distanceTo(pts[pts.length - 1]) < 0.01) pts.pop();
   if (pts.length < 3) return null;
@@ -156,30 +119,51 @@ export class SceneController {
   private camera: THREE.Camera = this.ortho;
   private composer: EffectComposer;
   private renderPass: RenderPass;
+  private bloom: UnrealBloomPass;
+  private miniPasses: ShaderPass[] = [];
   private tiltH: ShaderPass;
   private tiltV: ShaderPass;
 
   private hemi = new THREE.HemisphereLight();
   private sun = new THREE.DirectionalLight();
+  private sky = new SkyBackground();
+  private fog = new THREE.Fog(0xcde3f3, 1000, 10000);
+  private precip = new Precipitation();
   private world = new THREE.Group();
   private ground?: THREE.Mesh;
   private buildingsGroup = new THREE.Group();
   private landmarksGroup = new THREE.Group();
+  private treesGroup = new THREE.Group();
   private animGroup = new THREE.Group();
   private cars?: THREE.InstancedMesh;
   private carState: { path: number; s: number; v: number }[] = [];
   private carPaths: CarPath[] = [];
   private clouds: THREE.Mesh[] = [];
 
+  // 날씨에 따라 색을 바꾸는 재질
+  private mats: {
+    top?: THREE.MeshStandardMaterial;
+    roads?: THREE.MeshStandardMaterial;
+    green?: THREE.MeshStandardMaterial;
+    water?: THREE.MeshStandardMaterial;
+    hill?: THREE.MeshStandardMaterial;
+  } = {};
+  private crowns?: THREE.InstancedMesh;
+  private crownBase: THREE.Color[] = [];
+  private treeSnow = -1;
+
   private container: HTMLElement;
   private ro: ResizeObserver;
   private raf = 0;
   private last = performance.now();
+  private lastEnv = 0;
   private w = 1;
   private h = 1;
 
   private view: ViewMode = "iso";
-  private night = false;
+  private env: EnvState = { ...DEFAULT_ENV };
+  private look: EnvLook = envLook(DEFAULT_ENV);
+  private litLandmarks = false;
   private opts: SceneOptions = { buildings: true, landmarks: true, shadows: true, speed: 1 };
 
   private target = new THREE.Vector3();
@@ -203,6 +187,8 @@ export class SceneController {
 
   onFrame?: () => void;
   onBearing?: (deg: number) => void;
+  /** 낮(1)~밤(0) 정도가 바뀔 때 — UI 테마용 */
+  onDaylight?: (dayF: number) => void;
 
   constructor(container: HTMLElement) {
     this.container = container;
@@ -210,46 +196,54 @@ export class SceneController {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     const cv = this.renderer.domElement;
     cv.style.display = "block";
     cv.style.touchAction = "none";
     container.appendChild(cv);
 
-    this.scene.add(this.hemi, this.sun, this.sun.target, this.world);
+    // 유리·물에 비칠 주변광
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+
+    this.scene.add(this.hemi, this.sun, this.sun.target, this.world, this.precip.group);
+    this.scene.background = this.sky.texture;
+    this.scene.fog = this.fog;
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.6;
-    this.world.add(this.buildingsGroup, this.landmarksGroup, this.animGroup);
+    this.world.add(this.buildingsGroup, this.landmarksGroup, this.treesGroup, this.animGroup);
 
     this.composer = new EffectComposer(this.renderer);
     this.renderPass = new RenderPass(this.scene, this.camera);
     this.composer.addPass(this.renderPass);
-    // 미니어처: 장난감처럼 진한 색 + 높은 대비
+    // 밤: 창문·가로등 빛 번짐
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.75, 0.55, 0.78);
+    this.composer.addPass(this.bloom);
+    // 미니어처: 진한 색 + 대비 + 틸트시프트 + 비네팅
     const sat = new ShaderPass(HueSaturationShader);
-    sat.uniforms["saturation"].value = 0.42;
-    this.composer.addPass(sat);
+    sat.uniforms["saturation"].value = 0.38;
     const bc = new ShaderPass(BrightnessContrastShader);
-    bc.uniforms["brightness"].value = -0.04;
-    bc.uniforms["contrast"].value = 0.16;
-    this.composer.addPass(bc);
+    bc.uniforms["brightness"].value = -0.03;
+    bc.uniforms["contrast"].value = 0.14;
     this.tiltH = new ShaderPass(HorizontalTiltShiftShader);
     this.tiltV = new ShaderPass(VerticalTiltShiftShader);
     this.tiltH.uniforms["r"].value = 0.52;
     this.tiltV.uniforms["r"].value = 0.52;
-    this.composer.addPass(this.tiltH);
-    this.composer.addPass(this.tiltV);
     const vig = new ShaderPass(VignetteShader);
     vig.uniforms["offset"].value = 0.95;
-    vig.uniforms["darkness"].value = 1.25;
-    this.composer.addPass(vig);
+    vig.uniforms["darkness"].value = 1.2;
+    this.miniPasses = [sat, bc, this.tiltH, this.tiltV, vig];
+    this.miniPasses.forEach((p) => this.composer.addPass(p));
     this.composer.addPass(new OutputPass());
 
     this.bindInput(cv);
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(container);
     this.resize();
-    this.applyLights();
+    this.applyEnv();
     this.loop = this.loop.bind(this);
     this.raf = requestAnimationFrame(this.loop);
   }
@@ -277,14 +271,16 @@ export class SceneController {
     this.renderPass.camera = this.camera;
     this.animGroup.visible = v === "anim";
     this.applyGroundThickness();
-    this.applyBackground();
+    this.applyEnv();
   }
 
-  setNight(night: boolean) {
-    if (night === this.night) return;
-    this.night = night;
-    this.applyLights();
-    if (this.data) this.rebuild();
+  /** 시간·날씨·미세먼지·스타일 */
+  setEnv(e: Partial<EnvState>) {
+    const prev = this.env;
+    this.env = { ...this.env, ...e };
+    const restyle = prev.style !== this.env.style;
+    if (restyle && this.data) this.rebuild();
+    else this.applyEnv();
   }
 
   setOptions(o: Partial<SceneOptions>) {
@@ -303,7 +299,6 @@ export class SceneController {
   }
 
   faceNorth() {
-    // 가장 가까운 '북쪽이 위' 각도로
     this.azGoal = Math.round(this.azGoal / (Math.PI * 2)) * Math.PI * 2;
   }
 
@@ -336,7 +331,6 @@ export class SceneController {
     return this.anchors.get(id);
   }
 
-  /** 3D 위치 → 화면 좌표. 화면 밖이면 null */
   project(p: THREE.Vector3): { x: number; y: number } | null {
     tmpV.copy(p).project(this.camera);
     if (tmpV.z > 1 || tmpV.x < -1.2 || tmpV.x > 1.2 || tmpV.y < -1.2 || tmpV.y > 1.2) return null;
@@ -347,6 +341,7 @@ export class SceneController {
     cancelAnimationFrame(this.raf);
     this.ro.disconnect();
     disposeTree(this.world);
+    this.precip.dispose();
     this.composer.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
@@ -363,24 +358,27 @@ export class SceneController {
     return y;
   }
 
-  private pal(): Palette {
-    return this.night ? PAL.night : PAL.day;
+  private pal() {
+    return palette(this.env.style, season());
   }
 
   private clearWorld() {
-    for (const g of [this.buildingsGroup, this.landmarksGroup, this.animGroup]) {
+    for (const g of [this.buildingsGroup, this.landmarksGroup, this.treesGroup, this.animGroup]) {
       disposeTree(g);
       g.clear();
     }
     for (const c of [...this.world.children]) {
-      if (c !== this.buildingsGroup && c !== this.landmarksGroup && c !== this.animGroup) {
+      if (![this.buildingsGroup, this.landmarksGroup, this.treesGroup, this.animGroup].includes(c as THREE.Group)) {
         disposeTree(c);
         this.world.remove(c);
       }
     }
     this.cars = undefined;
+    this.crowns = undefined;
+    this.treeSnow = -1;
     this.clouds = [];
     this.anchors.clear();
+    this.mats = {};
   }
 
   private rebuild() {
@@ -389,59 +387,68 @@ export class SceneController {
     const P = this.pal();
     const { hw, hd } = this.extent;
     const data = this.data;
-    const o = areaOrigin(this.meta);
 
-    // 받침판 (윗면 = 지면, 옆면 = 디오라마 단면)
     const side = new THREE.MeshStandardMaterial({ color: P.side, flatShading: true, roughness: 0.9 });
-    const top = new THREE.MeshStandardMaterial({ color: P.ground, roughness: 0.95 });
-    this.ground = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, 1, hd * 2), [side, side, top, side, side, side]);
+    this.mats.top = new THREE.MeshStandardMaterial({ color: P.ground, roughness: 0.95 });
+    this.ground = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, 1, hd * 2), [side, side, this.mats.top, side, side, side]);
     this.ground.receiveShadow = true;
     this.world.add(this.ground);
     this.applyGroundThickness();
 
-    // 언덕 (남산 등)
+    this.mats.hill = new THREE.MeshStandardMaterial({ color: P.hill, flatShading: true, roughness: 0.95 });
     for (const h of this.hills) {
       const prof: THREE.Vector2[] = [];
       for (let i = 0; i <= 14; i++) {
         const t = i / 14;
         prof.push(new THREE.Vector2(h.r * t, h.h * Math.cos((t * Math.PI) / 2) ** 2));
       }
-      const g = new THREE.LatheGeometry(prof, 28);
-      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: P.hill, flatShading: true, roughness: 0.9 }));
+      const m = new THREE.Mesh(new THREE.LatheGeometry(prof, 28), this.mats.hill);
       m.position.set(h.x, 0, h.z);
       m.receiveShadow = true;
       m.castShadow = true;
       this.world.add(m);
     }
 
-    this.addFlat(data.w, P.water, 0.25);
-    this.addFlat(data.g, P.green, 0.4);
+    this.mats.water = new THREE.MeshStandardMaterial({ color: P.water, roughness: this.env.style === "real" ? 0.08 : 0.5, metalness: 0.1 });
+    this.mats.green = new THREE.MeshStandardMaterial({ color: P.green, roughness: 0.95 });
+    this.addFlat(data.w, this.mats.water, 0.25);
+    this.addFlat(data.g, this.mats.green, 0.4);
     this.addRoads(data.r, P);
+    this.buildLandmarks();
+    this.addBuildings(data.b, P);
+    this.addTrees(data.g);
+    this.addAnimLayer(data.r);
+    this.setOptions({});
+    this.animGroup.visible = this.view === "anim";
+    this.applyEnv();
+  }
 
-    // 랜드마크 (주변 OSM 건물은 비움)
-    const clears: { x: number; z: number; r: number }[] = [];
+  /** 랜드마크 (밤에는 조명이 켜진 모델로 교체) */
+  private landmarkClears: { x: number; z: number; r: number }[] = [];
+  private buildLandmarks() {
+    if (!this.meta) return;
+    disposeTree(this.landmarksGroup);
+    this.landmarksGroup.clear();
+    const o = areaOrigin(this.meta);
+    const night = this.look.dayF < 0.4;
+    this.litLandmarks = night;
+    this.landmarkClears = [];
     for (const p of this.places) {
       const [x, z] = toLocal(p.lat, p.lon, o);
       const base = this.heightAt(x, z);
       if (p.landmark) {
-        const lm = buildLandmark(p.landmark, this.night);
+        const lm = buildLandmark(p.landmark, night);
         lm.group.position.set(x, base, z);
         this.landmarksGroup.add(lm.group);
-        clears.push({ x, z, r: lm.clear });
+        this.landmarkClears.push({ x, z, r: lm.clear });
         this.anchors.set(p.id, new THREE.Vector3(x, base + lm.height, z));
       } else {
         this.anchors.set(p.id, new THREE.Vector3(x, base + 6, z));
       }
     }
-
-    this.addBuildings(data.b, P, clears);
-    this.addAnimLayer(data.r, P);
-    this.setOptions({});
-    this.animGroup.visible = this.view === "anim";
-    this.applyBackground();
   }
 
-  private addFlat(polys: number[][], color: string, y: number) {
+  private addFlat(polys: number[][], mat: THREE.Material, y: number) {
     const geos: THREE.BufferGeometry[] = [];
     for (const p of polys) {
       const s = shapeFrom(p, 0);
@@ -455,12 +462,12 @@ export class SceneController {
     const merged = mergeGeometries(geos);
     geos.forEach((g) => g.dispose());
     if (!merged) return;
-    const m = new THREE.Mesh(merged, new THREE.MeshStandardMaterial({ color, roughness: 0.9 }));
+    const m = new THREE.Mesh(merged, mat);
     m.receiveShadow = true;
     this.world.add(m);
   }
 
-  private addRoads(lines: number[][], P: Palette) {
+  private addRoads(lines: number[][], P: ReturnType<typeof palette>) {
     const pos: number[] = [];
     const col: number[] = [];
     const cMin = new THREE.Color(P.road);
@@ -477,7 +484,6 @@ export class SceneController {
         const len = Math.hypot(dx, dz);
         if (len < 0.01) continue;
         const ux = dx / len, uz = dz / len;
-        // 이음새가 벌어지지 않게 양끝을 반폭만큼 늘림
         x1 -= ux * w * 0.5; z1 -= uz * w * 0.5;
         x2 += ux * w * 0.5; z2 += uz * w * 0.5;
         const nx = -uz * w * 0.5, nz = ux * w * 0.5;
@@ -496,19 +502,23 @@ export class SceneController {
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }));
+    this.mats.roads = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide, emissive: "#ff9a4a", emissiveIntensity: 0 });
+    const m = new THREE.Mesh(g, this.mats.roads);
     m.receiveShadow = true;
     this.world.add(m);
   }
 
-  private addBuildings(list: number[][], P: Palette, clears: { x: number; z: number; r: number }[]) {
+  private addBuildings(list: number[][], P: ReturnType<typeof palette>) {
     const normal: THREE.BufferGeometry[] = [];
-    const lit: THREE.BufferGeometry[] = [];
+    const glass: THREE.BufferGeometry[] = [];
     const trad: THREE.BufferGeometry[] = [];
-    const tints = P.tints.map((t) => new THREE.Color(t));
-    const white = new THREE.Color("#ffffff");
+    const walls = P.walls.map((t) => new THREE.Color(t));
+    const glassC = P.glass.map((t) => new THREE.Color(t));
+    const roofGray = new THREE.Color(this.env.style === "real" ? "#8f8b85" : "#ffffff");
     const tradWall = new THREE.Color(P.tradWall);
     const tradRoof = new THREE.Color(P.tradRoof);
+    const clears = this.landmarkClears;
+    const real = this.env.style === "real";
 
     list.forEach((b, i) => {
       const h = Math.max(3, b[0]);
@@ -549,13 +559,13 @@ export class SceneController {
       g.rotateX(-Math.PI / 2);
       g.translate(0, base, 0);
       const c = clean(g);
-      const tint = tints[Math.floor(hash(i) * tints.length)];
-      paint(c, tint, this.night ? tint.clone().multiplyScalar(0.8) : tint.clone().lerp(white, 0.45));
-      if (this.night && hash(i * 7 + 3) < 0.22) lit.push(c);
-      else normal.push(c);
+      const isGlass = real && h >= 45;
+      const tint = isGlass ? glassC[Math.floor(hash(i) * glassC.length)] : walls[Math.floor(hash(i) * walls.length)];
+      paint(c, tint, real ? tint.clone().lerp(roofGray, 0.55) : tint.clone().lerp(roofGray, 0.45));
+      (isGlass ? glass : normal).push(c);
     });
 
-    const addMerged = (geos: THREE.BufferGeometry[], m: THREE.Material) => {
+    const addMerged = (geos: THREE.BufferGeometry[], m: THREE.MeshStandardMaterial) => {
       if (!geos.length) return;
       const merged = mergeGeometries(geos);
       geos.forEach((g) => g.dispose());
@@ -565,13 +575,81 @@ export class SceneController {
       mesh.receiveShadow = true;
       this.buildingsGroup.add(mesh);
     };
-    addMerged(normal, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85 }));
-    addMerged(lit, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85, emissive: "#ffcf7a", emissiveIntensity: 0.35 }));
-    addMerged(trad, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 }));
+    const mNormal = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.86, emissive: "#000000" });
+    patchFacade(mNormal, true);
+    const mGlass = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.18, metalness: 0.55, envMapIntensity: 1.2 });
+    patchFacade(mGlass, true);
+    const mTrad = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 });
+    patchFacade(mTrad, false);
+    addMerged(normal, mNormal);
+    addMerged(glass, mGlass);
+    addMerged(trad, mTrad);
+  }
+
+  /** 공원·산의 나무 (인스턴싱: 수천 그루도 그리기 호출 몇 번) */
+  private addTrees(green: number[][]) {
+    const spots = treeSpots(green, this.hills, (x, z) => this.heightAt(x, z) + 0.3);
+    if (!spots.length) return;
+    const s = season();
+    const n = spots.length;
+    const trunkGeo = new THREE.CylinderGeometry(0.35, 0.55, 3.2, 5);
+    trunkGeo.translate(0, 1.6, 0);
+    const trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshStandardMaterial({ color: "#5a4636", roughness: 1 }), n);
+    const crownGeoLeaf = new THREE.IcosahedronGeometry(2.9, 0);
+    crownGeoLeaf.translate(0, 5.6, 0);
+    const crownGeoPine = new THREE.ConeGeometry(2.5, 7.5, 6);
+    crownGeoPine.translate(0, 6.4, 0);
+    const pines = spots.filter((t) => t.pine);
+    const leafs = spots.filter((t) => !t.pine);
+    const mk = (geo: THREE.BufferGeometry, count: number) => {
+      const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), Math.max(1, count));
+      im.castShadow = true;
+      im.receiveShadow = true;
+      return im;
+    };
+    const pineMesh = mk(crownGeoPine, pines.length);
+    const leafMesh = mk(crownGeoLeaf, leafs.length);
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const v = new THREE.Vector3();
+    const sc = new THREE.Vector3();
+    const leafColor = {
+      spring: ["#8cc66a", "#a6d47c", "#f2b8c6"],
+      summer: ["#4f8f3f", "#5e9e48", "#3f7a37"],
+      autumn: ["#d08a3c", "#c4582f", "#d9b04a", "#7f9a45"],
+      winter: ["#8b7d6d", "#7a6e62", "#9a8b78"],
+    }[s].map((c) => new THREE.Color(c));
+    const pineColor = ["#2f5d3a", "#35683f", "#28503a"].map((c) => new THREE.Color(c));
+    this.crownBase = [];
+    spots.forEach((t, i) => {
+      sc.setScalar(t.s);
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), hash(i) * 6.28);
+      m.compose(v.set(t.x, t.y, t.z), q, sc);
+      trunks.setMatrixAt(i, m);
+    });
+    pines.forEach((t, i) => {
+      m.compose(v.set(t.x, t.y, t.z), q, sc.setScalar(t.s));
+      pineMesh.setMatrixAt(i, m);
+      pineMesh.setColorAt(i, pineColor[i % pineColor.length]);
+    });
+    leafs.forEach((t, i) => {
+      const k = s === "winter" ? 0.72 : 1; // 겨울 낙엽수는 앙상하게
+      m.compose(v.set(t.x, t.y, t.z), q, sc.set(t.s * k, t.s * (s === "winter" ? 0.85 : 1), t.s * k));
+      leafMesh.setMatrixAt(i, m);
+      const c = leafColor[Math.floor(hash(i * 3) * leafColor.length)];
+      leafMesh.setColorAt(i, c);
+      this.crownBase.push(c);
+    });
+    trunks.castShadow = true;
+    this.treesGroup.add(trunks, pineMesh, leafMesh);
+    this.crowns = leafMesh;
+    // 소나무도 눈이 쌓이도록 기본색 기억
+    pineMesh.userData.base = pines.map((_, i) => pineColor[i % pineColor.length]);
+    leafMesh.userData.base = this.crownBase;
   }
 
   /** 애니메이션 뷰 전용: 도로를 달리는 차, 떠가는 구름 */
-  private addAnimLayer(lines: number[][], P: Palette) {
+  private addAnimLayer(lines: number[][]) {
     this.carPaths = [];
     for (const l of lines) {
       if (l[0] < 9 || l.length < 5) continue;
@@ -581,12 +659,12 @@ export class SceneController {
       const len = cum[cum.length - 1];
       if (len > 120) this.carPaths.push({ pts, cum, len });
     }
-    const n = Math.min(70, this.carPaths.length * 3);
+    const n = Math.min(90, this.carPaths.length * 3);
     if (n > 0) {
-      const geo = new THREE.BoxGeometry(4.2, 2.4, 8);
-      this.cars = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.6, flatShading: true }), n);
+      const geo = new THREE.BoxGeometry(4.2, 2.2, 8);
+      this.cars = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.3, flatShading: true }), n);
       this.cars.castShadow = true;
-      const colors = P.car.map((c) => new THREE.Color(c));
+      const colors = ["#e9ecef", "#212529", "#868e96", "#c92a2a", "#1c7ed6", "#f8f9fa"].map((c) => new THREE.Color(c));
       this.carState = [];
       for (let i = 0; i < n; i++) {
         const path = i % this.carPaths.length;
@@ -595,7 +673,7 @@ export class SceneController {
       }
       this.animGroup.add(this.cars);
     }
-    const cloudMat = new THREE.MeshStandardMaterial({ color: this.night ? "#6c7398" : "#ffffff", flatShading: true, transparent: true, opacity: 0.92 });
+    const cloudMat = new THREE.MeshStandardMaterial({ color: "#ffffff", flatShading: true, transparent: true, opacity: 0.9 });
     const { hw, hd } = this.extent;
     for (let i = 0; i < 7; i++) {
       const parts: THREE.BufferGeometry[] = [];
@@ -631,10 +709,10 @@ export class SceneController {
         const t = b > a ? (c.s - a) / (b - a) : 0;
         const x1 = p.pts[(k - 1) * 2], z1 = p.pts[(k - 1) * 2 + 1], x2 = p.pts[k * 2], z2 = p.pts[k * 2 + 1];
         const ang = Math.atan2(x2 - x1, z2 - z1);
-        const off = c.v > 0 ? 2.5 : -2.5; // 차선
+        const off = c.v > 0 ? 2.5 : -2.5;
         const x = x1 + (x2 - x1) * t + Math.cos(ang) * off;
         const z = z1 + (z2 - z1) * t - Math.sin(ang) * off;
-        pos.set(x, 1.9 + this.heightAt(x, z), z);
+        pos.set(x, 1.8 + this.heightAt(x, z), z);
         q.setFromAxisAngle(up, ang);
         m.compose(pos, q, one);
         this.cars!.setMatrixAt(i, m);
@@ -646,6 +724,73 @@ export class SceneController {
       c.position.x += dt * 14 * sp;
       if (c.position.x > hw + 200) c.position.x = -hw - 200;
     }
+  }
+
+  // ───────────────────────── 빛·날씨
+
+  /** 해 위치·하늘·안개·젖은 길·눈 쌓임·밤 조명 반영 (1초마다, 설정이 바뀔 때) */
+  private applyEnv() {
+    const L = envLook(this.env);
+    this.look = L;
+    const P = this.pal();
+    const mini = this.view === "mini";
+    const snow = this.env.weather === "snow" ? 1 : 0;
+    const wet = this.env.weather === "rain" ? 1 : 0;
+    const night = 1 - L.dayF;
+
+    this.hemi.color.copy(L.hemiSky);
+    this.hemi.groundColor.copy(L.hemiGround);
+    this.hemi.intensity = L.hemiI;
+    this.sun.color.copy(L.sunColor);
+    this.sun.intensity = L.sunI;
+    this.scene.environmentIntensity = L.envI;
+    this.renderer.toneMappingExposure = L.exposure;
+
+    if (mini) {
+      this.scene.background = new THREE.Color(P.desk).multiplyScalar(0.35 + 0.65 * L.dayF);
+    } else {
+      this.sky.paint(L.skyTop, L.horizon);
+      this.scene.background = this.sky.texture;
+    }
+    this.fog.color.copy(L.horizon);
+
+    FACADE.uNight.value = this.env.style === "real" ? night : night * 0.8;
+    FACADE.uSnow.value = snow * 0.85;
+    FACADE.uWin.value = P.windows * (0.6 + 0.4 * L.dayF);
+
+    const m = this.mats;
+    const C = (h: string) => new THREE.Color(h);
+    if (m.top) m.top.color.copy(C(P.ground).lerp(C("#f3f5f8"), snow * 0.9).multiplyScalar(1 - wet * 0.25));
+    if (m.green) m.green.color.copy(C(P.green).lerp(C("#eef1f4"), snow * 0.85));
+    if (m.hill) m.hill.color.copy(C(P.hill).lerp(C("#e8ecf0"), snow * 0.7));
+    if (m.roads) {
+      m.roads.color.setScalar(1 - wet * 0.3);
+      m.roads.roughness = wet ? 0.28 : 0.92;
+      m.roads.metalness = wet ? 0.25 : 0;
+      m.roads.emissive.set(snow ? "#ffffff" : "#ff9a4a");
+      m.roads.emissiveIntensity = snow ? 0.18 : night * 0.22;
+    }
+    if (m.water) m.water.color.copy(C(P.water).multiplyScalar(0.55 + 0.45 * L.dayF));
+    if (this.treeSnow !== snow) {
+      this.treeSnow = snow;
+      const white = C("#f2f4f7");
+      for (const mesh of this.treesGroup.children as THREE.InstancedMesh[]) {
+        const base = mesh.userData.base as THREE.Color[] | undefined;
+        if (!base || !mesh.instanceColor) continue;
+        base.forEach((c, i) => mesh.setColorAt(i, c.clone().lerp(white, snow * 0.6)));
+        mesh.instanceColor.needsUpdate = true;
+      }
+    }
+
+    // 밤이 되면 랜드마크 조명 모델로
+    if (this.meta && (L.dayF < 0.4) !== this.litLandmarks) {
+      this.buildLandmarks();
+      this.landmarksGroup.visible = this.opts.landmarks;
+    }
+
+    const kind = this.env.weather === "rain" ? "rain" : this.env.weather === "snow" ? "snow" : "none";
+    this.precip.set(kind, Math.min(1800, this.viewH * 0.9));
+    this.onDaylight?.(L.dayF);
   }
 
   // ───────────────────────── 카메라·렌더링
@@ -662,33 +807,19 @@ export class SceneController {
     this.ground.position.y = -t / 2;
   }
 
-  private applyBackground() {
-    const P = this.pal();
-    this.scene.background = new THREE.Color(this.view === "mini" ? P.desk : P.bg);
-  }
-
-  private applyLights() {
-    const P = this.pal();
-    this.hemi.color.set(P.hemi[0]);
-    this.hemi.groundColor.set(P.hemi[1]);
-    this.hemi.intensity = P.hemi[2];
-    this.sun.color.set(P.sun[0]);
-    this.sun.intensity = P.sun[1];
-    this.applyBackground();
-  }
-
   private resize() {
     const r = this.container.getBoundingClientRect();
     this.w = Math.max(1, r.width);
     this.h = Math.max(1, r.height);
     this.renderer.setSize(this.w, this.h);
     this.composer.setSize(this.w, this.h);
+    this.bloom.resolution.set(this.w / 2, this.h / 2);
     this.tiltH.uniforms["h"].value = 2.4 / this.w;
     this.tiltV.uniforms["v"].value = 2.4 / this.h;
   }
 
   private updateCamera(dt: number) {
-    const k = 1 - Math.pow(0.0015, dt); // 부드럽게 따라가기
+    const k = 1 - Math.pow(0.0015, dt);
     if (this.view === "anim") this.azGoal += dt * 0.07 * this.opts.speed;
     this.az += (this.azGoal - this.az) * k;
     this.viewH += (this.viewHGoal - this.viewH) * k;
@@ -721,8 +852,13 @@ export class SceneController {
     this.camera.position.copy(this.target).addScaledVector(dir, dist);
     this.camera.lookAt(this.target);
 
-    // 해: 남동쪽 위에서 비춤, 그림자 범위는 화면에 맞춤
-    this.sun.position.copy(this.target).add(new THREE.Vector3(500, 1100, 650));
+    // 대기 원근감: 화면 안쪽(먼 곳)일수록 흐릿하게. 미세먼지·비가 많을수록 가깝게
+    const fk = this.look.fogK + (this.view === "mini" ? 2.5 : 0);
+    this.fog.near = dist - this.viewH * 0.25;
+    this.fog.far = dist + this.viewH * fk;
+
+    // 해(또는 달)와 그림자 범위
+    this.sun.position.copy(this.target).addScaledVector(this.look.sunDir, 1500);
     this.sun.target.position.copy(this.target);
     const sc = this.sun.shadow.camera as THREE.OrthographicCamera;
     const half = Math.min(1600, this.viewH * 0.85);
@@ -731,10 +867,9 @@ export class SceneController {
     sc.top = half;
     sc.bottom = -half;
     sc.near = 10;
-    sc.far = 3500;
+    sc.far = 4000;
     sc.updateProjectionMatrix();
 
-    // 화면에서 북쪽이 가리키는 방향(시계방향 각도)
     this.onBearing?.((this.az * 180) / Math.PI);
   }
 
@@ -742,9 +877,19 @@ export class SceneController {
     this.raf = requestAnimationFrame(this.loop);
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
+    if (now - this.lastEnv > 1000) {
+      this.lastEnv = now;
+      this.applyEnv();
+    }
     this.updateCamera(dt);
     if (this.view === "anim") this.updateAnim(dt);
-    if (this.view === "mini") this.composer.render();
+    this.precip.update(dt, this.target);
+
+    const mini = this.view === "mini";
+    const bloomOn = this.env.quality === "high" && this.look.dayF < 0.55;
+    this.bloom.enabled = bloomOn;
+    this.miniPasses.forEach((p) => (p.enabled = mini));
+    if (mini || bloomOn) this.composer.render();
     else this.renderer.render(this.scene, this.camera);
     this.onFrame?.();
   }
