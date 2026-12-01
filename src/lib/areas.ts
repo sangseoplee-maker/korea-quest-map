@@ -39,6 +39,11 @@ export function toLocal(lat: number, lon: number, origin: [number, number]): [nu
   return [x, z];
 }
 
+/** toLocal의 반대: 미터 좌표 → 위도·경도 */
+export function fromLocal(x: number, z: number, origin: [number, number]): [number, number] {
+  return [origin[0] - z / M_PER_DEG_LAT, origin[1] + x / (M_PER_DEG_LON_EQ * Math.cos((origin[0] * Math.PI) / 180))];
+}
+
 /** 지역의 절반 너비(동서)와 절반 깊이(남북), 미터 */
 export function areaExtent(a: AreaMeta): { hw: number; hd: number } {
   const o = areaOrigin(a);
