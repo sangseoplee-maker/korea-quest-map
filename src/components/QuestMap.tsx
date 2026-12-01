@@ -148,7 +148,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       }));
     // 미술관·박물관·공연장 (큰 핀) + 공연장 밖의 행사 (작은 핀)
     const venues: Pin[] = VENUES.filter((v) => v.area === area.id).map((v) => ({
-      id: `v-${v.id}`, cat: "show", lat: v.lat, lon: v.lon, name: v.name[L], nameKo: v.name.ko, curated: true, icon: VENUE_ICON[v.kind], venue: v.id,
+      id: `v-${v.id}`, cat: "show", lat: v.lat, lon: v.lon, name: v.name[L], nameKo: v.name.ko, curated: true, icon: VENUE_ICON[v.kind], venue: v.id, landmark: v.landmark,
     }));
     const today = todayKST();
     const evs: Pin[] = events
@@ -256,7 +256,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       const pts: MapPoint[] = [
         ...areaPlaces,
         ...tp.map((t) => ({ id: t.id, lat: t.lat, lon: t.lon })),
-        ...VENUES.filter((v) => v.area === area.id).map((v) => ({ id: `v-${v.id}`, lat: v.lat, lon: v.lon })),
+        ...VENUES.filter((v) => v.area === area.id).map((v) => ({ id: `v-${v.id}`, lat: v.lat, lon: v.lon, landmark: v.landmark })),
         ...ev.filter((e) => e.area === area.id && !e.venue && e.lat && e.lon).map((e) => ({ id: `e-${e.id}`, lat: e.lat!, lon: e.lon! })),
       ];
       ctrlRef.current.setArea(area, data, pts);

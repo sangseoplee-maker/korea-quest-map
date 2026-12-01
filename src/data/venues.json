@@ -248,7 +248,8 @@
    "콘서트홀",
    "오페라극장",
    "IBK"
-  ]
+  ],
+  "landmark": "opera"
  },
  {
   "id": "gugak",
@@ -283,7 +284,8 @@
    "KSPO돔",
    "올림픽체조경기장",
    "체조경기장"
-  ]
+  ],
+  "landmark": "dome"
  },
  {
   "id": "olympichall",

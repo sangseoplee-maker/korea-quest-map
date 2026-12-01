@@ -21,6 +21,13 @@ export const LANDMARK_SCALE: Record<LandmarkKind, number> = {
   cathedral: 1.8,
   lotte: 1.15,
   sixtythree: 1.3,
+  castle: 1.5,
+  warehouse: 1.7,
+  stage: 1.8,
+  stalls: 1.7,
+  peacegate: 1.6,
+  dome: 1.15,
+  opera: 1.3,
 };
 
 const SQ2 = Math.SQRT2;
@@ -267,7 +274,29 @@ function lotteTower(night: boolean): LandmarkModel {
   const spike = mesh(new THREE.CylinderGeometry(0.6, 1.6, 30, 6), light);
   spike.position.y = 540 + 15;
   g.add(spike);
-  return { group: g, height: 575, clear: 70 };
+  if (!night) return { group: g, height: 575, clear: 70 };
+  // 밤: 빛의 띠 세 줄이 타워를 따라 오르내림
+  const bandMat = new THREE.MeshBasicMaterial({ color: "#9fd8ff", transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const bands = [0, 1, 2].map(() => {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 6, 4, 1, true), bandMat);
+    b.rotation.y = Math.PI / 4;
+    g.add(b);
+    return b;
+  });
+  return {
+    group: g,
+    height: 575,
+    clear: 70,
+    update: (t) => {
+      bands.forEach((b, i) => {
+        const y = ((t * 60 + i * 157) % 470);
+        const r = 36 * (1 - (y / 470) * 0.64) + 1.5; // 테이퍼 반지름에 맞춤
+        b.position.y = y;
+        b.scale.set(r * Math.SQRT2, 1, r * Math.SQRT2);
+      });
+      bandMat.color.setHSL((t * 0.05) % 1, 0.7, 0.65);
+    },
+  };
 }
 
 function sixtyThree(night: boolean): LandmarkModel {
@@ -281,6 +310,237 @@ function sixtyThree(night: boolean): LandmarkModel {
   g.add(taper(58, 28, 238, 0.78, gold, 12));
   g.add(box(14, 10, 10, mat("#e5e1d8"), 250));
   return { group: g, height: 270, clear: 55 };
+}
+
+
+// ───────────────────────── 볼거리 확장 (잠실·성수·홍대·명동·올림픽공원·예술의전당)
+
+/** 롯데월드 매직아일랜드 성: 섬 위 성채 + 뾰족 지붕 탑, 밤엔 조명 */
+function castle(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const isle = mesh(new THREE.CylinderGeometry(70, 74, 4, 28), mat("#b9c79b"));
+  isle.position.y = 2;
+  g.add(isle);
+  const wall = mat("#f4efe6", night ? { emissive: "#ffe2a8", emissiveIntensity: 0.25 } : {});
+  const roofM = mat("#3b6fd1", night ? { emissive: "#4c7cff", emissiveIntensity: 0.6 } : { roughness: 0.4 });
+  const tower = (x: number, z: number, r: number, h: number, roofH: number) => {
+    const t = mesh(new THREE.CylinderGeometry(r, r * 1.05, h, 12), wall);
+    t.position.set(x, 4 + h / 2, z);
+    const c = mesh(new THREE.ConeGeometry(r * 1.35, roofH, 12), roofM);
+    c.position.set(x, 4 + h + roofH / 2, z);
+    g.add(t, c);
+  };
+  g.add(box(46, 18, 30, wall, 4));
+  tower(0, 0, 9, 34, 26);
+  for (const [x, z] of [[-24, -14], [24, -14], [-24, 14], [24, 14]]) tower(x, z, 5, 22, 14);
+  const pinkRoof = mat("#ff8fab", night ? { emissive: "#ff5c8a", emissiveIntensity: 0.5 } : {});
+  const p = mesh(new THREE.ConeGeometry(6, 10, 12), pinkRoof);
+  p.position.set(0, 4 + 18 + 5, 15);
+  g.add(p);
+  if (!night) return { group: g, height: 70, clear: 70 };
+  return {
+    group: g,
+    height: 70,
+    clear: 70,
+    update: (t) => {
+      (roofM as THREE.MeshStandardMaterial).emissiveIntensity = 0.45 + 0.3 * Math.sin(t * 2);
+      (pinkRoof as THREE.MeshStandardMaterial).emissiveIntensity = 0.45 + 0.3 * Math.sin(t * 2 + 1.5);
+    },
+  };
+}
+
+/** 성수 붉은 벽돌 창고 카페: 톱니 지붕, 밤엔 팝업 네온사인 */
+function warehouse(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const brick = mat("#9c3f2c");
+  g.add(box(44, 11, 26, brick));
+  const roofM = mat("#5d5a57");
+  for (let i = 0; i < 4; i++) {
+    const s = new THREE.Shape();
+    s.moveTo(0, 0);
+    s.lineTo(11, 0);
+    s.lineTo(0, 6);
+    s.lineTo(0, 0);
+    const pr = new THREE.ExtrudeGeometry(s, { depth: 26, bevelEnabled: false });
+    pr.translate(-22 + i * 11, 11, -13);
+    g.add(mesh(pr, roofM));
+  }
+  const glassM = mat(night ? "#ffd27f" : "#2f3b47", night ? { emissive: "#ffb347", emissiveIntensity: 0.9 } : { metalness: 0.3, roughness: 0.2 });
+  g.add(box(30, 6, 0.6, glassM, 1.5, 0, 13.2));
+  const neon = mat("#ff4fa3", { emissive: "#ff4fa3", emissiveIntensity: night ? 1.6 : 0.6 });
+  const sign = box(18, 3.2, 0.8, neon, 8, 0, 13.6);
+  g.add(sign);
+  // 옆에 컨테이너 팝업 두 동
+  g.add(box(12, 5, 5, mat("#2f9e8f"), 0, 32, 6));
+  g.add(box(12, 5, 5, mat("#f2c14e"), 5, 32, 6));
+  return {
+    group: g,
+    height: 26,
+    clear: 40,
+    update: (t) => {
+      // 네온 깜빡임
+      (neon as THREE.MeshStandardMaterial).emissiveIntensity = (night ? 1.6 : 0.6) * (Math.sin(t * 9) > -0.85 ? 1 : 0.2);
+    },
+  };
+}
+
+/** 홍대 버스킹 무대: 스포트라이트 + 떠오르는 음표 */
+function noteTexture() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const x = c.getContext("2d")!;
+  x.fillStyle = "#fff";
+  x.font = "bold 52px sans-serif";
+  x.textAlign = "center";
+  x.textBaseline = "middle";
+  x.fillText("♪", 32, 34);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function stage(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  g.add(box(26, 1.6, 16, mat("#3b3b45")));
+  g.add(box(3, 5, 3, mat("#222"), 1.6, -9, -4));
+  g.add(box(3, 5, 3, mat("#222"), 1.6, 9, -4));
+  const beamMat = new THREE.MeshBasicMaterial({ color: "#c77dff", transparent: true, opacity: night ? 0.22 : 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const beams = [-1, 1].map((sgn) => {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(9, 30, 16, 1, true), beamMat);
+    cone.position.set(sgn * 10, 17, -2);
+    g.add(cone);
+    return cone;
+  });
+  const tex = noteTexture();
+  const colors = ["#ff6b9a", "#ffd166", "#4cc9f0", "#c77dff"];
+  const notes = [0, 1, 2, 3, 4, 5].map((i) => {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: colors[i % 4], transparent: true, depthWrite: false, fog: false }));
+    sp.scale.setScalar(9);
+    g.add(sp);
+    return sp;
+  });
+  return {
+    group: g,
+    height: 30,
+    clear: 22,
+    update: (t) => {
+      beams.forEach((b, i) => {
+        b.rotation.z = Math.sin(t * 1.3 + i * 2) * 0.5;
+        beamMat.color.setHSL((t * 0.1 + i * 0.3) % 1, 0.8, 0.6);
+      });
+      notes.forEach((n, i) => {
+        const p = (t * 0.25 + i / notes.length) % 1;
+        n.position.set(Math.sin(t + i * 1.7) * 10, 6 + p * 45, Math.cos(t * 0.7 + i) * 4);
+        (n.material as THREE.SpriteMaterial).opacity = Math.sin(p * Math.PI);
+      });
+    },
+  };
+}
+
+/** 명동 길거리 음식 포장마차 줄 */
+function stalls(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const tents = ["#e8590c", "#c92a2a", "#f08c00"];
+  const bulbs: THREE.MeshStandardMaterial[] = [];
+  for (let i = 0; i < 8; i++) {
+    const z = -42 + i * 12;
+    g.add(box(6, 2.6, 7, mat("#b0a89a"), 0, 0, z));
+    g.add(roof(8, 9, 2.4, 0.15, mat(tents[i % 3]), 3.4, 0, z));
+    const bulb = mat("#fff3bf", { emissive: "#ffd43b", emissiveIntensity: night ? 1.4 : 0.2 });
+    bulbs.push(bulb as THREE.MeshStandardMaterial);
+    const b = mesh(new THREE.SphereGeometry(0.9, 8, 6), bulb);
+    b.position.set(3.6, 3.6, z);
+    g.add(b);
+  }
+  return {
+    group: g,
+    height: 14,
+    clear: 0,
+    update: (t) => {
+      if (!night) return;
+      bulbs.forEach((b, i) => (b.emissiveIntensity = 1.1 + 0.4 * Math.sin(t * 3 + i)));
+    },
+  };
+}
+
+/** 올림픽공원 세계평화의 문: 기둥 위로 날개처럼 펼친 지붕 */
+function peaceGate(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const stone = mat("#dcd6c8");
+  for (const x of [-14, 14]) for (const z of [-8, 8]) g.add(box(3, 20, 3, stone, 0, x, z));
+  const wingM = mat("#e9e5dc", night ? { emissive: "#9db4ff", emissiveIntensity: 0.35 } : {});
+  const under = mat("#c0392b", night ? { emissive: "#e8590c", emissiveIntensity: 0.4 } : {}); // 사신도 단청 느낌
+  for (const sgn of [-1, 1]) {
+    const w = box(40, 2.2, 26, wingM, 0);
+    w.position.set(sgn * 18, 22, 0);
+    w.rotation.z = sgn * 0.22;
+    g.add(w);
+    const u = box(38, 0.6, 22, under, 0);
+    u.position.set(sgn * 18, 20.6, 0);
+    u.rotation.z = sgn * 0.22;
+    g.add(u);
+  }
+  const flame = mat("#ff922b", { emissive: "#ff6b00", emissiveIntensity: 1.5 });
+  const f = mesh(new THREE.ConeGeometry(2.2, 7, 8), flame);
+  f.position.set(0, 3.5, 30);
+  g.add(box(6, 1.2, 6, stone, 0, 0, 30), f);
+  return {
+    group: g,
+    height: 40,
+    clear: 45,
+    update: (t) => {
+      f.scale.set(1 + 0.12 * Math.sin(t * 11), 1 + 0.22 * Math.sin(t * 7), 1 + 0.12 * Math.cos(t * 9));
+    },
+  };
+}
+
+/** KSPO DOME: 밤엔 콘서트 조명 */
+function dome(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  g.add(box(150, 8, 150, mat("#c9cfd6")));
+  const shell = mat("#e9edf1", night ? { emissive: "#7048e8", emissiveIntensity: 0.4 } : { metalness: 0.3, roughness: 0.4 });
+  const d = mesh(new THREE.SphereGeometry(70, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), shell);
+  d.scale.y = 0.42;
+  d.position.y = 8;
+  g.add(d);
+  if (!night) return { group: g, height: 45, clear: 85 };
+  const beamMat = new THREE.MeshBasicMaterial({ color: "#ff4fa3", transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const beams = new THREE.Group();
+  for (let i = 0; i < 6; i++) {
+    const c = new THREE.Mesh(new THREE.ConeGeometry(16, 260, 12, 1, true), beamMat);
+    c.position.y = 130;
+    const arm = new THREE.Group();
+    arm.add(c);
+    arm.rotation.set(0, (i * Math.PI) / 3, 0.4);
+    beams.add(arm);
+  }
+  beams.position.y = 36;
+  g.add(beams);
+  return {
+    group: g,
+    height: 45,
+    clear: 85,
+    update: (t) => {
+      beams.rotation.y = t * 0.6;
+      beamMat.color.setHSL((t * 0.08) % 1, 0.85, 0.6);
+      (shell as THREE.MeshStandardMaterial).emissive.setHSL((t * 0.08 + 0.5) % 1, 0.8, 0.45);
+    },
+  };
+}
+
+/** 예술의전당 오페라하우스: 갓 모양 지붕 */
+function opera(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const white = mat("#efece6", night ? { emissive: "#ffd8a8", emissiveIntensity: 0.25 } : {});
+  g.add(box(110, 6, 80, mat("#cfc9bd")));
+  const body = mesh(new THREE.CylinderGeometry(30, 32, 26, 32), white);
+  body.position.y = 6 + 13;
+  g.add(body);
+  const brim = mesh(new THREE.CylinderGeometry(52, 52, 2.4, 40), mat("#2b2b2b"));
+  brim.position.y = 6 + 27;
+  const crown = mesh(new THREE.CylinderGeometry(22, 26, 16, 32), mat("#2b2b2b"));
+  crown.position.y = 6 + 36;
+  g.add(brim, crown);
+  return { group: g, height: 50, clear: 70 };
 }
 
 export function buildLandmark(kind: LandmarkKind, night: boolean): LandmarkModel {
@@ -299,5 +559,19 @@ export function buildLandmark(kind: LandmarkKind, night: boolean): LandmarkModel
       return lotteTower(night);
     case "sixtythree":
       return sixtyThree(night);
+    case "castle":
+      return castle(night);
+    case "warehouse":
+      return warehouse(night);
+    case "stage":
+      return stage(night);
+    case "stalls":
+      return stalls(night);
+    case "peacegate":
+      return peaceGate(night);
+    case "dome":
+      return dome(night);
+    case "opera":
+      return opera(night);
   }
 }

@@ -1,5 +1,6 @@
 import venuesJson from "@/data/venues.json";
 import type { L10n, Locale } from "./i18n";
+import type { LandmarkKind } from "./places";
 
 export type VenueKind = "museum" | "gallery" | "concert" | "theater";
 
@@ -12,6 +13,7 @@ export interface Venue {
   lon: number;
   name: L10n;
   keywords: string[];
+  landmark?: LandmarkKind;
 }
 
 /** 공연·전시·축제 (scripts/build-events.mjs가 매일 만든 public/events.json) */

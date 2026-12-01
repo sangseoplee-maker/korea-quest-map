@@ -8,7 +8,14 @@ export type LandmarkKind =
   | "tower"
   | "cathedral"
   | "lotte"
-  | "sixtythree";
+  | "sixtythree"
+  | "castle"
+  | "warehouse"
+  | "stage"
+  | "stalls"
+  | "peacegate"
+  | "dome"
+  | "opera";
 
 export interface Place {
   id: string;
@@ -104,7 +111,7 @@ export const PLACES: Place[] = [
   },
   // ── 명동·남산
   {
-    id: "myeongdong-street", area: "myeongdong", cat: "shop", lat: 37.5636, lon: 126.9822,
+    id: "myeongdong-street", area: "myeongdong", cat: "shop", lat: 37.5636, lon: 126.9822, landmark: "stalls",
     name: { ko: "명동 거리", en: "Myeongdong Street", zh: "明洞街", ja: "明洞通り" },
     desc: {
       ko: "K-뷰티 쇼핑과 저녁 길거리 음식의 중심.",
@@ -155,7 +162,7 @@ export const PLACES: Place[] = [
   },
   // ── 홍대·연남
   {
-    id: "hongdae-street", area: "hongdae", cat: "fun", lat: 37.5563, lon: 126.9236,
+    id: "hongdae-street", area: "hongdae", cat: "fun", lat: 37.5563, lon: 126.9236, landmark: "stage",
     name: { ko: "홍대 거리", en: "Hongdae Street", zh: "弘大街", ja: "弘大通り" },
     desc: {
       ko: "버스킹과 인디 공연, 클럽이 모인 젊음의 거리.",
@@ -206,7 +213,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "seongsu-cafe", area: "seongsu", cat: "food", lat: 37.5446, lon: 127.0557,
+    id: "seongsu-cafe", area: "seongsu", cat: "food", lat: 37.5446, lon: 127.0557, landmark: "warehouse",
     name: { ko: "성수동 카페거리", en: "Seongsu Café Street", zh: "圣水洞咖啡街", ja: "聖水洞カフェ通り" },
     desc: {
       ko: "공장과 창고를 고친 카페가 모인 '서울의 브루클린'.",
@@ -305,6 +312,36 @@ export const PLACES: Place[] = [
       en: "A wide park amid the towers—good for cycling.",
       zh: "高楼之间的宽阔公园，适合骑自行车。",
       ja: "ビル街の真ん中の広い公園。サイクリングに最適。",
+    },
+  },
+  {
+    id: "magic-island", area: "jamsil", cat: "fun", lat: 37.5094, lon: 127.1006, landmark: "castle",
+    name: { ko: "롯데월드 매직아일랜드", en: "Lotte World Magic Island", zh: "乐天世界魔幻岛", ja: "ロッテワールド マジックアイランド" },
+    desc: {
+      ko: "석촌호수 위 성. 밤이면 성에 불이 켜지고 퍼레이드가 열려요.",
+      en: "The fairy-tale castle on Seokchon Lake, lit up at night.",
+      zh: "石村湖上的童话城堡，夜晚灯火通明。",
+      ja: "石村湖に浮かぶお城。夜はライトアップされます。",
+    },
+  },
+  {
+    id: "peace-gate", area: "olympic", cat: "culture", lat: 37.5203, lon: 127.1157, landmark: "peacegate",
+    name: { ko: "세계평화의 문", en: "World Peace Gate", zh: "世界和平之门", ja: "世界平和の門" },
+    desc: {
+      ko: "1988 서울올림픽 기념 상징물. 날개를 펼친 지붕 아래 꺼지지 않는 불꽃이 있어요.",
+      en: "The 1988 Olympics monument with wing-like roof and an eternal flame.",
+      zh: "1988年首尔奥运纪念建筑，展翅般的屋顶下燃着长明火。",
+      ja: "1988年ソウル五輪の記念門。翼のような屋根と聖火。",
+    },
+  },
+  {
+    id: "olympic-park", area: "olympic", cat: "nature", lat: 37.5196, lon: 127.1215,
+    name: { ko: "올림픽공원 나홀로나무", en: "Olympic Park 'Lone Tree'", zh: "奥林匹克公园孤独树", ja: "オリンピック公園 ひとりぼっちの木" },
+    desc: {
+      ko: "몽촌토성 언덕 위 한 그루 나무. 사진 명소예요.",
+      en: "A single tree on the Mongchon fortress hill — a famous photo spot.",
+      zh: "梦村土城山坡上的一棵树，著名拍照点。",
+      ja: "夢村土城の丘に立つ一本の木。写真スポット。",
     },
   },
 ];
