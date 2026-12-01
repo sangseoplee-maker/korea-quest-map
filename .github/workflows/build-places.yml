@@ -1,5 +1,6 @@
 # 한국관광공사 TourAPI에서 지역별 먹거리·놀거리·관광명소·쇼핑 정보를 받아 public/places/*.json으로 커밋한다.
-# 저장소 Secrets에 TOURAPI_KEY(공공데이터포털 일반 인증키)가 있어야 한다. 매주 월요일 새벽 자동 갱신.
+# 저장소 Secrets에 TOURAPI_KEY(공공데이터포털 일반 인증키)가 있어야 한다. 매일 새벽 4시경 1회 자동 갱신.
+# 앱은 실시간으로 API를 부르지 않고, 여기서 만든 파일만 읽는다.
 # 실행: 이 파일·수집 스크립트·지역 목록이 바뀌어 푸시되면 자동, 또는 Actions 탭 > Run workflow
 name: Build places (TourAPI)
 
@@ -12,7 +13,7 @@ on:
       - src/data/areas.json
       - .github/workflows/build-places.yml
   schedule:
-    - cron: "17 18 * * 0" # 월요일 03:17 KST
+    - cron: "13 19 * * *" # 매일 04:13 KST
   workflow_dispatch:
     inputs:
       areas:

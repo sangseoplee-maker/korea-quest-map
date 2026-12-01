@@ -30,6 +30,7 @@ node scripts/build-areas.mjs        # (선택) 로컬에서 지도 데이터 생
 | 워크플로 | 하는 일 |
 | --- | --- |
 | `Build area maps` | OpenStreetMap에서 지역 데이터를 받아 `public/areas/*.json`으로 커밋 |
+| `Build places (TourAPI)` | 매일 새벽 TourAPI 관광지·관광음식 정보를 받아 `public/places`, `public/foods.json` 갱신 (앱은 실시간 호출 안 함) |
 | `Deploy to GitHub Pages` | 정적 사이트 빌드 후 GitHub Pages에 배포 |
 
 ## 구조
