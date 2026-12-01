@@ -10,6 +10,7 @@ import {
   type BizCat, type Coupon, type Merchant,
 } from "@/lib/biz";
 import CrowdMap from "./CrowdMap";
+import ShopDecorator from "./ShopDecorator";
 import EmailLogin from "./EmailLogin";
 import c from "./console.module.css";
 
@@ -96,6 +97,7 @@ function MerchantCard({ m, onEdit }: { m: Merchant; onEdit: () => void }) {
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [adding, setAdding] = useState(false);
   const [radius, setRadius] = useState(1000);
+  const [decorate, setDecorate] = useState(false);
   const canAds = !NO_ADS.includes(m.category);
   const reload = useCallback(() => couponsOf(m.id).then(setCoupons), [m.id]);
   useEffect(() => {
@@ -122,10 +124,16 @@ function MerchantCard({ m, onEdit }: { m: Merchant; onEdit: () => void }) {
           {m.status === "rejected" && m.reject_reason && <p className={`${c.hint} ${c.warn}`}>반려 사유: {m.reject_reason}</p>}
           {m.status === "pending" && <p className={c.hint}>관리자가 확인 중이에요. 보통 1~2일 걸려요.</p>}
         </div>
-        <button className={c.btn} onClick={onEdit}>
-          정보 수정
-        </button>
+        <div className={c.row} style={{ marginTop: 0 }}>
+          <button className={decorate ? c.btnPrimary : c.btn} onClick={() => setDecorate(!decorate)}>
+            🎨 가게 꾸미기
+          </button>
+          <button className={c.btn} onClick={onEdit}>
+            정보 수정
+          </button>
+        </div>
       </div>
+      {decorate && <ShopDecorator m={m} onSaved={() => undefined} />}
 
       {m.status === "approved" && !canAds && <p className={c.hint}>병원·약국은 지도에 위치와 연락처만 표시되고, 쿠폰·광고는 올릴 수 없어요.</p>}
       {m.status === "approved" && <CrowdMap m={m} radius={radius} />}

@@ -15,6 +15,7 @@ import FoodDex, { dishesFor, foodName, loadFoods, type Food } from "./FoodDex";
 import EventsPanel, { EventRow, type EventLabels } from "./EventsPanel";
 import { isOn, loadEvents, todayKST, VENUE_ICON, VENUES, type CultureEvent } from "@/lib/events";
 import AvatarEditor from "./AvatarEditor";
+import { cleanDeco } from "@/lib/shopDeco";
 import { BIZ_ICON, publicMerchants, type BizCat, type Coupon, type PublicMerchant } from "@/lib/biz";
 import AccountPanel from "./AccountPanel";
 import { applyPush, couponSeen, loadPrefs, pushSupport, recentNotices, updatePushArea, updatePushCell, type Notice, type PushPrefs } from "@/lib/push";
@@ -425,7 +426,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         ...tp.map((t) => ({ id: t.id, lat: t.lat, lon: t.lon })),
         ...VENUES.filter((v) => v.area === area.id).map((v) => ({ id: `v-${v.id}`, lat: v.lat, lon: v.lon, landmark: v.landmark })),
         ...ev.filter((e) => e.area === area.id && !e.venue && e.lat && e.lon).map((e) => ({ id: `e-${e.id}`, lat: e.lat!, lon: e.lon! })),
-        ...shop.list.map((m) => ({ id: `m-${m.id}`, lat: m.lat, lon: m.lon })),
+        ...shop.list.map((m) => ({ id: `m-${m.id}`, lat: m.lat, lon: m.lon, shop: cleanDeco(m.deco) ?? undefined })),
       ];
       ctrlRef.current.setArea(area, data, pts);
       if (meModeRef.current === "traveler") ctrlRef.current.setMe(travelerSpot(area.id), true);
@@ -1104,7 +1105,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             <a href={mapLinks(sel).naver} target="_blank" rel="noreferrer">NAVER</a>
             <a href={mapLinks(sel).kakao} target="_blank" rel="noreferrer">Kakao</a>
           </div>
-          {!sel.curated && <small className={s.src}>{t("tourSrc")}</small>}
+          {!sel.curated && !sel.biz && <small className={s.src}>{t("tourSrc")}</small>}
         </section>
       )}
 

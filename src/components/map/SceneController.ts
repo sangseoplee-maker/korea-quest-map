@@ -18,6 +18,8 @@ import { buildLandmark, LANDMARK_SCALE } from "./landmarks";
 import { DEFAULT_ENV, envLook, palette, season, type EnvLook, type EnvState } from "./environment";
 import { FACADE, Fireworks, patchFacade, Precipitation, SkyBackground, treeSpots } from "./effects";
 import { buildAvatar, type AvatarModel } from "./avatar3d";
+import { buildShop } from "./shop3d";
+import type { ShopDeco } from "@/lib/shopDeco";
 import type { AvatarLook } from "@/lib/avatar";
 import { InkShader, patchToonWater, syncToon, TOON_WATER, toonify, type ToonPair } from "./toon";
 
@@ -28,6 +30,7 @@ export interface MapPoint {
   lon: number;
   landmark?: LandmarkKind;
   heading?: number; // 북쪽 기준 시계방향 도
+  shop?: ShopDeco; // 가맹점 꾸미기 모형
 }
 
 export type ViewMode = "iso" | "bird" | "anim" | "mini";
@@ -693,6 +696,18 @@ export class SceneController {
       const [x, z] = toLocal(p.lat, p.lon, o);
       const base = this.heightAt(x, z);
       at.set(p.id, new THREE.Vector3(x, base, z));
+      if (p.shop) {
+        // 가맹점이 꾸민 가게 모형 (조금 크게)
+        const sm = buildShop(p.shop);
+        const k = 2.8;
+        sm.group.scale.setScalar(k);
+        sm.group.position.set(x, base, z);
+        this.landmarksGroup.add(sm.group);
+        this.landmarkClears.push({ x, z, r: 11 * k });
+        this.anchors.set(p.id, new THREE.Vector3(x, base + sm.height * k + 2, z));
+        this.animators.push((t) => sm.update(t, this.look.dayF < 0.45));
+        continue;
+      }
       if (p.landmark) {
         const lm = buildLandmark(p.landmark, night);
         const k = LANDMARK_SCALE[p.landmark] * (this.toon ? 1.3 : 1); // 만화풍은 명소를 더 크게

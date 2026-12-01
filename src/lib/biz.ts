@@ -1,6 +1,7 @@
 import { sb } from "./account";
 import { SUPABASE_KEY, SUPABASE_URL } from "./supabaseConfig";
 import { AREAS } from "./areas";
+import type { ShopDeco } from "./shopDeco";
 
 /** 가맹점 업종. 병원·약국은 위치만 표시하고 쿠폰·광고는 못 올림 */
 export const BIZ_CATS = ["beauty", "restaurant", "cafe", "shop", "market", "supermarket", "mall", "dutyfree", "lodging", "experience", "pharmacy", "hospital", "other"] as const;
@@ -46,6 +47,7 @@ export interface Merchant {
   status: "pending" | "approved" | "rejected" | "suspended";
   reject_reason: string | null;
   created_at: string;
+  deco?: ShopDeco | null;
 }
 
 export interface Coupon {
@@ -152,12 +154,13 @@ export interface PublicMerchant {
   lon: number;
   area: string | null;
   ads_ok: boolean;
+  deco?: ShopDeco | null;
 }
 
 export async function publicMerchants(area: string): Promise<{ list: PublicMerchant[]; coupons: Coupon[] }> {
   try {
     const h = { apikey: SUPABASE_KEY };
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/shops_in`, {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/shops_v2`, {
       method: "POST",
       headers: { ...h, "Content-Type": "application/json" },
       body: JSON.stringify({ p_area: area }),
@@ -194,4 +197,11 @@ export async function reachEstimate(merchantId: string, radius: number): Promise
   const c = await sb();
   const { data } = await c.rpc("reach_estimate", { p_merchant: merchantId, p_radius: radius });
   return (data as number) ?? 0;
+}
+
+/** 내 가게 꾸미기 저장 (바로 지도에 반영, 심사 없음) */
+export async function saveDeco(id: string, deco: ShopDeco) {
+  const c = await sb();
+  const { error } = await c.from("merchants").update({ deco }).eq("id", id);
+  return error?.message ?? null;
 }
