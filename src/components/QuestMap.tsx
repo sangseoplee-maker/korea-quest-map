@@ -200,6 +200,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [stamps, setStamps] = useState<string[]>([]);
   const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account" | "wallet" | "community" | "report" | "search">("none");
   const pendingPick = useRef<SearchHit | null>(null);
+  const [recoverySent, setRecoverySent] = useState(false);
   const scaleBar = useRef<HTMLDivElement>(null);
   const scaleText = useRef<HTMLSpanElement>(null);
   const scaleLast = useRef("");
@@ -793,7 +794,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     update({ autoLoc: r.location, share: r.share });
     const l = suggestLook(ensureLook(), { nickname: r.nickname, country: r.country, interests: r.interests });
     changeLook(l);
-    setPanel("none");
+    // 복구 이메일을 적었으면 계정 화면에 남아서 인증 코드를 넣게
+    setRecoverySent(r.recovery === "sent");
+    setPanel(r.recovery ? "account" : "none");
     flash(`🎉 ${t("welcomeAboard")}`, 3500);
     if (r.location && meModeRef.current === "off") window.setTimeout(locate, 600);
   };
@@ -1815,6 +1818,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             setPanel("avatar");
           }}
           onSignedUp={onSignedUp}
+          recoverySent={recoverySent}
           onEditAvatar={() => {
             ensureLook();
             setPanel("avatar");

@@ -4,7 +4,7 @@ import { Ico } from "./Ico";
 import Link from "next/link";
 import { useState } from "react";
 import { COUNTRIES, deleteAccount, emailToId, flag, signOut, type Profile, type Resident } from "@/lib/account";
-import { AUTH_TX, LoginForm, SignupFlow } from "./AuthForms";
+import { AUTH_TX, LoginForm, RecoveryBox, SignupFlow } from "./AuthForms";
 import type { DictKey, Locale } from "@/lib/i18n";
 import { CAT_ICON } from "@/lib/places";
 import s from "./QuestMap.module.css";
@@ -12,16 +12,17 @@ import s from "./QuestMap.module.css";
 const INTERESTS = ["culture", "food", "shop", "show", "nature", "outdoor", "fun"] as const;
 
 type Info = Pick<Profile, "nickname" | "country" | "interests" | "resident">;
-export type SignedUp = { location: boolean; share: boolean; nickname: string; country: string; interests: string[] };
+export type SignedUp = { location: boolean; share: boolean; nickname: string; country: string; interests: string[]; recovery: "sent" | "saved" | null };
 
 /** 계정: 로그아웃 상태면 아이디 로그인·가입, 로그인 상태면 내 정보 + 아바타 연결 */
 export default function AccountPanel({
-  locale, t, email, profile, onSave, onSuggest, onEditAvatar, onSignedUp, onClose,
+  locale, t, email, profile, recoverySent, onSave, onSuggest, onEditAvatar, onSignedUp, onClose,
 }: {
   locale: Locale;
   t: (k: DictKey) => string;
   email: string | null; // null이면 로그아웃 상태
   profile: Profile | null;
+  recoverySent?: boolean; // 가입 직후 인증 코드를 보낸 상태
   onSave: (p: Info) => Promise<string | null>;
   onSuggest: (p: Info) => void;
   onEditAvatar: () => void;
@@ -142,6 +143,7 @@ export default function AccountPanel({
             </button>
           </div>
           {msg && <p className={s.note}>{msg}</p>}
+          {emailToId(email) && <RecoveryBox locale={locale} justSent={recoverySent} />}
           <button className={s.wide} onClick={onEditAvatar}>
             {t("editAvatar")}
           </button>

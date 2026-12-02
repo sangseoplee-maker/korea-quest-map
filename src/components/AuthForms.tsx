@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { COUNTRIES, flag, ID_RE, idAvailable, signIn, signUp, type Resident, type TravelPrefs } from "@/lib/account";
+import { COUNTRIES, flag, forgotPassword, ID_RE, idAvailable, recoveryStatus, removeRecovery, resendRecovery, resetPassword, setRecovery, signIn, signUp, verifyRecovery, type RecoveryStatus, type Resident, type TravelPrefs } from "@/lib/account";
+import { useEffect } from "react";
 import type { Locale } from "@/lib/i18n";
 import { PALACE } from "@/lib/icons";
 import { Ico } from "./Ico";
@@ -23,7 +24,8 @@ const LIKES = [
 
 export const AUTH_TX = {
   ko: {
-    login: "로그인", signup: "회원가입", id: "아이디", idOrEmail: "아이디 (예전 이메일 계정은 이메일)", pw: "비밀번호", pw2: "비밀번호 확인", nick: "닉네임 (지도·커뮤니티에 보이는 이름)",
+    login: "로그인", signup: "회원가입",
+    recEmail: "복구용 이메일 (선택)", recHint: "비밀번호를 잊었을 때 재설정 코드를 받을 곳이에요. 인증한 주소로만 보내요.", forgot: "비밀번호를 잊었어요", forgotTitle: "비밀번호 찾기", sendCode: "코드 받기", codeSent: "등록·인증된 복구 이메일이 있으면 6자리 코드를 보냈어요.", codeSentTo: "으로 6자리 코드를 보냈어요.", code: "6자리 코드", newPw: "새 비밀번호", changePw: "비밀번호 바꾸기", toLogin: "로그인으로", noEmailHelp: "복구 이메일이 없다면 관리자에게 문의해 주세요.", recTitle: "복구 이메일", recNone: "아직 없어요. 등록해 두면 비밀번호를 잊어도 찾을 수 있어요.", recAdd: "등록", recChange: "변경", recRemove: "삭제", recVerified: "인증됨", recNeed: "인증 필요", recVerify: "인증", recResend: "코드 다시 보내기", recSentNote: "메일로 받은 6자리 코드를 넣어 주세요.", recDone: "인증했어요. 이제 비밀번호를 잊어도 찾을 수 있어요.", mailOff: "메일 발송을 준비 중이에요. 주소는 저장해 두었고, 준비되면 인증할 수 있어요.", id: "아이디", idOrEmail: "아이디 (예전 이메일 계정은 이메일)", pw: "비밀번호", pw2: "비밀번호 확인", nick: "닉네임 (지도·커뮤니티에 보이는 이름)",
     idRule: "영어 소문자·숫자·_ 4~20자", idOk: "쓸 수 있는 아이디예요", idTaken: "이미 쓰는 아이디예요", pwRule: "8자 이상, 아이디가 들어가지 않게",
     pwMismatch: "비밀번호가 서로 달라요", next: "다음", back: "이전", finish: "가입 완료", skip: "건너뛰기",
     steps: ["계정", "나는", "취향", "위치"],
@@ -35,10 +37,11 @@ export const AUTH_TX = {
     locTitle: "내 위치는 이렇게 쓸게요", locUse: "📍 앱을 열면 내 위치 켜기", locUseHint: "근처 명소 스탬프, 쿠폰 줍기, 바로 앞 버스킹 알림에 필요해요. 정확한 위치는 서버에 저장하지 않아요.",
     share: "👋 주변 여행자에게 내 아바타 보이기", shareHint: "정확한 자리가 아니라 동네(약 500m) 단위로만 보여요.", later: "둘 다 언제든 ⚙️ 설정에서 바꿀 수 있어요.",
     noRecover: "⚠️ 이메일 없이 가입해서 비밀번호를 잊으면 찾을 수 없어요. 잘 기억해 주세요.", welcome: "가입 완료! 환영해요",
-    err: { wrong: "아이디 또는 비밀번호가 맞지 않아요", id_taken: "이미 쓰는 아이디예요", id_format: "아이디는 영어 소문자·숫자·_ 4~20자예요", pw_length: "비밀번호는 8자 이상이에요", pw_weak: "비밀번호에 아이디가 들어가거나 너무 쉬워요", slowdown: "잠시 후 다시 해 주세요", network: "인터넷 연결을 확인해 주세요", error: "잠시 후 다시 해 주세요" } as Record<string, string>,
+    err: { wrong: "아이디 또는 비밀번호가 맞지 않아요", id_taken: "이미 쓰는 아이디예요", id_format: "아이디는 영어 소문자·숫자·_ 4~20자예요", pw_length: "비밀번호는 8자 이상이에요", pw_weak: "비밀번호에 아이디가 들어가거나 너무 쉬워요", slowdown: "잠시 후 다시 해 주세요", network: "인터넷 연결을 확인해 주세요", error: "잠시 후 다시 해 주세요", code_wrong: "코드가 맞지 않아요", code_expired: "코드가 만료됐어요. 다시 받아 주세요", code_locked: "여러 번 틀려서 막혔어요. 코드를 다시 받아 주세요", email_format: "이메일 주소를 확인해 주세요", mail_off: "메일 발송을 준비 중이에요", } as Record<string, string>,
   },
   en: {
-    login: "Sign in", signup: "Sign up", id: "User ID", idOrEmail: "User ID (or email for older accounts)", pw: "Password", pw2: "Confirm password", nick: "Nickname (shown on the map & community)",
+    login: "Sign in", signup: "Sign up",
+    recEmail: "Recovery email (optional)", recHint: "Where we send a reset code if you forget your password. We only send to a verified address.", forgot: "Forgot password?", forgotTitle: "Reset password", sendCode: "Send code", codeSent: "If this ID has a verified recovery email, we sent a 6-digit code.", codeSentTo: ": we sent a 6-digit code.", code: "6-digit code", newPw: "New password", changePw: "Change password", toLogin: "Back to sign in", noEmailHelp: "No recovery email? Please contact support.", recTitle: "Recovery email", recNone: "None yet. Add one so you can recover a forgotten password.", recAdd: "Add", recChange: "Change", recRemove: "Remove", recVerified: "Verified", recNeed: "Needs verification", recVerify: "Verify", recResend: "Resend code", recSentNote: "Enter the 6-digit code from the email.", recDone: "Verified. You can now recover a forgotten password.", mailOff: "Email sending is being set up. Your address is saved and can be verified soon.", id: "User ID", idOrEmail: "User ID (or email for older accounts)", pw: "Password", pw2: "Confirm password", nick: "Nickname (shown on the map & community)",
     idRule: "4–20 lowercase letters, numbers or _", idOk: "Available", idTaken: "Already taken", pwRule: "8+ characters, not containing your ID",
     pwMismatch: "Passwords don't match", next: "Next", back: "Back", finish: "Create account", skip: "Skip",
     steps: ["Account", "About you", "Interests", "Location"],
@@ -50,10 +53,11 @@ export const AUTH_TX = {
     locTitle: "How we use your location", locUse: "📍 Turn on my location when the app opens", locUseHint: "Needed for nearby stamps, grabbing coupons and live busking alerts. Your exact location is never stored on our server.",
     share: "👋 Show my avatar to nearby travelers", shareHint: "Only your neighborhood (~500m), never your exact spot.", later: "You can change both anytime in ⚙️ Settings.",
     noRecover: "⚠️ No email means a forgotten password can't be recovered. Please remember it.", welcome: "Welcome aboard!",
-    err: { wrong: "Wrong ID or password", id_taken: "That ID is taken", id_format: "ID: 4–20 lowercase letters, numbers or _", pw_length: "Password must be 8+ characters", pw_weak: "Password is too easy or contains your ID", slowdown: "Please try again shortly", network: "Check your internet connection", error: "Please try again" } as Record<string, string>,
+    err: { wrong: "Wrong ID or password", id_taken: "That ID is taken", id_format: "ID: 4–20 lowercase letters, numbers or _", pw_length: "Password must be 8+ characters", pw_weak: "Password is too easy or contains your ID", slowdown: "Please try again shortly", network: "Check your internet connection", error: "Please try again", code_wrong: "Wrong code", code_expired: "Code expired. Please request a new one", code_locked: "Too many tries. Please request a new code", email_format: "Please check the email address", mail_off: "Email sending is being set up", } as Record<string, string>,
   },
   zh: {
-    login: "登录", signup: "注册", id: "账号", idOrEmail: "账号（旧邮箱账号请填邮箱）", pw: "密码", pw2: "确认密码", nick: "昵称（在地图和社区显示）",
+    login: "登录", signup: "注册",
+    recEmail: "恢复邮箱（可选）", recHint: "忘记密码时用于接收重置验证码。只发送到已验证的邮箱。", forgot: "忘记密码？", forgotTitle: "找回密码", sendCode: "获取验证码", codeSent: "如果该账号有已验证的恢复邮箱，我们已发送6位验证码。", codeSentTo: "：已发送6位验证码。", code: "6位验证码", newPw: "新密码", changePw: "修改密码", toLogin: "返回登录", noEmailHelp: "没有恢复邮箱？请联系客服。", recTitle: "恢复邮箱", recNone: "还没有。绑定后忘记密码也能找回。", recAdd: "绑定", recChange: "更改", recRemove: "删除", recVerified: "已验证", recNeed: "需要验证", recVerify: "验证", recResend: "重新发送", recSentNote: "请输入邮件中的6位验证码。", recDone: "验证成功。忘记密码时可以找回了。", mailOff: "邮件发送正在准备中。地址已保存，准备好后即可验证。", id: "账号", idOrEmail: "账号（旧邮箱账号请填邮箱）", pw: "密码", pw2: "确认密码", nick: "昵称（在地图和社区显示）",
     idRule: "4~20位小写字母、数字或 _", idOk: "可以使用", idTaken: "已被使用", pwRule: "8位以上，不能包含账号",
     pwMismatch: "两次密码不一致", next: "下一步", back: "上一步", finish: "完成注册", skip: "跳过",
     steps: ["账号", "关于你", "喜好", "位置"],
@@ -65,10 +69,11 @@ export const AUTH_TX = {
     locTitle: "我们这样使用你的位置", locUse: "📍 打开应用时开启我的位置", locUseHint: "用于附近景点打卡、捡优惠券和街头表演提醒。精确位置不会保存在服务器上。",
     share: "👋 向附近游客显示我的头像", shareHint: "只显示所在街区（约500米），不显示精确位置。", later: "两项都可随时在 ⚙️ 设置中更改。",
     noRecover: "⚠️ 未绑定邮箱，忘记密码将无法找回，请牢记。", welcome: "注册成功，欢迎！",
-    err: { wrong: "账号或密码错误", id_taken: "账号已被使用", id_format: "账号为4~20位小写字母、数字或 _", pw_length: "密码至少8位", pw_weak: "密码太简单或包含账号", slowdown: "请稍后再试", network: "请检查网络连接", error: "请稍后再试" } as Record<string, string>,
+    err: { wrong: "账号或密码错误", id_taken: "账号已被使用", id_format: "账号为4~20位小写字母、数字或 _", pw_length: "密码至少8位", pw_weak: "密码太简单或包含账号", slowdown: "请稍后再试", network: "请检查网络连接", error: "请稍后再试", code_wrong: "验证码错误", code_expired: "验证码已过期，请重新获取", code_locked: "错误次数过多，请重新获取验证码", email_format: "请检查邮箱地址", mail_off: "邮件发送正在准备中", } as Record<string, string>,
   },
   ja: {
-    login: "ログイン", signup: "新規登録", id: "ID", idOrEmail: "ID（以前のメールアカウントはメール）", pw: "パスワード", pw2: "パスワード（確認）", nick: "ニックネーム（地図・コミュニティに表示）",
+    login: "ログイン", signup: "新規登録",
+    recEmail: "復旧用メール（任意）", recHint: "パスワードを忘れたときに再設定コードを送る宛先です。認証済みのアドレスにだけ送ります。", forgot: "パスワードを忘れた", forgotTitle: "パスワード再設定", sendCode: "コードを受け取る", codeSent: "このIDに認証済みの復旧用メールがあれば、6桁のコードを送りました。", codeSentTo: "に6桁のコードを送りました。", code: "6桁のコード", newPw: "新しいパスワード", changePw: "パスワードを変更", toLogin: "ログインへ戻る", noEmailHelp: "復旧用メールがない場合はサポートにお問い合わせください。", recTitle: "復旧用メール", recNone: "まだありません。登録しておくとパスワードを忘れても再設定できます。", recAdd: "登録", recChange: "変更", recRemove: "削除", recVerified: "認証済み", recNeed: "認証が必要", recVerify: "認証", recResend: "コードを再送", recSentNote: "メールで届いた6桁のコードを入力してください。", recDone: "認証しました。パスワードを忘れても再設定できます。", mailOff: "メール送信を準備中です。アドレスは保存済みで、準備ができ次第認証できます。", id: "ID", idOrEmail: "ID（以前のメールアカウントはメール）", pw: "パスワード", pw2: "パスワード（確認）", nick: "ニックネーム（地図・コミュニティに表示）",
     idRule: "英小文字・数字・_ で4〜20文字", idOk: "使えるIDです", idTaken: "すでに使われています", pwRule: "8文字以上、IDを含めない",
     pwMismatch: "パスワードが一致しません", next: "次へ", back: "戻る", finish: "登録する", skip: "スキップ",
     steps: ["アカウント", "あなたは", "好み", "位置情報"],
@@ -80,13 +85,14 @@ export const AUTH_TX = {
     locTitle: "位置情報の使い方", locUse: "📍 アプリを開いたら位置情報をオン", locUseHint: "近くのスタンプ、クーポン拾い、目の前の路上ライブのお知らせに必要です。正確な位置はサーバーに保存しません。",
     share: "👋 近くの旅行者に自分のアバターを見せる", shareHint: "正確な場所ではなく、エリア（約500m）単位だけです。", later: "どちらもいつでも ⚙️ 設定で変更できます。",
     noRecover: "⚠️ メールなしで登録するため、パスワードを忘れると復旧できません。必ず覚えてください。", welcome: "登録完了！ようこそ",
-    err: { wrong: "IDまたはパスワードが違います", id_taken: "そのIDは使われています", id_format: "IDは英小文字・数字・_ で4〜20文字です", pw_length: "パスワードは8文字以上です", pw_weak: "パスワードが簡単すぎるか、IDを含んでいます", slowdown: "少し後でもう一度どうぞ", network: "インターネット接続を確認してください", error: "少し後でもう一度どうぞ" } as Record<string, string>,
+    err: { wrong: "IDまたはパスワードが違います", id_taken: "そのIDは使われています", id_format: "IDは英小文字・数字・_ で4〜20文字です", pw_length: "パスワードは8文字以上です", pw_weak: "パスワードが簡単すぎるか、IDを含んでいます", slowdown: "少し後でもう一度どうぞ", network: "インターネット接続を確認してください", error: "少し後でもう一度どうぞ", code_wrong: "コードが違います", code_expired: "コードの期限が切れました。もう一度受け取ってください", code_locked: "間違いが多すぎます。コードを再取得してください", email_format: "メールアドレスを確認してください", mail_off: "メール送信を準備中です", } as Record<string, string>,
   },
 };
 type AT = (typeof AUTH_TX)["ko"];
 
 export function LoginForm({ locale, onDone }: { locale: Locale; onDone?: () => void }) {
   const T = AUTH_TX[locale];
+  const [forgot, setForgot] = useState(false);
   const [id, setId] = useState("");
   const [pw, setPw] = useState("");
   const [busy, setBusy] = useState(false);
@@ -99,6 +105,7 @@ export function LoginForm({ locale, onDone }: { locale: Locale; onDone?: () => v
     if (e) setMsg(T.err[e] ?? T.err.error);
     else onDone?.();
   };
+  if (forgot) return <ForgotForm locale={locale} initialId={id.includes("@") ? "" : id} onBack={() => setForgot(false)} onDone={onDone} />;
   return (
     <form
       className={s.authForm}
@@ -119,7 +126,203 @@ export function LoginForm({ locale, onDone }: { locale: Locale; onDone?: () => v
       <button className={s.primary} disabled={busy || !id.trim() || !pw}>
         {T.login}
       </button>
+      <button type="button" className={s.linkBtn} onClick={() => setForgot(true)}>
+        {T.forgot}
+      </button>
     </form>
+  );
+}
+
+/** 비밀번호 찾기: 아이디 → 복구 이메일로 코드 → 코드 + 새 비밀번호 → 바로 로그인 */
+function ForgotForm({ locale, initialId, onBack, onDone }: { locale: Locale; initialId: string; onBack: () => void; onDone?: () => void }) {
+  const T = AUTH_TX[locale];
+  const [id, setId] = useState(initialId);
+  const [sent, setSent] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const idc = id.trim().toLowerCase();
+  return (
+    <div className={s.authForm}>
+      <b>🔑 {T.forgotTitle}</b>
+      <label className={s.col}>
+        <span>{T.id}</span>
+        <input className={s.field} autoComplete="username" autoCapitalize="none" value={id} disabled={sent !== null} onChange={(e) => setId(e.target.value)} />
+      </label>
+      {sent === null ? (
+        <button
+          className={s.primary}
+          disabled={busy || !ID_RE.test(idc)}
+          onClick={async () => {
+            setBusy(true);
+            setMsg("");
+            const r = await forgotPassword(idc, locale);
+            setBusy(false);
+            if (r.error) setMsg(T.err[r.error] ?? T.err.error);
+            else setSent(r.to ?? "");
+          }}
+        >
+          ✉️ {T.sendCode}
+        </button>
+      ) : (
+        <>
+          <p className={s.note}>{sent ? `📧 ${sent}${T.codeSentTo}` : T.codeSent}</p>
+          <label className={s.col}>
+            <span>{T.code}</span>
+            <input className={s.field} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
+          </label>
+          <label className={s.col}>
+            <span>
+              {T.newPw} <small className={s.note}>{T.pwRule}</small>
+            </span>
+            <input className={s.field} type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+          </label>
+          <label className={s.col}>
+            <span>{T.pw2}</span>
+            <input className={s.field} type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />
+            {pw2 && pw !== pw2 && <small className={s.warn}>{T.pwMismatch}</small>}
+          </label>
+          <button
+            className={s.primary}
+            disabled={busy || code.length !== 6 || pw.length < 8 || pw !== pw2}
+            onClick={async () => {
+              setBusy(true);
+              setMsg("");
+              const e = await resetPassword(idc, code, pw);
+              setBusy(false);
+              if (e) setMsg(T.err[e] ?? T.err.error);
+              else onDone?.();
+            }}
+          >
+            {T.changePw}
+          </button>
+        </>
+      )}
+      {msg && <p className={s.warn}>{msg}</p>}
+      <p className={s.note}>{T.noEmailHelp}</p>
+      <button type="button" className={s.linkBtn} onClick={onBack}>
+        ← {T.toLogin}
+      </button>
+    </div>
+  );
+}
+
+/** 내 정보 화면의 복구 이메일 칸: 등록 → 인증 코드 → 인증됨 */
+export function RecoveryBox({ locale, justSent }: { locale: Locale; justSent?: boolean }) {
+  const T = AUTH_TX[locale];
+  const [st, setSt] = useState<RecoveryStatus | null>(null);
+  const [edit, setEdit] = useState(false);
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(justSent ? T.recSentNote : "");
+  const load = () => void recoveryStatus().then(setSt);
+  // 가입 직후엔 로그인 정보가 막 바뀌는 중이라 첫 조회가 비어 있을 수 있어서, 비면 두 번까지 다시
+  useEffect(() => {
+    let stop = false;
+    let tries = 0;
+    const go = async () => {
+      const r = await recoveryStatus();
+      if (stop) return;
+      if (r) setSt(r);
+      else if (++tries < 3) window.setTimeout(go, 1200);
+    };
+    void go();
+    return () => {
+      stop = true;
+    };
+  }, []);
+  const err = (e: string | null) => setMsg(e ? (T.err[e] ?? T.err.error) : "");
+  if (!st) return null;
+  const showForm = edit || !st.email;
+  return (
+    <div className={s.recBox}>
+      <b>📧 {T.recTitle}</b>
+      {st.email && !edit && (
+        <p className={s.recLine}>
+          <span>{st.email}</span>
+          <i className={st.verified ? s.recOk : s.recNeed}>{st.verified ? `✅ ${T.recVerified}` : `⚠️ ${T.recNeed}`}</i>
+        </p>
+      )}
+      {!st.email && !edit && <p className={s.note}>{T.recNone}</p>}
+      {showForm && (
+        <div className={s.codeRow}>
+          <input className={s.field} type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <button
+            className={s.primary}
+            disabled={busy || !/^\S+@\S+\.\S+$/.test(email)}
+            onClick={async () => {
+              setBusy(true);
+              const r = await setRecovery(email.trim(), locale);
+              setBusy(false);
+              setEdit(false);
+              setEmail("");
+              if (r.error === "mail_off") setMsg(T.mailOff);
+              else if (r.error) err(r.error);
+              else setMsg(r.sent ? T.recSentNote : T.err.error);
+              load();
+            }}
+          >
+            {st.email ? T.recChange : T.recAdd}
+          </button>
+        </div>
+      )}
+      {st.email && !st.verified && !edit && st.mail && (
+        <div className={s.codeRow}>
+          <input className={s.field} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder={T.code} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
+          <button
+            className={s.primary}
+            disabled={busy || code.length !== 6}
+            onClick={async () => {
+              setBusy(true);
+              const e = await verifyRecovery(code);
+              setBusy(false);
+              if (e) err(e);
+              else {
+                setMsg(`🎉 ${T.recDone}`);
+                setCode("");
+                load();
+              }
+            }}
+          >
+            {T.recVerify}
+          </button>
+        </div>
+      )}
+      {st.email && !st.verified && !st.mail && <p className={s.note}>{T.mailOff}</p>}
+      {(msg || (justSent && st.email && !st.verified && st.mail)) && <p className={s.note}>{msg || T.recSentNote}</p>}
+      {st.email && !edit && (
+        <div className={s.recActions}>
+          {!st.verified && st.mail && (
+            <button
+              className={s.linkBtn}
+              onClick={async () => {
+                const e = await resendRecovery(locale);
+                if (e) err(e);
+                else setMsg(T.recSentNote);
+              }}
+            >
+              {T.recResend}
+            </button>
+          )}
+          <button className={s.linkBtn} onClick={() => setEdit(true)}>
+            {T.recChange}
+          </button>
+          <button
+            className={s.linkBtn}
+            onClick={async () => {
+              await removeRecovery();
+              setMsg("");
+              load();
+            }}
+          >
+            {T.recRemove}
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -137,7 +340,7 @@ export function SignupFlow({
   onDone,
 }: {
   locale: Locale;
-  onDone: (r: { location: boolean; share: boolean; nickname: string; country: string; interests: string[] }) => void;
+  onDone: (r: { location: boolean; share: boolean; nickname: string; country: string; interests: string[]; recovery: "sent" | "saved" | null }) => void;
 }) {
   const T = AUTH_TX[locale];
   const [step, setStep] = useState(0);
@@ -146,6 +349,7 @@ export function SignupFlow({
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
   const [nick, setNick] = useState("");
+  const [recEmail, setRecEmail] = useState("");
   const [resident, setResident] = useState<Resident | null>(null);
   const [country, setCountry] = useState("");
   const [stay, setStay] = useState<TravelPrefs["stay"]>();
@@ -166,7 +370,8 @@ export function SignupFlow({
 
   const idClean = id.trim().toLowerCase();
   const pwErr = pw && (pw.length < 8 ? T.err.pw_length : pw.toLowerCase().includes(idClean) && idClean ? T.err.pw_weak : "");
-  const step0ok = ID_RE.test(idClean) && idOk !== false && pw.length >= 8 && !pwErr && pw === pw2;
+  const recOk = !recEmail.trim() || /^\S+@\S+\.\S+$/.test(recEmail.trim());
+  const step0ok = ID_RE.test(idClean) && idOk !== false && pw.length >= 8 && !pwErr && pw === pw2 && recOk;
 
   const checkId = async () => {
     if (!ID_RE.test(idClean)) return setIdOk(null);
@@ -192,7 +397,13 @@ export function SignupFlow({
       if (e === "id_taken" || e === "id_format" || e === "pw_length" || e === "pw_weak") setStep(0);
       return;
     }
-    onDone({ location: loc, share, nickname: nick.trim() || idClean, country: resident === "local" ? "KR" : country, interests });
+    // 복구 이메일을 적었으면 로그인된 상태로 등록 → 인증 코드 메일 (메일 준비 전이면 주소만 저장)
+    let recovery: "sent" | "saved" | null = null;
+    if (recEmail.trim()) {
+      const r = await setRecovery(recEmail.trim(), locale);
+      recovery = r.sent ? "sent" : "saved";
+    }
+    onDone({ location: loc, share, nickname: nick.trim() || idClean, country: resident === "local" ? "KR" : country, interests, recovery });
   };
 
   return (
@@ -243,7 +454,12 @@ export function SignupFlow({
             <span>{T.nick}</span>
             <input className={s.field} maxLength={20} value={nick} placeholder={idClean} onChange={(e) => setNick(e.target.value)} />
           </label>
-          <p className={s.note}>{T.noRecover}</p>
+          <label className={s.col}>
+            <span>{T.recEmail}</span>
+            <input className={s.field} type="email" autoComplete="email" placeholder="you@example.com" value={recEmail} onChange={(e) => setRecEmail(e.target.value)} />
+            <small className={s.note}>{T.recHint}</small>
+          </label>
+          {!recEmail.trim() && <p className={s.note}>{T.noRecover}</p>}
         </>
       )}
 

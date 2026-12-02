@@ -184,3 +184,61 @@ export function suggestLook(base: AvatarLook, p: Pick<Profile, "nickname" | "cou
   if (has("nature") && next.pet === "none") next.pet = "dog";
   return next;
 }
+
+// ───────── 복구 이메일 · 비밀번호 찾기 (서버 함수 recovery)
+
+export interface RecoveryStatus {
+  email: string | null; // 가려진 주소 (mi***@gmail.com)
+  verified: boolean;
+  pending: boolean; // 인증 코드를 보낸 상태
+  mail: boolean; // 메일 발송 준비가 됐는지
+}
+
+async function recoveryFn(body: Record<string, unknown>, auth: boolean): Promise<Record<string, unknown>> {
+  try {
+    const headers: Record<string, string> = { "Content-Type": "application/json", apikey: SUPABASE_KEY };
+    if (auth) {
+      const c = await sb();
+      const { data } = await c.auth.getSession();
+      if (!data.session) return { error: "login" };
+      headers.Authorization = `Bearer ${data.session.access_token}`;
+    }
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/recovery`, { method: "POST", headers, body: JSON.stringify(body) });
+    return await r.json();
+  } catch {
+    return { error: "network" };
+  }
+}
+
+export async function recoveryStatus(): Promise<RecoveryStatus | null> {
+  const r = await recoveryFn({ action: "status" }, true);
+  return r.error ? null : (r as unknown as RecoveryStatus);
+}
+/** 등록·변경 → 인증 코드 메일. { sent, error } */
+export async function setRecovery(email: string, lang: string) {
+  const r = await recoveryFn({ action: "set", email, lang }, true);
+  return { sent: !!r.sent, error: (r.error as string | undefined) ?? null };
+}
+export async function resendRecovery(lang: string) {
+  const r = await recoveryFn({ action: "resend", lang }, true);
+  return (r.error as string | undefined) ?? null;
+}
+export async function verifyRecovery(code: string) {
+  const r = await recoveryFn({ action: "verify", code }, true);
+  return (r.error as string | undefined) ?? null;
+}
+export async function removeRecovery() {
+  const r = await recoveryFn({ action: "remove" }, true);
+  return (r.error as string | undefined) ?? null;
+}
+/** 비밀번호 찾기: 인증된 복구 이메일로 코드 (아이디가 없어도 같은 답) */
+export async function forgotPassword(id: string, lang: string) {
+  const r = await recoveryFn({ action: "forgot", username: id.trim().toLowerCase(), lang }, false);
+  return { to: (r.to as string | undefined) ?? null, error: (r.error as string | undefined) ?? null };
+}
+/** 코드 + 새 비밀번호 → 성공하면 바로 로그인 */
+export async function resetPassword(id: string, code: string, password: string) {
+  const r = await recoveryFn({ action: "reset", username: id.trim().toLowerCase(), code, password }, false);
+  if (r.error) return r.error as string;
+  return signIn(id, password);
+}
