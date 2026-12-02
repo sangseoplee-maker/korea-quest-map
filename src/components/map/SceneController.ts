@@ -58,6 +58,9 @@ const VIEWS: Record<ViewMode, ViewPreset> = {
 };
 
 const tmpV = new THREE.Vector3();
+const tmpA = new THREE.Vector3();
+const tmpB = new THREE.Vector3();
+const tmpDir = new THREE.Vector3();
 
 function hash(i: number) {
   let x = (i + 1) * 2654435761;
@@ -391,6 +394,22 @@ export class SceneController {
 
   getAnchor(id: string) {
     return this.anchors.get(id);
+  }
+
+  /** 화면 가운데에서 땅 1m가 몇 픽셀인지 (축척 막대용). 카메라 오른쪽 방향으로 잼 */
+  pxPerMeter(): number | null {
+    if (!this.meta || !this.w) return null;
+    this.camera.getWorldDirection(tmpDir);
+    tmpDir.y = 0;
+    if (tmpDir.lengthSq() < 1e-6) tmpDir.set(0, 0, -1);
+    tmpDir.normalize();
+    const base = this.heightAt(this.target.x, this.target.z);
+    tmpA.set(this.target.x, base, this.target.z).project(this.camera);
+    tmpB.set(this.target.x - tmpDir.z * 100, base, this.target.z + tmpDir.x * 100).project(this.camera);
+    const dx = ((tmpB.x - tmpA.x) / 2) * this.w;
+    const dy = ((tmpB.y - tmpA.y) / 2) * this.h;
+    const px = Math.hypot(dx, dy) / 100;
+    return Number.isFinite(px) && px > 0 ? px : null;
   }
 
   project(p: THREE.Vector3): { x: number; y: number } | null {

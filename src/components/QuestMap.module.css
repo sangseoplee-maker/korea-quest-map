@@ -1,5 +1,6 @@
 .root {
   --panel: rgba(255, 255, 255, 0.93);
+  --panel-solid: #ffffff;
   --tx: #2b2d42;
   --mu: #6b7090;
   --ac: #ff6b6b;
@@ -15,6 +16,7 @@
 }
 .night {
   --panel: rgba(26, 30, 50, 0.92);
+  --panel-solid: #1a1e32;
   --tx: #eef0ff;
   --mu: #9aa0c8;
   --bd: rgba(255, 255, 255, 0.12);
@@ -1182,7 +1184,7 @@
 }
 .dropChip {
   left: 10px;
-  bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(50px + env(safe-area-inset-bottom, 0px));
   padding: 7px 12px;
   font-size: 12px;
   border: 2px solid #ffd43b !important;
@@ -2070,7 +2072,7 @@
 }
 .liveBar {
   left: 10px;
-  bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   max-width: calc(100% - 82px);
   padding: 9px 14px;
   border: 2px solid #e64980 !important;
@@ -2089,4 +2091,149 @@
 }
 .liveBar small {
   opacity: 0.8;
+}
+
+/* ───────── 검색 */
+.searchBtn {
+  border: 0;
+  background: transparent;
+  font-size: 17px;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+.searchPanel {
+  left: 10px;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  width: min(440px, calc(100% - 20px));
+  max-height: min(78%, 640px);
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px 10px;
+  z-index: 8;
+  font-size: 13px;
+}
+.searchRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 8px;
+  border-bottom: 1px solid var(--line, #e5e5e5);
+}
+.searchRow input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 16px;
+  padding: 8px 6px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+}
+.searchClear,
+.searchClose {
+  border: 0;
+  background: transparent;
+  font-size: 16px;
+  color: inherit;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+.searchBody {
+  overflow: auto;
+  min-height: 0;
+  padding-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.searchBody h5 {
+  margin: 6px 0 2px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.searchMini {
+  border: 0;
+  background: transparent;
+  color: var(--mu);
+  font-size: 11px;
+  text-decoration: underline;
+  padding: 0;
+}
+.searchList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.searchList button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line, #eee);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.searchIcon {
+  font-size: 20px;
+  width: 26px;
+  text-align: center;
+  flex: none;
+}
+.searchText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.searchText b {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.searchText small {
+  color: var(--mu);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ───────── 축척 막대 */
+.scale {
+  position: absolute;
+  left: 12px;
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  z-index: 2;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  font: 700 11px/1 system-ui, sans-serif;
+  color: #1f2933;
+  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff;
+}
+.scale div {
+  height: 6px;
+  width: 80px;
+  border: 2px solid #1f2933;
+  border-top: 0;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9), 0 -1px 0 rgba(255, 255, 255, 0.6);
+  transition: width 0.15s;
+}
+
+/* 글을 읽고 쓰는 큰 창은 지도가 비치지 않게 */
+.searchPanel,
+.community,
+.reportPanel,
+.wallet {
+  background: var(--panel-solid);
 }

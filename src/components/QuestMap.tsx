@@ -24,6 +24,8 @@ import { loadLook, randomLook, saveLook, type AvatarLook } from "@/lib/avatar";
 import { fetchNeighbors, leavePresence, presenceReady, publishPresence, snapToCell, type Neighbor } from "@/lib/presence";
 import { claimDrop, dropPos, fetchDrops, myCoupons, PICK_RANGE, redeem, type DropItem, type MyCoupon } from "@/lib/drops";
 import CouponWallet from "./CouponWallet";
+import SearchPanel from "./SearchPanel";
+import type { Entry as SearchHit } from "@/lib/search";
 import CommunityPanel, { type CommunityOpen } from "./CommunityPanel";
 import { agoText, ReportCard, reportIcon, reportLabel, ReportPanel, RTX } from "./ReportPanel";
 import { fetchReports, myReportXp, REPORT_XP, submitReport, voteReport, type LiveReport, type ReportDetail, type ReportKind } from "@/lib/reports";
@@ -179,6 +181,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const visibleRef = useRef<Pin[]>([]);
 
   const [ready, setReady] = useState(false);
+  const [loadedArea, setLoadedArea] = useState("");
   const [areaId, setAreaId] = useState(DEFAULT_AREA);
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
   const [dayF, setDayF] = useState(1);
@@ -192,7 +195,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [events, setEvents] = useState<CultureEvent[]>([]);
   const pendingSel = useRef<string | null>(null);
   const [stamps, setStamps] = useState<string[]>([]);
-  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account" | "wallet" | "community" | "report">("none");
+  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account" | "wallet" | "community" | "report" | "search">("none");
+  const pendingPick = useRef<SearchHit | null>(null);
+  const scaleBar = useRef<HTMLDivElement>(null);
+  const scaleText = useRef<HTMLSpanElement>(null);
+  const scaleLast = useRef("");
   // 지금 여기 제보 (버스킹·팝업·붐빔·영업 상태)
   const [reports, setReports] = useState<LiveReport[]>([]);
   const [reportXp, setReportXp] = useState(0);
@@ -419,6 +426,19 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           el.dataset.near = near ? "1" : "";
           el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`;
         }
+        // 축척 막대: 화면 가운데 기준, 100px 안쪽의 깔끔한 길이
+        const ppm = c.pxPerMeter();
+        if (ppm && scaleBar.current && scaleText.current) {
+          const nice = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
+          const m = [...nice].reverse().find((n) => n * ppm <= 96) ?? 5;
+          const label = m >= 1000 ? `${m / 1000} km` : `${m} m`;
+          const key = `${label}|${Math.round(m * ppm)}`;
+          if (key !== scaleLast.current) {
+            scaleLast.current = key;
+            scaleBar.current.style.width = `${Math.round(m * ppm)}px`;
+            scaleText.current.textContent = label;
+          }
+        }
         // 지금 여기 제보 핀
         for (const [id, el] of reportRefs.current) {
           const a = c.getAnchor(id);
@@ -528,6 +548,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       setEvents(ev);
       setSample(!!data.sample);
       setLoading(false);
+      setLoadedArea(area.id);
     });
     const u = new URL(window.location.href);
     u.searchParams.set("area", area.id);
@@ -736,6 +757,41 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 },
     );
   };
+
+  // ───────── 검색: 고르면 그 지역으로 가서 핀을 열어 줌
+  const applyPick = (h: SearchHit) => {
+    const pin = pins.find((p) => p.id === h.id);
+    setCat("all");
+    setSub(null);
+    if (pin) pick(pin);
+    else {
+      setSel(null);
+      ctrlRef.current?.focusAt(h.lat, h.lon);
+      flash(`📍 ${h.names[L] || h.names.en || h.names.ko || ""}`, 2500);
+    }
+  };
+  const onSearchPick = (h: SearchHit) => {
+    setPanel("none");
+    if (h.kind === "area") {
+      if (h.area !== area.id) setAreaId(h.area);
+      return;
+    }
+    if (h.area !== area.id) {
+      pendingPick.current = h;
+      setAreaId(h.area);
+      return;
+    }
+    applyPick(h);
+  };
+  useEffect(() => {
+    const h = pendingPick.current;
+    if (!h || loading || h.area !== loadedArea || !ctrlRef.current) return;
+    pendingPick.current = null;
+    // 지도가 다 그려진 다음 프레임에 이동
+    const id = window.setTimeout(() => applyPick(h), 300);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 지역이 다 불러와진 순간 한 번
+  }, [loading, loadedArea, pins]);
 
   // ───────── 커뮤니티: 이 동네 모임·장소 글을 지도에 (1분마다 새로)
   useEffect(() => {
@@ -1197,11 +1253,14 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       </div>
 
       {/* 좌상단: 지역·언어, 그 아래 카테고리 (세로로 쌓여 겹치지 않음) */}
-      <div className={s.leftCol}>
+      <div className={s.leftCol} style={panel === "search" ? { visibility: "hidden" } : undefined}>
         <header className={`${s.hud} ${s.top}`}>
           <button className={s.areaBtn} onClick={() => setPanel(panel === "areas" ? "none" : "areas")}>
             <b>🗺️ {area.name[L]}</b>
             <span>▾</span>
+          </button>
+          <button className={s.searchBtn} onClick={() => setPanel(panel === "search" ? "none" : "search")} aria-label={t("search")} title={t("search")}>
+            🔍
           </button>
           <nav className={s.langs} aria-label="language">
             {LOCALES.map((l) => (
@@ -1711,6 +1770,25 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       {toast && <div className={`${s.hud} ${s.toast}`}>{toast}</div>}
       {loading && <div className={`${s.hud} ${s.loading}`}>{t("loading")}</div>}
       {sample && !loading && <div className={`${s.hud} ${s.sample}`}>{t("sample")}</div>}
+      {panel === "search" && (
+        <SearchPanel
+          locale={L}
+          area={area.id}
+          events={events}
+          shops={shops.list.map((m) => ({
+            id: m.id, area: m.area ?? area.id, lat: m.lat, lon: m.lon, name: m.name, icon: BIZ_ICON[m.category], cat: BIZ_TO_CAT[m.category] ?? "service",
+          }))}
+          today={todayKST()}
+          onPick={onSearchPick}
+          onClose={() => setPanel("none")}
+        />
+      )}
+
+      <div className={s.scale} aria-hidden>
+        <span ref={scaleText}>100 m</span>
+        <div ref={scaleBar} />
+      </div>
+
       <footer className={s.attr}>
         {t("osm")}
         {tour.length > 0 && ` · ${t("tourSrc")}`}
