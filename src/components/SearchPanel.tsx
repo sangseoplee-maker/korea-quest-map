@@ -8,16 +8,18 @@ import { PLACES } from "@/lib/places";
 import { buildIndex, pickName, search, type Entry, type HitKind, type ShopLite, type TourLite } from "@/lib/search";
 import { loadTourPlaces } from "./map/areaData";
 import { Ico } from "./Ico";
+import { kakaoKeyword, kakaoOn, type KPlace } from "@/lib/kakao";
+import { CAT_ICON as CICON } from "@/lib/places";
 import s from "./QuestMap.module.css";
 
 const TX = {
-  ko: { ph: "장소·공연·가게·지역 검색 (초성 ㄱㅂㄱ도 돼요)", none: "검색 결과가 없어요", recent: "최근 검색", must: "꼭 가볼 곳", loading: "전체 지역 정보를 불러오는 중…", clear: "지우기",
+  ko: { ph: "장소·공연·가게·지역 검색 (초성 ㄱㅂㄱ도 돼요)", none: "검색 결과가 없어요", recent: "최근 검색", must: "꼭 가볼 곳", loading: "전체 지역 정보를 불러오는 중…", clear: "지우기", kakao: "카카오맵에서 더 찾기",
     kinds: { area: "지역", place: "명소", venue: "공연장·미술관", event: "공연·전시·축제", tour: "관광 정보", shop: "가게" } as Record<HitKind, string> },
-  en: { ph: "Search places, shows, shops, areas", none: "No results", recent: "Recent", must: "Must-see", loading: "Loading all areas…", clear: "Clear",
+  en: { ph: "Search places, shows, shops, areas", none: "No results", recent: "Recent", must: "Must-see", loading: "Loading all areas…", clear: "Clear", kakao: "More from Kakao Map",
     kinds: { area: "Area", place: "Sight", venue: "Venue", event: "Show · festival", tour: "Tourist info", shop: "Shop" } as Record<HitKind, string> },
-  zh: { ph: "搜索景点·演出·店铺·地区", none: "没有搜索结果", recent: "最近搜索", must: "必去景点", loading: "正在加载全部地区…", clear: "清除",
+  zh: { ph: "搜索景点·演出·店铺·地区", none: "没有搜索结果", recent: "最近搜索", must: "必去景点", loading: "正在加载全部地区…", clear: "清除", kakao: "来自Kakao地图",
     kinds: { area: "地区", place: "景点", venue: "演出场馆·美术馆", event: "演出·展览·节庆", tour: "旅游信息", shop: "店铺" } as Record<HitKind, string> },
-  ja: { ph: "スポット・公演・お店・エリアを検索", none: "見つかりませんでした", recent: "最近の検索", must: "絶対行きたい", loading: "全エリアを読み込み中…", clear: "消去",
+  ja: { ph: "スポット・公演・お店・エリアを検索", none: "見つかりませんでした", recent: "最近の検索", must: "絶対行きたい", loading: "全エリアを読み込み中…", clear: "消去", kakao: "カカオマップから",
     kinds: { area: "エリア", place: "名所", venue: "劇場・美術館", event: "公演・展示・祭り", tour: "観光情報", shop: "お店" } as Record<HitKind, string> },
 };
 
@@ -52,6 +54,7 @@ export default function SearchPanel({
   shops,
   today,
   onPick,
+  onPickKakao,
   onClose,
 }: {
   locale: Locale;
@@ -60,6 +63,7 @@ export default function SearchPanel({
   shops: ShopLite[];
   today: string;
   onPick: (e: Entry) => void;
+  onPickKakao: (k: KPlace) => void;
   onClose: () => void;
 }) {
   const T = TX[locale];
@@ -78,6 +82,25 @@ export default function SearchPanel({
   const index = useMemo(() => buildIndex(tour ?? {}, events, shops, today), [tour, events, shops, today]);
   const hits = useMemo(() => search(index, q, area), [index, q, area]);
   const must = useMemo(() => PLACES.filter((p) => p.tier === 1).slice(0, 14), []);
+  // 카카오 실시간 검색 (입력이 멈추면 한 번, 서울 전체 범위). 결과는 화면에만
+  const [kres, setKres] = useState<{ q: string; list: KPlace[] }>({ q: "", list: [] });
+  useEffect(() => {
+    const qq = q.trim();
+    if (!kakaoOn() || qq.length < 2) return;
+    let stop = false;
+    const id = window.setTimeout(() => {
+      void kakaoKeyword(qq, [37.46, 126.86, 37.61, 127.15]).then((list) => !stop && setKres({ q: qq, list }));
+    }, 450);
+    return () => {
+      stop = true;
+      window.clearTimeout(id);
+    };
+  }, [q]);
+  const kshow = useMemo(() => {
+    if (kres.q !== q.trim()) return [];
+    const have = new Set(hits.map((h) => (h.names.ko ?? "").replace(/\s/g, "")));
+    return kres.list.filter((k) => !have.has(k.name.replace(/\s/g, ""))).slice(0, 10);
+  }, [kres, q, hits]);
 
   const go = (e: Entry) => {
     saveRecent(q.trim() || pickName(e.names, locale));
@@ -150,7 +173,7 @@ export default function SearchPanel({
         ) : (
           <>
             {!tour && <p className={s.meta}>⏳ {T.loading}</p>}
-            {tour && hits.length === 0 && <p className={s.meta}>{T.none}</p>}
+            {tour && hits.length === 0 && kshow.length === 0 && <p className={s.meta}>{T.none}</p>}
             <ul className={s.searchList}>
               {hits.map((h) => (
                 <li key={h.key}>
@@ -171,6 +194,29 @@ export default function SearchPanel({
                 </li>
               ))}
             </ul>
+            {kshow.length > 0 && (
+              <>
+                <h5>🗺️ {T.kakao}</h5>
+                <ul className={s.searchList}>
+                  {kshow.map((k) => (
+                    <li key={k.id}>
+                      <button onClick={() => (saveRecent(q.trim()), onPickKakao(k))}>
+                        <span className={s.searchIcon}>
+                          <Ico i={CICON[k.cat]} />
+                        </span>
+                        <span className={s.searchText}>
+                          <b>{k.name}</b>
+                          <small>
+                            {k.kcat} · {k.addr}
+                          </small>
+                        </span>
+                        <span aria-hidden>›</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </>
         )}
       </div>

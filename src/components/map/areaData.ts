@@ -36,6 +36,7 @@ export interface TourPlace {
   img?: string;
   tel?: string;
   f?: Partial<Record<"en" | "zh" | "ja", number>>; // 외국어 서비스 콘텐츠 id
+  s?: 1; // 먹자골목·음식문화거리
 }
 
 export async function loadTourPlaces(area: AreaMeta): Promise<TourPlace[]> {

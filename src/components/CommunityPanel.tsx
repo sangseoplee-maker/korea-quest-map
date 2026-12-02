@@ -39,7 +39,8 @@ import { flag } from "@/lib/account";
 import s from "./QuestMap.module.css";
 
 type Tab = "board" | "act" | "chat";
-export type PlaceRef = { id: string; name: string; lat: number; lon: number };
+// ext: 외부(카카오) 실시간 장소 → 정책상 이름·좌표는 저장하지 않고 장소 id만
+export type PlaceRef = { id: string; name: string; lat: number; lon: number; ext?: boolean };
 export type CommunityOpen = { tab?: Tab; post?: number; act?: number; room?: number; place?: PlaceRef };
 type View =
   | { k: "list" }
@@ -499,8 +500,8 @@ function WritePost({ T, locale, area, center, place: fixed, onDone, onCancel }: 
           disabled={busy || !title.trim()}
           onClick={async () => {
             setBusy(true);
-            const c = fixed ? { lat: fixed.lat, lon: fixed.lon } : attach ? center() : null;
-            const name = fixed ? fixed.name.slice(0, 80) : c && place.trim() ? place.trim() : c ? "📍" : null;
+            const c = fixed ? (fixed.ext ? null : { lat: fixed.lat, lon: fixed.lon }) : attach ? center() : null;
+            const name = fixed ? (fixed.ext ? null : fixed.name.slice(0, 80)) : c && place.trim() ? place.trim() : c ? "📍" : null;
             const r = await createPost({
               area, kind, title: title.trim(), body: body.trim(), place: name, lat: c?.lat ?? null, lon: c?.lon ?? null, lang: locale,
               ...(fixed ? { place_id: fixed.id, rating: kind === "review" && rating ? rating : null } : {}),

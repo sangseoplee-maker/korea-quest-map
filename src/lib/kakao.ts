@@ -1,0 +1,153 @@
+import type { Category } from "./places";
+
+/**
+ * 카카오 장소 검색 (실시간) — 관광공사 데이터에 없는 장소를 그때그때 지도에 더함
+ *
+ * 카카오 로컬 API 정책: 결과(좌표·주소 등)를 저장해 다시 쓰거나 파일로 공개하면 안 되고 실시간 호출로만 이용.
+ * 장소 ID와 카카오맵 URL만 저장 가능 → 그래서 수집기(파일)가 아니라 브라우저에서 바로 부르고,
+ * 결과는 화면에 보여 주는 동안만 메모리에 둠 (localStorage 등에 저장하지 않음).
+ * 키: 카카오 개발자 콘솔의 JavaScript 키 (사이트 도메인 등록 필수) → NEXT_PUBLIC_KAKAO_JS_KEY
+ */
+const KEY = process.env.NEXT_PUBLIC_KAKAO_JS_KEY || "";
+export const kakaoOn = () => !!KEY;
+
+export interface KPlace {
+  id: string; // "k-<카카오 장소 id>"
+  name: string;
+  kcat: string; // 카카오 분류 마지막 단계 (예: 고궁, 한식, 전통시장)
+  cat: Category;
+  lat: number;
+  lon: number;
+  addr: string;
+  phone: string;
+  url: string; // 카카오맵 장소 페이지
+}
+
+type KakaoDoc = {
+  id: string;
+  place_name: string;
+  category_name: string;
+  category_group_code: string;
+  x: string;
+  y: string;
+  road_address_name: string;
+  address_name: string;
+  phone: string;
+  place_url: string;
+};
+type PlacesSvc = {
+  keywordSearch: (q: string, cb: (d: KakaoDoc[], st: string, pg: { hasNextPage: boolean }) => void, o?: Record<string, unknown>) => void;
+  categorySearch: (c: string, cb: (d: KakaoDoc[], st: string, pg: { hasNextPage: boolean }) => void, o?: Record<string, unknown>) => void;
+};
+type KakaoGlobal = { maps: { load: (cb: () => void) => void; services: { Places: new () => PlacesSvc } } };
+
+let sdk: Promise<PlacesSvc | null> | null = null;
+function places(): Promise<PlacesSvc | null> {
+  if (!KEY || typeof window === "undefined") return Promise.resolve(null);
+  sdk ??= new Promise((resolve) => {
+    const done = () => {
+      const k = (window as unknown as { kakao?: KakaoGlobal }).kakao;
+      if (!k?.maps) return resolve(null);
+      k.maps.load(() => resolve(new k.maps.services.Places()));
+    };
+    const s = document.createElement("script");
+    s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(KEY)}&libraries=services&autoload=false`;
+    s.async = true;
+    s.onload = done;
+    s.onerror = () => resolve(null);
+    document.head.appendChild(s);
+  });
+  return sdk;
+}
+
+/** 카카오 분류 → 우리 지도 분류 */
+function toCat(d: KakaoDoc): Category {
+  const c = d.category_name;
+  if (d.category_group_code === "FD6" || d.category_group_code === "CE7" || /음식점|카페|먹자골목|음식거리/.test(c)) return "food";
+  if (/전통시장|쇼핑|시장/.test(c)) return "shop";
+  if (/공연장|극장|콘서트/.test(c)) return "show";
+  if (/고궁|궁|문화유적|사찰|성당|교회|박물관|미술관|기념관|한옥|유적/.test(c) || d.category_group_code === "CT1") return "culture";
+  if (/공원|산|숲|하천|호수|정원|수목원/.test(c)) return "nature";
+  if (/전망대|타워/.test(c)) return "view";
+  return "fun";
+}
+
+function toPlace(d: KakaoDoc): KPlace {
+  return {
+    id: `k-${d.id}`,
+    name: d.place_name,
+    kcat: d.category_name.split(">").pop()?.trim() ?? "",
+    cat: toCat(d),
+    lat: Number(d.y),
+    lon: Number(d.x),
+    addr: d.road_address_name || d.address_name,
+    phone: d.phone,
+    url: d.place_url.replace(/^http:/, "https:"),
+  };
+}
+
+/** [남, 서, 북, 동] → 카카오 rect "서,남,동,북" */
+const rect = ([s, w, n, e]: number[]) => `${w},${s},${e},${n}`;
+
+function run(fn: (cb: (d: KakaoDoc[], st: string, pg: { hasNextPage: boolean }) => void) => void): Promise<{ docs: KakaoDoc[]; more: boolean }> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const t = window.setTimeout(() => !settled && ((settled = true), resolve({ docs: [], more: false })), 8000);
+    fn((d, st, pg) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(t);
+      resolve({ docs: st === "OK" ? d : [], more: !!pg?.hasNextPage });
+    });
+  });
+}
+
+/** 분류 검색: AT4 관광명소 · CT1 문화시설 · FD6 음식점 · CE7 카페 */
+export async function kakaoCategory(code: string, bbox: number[], pages = 1): Promise<KPlace[]> {
+  const p = await places();
+  if (!p) return [];
+  const out: KPlace[] = [];
+  for (let page = 1; page <= pages; page++) {
+    const r = await run((cb) => p.categorySearch(code, cb, { rect: rect(bbox), page, size: 15 }));
+    out.push(...r.docs.map(toPlace));
+    if (!r.more) break;
+  }
+  return out;
+}
+
+/** 키워드 검색 (bbox가 있으면 그 안에서만) */
+export async function kakaoKeyword(q: string, bbox?: number[], pages = 1): Promise<KPlace[]> {
+  const p = await places();
+  if (!p || !q.trim()) return [];
+  const out: KPlace[] = [];
+  for (let page = 1; page <= pages; page++) {
+    const r = await run((cb) => p.keywordSearch(q, cb, { ...(bbox ? { rect: rect(bbox) } : {}), page, size: 15 }));
+    out.push(...r.docs.map(toPlace));
+    if (!r.more) break;
+  }
+  return out;
+}
+
+/** 지도 칩별로 무엇을 찾을지 (호출 수를 아끼려고 칩을 고를 때만) */
+export function kakaoQueriesFor(cat: string): { code?: string; q?: string; pages: number }[] {
+  switch (cat) {
+    case "all":
+    case "must":
+      return [{ code: "AT4", pages: 1 }, { q: "먹자골목", pages: 1 }, { q: "음식문화거리", pages: 1 }];
+    case "culture":
+      return [{ code: "AT4", pages: 2 }, { code: "CT1", pages: 1 }];
+    case "food":
+      return [{ q: "먹자골목", pages: 1 }, { q: "음식문화거리", pages: 1 }, { code: "FD6", pages: 2 }];
+    case "market":
+      return [{ q: "전통시장", pages: 2 }, { q: "먹자골목", pages: 1 }, { q: "음식문화거리", pages: 1 }];
+    case "show":
+      return [{ code: "CT1", pages: 2 }];
+    case "view":
+    case "fun":
+    case "nature":
+    case "outdoor":
+      return [{ code: "AT4", pages: 2 }];
+    default:
+      return [];
+  }
+}

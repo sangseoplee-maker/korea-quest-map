@@ -612,6 +612,23 @@ export class SceneController {
     build(w, "#f03e3e", 11);
   }
 
+  // ───────────────────────── 실시간으로 더한 장소 (카카오 검색 결과) 핀 자리
+
+  private extra: { id: string; lat: number; lon: number }[] = [];
+  setExtra(list: { id: string; lat: number; lon: number }[]) {
+    for (const p of this.extra) this.anchors.delete(p.id);
+    this.extra = list;
+    this.placeExtra();
+  }
+  private placeExtra() {
+    if (!this.meta) return;
+    const o = areaOrigin(this.meta);
+    for (const p of this.extra) {
+      const [x, z] = toLocal(p.lat, p.lon, o);
+      this.anchors.set(p.id, new THREE.Vector3(x, this.heightAt(x, z) + 4, z));
+    }
+  }
+
   /** 지금 화면 가운데의 위도·경도 (글·모임 장소로 씀) */
   centerLatLon(): { lat: number; lon: number } | null {
     if (!this.meta) return null;
@@ -882,6 +899,7 @@ export class SceneController {
     this.placeOthers();
     this.placeDrops();
     this.placeSocial();
+    this.placeExtra();
     this.setOptions({});
     this.animGroup.visible = this.view === "anim";
     this.applyEnv();

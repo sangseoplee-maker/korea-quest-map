@@ -35,6 +35,8 @@ jobs:
         env:
           NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
           NEXT_PUBLIC_BUILD_ID: ${{ github.sha }}
+          # 카카오 장소 실시간 검색 (JavaScript 키, 카카오 개발자 콘솔에 사이트 도메인 등록 필요). 없으면 기능만 꺼짐
+          NEXT_PUBLIC_KAKAO_JS_KEY: ${{ secrets.KAKAO_JS_KEY }}
       - run: touch out/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

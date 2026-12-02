@@ -30,6 +30,8 @@ import type { Entry as SearchHit } from "@/lib/search";
 import CommunityPanel, { type CommunityOpen } from "./CommunityPanel";
 import PlaceInfo from "./PlaceInfo";
 import { COURSES, courseStats, courseStops } from "@/lib/courses";
+import { FOOD_STREET } from "@/data/foodStreet.mjs";
+import { kakaoCategory, kakaoKeyword, kakaoOn, kakaoQueriesFor, type KPlace } from "@/lib/kakao";
 import { agoText, ReportCard, reportIcon, reportLabel, ReportPanel, RTX } from "./ReportPanel";
 import { fetchReports, myReportXp, REPORT_XP, submitReport, voteReport, type LiveReport, type ReportDetail, type ReportKind } from "@/lib/reports";
 import { listActivities, listPosts, myRooms, onMessages, POST_ICON, type Activity, type Post } from "@/lib/community";
@@ -60,7 +62,7 @@ const DEFAULTS: Settings = {
 const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️" };
 const VIEW_ORDER: ViewMode[] = ["iso", "bird", "anim", "mini"];
 type CatFilter = "all" | "must" | "market" | Category;
-// 재래시장은 먹거리·쇼핑에 걸쳐 있어 따로 한 칸 (이름으로 판별)
+// 시장·음식거리(재래시장 + 먹자골목·음식문화거리)는 먹거리·쇼핑에 걸쳐 있어 따로 한 칸 (이름으로 판별)
 const CATS: CatFilter[] = ["must", "all", "culture", "market", "view", "show", "nature", "outdoor", "food", "fun", "shop", "service"];
 // 세부 분류: 쇼핑·먹거리를 고르면 한 줄 더 나옴. 이름으로 판별 (TourAPI·가맹점 공통)
 type Sub = "market" | "mart";
@@ -103,6 +105,9 @@ interface Pin {
   curated: boolean;
   tier?: 1 | 2;
   tourId?: string; // 관광공사 장소 id (상세 설명)
+  street?: boolean; // 먹자골목·음식문화거리 (항상 보이게)
+  kakao?: string; // 카카오맵 장소 페이지 (실시간 검색으로 더한 곳)
+  kcat?: string; // 카카오 분류 이름
   enCid?: number; // 영문 콘텐츠 id (VisitKorea)
   landmark?: LandmarkKind;
   icon?: string;
@@ -280,6 +285,33 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const dustNow = settings.dust >= 0 ? settings.dust : (fc?.dust ?? 1);
   const areaPlaces = useMemo(() => PLACES.filter((p) => p.area === area.id), [area.id]);
   const L: Locale = LOCALES.indexOf(locale) >= 0 ? locale : "en";
+  // ───────── 카카오 실시간 장소 (저장하지 않고 지금 지역을 보는 동안만 메모리에)
+  const [kplaces, setKplaces] = useState<{ area: string; list: KPlace[] }>({ area: "", list: [] });
+  const kFetched = useRef(new Set<string>());
+  const kPickAfter = useRef<KPlace | null>(null);
+  useEffect(() => {
+    if (!kakaoOn() || loading) return;
+    const qs = kakaoQueriesFor(cat).filter((q) => !kFetched.current.has(`${area.id}:${q.code ?? q.q}`));
+    if (!qs.length) return;
+    let stop = false;
+    for (const q of qs) kFetched.current.add(`${area.id}:${q.code ?? q.q}`);
+    void Promise.all(qs.map((q) => (q.code ? kakaoCategory(q.code, area.bbox, q.pages) : kakaoKeyword(q.q!, area.bbox, q.pages)))).then((res) => {
+      if (stop) return;
+      setKplaces((prev) => {
+        const base = prev.area === area.id ? prev.list : [];
+        const seen = new Set(base.map((x) => x.id));
+        return { area: area.id, list: [...base, ...res.flat().filter((x) => !seen.has(x.id) && (seen.add(x.id), true))] };
+      });
+    });
+    return () => {
+      stop = true;
+      for (const q of qs) kFetched.current.delete(`${area.id}:${q.code ?? q.q}`);
+    };
+  }, [cat, area.id, area.bbox, loading]);
+  useEffect(() => {
+    kFetched.current.clear(); // 다른 지역으로 가면 다시 실시간으로
+  }, [area.id]);
+
   // 큐레이션 관광지가 먼저, 같은 자리(60m 이내)의 TourAPI 장소는 중복으로 보고 뺌
   const pins = useMemo<Pin[]>(() => {
     const cur: Pin[] = areaPlaces.map((p) => {
@@ -299,10 +331,13 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     const extra: Pin[] = tour
       .filter((t) => !areaPlaces.some((p) => nearM(p, t) < 60))
       .filter((t) => t.n[L] || t.n.en || (L !== "ko" && t.n.ko))
-      .map((t) => ({
-        id: t.id, cat: t.c, lat: t.lat, lon: t.lon, name: pickName(t.n, L), nameKo: t.n.ko || pickName(t.n, L),
-        addr: pickName(t.a, L), img: t.img, tel: t.tel, curated: false, tourId: t.id, enCid: t.f?.en,
-      }));
+      .map((t) => {
+        const street = !!t.s || FOOD_STREET.test(`${t.n.ko ?? ""} ${t.n.en ?? ""}`);
+        return {
+          id: t.id, cat: street ? "food" : t.c, lat: t.lat, lon: t.lon, name: pickName(t.n, L), nameKo: t.n.ko || pickName(t.n, L),
+          addr: pickName(t.a, L), img: t.img, tel: t.tel, curated: false, tourId: t.id, enCid: t.f?.en, street,
+        } as Pin;
+      });
     // 미술관·박물관·공연장 (큰 핀) + 공연장 밖의 행사 (작은 핀)
     const venues: Pin[] = VENUES.filter((v) => v.area === area.id).map((v) => ({
       id: `v-${v.id}`, cat: "show", lat: v.lat, lon: v.lon, name: v.name[L], nameKo: v.name.ko, curated: true, icon: VENUE_ICON[v.kind], venue: v.id, landmark: v.landmark, tier: v.tier,
@@ -327,11 +362,29 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       addr: m.address ?? undefined, tel: m.phone ?? undefined, curated: false, icon: BIZ_ICON[m.category],
       biz: { adsOk: m.ads_ok, coupons: m.ads_ok ? shops.coupons.filter((c) => c.merchant_id === m.id) : [] },
     }));
-    return [...cur, ...venues, ...extra, ...evs, ...biz].map((p) => {
+    // 카카오에서 찾은 곳 중 이미 있는 장소(이름이 같거나 80m 안에 비슷한 이름)는 뺌
+    const nk = (x: string) => x.replace(/\s|\(.*?\)/g, "").toLowerCase();
+    const known = [...cur, ...venues, ...extra];
+    const kak: Pin[] = (kplaces.area === area.id ? kplaces.list : [])
+      .filter((k) => {
+        const n = nk(k.name);
+        return !known.some((p) => {
+          const m = nk(p.nameKo);
+          return m === n || (nearM(p, k) < 80 && (m.includes(n) || n.includes(m)));
+        });
+      })
+      .map((k) => {
+        const street = FOOD_STREET.test(k.name) || /먹자골목|음식거리|음식문화거리/.test(k.kcat);
+        return {
+          id: k.id, cat: street ? "food" : k.cat, lat: k.lat, lon: k.lon, name: k.name, nameKo: k.name, addr: k.addr, tel: k.phone || undefined,
+          curated: false, kakao: k.url, kcat: k.kcat, street, ...(k.kcat === "전통시장" ? { sub: "market" as Sub } : {}),
+        };
+      });
+    return [...cur, ...venues, ...extra, ...evs, ...biz, ...kak].map((p) => {
       const sb2 = p.id.startsWith("m-") ? bizSub.get(p.id) : subOf(p.name, p.nameKo);
       return sb2 ? { ...p, sub: sb2 } : p;
     });
-  }, [areaPlaces, tour, events, shops, area.id, L]);
+  }, [areaPlaces, tour, events, shops, area.id, L, kplaces]);
   // ───────── 추천 코스 (id는 지역마다 달라서 지역을 바꾸면 자연히 꺼짐)
   const areaCourses = useMemo(() => COURSES.filter((c) => c.area === area.id), [area.id]);
   const [course, setCourse] = useState<string | null>(null);
@@ -342,10 +395,10 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     const v = pins.filter(
       (p) =>
         stepOf.has(p.id) ||
-        (sub ? p.sub === sub : cat === "all" || (cat === "must" ? p.tier === 1 : cat === "market" ? p.sub === "market" : p.cat === cat || !!p.also?.includes(cat))),
+        (sub ? p.sub === sub : cat === "all" || (cat === "must" ? p.tier === 1 : cat === "market" ? p.sub === "market" || !!p.street : p.cat === cat || !!p.also?.includes(cat))),
     );
     // 겹칠 때 남길 순서: 큐레이션 → 사진 있는 곳 → 나머지
-    return v.sort((a, b) => Number(stepOf.has(b.id)) - Number(stepOf.has(a.id)) || (a.tier ?? 9) - (b.tier ?? 9) || Number(b.curated) - Number(a.curated) || Number(!!b.img) - Number(!!a.img));
+    return v.sort((a, b) => Number(stepOf.has(b.id)) - Number(stepOf.has(a.id)) || (a.tier ?? 9) - (b.tier ?? 9) || Number(b.curated) - Number(a.curated) || Number(!!b.street) - Number(!!a.street) || Number(!!b.img) - Number(!!a.img));
   }, [pins, cat, sub, stepOf]);
   const xp = stamps.length * 50 + eaten.length * 30 + reportXp;
   const level = Math.floor(xp / 100) + 1;
@@ -453,7 +506,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           // 핀끼리 겹치면 우선순위가 낮은 쪽을 숨김 (큐레이션·선택한 핀은 항상 표시)
           // 멀리서 볼 땐 간격을 넓히고 일반 핀 수를 제한해 지도가 덮이지 않게
           const gap = near ? 34 : 58;
-          const free = p.curated || p.id === selId;
+          const free = p.curated || p.street || p.id === selId;
           const clash = sc && !free && (taken.some(([x, y]) => Math.abs(x - sc.x) < gap && Math.abs(y - sc.y) < gap * 0.8) || (!near && taken.length >= 45));
           if (!sc || clash) {
             el.style.visibility = "hidden";
@@ -522,6 +575,21 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   useEffect(() => {
     ctrlRef.current?.setRoute(curStops.length ? curStops : null);
   }, [curStops, loading]);
+  useEffect(() => {
+    if (loading) return;
+    ctrlRef.current?.setExtra(pins.filter((p) => p.id.startsWith("k-")));
+    // 검색에서 고른 카카오 장소: 핀이 생기면 바로 열기
+    const want = kPickAfter.current;
+    const nk = (x: string) => x.replace(/\s|\(.*?\)/g, "").toLowerCase();
+    const p = want
+      ? pins.find((x) => x.id === want.id) ?? pins.find((x) => nearM(x, want) < 150 && (nk(x.nameKo).includes(nk(want.name)) || nk(want.name).includes(nk(x.nameKo))))
+      : undefined;
+    if (p) {
+      kPickAfter.current = null;
+      window.setTimeout(() => pick(p), 200);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 핀 목록이 바뀔 때만
+  }, [pins, loading]);
   const pickCourse = (id: string | null) => {
     setCourse(id);
     const c = areaCourses.find((x) => x.id === id);
@@ -866,6 +934,19 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       ctrlRef.current?.focusAt(h.lat, h.lon);
       flash(`📍 ${h.names[L] || h.names.en || h.names.ko || ""}`, 2500);
     }
+  };
+  const onPickKakao = (k: KPlace) => {
+    setPanel("none");
+    const a = AREAS.find((x) => k.lat >= x.bbox[0] && k.lat <= x.bbox[2] && k.lon >= x.bbox[1] && k.lon <= x.bbox[3]);
+    if (!a) {
+      window.open(k.url, "_blank", "noopener"); // 지도 지역 밖이면 카카오맵으로
+      return;
+    }
+    setCat("all");
+    setSub(null);
+    setKplaces((prev) => ({ area: a.id, list: [...(prev.area === a.id ? prev.list.filter((x) => x.id !== k.id) : []), k] }));
+    kPickAfter.current = k;
+    if (a.id !== area.id) setAreaId(a.id);
   };
   const onSearchPick = (h: SearchHit) => {
     setPanel("none");
@@ -1396,7 +1477,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                 setSub(null);
               }}
             >
-              {c === "all" ? t("all") : c === "must" ? `⭐ ${t("must")}` : c === "market" ? `${SUBS.market.icon} ${t("subMarket")}` : <><Ico i={CAT_ICON[c]} /> {t(c === "view" ? "catView" : c === "service" ? "catService" : c)}</>}
+              {c === "all" ? t("all") : c === "must" ? `⭐ ${t("must")}` : c === "market" ? `${SUBS.market.icon} ${t("marketStreet")}` : <><Ico i={CAT_ICON[c]} /> {t(c === "view" ? "catView" : c === "service" ? "catService" : c)}</>}
             </button>
           ))}
         </div>
@@ -1713,12 +1794,13 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             />
           )}
           {sel.desc && <p>{sel.desc}</p>}
+          {sel.kcat && <p className={s.meta}>🏷️ {sel.kcat}</p>}
           {sel.addr && <p className={s.meta}>📍 {sel.addr}</p>}
           <PlaceInfo
             locale={L}
             pin={{ id: sel.id, name: sel.name, nameKo: sel.nameKo, culture: sel.cat === "culture" || !!sel.also?.includes("culture"), tourId: sel.tourId, enCid: sel.enCid }}
             tick={socialTick}
-            onBoard={() => openCommunity({ place: { id: sel.id, name: sel.name, lat: sel.lat, lon: sel.lon } })}
+            onBoard={() => openCommunity({ place: { id: sel.id, name: sel.name, lat: sel.lat, lon: sel.lon, ext: !!sel.kakao } })}
           />
           {sel.biz && (
             <div className={s.bizBox}>
@@ -1759,7 +1841,14 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             <a href={mapLinks(sel).naver} target="_blank" rel="noreferrer">NAVER</a>
             <a href={mapLinks(sel).kakao} target="_blank" rel="noreferrer">Kakao</a>
           </div>
-          {!sel.curated && !sel.biz && <small className={s.src}>{t("tourSrc")}</small>}
+          {sel.kakao && (
+            <div className={s.maps}>
+              <a href={sel.kakao} target="_blank" rel="noopener noreferrer">
+                🗺️ {t("openKakao")}
+              </a>
+            </div>
+          )}
+          {!sel.curated && !sel.biz && <small className={s.src}>{sel.kakao ? t("kakaoSrc") : t("tourSrc")}</small>}
         </section>
       )}
 
@@ -1955,6 +2044,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           }))}
           today={todayKST()}
           onPick={onSearchPick}
+          onPickKakao={onPickKakao}
           onClose={() => setPanel("none")}
         />
       )}

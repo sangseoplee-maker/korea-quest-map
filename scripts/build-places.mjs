@@ -13,6 +13,7 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { FOOD_STREET } from "../src/data/foodStreet.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "public", "places");
@@ -148,7 +149,9 @@ async function buildArea(area, loader) {
         if (!kind) continue; // 숙박·여행코스 등
         const p = { lat: Number(it.mapy), lon: Number(it.mapx) };
         if (!p.lat || !p.lon || !inBox(p, area.bbox)) continue;
-        raw[lang].push({ ...p, kind, cat: categoryOf(kind, it), it });
+        // 먹자골목·음식문화거리는 관광지가 아니라 먹거리로
+        const street = FOOD_STREET.test(String(it.title || ""));
+        raw[lang].push({ ...p, kind, cat: street ? "food" : categoryOf(kind, it), street, it });
       }
       rep[lang] = `${list.length}/${list.total ?? "?"} via ${list.endpoint ?? "-"} 타입 ${JSON.stringify(types)}`;
     } catch (e) {
@@ -169,13 +172,22 @@ async function buildArea(area, loader) {
     a: { ko: r.it.addr1 || "" },
     img: okImage(r.it),
     tel: r.it.tel || "",
+    ...(r.street ? { s: 1 } : {}),
   }));
+  // 외국어 제목 속 괄호의 한국어 이름 → 같은 장소 (예: "Sejong Village Food Street (세종마을 음식문화거리)")
+  const byKo = new Map(places.map((p, i) => [p.n.ko.replace(/\s/g, ""), i]));
   for (const lang of ["en", "zh", "ja"]) {
     const used = new Set();
     for (const r of raw[lang]) {
       // 같은 종류는 45m, 종류가 달라도 15m 안이면 같은 장소로 봄
       let best = -1, bd = Infinity;
-      places.forEach((p, i) => {
+      const ko = String(r.it.title || "").match(/[(（]([^()（）]*[가-힣][^()（）]*)[)）]\s*$/)?.[1]?.replace(/\s/g, "");
+      const named = ko != null ? byKo.get(ko) : undefined;
+      if (named != null && !used.has(named) && !places[named].n[lang] && distM(places[named], r) < 600) {
+        best = named;
+        bd = 0;
+      }
+      if (best < 0) places.forEach((p, i) => {
         if (used.has(i) || p.n[lang]) return;
         const d = distM(p, r);
         const lim = p.c === r.cat ? 45 : 15;
@@ -199,6 +211,7 @@ async function buildArea(area, loader) {
           n: { [lang]: r.it.title },
           a: { [lang]: r.it.addr1 || "" },
           f: { [lang]: Number(r.it.contentid) },
+          ...(r.street ? { s: 1 } : {}),
           img: okImage(r.it),
           tel: r.it.tel || "",
         });
@@ -207,7 +220,7 @@ async function buildArea(area, loader) {
   }
 
   // 외국어 이름이 있고 사진이 있는 곳을 우선 (외국인 관광객 기준)
-  const score = (p) => Object.keys(p.n).length * 2 + (p.img ? 3 : 0);
+  const score = (p) => Object.keys(p.n).length * 2 + (p.img ? 3 : 0) + (p.s ? 100 : 0); // 음식 거리는 꼭 남김
   places.sort((a, b) => score(b) - score(a));
   // 카테고리별로 번갈아 뽑아 한 종류(예: 쇼핑)가 지도를 덮지 않게
   const byCat = new Map();

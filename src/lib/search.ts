@@ -2,6 +2,7 @@ import { AREAS } from "./areas";
 import { VENUES, VENUE_ICON, type CultureEvent } from "./events";
 import { CAT_ICON, PLACES, type Category } from "./places";
 import type { Locale } from "./i18n";
+import { FOOD_STREET } from "@/data/foodStreet.mjs";
 
 /**
  * 통합 검색: 지역 · 꼭 가볼 곳 · 공연장·미술관 · 공연·전시·축제 · 관광공사 장소 · 가맹점
@@ -100,7 +101,8 @@ export function buildIndex(tour: Record<string, TourLite[]>, events: CultureEven
   for (const [area, list] of Object.entries(tour)) {
     for (const t of list) {
       if (t.n.ko && curatedNames.has(`${norm(t.n.ko)}@${area}`)) continue;
-      out.push(entry({ key: `t-${t.id}`, kind: "tour", id: t.id, area, lat: t.lat, lon: t.lon, names: t.n, sub: t.a, icon: CAT_ICON[t.c], cat: t.c, boost: 0 }));
+      const c: Category = FOOD_STREET.test(`${t.n.ko ?? ""} ${t.n.en ?? ""}`) ? "food" : t.c;
+      out.push(entry({ key: `t-${t.id}`, kind: "tour", id: t.id, area, lat: t.lat, lon: t.lon, names: t.n, sub: t.a, icon: CAT_ICON[c], cat: c, boost: c !== t.c ? 10 : 0 }));
     }
   }
   for (const m of shops) {
