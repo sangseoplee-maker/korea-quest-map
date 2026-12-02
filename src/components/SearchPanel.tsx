@@ -185,7 +185,8 @@ export default function SearchPanel({
                       <b>{pickName(h.names, locale)}</b>
                       <small>
                         {T.kinds[h.kind]}
-                        {h.kind !== "area" && ` · ${pickName(AREAS.find((a) => a.id === h.area)?.name, locale)}`}
+                        {h.kind !== "area" && h.area && ` · ${pickName(AREAS.find((a) => a.id === h.area)?.name, locale)}`}
+                        {!h.area && h.sub && ` · ${pickName(h.sub, locale)}`}
                         {h.sub && h.kind !== "place" && h.kind !== "venue" && h.kind !== "shop" && pickName(h.sub, locale) && ` · ${pickName(h.sub, locale)}`}
                       </small>
                     </span>

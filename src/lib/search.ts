@@ -3,6 +3,7 @@ import { VENUES, VENUE_ICON, type CultureEvent } from "./events";
 import { CAT_ICON, PLACES, type Category } from "./places";
 import type { Locale } from "./i18n";
 import { FOOD_STREET } from "@/data/foodStreet.mjs";
+import { FOOD_STREETS, streetArea } from "./foodStreets";
 
 /**
  * 통합 검색: 지역 · 꼭 가볼 곳 · 공연장·미술관 · 공연·전시·축제 · 관광공사 장소 · 가맹점
@@ -81,6 +82,10 @@ export function buildIndex(tour: Record<string, TourLite[]>, events: CultureEven
     curated.add(p.id);
     out.push(entry({ key: `p-${p.id}`, kind: "place", id: p.id, area: p.area, lat: p.lat, lon: p.lon, names: p.name, sub: areaName.get(p.area), icon: p.tier === 1 ? "⭐" : CAT_ICON[p.cat], cat: p.cat, boost: p.tier === 1 ? 30 : p.tier === 2 ? 20 : 12 }));
   }
+  for (const f of FOOD_STREETS) {
+    const a = streetArea(f) ?? "";
+    out.push(entry({ key: `f-${f.id}`, kind: "place", id: f.id, area: a, lat: f.lat, lon: f.lon, names: f.name, sub: a ? areaName.get(a) : { ko: "카카오맵에서 보기", en: "Open in Kakao Map", zh: "在Kakao地图中查看", ja: "カカオマップで見る" }, icon: CAT_ICON.food, cat: "food", boost: 18 }));
+  }
   for (const v of VENUES) {
     out.push(entry({ key: `v-${v.id}`, kind: "venue", id: `v-${v.id}`, area: v.area, lat: v.lat, lon: v.lon, names: v.name, sub: areaName.get(v.area), icon: VENUE_ICON[v.kind], cat: "show", boost: 15 }));
   }
@@ -98,9 +103,10 @@ export function buildIndex(tour: Record<string, TourLite[]>, events: CultureEven
   }
   // 큐레이션 명소와 이름이 같은 관광공사 장소(같은 지역)는 하나로
   const curatedNames = new Set(PLACES.map((p) => `${norm(p.name.ko)}@${p.area}`));
+  const streetTour = new Set(FOOD_STREETS.map((f) => f.tour).filter(Boolean));
   for (const [area, list] of Object.entries(tour)) {
     for (const t of list) {
-      if (t.n.ko && curatedNames.has(`${norm(t.n.ko)}@${area}`)) continue;
+      if ((t.n.ko && curatedNames.has(`${norm(t.n.ko)}@${area}`)) || streetTour.has(t.id)) continue;
       const c: Category = FOOD_STREET.test(`${t.n.ko ?? ""} ${t.n.en ?? ""}`) ? "food" : t.c;
       out.push(entry({ key: `t-${t.id}`, kind: "tour", id: t.id, area, lat: t.lat, lon: t.lon, names: t.n, sub: t.a, icon: CAT_ICON[c], cat: c, boost: c !== t.c ? 10 : 0 }));
     }

@@ -32,6 +32,7 @@ import PlaceInfo from "./PlaceInfo";
 import { COURSES, courseStats, fromCurated, loadKtoCourses, type AnyCourse } from "@/lib/courses";
 import { loadSaved, moveSaved, storeSaved, type Saved } from "@/lib/saved";
 import { FOOD_STREET } from "@/data/foodStreet.mjs";
+import { FOOD_STREETS, streetArea } from "@/lib/foodStreets";
 import { kakaoCategory, kakaoKeyword, kakaoOn, kakaoQueriesFor, type KPlace } from "@/lib/kakao";
 import { agoText, ReportCard, reportIcon, reportLabel, ReportPanel, RTX } from "./ReportPanel";
 import { fetchReports, myReportXp, REPORT_XP, submitReport, voteReport, type LiveReport, type ReportDetail, type ReportKind } from "@/lib/reports";
@@ -329,8 +330,18 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         tourId: t?.id, enCid: t?.f?.en,
       };
     });
+    // 서울 먹자골목 (직접 정리한 목록) — 관광공사에 같은 골목이 있으면 사진·상세 설명을 이어받음
+    const streets = FOOD_STREETS.filter((f) => streetArea(f) === area.id);
+    const fs: Pin[] = streets.map((f) => {
+      const t = f.tour ? tour.find((x) => x.id === f.tour) : undefined;
+      return {
+        id: f.id, cat: "food", lat: f.lat, lon: f.lon, name: f.name[L], nameKo: f.name.ko, desc: f.desc[L], curated: true, street: true,
+        img: t?.img, addr: t ? pickName(t.a, L) : undefined, tourId: f.tour, enCid: t?.f?.en,
+      };
+    });
+    cur.push(...fs);
     const extra: Pin[] = tour
-      .filter((t) => !areaPlaces.some((p) => nearM(p, t) < 60))
+      .filter((t) => !areaPlaces.some((p) => nearM(p, t) < 60) && !streets.some((f) => f.tour === t.id || nearM(f, t) < 40))
       .filter((t) => t.n[L] || t.n.en || (L !== "ko" && t.n.ko))
       .map((t) => {
         const street = !!t.s || FOOD_STREET.test(`${t.n.ko ?? ""} ${t.n.en ?? ""}`);
@@ -678,6 +689,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       if (cancel || !ctrlRef.current) return;
       const pts: MapPoint[] = [
         ...areaPlaces,
+        ...FOOD_STREETS.filter((f) => streetArea(f) === area.id).map((f) => ({ id: f.id, lat: f.lat, lon: f.lon })),
         ...tp.map((t) => ({ id: t.id, lat: t.lat, lon: t.lon })),
         ...VENUES.filter((v) => v.area === area.id).map((v) => ({ id: `v-${v.id}`, lat: v.lat, lon: v.lon, landmark: v.landmark })),
         ...ev.filter((e) => e.area === area.id && !e.venue && e.lat && e.lon).map((e) => ({ id: `e-${e.id}`, lat: e.lat!, lon: e.lon! })),
@@ -978,6 +990,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   };
   const onSearchPick = (h: SearchHit) => {
     setPanel("none");
+    if (!h.area) {
+      // 지도 지역 밖 (예: 다른 동네 먹자골목) → 카카오맵으로
+      window.open(`https://map.kakao.com/link/map/${encodeURIComponent(h.names.ko ?? "")},${h.lat},${h.lon}`, "_blank", "noopener");
+      return;
+    }
     if (h.kind === "area") {
       if (h.area !== area.id) setAreaId(h.area);
       return;
