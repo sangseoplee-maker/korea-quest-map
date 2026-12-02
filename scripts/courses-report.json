@@ -1,0 +1,22 @@
+{
+ "at": "2026-12-02T15:51:54.136Z",
+ "listed": 0,
+ "fetched": 0,
+ "kept": 0,
+ "stopped": "",
+ "translate": {
+  "en": {
+   "waiting": 0,
+   "done": 0
+  },
+  "zh": {
+   "waiting": 0,
+   "done": 0
+  },
+  "ja": {
+   "waiting": 0,
+   "done": 0
+  }
+ },
+ "calls": 1
+}
