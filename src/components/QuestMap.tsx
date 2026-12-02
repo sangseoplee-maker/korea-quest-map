@@ -97,6 +97,7 @@ interface Pin {
   landmark?: LandmarkKind;
   icon?: string;
   venue?: string; // 공연장·미술관·박물관 id
+  also?: Category[]; // 다른 칩에서도 보이게 (박물관·미술관 → 역사·문화에도)
   event?: CultureEvent; // 공연장에 속하지 않은 개별 행사
   biz?: { adsOk: boolean; coupons: Coupon[] }; // 제휴 가맹점
   sub?: Sub; // 재래시장·수퍼마켓
@@ -283,6 +284,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     // 미술관·박물관·공연장 (큰 핀) + 공연장 밖의 행사 (작은 핀)
     const venues: Pin[] = VENUES.filter((v) => v.area === area.id).map((v) => ({
       id: `v-${v.id}`, cat: "show", lat: v.lat, lon: v.lon, name: v.name[L], nameKo: v.name.ko, curated: true, icon: VENUE_ICON[v.kind], venue: v.id, landmark: v.landmark, tier: v.tier,
+      also: v.kind === "museum" || v.kind === "gallery" ? ["culture" as Category] : undefined,
     }));
     const today = todayKST();
     const evs: Pin[] = events
@@ -310,7 +312,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   }, [areaPlaces, tour, events, shops, area.id, L]);
   const visible = useMemo(() => {
     const v = pins.filter((p) =>
-      sub ? p.sub === sub : cat === "all" || (cat === "must" ? p.tier === 1 : p.cat === cat),
+      sub ? p.sub === sub : cat === "all" || (cat === "must" ? p.tier === 1 : p.cat === cat || !!p.also?.includes(cat)),
     );
     // 겹칠 때 남길 순서: 큐레이션 → 사진 있는 곳 → 나머지
     return v.sort((a, b) => (a.tier ?? 9) - (b.tier ?? 9) || Number(b.curated) - Number(a.curated) || Number(!!b.img) - Number(!!a.img));
