@@ -22,6 +22,8 @@ export interface Post {
   title: string;
   body: string;
   place: string | null;
+  place_id?: string | null;
+  rating?: number | null;
   lat: number | null;
   lon: number | null;
   lang: string | null;
@@ -95,6 +97,7 @@ export interface Message {
 function code(e: { message?: string } | null) {
   if (!e) return null;
   const m = e.message ?? "";
+  if (m.includes("posts_one_rating")) return "rated";
   const k = ["login", "nickname", "banned", "slowdown", "time", "full", "closed", "blocked", "forbidden", "gone", "self"].find((x) => m.includes(x));
   return k ?? (m.includes("duplicate") ? "dup" : "error");
 }
@@ -124,7 +127,7 @@ export async function report(kind: "post" | "comment" | "activity" | "message", 
 
 // ───────── 게시판
 
-const POST_COLS = "id,author,author_name,author_flag,author_look,area,kind,title,body,place,lat,lon,lang,likes,comments,created_at";
+const POST_COLS = "id,author,author_name,author_flag,author_look,area,kind,title,body,place,place_id,rating,lat,lon,lang,likes,comments,created_at";
 
 export async function listPosts(area: string, kind?: PostKind, signedIn = false): Promise<Post[]> {
   const c = await sb();
@@ -135,7 +138,32 @@ export async function listPosts(area: string, kind?: PostKind, signedIn = false)
   return ((data as Post[]) ?? []).filter((p) => !bl.has(p.author));
 }
 
-export async function createPost(p: Pick<Post, "area" | "kind" | "title" | "body" | "place" | "lat" | "lon" | "lang">) {
+/** 한 장소의 리뷰 게시판 (지도 위 모든 장소) */
+export async function listPlacePosts(placeId: string, signedIn = false): Promise<Post[]> {
+  const c = await sb();
+  const { data } = await c.from("posts").select(POST_COLS).eq("place_id", placeId).eq("hidden", false).order("created_at", { ascending: false }).limit(80);
+  const bl = signedIn ? await myBlocks() : new Set<string>();
+  return ((data as Post[]) ?? []).filter((p) => !bl.has(p.author));
+}
+
+export interface PlaceStats {
+  posts: number;
+  ratings: number;
+  avg: number | null;
+}
+const statsCache = new Map<string, { at: number; v: PlaceStats }>();
+export async function placeStats(placeId: string, fresh = false): Promise<PlaceStats> {
+  const hit = statsCache.get(placeId);
+  if (hit && !fresh && Date.now() - hit.at < 60e3) return hit.v;
+  const c = await sb();
+  const { data } = await c.rpc("place_review_stats", { p_ids: [placeId] });
+  const r = (data as { posts: number; ratings: number; avg_rating: number | string | null }[] | null)?.[0];
+  const v = { posts: Number(r?.posts ?? 0) || 0, ratings: Number(r?.ratings ?? 0) || 0, avg: r?.avg_rating != null ? Number(r.avg_rating) : null };
+  statsCache.set(placeId, { at: Date.now(), v });
+  return v;
+}
+
+export async function createPost(p: Pick<Post, "area" | "kind" | "title" | "body" | "place" | "lat" | "lon" | "lang"> & { place_id?: string | null; rating?: number | null }) {
   const c = await sb();
   const { data, error } = await c.from("posts").insert(p).select(POST_COLS).single();
   return { post: data as Post | null, error: code(error) };

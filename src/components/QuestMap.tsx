@@ -28,6 +28,7 @@ import SearchPanel from "./SearchPanel";
 import { Ico } from "./Ico";
 import type { Entry as SearchHit } from "@/lib/search";
 import CommunityPanel, { type CommunityOpen } from "./CommunityPanel";
+import PlaceInfo from "./PlaceInfo";
 import { agoText, ReportCard, reportIcon, reportLabel, ReportPanel, RTX } from "./ReportPanel";
 import { fetchReports, myReportXp, REPORT_XP, submitReport, voteReport, type LiveReport, type ReportDetail, type ReportKind } from "@/lib/reports";
 import { listActivities, listPosts, myRooms, onMessages, POST_ICON, type Activity, type Post } from "@/lib/community";
@@ -95,6 +96,8 @@ interface Pin {
   tel?: string;
   curated: boolean;
   tier?: 1 | 2;
+  tourId?: string; // 관광공사 장소 id (상세 설명)
+  enCid?: number; // 영문 콘텐츠 id (VisitKorea)
   landmark?: LandmarkKind;
   icon?: string;
   venue?: string; // 공연장·미술관·박물관 id
@@ -273,15 +276,26 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const L: Locale = LOCALES.indexOf(locale) >= 0 ? locale : "en";
   // 큐레이션 관광지가 먼저, 같은 자리(60m 이내)의 TourAPI 장소는 중복으로 보고 뺌
   const pins = useMemo<Pin[]>(() => {
-    const cur: Pin[] = areaPlaces.map((p) => ({
-      id: p.id, cat: p.cat, lat: p.lat, lon: p.lon, name: p.name[L], nameKo: p.name.ko, desc: p.desc[L], curated: true, landmark: p.landmark, tier: p.tier,
-    }));
+    const cur: Pin[] = areaPlaces.map((p) => {
+      // 같은 자리의 관광공사 장소 (이름이 같으면 우선) → 상세 설명·VisitKorea 링크
+      const near = tour.filter((t) => nearM(p, t) < 500); // 큰 궁궐은 대표 좌표가 수백 m 떨어지기도 함
+      const key = p.name.ko.replace(/\s/g, "").split(/[·(]/)[0];
+      const nk = (x: TourPlace) => (x.n.ko ?? "").replace(/\s/g, "").replace(/\(.*?\)/g, "");
+      const t =
+        near.find((x) => nk(x) === key || nk(x) === `서울${key}`) ??
+        near.find((x) => x.c === p.cat && nk(x).includes(key)) ??
+        near.find((x) => nearM(p, x) < 60 && x.c === p.cat);
+      return {
+        id: p.id, cat: p.cat, lat: p.lat, lon: p.lon, name: p.name[L], nameKo: p.name.ko, desc: p.desc[L], curated: true, landmark: p.landmark, tier: p.tier,
+        tourId: t?.id, enCid: t?.f?.en,
+      };
+    });
     const extra: Pin[] = tour
       .filter((t) => !areaPlaces.some((p) => nearM(p, t) < 60))
       .filter((t) => t.n[L] || t.n.en || (L !== "ko" && t.n.ko))
       .map((t) => ({
         id: t.id, cat: t.c, lat: t.lat, lon: t.lon, name: pickName(t.n, L), nameKo: t.n.ko || pickName(t.n, L),
-        addr: pickName(t.a, L), img: t.img, tel: t.tel, curated: false,
+        addr: pickName(t.a, L), img: t.img, tel: t.tel, curated: false, tourId: t.id, enCid: t.f?.en,
       }));
     // 미술관·박물관·공연장 (큰 핀) + 공연장 밖의 행사 (작은 핀)
     const venues: Pin[] = VENUES.filter((v) => v.area === area.id).map((v) => ({
@@ -1626,6 +1640,12 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           )}
           {sel.desc && <p>{sel.desc}</p>}
           {sel.addr && <p className={s.meta}>📍 {sel.addr}</p>}
+          <PlaceInfo
+            locale={L}
+            pin={{ id: sel.id, name: sel.name, nameKo: sel.nameKo, culture: sel.cat === "culture" || !!sel.also?.includes("culture"), tourId: sel.tourId, enCid: sel.enCid }}
+            tick={socialTick}
+            onBoard={() => openCommunity({ place: { id: sel.id, name: sel.name, lat: sel.lat, lon: sel.lon } })}
+          />
           {sel.biz && (
             <div className={s.bizBox}>
               <small>🤝 {t("partner")}</small>

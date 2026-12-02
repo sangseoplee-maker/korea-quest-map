@@ -2387,3 +2387,111 @@
   display: flex;
   gap: 12px;
 }
+
+/* 장소 시트: 리뷰 바로가기 · 가이드 해설 · 자세히 */
+.pinfo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 6px 0 10px;
+}
+.reviewBtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: transparent;
+  color: var(--tx);
+  font-size: 13px;
+  text-align: left;
+}
+.reviewBtn b {
+  color: #f59f00;
+}
+.reviewBtn span:nth-last-child(2) {
+  flex: 1;
+  font-weight: 700;
+}
+.reviewBtn small {
+  color: var(--mu);
+}
+.guideBox {
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tx) 5%, transparent);
+  padding: 8px 10px;
+}
+.guideBox p {
+  margin: 4px 0 6px !important;
+  color: var(--tx) !important;
+  white-space: pre-line;
+}
+.guideBox h6 {
+  margin: 8px 0 2px;
+  font-size: 12px;
+}
+.guideBox ul {
+  margin: 2px 0 4px;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.guideBox li {
+  margin: 2px 0;
+}
+.foldBtn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--tx);
+  padding: 0;
+  font-size: 13px;
+  text-align: left;
+}
+.foldBtn span {
+  margin-left: auto;
+  color: var(--mu);
+  font-size: 10px;
+}
+.fold {
+  color: var(--mu) !important;
+}
+.stars {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.stars button {
+  border: 0;
+  background: transparent;
+  font-size: 26px;
+  line-height: 1;
+  padding: 0 2px;
+  color: color-mix(in srgb, var(--tx) 22%, transparent);
+}
+.stars button.on {
+  color: #f59f00;
+}
+.stars small {
+  margin-left: 8px;
+  color: var(--mu);
+}
+.starLine {
+  color: #f59f00;
+  letter-spacing: 1px;
+}
+.starLine span {
+  color: color-mix(in srgb, var(--tx) 20%, transparent);
+}
+.placeAvg {
+  margin: 0;
+  font-size: 15px;
+}
+.placeAvg b {
+  color: #f59f00;
+}

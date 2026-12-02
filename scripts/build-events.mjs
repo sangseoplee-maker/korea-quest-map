@@ -13,6 +13,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { decodeEntities, lookup, translateMissing, translatorName } from "./translate.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const AREAS = JSON.parse(await readFile(join(ROOT, "src", "data", "areas.json"), "utf8"));
@@ -105,10 +106,10 @@ async function cultureEvents(report) {
             seq: it.seq,
             src: "culture",
             type: tp === "A" ? "show" : "festival",
-            t: { ko: it.title },
+            t: { ko: decodeEntities(it.title) },
             s: iso(it.startDate),
             e: iso(it.endDate),
-            place: it.place || "",
+            place: decodeEntities(it.place || ""),
             realm: it.realmName || "",
             lat: lat || undefined,
             lon: lon || undefined,
@@ -156,7 +157,7 @@ async function tourFestivals(report) {
       id: `f${x.contentid}`,
       src: "tour",
       type: "festival",
-      t: { ko: x.title },
+      t: { ko: decodeEntities(x.title) },
       s: iso(x.eventstartdate),
       e: iso(x.eventenddate),
       place: x.addr1 || "",
@@ -174,6 +175,29 @@ async function tourFestivals(report) {
     }
   }
   return events;
+}
+
+export async function localize(events, report = {}) {
+  const need = [];
+  for (const e of events) {
+    for (const l of ["en", "zh", "ja"]) if (!e.t[l] && e.t.ko) need.push(e.t.ko);
+    if (!e.venue && e.place) need.push(e.place);
+  }
+  report.translate = { engine: translatorName() || "없음(저장된 번역만)", ...(await translateMissing(need)) };
+  for (const e of events) {
+    for (const l of ["en", "zh", "ja"]) {
+      const v = !e.t[l] && e.t.ko ? lookup(e.t.ko, l) : "";
+      if (v) e.t[l] = v;
+    }
+    if (!e.venue && e.place) {
+      const pl = {};
+      for (const l of ["en", "zh", "ja"]) {
+        const v = lookup(e.place, l);
+        if (v && v !== e.place) pl[l] = v;
+      }
+      if (Object.keys(pl).length) e.pl = pl;
+    }
+  }
 }
 
 async function main() {
@@ -216,6 +240,9 @@ async function main() {
     .sort((a, b) => Number(!!b.venue) - Number(!!a.venue) || a.s.localeCompare(b.s))
     .slice(0, 900);
 
+  // 제목·장소를 영어·중국어·일본어로 (저장된 번역 + 새 문장은 번역기). 공연장으로 연결된 곳은 앱이 공연장 이름을 씀
+  await localize(events, report);
+
   report.events = events.length;
   report.withVenue = events.filter((e) => e.venue).length;
   report.inArea = events.filter((e) => e.area).length;
@@ -228,7 +255,21 @@ async function main() {
   await writeFile(join(ROOT, "public", "events.json"), JSON.stringify({ v: 1, updated: iso(TODAY), events }));
 }
 
-main().catch((e) => {
-  console.error(hide(e.message));
-  process.exit(1);
-});
+// --localize-only: 기존 public/events.json 에 번역만 다시 입힘 (수집 없이)
+if (process.argv.includes("--localize-only")) {
+  const path = join(ROOT, "public", "events.json");
+  const data = JSON.parse(await readFile(path, "utf8"));
+  for (const e of data.events) {
+    for (const k of Object.keys(e.t)) e.t[k] = decodeEntities(e.t[k]);
+    e.place = decodeEntities(e.place);
+  }
+  const report = {};
+  await localize(data.events, report);
+  console.log(JSON.stringify(report.translate));
+  await writeFile(path, JSON.stringify(data));
+} else {
+  main().catch((e) => {
+    console.error(hide(e.message));
+    process.exit(1);
+  });
+}

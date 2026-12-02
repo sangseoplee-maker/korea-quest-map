@@ -26,6 +26,7 @@ export interface CultureEvent {
   s: string; // 시작일 YYYY-MM-DD
   e: string; // 종료일
   place: string;
+  pl?: Partial<L10n>; // 장소 이름 번역 (공연장에 연결 안 된 곳)
   realm: string;
   lat?: number;
   lon?: number;
@@ -82,6 +83,14 @@ const REALM: Record<string, L10n> = {
   축제: { ko: "축제", en: "Festival", zh: "庆典", ja: "祭り" },
   행사: { ko: "행사", en: "Event", zh: "活动", ja: "イベント" },
 };
+
+/** 행사 장소: 공연장 이름 → 번역된 장소 → 원문 */
+export function eventPlace(e: CultureEvent, l: Locale) {
+  const v = e.venue ? VENUES.find((x) => x.id === e.venue) : undefined;
+  if (v) return v.name[l];
+  if (l === "ko") return e.place;
+  return e.pl?.[l] || e.pl?.en || e.place;
+}
 
 export function realmLabel(e: CultureEvent, l: Locale) {
   const key = Object.keys(REALM).find((k) => e.realm.includes(k)) ?? (e.type === "festival" ? "축제" : "");

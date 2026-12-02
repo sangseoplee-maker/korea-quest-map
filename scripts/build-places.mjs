@@ -187,6 +187,7 @@ async function buildArea(area, loader) {
       if (best >= 0) {
         used.add(best);
         places[best].n[lang] = r.it.title;
+        places[best].f = { ...(places[best].f || {}), [lang]: Number(r.it.contentid) }; // 외국어 서비스 콘텐츠 id (상세 설명·VisitKorea 링크용)
         places[best].a[lang] = r.it.addr1 || "";
         if (!places[best].img) places[best].img = okImage(r.it);
       } else {
@@ -197,6 +198,7 @@ async function buildArea(area, loader) {
           lon: +r.lon.toFixed(6),
           n: { [lang]: r.it.title },
           a: { [lang]: r.it.addr1 || "" },
+          f: { [lang]: Number(r.it.contentid) },
           img: okImage(r.it),
           tel: r.it.tel || "",
         });

@@ -91,7 +91,7 @@ export function buildIndex(tour: Record<string, TourLite[]>, events: CultureEven
     if (lat == null || lon == null) continue;
     out.push(entry({
       key: `e-${e.id}`, kind: "event", id: v ? `v-${v.id}` : `e-${e.id}`, area: e.area, lat, lon, names: e.t as Names,
-      sub: { ko: `${e.s} ~ ${e.e} · ${e.place}`, en: `${e.s} ~ ${e.e} · ${e.place}`, zh: `${e.s} ~ ${e.e} · ${e.place}`, ja: `${e.s} ~ ${e.e} · ${e.place}` },
+      sub: { ko: `${e.s} ~ ${e.e} · ${e.place}`, en: `${e.s} ~ ${e.e} · ${e.pl?.en || e.place}`, zh: `${e.s} ~ ${e.e} · ${e.pl?.zh || e.pl?.en || e.place}`, ja: `${e.s} ~ ${e.e} · ${e.pl?.ja || e.pl?.en || e.place}` },
       icon: e.type === "festival" ? "🎉" : "🎫", cat: "show", boost: 8,
     }));
   }

@@ -1,0 +1,405 @@
+import type { L10n, Locale } from "./i18n";
+
+/**
+ * 관광가이드 해설: 큐레이션한 역사·문화 명소의 이야기 · 꼭 볼 것 · 관람 팁 (4개 언어)
+ * 운영 정보(휴무·시간)는 바뀔 수 있어 요일 수준까지만 적고, 자세한 건 공식 안내를 따르게 함.
+ * wiki: 위키백과에서 찾을 이름 (장소 이름과 다를 때만)
+ */
+export interface Guide {
+  story: L10n;
+  see: L10n[];
+  tip?: L10n;
+  wiki?: Partial<L10n>;
+}
+
+export const GUIDES: Record<string, Guide> = {
+  gyeongbokgung: {
+    story: {
+      ko: "1395년 태조 이성계가 한양에 도읍을 정하며 처음 지은 조선의 법궁이에요. 정도전이 '큰 복을 누리라'는 뜻으로 이름을 지었어요. 임진왜란(1592) 때 불탄 뒤 270여 년 폐허로 남았다가 1867년 흥선대원군이 다시 세웠고, 일제강점기에 많은 전각이 헐렸다가 지금도 복원이 이어지고 있어요.",
+      en: "Built in 1395 when King Taejo made Hanyang (Seoul) his capital, this was the Joseon dynasty's main palace. Its name, chosen by the scholar Jeong Do-jeon, means “greatly blessed.” Burned during the 1592 Japanese invasion, it lay in ruins for about 270 years until Prince Regent Heungseon rebuilt it in 1867. Many halls were torn down under Japanese rule, and restoration continues today.",
+      zh: "1395年太祖李成桂定都汉阳时修建的朝鲜王朝正宫，名字由郑道传取自“享大福”之意。1592年壬辰倭乱中被焚毁，荒废约270年后，1867年由兴宣大院君重建。日本殖民统治时期许多殿阁被拆除，修复工作至今仍在进行。",
+      ja: "1395年、太祖・李成桂が漢陽（ソウル）に都を定めて最初に建てた朝鮮王朝の正宮。名前は鄭道伝が「大いなる福を享けよ」という意味で付けました。1592年の壬辰倭乱で焼失し約270年廃墟でしたが、1867年に興宣大院君が再建。日本統治期に多くの殿閣が取り壊され、今も復元が続いています。",
+    },
+    see: [
+      { ko: "근정전 — 즉위식 같은 나라의 큰 의식이 열린 정전. 마당의 품계석과 울퉁불퉁한 박석도 보세요", en: "Geunjeongjeon — the throne hall for coronations and state rites. Note the rank stones and rough paving in the courtyard", zh: "勤政殿 — 举行登基等国家大典的正殿，留意庭院里的品阶石和粗糙的薄石铺地", ja: "勤政殿 — 即位式など国家の大典が行われた正殿。庭の品階石とでこぼこの薄石にも注目" },
+      { ko: "경회루 — 연못 위 48개 돌기둥에 올린 연회장, 외국 사신을 맞던 곳", en: "Gyeonghoeru — a banquet pavilion on 48 stone pillars over a pond, used to host foreign envoys", zh: "庆会楼 — 建在池中48根石柱上的宴会楼，用于接待外国使臣", ja: "慶会楼 — 池の上の48本の石柱に載る宴会楼。外国使節をもてなした場所" },
+      { ko: "향원정 — 북쪽 연못 한가운데 육각 정자, 사계절 사진 명소", en: "Hyangwonjeong — a hexagonal pavilion in the northern pond, lovely in every season", zh: "香远亭 — 北侧池塘中央的六角亭，四季都是拍照胜地", ja: "香遠亭 — 北側の池に浮かぶ六角形の東屋。四季を通じた撮影スポット" },
+      { ko: "수문장 교대식 — 보통 오전 10시·오후 2시에 정문 앞에서 열려요", en: "Royal guard-changing ceremony — usually at 10:00 and 14:00 at the main gate", zh: "守门将换岗仪式 — 通常在上午10点和下午2点于正门前举行", ja: "守門将交代式 — 通常は午前10時と午後2時に正門前で" },
+    ],
+    tip: {
+      ko: "화요일 휴궁. 한복을 입으면 무료 입장이고, 궁 안의 국립고궁박물관·국립민속박물관(무료)도 함께 보세요.",
+      en: "Closed Tuesdays. Free entry in hanbok. The National Palace Museum and National Folk Museum (both free) are inside the grounds.",
+      zh: "周二闭馆。穿韩服免费入场。宫内的国立古宫博物馆和国立民俗博物馆（免费）也值得一看。",
+      ja: "火曜休宮。韓服なら入場無料。敷地内の国立古宮博物館・国立民俗博物館（無料）もぜひ。",
+    },
+  },
+  gwanghwamun: {
+    story: {
+      ko: "경복궁의 정문으로 1395년 처음 세워졌어요. 한국전쟁 때 불탄 뒤 1968년 콘크리트로 다시 지었고, 2010년 원래 자리와 모습대로 나무로 복원했어요. 2023년에는 문 앞 월대를 되살리고, 고증에 따라 검은 바탕에 금빛 글씨의 현판으로 바꿔 달았어요.",
+      en: "The main gate of Gyeongbokgung, first built in 1395. After burning in the Korean War it was rebuilt in concrete in 1968, then restored in wood on its original spot in 2010. In 2023 the royal terrace (woldae) in front was revived and the signboard replaced with gold letters on black, based on historical research.",
+      zh: "景福宫正门，始建于1395年。朝鲜战争中被焚毁，1968年以混凝土重建，2010年按原址原貌以木结构复原。2023年恢复了门前的月台，并依据考证换上黑底金字的新匾额。",
+      ja: "景福宮の正門で、1395年創建。朝鮮戦争で焼失し1968年にコンクリートで再建、2010年に元の位置・姿のまま木造で復元されました。2023年には門前の月台を復元し、考証に基づき黒地に金文字の扁額へ掛け替えました。",
+    },
+    see: [
+      { ko: "세 개의 홍예문 — 가운데 문은 왕만 지나던 길", en: "Three arched gateways — the center one was for the king alone", zh: "三座拱门 — 中间的门只有国王才能通过", ja: "三つのアーチ門 — 中央は王だけが通った道" },
+      { ko: "해치 석상 — 옳고 그름을 가린다는 상상의 동물, 서울의 상징", en: "Haechi statues — mythical beasts that judge right from wrong, symbols of Seoul", zh: "獬豸石像 — 能明辨是非的神兽，也是首尔的象征", ja: "ヘチ像 — 善悪を見分ける想像上の動物。ソウルのシンボル" },
+      { ko: "월대 — 임금이 백성과 만나던 넓은 기단, 2023년 복원", en: "Woldae — the wide royal terrace where kings met the people, restored in 2023", zh: "月台 — 国王与百姓相见的宽阔台基，2023年复原", ja: "月台 — 王が民と出会った広い基壇。2023年に復元" },
+    ],
+    tip: {
+      ko: "밤 조명이 켜진 광화문과 뒤편 북악산이 함께 보이는 광장 쪽 풍경이 특히 아름다워요.",
+      en: "At night, the lit gate with Bugaksan mountain behind it makes a beautiful view from the square.",
+      zh: "夜晚灯光下的光化门与后方北岳山同框，从广场望去格外美丽。",
+      ja: "夜はライトアップされた光化門と背後の北岳山が広場から美しく見えます。",
+    },
+  },
+  bukchon: {
+    story: {
+      ko: "경복궁과 창덕궁 사이 언덕에 자리한, 조선 시대 고위 관리와 양반들이 살던 동네예요. 지금의 한옥 대부분은 1920~30년대 도시화 속에 지은 '도시형 한옥'으로, 600년 서울의 골목 모습을 가장 잘 간직한 곳이에요. 지금도 주민이 실제로 사는 마을이에요.",
+      en: "This hillside between Gyeongbokgung and Changdeokgung was home to Joseon's high officials and aristocrats. Most of today's hanok are 'urban hanok' built in the 1920s–30s, and the lanes preserve Seoul's old townscape better than anywhere else. People still live here.",
+      zh: "位于景福宫与昌德宫之间的山坡上，是朝鲜时代高官和两班贵族的聚居地。如今的韩屋大多是1920–30年代城市化中建造的“城市型韩屋”，最完整地保留了首尔六百年的胡同风貌。至今仍有居民在此生活。",
+      ja: "景福宮と昌徳宮の間の丘にある、朝鮮時代の高官や両班が暮らした町。今の韓屋の多くは1920〜30年代の都市化の中で建てられた「都市型韓屋」で、600年のソウルの路地の姿を最もよく残しています。今も住民が暮らす町です。",
+    },
+    see: [
+      { ko: "가회동 31번지 언덕길 — 한옥 지붕이 겹겹이 내려다보이는 대표 풍경", en: "Gahoe-dong 31 lane — the classic view over layered hanok rooftops", zh: "嘉会洞31号坡道 — 俯瞰层层韩屋屋顶的经典风景", ja: "嘉会洞31番地の坂道 — 重なる韓屋の屋根を見下ろす代表的な景色" },
+      { ko: "북촌8경 — 동네 곳곳의 사진 포인트 표지", en: "Bukchon's Eight Views — marked photo spots around the village", zh: "北村八景 — 村内各处标示的拍照点", ja: "北村八景 — 町のあちこちにある撮影ポイントの標識" },
+      { ko: "공방·전통찻집 — 매듭·자수 같은 전통 공예 체험", en: "Craft studios and tea houses — try knotting, embroidery and other traditional crafts", zh: "工坊与传统茶馆 — 体验绳结、刺绣等传统手工艺", ja: "工房・伝統茶房 — メドゥプ（組紐）や刺繍などの伝統工芸体験" },
+    ],
+    tip: {
+      ko: "핵심 구역(레드존)은 오전 10시~오후 5시에만 관광할 수 있고, 그 밖의 시간엔 과태료가 있어요. 주민을 위해 조용히 걸어 주세요.",
+      en: "In the core 'red zone', sightseeing is allowed only 10:00–17:00; outside those hours you can be fined. Please keep your voice down for residents.",
+      zh: "核心区域（红区）仅限上午10点至下午5点游览，其余时间进入可能被罚款。请为居民保持安静。",
+      ja: "中心区域（レッドゾーン）の観光は午前10時〜午後5時のみで、それ以外の時間は過料の対象です。住民のため静かに歩きましょう。",
+    },
+  },
+  changdeokgung: {
+    story: {
+      ko: "1405년 태종이 경복궁의 이궁으로 지었지만, 임진왜란 뒤 경복궁이 다시 세워지기 전까지 약 270년 동안 왕들이 가장 오래 머문 궁궐이에요. 산자락 지형을 거스르지 않고 건물을 배치한 아름다움으로 1997년 유네스코 세계유산이 됐어요.",
+      en: "Built by King Taejong in 1405 as a secondary palace, Changdeokgung became the kings' main residence for about 270 years after the 1592 invasion, until Gyeongbokgung was rebuilt. Its buildings follow the natural slopes of the hills, which earned it UNESCO World Heritage status in 1997.",
+      zh: "1405年太宗作为景福宫的离宫而建，壬辰倭乱后至景福宫重建前约270年间，是国王居住最久的宫殿。建筑顺应山势布局，1997年被列入联合国教科文组织世界遗产。",
+      ja: "1405年に太宗が景福宮の離宮として建てましたが、壬辰倭乱後、景福宮が再建されるまで約270年間、王が最も長く暮らした宮殿です。山裾の地形に逆らわない配置の美しさで1997年にユネスコ世界遺産に登録されました。",
+    },
+    see: [
+      { ko: "인정전 — 정전 안에 대한제국 시기의 전등 같은 근대 설비가 남아 있어요", en: "Injeongjeon — the throne hall still has electric lamps from the Korean Empire era", zh: "仁政殿 — 正殿内仍保留着大韩帝国时期的电灯等近代设施", ja: "仁政殿 — 正殿内に大韓帝国期の電灯など近代設備が残ります" },
+      { ko: "후원 — 부용지와 주합루가 있는 왕실 정원 (해설 관람, 예약 권장)", en: "Huwon, the Secret Garden — Buyongji pond and Juhamnu pavilion (guided tours; book ahead)", zh: "后苑（秘苑） — 芙蓉池与宙合楼所在的王室园林（导览参观，建议预约）", ja: "後苑（秘苑） — 芙蓉池と宙合楼のある王室庭園（ガイド付き、予約推奨）" },
+      { ko: "돈화문 — 1609년 다시 지은, 현존하는 궁궐 정문 가운데 가장 오래된 문", en: "Donhwamun — rebuilt in 1609, the oldest surviving palace main gate in Seoul", zh: "敦化门 — 1609年重建，是现存最古老的宫殿正门", ja: "敦化門 — 1609年再建、現存する宮殿正門で最古" },
+    ],
+    tip: {
+      ko: "월요일 휴궁. 후원은 별도 입장권으로 정해진 시간에 해설과 함께 들어가니 미리 예약하세요. 가을 단풍이 절정이에요.",
+      en: "Closed Mondays. The Secret Garden needs a separate ticket for timed guided entry, so reserve early. Autumn foliage is spectacular.",
+      zh: "周一闭馆。后苑需另购门票，按场次随导览入场，请提前预约。秋季红叶最美。",
+      ja: "月曜休宮。後苑は別チケットで時間指定のガイド付き入場なので早めに予約を。秋の紅葉が見事です。",
+    },
+  },
+  cathedral: {
+    story: {
+      ko: "1898년 완공된 한국 최초의 벽돌 고딕 양식 성당이자 한국 천주교의 상징이에요. 1970~80년대에는 민주화 운동의 피난처이자 성지 역할을 했어요.",
+      en: "Completed in 1898, Korea's first brick Gothic church is the symbol of Korean Catholicism. In the 1970s and '80s it was a sanctuary for the democracy movement.",
+      zh: "1898年落成，是韩国第一座砖砌哥特式教堂，也是韩国天主教的象征。1970–80年代曾是民主化运动的避难所和圣地。",
+      ja: "1898年完成、韓国初のレンガ造ゴシック様式の聖堂で、韓国カトリックの象徴です。1970〜80年代には民主化運動の避難所・聖地でもありました。",
+    },
+    see: [
+      { ko: "종탑과 붉고 잿빛 벽돌 외관 — 여러 종류의 벽돌로 쌓은 섬세한 장식", en: "Bell tower and brick façade — detailed patterns from many kinds of brick", zh: "钟楼与红灰砖外观 — 用多种砖块砌出的精细装饰", ja: "鐘塔と赤・灰色のレンガ外観 — 多種のレンガで積んだ繊細な装飾" },
+      { ko: "스테인드글라스 — 미사가 없을 때 조용히 내부 관람", en: "Stained glass — visit quietly when no Mass is on", zh: "彩色玻璃窗 — 无弥撒时可安静参观内部", ja: "ステンドグラス — ミサのない時間に静かに見学" },
+      { ko: "지하 성당 — 순교자 유해를 모신 공간", en: "The crypt — resting place of Korean martyrs' relics", zh: "地下圣堂 — 安放殉道者遗骨的空间", ja: "地下聖堂 — 殉教者の遺骸を安置する空間" },
+    ],
+    tip: {
+      ko: "미사 중에는 사진 촬영을 삼가 주세요. 크리스마스 시즌 장식이 유명해요.",
+      en: "Please don't take photos during Mass. The Christmas decorations are famous.",
+      zh: "弥撒期间请勿拍照。圣诞季的装饰很有名。",
+      ja: "ミサ中の撮影は控えましょう。クリスマスシーズンの装飾が有名です。",
+    },
+  },
+  "peace-gate": {
+    story: {
+      ko: "1988년 서울 올림픽을 기념해 세운 올림픽공원의 정문이에요. 건축가 김중업이 설계했고, 날개를 펼친 듯한 지붕이 세계 평화와 화합을 상징해요.",
+      en: "Built to commemorate the 1988 Seoul Olympics, this is the main gate of Olympic Park. Designed by architect Kim Chung-up, its wing-like roof symbolizes world peace and harmony.",
+      zh: "为纪念1988年首尔奥运会而建，是奥林匹克公园的正门。由建筑师金重业设计，展翅般的屋顶象征世界和平与和谐。",
+      ja: "1988年ソウル五輪を記念して建てられたオリンピック公園の正門。建築家・金重業の設計で、翼を広げたような屋根が世界平和と調和を象徴します。",
+    },
+    see: [
+      { ko: "지붕 아래 사신도 — 청룡·백호·주작·현무를 그린 천장화", en: "The Four Guardians ceiling — Blue Dragon, White Tiger, Red Phoenix and Black Tortoise", zh: "屋顶下的四神图 — 青龙、白虎、朱雀、玄武的天顶画", ja: "屋根下の四神図 — 青龍・白虎・朱雀・玄武の天井画" },
+      { ko: "올림픽공원 산책 — 몽촌토성·나홀로나무로 이어지는 길", en: "Olympic Park walk — trails lead to Mongchon Fortress and the Lone Tree", zh: "奥林匹克公园散步 — 通往梦村土城和“独树”的步道", ja: "オリンピック公園散策 — 夢村土城・ひとりぼっちの木へ続く道" },
+    ],
+    tip: {
+      ko: "해 질 녘 조명이 들어오면 날개 지붕이 더 극적으로 보여요.",
+      en: "At dusk, when the lights come on, the winged roof looks even more dramatic.",
+      zh: "傍晚亮灯后，展翅屋顶更显壮观。",
+      ja: "夕暮れにライトが灯ると、翼の屋根がいっそう劇的に見えます。",
+    },
+  },
+  seochon: {
+    story: {
+      ko: "경복궁 서쪽 인왕산 아래 동네로, 세종대왕이 태어난 곳으로 알려져 있어요. 조선 시대엔 역관·의관 같은 중인과 예술가들이 살았고, 근대에는 시인 이상·윤동주, 화가 이중섭 등이 머문 문화의 동네예요.",
+      en: "West of Gyeongbokgung below Inwangsan, Seochon is known as King Sejong's birthplace. In Joseon times interpreters, physicians and artists lived here, and in the modern era poets Yi Sang and Yun Dong-ju and painter Lee Jung-seop stayed here.",
+      zh: "位于景福宫西侧仁王山下，相传是世宗大王的出生地。朝鲜时代住着译官、医官等中人阶层和艺术家，近代诗人李箱、尹东柱和画家李仲燮也曾在此居住。",
+      ja: "景福宮の西、仁王山の麓の町で、世宗大王の生誕地として知られます。朝鮮時代は訳官・医官などの中人や芸術家が住み、近代には詩人の李箱・尹東柱、画家の李仲燮らが暮らした文化の町です。",
+    },
+    see: [
+      { ko: "통인시장 — 엽전으로 반찬을 골라 담는 도시락 카페", en: "Tongin Market — buy old-style coins and fill a lunchbox with side dishes", zh: "通仁市场 — 用古铜钱挑选小菜的便当咖啡馆", ja: "通仁市場 — 昔の銅銭でおかずを選ぶお弁当カフェ" },
+      { ko: "이상의 집·박노수미술관 — 골목 속 작은 문화 공간", en: "Yi Sang's House and Park No-soo Art Museum — small cultural spaces in the alleys", zh: "李箱之家·朴魯壽美术馆 — 小巷里的文化空间", ja: "李箱の家・朴魯壽美術館 — 路地の小さな文化空間" },
+      { ko: "수성동 계곡 — 겸재 정선의 그림 속 풍경이 남은 인왕산 계곡", en: "Suseongdong Valley — the scene painted by Jeong Seon, still recognizable today", zh: "水声洞溪谷 — 谦斋郑敾画中的仁王山溪谷风景", ja: "水声洞渓谷 — 謙斎・鄭敾の絵に描かれた仁王山の渓谷" },
+    ],
+    tip: {
+      ko: "골목이 좁고 주민이 사는 곳이라 걸어서 천천히, 조용히 둘러보세요.",
+      en: "The lanes are narrow and residential, so explore slowly and quietly on foot.",
+      zh: "巷子狭窄且有居民生活，请步行慢慢、安静地参观。",
+      ja: "路地は狭く住宅地なので、歩いてゆっくり静かに巡りましょう。",
+    },
+    wiki: { ko: "서촌", en: "Seochon", zh: "西村 (首尔)", ja: "西村 (ソウル)" },
+  },
+  cheongwadae: {
+    story: {
+      ko: "1948년부터 대한민국 대통령의 집무실·관저였던 곳으로, 푸른 기와를 얹은 본관에서 이름이 왔어요. 2022년 5월 시민에게 개방됐다가, 대통령실이 다시 돌아오면서 2025년 8월부터 내부 관람이 중단됐어요.",
+      en: "The office and residence of Korea's presidents from 1948, named for the blue roof tiles of its main hall. It opened to the public in May 2022, but tours were suspended from August 2025 as the presidential office moved back.",
+      zh: "自1948年起为韩国总统办公室和官邸，因主楼的蓝色瓦片而得名。2022年5月对公众开放，随着总统办公室迁回，自2025年8月起暂停内部参观。",
+      ja: "1948年から韓国大統領の執務室・公邸だった場所で、青い瓦の本館が名前の由来です。2022年5月に一般公開されましたが、大統領室の復帰に伴い2025年8月から内部観覧は中止されています。",
+    },
+    see: [
+      { ko: "청와대 앞길 — 경복궁 북쪽 담장을 따라 걷는 산책길", en: "The road in front — a stroll along Gyeongbokgung's northern wall", zh: "青瓦台前路 — 沿景福宫北墙散步的小路", ja: "青瓦台前の道 — 景福宮の北側の塀に沿った散歩道" },
+      { ko: "북악산 풍경 — 청와대 뒤로 펼쳐진 서울의 주산", en: "Bugaksan — Seoul's guardian mountain rising behind the compound", zh: "北岳山风景 — 青瓦台后方首尔的主山", ja: "北岳山の眺め — 青瓦台の背後にそびえるソウルの主山" },
+    ],
+    tip: {
+      ko: "내부 관람 재개 여부와 통제 구역은 방문 전에 공식 공지를 확인하세요.",
+      en: "Check official notices before visiting for any reopening and restricted areas.",
+      zh: "参观前请查看官方公告，了解是否恢复开放及管制区域。",
+      ja: "訪問前に公式のお知らせで再開の有無と規制区域を確認してください。",
+    },
+  },
+  "gwanghwamun-square": {
+    story: {
+      ko: "조선 시대 관청이 늘어섰던 육조거리 자리에 만든 광장으로, 2009년 문을 열고 2022년 넓게 새로 단장했어요. 나라의 큰 행사와 시민 모임이 열리는 서울의 중심 무대예요.",
+      en: "Laid out on Yukjo-geori, the avenue once lined with Joseon government ministries, the square opened in 2009 and was enlarged in 2022. It is Seoul's central stage for national events and public gatherings.",
+      zh: "建在朝鲜时代官署林立的六曹大街旧址上，2009年开放，2022年扩建翻新。是举办国家大型活动和市民集会的首尔中心舞台。",
+      ja: "朝鮮時代に官庁が並んだ六曹通りの跡地に造られた広場で、2009年に開場、2022年に広く生まれ変わりました。国家行事や市民の集まりが開かれるソウルの中心舞台です。",
+    },
+    see: [
+      { ko: "세종대왕 동상 — 한글을 만든 임금, 동상 아래 '세종이야기' 전시관", en: "King Sejong statue — the king who created Hangeul; the 'Story of King Sejong' exhibit is underneath", zh: "世宗大王铜像 — 创制韩文的国王，铜像下方有“世宗故事”展馆", ja: "世宗大王像 — ハングルを作った王。像の下に「世宗物語」展示館" },
+      { ko: "이순신 장군 동상 — 임진왜란의 영웅, 앞쪽 바닥분수", en: "Admiral Yi Sun-sin statue — hero of the 1592 war, with fountains in front", zh: "李舜臣将军铜像 — 壬辰倭乱的英雄，前方有地面喷泉", ja: "李舜臣将軍像 — 壬辰倭乱の英雄。前に床噴水" },
+      { ko: "육조거리 유적 — 발굴된 조선 관청 터를 유리 바닥으로 볼 수 있어요", en: "Yukjo-geori remains — excavated ministry sites visible under glass", zh: "六曹大街遗址 — 可透过玻璃地面看到出土的朝鲜官署遗址", ja: "六曹通りの遺構 — 発掘された官庁跡をガラス床越しに見られます" },
+    ],
+    tip: {
+      ko: "여름엔 바닥분수에서 물놀이를 하고, 겨울엔 빛 축제가 열려요.",
+      en: "Kids splash in the fountains in summer, and light festivals run in winter.",
+      zh: "夏天可在地面喷泉戏水，冬天有灯光节。",
+      ja: "夏は床噴水で水遊び、冬は光の祭りが開かれます。",
+    },
+  },
+  jongmyo: {
+    story: {
+      ko: "조선 왕과 왕비의 신주를 모시고 제사를 지낸 왕실 사당으로 1395년에 세워졌어요. 정전은 길이 약 101m로 단일 목조건물로는 세계에서도 손꼽히게 길어요. 1995년 유네스코 세계유산이 됐고, 종묘제례와 제례악은 인류무형문화유산이에요.",
+      en: "Built in 1395, Jongmyo is the royal shrine where the spirit tablets of Joseon kings and queens were enshrined and honored. Its main hall, about 101 m long, is among the longest single wooden buildings in the world. It became a UNESCO World Heritage Site in 1995, and its ancestral rites and ritual music are Intangible Cultural Heritage.",
+      zh: "建于1395年，是供奉朝鲜国王和王后神位并举行祭祀的王室宗庙。正殿长约101米，是世界上屈指可数的单体木结构长建筑。1995年列入世界遗产，宗庙祭礼及祭礼乐是人类非物质文化遗产。",
+      ja: "1395年に建てられた、朝鮮の王と王妃の位牌を祀った王室の霊廟。正殿は長さ約101mで、単一の木造建築としては世界有数の長さです。1995年にユネスコ世界遺産に登録、宗廟祭礼と祭礼楽は無形文化遺産です。",
+    },
+    see: [
+      { ko: "정전 — 19칸 신실이 끝없이 이어지는 듯한 장엄한 수평선", en: "Jeongjeon — 19 spirit chambers forming an endless, solemn horizontal line", zh: "正殿 — 19间神室连绵不绝，庄严的水平线条", ja: "正殿 — 19の神室が果てしなく続くような荘厳な水平線" },
+      { ko: "영녕전 — 정전에서 옮겨 모신 신주를 위한 별묘", en: "Yeongnyeongjeon — the hall for tablets moved from the main shrine", zh: "永宁殿 — 供奉从正殿移来神位的别庙", ja: "永寧殿 — 正殿から移した位牌を祀る別廟" },
+      { ko: "신로 — 가운데 높은 길은 혼령이 다니는 길이라 밟지 않아요", en: "Sinro — the raised center path is for the spirits, so walk beside it", zh: "神路 — 中间较高的路是神灵走的，请勿踩踏", ja: "神路 — 中央の高い道は霊の通り道なので踏まないように" },
+    ],
+    tip: {
+      ko: "평일엔 해설사와 함께하는 시간제 관람(영어·일본어·중국어 회차 있음), 주말·공휴일엔 자유 관람이에요. 화요일 휴무. 매년 5월 첫째 일요일 종묘대제가 열려요.",
+      en: "Weekdays are timed guided tours (with English, Japanese and Chinese sessions); weekends and holidays are free viewing. Closed Tuesdays. The grand royal rite is held on the first Sunday of May.",
+      zh: "平日为限时导览参观（有英语、日语、汉语场次），周末及公休日可自由参观。周二闭馆。每年5月第一个周日举行宗庙大祭。",
+      ja: "平日は解説員同行の時間制観覧（英語・日本語・中国語の回あり）、土日祝は自由観覧。火曜休み。毎年5月第1日曜に宗廟大祭が行われます。",
+    },
+  },
+  changgyeonggung: {
+    story: {
+      ko: "1484년 성종이 세 대비를 모시려고 지은 궁궐이에요. 일제강점기에 동물원과 식물원이 들어서 '창경원'이라는 유원지로 격하됐다가, 1983년 동물원을 옮기고 궁궐로 되돌렸어요.",
+      en: "King Seongjong built this palace in 1484 for three queen dowagers. Under Japanese rule it was turned into an amusement park called Changgyeongwon with a zoo and botanical garden; the zoo was moved out in 1983 and it was restored as a palace.",
+      zh: "1484年成宗为奉养三位大妃而建。日本殖民时期被改建为设有动物园和植物园的游乐场“昌庆苑”，1983年迁出动物园后恢复为宫殿。",
+      ja: "1484年、成宗が三人の大妃のために建てた宮殿。日本統治期に動物園・植物園が造られ「昌慶苑」という遊園地に格下げされましたが、1983年に動物園を移して宮殿に戻されました。",
+    },
+    see: [
+      { ko: "명정전 — 1616년 다시 지은, 현존 궁궐 정전 가운데 가장 오래된 건물", en: "Myeongjeongjeon — rebuilt in 1616, the oldest surviving palace throne hall", zh: "明政殿 — 1616年重建，是现存最古老的宫殿正殿", ja: "明政殿 — 1616年再建、現存する宮殿の正殿で最古" },
+      { ko: "대온실 — 1909년 지은 한국 최초의 서양식 온실", en: "The Grand Greenhouse — Korea's first Western-style glasshouse, built in 1909", zh: "大温室 — 1909年建造的韩国第一座西式温室", ja: "大温室 — 1909年に建てられた韓国初の西洋式温室" },
+      { ko: "춘당지 — 단풍과 원앙이 아름다운 연못", en: "Chundangji — a pond lovely with autumn leaves and mandarin ducks", zh: "春塘池 — 红叶与鸳鸯相映成趣的池塘", ja: "春塘池 — 紅葉とオシドリが美しい池" },
+    ],
+    tip: {
+      ko: "월요일 휴궁. 창덕궁과 담장으로 이어져 함께 둘러보기 좋아요.",
+      en: "Closed Mondays. It adjoins Changdeokgung, so the two make a good pair.",
+      zh: "周一闭馆。与昌德宫相邻，适合一起参观。",
+      ja: "月曜休宮。昌徳宮と隣り合っているので一緒に回るのがおすすめ。",
+    },
+  },
+  jogyesa: {
+    story: {
+      ko: "대한불교조계종의 총본산으로, 서울 도심 한복판의 대표 사찰이에요. 1910년 각황사로 시작해 1938년 지금 자리에 대웅전을 세웠어요. 부처님오신날 즈음 열리는 연등회는 유네스코 인류무형문화유산이에요.",
+      en: "Head temple of the Jogye Order, Korea's largest Buddhist order, right in downtown Seoul. It began as Gakhwangsa in 1910 and its main hall was built here in 1938. The Lotus Lantern Festival held around Buddha's Birthday is UNESCO Intangible Cultural Heritage.",
+      zh: "大韩佛教曹溪宗总本山，是首尔市中心的代表寺院。1910年以觉皇寺起步，1938年在现址建起大雄殿。佛诞日前后举行的燃灯会是联合国教科文组织人类非物质文化遗产。",
+      ja: "大韓仏教曹渓宗の総本山で、ソウル都心の代表的な寺院。1910年に覚皇寺として始まり、1938年に現在地に大雄殿を建てました。釈迦誕生日の頃の燃灯会はユネスコ無形文化遺産です。",
+    },
+    see: [
+      { ko: "대웅전 — 도심에서 보기 드문 큰 규모의 목조 법당", en: "Daeungjeon — a rare large wooden worship hall in the city center", zh: "大雄殿 — 市中心少见的大型木结构佛殿", ja: "大雄殿 — 都心では珍しい大規模な木造の本堂" },
+      { ko: "회화나무 — 수령 약 500년의 노거수", en: "The pagoda tree — about 500 years old", zh: "槐树 — 树龄约500年的古树", ja: "エンジュの木 — 樹齢約500年の古木" },
+      { ko: "연등·국화 장식 — 봄엔 오색 연등, 가을엔 국화 축제", en: "Lanterns and chrysanthemums — colorful lanterns in spring, a chrysanthemum festival in autumn", zh: "燃灯与菊花 — 春有五彩莲灯，秋有菊花节", ja: "提灯と菊 — 春は五色の提灯、秋は菊祭り" },
+    ],
+    tip: {
+      ko: "법당 안에서는 조용히, 정면 가운데 문은 피해서 드나들어요. 맞은편 템플스테이 안내 공간에서 사찰 체험을 알아볼 수 있어요.",
+      en: "Be quiet inside the halls and use the side doors, not the central one. You can ask about temple stays at the information center across the street.",
+      zh: "殿内请保持安静，出入请避开正中的门。对面的寺院寄宿（Temple Stay）咨询处可了解体验项目。",
+      ja: "堂内では静かに、正面中央の扉は避けて出入りします。向かいのテンプルステイ案内所で寺院体験を調べられます。",
+    },
+  },
+  yundongju: {
+    story: {
+      ko: "시인 윤동주(1917–1945)를 기리는 문학관이에요. 연희전문학교 시절 근처 누상동에 하숙하며 인왕산에 올라 시를 다듬었어요. 버려진 수도가압장과 물탱크를 고쳐 2012년 문을 열었어요.",
+      en: "A literary museum honoring poet Yun Dong-ju (1917–1945), who boarded nearby while studying at Yonhi College and climbed Inwangsan to work on his poems. It opened in 2012 in a converted water-pumping station and tank.",
+      zh: "纪念诗人尹东柱（1917–1945）的文学馆。他在延禧专门学校就读时寄宿于附近的楼上洞，常登仁王山推敲诗句。由废弃的加压泵站和水箱改建，2012年开馆。",
+      ja: "詩人・尹東柱（1917〜1945）を記念する文学館。延禧専門学校時代に近くの楼上洞に下宿し、仁王山に登って詩を練りました。使われなくなった加圧ポンプ場と貯水タンクを改装し2012年に開館。",
+    },
+    see: [
+      { ko: "제1전시실 — 육필 원고 복제본과 고향 용정의 우물", en: "Gallery 1 — facsimiles of his manuscripts and the well from his hometown", zh: "第一展厅 — 手稿复制品与故乡龙井的水井", ja: "第1展示室 — 直筆原稿の複製と故郷・龍井の井戸" },
+      { ko: "열린 우물·닫힌 우물 — 물탱크를 개조한 전시실과 짧은 영상", en: "The Open and Closed Wells — former water tanks turned into galleries with a short film", zh: "敞开的井·封闭的井 — 由水箱改造的展厅与短片", ja: "開かれた井戸・閉ざされた井戸 — 貯水タンクを改装した展示室と短い映像" },
+      { ko: "시인의 언덕 — '서시' 시비와 서울 도심 전망", en: "Poet's Hill — a stone engraved with his 'Prologue' and a view over Seoul", zh: "诗人之丘 — 刻有《序诗》的诗碑与首尔市景", ja: "詩人の丘 — 「序詩」の詩碑とソウル都心の眺め" },
+    ],
+    tip: {
+      ko: "월요일 휴관. 해 질 녘 시인의 언덕에서 서울 야경을 보세요.",
+      en: "Closed Mondays. Catch the city lights from Poet's Hill at sunset.",
+      zh: "周一闭馆。傍晚可在诗人之丘欣赏首尔夜景。",
+      ja: "月曜休館。夕暮れに詩人の丘からソウルの夜景を。",
+    },
+    wiki: { ko: "윤동주문학관", en: "Yun Dong-ju", zh: "尹东柱", ja: "尹東柱" },
+  },
+  deoksugung: {
+    story: {
+      ko: "임진왜란 뒤 선조가 머물며 궁궐이 됐고, 1897년 고종이 대한제국을 선포한 뒤 황궁으로 삼았어요. 전통 목조 전각과 서양식 석조 건물이 함께 있는 독특한 궁궐이에요. 1907년 고종이 물러난 뒤 '덕수궁'이라는 이름이 붙었어요.",
+      en: "It became a palace when King Seonjo stayed here after the 1592 invasion, and in 1897 Emperor Gojong made it the imperial palace of the Korean Empire. Traditional wooden halls stand beside Western stone buildings. It was renamed Deoksugung after Gojong abdicated in 1907.",
+      zh: "壬辰倭乱后宣祖在此居住而成为宫殿，1897年高宗宣布成立大韩帝国后将其作为皇宫。传统木结构殿阁与西式石造建筑并存，独具特色。1907年高宗退位后改名为德寿宫。",
+      ja: "壬辰倭乱の後に宣祖が滞在して宮殿となり、1897年に高宗が大韓帝国を宣布してから皇宮としました。伝統的な木造殿閣と西洋式の石造建築が並ぶ独特の宮殿。1907年の高宗退位後「徳寿宮」と名付けられました。",
+    },
+    see: [
+      { ko: "석조전 — 1910년 완공된 서양식 궁전, 지금은 대한제국역사관(예약 해설)", en: "Seokjojeon — a Western-style palace completed in 1910, now the Korean Empire History Museum (booked tours)", zh: "石造殿 — 1910年落成的西式宫殿，现为大韩帝国历史馆（预约导览）", ja: "石造殿 — 1910年完成の西洋式宮殿。現在は大韓帝国歴史館（予約制解説）" },
+      { ko: "중화전 — 대한제국 황제의 정전", en: "Junghwajeon — the Korean Empire's throne hall", zh: "中和殿 — 大韩帝国皇帝的正殿", ja: "中和殿 — 大韓帝国皇帝の正殿" },
+      { ko: "정관헌 — 고종이 커피를 즐겼다고 전하는 서양식 정자", en: "Jeonggwanheon — a Western-style pavilion where Gojong is said to have enjoyed coffee", zh: "静观轩 — 相传高宗在此品尝咖啡的西式亭阁", ja: "静観軒 — 高宗がコーヒーを楽しんだと伝わる洋風の東屋" },
+    ],
+    tip: {
+      ko: "월요일 휴궁. 저녁 늦게까지 열어 야경 산책이 좋고, 대한문 앞 수문장 교대식도 볼 수 있어요. 돌담길을 따라 정동의 근대 건축도 함께 걸어 보세요.",
+      en: "Closed Mondays. Open into the evening, so it's great for a night walk; there's also a guard ceremony at Daehanmun. Continue along the stone-wall road to see Jeong-dong's modern architecture.",
+      zh: "周一闭馆。开放到晚上，适合夜间散步，大汉门前还有守门将换岗仪式。可沿石墙路漫步，欣赏贞洞的近代建筑。",
+      ja: "月曜休宮。夜遅くまで開いているので夜景散歩に最適。大漢門前の守門将交代式も見られます。石垣道に沿って貞洞の近代建築も歩いてみましょう。",
+    },
+    wiki: { ko: "덕수궁", en: "Deoksugung", zh: "德寿宫", ja: "徳寿宮" },
+  },
+  sungnyemun: {
+    story: {
+      ko: "1398년 완공된 한양도성의 남쪽 대문으로, 흔히 남대문이라 불러요. 서울에 남은 가장 오래된 목조 건축물 가운데 하나였지만 2008년 화재로 크게 탔고, 전통 방식으로 복구해 2013년 다시 문을 열었어요.",
+      en: "Completed in 1398, the south gate of the Seoul city wall is popularly called Namdaemun. One of Seoul's oldest wooden structures, it was badly burned in a 2008 fire and reopened in 2013 after restoration using traditional methods.",
+      zh: "1398年建成的汉阳都城南大门，俗称南大门。曾是首尔现存最古老的木结构建筑之一，2008年遭火灾严重损毁，以传统工法修复后于2013年重新开放。",
+      ja: "1398年完成の漢陽都城の南の大門で、南大門とも呼ばれます。ソウル最古級の木造建築でしたが2008年の火災で大きく焼け、伝統工法で復旧して2013年に再公開されました。",
+    },
+    see: [
+      { ko: "세로 현판 — 관악산의 화기를 막으려 세로로 달았다는 이야기", en: "The vertical signboard — said to be hung vertically to ward off fire energy from Gwanaksan", zh: "竖写匾额 — 相传为抵挡冠岳山的火气而竖挂", ja: "縦書きの扁額 — 冠岳山の火気を防ぐため縦に掛けたという話" },
+      { ko: "홍예 천장의 용 그림", en: "The dragon painted on the arch ceiling", zh: "拱门顶上的龙画", ja: "アーチ天井の龍の絵" },
+      { ko: "좌우로 복원된 성벽", en: "Restored sections of the city wall on both sides", zh: "两侧复原的城墙", ja: "左右に復元された城壁" },
+    ],
+    tip: {
+      ko: "남대문시장과 바로 붙어 있어 함께 둘러보기 좋아요.",
+      en: "Namdaemun Market is right next door.",
+      zh: "紧邻南大门市场，适合一起逛。",
+      ja: "南大門市場がすぐ隣なので一緒に回れます。",
+    },
+  },
+  namsangol: {
+    story: {
+      ko: "서울 곳곳에 있던 조선 후기 한옥 다섯 채를 옮겨 와 복원한 전통 마을로 1998년 문을 열었어요. 양반부터 평민까지 집마다 다른 구조와 살림살이를 볼 수 있어요.",
+      en: "Opened in 1998, this village brings together five late-Joseon hanok relocated from around Seoul and restored. Each house shows a different way of life, from aristocrats to commoners.",
+      zh: "1998年开放，将首尔各地五栋朝鲜后期韩屋迁来复原而成的传统村落。可看到从两班到平民各不相同的房屋结构与生活用品。",
+      ja: "ソウル各地にあった朝鮮後期の韓屋5棟を移築・復元した伝統村で、1998年開館。両班から庶民まで家ごとに異なる造りと暮らしぶりが見られます。",
+    },
+    see: [
+      { ko: "다섯 채의 한옥 — 집마다 다른 생활 모습과 가구", en: "Five hanok — each with its own furnishings and lifestyle", zh: "五栋韩屋 — 每栋都有不同的生活样貌与家具", ja: "5棟の韓屋 — 家ごとに異なる暮らしと家具" },
+      { ko: "서울천년타임캡슐 — 1994년 서울 정도 600년에 묻어 400년 뒤 열 예정", en: "Seoul Millennium Time Capsule — buried in 1994 for Seoul's 600th anniversary, to be opened 400 years later", zh: "首尔千年时间胶囊 — 1994年首尔定都600年时埋下，计划400年后开启", ja: "ソウル千年タイムカプセル — 1994年の遷都600年に埋め、400年後に開封予定" },
+      { ko: "전통 정원과 연못 — 남산을 배경으로 한 정자", en: "Traditional garden and pond — a pavilion with Namsan behind", zh: "传统庭园与池塘 — 以南山为背景的亭子", ja: "伝統庭園と池 — 南山を背にした東屋" },
+    ],
+    tip: {
+      ko: "명절엔 전통놀이·체험 행사가 많아요. 월요일 휴관.",
+      en: "Lots of traditional games and activities on holidays. Closed Mondays.",
+      zh: "节日期间有很多传统游戏和体验活动。周一闭馆。",
+      ja: "名節（旧正月・秋夕）には伝統遊びや体験イベントが盛りだくさん。月曜休館。",
+    },
+  },
+  mongchon: {
+    story: {
+      ko: "백제가 한강 유역에 도읍했던 한성 시기의 흙성이에요. 자연 구릉을 이용해 쌓았고, 풍납토성과 함께 백제 왕성의 핵심이었다고 봐요. 지금은 올림픽공원 안 산책길이 됐어요.",
+      en: "An earthen fortress from the Hanseong period, when the Baekje kingdom had its capital along the Han River. Built on natural hills, it is thought to have formed Baekje's royal city together with Pungnap Fortress. Today it's a walking trail inside Olympic Park.",
+      zh: "百济定都汉江流域的汉城时期修筑的土城，利用自然丘陵堆筑而成，与风纳土城一起被视为百济王城的核心。如今是奥林匹克公园内的散步道。",
+      ja: "百済が漢江流域に都を置いた漢城期の土城。自然の丘陵を利用して築かれ、風納土城とともに百済王城の中核だったと考えられています。今はオリンピック公園内の散策路です。",
+    },
+    see: [
+      { ko: "토성 산책로 — 완만한 성벽 둔덕을 따라 걷는 길", en: "Fortress trail — a walk along the gentle earthen ramparts", zh: "土城步道 — 沿平缓的城墙土丘漫步", ja: "土城散策路 — なだらかな城壁の土手に沿った道" },
+      { ko: "나홀로나무 — 언덕 위 한 그루 나무, 사진 명소", en: "The Lone Tree — a single tree on a grassy hill, a favorite photo spot", zh: "“独树” — 山丘上孤零零的一棵树，拍照胜地", ja: "ひとりぼっちの木 — 丘の上の一本の木。撮影スポット" },
+      { ko: "한성백제박물관 — 백제 한성기 유물 전시 (공원 남쪽)", en: "Hanseong Baekje Museum — Baekje relics, at the south edge of the park", zh: "汉城百济博物馆 — 展出百济汉城时期文物（公园南侧）", ja: "漢城百済博物館 — 百済漢城期の遺物を展示（公園南側）" },
+    ],
+    tip: {
+      ko: "해 질 무렵 성벽 위 노을이 아름다워요.",
+      en: "Sunsets from the ramparts are beautiful.",
+      zh: "傍晚在城墙上看晚霞很美。",
+      ja: "夕暮れ時、城壁の上から見る夕焼けが美しい。",
+    },
+  },
+  ddp: {
+    story: {
+      ko: "건축가 자하 하디드가 설계해 2014년 문을 연 디자인·문화 공간이에요. 옛 동대문운동장 자리에 지었고, 공사 중 발굴된 한양도성 성곽과 이간수문을 공원 안에 보존했어요.",
+      en: "Designed by Zaha Hadid and opened in 2014, DDP is a design and culture hub on the site of the old Dongdaemun Stadium. Sections of the Seoul city wall and the Igansumun water gate, uncovered during construction, are preserved in the park.",
+      zh: "由扎哈·哈迪德设计、2014年开放的设计文化空间，建于原东大门运动场旧址。施工中出土的汉阳都城城墙和二间水门被保存在公园内。",
+      ja: "ザハ・ハディド設計で2014年に開館したデザイン・文化空間。旧東大門運動場の跡地に建ち、工事中に発掘された漢陽都城の城壁と二間水門が公園内に保存されています。",
+    },
+    see: [
+      { ko: "곡선의 외관 — 4만 5천여 장의 알루미늄 패널", en: "The curving exterior — over 45,000 aluminum panels", zh: "曲线外观 — 由4万5千多块铝板组成", ja: "曲線の外観 — 4万5千枚以上のアルミパネル" },
+      { ko: "동대문역사문화공원 — 성곽과 이간수문 유적", en: "Dongdaemun History & Culture Park — city wall and water-gate remains", zh: "东大门历史文化公园 — 城墙与二间水门遗址", ja: "東大門歴史文化公園 — 城壁と二間水門の遺構" },
+      { ko: "미디어파사드 — 시즌마다 외벽에 펼쳐지는 빛 축제", en: "Media façade — seasonal light shows projected on the walls", zh: "媒体立面 — 不同季节在外墙上演的灯光秀", ja: "メディアファサード — シーズンごとに外壁で繰り広げられる光の祭り" },
+    ],
+    tip: {
+      ko: "옆 동대문 패션타운 쇼핑몰은 밤늦게까지 열어 야간 코스로 좋아요.",
+      en: "The Dongdaemun fashion malls next door stay open late, making it a good evening stop.",
+      zh: "旁边的东大门时装商城营业到深夜，适合夜间行程。",
+      ja: "隣の東大門ファッションタウンは夜遅くまで営業していて夜のコースにぴったり。",
+    },
+    wiki: { ko: "동대문디자인플라자", en: "Dongdaemun Design Plaza", zh: "东大门设计广场", ja: "東大門デザインプラザ" },
+  },
+  heunginjimun: {
+    story: {
+      ko: "한양도성의 동쪽 대문으로 1398년에 처음 지었고, 지금 건물은 1869년 고종 때 다시 지은 거예요. 도성 대문 가운데 유일하게 반달 모양 옹성을 둘러 적을 막도록 했어요.",
+      en: "The east gate of the Seoul city wall, first built in 1398; the current structure dates from 1869 under King Gojong. It is the only city gate surrounded by a half-moon outer wall (ongseong) for defense.",
+      zh: "汉阳都城的东大门，始建于1398年，现存建筑为1869年高宗时期重建。是都城城门中唯一围有半月形瓮城以御敌的城门。",
+      ja: "漢陽都城の東の大門で1398年創建、現在の建物は1869年の高宗の時に再建されたものです。都城の門で唯一、半月形の甕城を巡らせて敵を防ぎました。",
+    },
+    see: [
+      { ko: "옹성 — 성문을 감싼 반원형 성벽", en: "Ongseong — the semicircular wall wrapped around the gate", zh: "瓮城 — 环绕城门的半圆形城墙", ja: "甕城 — 門を囲む半円形の城壁" },
+      { ko: "낙산 성곽길 — 문 옆에서 이어지는 성곽 산책로", en: "Naksan wall trail — a walk along the city wall starting beside the gate", zh: "骆山城郭路 — 从城门旁延伸的城墙步道", ja: "駱山城郭道 — 門の横から続く城壁の散策路" },
+      { ko: "한양도성박물관 — 도성의 역사를 소개 (문 바로 옆)", en: "Seoul City Wall Museum — the wall's history, right next to the gate", zh: "汉阳都城博物馆 — 介绍都城历史（城门旁）", ja: "漢陽都城博物館 — 都城の歴史を紹介（門のすぐ横）" },
+    ],
+    tip: {
+      ko: "낙산공원 쪽 성곽길을 따라 올라가면 성곽과 도심 야경이 멋져요.",
+      en: "Climb the wall trail toward Naksan Park for great night views of the wall and the city.",
+      zh: "沿城墙步道登上骆山公园，可欣赏城墙与市中心的夜景。",
+      ja: "駱山公園方面へ城郭道を登ると、城壁と都心の夜景が見事です。",
+    },
+  },
+  bongeunsa: {
+    story: {
+      ko: "신라 794년에 창건됐다고 전하는 천년 고찰로, 조선 명종 때 선종의 으뜸 사찰이었어요. 강남 빌딩 숲 한가운데 있어 도심 속 고요함을 느낄 수 있어요.",
+      en: "Said to have been founded in 794 during the Silla kingdom, this thousand-year-old temple was the head temple of Seon (Zen) Buddhism under Joseon's King Myeongjong. It offers calm in the middle of Gangnam's towers.",
+      zh: "相传创建于新罗794年的千年古刹，朝鲜明宗时期为禅宗首刹。位于江南高楼林立之中，可感受都市中的宁静。",
+      ja: "新羅の794年創建と伝わる千年の古刹で、朝鮮・明宗の時代には禅宗の筆頭寺院でした。江南のビル群の真ん中で都会の静けさを味わえます。",
+    },
+    see: [
+      { ko: "판전 — 추사 김정희가 세상을 떠나기 사흘 전 썼다고 전하는 현판", en: "Panjeon — its signboard is said to be the last calligraphy of Kim Jeong-hui, written three days before his death", zh: "板殿 — 相传为秋史金正喜去世前三天所写的匾额", ja: "板殿 — 秋史・金正喜が亡くなる3日前に書いたと伝わる扁額" },
+      { ko: "미륵대불 — 높이 23m의 석조 불상", en: "The Maitreya Buddha — a 23 m stone statue", zh: "弥勒大佛 — 高23米的石佛", ja: "弥勒大仏 — 高さ23mの石仏" },
+      { ko: "템플스테이 — 외국인도 참여하는 사찰 체험", en: "Temple stay — temple-life programs open to foreigners", zh: "寺院寄宿 — 外国人也可参加的寺院体验", ja: "テンプルステイ — 外国人も参加できる寺院体験" },
+    ],
+    tip: {
+      ko: "코엑스 바로 맞은편이라 쇼핑 전후에 들르기 좋아요.",
+      en: "It's right across from COEX — easy to visit before or after shopping.",
+      zh: "就在COEX对面，购物前后顺路参观。",
+      ja: "COEXの真向かいなので、買い物の前後に立ち寄りやすい。",
+    },
+  },
+};
+
+/** 위키백과: 정확한 문서 이름이면 바로 문서로, 아니면 검색 결과로 */
+export function wikiUrl(name: string, l: Locale) {
+  const q = name.replace(/\s*[(（][^)）]*[)）]\s*/g, " ").split(/[·・]/)[0].trim();
+  return `https://${l}.wikipedia.org/w/index.php?search=${encodeURIComponent(q)}&go=Go`;
+}

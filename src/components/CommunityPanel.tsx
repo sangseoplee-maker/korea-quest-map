@@ -14,6 +14,7 @@ import {
   leaveActivity,
   listActivities,
   listComments,
+  listPlacePosts,
   listPosts,
   loadMessages,
   markRead,
@@ -38,7 +39,8 @@ import { flag } from "@/lib/account";
 import s from "./QuestMap.module.css";
 
 type Tab = "board" | "act" | "chat";
-export type CommunityOpen = { tab?: Tab; post?: number; act?: number; room?: number };
+export type PlaceRef = { id: string; name: string; lat: number; lon: number };
+export type CommunityOpen = { tab?: Tab; post?: number; act?: number; room?: number; place?: PlaceRef };
 type View =
   | { k: "list" }
   | { k: "post"; post: Post }
@@ -60,11 +62,11 @@ const TX = {
     reported: "신고했어요. 관리자가 확인할게요.", blocked: "차단했어요.", onMap: "지도에서 보기", translate: "번역",
     when: "언제", where: "만날 곳", cap: "정원", people: "명", host: "주최", members: "참가자", join: "참가하기", leave: "참가 취소", cancelAct: "모임 취소",
     full: "정원이 찼어요", openRoom: "모임 대화방", whereHint: "만날 곳은 지금 지도 가운데로 정해져요. 먼저 지도를 옮겨 주세요.",
-    safety: "처음 만나는 사람과는 사람이 많은 공공장소에서 만나세요. 돈·개인 연락처를 요구하면 바로 신고해 주세요. 커뮤니티는 만 14세 이상 이용할 수 있어요.",
+    placeBoard: "장소 리뷰·질문", emptyPlace: "아직 글이 없어요. 이 장소의 첫 리뷰를 남겨 주세요!", stars: "별점", noStars: "별점 없음", reviewsN: "개 리뷰", allBoard: "동네 게시판 전체 보기", safety: "처음 만나는 사람과는 사람이 많은 공공장소에서 만나세요. 돈·개인 연락처를 요구하면 바로 신고해 주세요. 커뮤니티는 만 14세 이상 이용할 수 있어요.",
     typing: "메시지 입력…", system: "알림", now: "방금",
     err: { login: "로그인이 필요해요", nickname: "닉네임을 먼저 정해 주세요", banned: "커뮤니티 이용이 제한된 계정이에요", slowdown: "너무 빨라요. 잠시 후 다시 해 주세요",
       time: "모임 시간은 10분 뒤부터 30일 안으로 정해 주세요", full: "정원이 찼어요", closed: "끝났거나 취소된 모임이에요", blocked: "차단 관계라 할 수 없어요",
-      forbidden: "권한이 없어요", gone: "삭제된 글이에요", self: "나 자신과는 대화할 수 없어요", dup: "이미 했어요", error: "잠시 후 다시 해 주세요" } as Record<string, string>,
+      forbidden: "권한이 없어요", rated: "이 장소엔 이미 별점을 남겼어요. 별점 없이 써 주세요", gone: "삭제된 글이에요", self: "나 자신과는 대화할 수 없어요", dup: "이미 했어요", error: "잠시 후 다시 해 주세요" } as Record<string, string>,
   },
   en: {
     title: "Community", board: "Tips & Q&A", act: "Meetups", chat: "Chats", all: "All",
@@ -78,11 +80,11 @@ const TX = {
     reported: "Reported. Our team will review it.", blocked: "Blocked.", onMap: "Show on map", translate: "Translate",
     when: "When", where: "Meet at", cap: "Spots", people: "", host: "Host", members: "Going", join: "Join", leave: "Leave", cancelAct: "Cancel meetup",
     full: "Full", openRoom: "Group chat", whereHint: "The meeting point is the current map center. Move the map first.",
-    safety: "Meet new people in busy public places. Report anyone asking for money or personal contacts. Community is for ages 14+.",
+    placeBoard: "Reviews & questions", emptyPlace: "No posts yet. Be the first to review this place!", stars: "Rating", noStars: "No rating", reviewsN: " reviews", allBoard: "See the whole area board", safety: "Meet new people in busy public places. Report anyone asking for money or personal contacts. Community is for ages 14+.",
     typing: "Message…", system: "Notice", now: "now",
     err: { login: "Please sign in", nickname: "Set a nickname first", banned: "This account can't use the community", slowdown: "Too fast. Try again shortly",
       time: "Pick a time from 10 minutes to 30 days ahead", full: "This meetup is full", closed: "This meetup has ended or was cancelled", blocked: "Not possible: one of you blocked the other",
-      forbidden: "Not allowed", gone: "This post was removed", self: "You can't message yourself", dup: "Already done", error: "Please try again" } as Record<string, string>,
+      forbidden: "Not allowed", rated: "You already rated this place. Post without stars", gone: "This post was removed", self: "You can't message yourself", dup: "Already done", error: "Please try again" } as Record<string, string>,
   },
   zh: {
     title: "社区", board: "信息分享", act: "一起去", chat: "聊天", all: "全部",
@@ -96,11 +98,11 @@ const TX = {
     reported: "已举报，管理员会处理。", blocked: "已屏蔽。", onMap: "在地图上查看", translate: "翻译",
     when: "时间", where: "集合地点", cap: "名额", people: "人", host: "发起人", members: "参加者", join: "参加", leave: "取消参加", cancelAct: "取消活动",
     full: "已满", openRoom: "活动群聊", whereHint: "集合地点为当前地图中心，请先移动地图。",
-    safety: "与陌生人见面请选择人多的公共场所。如有人索要钱财或私人联系方式，请立即举报。社区仅限14岁以上使用。",
+    placeBoard: "点评·提问", emptyPlace: "还没有帖子，来写下这里的第一条点评吧！", stars: "评分", noStars: "不评分", reviewsN: "条点评", allBoard: "查看整个地区的帖子", safety: "与陌生人见面请选择人多的公共场所。如有人索要钱财或私人联系方式，请立即举报。社区仅限14岁以上使用。",
     typing: "输入消息…", system: "通知", now: "刚刚",
     err: { login: "请先登录", nickname: "请先设置昵称", banned: "该账号已被限制使用社区", slowdown: "操作太快，请稍后再试",
       time: "请选择10分钟后到30天内的时间", full: "名额已满", closed: "活动已结束或已取消", blocked: "因屏蔽关系无法操作",
-      forbidden: "没有权限", gone: "帖子已删除", self: "不能和自己聊天", dup: "已经操作过了", error: "请稍后再试" } as Record<string, string>,
+      forbidden: "没有权限", rated: "你已为这里评过分，请不选评分再发布", gone: "帖子已删除", self: "不能和自己聊天", dup: "已经操作过了", error: "请稍后再试" } as Record<string, string>,
   },
   ja: {
     title: "コミュニティ", board: "情報シェア", act: "一緒に行こう", chat: "トーク", all: "すべて",
@@ -114,11 +116,11 @@ const TX = {
     reported: "通報しました。管理者が確認します。", blocked: "ブロックしました。", onMap: "地図で見る", translate: "翻訳",
     when: "日時", where: "集合場所", cap: "定員", people: "人", host: "主催", members: "参加者", join: "参加する", leave: "参加をやめる", cancelAct: "集まりを中止",
     full: "満員", openRoom: "グループトーク", whereHint: "集合場所は今の地図の中心になります。先に地図を動かしてください。",
-    safety: "初めて会う人とは人の多い公共の場所で会いましょう。お金や個人連絡先を求められたらすぐ通報を。コミュニティは14歳以上が利用できます。",
+    placeBoard: "レビュー・質問", emptyPlace: "まだ投稿がありません。この場所の最初のレビューをどうぞ！", stars: "評価", noStars: "評価なし", reviewsN: "件のレビュー", allBoard: "エリアの掲示板をすべて見る", safety: "初めて会う人とは人の多い公共の場所で会いましょう。お金や個人連絡先を求められたらすぐ通報を。コミュニティは14歳以上が利用できます。",
     typing: "メッセージ…", system: "お知らせ", now: "たった今",
     err: { login: "ログインしてください", nickname: "先にニックネームを設定してください", banned: "このアカウントはコミュニティを利用できません", slowdown: "速すぎます。少し後でもう一度",
       time: "10分後から30日以内の時間を選んでください", full: "満員です", closed: "終了または中止された集まりです", blocked: "ブロック関係のためできません",
-      forbidden: "権限がありません", gone: "削除された投稿です", self: "自分とはトークできません", dup: "すでに済んでいます", error: "少し後でもう一度どうぞ" } as Record<string, string>,
+      forbidden: "権限がありません", rated: "この場所はすでに評価済みです。評価なしで投稿してください", gone: "削除された投稿です", self: "自分とはトークできません", dup: "すでに済んでいます", error: "少し後でもう一度どうぞ" } as Record<string, string>,
   },
 };
 
@@ -164,6 +166,7 @@ export default function CommunityPanel({
 }) {
   const T = TX[locale];
   const [tab, setTab] = useState<Tab>(open.tab ?? "board");
+  const [place, setPlace] = useState<PlaceRef | null>(open.place ?? null);
   const [view, setView] = useState<View>({ k: "list" });
   const [msg, setMsg] = useState("");
   const say = (m: string) => {
@@ -178,7 +181,11 @@ export default function CommunityPanel({
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- 바깥에서 특정 글·모임·방을 열어 달라고 할 때 */
     if (open.tab) setTab(open.tab);
-    if (open.post)
+    setPlace(open.place ?? null);
+    if (open.place) {
+      setTab("board");
+      setView({ k: "list" });
+    } else if (open.post)
       void listPosts(area, undefined, signed).then((l) => {
         const p = l.find((x) => x.id === open.post);
         if (p) setView({ k: "post", post: p });
@@ -238,14 +245,20 @@ export default function CommunityPanel({
   return (
     <section className={`${s.hud} ${s.community}`}>
       <header>
-        <h4>
-          👥 {T.title} <small>· {areaName}</small>
-        </h4>
+        {place ? (
+          <h4>
+            ⭐ {place.name} <small>· {T.placeBoard}</small>
+          </h4>
+        ) : (
+          <h4>
+            👥 {T.title} <small>· {areaName}</small>
+          </h4>
+        )}
         <button onClick={onClose} aria-label="close">
           ✕
         </button>
       </header>
-      <div className={s.cmTabs}>
+      {!place && <div className={s.cmTabs}>
         {(["board", "act", "chat"] as Tab[]).map((k) => (
           <button
             key={k}
@@ -258,10 +271,13 @@ export default function CommunityPanel({
             {k === "board" ? "📝" : k === "act" ? "🙋" : "💬"} {T[k]}
           </button>
         ))}
-      </div>
+      </div>}
       {msg && <p className={s.cmMsg}>{msg}</p>}
       <div className={s.cmBody}>
-        {tab === "board" && view.k === "list" && (
+        {place && view.k === "list" && (
+          <PlaceBoard T={T} locale={locale} place={place} signed={signed} canWrite={canWrite} gate={gate} onOpen={(p) => setView({ k: "post", post: p })} onWrite={() => (canWrite ? setView({ k: "writePost" }) : onLogin())} onAll={() => setPlace(null)} />
+        )}
+        {!place && tab === "board" && view.k === "list" && (
           <Board T={T} locale={locale} area={area} signed={signed} canWrite={canWrite} gate={gate} onOpen={(p) => setView({ k: "post", post: p })} onWrite={() => (canWrite ? setView({ k: "writePost" }) : onLogin())} />
         )}
         {view.k === "writePost" && (
@@ -270,6 +286,7 @@ export default function CommunityPanel({
             locale={locale}
             area={area}
             center={center}
+            place={place}
             onDone={(p, e) => {
               if (e) return err(e);
               if (p) {
@@ -384,6 +401,7 @@ function Board({ T, locale, area, signed, canWrite, gate, onOpen, onWrite }: { T
               {POST_ICON[p.kind]} {p.title}
             </b>
             <small>
+              {p.rating ? `${"★".repeat(p.rating)} · ` : ""}
               {flag(p.author_flag)} {p.author_name} · {ago(p.created_at, locale, T.now)}
               {p.place && ` · 📍${p.place}`} · ❤️ {p.likes} · 💬 {p.comments}
             </small>
@@ -394,8 +412,54 @@ function Board({ T, locale, area, signed, canWrite, gate, onOpen, onWrite }: { T
   );
 }
 
-function WritePost({ T, locale, area, center, onDone, onCancel }: { T: TT; locale: Locale; area: string; center: () => { lat: number; lon: number } | null; onDone: (p: Post | null, e: string | null) => void; onCancel: () => void }) {
-  const [kind, setKind] = useState<PostKind>("tip");
+function PlaceBoard({ T, locale, place, signed, canWrite, gate, onOpen, onWrite, onAll }: { T: TT; locale: Locale; place: PlaceRef; signed: boolean; canWrite: boolean; gate: React.ReactNode; onOpen: (p: Post) => void; onWrite: () => void; onAll: () => void }) {
+  const [list, setList] = useState<Post[] | null>(null);
+  useEffect(() => {
+    let stop = false;
+    void listPlacePosts(place.id, signed).then((l) => !stop && setList(l));
+    return () => {
+      stop = true;
+    };
+  }, [place.id, signed]);
+  const rated = (list ?? []).filter((p) => p.rating);
+  const avg = rated.length ? rated.reduce((a, p) => a + (p.rating ?? 0), 0) / rated.length : 0;
+  return (
+    <>
+      {rated.length > 0 && (
+        <p className={s.placeAvg}>
+          <b>★ {avg.toFixed(1)}</b> <small>· {rated.length}{T.reviewsN}</small>
+        </p>
+      )}
+      {!canWrite && gate}
+      {canWrite && (
+        <button className={`${s.primary} ${s.cmNew}`} onClick={onWrite}>
+          ✏️ {T.write}
+        </button>
+      )}
+      {list && !list.length && <p className={s.meta}>{T.emptyPlace}</p>}
+      <ul className={s.cmList}>
+        {list?.map((p) => (
+          <li key={p.id} onClick={() => onOpen(p)}>
+            <b>
+              {POST_ICON[p.kind]} {p.title}
+            </b>
+            <small>
+              {p.rating ? `${"★".repeat(p.rating)} · ` : ""}
+              {flag(p.author_flag)} {p.author_name} · {ago(p.created_at, locale, T.now)} · ❤️ {p.likes} · 💬 {p.comments}
+            </small>
+          </li>
+        ))}
+      </ul>
+      <button className={s.cmBack} onClick={onAll}>
+        📝 {T.allBoard} ›
+      </button>
+    </>
+  );
+}
+
+function WritePost({ T, locale, area, center, place: fixed, onDone, onCancel }: { T: TT; locale: Locale; area: string; center: () => { lat: number; lon: number } | null; place?: PlaceRef | null; onDone: (p: Post | null, e: string | null) => void; onCancel: () => void }) {
+  const [kind, setKind] = useState<PostKind>(fixed ? "review" : "tip");
+  const [rating, setRating] = useState(0);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [attach, setAttach] = useState(false);
@@ -410,12 +474,24 @@ function WritePost({ T, locale, area, center, onDone, onCancel }: { T: TT; local
           </button>
         ))}
       </div>
+      {fixed && kind === "review" && (
+        <div className={s.stars} role="radiogroup" aria-label={T.stars}>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button key={n} type="button" role="radio" aria-checked={rating === n} className={n <= rating ? s.on : ""} onClick={() => setRating(rating === n ? 0 : n)}>
+              ★
+            </button>
+          ))}
+          <small>{rating ? `${rating}/5` : T.noStars}</small>
+        </div>
+      )}
       <input value={title} maxLength={80} placeholder={T.titleF} onChange={(e) => setTitle(e.target.value)} />
       <textarea value={body} maxLength={2000} rows={6} placeholder={T.bodyF} onChange={(e) => setBody(e.target.value)} />
-      <label className={s.cmCheck}>
-        <input type="checkbox" checked={attach} onChange={(e) => setAttach(e.target.checked)} /> 📍 {T.attach}
-      </label>
-      {attach && <input value={place} maxLength={80} placeholder={T.placeF} onChange={(e) => setPlace(e.target.value)} />}
+      {!fixed && (
+        <label className={s.cmCheck}>
+          <input type="checkbox" checked={attach} onChange={(e) => setAttach(e.target.checked)} /> 📍 {T.attach}
+        </label>
+      )}
+      {!fixed && attach && <input value={place} maxLength={80} placeholder={T.placeF} onChange={(e) => setPlace(e.target.value)} />}
       <div className={s.cmRow}>
         <button onClick={onCancel}>{T.cancel}</button>
         <button
@@ -423,8 +499,12 @@ function WritePost({ T, locale, area, center, onDone, onCancel }: { T: TT; local
           disabled={busy || !title.trim()}
           onClick={async () => {
             setBusy(true);
-            const c = attach ? center() : null;
-            const r = await createPost({ area, kind, title: title.trim(), body: body.trim(), place: c && place.trim() ? place.trim() : c ? "📍" : null, lat: c?.lat ?? null, lon: c?.lon ?? null, lang: locale });
+            const c = fixed ? { lat: fixed.lat, lon: fixed.lon } : attach ? center() : null;
+            const name = fixed ? fixed.name.slice(0, 80) : c && place.trim() ? place.trim() : c ? "📍" : null;
+            const r = await createPost({
+              area, kind, title: title.trim(), body: body.trim(), place: name, lat: c?.lat ?? null, lon: c?.lon ?? null, lang: locale,
+              ...(fixed ? { place_id: fixed.id, rating: kind === "review" && rating ? rating : null } : {}),
+            });
             setBusy(false);
             onDone(r.post, r.error);
           }}
@@ -464,6 +544,7 @@ function PostView({
       <small className={s.meta}>
         {flag(p.author_flag)} {p.author_name} · {ago(p.created_at, locale, T.now)}
       </small>
+      {p.rating ? <div className={s.starLine}>{"★".repeat(p.rating)}<span>{"★".repeat(5 - p.rating)}</span></div> : null}
       {p.body && <p className={s.cmText}>{p.body}</p>}
       <div className={s.cmRow}>
         {p.lat != null && p.lon != null && <button onClick={() => onFocus(p.lat!, p.lon!)}>📍 {p.place && p.place !== "📍" ? p.place : T.onMap}</button>}

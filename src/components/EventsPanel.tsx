@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { getArea } from "@/lib/areas";
-import { eventTitle, isOn, period, realmLabel, todayKST, VENUES, type CultureEvent } from "@/lib/events";
+import { eventPlace, eventTitle, isOn, period, realmLabel, todayKST, VENUES, type CultureEvent } from "@/lib/events";
 import type { Locale } from "@/lib/i18n";
 import s from "./QuestMap.module.css";
 
@@ -35,7 +35,7 @@ export function EventRow({ e, locale, labels, onMap }: { e: CultureEvent; locale
         <small>
           {realmLabel(e, locale)} · {period(e)}
         </small>
-        <small>{venue ? venue.name[locale] : e.place}</small>
+        <small>{venue ? venue.name[locale] : eventPlace(e, locale)}</small>
         <span className={s.eventLinks}>
           {onMap && (
             <button onClick={onMap}>

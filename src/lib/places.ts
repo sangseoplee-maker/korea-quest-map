@@ -485,10 +485,10 @@ export const PLACES: Place[] = [
     id: "cheongwadae", area: "gyeongbok", cat: "culture", tier: 1, lat: 37.5866, lon: 126.9748, landmark: "palace",
     name: { ko: "청와대", en: "Cheong Wa Dae (Blue House)", zh: "青瓦台", ja: "青瓦台" },
     desc: {
-      ko: "푸른 기와의 옛 대통령 관저. 2022년부터 시민에게 열린 정원과 본관을 둘러볼 수 있어요.",
-      en: "The former presidential residence with its blue-tiled roof, open to the public since 2022.",
-      zh: "蓝瓦屋顶的前总统府，2022年起对公众开放。",
-      ja: "青い瓦屋根の旧大統領府。2022年から一般公開されています。",
+      ko: "푸른 기와의 대통령 집무실. 2022년 개방됐다가 대통령실이 돌아오며 2025년 8월부터 내부 관람이 중단됐어요. 앞길 산책은 가능해요.",
+      en: "The blue-roofed presidential office. Opened to the public in 2022, but tours stopped in August 2025 when the office moved back. You can still walk the road in front.",
+      zh: "蓝瓦屋顶的总统办公处。2022年曾对外开放，随着总统办公室迁回，2025年8月起暂停内部参观，门前道路仍可散步。",
+      ja: "青い瓦の大統領執務室。2022年に公開されましたが、大統領室の復帰で2025年8月から内部観覧は中止。前の道の散歩はできます。",
     },
   },
   {
