@@ -1,5 +1,5 @@
 {
- "at": "2026-12-02T15:03:55.392Z",
+ "at": "2026-12-02T15:37:12.350Z",
  "report": {
   "culture-A": "382/382",
   "culture-B": "14/14",
@@ -14,16 +14,16 @@
     "done": 0
    },
    "zh": {
-    "waiting": 610,
+    "waiting": 614,
     "done": 0
    },
    "ja": {
-    "waiting": 610,
+    "waiting": 614,
     "done": 0
    }
   },
   "events": 415,
-  "withVenue": 112,
-  "inArea": 243
+  "withVenue": 115,
+  "inArea": 245
  }
 }
