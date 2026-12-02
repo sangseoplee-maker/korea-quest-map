@@ -58,17 +58,22 @@ const DEFAULTS: Settings = {
 };
 const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️" };
 const VIEW_ORDER: ViewMode[] = ["iso", "bird", "anim", "mini"];
-type CatFilter = "all" | "must" | Category;
-const CATS: CatFilter[] = ["must", "all", "culture", "view", "show", "nature", "outdoor", "food", "fun", "shop", "service"];
+type CatFilter = "all" | "must" | "market" | Category;
+// 재래시장은 먹거리·쇼핑에 걸쳐 있어 따로 한 칸 (이름으로 판별)
+const CATS: CatFilter[] = ["must", "all", "culture", "market", "view", "show", "nature", "outdoor", "food", "fun", "shop", "service"];
 // 세부 분류: 쇼핑·먹거리를 고르면 한 줄 더 나옴. 이름으로 판별 (TourAPI·가맹점 공통)
 type Sub = "market" | "mart";
 const SUBS: Record<Sub, { icon: string; test: RegExp }> = {
-  market: { icon: "🏮", test: /시장|market|市场|市場/i },
+  market: { icon: "🧺", test: /시장|market|市场|市場/i },
   mart: { icon: "🛒", test: /(?<!스)마트|슈퍼|수퍼|이마트|홈플러스|편의점|GS25|CU |세븐일레븐|이마트24|supermarket|mart\b|超市|スーパー|コンビニ/i },
 };
 const SUB_CATS: CatFilter[] = ["shop", "food"];
+// 시장 안의 가게·지점(○○시장점, ○○시장약국, ○○상가)은 시장으로 치지 않음
+const NOT_MARKET = /시장\s*\S*(점|약국|매장|상가|지점)$|시장점\b|branch/i;
 const subOf = (name: string, nameKo: string): Sub | undefined =>
-  (["mart", "market"] as Sub[]).find((k) => SUBS[k].test.test(nameKo) || SUBS[k].test.test(name)); // 'Supermarket'이 시장으로 잡히지 않게 마트 먼저
+  (["mart", "market"] as Sub[]).find(
+    (k) => (SUBS[k].test.test(nameKo) || SUBS[k].test.test(name)) && !(k === "market" && (NOT_MARKET.test(nameKo) || NOT_MARKET.test(name))),
+  ); // 'Supermarket'이 시장으로 잡히지 않게 마트 먼저
 
 // 가맹점 업종 → 지도 분류
 const BIZ_TO_CAT: Record<BizCat, Category> = {
@@ -328,7 +333,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   }, [areaPlaces, tour, events, shops, area.id, L]);
   const visible = useMemo(() => {
     const v = pins.filter((p) =>
-      sub ? p.sub === sub : cat === "all" || (cat === "must" ? p.tier === 1 : p.cat === cat || !!p.also?.includes(cat)),
+      sub ? p.sub === sub : cat === "all" || (cat === "must" ? p.tier === 1 : cat === "market" ? p.sub === "market" : p.cat === cat || !!p.also?.includes(cat)),
     );
     // 겹칠 때 남길 순서: 큐레이션 → 사진 있는 곳 → 나머지
     return v.sort((a, b) => (a.tier ?? 9) - (b.tier ?? 9) || Number(b.curated) - Number(a.curated) || Number(!!b.img) - Number(!!a.img));
@@ -1367,13 +1372,13 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                 setSub(null);
               }}
             >
-              {c === "all" ? t("all") : c === "must" ? `⭐ ${t("must")}` : <><Ico i={CAT_ICON[c]} /> {t(c === "view" ? "catView" : c === "service" ? "catService" : c)}</>}
+              {c === "all" ? t("all") : c === "must" ? `⭐ ${t("must")}` : c === "market" ? `${SUBS.market.icon} ${t("subMarket")}` : <><Ico i={CAT_ICON[c]} /> {t(c === "view" ? "catView" : c === "service" ? "catService" : c)}</>}
             </button>
           ))}
         </div>
         {SUB_CATS.includes(cat) && (
           <div className={`${s.hud} ${s.chips} ${s.subChips}`}>
-            {(Object.keys(SUBS) as Sub[]).map((k) => (
+            {(["mart"] as Sub[]).map((k) => (
               <button key={k} className={sub === k ? s.on : ""} onClick={() => setSub(sub === k ? null : k)}>
                 {SUBS[k].icon} {t(k === "market" ? "subMarket" : "subMart")}
               </button>
