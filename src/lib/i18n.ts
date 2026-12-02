@@ -194,6 +194,7 @@ const ko = {
   medicalNote: "병원·약국은 위치와 연락처만 안내해요",
   subMarket: "재래시장",
   subMart: "수퍼마켓·편의점",
+  courses: "추천 코스", courseOff: "코스 끄기", course: "코스", courseDone: "코스 완주!", hoursFmt: "약 {h}시간",
 };
 
 type Dict = typeof ko;
@@ -374,6 +375,7 @@ const en: Dict = {
   medicalNote: "Hospitals & pharmacies: location and contact only",
   subMarket: "Traditional markets",
   subMart: "Supermarkets & convenience",
+  courses: "Routes", courseOff: "Hide route", course: "Route", courseDone: "Route complete!", hoursFmt: "~{h} h",
 };
 
 const zh: Dict = {
@@ -552,6 +554,7 @@ const zh: Dict = {
   medicalNote: "医院·药店仅提供位置和联系方式",
   subMarket: "传统市场",
   subMart: "超市·便利店",
+  courses: "推荐路线", courseOff: "关闭路线", course: "路线", courseDone: "路线完成！", hoursFmt: "约{h}小时",
 };
 
 const ja: Dict = {
@@ -730,6 +733,7 @@ const ja: Dict = {
   medicalNote: "病院・薬局は場所と連絡先のみ",
   subMarket: "伝統市場",
   subMart: "スーパー・コンビニ",
+  courses: "おすすめコース", courseOff: "コースを消す", course: "コース", courseDone: "コース制覇！", hoursFmt: "約{h}時間",
 };
 
 export const DICT: Record<Locale, Dict> = { ko, en, zh, ja };

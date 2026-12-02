@@ -155,6 +155,9 @@ export class SceneController {
   private others = new Map<string, { model: AvatarModel; lat: number; lon: number; key: string; home: THREE.Vector3; seed: number; face: number }>();
   // 지도에 뿌려진 쿠폰 (선물 상자)
   private dropsRoot = new THREE.Group();
+  private routeRoot = new THREE.Group();
+  private route: { lat: number; lon: number }[] | null = null;
+  private routeW = 0;
   private drops = new Map<string, { gift: GiftModel; lat: number; lon: number; seed: number }>();
   private bursts: PickupBurst[] = [];
   private miniSat: ShaderPass;
@@ -251,7 +254,7 @@ export class SceneController {
     pmrem.dispose();
 
     this.scene.add(this.hemi, this.sun, this.sun.target, this.world, this.precip.group);
-    this.avScene.add(this.avHemi, this.avSun, this.avSun.target, this.avatarRoot, this.othersRoot, this.dropsRoot);
+    this.avScene.add(this.avHemi, this.avSun, this.avSun.target, this.avatarRoot, this.othersRoot, this.dropsRoot, this.routeRoot);
     this.avatarRoot.visible = false;
     this.scene.background = this.sky.texture;
     this.scene.fog = this.fog;
@@ -307,6 +310,7 @@ export class SceneController {
     this.meta = meta;
     this.data = data;
     this.places = places;
+    this.routeW = 0;
     this.extent = areaExtent(meta);
     const o = areaOrigin(meta);
     this.hills = meta.hills.map((h) => {
@@ -384,6 +388,23 @@ export class SceneController {
     const [x, z] = toLocal(lat, lon, areaOrigin(this.meta));
     this.targetGoal.set(x, 0, z);
     this.viewHGoal = this.clampH(Math.min(this.viewHGoal, 600));
+  }
+
+  /** 여러 지점이 한 화면에 들어오게 (코스 전체 보기) */
+  fitPoints(list: { lat: number; lon: number }[]) {
+    if (!this.meta || !list.length) return;
+    const o = areaOrigin(this.meta);
+    const xs: number[] = [], zs: number[] = [];
+    for (const p of list) {
+      const [x, z] = toLocal(p.lat, p.lon, o);
+      xs.push(x);
+      zs.push(z);
+    }
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+    this.targetGoal.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
+    const span = Math.hypot(x1 - x0, z1 - z0);
+    const aspect = this.w && this.h ? Math.max(1, this.h / this.w) : 1;
+    this.viewHGoal = this.clampH(Math.max(400, span * 1.25 * aspect));
   }
 
   /** 화면 세로에 보이는 범위(미터). 작을수록 확대된 상태 */
@@ -529,6 +550,66 @@ export class SceneController {
       const [x, z] = toLocal(p.lat, p.lon, o);
       this.anchors.set(p.id, new THREE.Vector3(x, this.heightAt(x, z) + 6, z));
     }
+  }
+
+  // ───────────────────────── 관광 코스 경로 (점선, 건물 위에 항상 보이게)
+
+  setRoute(points: { lat: number; lon: number }[] | null) {
+    this.route = points && points.length > 1 ? points : null;
+    this.routeW = 0;
+    if (!this.route) this.clearRoute();
+  }
+
+  private clearRoute() {
+    for (const m of [...this.routeRoot.children] as THREE.Mesh[]) {
+      m.geometry.dispose();
+      (m.material as THREE.Material).dispose();
+      this.routeRoot.remove(m);
+    }
+  }
+
+  /** 화면에서 굵기가 일정하도록 확대 정도가 바뀌면 다시 그림 */
+  private updateRoute() {
+    if (!this.route || !this.meta) return;
+    const ppm = this.pxPerMeter();
+    if (!ppm) return;
+    const w = 5 / ppm;
+    if (this.routeW && Math.abs(w / this.routeW - 1) < 0.2) return;
+    this.routeW = w;
+    this.clearRoute();
+    const o = areaOrigin(this.meta);
+    const pts = this.route.map((p) => toLocal(p.lat, p.lon, o));
+    const build = (width: number, color: string, order: number) => {
+      const pos: number[] = [];
+      const dash = w * 3.2, gap = w * 2.2;
+      let phase = 0;
+      for (let i = 1; i < pts.length; i++) {
+        const [x1, z1] = pts[i - 1], [x2, z2] = pts[i];
+        const len = Math.hypot(x2 - x1, z2 - z1);
+        if (len < 0.01) continue;
+        const ux = (x2 - x1) / len, uz = (z2 - z1) / len;
+        const nx = -uz * width * 0.5, nz = ux * width * 0.5;
+        let t = -phase;
+        while (t < len) {
+          const a = Math.max(0, t), b = Math.min(len, t + dash);
+          if (b > a) {
+            const ax = x1 + ux * a, az = z1 + uz * a, bx = x1 + ux * b, bz = z1 + uz * b;
+            const y = (this.heightAt(ax, az) + this.heightAt(bx, bz)) / 2 + 1.5;
+            pos.push(ax + nx, y, az + nz, bx + nx, y, bz + nz, bx - nx, y, bz - nz, ax + nx, y, az + nz, bx - nx, y, bz - nz, ax - nx, y, az - nz);
+          }
+          t += dash + gap;
+        }
+        phase = len - t; // 다음 구간에서 점선 박자를 이어감 (남은 간격만큼 띄우고 시작)
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, depthTest: false, depthWrite: false, transparent: true, opacity: 0.95, side: THREE.DoubleSide }));
+      m.renderOrder = order;
+      m.frustumCulled = false;
+      this.routeRoot.add(m);
+    };
+    build(w * 1.9, "#ffffff", 10);
+    build(w, "#f03e3e", 11);
   }
 
   /** 지금 화면 가운데의 위도·경도 (글·모임 장소로 씀) */
@@ -1490,7 +1571,8 @@ export class SceneController {
       syncToon(this.toonPairs);
       TOON_WATER.uTime.value = t;
     }
-    const avOn = this.avatarRoot.visible || this.others.size > 0 || this.drops.size > 0 || this.bursts.length > 0;
+    this.updateRoute();
+    const avOn = this.avatarRoot.visible || this.others.size > 0 || this.drops.size > 0 || this.bursts.length > 0 || this.routeRoot.children.length > 0;
     this.avPass.enabled = avOn;
     if (mini || bloomOn || toon) this.composer.render();
     else {

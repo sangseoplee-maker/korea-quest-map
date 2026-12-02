@@ -1,0 +1,162 @@
+import { VENUES } from "./events";
+import type { L10n } from "./i18n";
+import { PLACES } from "./places";
+
+/**
+ * 추천 관광 코스: 지역마다 걸어서 도는 순서대로 묶은 명소들.
+ * stops 는 지도 핀 id (큐레이션 명소 또는 v-공연장·박물관). 머무는 시간(분)은 stay 로.
+ * 걷는 시간은 직선거리 × 1.3 ÷ 시속 4km 로 어림.
+ */
+export interface Course {
+  id: string;
+  area: string;
+  emoji: string;
+  name: L10n;
+  tip?: L10n;
+  stops: { id: string; stay: number }[];
+}
+
+const S = (id: string, stay = 30) => ({ id, stay });
+
+export const COURSES: Course[] = [
+  // ── 경복궁·북촌·인사동
+  {
+    id: "royal", area: "gyeongbok", emoji: "👑",
+    name: { ko: "왕실 핵심", en: "Royal highlights", zh: "王室精华", ja: "王室ハイライト" },
+    tip: { ko: "오전 10시 수문장 교대식에 맞춰 광화문에서 시작하세요. 화요일은 경복궁 휴궁.", en: "Start at Gwanghwamun for the 10:00 guard ceremony. Gyeongbokgung is closed Tuesdays.", zh: "建议配合上午10点守门将换岗仪式从光化门出发。景福宫周二闭馆。", ja: "午前10時の守門将交代式に合わせて光化門から。景福宮は火曜休宮。" },
+    stops: [S("gwanghwamun-square", 20), S("gwanghwamun", 20), S("gyeongbokgung", 90), S("v-folkmuseum", 40), S("bukchon", 40)],
+  },
+  {
+    id: "east-palaces", area: "gyeongbok", emoji: "🌿",
+    name: { ko: "동궐·종묘", en: "East palaces & Jongmyo", zh: "东阙与宗庙", ja: "東闕と宗廟" },
+    tip: { ko: "창덕궁·창경궁은 월요일, 종묘는 화요일 휴무라 수~일요일이 좋아요. 후원은 미리 예약.", en: "Changdeokgung and Changgyeonggung close Mondays, Jongmyo Tuesdays — go Wed–Sun. Book the Secret Garden ahead.", zh: "昌德宫、昌庆宫周一闭馆，宗庙周二闭馆，建议周三至周日前往。后苑请提前预约。", ja: "昌徳宮・昌慶宮は月曜、宗廟は火曜休みなので水〜日曜がおすすめ。後苑は事前予約を。" },
+    stops: [S("changdeokgung", 80), S("changgyeonggung", 50), S("jongmyo", 60), S("ikseondong", 50)],
+  },
+  {
+    id: "bukchon-walk", area: "gyeongbok", emoji: "🏘️",
+    name: { ko: "북촌·인사동 산책", en: "Bukchon & Insadong stroll", zh: "北村·仁寺洞漫步", ja: "北村・仁寺洞さんぽ" },
+    tip: { ko: "북촌 핵심 구역은 오전 10시~오후 5시에만 관광할 수 있어요.", en: "Bukchon's core zone is open to tourists 10:00–17:00 only.", zh: "北村核心区仅限上午10点至下午5点游览。", ja: "北村の中心区域の観光は午前10時〜午後5時のみ。" },
+    stops: [S("v-mmca", 50), S("samcheong", 40), S("bukchon", 50), S("jogyesa", 20), S("insadong", 50)],
+  },
+  // ── 서촌·인왕산
+  {
+    id: "seochon", area: "inwangsan", emoji: "📜",
+    name: { ko: "서촌·시인의 언덕", en: "Seochon & Poet's Hill", zh: "西村与诗人之丘", ja: "西村と詩人の丘" },
+    tip: { ko: "통인시장 도시락 카페로 점심을 먹고 시작해요. 윤동주문학관은 월요일 휴관.", en: "Have lunch at Tongin Market's lunchbox café first. The Yun Dong-ju museum closes Mondays.", zh: "先在通仁市场便当咖啡馆吃午饭再出发。尹东柱文学馆周一闭馆。", ja: "通仁市場のお弁当カフェで昼食をとってから出発。尹東柱文学館は月曜休館。" },
+    stops: [S("tongin-market", 40), S("seochon", 50), S("yundongju", 40), S("inwangsan", 60)],
+  },
+  // ── 명동·남산
+  {
+    id: "jeongdong", area: "myeongdong", emoji: "🏛️",
+    name: { ko: "덕수궁·정동·남대문", en: "Deoksugung, Jeong-dong & Namdaemun", zh: "德寿宫·贞洞·南大门", ja: "徳寿宮・貞洞・南大門" },
+    stops: [S("deoksugung", 60), S("v-sema", 40), S("seoul-plaza", 15), S("sungnyemun", 15), S("namdaemun", 50)],
+  },
+  {
+    id: "namsan", area: "myeongdong", emoji: "🗼",
+    name: { ko: "명동·남산타워", en: "Myeongdong & N Seoul Tower", zh: "明洞·南山塔", ja: "明洞・Nソウルタワー" },
+    tip: { ko: "해 질 무렵 케이블카로 올라가면 야경까지 볼 수 있어요.", en: "Ride the cable car up around sunset to catch the night view too.", zh: "傍晚乘缆车上山，还能欣赏夜景。", ja: "夕暮れにケーブルカーで上がれば夜景まで楽しめます。" },
+    stops: [S("cathedral", 20), S("myeongdong-street", 60), S("namsan-cable", 20), S("nseoultower", 60), S("namsan-trail", 40)],
+  },
+  // ── 동대문·광장시장
+  {
+    id: "citywall", area: "dongdaemun", emoji: "🧱",
+    name: { ko: "한양도성·낙산 야경", en: "City wall & Naksan night view", zh: "汉阳都城·骆山夜景", ja: "漢陽都城・駱山の夜景" },
+    stops: [S("ddp", 40), S("heunginjimun", 20), S("ihwa", 30), S("naksan", 40)],
+  },
+  {
+    id: "market", area: "dongdaemun", emoji: "🧺",
+    name: { ko: "광장시장·청계천", en: "Gwangjang Market & Cheonggyecheon", zh: "广藏市场·清溪川", ja: "広蔵市場・清渓川" },
+    stops: [S("cheonggyecheon", 30), S("gwangjang", 60), S("dongdaemun-fashion", 60), S("ddp", 40)],
+  },
+  // ── 홍대·연남
+  {
+    id: "yeonnam", area: "hongdae", emoji: "🎸",
+    name: { ko: "연남·홍대", en: "Yeonnam & Hongdae", zh: "延南·弘大", ja: "延南・弘大" },
+    tip: { ko: "주말 저녁 홍대 걷고싶은거리에서 버스킹이 많아요.", en: "Weekend evenings bring lots of busking on Hongdae's main street.", zh: "周末傍晚弘大步行街有很多街头表演。", ja: "週末の夕方は弘大の通りで路上ライブが多いです。" },
+    stops: [S("gyeongui-path", 30), S("yeontral", 30), S("yeonnam-food", 60), S("hongdae-street", 60), S("sangsang", 30)],
+  },
+  // ── 성수
+  {
+    id: "seongsu", area: "seongsu", emoji: "☕",
+    name: { ko: "서울숲·성수 팝업", en: "Seoul Forest & Seongsu pop-ups", zh: "首尔林·圣水快闪", ja: "ソウルの森・聖水ポップアップ" },
+    stops: [S("seoulforest", 60), S("understand", 30), S("seongsu-popup", 60), S("seongsu-cafe", 40)],
+  },
+  // ── 잠실
+  {
+    id: "lotte", area: "jamsil", emoji: "🎢",
+    name: { ko: "롯데월드·석촌호수", en: "Lotte World & Seokchon Lake", zh: "乐天世界·石村湖", ja: "ロッテワールド・石村湖" },
+    stops: [S("lotte-world", 180), S("magic-island", 40), S("seokchon", 40), S("lotte-tower", 60)],
+  },
+  // ── 여의도
+  {
+    id: "yeouido", area: "yeouido", emoji: "🌉",
+    name: { ko: "여의도 한강", en: "Yeouido & the Han River", zh: "汝矣岛·汉江", ja: "汝矣島・漢江" },
+    tip: { ko: "봄에는 벚꽃, 저녁에는 한강 유람선 야경이 좋아요.", en: "Cherry blossoms in spring; take an evening river cruise for the night view.", zh: "春天看樱花，傍晚坐汉江游船看夜景。", ja: "春は桜、夕方は漢江クルーズで夜景を。" },
+    stops: [S("seoul-dal", 30), S("yeouido-park", 30), S("thehyundai", 60), S("hangang-park", 40), S("hangang-cruise", 60)],
+  },
+  // ── 올림픽공원
+  {
+    id: "olympic", area: "olympic", emoji: "🌳",
+    name: { ko: "올림픽공원·백제 토성", en: "Olympic Park & Baekje fortress", zh: "奥林匹克公园·百济土城", ja: "オリンピック公園・百済の土城" },
+    stops: [S("peace-gate", 20), S("v-soma", 40), S("mongchon", 40), S("olympic-park", 30)],
+  },
+  // ── 용산·이태원
+  {
+    id: "museums", area: "yongsan", emoji: "🏺",
+    name: { ko: "박물관·용리단길", en: "Museums & Yongridan-gil", zh: "博物馆·龙理团路", ja: "博物館・龍理団キル" },
+    tip: { ko: "국립중앙박물관·한글박물관은 무료예요 (특별전 제외).", en: "The National Museum of Korea and the Hangeul Museum are free (except special exhibitions).", zh: "国立中央博物馆和韩文博物馆免费（特展除外）。", ja: "国立中央博物館・ハングル博物館は無料（特別展を除く）。" },
+    stops: [S("v-nmk", 120), S("v-hangeul", 40), S("yongridan", 50), S("v-warmemorial", 60)],
+  },
+  // ── 반포
+  {
+    id: "banpo", area: "banpo", emoji: "🌈",
+    name: { ko: "반포 무지개분수", en: "Banpo Rainbow Fountain", zh: "盘浦彩虹喷泉", ja: "盤浦虹の噴水" },
+    tip: { ko: "분수 쇼는 봄~가을 저녁에만 열려요. 시간표를 확인하세요.", en: "The fountain show runs on spring–autumn evenings only; check the schedule.", zh: "喷泉表演仅在春季至秋季的傍晚举行，请确认时间表。", ja: "噴水ショーは春〜秋の夜だけ。時刻表を確認して。" },
+    stops: [S("goto-mall", 60), S("sebitseom", 30), S("rainbow-fountain", 30)],
+  },
+  // ── 코엑스·봉은사
+  {
+    id: "coex", area: "coex", emoji: "📚",
+    name: { ko: "봉은사·코엑스", en: "Bongeunsa & COEX", zh: "奉恩寺·COEX", ja: "奉恩寺・COEX" },
+    stops: [S("bongeunsa", 40), S("coex", 60), S("coex-aquarium", 60), S("coex-wave", 15)],
+  },
+  // ── 망원
+  {
+    id: "mangwon", area: "mangwon", emoji: "🥟",
+    name: { ko: "망원시장·한강 피크닉", en: "Mangwon Market & riverside picnic", zh: "望远市场·汉江野餐", ja: "望遠市場・漢江ピクニック" },
+    stops: [S("mangwon-market", 50), S("mangwon-park", 60)],
+  },
+];
+
+export interface CourseStop {
+  id: string;
+  lat: number;
+  lon: number;
+  name: L10n;
+  stay: number;
+}
+
+export function courseStops(c: Course): CourseStop[] {
+  const out: CourseStop[] = [];
+  for (const s of c.stops) {
+    if (s.id.startsWith("v-")) {
+      const v = VENUES.find((x) => `v-${x.id}` === s.id);
+      if (v) out.push({ id: s.id, lat: v.lat, lon: v.lon, name: v.name, stay: s.stay });
+    } else {
+      const p = PLACES.find((x) => x.id === s.id);
+      if (p) out.push({ id: s.id, lat: p.lat, lon: p.lon, name: p.name, stay: s.stay });
+    }
+  }
+  return out;
+}
+
+const distM = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) =>
+  Math.hypot((a.lon - b.lon) * 88300, (a.lat - b.lat) * 110540);
+
+/** 걷는 거리(m)와 전체 시간(분: 걷기 + 머무는 시간) */
+export function courseStats(stops: CourseStop[]) {
+  let walk = 0;
+  for (let i = 1; i < stops.length; i++) walk += distM(stops[i - 1], stops[i]) * 1.3;
+  const minutes = walk / 67 + stops.reduce((n, s) => n + s.stay, 0); // 시속 4km ≈ 분당 67m
+  return { meters: Math.round(walk / 100) * 100, minutes: Math.round(minutes / 30) * 30 };
+}

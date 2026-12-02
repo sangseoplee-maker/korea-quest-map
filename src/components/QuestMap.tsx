@@ -29,6 +29,7 @@ import { Ico } from "./Ico";
 import type { Entry as SearchHit } from "@/lib/search";
 import CommunityPanel, { type CommunityOpen } from "./CommunityPanel";
 import PlaceInfo from "./PlaceInfo";
+import { COURSES, courseStats, courseStops } from "@/lib/courses";
 import { agoText, ReportCard, reportIcon, reportLabel, ReportPanel, RTX } from "./ReportPanel";
 import { fetchReports, myReportXp, REPORT_XP, submitReport, voteReport, type LiveReport, type ReportDetail, type ReportKind } from "@/lib/reports";
 import { listActivities, listPosts, myRooms, onMessages, POST_ICON, type Activity, type Post } from "@/lib/community";
@@ -331,13 +332,21 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       return sb2 ? { ...p, sub: sb2 } : p;
     });
   }, [areaPlaces, tour, events, shops, area.id, L]);
+  // ───────── 추천 코스 (id는 지역마다 달라서 지역을 바꾸면 자연히 꺼짐)
+  const areaCourses = useMemo(() => COURSES.filter((c) => c.area === area.id), [area.id]);
+  const [course, setCourse] = useState<string | null>(null);
+  const cur = areaCourses.find((c) => c.id === course) ?? null;
+  const curStops = useMemo(() => (cur ? courseStops(cur) : []), [cur]);
+  const stepOf = useMemo(() => new Map(curStops.map((st, i) => [st.id, i + 1])), [curStops]);
   const visible = useMemo(() => {
-    const v = pins.filter((p) =>
-      sub ? p.sub === sub : cat === "all" || (cat === "must" ? p.tier === 1 : cat === "market" ? p.sub === "market" : p.cat === cat || !!p.also?.includes(cat)),
+    const v = pins.filter(
+      (p) =>
+        stepOf.has(p.id) ||
+        (sub ? p.sub === sub : cat === "all" || (cat === "must" ? p.tier === 1 : cat === "market" ? p.sub === "market" : p.cat === cat || !!p.also?.includes(cat))),
     );
     // 겹칠 때 남길 순서: 큐레이션 → 사진 있는 곳 → 나머지
-    return v.sort((a, b) => (a.tier ?? 9) - (b.tier ?? 9) || Number(b.curated) - Number(a.curated) || Number(!!b.img) - Number(!!a.img));
-  }, [pins, cat, sub]);
+    return v.sort((a, b) => Number(stepOf.has(b.id)) - Number(stepOf.has(a.id)) || (a.tier ?? 9) - (b.tier ?? 9) || Number(b.curated) - Number(a.curated) || Number(!!b.img) - Number(!!a.img));
+  }, [pins, cat, sub, stepOf]);
   const xp = stamps.length * 50 + eaten.length * 30 + reportXp;
   const level = Math.floor(xp / 100) + 1;
 
@@ -509,6 +518,18 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       ctrlRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    ctrlRef.current?.setRoute(curStops.length ? curStops : null);
+  }, [curStops, loading]);
+  const pickCourse = (id: string | null) => {
+    setCourse(id);
+    const c = areaCourses.find((x) => x.id === id);
+    if (!c) return;
+    const st = courseStops(c);
+    setSel(null);
+    if (st.length) ctrlRef.current?.fitPoints(st);
+  };
 
   useEffect(() => {
     visibleRef.current = visible;
@@ -1230,12 +1251,15 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                 if (el) pinRefs.current.set(p.id, el);
                 else pinRefs.current.delete(p.id);
               }}
-              className={`${s.pin} ${p.curated ? "" : s.pinSmall} ${p.tier === 1 ? s.pinMust : ""} ${sel?.id === p.id ? s.pinSel : ""}`}
+              className={`${s.pin} ${p.curated ? "" : s.pinSmall} ${p.tier === 1 ? s.pinMust : ""} ${sel?.id === p.id ? s.pinSel : ""} ${cur && !stepOf.has(p.id) ? s.pinDim : ""}`}
               style={{ ["--c" as string]: CAT_COLOR[p.cat] }}
               onClick={() => pick(p)}
               aria-label={p.name}
             >
-              <span className={s.pinHead}>{done ? "⭐" : <Ico i={p.icon ?? CAT_ICON[p.cat]} />}</span>
+              <span className={s.pinHead}>
+                {done ? "⭐" : <Ico i={p.icon ?? CAT_ICON[p.cat]} />}
+                {stepOf.has(p.id) && <span className={s.pinStep}>{stepOf.get(p.id)}</span>}
+              </span>
               {settings.labels && <span className={s.pinLabel}>{p.name}</span>}
               <span className={s.pinStem} />
             </button>
@@ -1385,6 +1409,51 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             ))}
           </div>
         )}
+        {areaCourses.length > 0 && (
+          <div className={`${s.hud} ${s.chips} ${s.courseChips}`}>
+            <span className={s.courseLbl}>🚶 {t("courses")}</span>
+            {cur && <button onClick={() => pickCourse(null)}>✕ {t("courseOff")}</button>}
+            {areaCourses.map((c, i) => (
+              <button key={c.id} className={course === c.id ? s.courseOn : ""} onClick={() => pickCourse(course === c.id ? null : c.id)}>
+                {c.emoji} {i + 1} · {c.name[L]}
+              </button>
+            ))}
+          </div>
+        )}
+        {cur && (() => {
+          const st = courseStats(curStops);
+          const done = curStops.filter((x) => stamps.includes(x.id)).length;
+          const h = String(Math.max(0.5, st.minutes / 60)).replace(/\.0$/, "");
+          return (
+            <div className={`${s.hud} ${s.courseCard}`}>
+              <b>
+                {t("course")} {areaCourses.indexOf(cur) + 1} · {cur.name[L]}
+              </b>
+              <small>
+                ⏱ {t("hoursFmt").replace("{h}", h)} · 🚶 {(st.meters / 1000).toFixed(1)}km · ⭐ {done}/{curStops.length}
+                {done === curStops.length && ` · 🏅 ${t("courseDone")}`}
+              </small>
+              <div className={s.courseStops}>
+                {curStops.map((x, i) => (
+                  <span key={x.id}>
+                    {i > 0 && <i aria-hidden>→</i>}
+                    <button
+                      className={stamps.includes(x.id) ? s.stopDone : ""}
+                      onClick={() => {
+                        const p = pins.find((q) => q.id === x.id);
+                        if (p) pick(p);
+                        else ctrlRef.current?.focusAt(x.lat, x.lon);
+                      }}
+                    >
+                      <em>{stamps.includes(x.id) ? "✓" : i + 1}</em> {x.name[L]}
+                    </button>
+                  </span>
+                ))}
+              </div>
+              {cur.tip && <small className={s.courseTip}>💡 {cur.tip[L]}</small>}
+            </div>
+          );
+        })()}
       </div>
 
       {/* 우상단: 레벨·방위표시 */}
