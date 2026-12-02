@@ -2234,6 +2234,109 @@
 .searchPanel,
 .community,
 .reportPanel,
-.wallet {
+.wallet,
+.avatarPanel {
   background: var(--panel-solid);
+}
+
+/* ───────── 아이디 로그인·가입 */
+.authTabs {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0;
+}
+.authTabs button {
+  flex: 1;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line, #ddd);
+  background: transparent;
+  color: inherit;
+  font-weight: 800;
+}
+.authTabs button.on {
+  background: var(--ac);
+  border-color: var(--ac);
+  color: #fff;
+}
+.authForm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.authForm > b {
+  font-size: 13px;
+  margin-top: 4px;
+}
+.authSteps {
+  list-style: none;
+  margin: 0 0 4px;
+  padding: 0;
+  display: flex;
+  gap: 4px;
+}
+.authSteps li {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 10.5px;
+  color: var(--mu);
+}
+.authSteps li i {
+  font-style: normal;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.08);
+  font-weight: 800;
+  font-size: 11px;
+}
+.authSteps li.stepOn {
+  color: inherit;
+  font-weight: 800;
+}
+.authSteps li.stepOn i {
+  background: var(--ac);
+  color: #fff;
+}
+.authSteps li.stepDone i {
+  background: #40c057;
+  color: #fff;
+}
+.whoCards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.whoCards button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border-radius: 14px;
+  border: 2px solid var(--line, #e5e5e5);
+  background: transparent;
+  color: inherit;
+  text-align: center;
+}
+.whoCards button span {
+  font-size: 30px;
+}
+.whoCards button small {
+  color: var(--mu);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.whoCards button.on {
+  border-color: var(--ac);
+  background: rgba(255, 107, 107, 0.08);
+}
+.okText {
+  color: #2b8a3e;
+  font-weight: 700;
 }

@@ -3,29 +3,34 @@
 import { Ico } from "./Ico";
 import Link from "next/link";
 import { useState } from "react";
-import { COUNTRIES, deleteAccount, flag, sendLogin, signOut, verifyCode, type Profile } from "@/lib/account";
+import { COUNTRIES, deleteAccount, emailToId, flag, signOut, type Profile, type Resident } from "@/lib/account";
+import { AUTH_TX, LoginForm, SignupFlow } from "./AuthForms";
 import type { DictKey, Locale } from "@/lib/i18n";
 import { CAT_ICON } from "@/lib/places";
 import s from "./QuestMap.module.css";
 
 const INTERESTS = ["culture", "food", "shop", "show", "nature", "outdoor", "fun"] as const;
 
-/** 계정: 로그아웃 상태면 이메일 로그인, 로그인 상태면 내 정보 + 아바타 연결 */
+type Info = Pick<Profile, "nickname" | "country" | "interests" | "resident">;
+export type SignedUp = { location: boolean; share: boolean; nickname: string; country: string; interests: string[] };
+
+/** 계정: 로그아웃 상태면 아이디 로그인·가입, 로그인 상태면 내 정보 + 아바타 연결 */
 export default function AccountPanel({
-  locale, t, email, profile, onSave, onSuggest, onEditAvatar, onClose,
+  locale, t, email, profile, onSave, onSuggest, onEditAvatar, onSignedUp, onClose,
 }: {
   locale: Locale;
   t: (k: DictKey) => string;
   email: string | null; // null이면 로그아웃 상태
   profile: Profile | null;
-  onSave: (p: Pick<Profile, "nickname" | "country" | "interests">) => Promise<string | null>;
-  onSuggest: (p: Pick<Profile, "nickname" | "country" | "interests">) => void;
+  onSave: (p: Info) => Promise<string | null>;
+  onSuggest: (p: Info) => void;
   onEditAvatar: () => void;
+  onSignedUp: (r: SignedUp) => void;
   onClose: () => void;
 }) {
-  const [mail, setMail] = useState("");
-  const [sent, setSent] = useState(false);
-  const [code, setCode] = useState("");
+  const A = AUTH_TX[locale];
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [resident, setResident] = useState<Resident | null>(profile?.resident ?? null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [nick, setNick] = useState(profile?.nickname ?? "");
@@ -45,24 +50,7 @@ export default function AccountPanel({
     return /rate|seconds|limit/i.test(m) ? t("tooMany") : `${t("loginErr")} ${m}`;
   };
 
-  const send = async () => {
-    if (!/^\S+@\S+\.\S+$/.test(mail)) return;
-    setBusy(true);
-    const e = await sendLogin(mail.trim());
-    setBusy(false);
-    if (e) setMsg(err(e));
-    else {
-      setSent(true);
-      setMsg("");
-    }
-  };
-  const verify = async () => {
-    setBusy(true);
-    const e = await verifyCode(mail.trim(), code.trim());
-    setBusy(false);
-    setMsg(err(e));
-  };
-  const info = { nickname: nick.trim().slice(0, 20), country, interests: likes };
+  const info: Info = { nickname: nick.trim().slice(0, 20), country, interests: likes, resident };
 
   return (
     <section className={`${s.hud} ${s.avatarPanel}`}>
@@ -74,41 +62,15 @@ export default function AccountPanel({
       {!email ? (
         <>
           <p className={s.note}>{t("loginWhy")}</p>
-          <label className={s.col}>
-            <span>{t("email")}</span>
-            <input
-              className={s.field}
-              type="email"
-              autoComplete="email"
-              value={mail}
-              onChange={(e) => setMail(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && send()}
-              placeholder="you@example.com"
-            />
-          </label>
-          <button className={s.primary} disabled={busy} onClick={send}>
-            ✉️ {t("sendLink")}
-          </button>
-          {sent && (
-            <>
-              <p className={s.note}>{t("mailSent")}</p>
-              <div className={s.codeRow}>
-                <input
-                  className={s.field}
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={8}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                  placeholder={t("code")}
-                />
-                <button className={s.primary} disabled={busy || code.length < 6} onClick={verify}>
-                  {t("verify")}
-                </button>
-              </div>
-            </>
-          )}
-          {msg && <p className={s.warn}>{msg}</p>}
+          <div className={s.authTabs}>
+            <button className={mode === "login" ? s.on : ""} onClick={() => setMode("login")}>
+              {A.login}
+            </button>
+            <button className={mode === "signup" ? s.on : ""} onClick={() => setMode("signup")}>
+              ✨ {A.signup}
+            </button>
+          </div>
+          {mode === "login" ? <LoginForm locale={locale} /> : <SignupFlow locale={locale} onDone={onSignedUp} />}
           <button className={s.wide} onClick={onEditAvatar}>
             {t("noLogin")}
           </button>
@@ -119,12 +81,23 @@ export default function AccountPanel({
       ) : (
         <>
           <p className={s.note}>
-            ✅ {t("signedIn")} · {email}
+            ✅ {t("signedIn")} · {emailToId(email) ? `${A.id}: ${emailToId(email)}` : email}
           </p>
           <label className={s.col}>
             <span>{t("nickname")}</span>
             <input className={s.field} value={nick} maxLength={20} onChange={(e) => setNick(e.target.value)} />
           </label>
+          <div className={s.col}>
+            <span>{A.whoQ}</span>
+            <div className={s.avChips} style={{ flexWrap: "wrap" }}>
+              <button className={resident === "local" ? s.on : ""} onClick={() => setResident("local")}>
+                🏠 {A.local}
+              </button>
+              <button className={resident === "visitor" ? s.on : ""} onClick={() => setResident("visitor")}>
+                🧳 {A.visitor}
+              </button>
+            </div>
+          </div>
           <label className={s.col}>
             <span>{t("country")}</span>
             <select className={s.field} value={country} onChange={(e) => setCountry(e.target.value)}>

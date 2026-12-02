@@ -17,7 +17,7 @@ import { isOn, loadEvents, todayKST, VENUE_ICON, VENUES, type CultureEvent } fro
 import AvatarEditor from "./AvatarEditor";
 import { cleanDeco } from "@/lib/shopDeco";
 import { BIZ_ICON, publicMerchants, type BizCat, type Coupon, type PublicMerchant } from "@/lib/biz";
-import AccountPanel from "./AccountPanel";
+import AccountPanel, { type SignedUp } from "./AccountPanel";
 import { applyPush, couponSeen, loadPrefs, pushSupport, recentNotices, updatePushArea, updatePushCell, type Notice, type PushPrefs } from "@/lib/push";
 import { flag, loadProfile, saveProfile, suggestLook, watchSession, type Profile } from "@/lib/account";
 import { loadLook, randomLook, saveLook, type AvatarLook } from "@/lib/avatar";
@@ -48,11 +48,12 @@ interface Settings {
   bike: boolean;
   trails: boolean;
   share: boolean; // 주변 여행자에게 내 아바타 보이기 (동네 단위)
+  autoLoc: boolean; // 앱을 열면 내 위치 켜기
 }
 
 const DEFAULTS: Settings = {
   view: "iso", time: "auto", weather: "auto", dust: -1, style: "real", quality: true,
-  labels: true, buildings: true, landmarks: true, shadows: true, speed: 1, bike: true, trails: true, share: false,
+  labels: true, buildings: true, landmarks: true, shadows: true, speed: 1, bike: true, trails: true, share: false, autoLoc: false,
 };
 const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️" };
 const VIEW_ORDER: ViewMode[] = ["iso", "bird", "anim", "mini"];
@@ -376,6 +377,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       } else if (localLook) patch.look = localLook;
       if (Object.keys(patch).length) void saveProfile(uid, patch);
       setProfile({ ...prof, ...patch });
+      // 가입 때 고른 위치 설정을 이 기기에도 (다른 기기에서 로그인해도 같게)
+      const lp: Partial<Settings> = {};
+      if (typeof prof.prefs.location === "boolean") lp.autoLoc = prof.prefs.location;
+      if (typeof prof.prefs.share === "boolean") lp.share = prof.prefs.share;
+      if (Object.keys(lp).length) setSettings((st) => ({ ...st, ...lp }));
       // 처음 가입했으면 내 정보부터
       if (!prof.nickname) setPanel("account");
     })
@@ -759,6 +765,37 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       (e) => onPosErr.current(e),
       { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 },
     );
+  };
+
+  /** 위치 설정 바꾸기: 이 기기 설정 + 로그인했으면 계정에도 */
+  const setLocPrefs = (patch: { autoLoc?: boolean; share?: boolean }) => {
+    if (patch.share !== undefined) toggleShare(patch.share);
+    if (patch.autoLoc !== undefined) update({ autoLoc: patch.autoLoc });
+    const uid = uidRef.current;
+    if (uid && profile) {
+      const prefs = { ...profile.prefs, ...(patch.autoLoc !== undefined ? { location: patch.autoLoc } : {}), ...(patch.share !== undefined ? { share: patch.share } : {}) };
+      setProfile({ ...profile, prefs });
+      void saveProfile(uid, { prefs });
+    }
+  };
+
+  // '앱을 열면 내 위치 켜기'를 골랐으면 지도가 뜬 뒤 한 번 켬
+  const autoLocDone = useRef(false);
+  useEffect(() => {
+    if (!ready || loading || autoLocDone.current || !settings.autoLoc) return;
+    autoLocDone.current = true;
+    if (meModeRef.current === "off") locate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 한 번
+  }, [ready, loading, settings.autoLoc]);
+
+  const onSignedUp = (r: SignedUp) => {
+    autoLocDone.current = true;
+    update({ autoLoc: r.location, share: r.share });
+    const l = suggestLook(ensureLook(), { nickname: r.nickname, country: r.country, interests: r.interests });
+    changeLook(l);
+    setPanel("none");
+    flash(`🎉 ${t("welcomeAboard")}`, 3500);
+    if (r.location && meModeRef.current === "off") window.setTimeout(locate, 600);
   };
 
   // 처음 한 번: 손가락 조작 안내 (터치 화면만)
@@ -1463,6 +1500,28 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             </span>
             <input type="range" min={0.3} max={3} step={0.1} value={settings.speed} onChange={(e) => update({ speed: +e.target.value })} />
           </label>
+          {/* 위치: 언제든 켜고 끌 수 있음 */}
+          <h4 className={s.subHead}>📍 {t("locSection")}</h4>
+          <label className={s.optRow}>
+            <input type="checkbox" checked={meMode !== "off"} onChange={() => locate()} />
+            <span>
+              {t("locNow")}
+              <small>{t("locHint")}</small>
+            </span>
+          </label>
+          <label className={s.optRow}>
+            <input type="checkbox" checked={settings.autoLoc} onChange={(e) => setLocPrefs({ autoLoc: e.target.checked })} />
+            <span>{t("locAuto")}</span>
+          </label>
+          {presenceReady && (
+            <label className={s.optRow}>
+              <input type="checkbox" checked={settings.share} onChange={(e) => setLocPrefs({ share: e.target.checked })} />
+              <span>
+                {t("share")}
+                <small>{t("shareHint")}</small>
+              </span>
+            </label>
+          )}
           {/* 알림: 정보성과 광고성은 따로 고름 */}
           <h4 className={s.subHead}>🔔 {t("notif")}</h4>
           {pushSupport() === "ok" ? (
@@ -1755,6 +1814,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             changeLook(suggestLook(look ?? loadLook() ?? randomLook(""), info));
             setPanel("avatar");
           }}
+          onSignedUp={onSignedUp}
           onEditAvatar={() => {
             ensureLook();
             setPanel("avatar");

@@ -10,7 +10,27 @@ export interface Profile {
   look: AvatarLook | null;
   stamps: string[];
   foods: string[];
+  username: string; // 아이디 (이메일로 가입한 예전 계정은 빈 값)
+  resident: Resident | null; // 서울 사는 로컬 / 여행 중인 관광객
+  prefs: TravelPrefs;
 }
+
+export type Resident = "local" | "visitor";
+/** 가입 때 고르는 여행 취향 (모두 고르지 않아도 됨) */
+export interface TravelPrefs {
+  style?: "relaxed" | "packed";
+  with?: "solo" | "friends" | "couple" | "family";
+  stay?: "1-2" | "3-4" | "5+";
+  likes?: string[];
+  location?: boolean; // 앱을 열면 내 위치 켜기
+  share?: boolean; // 주변 여행자에게 동네 단위로 보이기
+}
+
+/** 아이디는 메일이 가지 않는 내부 주소로 바꿔 로그인 (서버 signup 함수와 같은 규칙) */
+export const ID_DOMAIN = "id.seoulquest.app";
+export const ID_RE = /^[a-z0-9_]{4,20}$/;
+export const idToEmail = (id: string) => (id.includes("@") ? id.trim() : `${id.trim().toLowerCase()}@${ID_DOMAIN}`);
+export const emailToId = (email: string | null) => (email && email.endsWith(`@${ID_DOMAIN}`) ? email.slice(0, -ID_DOMAIN.length - 1) : null);
 
 let client: Promise<SupabaseClient> | null = null;
 /** supabase-js는 처음 쓸 때만 불러옴 (첫 화면 가볍게) */
@@ -30,7 +50,51 @@ export async function watchSession(cb: (s: Session | null) => void) {
   return () => sub.subscription.unsubscribe();
 }
 
-/** 이메일로 로그인 링크 + 6자리 코드 보내기 (처음이면 자동 가입) */
+/** 아이디(또는 예전 이메일) + 비밀번호로 로그인 → 오류 코드 또는 null */
+export async function signIn(id: string, password: string) {
+  const c = await sb();
+  const { error } = await c.auth.signInWithPassword({ email: idToEmail(id), password });
+  if (!error) return null;
+  return /invalid/i.test(error.message) ? "wrong" : /rate|many/i.test(error.message) ? "slowdown" : "error";
+}
+
+async function signupFn(body: unknown): Promise<{ ok?: boolean; available?: boolean; error?: string }> {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/signup`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY },
+      body: JSON.stringify(body),
+    });
+    return await r.json();
+  } catch {
+    return { error: "network" };
+  }
+}
+
+/** 아이디를 쓸 수 있는지 (true/false, 형식이 틀리면 null) */
+export async function idAvailable(id: string) {
+  if (!ID_RE.test(id)) return null;
+  const r = await signupFn({ username: id, check: true });
+  return r.error ? null : !!r.available;
+}
+
+export interface SignupInput {
+  username: string;
+  password: string;
+  nickname: string;
+  resident: Resident | null;
+  country: string;
+  interests: string[];
+  prefs: TravelPrefs;
+}
+/** 가입하고 바로 로그인 → 오류 코드 또는 null */
+export async function signUp(d: SignupInput) {
+  const r = await signupFn(d);
+  if (!r.ok) return r.error ?? "error";
+  return signIn(d.username, d.password);
+}
+
+/** 이메일로 로그인 링크 + 6자리 코드 보내기 (예전 방식, 지금은 쓰지 않음) */
 export async function sendLogin(email: string) {
   const c = await sb();
   const redirect = window.location.href.split("#")[0];
@@ -60,11 +124,11 @@ export async function deleteAccount() {
 
 export async function loadProfile(uid: string): Promise<Profile | null> {
   const c = await sb();
-  const { data, error } = await c.from("profiles").select("nickname, country, interests, look, stamps, foods").eq("id", uid).maybeSingle();
+  const { data, error } = await c.from("profiles").select("nickname, country, interests, look, stamps, foods, username, resident, prefs").eq("id", uid).maybeSingle();
   if (error) return null;
   if (!data) {
     await c.from("profiles").insert({ id: uid });
-    return { nickname: "", country: "", interests: [], look: null, stamps: [], foods: [] };
+    return { nickname: "", country: "", interests: [], look: null, stamps: [], foods: [], username: "", resident: null, prefs: {} };
   }
   return {
     nickname: data.nickname ?? "",
@@ -73,6 +137,9 @@ export async function loadProfile(uid: string): Promise<Profile | null> {
     look: (data.look as AvatarLook | null) ?? null,
     stamps: data.stamps ?? [],
     foods: data.foods ?? [],
+    username: data.username ?? "",
+    resident: (data.resident as Resident | null) ?? null,
+    prefs: (data.prefs as TravelPrefs | null) ?? {},
   };
 }
 

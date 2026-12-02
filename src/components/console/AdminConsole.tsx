@@ -72,7 +72,7 @@ export default function AdminConsole() {
         {session === undefined ? (
           <p className={c.hint}>불러오는 중…</p>
         ) : !session ? (
-          <EmailLogin title="관리자 로그인" hint="관리자로 등록된 이메일로 로그인하세요." />
+          <EmailLogin title="관리자 로그인" hint="관리자로 등록된 계정의 아이디와 비밀번호로 로그인하세요." allowSignup={false} />
         ) : admin === null ? (
           <p className={c.hint}>권한 확인 중…</p>
         ) : !admin ? (
