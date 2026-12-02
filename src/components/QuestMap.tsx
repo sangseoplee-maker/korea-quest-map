@@ -25,6 +25,8 @@ import { fetchNeighbors, leavePresence, presenceReady, publishPresence, snapToCe
 import { claimDrop, dropPos, fetchDrops, myCoupons, PICK_RANGE, redeem, type DropItem, type MyCoupon } from "@/lib/drops";
 import CouponWallet from "./CouponWallet";
 import CommunityPanel, { type CommunityOpen } from "./CommunityPanel";
+import { agoText, ReportCard, reportIcon, reportLabel, ReportPanel, RTX } from "./ReportPanel";
+import { fetchReports, myReportXp, REPORT_XP, submitReport, voteReport, type LiveReport, type ReportDetail, type ReportKind } from "@/lib/reports";
 import { listActivities, listPosts, myRooms, onMessages, POST_ICON, type Activity, type Post } from "@/lib/community";
 import s from "./QuestMap.module.css";
 
@@ -126,6 +128,21 @@ function demoDrops(areaId: string): DropItem[] {
   return out;
 }
 
+/** 체험 모드: 지역 첫 명소 주변에 예시 제보 */
+function demoReports(areaId: string): LiveReport[] {
+  const p = PLACES.find((x) => x.area === areaId);
+  if (!p) return [];
+  const t = (min: number) => new Date(Date.now() - min * 60000).toISOString();
+  const e = (min: number) => new Date(Date.now() + min * 60000).toISOString();
+  return [
+    { id: 901, kind: "busking", lat: p.lat + 0.0011, lon: p.lon + 0.0016, place_id: null, detail: { genre: "guitar", text: "어쿠스틱 듀오 · Acoustic duo" }, up: 4, down: 0, created_at: t(12), expires_at: e(48) },
+    { id: 902, kind: "busking", lat: p.lat - 0.0016, lon: p.lon - 0.0009, place_id: null, detail: { genre: "kpop" }, up: 9, down: 0, created_at: t(5), expires_at: e(55) },
+    { id: 903, kind: "crowd", lat: p.lat + 0.0003, lon: p.lon - 0.0021, place_id: null, detail: { level: 3, wait: 40 }, up: 2, down: 0, created_at: t(8), expires_at: e(37) },
+    { id: 904, kind: "popup", lat: p.lat - 0.0006, lon: p.lon + 0.0024, place_id: null, detail: { text: "캐릭터 팝업 · Character pop-up", ends: new Date(Date.now() + 4 * 864e5).toISOString().slice(0, 10) }, up: 3, down: 0, created_at: t(140), expires_at: e(5000) },
+    { id: 905, kind: "status", lat: p.lat + 0.0019, lon: p.lon - 0.0002, place_id: null, detail: { open: false }, up: 1, down: 0, created_at: t(30), expires_at: e(300) },
+  ];
+}
+
 function mapLinks(p: Pin) {
   const q = encodeURIComponent(p.nameKo);
   return {
@@ -175,7 +192,16 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [events, setEvents] = useState<CultureEvent[]>([]);
   const pendingSel = useRef<string | null>(null);
   const [stamps, setStamps] = useState<string[]>([]);
-  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account" | "wallet" | "community">("none");
+  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account" | "wallet" | "community" | "report">("none");
+  // 지금 여기 제보 (버스킹·팝업·붐빔·영업 상태)
+  const [reports, setReports] = useState<LiveReport[]>([]);
+  const [reportXp, setReportXp] = useState(0);
+  const [selReport, setSelReport] = useState<LiveReport | null>(null);
+  const [nearLive, setNearLive] = useState<{ r: LiveReport; m: number } | null>(null);
+  const [reportTick, setReportTick] = useState(0);
+  const reportRefs = useRef(new Map<string, HTMLButtonElement>());
+  const reportsRef = useRef<LiveReport[]>([]);
+  const dismissedLive = useRef(new Set<number>());
   // 커뮤니티: 지도 위 모임·장소 글, 안 읽은 대화 수
   const [uid, setUid] = useState<string | null>(null);
   const [commOpen, setCommOpen] = useState<CommunityOpen>({});
@@ -188,6 +214,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [wallet, setWallet] = useState<MyCoupon[]>([]);
   const [nearDrop, setNearDrop] = useState<DropItem | null>(null);
   const [demo, setDemo] = useState(false);
+  const [demoLive, setDemoLive] = useState(false);
   const dropRefs = useRef(new Map<string, HTMLButtonElement>());
   const walletBtn = useRef<HTMLButtonElement>(null);
   const dropCycle = useRef(0);
@@ -280,7 +307,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     // 겹칠 때 남길 순서: 큐레이션 → 사진 있는 곳 → 나머지
     return v.sort((a, b) => (a.tier ?? 9) - (b.tier ?? 9) || Number(b.curated) - Number(a.curated) || Number(!!b.img) - Number(!!a.img));
   }, [pins, cat, sub]);
-  const xp = stamps.length * 50 + eaten.length * 30;
+  const xp = stamps.length * 50 + eaten.length * 30 + reportXp;
   const level = Math.floor(xp / 100) + 1;
 
   // 저장된 설정·진행 상황, URL의 지역 불러오기
@@ -294,6 +321,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     const shop = sp.get("shop");
     if (shop) deepLink.current = { shop, c: Number(sp.get("c")) || 0 }; // 쿠폰 알림에서 열었을 때
     if (sp.get("demo") === "drops") setDemo(true);
+    if (sp.get("demo") === "live") setDemoLive(true);
     const q = sp.get("area");
     if (q && AREAS.some((a) => a.id === q)) setAreaId(q);
     setLook(loadLook());
@@ -390,6 +418,13 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           el.style.visibility = "visible";
           el.dataset.near = near ? "1" : "";
           el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`;
+        }
+        // 지금 여기 제보 핀
+        for (const [id, el] of reportRefs.current) {
+          const a = c.getAnchor(id);
+          const sc = a && c.project(a);
+          el.style.visibility = sc ? "visible" : "hidden";
+          if (sc) el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`;
         }
         // 커뮤니티 핀 (모임·장소 글)
         for (const [id, el] of socialRefs.current) {
@@ -666,6 +701,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         .sort((a, b) => a[1] - b[1]);
       setNear(cand[0]?.[0] ?? null);
       checkNearDrop(g);
+      checkNearLive(g);
       if (look) share(g.lat, g.lon, inArea.id, look);
       // 광고 동의자: 근처 가게 쿠폰을 받을 수 있게 동네 칸만 갱신 (칸이 바뀌거나 10분마다)
       const cellKey = `${Math.floor(g.lat / 0.0045)},${Math.floor(g.lon / 0.0057)}`;
@@ -720,8 +756,105 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     ctrlRef.current?.setSocial([
       ...social.acts.map((a) => ({ id: `s-a${a.id}`, lat: a.lat, lon: a.lon })),
       ...social.posts.map((p) => ({ id: `s-p${p.id}`, lat: p.lat!, lon: p.lon! })),
+      ...reports.map((r) => ({ id: `r-${r.id}`, lat: r.lat, lon: r.lon })),
     ]);
-  }, [social, ready]);
+  }, [social, reports, ready]);
+
+  // ───────── 지금 여기 제보: 30초마다 새로 (끝난 것은 서버가 빼 줌)
+  useEffect(() => {
+    if (!ready) return;
+    let stop = false;
+    const load = async () => {
+      const list = demoLive ? demoReports(area.id) : await fetchReports(area.id);
+      if (!stop) setReports((prev) => (demoLive ? [...prev.filter((r) => r.id < 0 && !list.some((x) => x.id === r.id)), ...list] : list));
+    };
+    void load();
+    const id = demoLive ? 0 : window.setInterval(() => document.visibilityState === "visible" && void load(), 30000);
+    return () => {
+      stop = true;
+      window.clearInterval(id);
+    };
+  }, [ready, area.id, demoLive, reportTick]);
+  useEffect(() => {
+    if (!demoLive) void myReportXp().then(setReportXp);
+  }, [demoLive]);
+  useEffect(() => {
+    reportsRef.current = reports;
+    const g = gpsRef.current;
+    if (g && meModeRef.current === "gps") checkNearLive(g);
+  }, [reports]);
+
+  /** 400m 안 버스킹을 바로 알려 줌 (찾지 않아도 쏟아지는 정보) */
+  function checkNearLive(g: { lat: number; lon: number }) {
+    const best = reportsRef.current
+      .filter((r) => r.kind === "busking" && !dismissedLive.current.has(r.id))
+      .map((r) => ({ r, m: nearM(r, g) }))
+      .filter((x) => x.m <= 400)
+      .sort((a, b) => a.m - b.m)[0];
+    setNearLive(best ?? null);
+  }
+
+  const RT = RTX[L];
+  const reportErr = (e: string | null) => RT.err[(e ?? "").match(/slowdown|already|outside|far|own|gone/)?.[0] ?? "error"];
+  const nearPlaceFor = (g: { lat: number; lon: number } | null) => {
+    if (!g) return null;
+    const best = pins
+      .map((p) => [p, nearM(p, g)] as const)
+      .filter(([, d]) => d < 80)
+      .sort((a, b) => a[1] - b[1])[0];
+    return best?.[0] ?? null;
+  };
+
+  const doReport = async (kind: ReportKind, detail: ReportDetail) => {
+    const g = meModeRef.current === "gps" ? gpsRef.current : null;
+    const at = g ?? (demoLive ? ctrlRef.current?.centerLatLon() ?? null : null);
+    if (!at) {
+      flash(RT.needLoc, 3500);
+      return false;
+    }
+    const place = nearPlaceFor(at);
+    let gain = REPORT_XP[kind];
+    let merged = false;
+    if (demoLive) {
+      const now = Date.now();
+      const r: LiveReport = {
+        id: -now, kind, lat: at.lat, lon: at.lon, place_id: place?.id ?? null, detail, up: 0, down: 0,
+        created_at: new Date(now).toISOString(), expires_at: new Date(now + 3600e3).toISOString(),
+      };
+      dismissedLive.current.add(r.id);
+      setReports((l) => [r, ...l]);
+    } else {
+      const r = await submitReport(kind, area.id, at.lat, at.lon, place?.id ?? null, detail);
+      if (r.error) {
+        flash(`⚠️ ${reportErr(r.error)}`, 3000);
+        return false;
+      }
+      gain = r.xp;
+      merged = r.merged;
+      if (r.id != null) dismissedLive.current.add(r.id); // 내가 올린 공연은 "근처 공연" 알림에서 빼기
+      setReportTick((n) => n + 1);
+    }
+    setReportXp((x) => x + gain);
+    ctrlRef.current?.cheer();
+    flash(`🎉 +${gain} XP · ${merged ? RT.merged : RT.thanks}`, 3200);
+    return true;
+  };
+
+  const doVote = async (r: LiveReport, v: 1 | -1) => {
+    const g = meModeRef.current === "gps" ? gpsRef.current : null;
+    if (!demoLive) {
+      if (!g) return flash(RT.voteNeedLoc, 3000);
+      const res = await voteReport(r.id, v, g.lat, g.lon);
+      if (res.error) return flash(`⚠️ ${reportErr(res.error)}`, 3000);
+      setReportXp((x) => x + res.xp);
+      setReportTick((n) => n + 1);
+    } else {
+      setReportXp((x) => x + 5);
+      setReports((l) => (v === -1 ? l.filter((x) => x.id !== r.id) : l.map((x) => (x.id === r.id ? { ...x, up: x.up + 1 } : x))));
+    }
+    setSelReport(null);
+    flash(`👍 +5 XP`, 2000);
+  };
   // 안 읽은 대화 수: 로그인하면 실시간으로
   useEffect(() => {
     if (!uid) return;
@@ -994,6 +1127,29 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             👋 {flag(n.look.flag ?? "")} {n.look.name || "🙂"}
           </div>
         ))}
+        {reports.map((r) => (
+          <button
+            key={`r${r.id}`}
+            className={`${s.reportPin} ${s[`rp_${r.kind}`] ?? ""} ${r.kind === "crowd" && (r.detail.level ?? 0) >= 2 ? s.rpHot : ""}`}
+            ref={(el) => {
+              if (el) reportRefs.current.set(`r-${r.id}`, el);
+              else reportRefs.current.delete(`r-${r.id}`);
+            }}
+            onClick={() => {
+              setSel(null);
+              setSelReport(r);
+            }}
+          >
+            {r.kind === "busking" && (
+              <span className={s.notes} aria-hidden>
+                ♪ ♫
+              </span>
+            )}
+            <span>{reportIcon(r)}</span>
+            <b>{reportLabel(r, RT)}</b>
+            <i>{agoText(r.created_at, RT)}</i>
+          </button>
+        ))}
         {social.acts.map((a) => (
           <button
             key={`a${a.id}`}
@@ -1130,6 +1286,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
 
       {/* 우하단: 조작 */}
       <div className={`${s.hud} ${s.ctl}`}>
+        <button className={`${s.walletBtn} ${s.reportBtn}`} onClick={() => setPanel(panel === "report" ? "none" : "report")} title={RT.title}>
+          📣
+        </button>
         <button className={s.walletBtn} onClick={() => (panel === "community" ? setPanel("none") : openCommunity({}))} title={t("community")}>
           👥
           {uid && unread > 0 && <i>{unread > 99 ? "99+" : unread}</i>}
@@ -1378,6 +1537,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         </button>
       )}
       {demo && <div className={`${s.hud} ${s.sample}`}>🧪 {t("demoDrops")}</div>}
+      {demoLive && <div className={`${s.hud} ${s.sample}`}>🧪 {RT.demo}</div>}
 
       {nearDrop && !sel && (
         <div className={`${s.hud} ${s.nearBar} ${s.dropBar}`}>
@@ -1392,6 +1552,44 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             {t("pickUp")}
           </button>
         </div>
+      )}
+
+      {panel === "report" && (
+        <ReportPanel
+          locale={L}
+          canReport={meMode === "gps" && !!gpsRef.current}
+          weak={(gpsRef.current?.acc ?? 0) > 150}
+          demo={demoLive}
+          nearPlace={(() => {
+            const p = nearPlaceFor(meMode === "gps" ? gpsRef.current : null);
+            return p ? p.name : null;
+          })()}
+          onLocate={locate}
+          onSubmit={doReport}
+          onClose={() => setPanel("none")}
+        />
+      )}
+      {selReport && (
+        <ReportCard
+          locale={L}
+          r={selReport}
+          distance={meMode === "gps" && gpsRef.current ? nearM(selReport, gpsRef.current) : null}
+          onVote={(v) => void doVote(selReport, v)}
+          onClose={() => setSelReport(null)}
+        />
+      )}
+      {nearLive && !sel && !selReport && !nearDrop && (
+        <button
+          className={`${s.hud} ${s.liveBar}`}
+          onClick={() => {
+            ctrlRef.current?.focus(`r-${nearLive.r.id}`);
+            setSelReport(nearLive.r);
+            dismissedLive.current.add(nearLive.r.id);
+            setNearLive(null);
+          }}
+        >
+          <span className={s.notes}>♪</span> 🎸 <b>{Math.round(nearLive.m)}m {RT.nearBusk}</b> <small>{reportLabel(nearLive.r, RT)} · {agoText(nearLive.r.created_at, RT)}</small> ›
+        </button>
       )}
 
       {panel === "community" && (
