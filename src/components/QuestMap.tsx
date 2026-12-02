@@ -29,7 +29,8 @@ import { Ico } from "./Ico";
 import type { Entry as SearchHit } from "@/lib/search";
 import CommunityPanel, { type CommunityOpen } from "./CommunityPanel";
 import PlaceInfo from "./PlaceInfo";
-import { COURSES, courseStats, courseStops } from "@/lib/courses";
+import { COURSES, courseStats, fromCurated, loadKtoCourses, type AnyCourse } from "@/lib/courses";
+import { loadSaved, moveSaved, storeSaved, type Saved } from "@/lib/saved";
 import { FOOD_STREET } from "@/data/foodStreet.mjs";
 import { kakaoCategory, kakaoKeyword, kakaoOn, kakaoQueriesFor, type KPlace } from "@/lib/kakao";
 import { agoText, ReportCard, reportIcon, reportLabel, ReportPanel, RTX } from "./ReportPanel";
@@ -386,10 +387,36 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     });
   }, [areaPlaces, tour, events, shops, area.id, L, kplaces]);
   // ───────── 추천 코스 (id는 지역마다 달라서 지역을 바꾸면 자연히 꺼짐)
-  const areaCourses = useMemo(() => COURSES.filter((c) => c.area === area.id), [area.id]);
+  const [kto, setKto] = useState<AnyCourse[]>([]);
+  useEffect(() => {
+    void loadKtoCourses().then(setKto);
+  }, []);
+  // 찜한 곳 (이 기기에만) → 같은 지역에 2곳 이상이면 '내 코스'
+  const [saved, setSaved] = useState<Saved[]>([]);
+  useEffect(() => {
+    /* eslint-disable-next-line react-hooks/set-state-in-effect -- 브라우저 저장소는 마운트 후에만 */
+    setSaved(loadSaved());
+  }, []);
+  const updateSaved = (f: (l: Saved[]) => Saved[]) =>
+    setSaved((l) => {
+      const n = f(l);
+      storeSaved(n);
+      return n;
+    });
+  const [reorder, setReorder] = useState(false);
+  const areaCourses = useMemo<AnyCourse[]>(() => {
+    const mine = saved.filter((x) => x.area === area.id);
+    return [
+      ...(mine.length >= 2
+        ? [{ id: `mine-${area.id}`, area: area.id, emoji: "❤️", kind: "mine" as const, name: { ko: "내 코스", en: "My route", zh: "我的路线", ja: "マイコース" }, stops: mine.map((x) => ({ id: x.id, lat: x.lat, lon: x.lon, name: { ko: x.nameKo, [L]: x.name }, stay: 30 })) }]
+        : []),
+      ...COURSES.filter((c) => c.area === area.id).map(fromCurated),
+      ...kto.filter((c) => c.area === area.id).slice(0, 6),
+    ];
+  }, [area.id, kto, saved, L]);
   const [course, setCourse] = useState<string | null>(null);
   const cur = areaCourses.find((c) => c.id === course) ?? null;
-  const curStops = useMemo(() => (cur ? courseStops(cur) : []), [cur]);
+  const curStops = useMemo(() => cur?.stops ?? [], [cur]);
   const stepOf = useMemo(() => new Map(curStops.map((st, i) => [st.id, i + 1])), [curStops]);
   const visible = useMemo(() => {
     const v = pins.filter(
@@ -594,8 +621,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     setCourse(id);
     const c = areaCourses.find((x) => x.id === id);
     if (!c) return;
-    const st = courseStops(c);
+    const st = c.stops;
     setSel(null);
+    setReorder(false);
     if (st.length) ctrlRef.current?.fitPoints(st);
   };
 
@@ -1496,7 +1524,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             {cur && <button onClick={() => pickCourse(null)}>✕ {t("courseOff")}</button>}
             {areaCourses.map((c, i) => (
               <button key={c.id} className={course === c.id ? s.courseOn : ""} onClick={() => pickCourse(course === c.id ? null : c.id)}>
-                {c.emoji} {i + 1} · {c.name[L]}
+                {c.emoji} {c.kind === "mine" ? "" : `${i + (areaCourses[0]?.kind === "mine" ? 0 : 1)} · `}{pickName(c.name, L)}
               </button>
             ))}
           </div>
@@ -1508,12 +1536,30 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           return (
             <div className={`${s.hud} ${s.courseCard}`}>
               <b>
-                {t("course")} {areaCourses.indexOf(cur) + 1} · {cur.name[L]}
+                {cur.kind === "mine" ? "❤️" : `${t("course")} ${areaCourses.indexOf(cur) + (areaCourses[0]?.kind === "mine" ? 0 : 1)} ·`} {pickName(cur.name, L)}
+                {cur.kind === "kto" && <span className={s.ktoTag}>🏛️ {t("ktoCourse")}</span>}
               </b>
               <small>
-                ⏱ {t("hoursFmt").replace("{h}", h)} · 🚶 {(st.meters / 1000).toFixed(1)}km · ⭐ {done}/{curStops.length}
+                ⏱ {cur.time || t("hoursFmt").replace("{h}", h)} · 🚶 {(st.meters / 1000).toFixed(1)}km · ⭐ {done}/{curStops.length}
                 {done === curStops.length && ` · 🏅 ${t("courseDone")}`}
               </small>
+              {cur.kind === "mine" && (
+                <button className={`${s.cmBack} ${s.reorderBtn}`} onClick={() => setReorder(!reorder)}>
+                  ↕️ {reorder ? t("reorderDone") : t("reorder")}
+                </button>
+              )}
+              {cur.kind === "mine" && reorder ? (
+                <ol className={s.reorderList}>
+                  {curStops.map((x, i) => (
+                    <li key={x.id}>
+                      <span>{pickName(x.name, L)}</span>
+                      <button disabled={i === 0} onClick={() => updateSaved((l) => moveSaved(l, x.id, -1))} aria-label="up">↑</button>
+                      <button disabled={i === curStops.length - 1} onClick={() => updateSaved((l) => moveSaved(l, x.id, 1))} aria-label="down">↓</button>
+                      <button onClick={() => updateSaved((l) => l.filter((y) => y.id !== x.id))} aria-label="remove">✕</button>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
               <div className={s.courseStops}>
                 {curStops.map((x, i) => (
                   <span key={x.id}>
@@ -1526,12 +1572,14 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                         else ctrlRef.current?.focusAt(x.lat, x.lon);
                       }}
                     >
-                      <em>{stamps.includes(x.id) ? "✓" : i + 1}</em> {x.name[L]}
+                      <em>{stamps.includes(x.id) ? "✓" : i + 1}</em> {pickName(x.name, L)}
                     </button>
                   </span>
                 ))}
               </div>
-              {cur.tip && <small className={s.courseTip}>💡 {cur.tip[L]}</small>}
+              )}
+              {cur.tip && <small className={s.courseTip}>💡 {pickName(cur.tip, L)}</small>}
+              {cur.kind === "kto" && <small className={s.courseTip}>{t("ktoSrc")}</small>}
             </div>
           );
         })()}
@@ -1834,6 +1882,19 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             <button className={s.primary} disabled={stamps.includes(sel.id)} onClick={() => stamp(sel)}>
               {stamps.includes(sel.id) ? `⭐ ${t("stamped")}` : t("stamp")}
             </button>
+            {!sel.kakao && (
+              <button
+                className={s.saveBtn}
+                aria-pressed={saved.some((x) => x.id === sel.id)}
+                onClick={() => {
+                  const on = saved.some((x) => x.id === sel.id);
+                  updateSaved((l) => (on ? l.filter((x) => x.id !== sel.id) : [...l, { id: sel.id, area: area.id, name: sel.name, nameKo: sel.nameKo, lat: sel.lat, lon: sel.lon }]));
+                  if (!on) flash(`❤️ ${t("savedHint")}`, 2200);
+                }}
+              >
+                {saved.some((x) => x.id === sel.id) ? `❤️ ${t("savedPlace")}` : `🤍 ${t("savePlace")}`}
+              </button>
+            )}
           </div>
           <div className={s.maps}>
             <span>{t("openIn")}</span>

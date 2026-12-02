@@ -14,6 +14,7 @@ on:
       - scripts/build-weather.mjs
       - scripts/build-details.mjs
       - scripts/translate.mjs
+      - scripts/build-courses.mjs
       - src/data/venues.json
       - src/data/areas.json
       - .github/workflows/build-places.yml
@@ -64,6 +65,13 @@ jobs:
         env:
           TOURAPI_KEY: ${{ secrets.TOURAPI_KEY }}
         run: node scripts/build-weather.mjs
+      - name: Fetch official travel courses (TourAPI type 25)
+        if: ${{ !github.event.inputs.areas }}
+        env:
+          TOURAPI_KEY: ${{ secrets.TOURAPI_KEY }}
+          DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
+          GOOGLE_TRANSLATE_KEY: ${{ secrets.GOOGLE_TRANSLATE_KEY }}
+        run: node scripts/build-courses.mjs
       - name: Fetch place details (overview, homepage)
         if: ${{ !github.event.inputs.areas }}
         env:
@@ -74,7 +82,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/places public/details 2>/dev/null || git add public/places
-          git add public/foods.json public/events.json public/weather.json scripts/*-report.json scripts/translations.json 2>/dev/null || true
+          for f in public/foods.json public/events.json public/weather.json public/courses.json scripts/*-report.json scripts/translations.json; do if [ -e "$f" ]; then git add "$f"; fi; done
           if git diff --cached --quiet; then
             echo "변경된 관광 정보 없음"
           else

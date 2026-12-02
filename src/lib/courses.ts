@@ -132,8 +132,51 @@ export interface CourseStop {
   id: string;
   lat: number;
   lon: number;
-  name: L10n;
+  name: Partial<L10n>;
   stay: number;
+}
+
+/** 화면에서 쓰는 코스 (직접 고른 코스 + 관광공사 공식 코스 + 내 코스) */
+export interface AnyCourse {
+  id: string;
+  area: string;
+  emoji: string;
+  name: Partial<L10n>;
+  tip?: Partial<L10n>;
+  kind: "pick" | "kto" | "mine";
+  time?: string; // 관광공사가 적은 소요시간 (예: "당일", "3시간")
+  stops: CourseStop[];
+}
+
+export const fromCurated = (c: Course): AnyCourse => ({ id: c.id, area: c.area, emoji: c.emoji, name: c.name, tip: c.tip, kind: "pick", stops: courseStops(c) });
+
+/** 관광공사 여행코스 (scripts/build-courses.mjs → public/courses.json) */
+interface KtoCourse {
+  cid: string;
+  area: string;
+  n: Partial<L10n>;
+  time?: string;
+  stops: { id: string; n: string; t?: Partial<L10n>; lat: number; lon: number }[];
+}
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
+const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
+let ktoOnce: Promise<AnyCourse[]> | null = null;
+export function loadKtoCourses(): Promise<AnyCourse[]> {
+  ktoOnce ??= fetch(`${BASE}/courses.json?v=${VER}`)
+    .then((r) => (r.ok ? (r.json() as Promise<{ courses?: KtoCourse[] }>) : { courses: [] }))
+    .then((d) =>
+      (d.courses ?? []).map((c) => ({
+        id: `kto-${c.cid}`,
+        area: c.area,
+        emoji: "🧭",
+        name: c.n,
+        kind: "kto" as const,
+        time: c.time,
+        stops: c.stops.map((x) => ({ id: x.id, lat: x.lat, lon: x.lon, name: { ko: x.n, ...(x.t ?? {}) }, stay: 30 })),
+      })),
+    )
+    .catch(() => []);
+  return ktoOnce;
 }
 
 export function courseStops(c: Course): CourseStop[] {
