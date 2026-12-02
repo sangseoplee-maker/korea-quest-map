@@ -1,5 +1,6 @@
 "use client";
 
+import { IcoText } from "../Ico";
 import { useEffect, useRef, useState } from "react";
 import { saveDeco, type Merchant } from "@/lib/biz";
 import { OUTFIT_COLORS } from "@/lib/avatar";
@@ -142,7 +143,7 @@ export default function ShopDecorator({ m, onSaved }: { m: Merchant; onSaved: ()
             <div className={c.row} style={{ marginTop: 4, gap: 5 }}>
               {SHOP_STYLES.map((st) => (
                 <button key={st} className={d.style === st ? c.btnPrimary : c.btn} onClick={() => set({ style: st })}>
-                  {SHOP_STYLE_LABEL[st]}
+                  <IcoText text={SHOP_STYLE_LABEL[st]} />
                 </button>
               ))}
             </div>

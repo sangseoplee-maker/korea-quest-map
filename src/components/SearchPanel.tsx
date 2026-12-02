@@ -7,6 +7,7 @@ import type { Locale } from "@/lib/i18n";
 import { PLACES } from "@/lib/places";
 import { buildIndex, pickName, search, type Entry, type HitKind, type ShopLite, type TourLite } from "@/lib/search";
 import { loadTourPlaces } from "./map/areaData";
+import { Ico } from "./Ico";
 import s from "./QuestMap.module.css";
 
 const TX = {
@@ -154,7 +155,9 @@ export default function SearchPanel({
               {hits.map((h) => (
                 <li key={h.key}>
                   <button onClick={() => go(h)}>
-                    <span className={s.searchIcon}>{h.icon}</span>
+                    <span className={s.searchIcon}>
+                      <Ico i={h.icon} />
+                    </span>
                     <span className={s.searchText}>
                       <b>{pickName(h.names, locale)}</b>
                       <small>

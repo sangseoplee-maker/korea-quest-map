@@ -25,6 +25,7 @@ import { fetchNeighbors, leavePresence, presenceReady, publishPresence, snapToCe
 import { claimDrop, dropPos, fetchDrops, myCoupons, PICK_RANGE, redeem, type DropItem, type MyCoupon } from "@/lib/drops";
 import CouponWallet from "./CouponWallet";
 import SearchPanel from "./SearchPanel";
+import { Ico } from "./Ico";
 import type { Entry as SearchHit } from "@/lib/search";
 import CommunityPanel, { type CommunityOpen } from "./CommunityPanel";
 import { agoText, ReportCard, reportIcon, reportLabel, ReportPanel, RTX } from "./ReportPanel";
@@ -1173,7 +1174,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               onClick={() => pick(p)}
               aria-label={p.name}
             >
-              <span className={s.pinHead}>{done ? "⭐" : (p.icon ?? CAT_ICON[p.cat])}</span>
+              <span className={s.pinHead}>{done ? "⭐" : <Ico i={p.icon ?? CAT_ICON[p.cat]} />}</span>
               {settings.labels && <span className={s.pinLabel}>{p.name}</span>}
               <span className={s.pinStem} />
             </button>
@@ -1310,7 +1311,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                 setSub(null);
               }}
             >
-              {c === "all" ? t("all") : c === "must" ? `⭐ ${t("must")}` : `${CAT_ICON[c]} ${t(c === "view" ? "catView" : c === "service" ? "catService" : c)}`}
+              {c === "all" ? t("all") : c === "must" ? `⭐ ${t("must")}` : <><Ico i={CAT_ICON[c]} /> {t(c === "view" ? "catView" : c === "service" ? "catService" : c)}</>}
             </button>
           ))}
         </div>
@@ -1550,7 +1551,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             <img className={s.photo} src={sel.img} alt="" loading="lazy" referrerPolicy="no-referrer" />
           )}
           <h3>
-            {sel.icon ?? CAT_ICON[sel.cat]} {sel.name}
+            <Ico i={sel.icon ?? CAT_ICON[sel.cat]} /> {sel.name}
           </h3>
           {(sel.venue || sel.event) && (
             <VenueEvents

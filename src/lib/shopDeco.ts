@@ -21,7 +21,7 @@ export const DECO_COLORS = ["#ff5a5f", "#ffb627", "#ffe14d", "#4cc76a", "#3ecfc4
 export const SHOP_STYLE_LABEL: Record<ShopStyle, string> = {
   shop: "🏪 작은 가게",
   cafe: "☕ 테라스 카페",
-  hanok: "🏯 한옥",
+  hanok: "@palace 한옥",
   stall: "⛺ 포장마차",
   tower: "🏬 2층 매장",
 };

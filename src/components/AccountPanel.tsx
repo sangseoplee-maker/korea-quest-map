@@ -1,5 +1,6 @@
 "use client";
 
+import { Ico } from "./Ico";
 import Link from "next/link";
 import { useState } from "react";
 import { COUNTRIES, deleteAccount, flag, sendLogin, signOut, verifyCode, type Profile } from "@/lib/account";
@@ -145,7 +146,7 @@ export default function AccountPanel({
                   className={likes.includes(c) ? s.on : ""}
                   onClick={() => setLikes(likes.includes(c) ? likes.filter((x) => x !== c) : [...likes, c])}
                 >
-                  {CAT_ICON[c]} {t(c)}
+                  <Ico i={CAT_ICON[c]} /> {t(c)}
                 </button>
               ))}
             </div>

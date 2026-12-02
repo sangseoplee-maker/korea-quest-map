@@ -1,4 +1,5 @@
 import type { L10n } from "./i18n";
+import { PALACE } from "./icons";
 
 export type Category = "culture" | "nature" | "food" | "fun" | "shop" | "show" | "outdoor" | "view" | "service";
 export type LandmarkKind =
@@ -38,7 +39,7 @@ export interface Place {
 }
 
 export const CAT_ICON: Record<Category, string> = {
-  culture: "🏯",
+  culture: PALACE, // 근정전 그림 (이모지 🏯는 일본 성)
   nature: "🌳",
   food: "🍜",
   fun: "🎡",
