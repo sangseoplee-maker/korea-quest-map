@@ -61,6 +61,7 @@ const tmpV = new THREE.Vector3();
 const tmpA = new THREE.Vector3();
 const tmpB = new THREE.Vector3();
 const tmpDir = new THREE.Vector3();
+const tmpNdc = new THREE.Vector2();
 
 function hash(i: number) {
   let x = (i + 1) * 2654435761;
@@ -226,8 +227,6 @@ export class SceneController {
   private hills: { x: number; z: number; r: number; h: number }[] = [];
 
   private pointers = new Map<number, { x: number; y: number }>();
-  private pinchStart = 0;
-  private pinchH = 0;
 
   onFrame?: () => void;
   onBearing?: (deg: number) => void;
@@ -1469,6 +1468,7 @@ export class SceneController {
       this.lastEnv = now;
       this.applyEnv();
     }
+    this.updateFling(dt);
     this.updateCamera(dt);
     if (this.view === "anim") this.updateAnim(dt);
     this.precip.update(dt, this.target);
@@ -1507,32 +1507,156 @@ export class SceneController {
 
   // ───────────────────────── 입력
 
+  // 두 손가락 제스처: 시작할 때 손가락 사이 땅 지점을 기억하고, 그 지점이 계속 손가락 사이에 있도록
+  // 확대(벌리기)·회전(비틀기)·이동(같이 끌기)을 한 번에 맞춤 — 지도 앱과 같은 느낌
+  private gesture: { world: THREE.Vector3; dist: number; angle: number; az: number; h: number } | null = null;
+  private fling = { vx: 0, vy: 0 };
+  private vel = { vx: 0, vy: 0, t: 0 };
+  private lastTap = { t: 0, x: 0, y: 0 };
+  private downAt = { t: 0, x: 0, y: 0 };
+  private mouseRotate = false;
+  private ray = new THREE.Raycaster();
+  private groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+  /** 화면 좌표(clientX/Y) 아래의 땅 지점 */
+  private groundAt(cx: number, cy: number): THREE.Vector3 | null {
+    const r = this.renderer.domElement.getBoundingClientRect();
+    tmpNdc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+    this.camera.updateMatrixWorld();
+    this.ray.setFromCamera(tmpNdc, this.camera);
+    this.groundPlane.constant = -this.heightAt(this.target.x, this.target.z);
+    return this.ray.ray.intersectPlane(this.groundPlane, new THREE.Vector3());
+  }
+
+  /** 지금 값으로 카메라를 바로 맞춤 (부드러운 따라가기 없이) */
+  private syncCamera() {
+    this.azGoal = this.az;
+    this.viewHGoal = this.viewH;
+    this.targetGoal.copy(this.target);
+    this.updateCamera(0);
+    this.camera.updateMatrixWorld();
+  }
+
+  private clampTarget(v: THREE.Vector3) {
+    const { hw, hd } = this.extent;
+    v.x = Math.max(-hw, Math.min(hw, v.x));
+    v.z = Math.max(-hd, Math.min(hd, v.z));
+  }
+
+  /** 화면 한 점을 중심으로 부드럽게 확대·축소 (f < 1 확대) */
+  zoomAt(cx: number, cy: number, f: number) {
+    const w = this.groundAt(cx, cy);
+    const h0 = this.viewHGoal;
+    const h1 = this.clampH(h0 * f);
+    this.viewHGoal = h1;
+    if (!w) return;
+    const k = h1 / h0;
+    this.targetGoal.set(w.x + (this.targetGoal.x - w.x) * k, this.targetGoal.y, w.z + (this.targetGoal.z - w.z) * k);
+    this.clampTarget(this.targetGoal);
+  }
+
+  /** 방위 바꾸기 (도). 화면 가운데를 축으로 */
+  rotateBy(deg: number) {
+    this.azGoal += (deg * Math.PI) / 180;
+  }
+
+  private startGesture() {
+    const [a, b] = [...this.pointers.values()];
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    this.syncCamera();
+    // 손가락 사이가 하늘이면(기울인 보기) 화면 가운데를 축으로
+    const world = this.groundAt(mx, my) ?? this.target.clone();
+    this.gesture = { world, dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), angle: Math.atan2(b.y - a.y, b.x - a.x), az: this.az, h: this.viewH };
+  }
+
+  private moveGesture() {
+    const g = this.gesture;
+    if (!g) return;
+    const [a, b] = [...this.pointers.values()];
+    const d = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+    let da = Math.atan2(b.y - a.y, b.x - a.x) - g.angle;
+    da = Math.atan2(Math.sin(da), Math.cos(da));
+    // 조금 비튼 것은 무시 (확대만 하려다 돌아가는 것 막기)
+    const rot = Math.abs(da) < 0.06 ? 0 : da - Math.sign(da) * 0.06;
+    this.az = g.az + rot;
+    this.viewH = this.clampH((g.h * g.dist) / d);
+    this.syncCamera();
+    const p = this.groundAt((a.x + b.x) / 2, (a.y + b.y) / 2);
+    if (p) {
+      this.target.x += g.world.x - p.x;
+      this.target.z += g.world.z - p.z;
+      this.clampTarget(this.target);
+      this.syncCamera();
+    }
+  }
+
+  /** 북쪽 가까이(4° 안)면 딱 맞춰 줌 */
+  private snapNorth() {
+    const full = Math.PI * 2;
+    const n = Math.round(this.azGoal / full) * full;
+    if (Math.abs(this.azGoal - n) < (4 * Math.PI) / 180) this.azGoal = n;
+  }
+
   private bindInput(cv: HTMLCanvasElement) {
+    cv.addEventListener("contextmenu", (e) => e.preventDefault());
     cv.addEventListener("pointerdown", (e) => {
       cv.setPointerCapture(e.pointerId);
+      this.fling.vx = this.fling.vy = 0;
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (this.pointers.size === 2) {
-        const [a, b] = [...this.pointers.values()];
-        this.pinchStart = Math.hypot(a.x - b.x, a.y - b.y);
-        this.pinchH = this.viewHGoal;
-      }
+      this.vel = { vx: 0, vy: 0, t: performance.now() };
+      this.downAt = { t: performance.now(), x: e.clientX, y: e.clientY };
+      // 마우스: 오른쪽 버튼이나 Shift/Ctrl을 누르고 끌면 회전
+      this.mouseRotate = e.pointerType === "mouse" && (e.button === 2 || e.shiftKey || e.ctrlKey);
+      if (this.pointers.size === 2) this.startGesture();
     });
     cv.addEventListener("pointermove", (e) => {
       const prev = this.pointers.get(e.pointerId);
       if (!prev) return;
       const cur = { x: e.clientX, y: e.clientY };
       this.pointers.set(e.pointerId, cur);
-      if (this.pointers.size === 2) {
-        const [a, b] = [...this.pointers.values()];
-        const d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (this.pinchStart > 0) this.viewHGoal = this.viewH = this.clampH((this.pinchH * this.pinchStart) / d);
+      if (this.pointers.size >= 2) {
+        this.moveGesture();
         return;
       }
-      this.pan(cur.x - prev.x, cur.y - prev.y);
+      const dx = cur.x - prev.x;
+      const dy = cur.y - prev.y;
+      if (this.mouseRotate) {
+        this.az += dx * 0.006;
+        this.syncCamera();
+        return;
+      }
+      this.pan(dx, dy);
+      // 손을 뗄 때 미끄러지도록 속도 기억 (px/초, 부드럽게)
+      const now = performance.now();
+      const dt = Math.max(1, now - this.vel.t) / 1000;
+      this.vel = { vx: this.vel.vx * 0.6 + (dx / dt) * 0.4, vy: this.vel.vy * 0.6 + (dy / dt) * 0.4, t: now };
     });
     const up = (e: PointerEvent) => {
+      const was = this.pointers.size;
       this.pointers.delete(e.pointerId);
-      if (this.pointers.size < 2) this.pinchStart = 0;
+      if (was >= 2) {
+        // 두 손가락 → 한 손가락: 남은 손가락으로 이어서 끌기
+        this.gesture = null;
+        if (this.pointers.size >= 2) this.startGesture();
+        this.snapNorth();
+        return;
+      }
+      if (this.mouseRotate) {
+        this.mouseRotate = false;
+        this.snapNorth();
+        return;
+      }
+      const now = performance.now();
+      const moved = Math.hypot(e.clientX - this.downAt.x, e.clientY - this.downAt.y);
+      if (now - this.vel.t < 80 && Math.hypot(this.vel.vx, this.vel.vy) > 250) this.fling = { vx: this.vel.vx, vy: this.vel.vy };
+      // 두 번 톡톡: 그 자리 확대
+      if (moved < 10 && now - this.downAt.t < 250) {
+        if (now - this.lastTap.t < 320 && Math.hypot(e.clientX - this.lastTap.x, e.clientY - this.lastTap.y) < 30) {
+          this.zoomAt(e.clientX, e.clientY, 0.5);
+          this.lastTap.t = 0;
+        } else this.lastTap = { t: now, x: e.clientX, y: e.clientY };
+      }
     };
     cv.addEventListener("pointerup", up);
     cv.addEventListener("pointercancel", up);
@@ -1540,10 +1664,35 @@ export class SceneController {
       "wheel",
       (e) => {
         e.preventDefault();
-        this.zoomBy(e.deltaY > 0 ? 1.12 : 1 / 1.12);
+        if (e.shiftKey && Math.abs(e.deltaY) > 0) {
+          this.rotateBy(e.deltaY > 0 ? 8 : -8);
+          return;
+        }
+        // 트랙패드처럼 작은 값은 조금씩, 마우스 휠은 한 칸씩
+        const f = Math.min(1.25, Math.max(0.8, Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0015))));
+        this.zoomAt(e.clientX, e.clientY, f);
       },
       { passive: false },
     );
+    // 키보드: Q/E 회전, N 북쪽
+    window.addEventListener("keydown", (e) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      if (e.key === "q" || e.key === "Q") this.rotateBy(-15);
+      else if (e.key === "e" || e.key === "E") this.rotateBy(15);
+      else if (e.key === "n" || e.key === "N") this.faceNorth();
+    });
+  }
+
+  /** 손을 뗀 뒤 미끄러짐 (프레임마다) */
+  private updateFling(dt: number) {
+    const f = this.fling;
+    if (!f.vx && !f.vy) return;
+    this.pan(f.vx * dt, f.vy * dt);
+    const k = Math.exp(-dt * 4.5);
+    f.vx *= k;
+    f.vy *= k;
+    if (Math.hypot(f.vx, f.vy) < 20) f.vx = f.vy = 0;
   }
 
   private pan(dx: number, dy: number) {

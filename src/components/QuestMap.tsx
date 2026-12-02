@@ -758,6 +758,20 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     );
   };
 
+  // 처음 한 번: 손가락 조작 안내 (터치 화면만)
+  useEffect(() => {
+    if (!ready || loading) return;
+    try {
+      if (localStorage.getItem("kqm-tip-gesture") || !window.matchMedia("(pointer: coarse)").matches) return;
+      localStorage.setItem("kqm-tip-gesture", "1");
+    } catch {
+      return;
+    }
+    const id = window.setTimeout(() => flash(`👆 ${t("tipGesture")}`, 6000), 1500);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 지도가 뜬 순간 한 번
+  }, [ready, loading]);
+
   // ───────── 검색: 고르면 그 지역으로 가서 핀을 열어 줌
   const applyPick = (h: SearchHit) => {
     const pin = pins.find((p) => p.id === h.id);
