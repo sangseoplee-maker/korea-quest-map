@@ -292,6 +292,11 @@ async function main() {
   for (const area of list) {
     console.log(`▶ ${area.id} (${area.name.ko})`);
     const places = await buildArea(area, loader);
+    // 국문 목록을 못 받았으면 (하루 한도 초과 등) 외국어만으로 덮어쓰지 않음
+    if (String(REPORT[area.id]?.ko ?? "").startsWith("오류") || !places.some((p) => p.n.ko)) {
+      console.warn(`  ! ${area.id}: 국문 목록을 받지 못해 기존 파일을 유지합니다`);
+      continue;
+    }
     if (!places.length) {
       console.warn(`  ! ${area.id}: 받은 장소가 없어 기존 파일을 유지합니다`);
       continue;
