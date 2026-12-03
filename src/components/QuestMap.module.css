@@ -2651,3 +2651,18 @@
 .reorderBtn {
   font-size: 11.5px !important;
 }
+
+/* 공연장·클럽 (인디고·OSM·블로그 모음) */
+.hallBox {
+  margin: 6px 0 4px;
+}
+.hallLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 4px 0;
+}
+.hallLinks a {
+  font-weight: 700;
+  font-size: 0.92em;
+}

@@ -13,6 +13,7 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isVenueName } from "../src/data/venueName.mjs";
 import { FOOD_STREET } from "../src/data/foodStreet.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -124,6 +125,8 @@ const okImage = (it) => {
 };
 
 function categoryOf(kind, it) {
+  // 공연장은 '문화시설'로 오지만 이름으로 공연·전시로 옮김 (난타극장, 라이브홀, 소극장 …)
+  if ((kind === "culture" || kind === "sight") && isVenueName(String(it.title || ""))) return "show";
   if (kind !== "sight") return kind;
   const c1 = String(it.cat1 || "");
   const l1 = String(it.lclsSystm1 || "");
@@ -189,6 +192,8 @@ async function buildArea(area, loader) {
       }
       if (best < 0) places.forEach((p, i) => {
         if (used.has(i) || p.n[lang]) return;
+        // 외국어 제목 괄호 속 한국어 이름이 다른 곳을 가리키면 짝짓지 않음 (예: 같은 건물의 에이랜드 ↔ 난타전용관)
+        if (ko && p.n.ko && !p.n.ko.replace(/\s/g, "").includes(ko) && !ko.includes(p.n.ko.replace(/\s/g, ""))) return;
         const d = distM(p, r);
         const lim = p.c === r.cat ? 45 : 15;
         if (d < lim && d < bd) {

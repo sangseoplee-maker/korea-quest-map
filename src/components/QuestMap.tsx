@@ -32,6 +32,8 @@ import PlaceInfo from "./PlaceInfo";
 import { COURSES, courseStats, fromCurated, loadKtoCourses, type AnyCourse } from "@/lib/courses";
 import { loadSaved, moveSaved, storeSaved, type Saved } from "@/lib/saved";
 import { FOOD_STREET } from "@/data/foodStreet.mjs";
+import { isVenueName, venueKind } from "@/data/venueName.mjs";
+import { indiegoUrl, LIVE_ICON, loadLiveVenues, type LiveVenue } from "@/lib/liveVenues";
 import { FOOD_STREETS, streetArea } from "@/lib/foodStreets";
 import { kakaoCategory, kakaoKeyword, kakaoOn, kakaoQueriesFor, type KPlace } from "@/lib/kakao";
 import { agoText, ReportCard, reportIcon, reportLabel, ReportPanel, RTX } from "./ReportPanel";
@@ -67,12 +69,18 @@ type CatFilter = "all" | "must" | "market" | Category;
 // 시장·음식거리(재래시장 + 먹자골목·음식문화거리)는 먹거리·쇼핑에 걸쳐 있어 따로 한 칸 (이름으로 판별)
 const CATS: CatFilter[] = ["must", "all", "culture", "market", "view", "show", "nature", "outdoor", "food", "fun", "shop", "service"];
 // 세부 분류: 쇼핑·먹거리를 고르면 한 줄 더 나옴. 이름으로 판별 (TourAPI·가맹점 공통)
-type Sub = "market" | "mart";
+type Sub = "market" | "mart" | "live" | "club" | "stage";
 const SUBS: Record<Sub, { icon: string; test: RegExp }> = {
   market: { icon: "🧺", test: /시장|market|市场|市場/i },
   mart: { icon: "🛒", test: /(?<!스)마트|슈퍼|수퍼|이마트|홈플러스|편의점|GS25|CU |세븐일레븐|이마트24|supermarket|mart\b|超市|スーパー|コンビニ/i },
+  // 공연·전시 세부: 이름이 아니라 데이터 종류로 정함
+  live: { icon: "🎸", test: /$^/ },
+  club: { icon: "🪩", test: /$^/ },
+  stage: { icon: "🎭", test: /$^/ },
 };
-const SUB_CATS: CatFilter[] = ["shop", "food"];
+const SUB_OF: Partial<Record<CatFilter, Sub[]>> = { shop: ["mart"], food: ["mart"], show: ["live", "club", "stage"] };
+const SUB_LABEL: Record<Sub, DictKey> = { market: "subMarket", mart: "subMart", live: "subLive", club: "subClub", stage: "subStage" };
+const liveSub = (k: LiveVenue["k"]): Sub => (k === "club" ? "club" : k === "theater" ? "stage" : "live");
 // 시장 안의 가게·지점(○○시장점, ○○시장약국, ○○상가)은 시장으로 치지 않음
 const NOT_MARKET = /시장\s*\S*(점|약국|매장|상가|지점)$|시장점\b|branch/i;
 const subOf = (name: string, nameKo: string): Sub | undefined =>
@@ -117,7 +125,9 @@ interface Pin {
   also?: Category[]; // 다른 칩에서도 보이게 (박물관·미술관 → 역사·문화에도)
   event?: CultureEvent; // 공연장에 속하지 않은 개별 행사
   biz?: { adsOk: boolean; coupons: Coupon[] }; // 제휴 가맹점
-  sub?: Sub; // 재래시장·수퍼마켓
+  sub?: Sub; // 재래시장·수퍼마켓 / 라이브클럽·클럽·극장
+  hall?: LiveVenue; // 인디고·OSM·블로그에서 모은 공연장·클럽
+  hallEvents?: boolean; // 근처 행사를 이 공연장 일정으로 보여 줌
 }
 
 // 공연·축제는 지역과 상관없이 한 번만 불러옴
@@ -212,6 +222,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [tour, setTour] = useState<TourPlace[]>([]);
   const [shops, setShops] = useState<{ list: PublicMerchant[]; coupons: Coupon[] }>({ list: [], coupons: [] });
   const [events, setEvents] = useState<CultureEvent[]>([]);
+  const [liveV, setLiveV] = useState<LiveVenue[]>([]);
   const pendingSel = useRef<string | null>(null);
   const [stamps, setStamps] = useState<string[]>([]);
   const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account" | "wallet" | "community" | "report" | "search">("none");
@@ -297,7 +308,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     if (!qs.length) return;
     let stop = false;
     for (const q of qs) kFetched.current.add(`${area.id}:${q.code ?? q.q}`);
-    void Promise.all(qs.map((q) => (q.code ? kakaoCategory(q.code, area.bbox, q.pages) : kakaoKeyword(q.q!, area.bbox, q.pages)))).then((res) => {
+    void Promise.all(qs.map((q) => (q.code ? kakaoCategory(q.code, area.bbox, q.pages) : kakaoKeyword(q.q!, area.bbox, q.pages)).then((l) => (q.only ? l.filter((x) => x.cat === q.only) : l)))).then((res) => {
       if (stop) return;
       setKplaces((prev) => {
         const base = prev.area === area.id ? prev.list : [];
@@ -345,19 +356,49 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       .filter((t) => t.n[L] || t.n.en || (L !== "ko" && t.n.ko))
       .map((t) => {
         const street = !!t.s || FOOD_STREET.test(`${t.n.ko ?? ""} ${t.n.en ?? ""}`);
+        // 관광공사는 공연장을 '문화시설'로 묶어 줌 → 이름이 공연장이면 공연·전시로
+        const nm = `${t.n.ko ?? ""} ${t.n.en ?? ""}`;
+        const hallK = !street && t.c !== "food" && t.c !== "shop" && isVenueName(nm) ? venueKind(nm) : null;
         return {
-          id: t.id, cat: street ? "food" : t.c, lat: t.lat, lon: t.lon, name: pickName(t.n, L), nameKo: t.n.ko || pickName(t.n, L),
+          id: t.id, cat: street ? "food" : hallK ? "show" : t.c, lat: t.lat, lon: t.lon, name: pickName(t.n, L), nameKo: t.n.ko || pickName(t.n, L),
           addr: pickName(t.a, L), img: t.img, tel: t.tel, curated: false, tourId: t.id, enCid: t.f?.en, street,
+          ...(hallK ? { icon: hallK === "live" ? LIVE_ICON.live : LIVE_ICON.theater, sub: hallK === "live" ? "live" : "stage", hallEvents: true } : {}),
         } as Pin;
       });
     // 미술관·박물관·공연장 (큰 핀) + 공연장 밖의 행사 (작은 핀)
     const venues: Pin[] = VENUES.filter((v) => v.area === area.id).map((v) => ({
       id: `v-${v.id}`, cat: "show", lat: v.lat, lon: v.lon, name: v.name[L], nameKo: v.name.ko, curated: true, icon: VENUE_ICON[v.kind], venue: v.id, landmark: v.landmark, tier: v.tier,
+      ...(v.kind === "concert" ? { sub: "live" as Sub } : v.kind === "theater" ? { sub: "stage" as Sub } : {}),
       also: v.kind === "museum" || v.kind === "gallery" ? ["culture" as Category] : undefined,
     }));
+    // 인디고·OSM·블로그에서 모은 공연장·클럽 (관광공사·큐레이션에 이미 있는 곳은 그쪽에 정보만 더함)
+    const nk0 = (x: string) => x.replace(/\s|\(.*?\)|[·.,'’-]/g, "").toLowerCase();
+    const sameName = (a: string, b: string) => {
+      const x = nk0(a), y = nk0(b);
+      return !!x && !!y && (x === y || (Math.min(x.length, y.length) >= 3 && (x.includes(y) || y.includes(x))));
+    };
+    const halls: Pin[] = [];
+    for (const v of liveV.filter((x) => x.area === area.id)) {
+      const vk = v.n.ko || pickName(v.n, L);
+      const twin = [...cur, ...venues, ...extra].find((p) => nearM(p, v) < 120 && (sameName(p.nameKo, vk) || (v.n.en ? sameName(p.name, v.n.en) : false)));
+      if (twin) {
+        twin.hall = v;
+        twin.cat = "show";
+        twin.sub = liveSub(v.k);
+        twin.icon = twin.venue ? twin.icon : LIVE_ICON[v.k];
+        if (!twin.desc && v.d) twin.desc = pickName(v.d, L);
+        continue;
+      }
+      halls.push({
+        id: v.id, cat: "show", lat: v.lat, lon: v.lon, name: pickName(v.n, L), nameKo: vk, desc: v.d ? pickName(v.d, L) : undefined, addr: v.addr,
+        curated: !!v.d, icon: LIVE_ICON[v.k], sub: liveSub(v.k), hall: v, hallEvents: v.k !== "club",
+      });
+    }
+    const hallPos = [...halls, ...extra.filter((p) => p.hallEvents)];
     const today = todayKST();
     const evs: Pin[] = events
       .filter((e) => e.area === area.id && !e.venue && e.lat && e.lon && e.e >= today)
+      .filter((e) => !hallPos.some((h) => nearM(h, { lat: e.lat!, lon: e.lon! }) < 35)) // 공연장 핀 안에서 일정으로 보여 줌
       .map((e) => ({
         id: `e-${e.id}`, cat: "show", lat: e.lat!, lon: e.lon!, name: e.t[L] || e.t.en || e.t.ko || "", nameKo: e.t.ko || "", img: e.img, curated: false,
         icon: e.type === "festival" ? "🎉" : "🎫", event: e,
@@ -376,7 +417,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     }));
     // 카카오에서 찾은 곳 중 이미 있는 장소(이름이 같거나 80m 안에 비슷한 이름)는 뺌
     const nk = (x: string) => x.replace(/\s|\(.*?\)/g, "").toLowerCase();
-    const known = [...cur, ...venues, ...extra];
+    const known = [...cur, ...venues, ...extra, ...halls];
     const kak: Pin[] = (kplaces.area === area.id ? kplaces.list : [])
       .filter((k) => {
         const n = nk(k.name);
@@ -390,13 +431,15 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         return {
           id: k.id, cat: street ? "food" : k.cat, lat: k.lat, lon: k.lon, name: k.name, nameKo: k.name, addr: k.addr, tel: k.phone || undefined,
           curated: false, kakao: k.url, kcat: k.kcat, street, ...(k.kcat === "전통시장" ? { sub: "market" as Sub } : {}),
+          ...(k.cat === "show" ? { sub: (/클럽|나이트/.test(k.kcat) ? "club" : /라이브|재즈/.test(k.kcat) ? "live" : "stage") as Sub, icon: /클럽|나이트/.test(k.kcat) ? LIVE_ICON.club : /라이브|재즈/.test(k.kcat) ? LIVE_ICON.live : LIVE_ICON.theater } : {}),
         };
       });
-    return [...cur, ...venues, ...extra, ...evs, ...biz, ...kak].map((p) => {
+    return [...cur, ...venues, ...extra, ...halls, ...evs, ...biz, ...kak].map((p) => {
+      if (p.sub) return p;
       const sb2 = p.id.startsWith("m-") ? bizSub.get(p.id) : subOf(p.name, p.nameKo);
       return sb2 ? { ...p, sub: sb2 } : p;
     });
-  }, [areaPlaces, tour, events, shops, area.id, L, kplaces]);
+  }, [areaPlaces, tour, events, shops, area.id, L, kplaces, liveV]);
   // ───────── 추천 코스 (id는 지역마다 달라서 지역을 바꾸면 자연히 꺼짐)
   const [kto, setKto] = useState<AnyCourse[]>([]);
   useEffect(() => {
@@ -685,7 +728,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     let cancel = false;
     /* eslint-disable-next-line react-hooks/set-state-in-effect -- 로딩 표시 */
     setLoading(true);
-    Promise.all([loadAreaData(area, areaPlaces), loadTourPlaces(area), getEvents(), publicMerchants(area.id)]).then(([data, tp, ev, shop]) => {
+    Promise.all([loadAreaData(area, areaPlaces), loadTourPlaces(area), getEvents(), publicMerchants(area.id), loadLiveVenues()]).then(([data, tp, ev, shop, lv]) => {
       if (cancel || !ctrlRef.current) return;
       const pts: MapPoint[] = [
         ...areaPlaces,
@@ -694,6 +737,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         ...VENUES.filter((v) => v.area === area.id).map((v) => ({ id: `v-${v.id}`, lat: v.lat, lon: v.lon, landmark: v.landmark })),
         ...ev.filter((e) => e.area === area.id && !e.venue && e.lat && e.lon).map((e) => ({ id: `e-${e.id}`, lat: e.lat!, lon: e.lon! })),
         ...shop.list.map((m) => ({ id: `m-${m.id}`, lat: m.lat, lon: m.lon, shop: cleanDeco(m.deco) ?? undefined })),
+        ...lv.filter((v) => v.area === area.id).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
       ];
       ctrlRef.current.setArea(area, data, pts);
       if (meModeRef.current === "traveler") ctrlRef.current.setMe(travelerSpot(area.id), true);
@@ -703,6 +747,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       }
       setTour(tp);
       setShops(shop);
+      setLiveV(lv);
       setEvents(ev);
       setSample(!!data.sample);
       setLoading(false);
@@ -965,7 +1010,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
 
   // ───────── 검색: 고르면 그 지역으로 가서 핀을 열어 줌
   const applyPick = (h: SearchHit) => {
-    const pin = pins.find((p) => p.id === h.id);
+    const pin = pins.find((p) => p.id === h.id) ?? pins.find((p) => p.hall?.id === h.id);
     setCat("all");
     setSub(null);
     if (pin) pick(pin);
@@ -1526,11 +1571,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             </button>
           ))}
         </div>
-        {SUB_CATS.includes(cat) && (
+        {SUB_OF[cat] && (
           <div className={`${s.hud} ${s.chips} ${s.subChips}`}>
-            {(["mart"] as Sub[]).map((k) => (
+            {SUB_OF[cat]!.map((k) => (
               <button key={k} className={sub === k ? s.on : ""} onClick={() => setSub(sub === k ? null : k)}>
-                {SUBS[k].icon} {t(k === "market" ? "subMarket" : "subMart")}
+                {SUBS[k].icon} {t(SUB_LABEL[k])}
               </button>
             ))}
           </div>
@@ -1851,12 +1896,26 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           <h3>
             <Ico i={sel.icon ?? CAT_ICON[sel.cat]} /> {sel.name}
           </h3>
-          {(sel.venue || sel.event) && (
+          {(sel.venue || sel.event || sel.hallEvents) && (
             <VenueEvents
-              list={sel.event ? [sel.event] : events.filter((e) => e.venue === sel.venue)}
+              list={sel.event ? [sel.event] : sel.venue ? events.filter((e) => e.venue === sel.venue) : events.filter((e) => !e.venue && e.lat && e.lon && nearM(sel, { lat: e.lat, lon: e.lon }) < 60)}
               locale={L}
               labels={evLabels}
             />
+          )}
+          {sel.hall && (
+            <div className={s.hallBox}>
+              {sel.hall.g && <p className={s.meta}>🎶 {t("liveGenre")}: {sel.hall.g}</p>}
+              <p className={s.hallLinks}>
+                {sel.hall.ig && (
+                  <a href={indiegoUrl(sel.hall.ig)} target="_blank" rel="noopener noreferrer">🎫 {t("liveSchedule")}</a>
+                )}
+                {sel.hall.web && /^https?:\/\//.test(sel.hall.web) && (
+                  <a href={sel.hall.web} target="_blank" rel="noopener noreferrer">🔗 {t("liveWeb")}</a>
+                )}
+              </p>
+              <p className={s.src}>{t("liveSrc")}</p>
+            </div>
           )}
           {sel.desc && <p>{sel.desc}</p>}
           {sel.kcat && <p className={s.meta}>🏷️ {sel.kcat}</p>}
@@ -1926,7 +1985,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               </a>
             </div>
           )}
-          {!sel.curated && !sel.biz && <small className={s.src}>{sel.kakao ? t("kakaoSrc") : t("tourSrc")}</small>}
+          {!sel.curated && !sel.biz && sel.hall?.id !== sel.id && <small className={s.src}>{sel.kakao ? t("kakaoSrc") : t("tourSrc")}</small>}
         </section>
       )}
 

@@ -63,6 +63,8 @@ function places(): Promise<PlacesSvc | null> {
 /** 카카오 분류 → 우리 지도 분류 */
 function toCat(d: KakaoDoc): Category {
   const c = d.category_name;
+  // 클럽·라이브 바는 카카오에서 '음식점 > 술집' 아래에 있음 → 공연·전시로
+  if (/(술집|유흥)\s*>.*(클럽|나이트)|라이브\s?(클럽|카페|바|홀|하우스)|재즈\s?바|공연장|극장|콘서트/.test(c) && !/영화/.test(c)) return "show";
   if (d.category_group_code === "FD6" || d.category_group_code === "CE7" || /음식점|카페|먹자골목|음식거리/.test(c)) return "food";
   if (/전통시장|쇼핑|시장/.test(c)) return "shop";
   if (/공연장|극장|콘서트/.test(c)) return "show";
@@ -129,7 +131,7 @@ export async function kakaoKeyword(q: string, bbox?: number[], pages = 1): Promi
 }
 
 /** 지도 칩별로 무엇을 찾을지 (호출 수를 아끼려고 칩을 고를 때만) */
-export function kakaoQueriesFor(cat: string): { code?: string; q?: string; pages: number }[] {
+export function kakaoQueriesFor(cat: string): { code?: string; q?: string; pages: number; only?: Category }[] {
   switch (cat) {
     case "all":
     case "must":
@@ -141,7 +143,7 @@ export function kakaoQueriesFor(cat: string): { code?: string; q?: string; pages
     case "market":
       return [{ q: "전통시장", pages: 2 }, { q: "먹자골목", pages: 1 }, { q: "음식문화거리", pages: 1 }];
     case "show":
-      return [{ code: "CT1", pages: 2 }];
+      return [{ code: "CT1", pages: 2 }, { q: "라이브클럽", pages: 2, only: "show" }, { q: "클럽", pages: 2, only: "show" }, { q: "공연장", pages: 1, only: "show" }, { q: "재즈바", pages: 1, only: "show" }];
     case "view":
     case "fun":
     case "nature":

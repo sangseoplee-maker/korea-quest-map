@@ -7,6 +7,7 @@ import type { Locale } from "@/lib/i18n";
 import { PLACES } from "@/lib/places";
 import { buildIndex, pickName, search, type Entry, type HitKind, type ShopLite, type TourLite } from "@/lib/search";
 import { loadTourPlaces } from "./map/areaData";
+import { loadLiveVenues, type LiveVenue } from "@/lib/liveVenues";
 import { Ico } from "./Ico";
 import { kakaoKeyword, kakaoOn, type KPlace } from "@/lib/kakao";
 import { CAT_ICON as CICON } from "@/lib/places";
@@ -69,17 +70,19 @@ export default function SearchPanel({
   const T = TX[locale];
   const [q, setQ] = useState("");
   const [tour, setTour] = useState<Record<string, TourLite[]> | null>(null);
+  const [live, setLive] = useState<LiveVenue[]>([]);
   const [recent, setRecent] = useState<string[]>(() => (typeof window === "undefined" ? [] : loadRecent()));
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     input.current?.focus();
     let stop = false;
     void loadAllTour().then((t) => !stop && setTour(t));
+    void loadLiveVenues().then((l) => !stop && setLive(l));
     return () => {
       stop = true;
     };
   }, []);
-  const index = useMemo(() => buildIndex(tour ?? {}, events, shops, today), [tour, events, shops, today]);
+  const index = useMemo(() => buildIndex(tour ?? {}, events, shops, today, live), [tour, events, shops, today, live]);
   const hits = useMemo(() => search(index, q, area), [index, q, area]);
   const must = useMemo(() => PLACES.filter((p) => p.tier === 1).slice(0, 14), []);
   // 카카오 실시간 검색 (입력이 멈추면 한 번, 서울 전체 범위). 결과는 화면에만

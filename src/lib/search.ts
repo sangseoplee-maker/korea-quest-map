@@ -4,6 +4,7 @@ import { CAT_ICON, PLACES, type Category } from "./places";
 import type { Locale } from "./i18n";
 import { FOOD_STREET } from "@/data/foodStreet.mjs";
 import { FOOD_STREETS, streetArea } from "./foodStreets";
+import { LIVE_ICON, type LiveVenue } from "./liveVenues";
 
 /**
  * 통합 검색: 지역 · 꼭 가볼 곳 · 공연장·미술관 · 공연·전시·축제 · 관광공사 장소 · 가맹점
@@ -70,7 +71,7 @@ function entry(e: Omit<Entry, "norm" | "cho">): Entry {
 }
 
 /** 검색 대상 만들기 (관광공사 장소는 지역별 파일을 다 읽은 뒤 넘김) */
-export function buildIndex(tour: Record<string, TourLite[]>, events: CultureEvent[], shops: ShopLite[], today: string): Entry[] {
+export function buildIndex(tour: Record<string, TourLite[]>, events: CultureEvent[], shops: ShopLite[], today: string, live: LiveVenue[] = []): Entry[] {
   const out: Entry[] = [];
   const areaName = new Map(AREAS.map((a) => [a.id, a.name as Names]));
   for (const a of AREAS) {
@@ -110,6 +111,12 @@ export function buildIndex(tour: Record<string, TourLite[]>, events: CultureEven
       const c: Category = FOOD_STREET.test(`${t.n.ko ?? ""} ${t.n.en ?? ""}`) ? "food" : t.c;
       out.push(entry({ key: `t-${t.id}`, kind: "tour", id: t.id, area, lat: t.lat, lon: t.lon, names: t.n, sub: t.a, icon: CAT_ICON[c], cat: c, boost: c !== t.c ? 10 : 0 }));
     }
+  }
+  // 공연장·라이브클럽·클럽 (관광공사에 같은 이름이 있으면 그쪽으로)
+  const tourNames = new Set(Object.entries(tour).flatMap(([area, l]) => l.map((t) => `${norm(t.n.ko ?? "")}@${area}`)));
+  for (const v of live) {
+    if (v.n.ko && tourNames.has(`${norm(v.n.ko)}@${v.area}`)) continue;
+    out.push(entry({ key: `l-${v.id}`, kind: "venue", id: v.id, area: v.area, lat: v.lat, lon: v.lon, names: v.n as Names, sub: areaName.get(v.area), icon: LIVE_ICON[v.k], cat: "show", boost: v.d ? 14 : 9 }));
   }
   for (const m of shops) {
     out.push(entry({ key: `m-${m.id}`, kind: "shop", id: `m-${m.id}`, area: m.area, lat: m.lat, lon: m.lon, names: m.name, sub: areaName.get(m.area), icon: m.icon, cat: m.cat, boost: 5 }));
