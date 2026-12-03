@@ -1904,6 +1904,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               labels={evLabels}
             />
           )}
+          {sel.desc && <p>{sel.desc}</p>}
           {sel.hall && (
             <div className={s.hallBox}>
               {sel.hall.g && <p className={s.meta}>🎶 {t("liveGenre")}: {sel.hall.g}</p>}
@@ -1918,7 +1919,6 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               <p className={s.src}>{t("liveSrc")}</p>
             </div>
           )}
-          {sel.desc && <p>{sel.desc}</p>}
           {sel.kcat && <p className={s.meta}>🏷️ {sel.kcat}</p>}
           {sel.addr && <p className={s.meta}>📍 {sel.addr}</p>}
           <PlaceInfo
