@@ -2720,3 +2720,111 @@
   font-weight: 700;
   color: #1a73e8;
 }
+
+/* 🔥 실시간 인기 */
+.hotPanel {
+  gap: 6px;
+}
+.community > header h4 .liveDot {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 2px;
+  background: rgba(229, 72, 77, 0.12);
+  color: #e5484d;
+  border: 0;
+}
+.liveFresh {
+  animation: hotPulse 1s ease-in-out 3;
+}
+@keyframes hotPulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+.hotFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.hotFilters > span {
+  flex: 1;
+}
+.hotFilters button {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: transparent;
+  font-size: 12px;
+  cursor: pointer;
+}
+.hotFilters button.on {
+  background: #1f2937;
+  color: #fff;
+  border-color: #1f2937;
+}
+.hotList {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  flex: 1;
+}
+.hotList li + li {
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+.hotList button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 2px;
+  background: none;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+  font-size: 14px;
+  color: inherit;
+}
+.hotRank {
+  width: 26px;
+  text-align: center;
+  font-size: 15px;
+}
+.hotName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hotName small {
+  opacity: 0.6;
+  font-size: 12px;
+}
+.hotLikes {
+  font-weight: 800;
+  color: #e5484d;
+  white-space: nowrap;
+}
+.hotEmpty {
+  padding: 18px 6px;
+  opacity: 0.75;
+  line-height: 1.5;
+}
+.pinHot {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  font-size: 15px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+  pointer-events: none;
+}
+.likeBtn[aria-pressed="true"] {
+  color: #e5484d;
+  border-color: #e5484d;
+}

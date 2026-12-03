@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Locale } from "@/lib/i18n";
 import {
   activityMembers,
+  getPost,
   addComment,
   block,
   createActivity,
@@ -187,8 +188,7 @@ export default function CommunityPanel({
       setTab("board");
       setView({ k: "list" });
     } else if (open.post)
-      void listPosts(area, undefined, signed).then((l) => {
-        const p = l.find((x) => x.id === open.post);
+      void getPost(open.post).then((p) => {
         if (p) setView({ k: "post", post: p });
       });
     else if (open.act)

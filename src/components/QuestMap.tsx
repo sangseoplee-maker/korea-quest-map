@@ -30,6 +30,8 @@ import type { Entry as SearchHit } from "@/lib/search";
 import CommunityPanel, { type CommunityOpen } from "./CommunityPanel";
 import PlaceInfo from "./PlaceInfo";
 import GoogleRating from "./GoogleRating";
+import HotPanel from "./HotPanel";
+import { hotPlaces, likePlace, myPlaceLikes, onHotChange, placeLikeCount } from "@/lib/trending";
 import { COURSES, courseStats, fromCurated, loadKtoCourses, type AnyCourse } from "@/lib/courses";
 import { loadSaved, moveSaved, storeSaved, type Saved } from "@/lib/saved";
 import { FOOD_STREET } from "@/data/foodStreet.mjs";
@@ -226,7 +228,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [liveV, setLiveV] = useState<LiveVenue[]>([]);
   const pendingSel = useRef<string | null>(null);
   const [stamps, setStamps] = useState<string[]>([]);
-  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account" | "wallet" | "community" | "report" | "search">("none");
+  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account" | "wallet" | "community" | "report" | "search" | "hot">("none");
   const pendingPick = useRef<SearchHit | null>(null);
   const [recoverySent, setRecoverySent] = useState(false);
   const scaleBar = useRef<HTMLDivElement>(null);
@@ -243,6 +245,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const dismissedLive = useRef(new Set<number>());
   // 커뮤니티: 지도 위 모임·장소 글, 안 읽은 대화 수
   const [uid, setUid] = useState<string | null>(null);
+  // 🔥 이 지역 인기 장소 (이번 주 좋아요 상위 5곳) — 핀에 불꽃 표시, 좋아요가 바뀌면 바로 갱신
+  const [hotRank, setHotRank] = useState<Map<string, number>>(new Map());
+  const [hotTick, setHotTick] = useState(0);
   const [commOpen, setCommOpen] = useState<CommunityOpen>({});
   const [unread, setUnread] = useState(0);
   const [social, setSocial] = useState<{ acts: Activity[]; posts: Post[] }>({ acts: [], posts: [] });
@@ -480,8 +485,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         (sub ? p.sub === sub : cat === "all" || (cat === "must" ? p.tier === 1 : cat === "market" ? p.sub === "market" || !!p.street : p.cat === cat || !!p.also?.includes(cat))),
     );
     // 겹칠 때 남길 순서: 큐레이션 → 사진 있는 곳 → 나머지
-    return v.sort((a, b) => Number(stepOf.has(b.id)) - Number(stepOf.has(a.id)) || (a.tier ?? 9) - (b.tier ?? 9) || Number(b.curated) - Number(a.curated) || Number(!!b.street) - Number(!!a.street) || Number(!!b.img) - Number(!!a.img));
-  }, [pins, cat, sub, stepOf]);
+    return v.sort((a, b) => Number(stepOf.has(b.id)) - Number(stepOf.has(a.id)) || (hotRank.get(a.id) ?? hotRank.get(a.hall?.id ?? "") ?? 9) - (hotRank.get(b.id) ?? hotRank.get(b.hall?.id ?? "") ?? 9) || (a.tier ?? 9) - (b.tier ?? 9) || Number(b.curated) - Number(a.curated) || Number(!!b.street) - Number(!!a.street) || Number(!!b.img) - Number(!!a.img));
+  }, [pins, cat, sub, stepOf, hotRank]);
   const xp = stamps.length * 50 + eaten.length * 30 + reportXp;
   const level = Math.floor(xp / 100) + 1;
 
@@ -1062,6 +1067,55 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 지역이 다 불러와진 순간 한 번
   }, [loading, loadedArea, pins]);
 
+  // ───────── 🔥 인기 장소 (핀 불꽃) + 장소 좋아요
+  useEffect(() => {
+    if (!ready) return;
+    let stop = false;
+    const load = () =>
+      void hotPlaces({ area: area.id, period: "week", limit: 5 })
+        .then((l) => !stop && setHotRank(new Map(l.map((h, i) => [h.place_id, i + 1]))))
+        .catch(() => {});
+    load();
+    let off: (() => void) | undefined;
+    void onHotChange(() => {
+      load();
+      setHotTick((n) => n + 1);
+    }).then((f) => (stop ? f() : (off = f)));
+    return () => {
+      stop = true;
+      off?.();
+    };
+  }, [ready, area.id]);
+  const [like, setLike] = useState<{ id: string; n: number; mine: boolean; busy?: boolean } | null>(null);
+  const likeable = !!sel && !sel.kakao && !sel.event && !sel.id.startsWith("k-") && !sel.id.startsWith("e-");
+  useEffect(() => {
+    if (!sel || !likeable) return;
+    let stop = false;
+    const id = sel.id;
+    void Promise.all([placeLikeCount(id), uid ? myPlaceLikes([id]) : Promise.resolve(new Set<string>())])
+      .then(([n, mine]) => !stop && setLike((prev) => (prev?.busy && prev.id === id ? prev : { id, n, mine: mine.has(id) })))
+      .catch(() => {});
+    return () => {
+      stop = true;
+    };
+  }, [sel, likeable, uid, hotTick]);
+  const toggleLike = async () => {
+    if (!sel || !likeable) return;
+    if (!uid) {
+      flash(`🔒 ${t("likeLogin")}`, 2200);
+      setPanel("account");
+      return;
+    }
+    const cur0 = like && like.id === sel.id ? like : { id: sel.id, n: 0, mine: false };
+    const on = !cur0.mine;
+    setLike({ id: sel.id, n: Math.max(0, cur0.n + (on ? 1 : -1)), mine: on, busy: true });
+    const e = await likePlace({ id: sel.id, area: area.id, cat: sel.cat, name: { ko: sel.nameKo, [L]: sel.name }, lat: sel.lat, lon: sel.lon }, on);
+    if (e) {
+      setLike({ ...cur0, busy: false });
+      flash(e === "login" ? `🔒 ${t("likeLogin")}` : e === "slowdown" ? "⏳" : "⚠️", 2000);
+    } else setLike((x) => (x ? { ...x, busy: false } : x));
+  };
+
   // ───────── 커뮤니티: 이 동네 모임·장소 글을 지도에 (1분마다 새로)
   useEffect(() => {
     if (!ready) return;
@@ -1431,6 +1485,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               <span className={s.pinHead}>
                 {done ? "⭐" : <Ico i={p.icon ?? CAT_ICON[p.cat]} />}
                 {stepOf.has(p.id) && <span className={s.pinStep}>{stepOf.get(p.id)}</span>}
+                {!stepOf.has(p.id) && (hotRank.has(p.id) || (p.hall && hotRank.has(p.hall.id))) && <span className={s.pinHot}>🔥</span>}
               </span>
               {settings.labels && <span className={s.pinLabel}>{p.name}</span>}
               <span className={s.pinStem} />
@@ -1684,6 +1739,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       <div className={`${s.hud} ${s.ctl}`}>
         <button className={`${s.walletBtn} ${s.reportBtn}`} onClick={() => setPanel(panel === "report" ? "none" : "report")} title={RT.title}>
           📣
+        </button>
+        <button className={s.walletBtn} onClick={() => setPanel(panel === "hot" ? "none" : "hot")} title={t("hotTitle")}>
+          🔥
         </button>
         <button className={s.walletBtn} onClick={() => (panel === "community" ? setPanel("none") : openCommunity({}))} title={t("community")}>
           👥
@@ -1962,6 +2020,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             <button className={s.primary} disabled={stamps.includes(sel.id)} onClick={() => stamp(sel)}>
               {stamps.includes(sel.id) ? `⭐ ${t("stamped")}` : t("stamp")}
             </button>
+            {likeable && (
+              <button className={`${s.saveBtn} ${s.likeBtn}`} aria-pressed={!!(like?.id === sel.id && like.mine)} onClick={() => void toggleLike()}>
+                {like?.id === sel.id && like.mine ? "♥" : "♡"} {like?.id === sel.id && like.n > 0 ? like.n.toLocaleString() : t("likeIt")}
+              </button>
+            )}
             {!sel.kakao && (
               <button
                 className={s.saveBtn}
@@ -2052,6 +2115,20 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         >
           <span className={s.notes}>♪</span> 🎸 <b>{Math.round(nearLive.m)}m {RT.nearBusk}</b> <small>{reportLabel(nearLive.r, RT)} · {agoText(nearLive.r.created_at, RT)}</small> ›
         </button>
+      )}
+
+      {panel === "hot" && (
+        <HotPanel
+          locale={L}
+          area={area.id}
+          signedIn={!!uid}
+          onPlace={(h) => {
+            setPanel("none");
+            onSearchPick({ key: `hot-${h.place_id}`, kind: "place", id: h.place_id, area: h.area, lat: h.lat, lon: h.lon, names: h.name, icon: "", norm: "", cho: "", boost: 0 } as SearchHit);
+          }}
+          onPost={(p) => openCommunity({ post: p.id })}
+          onClose={() => setPanel("none")}
+        />
       )}
 
       {panel === "community" && (

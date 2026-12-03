@@ -138,6 +138,13 @@ export async function listPosts(area: string, kind?: PostKind, signedIn = false)
   return ((data as Post[]) ?? []).filter((p) => !bl.has(p.author));
 }
 
+/** 글 하나 (인기 목록 등 다른 지역 글도 바로 열기) */
+export async function getPost(id: number): Promise<Post | null> {
+  const c = await sb();
+  const { data } = await c.from("posts").select(POST_COLS).eq("id", id).maybeSingle();
+  return (data as Post | null) ?? null;
+}
+
 /** 한 장소의 리뷰 게시판 (지도 위 모든 장소) */
 export async function listPlacePosts(placeId: string, signedIn = false): Promise<Post[]> {
   const c = await sb();
