@@ -1,6 +1,6 @@
 {
- "at": "2026-12-03T04:19:42.819Z",
- "indiego": "목록 157곳, 이번에 80곳 받음",
+ "at": "2026-12-03T04:26:03.066Z",
+ "indiego": "목록 157곳, 이번에 77곳 받음",
  "osm": "433개 받음, 364곳 사용",
  "curated": {
   "rollinghall": "못 찾음",
@@ -17,12 +17,12 @@
   "saenggi": "indiego",
   "unplugged": "nominatim",
   "channel1969": "indiego",
-  "onair": "nominatim",
+  "onair": "indiego",
   "alivehall": "못 찾음",
-  "spacebrick": "osm",
+  "spacebrick": "indiego",
   "bender": "indiego",
   "liveandloud": "indiego",
-  "evans": "nominatim",
+  "evans": "indiego",
   "gopchang": "nominatim",
   "laser": "nominatim",
   "bermuda": "nominatim",
@@ -40,22 +40,22 @@
   "brown": "못 찾음",
   "pacific": "못 찾음"
  },
- "kept": 331,
+ "kept": 352,
  "byArea": {
   "gyeongbok": 26,
-  "myeongdong": 70,
+  "myeongdong": 72,
   "hongdae": 69,
   "seongsu": 6,
-  "jamsil": 9,
-  "yeouido": 7,
+  "jamsil": 7,
+  "yeouido": 6,
   "yongsan": 13,
-  "sac": 10,
+  "sac": 11,
   "olympic": 6,
   "inwangsan": 3,
   "banpo": 3,
   "ttukseom": 1,
   "mangwon": 5,
-  "dongdaemun": 98,
+  "dongdaemun": 119,
   "coex": 5
  }
 }
