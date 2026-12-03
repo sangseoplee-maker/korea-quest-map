@@ -59,7 +59,7 @@ export const LIVE_VENUES = [
   { id: "henz", k: "club", n: { ko: "헨즈", en: "Henz Club" }, m: "헨즈|henz", g: "Hip-hop",
     d: { ko: "래퍼 공연이 자주 열리는 힙합 클럽.", en: "Hip-hop club with frequent rapper showcases.", zh: "常有说唱歌手演出的嘻哈夜店。", ja: "ラッパーのライブが多いヒップホップクラブ。" } },
   { id: "madholic", k: "club", n: { ko: "매드홀릭", en: "Madholic" }, m: "매드홀릭|madholic", g: "Hip-hop · R&B" },
-  { id: "macaroni", k: "club", n: { ko: "마카로니펑키클럽", en: "Macaroni Funky Club" }, m: "마카로니|macaroni", g: "Soul · Funk · Disco",
+  { id: "macaroni", k: "club", n: { ko: "마카로니펑키클럽", en: "Macaroni Funky Club" }, m: "마카로니|macaroni", addr: "서울 마포구 합정동 413-18", g: "Soul · Funk · Disco",
     d: { ko: "올드스쿨·소울·펑크·디스코를 트는 합정의 작은 클럽.", en: "Small Hapjeong club for old-school, soul, funk and disco.", zh: "播放老派、灵魂、放克、迪斯科的小型夜店。", ja: "オールドスクールやソウル、ファンク、ディスコの小さなクラブ。" } },
   { id: "dip", k: "club", n: { ko: "dip", en: "dip" }, m: "^dip$|클럽\\s?dip|^딥$", addr: "서울 마포구 연희로 32", g: "Techno · House",
     d: { ko: "연남동 지하의 테크노·하우스 파티 공간.", en: "Yeonnam-dong basement for techno and house parties.", zh: "延南洞地下的Techno、House派对空间。", ja: "延南洞の地下にあるテクノ・ハウスのパーティースペース。" } },
