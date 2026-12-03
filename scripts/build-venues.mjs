@@ -20,13 +20,30 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "public", "venues-live.json");
 const AREAS = JSON.parse(await readFile(join(ROOT, "src", "data", "areas.json"), "utf8"));
 const UA = "KoreaQuestMap/1.0 (+https://sangseoplee-maker.github.io/korea-quest-map/)";
-const PAGE_BUDGET = Number(process.env.INDIEGO_BUDGET || 80);
+const PAGE_BUDGET = Number(process.env.INDIEGO_BUDGET || 200);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const inBox = (p, [s, w, n, e]) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e;
 const areaOf = (p) => AREAS.find((a) => inBox(p, a.bbox))?.id;
 const HONGDAE = AREAS.find((a) => a.id === "hongdae");
 const distM = (a, b) => Math.hypot((a.lon - b.lon) * 88300, (a.lat - b.lat) * 110540);
 const nk = (s) => String(s || "").replace(/\s|\(.*?\)|[·.,'’-]/g, "").toLowerCase();
+// 같은 곳 판별용 핵심 이름: '클럽·소극장·라이브홀' 같은 말과 지점명을 뗌 (소극장 산울림 = 산울림소극장)
+const core = (s) => nk(s).replace(/클럽|club|소극장|극장|라이브홀|라이브|홀|hall|live|홍대점|홍대|신촌점|구|theat(?:er|re)|씨어터|시어터/g, "");
+const sameCore = (a, b) => {
+  const x = core(a), y = core(b);
+  return x.length >= 2 && y.length >= 2 && (x === y || (Math.min(x.length, y.length) >= 3 && (x.includes(y) || y.includes(x))));
+};
+const twin = (x, v) => {
+  const d = distM(x, v);
+  // 같은 자리 (주소로 대충 찾은 좌표끼리는 제외)
+  if (d < 15 && x.how !== "nominatim" && v.how !== "nominatim" && x.how !== "osm-addr" && v.how !== "osm-addr") return true;
+  const names = [x.n.ko, x.n.en].filter(Boolean), other = [v.n.ko, v.n.en].filter(Boolean);
+  return names.some((a) => other.some((b) => {
+    const p = core(a), q = core(b);
+    if (p.length < 2 || q.length < 2) return false;
+    return (p === q && d < 150) || (d < 60 && sameCore(a, b));
+  }));
+};
 const r6 = (v) => +Number(v).toFixed(6);
 
 async function get(url, opt = {}) {
@@ -200,7 +217,7 @@ async function main() {
     if (used.has(`ig${v.ig}`)) continue;
     const area = areaOf(v);
     if (!area) continue;
-    if (venues.some((x) => distM(x, v) < 25 && (nk(x.n.ko).includes(nk(v.n)) || nk(v.n).includes(nk(x.n.ko))))) continue;
+    if (venues.some((x) => twin(x, { ...v, n: { ko: v.n } }))) continue;
     used.add(`ig${v.ig}`);
     venues.push({ id: `lv-ig${v.ig}`, area, k: /씨어터|시어터|극장|아트센터|theater/i.test(v.n) ? "theater" : "live", n: { ko: v.n }, lat: v.lat, lon: v.lon, addr: v.addr, how: "indiego", ig: v.ig });
   }
@@ -209,7 +226,7 @@ async function main() {
     if (used.has(v.osm)) continue;
     const area = areaOf(v);
     if (!area) continue;
-    const dup = venues.some((x) => (distM(x, v) < 30 && x.k === v.k) || (distM(x, v) < 80 && (nk(x.n.ko) === nk(v.n.ko) || (x.n.en && v.n.en && nk(x.n.en) === nk(v.n.en)))));
+    const dup = venues.some((x) => twin(x, v));
     if (dup) continue;
     const n = Object.fromEntries(Object.entries(v.n).filter(([, x]) => x));
     venues.push({ id: `lv-${v.osm}`, area, k: v.k, n, lat: v.lat, lon: v.lon, how: "osm", osm: v.osm, web: v.web });
