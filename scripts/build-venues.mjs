@@ -78,7 +78,7 @@ async function indiego(prev) {
         } catch {
           name = m?.[1] ?? "";
         }
-        cache[id] = { n: (name || title || "").replace(/\s*[|-]\s*인디고.*$/i, "").trim(), lat: m ? r6(m[2]) : null, lon: m ? r6(m[3]) : null, addr: addr?.trim(), at: new Date().toISOString().slice(0, 10) };
+        cache[id] = { n: (name || title || "").replace(/\s*[|-]\s*(?:인디고|indiego).*$/i, "").trim(), lat: m ? r6(m[2]) : null, lon: m ? r6(m[3]) : null, addr: addr?.trim(), at: new Date().toISOString().slice(0, 10) };
       } catch (e) {
         cache[id] = { ...(c ?? { n: "", lat: null, lon: null }), at: new Date().toISOString().slice(0, 10), err: String(e.message).slice(0, 60) };
       }
