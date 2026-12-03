@@ -29,6 +29,7 @@ import { Ico } from "./Ico";
 import type { Entry as SearchHit } from "@/lib/search";
 import CommunityPanel, { type CommunityOpen } from "./CommunityPanel";
 import PlaceInfo from "./PlaceInfo";
+import GoogleRating from "./GoogleRating";
 import { COURSES, courseStats, fromCurated, loadKtoCourses, type AnyCourse } from "@/lib/courses";
 import { loadSaved, moveSaved, storeSaved, type Saved } from "@/lib/saved";
 import { FOOD_STREET } from "@/data/foodStreet.mjs";
@@ -1943,6 +1944,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             <p className={s.meta}>
               📞 <a href={`tel:${sel.tel.split(/[,~]/)[0].trim()}`}>{sel.tel}</a>
             </p>
+          )}
+          {sel.cat === "food" && !sel.street && !sel.biz && (
+            <GoogleRating name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} fallbackUrl={mapLinks(sel).google} />
           )}
           {sel.cat === "food" && dishesFor(sel.nameKo, foods).length > 0 && (
             <div className={s.dishes}>

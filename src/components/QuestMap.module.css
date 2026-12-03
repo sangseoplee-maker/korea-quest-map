@@ -2666,3 +2666,57 @@
   font-weight: 700;
   font-size: 0.92em;
 }
+
+/* Google 평점 (식당) — 작은 Google 지도와 함께 */
+.gRate {
+  margin: 6px 0;
+}
+.gRate a {
+  font-weight: 700;
+}
+.gRateBtn {
+  margin: 6px 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid #dadce0;
+  background: #fff;
+  color: #202124;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gBox {
+  margin: 8px 0;
+  padding: 8px;
+  border: 1px solid #dadce0;
+  border-radius: 12px;
+  background: #fff;
+  color: #202124;
+  display: grid;
+  gap: 6px;
+}
+.gMap {
+  height: 120px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.gInfo {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gScore {
+  font-size: 1.15em;
+}
+.gScore span {
+  color: #fbbc04;
+}
+.gBrand {
+  margin-left: auto;
+  font-weight: 700;
+  color: #5f6368;
+}
+.gBox a {
+  font-weight: 700;
+  color: #1a73e8;
+}
