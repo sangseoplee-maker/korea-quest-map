@@ -1,14 +1,14 @@
 {
- "at": "2026-12-06T00:57:42.764Z",
+ "at": "2026-12-06T19:19:22.829Z",
  "budget": 700,
  "places": 1975,
  "langs": {
   "ko": {
-   "waiting": 1769,
-   "called": 0,
-   "withText": 0,
+   "waiting": 1770,
+   "called": 700,
+   "withText": 700,
    "errors": 0,
-   "stopped": "ko 하루 한도 도달"
+   "stopped": ""
   },
   "en": {
    "waiting": 0,
@@ -19,18 +19,18 @@
   },
   "zh": {
    "waiting": 141,
-   "called": 0,
-   "withText": 0,
+   "called": 141,
+   "withText": 141,
    "errors": 0,
-   "stopped": "zh 하루 한도 도달"
+   "stopped": ""
   },
   "ja": {
-   "waiting": 138,
-   "called": 0,
-   "withText": 0,
+   "waiting": 137,
+   "called": 137,
+   "withText": 137,
    "errors": 0,
-   "stopped": "ja 하루 한도 도달"
+   "stopped": ""
   }
  },
- "written": 0
+ "written": 818
 }

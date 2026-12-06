@@ -1,22 +1,27 @@
 {
- "at": "2026-12-06T00:57:41.948Z",
- "listed": 0,
- "fetched": 0,
- "kept": 0,
- "stopped": "",
+ "at": "2026-12-06T19:18:32.885Z",
+ "listed": 77,
+ "fetched": 40,
+ "kept": 23,
+ "stopped": "이번 실행 한도",
+ "ways": {
+  "areaBasedList2 lDongRegnCd": 0,
+  "areaBasedList2 areaCode": 0,
+  "locationBasedList2 mapX": 77
+ },
  "translate": {
   "en": {
-   "waiting": 0,
+   "waiting": 78,
    "done": 0
   },
   "zh": {
-   "waiting": 0,
+   "waiting": 79,
    "done": 0
   },
   "ja": {
-   "waiting": 0,
+   "waiting": 79,
    "done": 0
   }
  },
- "calls": 1
+ "calls": 150
 }
