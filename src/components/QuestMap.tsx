@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AREAS, DEFAULT_AREA, getArea } from "@/lib/areas";
 import { DICT, LOCALES, LOCALE_LABEL, type DictKey, type Locale } from "@/lib/i18n";
 import { CAT_COLOR, CAT_ICON, PLACES, type Category, type LandmarkKind } from "@/lib/places";
-import { loadAreaData, loadTourPlaces, type TourPlace } from "./map/areaData";
+import { loadAreaData, loadTourPlaces, newSince, type TourPlace } from "./map/areaData";
 import type { MapPoint, SceneController, ViewMode } from "./map/SceneController";
 import type { Style, TimeMode, Weather } from "./map/environment";
 import { currentWeather, loadWeather, type WeatherData } from "@/lib/weather";
@@ -131,6 +131,7 @@ interface Pin {
   sub?: Sub; // 재래시장·수퍼마켓 / 라이브클럽·클럽·극장
   hall?: LiveVenue; // 인디고·OSM·블로그에서 모은 공연장·클럽
   hallEvents?: boolean; // 근처 행사를 이 공연장 일정으로 보여 줌
+  fresh?: string; // 🆕 새로 추가된 날
 }
 
 // 공연·축제는 지역과 상관없이 한 번만 불러옴
@@ -367,7 +368,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         const hallK = !street && t.c !== "food" && t.c !== "shop" && isVenueName(nm) ? venueKind(nm) : null;
         return {
           id: t.id, cat: street ? "food" : hallK ? "show" : t.c, lat: t.lat, lon: t.lon, name: pickName(t.n, L), nameKo: t.n.ko || pickName(t.n, L),
-          addr: pickName(t.a, L), img: t.img, tel: t.tel, curated: false, tourId: t.id, enCid: t.f?.en, street,
+          addr: pickName(t.a, L), img: t.img, tel: t.tel, curated: false, tourId: t.id, enCid: t.f?.en, street, fresh: newSince(t) ?? undefined,
           ...(hallK ? { icon: hallK === "live" ? LIVE_ICON.live : LIVE_ICON.theater, sub: hallK === "live" ? "live" : "stage", hallEvents: true } : {}),
         } as Pin;
       });
@@ -1485,7 +1486,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               <span className={s.pinHead}>
                 {done ? "⭐" : <Ico i={p.icon ?? CAT_ICON[p.cat]} />}
                 {stepOf.has(p.id) && <span className={s.pinStep}>{stepOf.get(p.id)}</span>}
-                {!stepOf.has(p.id) && (hotRank.has(p.id) || (p.hall && hotRank.has(p.hall.id))) && <span className={s.pinHot}>🔥</span>}
+                {!stepOf.has(p.id) && (hotRank.has(p.id) || (p.hall && hotRank.has(p.hall.id))) ? (
+                  <span className={s.pinHot}>🔥</span>
+                ) : (
+                  !stepOf.has(p.id) && p.fresh && <span className={s.pinHot}>🆕</span>
+                )}
               </span>
               {settings.labels && <span className={s.pinLabel}>{p.name}</span>}
               <span className={s.pinStem} />
@@ -1962,6 +1967,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               labels={evLabels}
             />
           )}
+          {sel.fresh && <p className={s.freshLine}>🆕 {t("freshPlace").replace("{d}", sel.fresh.slice(5).replace("-", "/"))}</p>}
           {sel.desc && <p>{sel.desc}</p>}
           {sel.hall && (
             <div className={s.hallBox}>

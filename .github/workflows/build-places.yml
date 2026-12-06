@@ -20,6 +20,7 @@ on:
       - .github/workflows/build-places.yml
   schedule:
     - cron: "13 19 * * *" # 매일 04:13 KST
+    - cron: "43 6 * * *" # 매일 15:43 KST (새벽 실행이 밀리거나 실패해도 그날 안에 한 번 더)
   workflow_dispatch:
     inputs:
       areas:

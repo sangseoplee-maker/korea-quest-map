@@ -193,7 +193,7 @@ const ko = {
   partner: "제휴 가맹점",
   medicalNote: "병원·약국은 위치와 연락처만 안내해요",
   subMarket: "재래시장",
-  subMart: "수퍼마켓·편의점", subLive: "라이브클럽·공연장", hotTitle: "지금 인기", likeIt: "좋아요", likeLogin: "좋아요는 로그인한 회원만 누를 수 있어요", subClub: "클럽", subStage: "극장·소극장", liveSchedule: "공연 일정 보기 (인디고)", liveWeb: "공식 채널", liveSrc: "정보: 인디고·OpenStreetMap·블로그·커뮤니티 모음 — 영업 여부·연령 제한은 방문 전에 확인하세요", liveGenre: "장르", savePlace: "찜", savedPlace: "찜함", savedHint: "찜했어요. 이 지역에서 2곳 이상 찜하면 ‘내 코스’가 생겨요", reorder: "순서 바꾸기", reorderDone: "완료", ktoCourse: "관광공사 추천", ktoSrc: "코스 출처: 한국관광공사 (대한민국 구석구석)", marketStreet: "시장·음식거리", kakaoSrc: "장소 정보: 카카오맵", openKakao: "카카오맵에서 보기",
+  subMart: "수퍼마켓·편의점", subLive: "라이브클럽·공연장", hotTitle: "지금 인기", freshPlace: "새로 추가된 곳 ({d})", likeIt: "좋아요", likeLogin: "좋아요는 로그인한 회원만 누를 수 있어요", subClub: "클럽", subStage: "극장·소극장", liveSchedule: "공연 일정 보기 (인디고)", liveWeb: "공식 채널", liveSrc: "정보: 인디고·OpenStreetMap·블로그·커뮤니티 모음 — 영업 여부·연령 제한은 방문 전에 확인하세요", liveGenre: "장르", savePlace: "찜", savedPlace: "찜함", savedHint: "찜했어요. 이 지역에서 2곳 이상 찜하면 ‘내 코스’가 생겨요", reorder: "순서 바꾸기", reorderDone: "완료", ktoCourse: "관광공사 추천", ktoSrc: "코스 출처: 한국관광공사 (대한민국 구석구석)", marketStreet: "시장·음식거리", kakaoSrc: "장소 정보: 카카오맵", openKakao: "카카오맵에서 보기",
   courses: "추천 코스", courseOff: "코스 끄기", course: "코스", courseDone: "코스 완주!", hoursFmt: "약 {h}시간",
 };
 
@@ -374,7 +374,7 @@ const en: Dict = {
   partner: "Partner shop",
   medicalNote: "Hospitals & pharmacies: location and contact only",
   subMarket: "Traditional markets",
-  subMart: "Supermarkets & convenience", subLive: "Live music", hotTitle: "Trending now", likeIt: "Like", likeLogin: "Log in to like places", subClub: "Clubs", subStage: "Theaters", liveSchedule: "Gig schedule (indiego)", liveWeb: "Official page", liveSrc: "Sources: indiego, OpenStreetMap, blogs & communities — check opening and age rules before you go", liveGenre: "Genre", savePlace: "Save", savedPlace: "Saved", savedHint: "Saved. Save 2+ places in this area to get ‘My route’", reorder: "Reorder", reorderDone: "Done", ktoCourse: "Korea Tourism pick", ktoSrc: "Route: Korea Tourism Organization (VisitKorea)", marketStreet: "Markets & food streets", kakaoSrc: "Place info: Kakao Map", openKakao: "Open in Kakao Map",
+  subMart: "Supermarkets & convenience", subLive: "Live music", hotTitle: "Trending now", freshPlace: "Newly added ({d})", likeIt: "Like", likeLogin: "Log in to like places", subClub: "Clubs", subStage: "Theaters", liveSchedule: "Gig schedule (indiego)", liveWeb: "Official page", liveSrc: "Sources: indiego, OpenStreetMap, blogs & communities — check opening and age rules before you go", liveGenre: "Genre", savePlace: "Save", savedPlace: "Saved", savedHint: "Saved. Save 2+ places in this area to get ‘My route’", reorder: "Reorder", reorderDone: "Done", ktoCourse: "Korea Tourism pick", ktoSrc: "Route: Korea Tourism Organization (VisitKorea)", marketStreet: "Markets & food streets", kakaoSrc: "Place info: Kakao Map", openKakao: "Open in Kakao Map",
   courses: "Routes", courseOff: "Hide route", course: "Route", courseDone: "Route complete!", hoursFmt: "~{h} h",
 };
 
@@ -553,7 +553,7 @@ const zh: Dict = {
   partner: "合作商家",
   medicalNote: "医院·药店仅提供位置和联系方式",
   subMarket: "传统市场",
-  subMart: "超市·便利店", subLive: "Live House", hotTitle: "实时人气", likeIt: "赞", likeLogin: "登录后才能点赞", subClub: "夜店", subStage: "剧场", liveSchedule: "查看演出日程 (indiego)", liveWeb: "官方页面", liveSrc: "信息来源：indiego、OpenStreetMap、博客与社区 — 营业情况和年龄限制请出发前确认", liveGenre: "曲风", savePlace: "收藏", savedPlace: "已收藏", savedHint: "已收藏。在此地区收藏2处以上即可生成“我的路线”", reorder: "调整顺序", reorderDone: "完成", ktoCourse: "韩国观光公社推荐", ktoSrc: "路线来源：韩国观光公社", marketStreet: "市场·美食街", kakaoSrc: "地点信息：Kakao地图", openKakao: "在Kakao地图中查看",
+  subMart: "超市·便利店", subLive: "Live House", hotTitle: "实时人气", freshPlace: "新增地点 ({d})", likeIt: "赞", likeLogin: "登录后才能点赞", subClub: "夜店", subStage: "剧场", liveSchedule: "查看演出日程 (indiego)", liveWeb: "官方页面", liveSrc: "信息来源：indiego、OpenStreetMap、博客与社区 — 营业情况和年龄限制请出发前确认", liveGenre: "曲风", savePlace: "收藏", savedPlace: "已收藏", savedHint: "已收藏。在此地区收藏2处以上即可生成“我的路线”", reorder: "调整顺序", reorderDone: "完成", ktoCourse: "韩国观光公社推荐", ktoSrc: "路线来源：韩国观光公社", marketStreet: "市场·美食街", kakaoSrc: "地点信息：Kakao地图", openKakao: "在Kakao地图中查看",
   courses: "推荐路线", courseOff: "关闭路线", course: "路线", courseDone: "路线完成！", hoursFmt: "约{h}小时",
 };
 
@@ -732,7 +732,7 @@ const ja: Dict = {
   partner: "提携店",
   medicalNote: "病院・薬局は場所と連絡先のみ",
   subMarket: "伝統市場",
-  subMart: "スーパー・コンビニ", subLive: "ライブハウス", hotTitle: "いま人気", likeIt: "いいね", likeLogin: "「いいね」はログインした会員のみ", subClub: "クラブ", subStage: "劇場", liveSchedule: "公演スケジュール (indiego)", liveWeb: "公式ページ", liveSrc: "情報：indiego・OpenStreetMap・ブログ・コミュニティ — 営業状況や年齢制限は事前に確認してください", liveGenre: "ジャンル", savePlace: "保存", savedPlace: "保存済み", savedHint: "保存しました。このエリアで2か所以上保存すると「マイコース」ができます", reorder: "並べ替え", reorderDone: "完了", ktoCourse: "観光公社おすすめ", ktoSrc: "コース出典：韓国観光公社", marketStreet: "市場・グルメ通り", kakaoSrc: "スポット情報：カカオマップ", openKakao: "カカオマップで見る",
+  subMart: "スーパー・コンビニ", subLive: "ライブハウス", hotTitle: "いま人気", freshPlace: "新しく追加 ({d})", likeIt: "いいね", likeLogin: "「いいね」はログインした会員のみ", subClub: "クラブ", subStage: "劇場", liveSchedule: "公演スケジュール (indiego)", liveWeb: "公式ページ", liveSrc: "情報：indiego・OpenStreetMap・ブログ・コミュニティ — 営業状況や年齢制限は事前に確認してください", liveGenre: "ジャンル", savePlace: "保存", savedPlace: "保存済み", savedHint: "保存しました。このエリアで2か所以上保存すると「マイコース」ができます", reorder: "並べ替え", reorderDone: "完了", ktoCourse: "観光公社おすすめ", ktoSrc: "コース出典：韓国観光公社", marketStreet: "市場・グルメ通り", kakaoSrc: "スポット情報：カカオマップ", openKakao: "カカオマップで見る",
   courses: "おすすめコース", courseOff: "コースを消す", course: "コース", courseDone: "コース制覇！", hoursFmt: "約{h}時間",
 };
 

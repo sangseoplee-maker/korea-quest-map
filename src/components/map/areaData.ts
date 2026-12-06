@@ -37,6 +37,19 @@ export interface TourPlace {
   tel?: string;
   f?: Partial<Record<"en" | "zh" | "ja", number>>; // 외국어 서비스 콘텐츠 id
   s?: 1; // 먹자골목·음식문화거리
+  since?: string; // 우리 지도에 처음 들어온 날 (YYYY-MM-DD, 60일까지만)
+  cr?: string; // 관광공사 등록일 (YYYYMMDD, 90일 안일 때만)
+}
+
+/** 🆕 새로 생긴 곳: 우리 지도에 들어온 지 14일, 또는 관광공사 등록 30일 안 */
+export function newSince(t: Pick<TourPlace, "since" | "cr">, now = Date.now()): string | null {
+  const day = 864e5;
+  if (t.since && now - Date.parse(t.since) < 14 * day) return t.since;
+  if (t.cr) {
+    const d = `${t.cr.slice(0, 4)}-${t.cr.slice(4, 6)}-${t.cr.slice(6, 8)}`;
+    if (now - Date.parse(d) < 30 * day) return d;
+  }
+  return null;
 }
 
 export async function loadTourPlaces(area: AreaMeta): Promise<TourPlace[]> {

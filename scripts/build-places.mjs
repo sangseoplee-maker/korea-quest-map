@@ -116,6 +116,12 @@ async function fetchList(lang, _typeId, area) {
   return out;
 }
 
+// 관광공사 등록일(createdtime YYYYMMDDhhmmss)이 90일 안
+const fresh = (t) => {
+  const m = /^(\d{4})(\d{2})(\d{2})/.exec(String(t || ""));
+  return !!m && Date.now() - Date.parse(`${m[1]}-${m[2]}-${m[3]}`) < 90 * 864e5;
+};
+
 const okImage = (it) => {
   const img = it.firstimage || it.firstimage2 || "";
   const lic = String(it.cpyrhtDivCd || "");
@@ -173,6 +179,7 @@ async function buildArea(area, loader) {
     lon: +r.lon.toFixed(6),
     n: { ko: r.it.title },
     a: { ko: r.it.addr1 || "" },
+    ...(fresh(r.it.createdtime) ? { cr: String(r.it.createdtime).slice(0, 8) } : {}),
     img: okImage(r.it),
     tel: r.it.tel || "",
     ...(r.street ? { s: 1 } : {}),
@@ -225,7 +232,8 @@ async function buildArea(area, loader) {
   }
 
   // 외국어 이름이 있고 사진이 있는 곳을 우선 (외국인 관광객 기준)
-  const score = (p) => Object.keys(p.n).length * 2 + (p.img ? 3 : 0) + (p.s ? 100 : 0); // 음식 거리는 꼭 남김
+  // 관광공사에 새로 등록된 곳(90일 안)도 앞쪽으로 — 지도가 최신 정보를 놓치지 않게
+  const score = (p) => Object.keys(p.n).length * 2 + (p.img ? 3 : 0) + (p.s ? 100 : 0) + (p.cr ? 4 : 0); // 음식 거리는 꼭 남김
   places.sort((a, b) => score(b) - score(a));
   // 카테고리별로 번갈아 뽑아 한 종류(예: 쇼핑)가 지도를 덮지 않게
   const byCat = new Map();
@@ -306,7 +314,24 @@ async function main() {
       console.warn(`  ! ${area.id}: 받은 장소가 없어 기존 파일을 유지합니다`);
       continue;
     }
-    const json = JSON.stringify({ v: 1, source: "TourAPI", updated: new Date().toISOString().slice(0, 10), places });
+    // 처음 본 날(since): 지난 파일에 없던 곳 = 오늘 새로 추가. 60일 지나면 지움 (앱에서 🆕 표시)
+    const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
+    let prevSeen = null;
+    try {
+      prevSeen = new Map(JSON.parse(await readFile(join(OUT, `${area.id}.json`), "utf8")).places.map((p) => [p.id, p.since ?? ""]));
+    } catch {
+      /* 처음 만드는 지역: 모두 기존 장소로 봄 */
+    }
+    const cutoff = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+    let added = 0;
+    for (const p of places) {
+      const since = prevSeen ? (prevSeen.has(p.id) ? prevSeen.get(p.id) : today) : "";
+      if (since && since >= cutoff) p.since = since;
+      else delete p.since;
+      if (since === today) added++;
+    }
+    REPORT[area.id].added = added;
+    const json = JSON.stringify({ v: 1, source: "TourAPI", updated: today, places });
     REPORT[area.id].total = places.length;
     await writeFile(join(OUT, `${area.id}.json`), json);
     const by = places.reduce((m, p) => ((m[p.c] = (m[p.c] || 0) + 1), m), {});

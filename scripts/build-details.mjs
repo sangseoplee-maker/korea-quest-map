@@ -73,7 +73,7 @@ async function getOne(lang, cid) {
     try {
       const res = await fetch(url, { headers: { accept: "application/json" } });
       const text = await res.text();
-      if (/LIMITED_NUMBER_OF_SERVICE_REQUESTS|요청.*초과|429/.test(text) || res.status === 429) throw new Quota(`${lang} 하루 한도 도달`);
+      if (/LIMITED_NUMBER_OF_SERVICE_REQUESTS|"resultCode"\s*:\s*"22"|<returnReasonCode>22</.test(text) || res.status === 429) throw new Quota(`${lang} 하루 한도 도달`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       if (text.trim().startsWith("<")) throw new Error(`XML ${text.slice(0, 120).replace(/\s+/g, " ")}`);
       const json = JSON.parse(text);

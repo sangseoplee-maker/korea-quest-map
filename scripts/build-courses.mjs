@@ -79,12 +79,28 @@ async function main() {
   const report = { at: new Date().toISOString(), listed: 0, fetched: 0, kept: 0, stopped: "" };
   const now = Date.now();
   try {
-    // 1) 서울 여행코스 목록
+    // 1) 서울 여행코스 목록 — 코스는 법정동 코드가 비어 있는 경우가 많아 여러 방법으로 받음
     const list = [];
-    for (let page = 1; page <= 5; page++) {
-      const r = await call("areaBasedList2", { lDongRegnCd: 11, contentTypeId: 25, numOfRows: 100, pageNo: page, arrange: "C" });
-      list.push(...r.list);
-      if (page * 100 >= r.total) break;
+    const seen = new Set();
+    const ways = [
+      { op: "areaBasedList2", p: { lDongRegnCd: 11 } },
+      { op: "areaBasedList2", p: { areaCode: 1 } },
+      { op: "locationBasedList2", p: { mapX: 126.978, mapY: 37.5665, radius: 20000 } },
+    ];
+    report.ways = {};
+    for (const w of ways) {
+      let got = 0;
+      for (let page = 1; page <= 5; page++) {
+        const r = await call(w.op, { ...w.p, contentTypeId: 25, numOfRows: 100, pageNo: page, arrange: "C" });
+        for (const c of r.list) {
+          if (seen.has(String(c.contentid))) continue;
+          seen.add(String(c.contentid));
+          list.push(c);
+          got++;
+        }
+        if (page * 100 >= r.total) break;
+      }
+      report.ways[`${w.op} ${Object.keys(w.p)[0]}`] = got;
     }
     report.listed = list.length;
     // 2) 새 코스(또는 60일 지난 코스)만 상세

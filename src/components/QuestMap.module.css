@@ -2828,3 +2828,14 @@
   color: #e5484d;
   border-color: #e5484d;
 }
+.freshLine {
+  margin: 4px 0;
+  font-weight: 700;
+  color: #0b7a3e;
+}
+.hotDate {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0b7a3e;
+  white-space: nowrap;
+}
