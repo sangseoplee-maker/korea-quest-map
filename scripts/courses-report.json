@@ -1,9 +1,9 @@
 {
- "at": "2026-12-06T19:18:32.885Z",
+ "at": "2026-12-07T01:10:35.248Z",
  "listed": 77,
- "fetched": 40,
- "kept": 23,
- "stopped": "이번 실행 한도",
+ "fetched": 37,
+ "kept": 36,
+ "stopped": "",
  "ways": {
   "areaBasedList2 lDongRegnCd": 0,
   "areaBasedList2 areaCode": 0,
@@ -11,17 +11,17 @@
  },
  "translate": {
   "en": {
-   "waiting": 78,
+   "waiting": 111,
    "done": 0
   },
   "zh": {
-   "waiting": 79,
+   "waiting": 112,
    "done": 0
   },
   "ja": {
-   "waiting": 79,
+   "waiting": 112,
    "done": 0
   }
  },
- "calls": 150
+ "calls": 136
 }
