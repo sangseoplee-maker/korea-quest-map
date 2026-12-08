@@ -881,7 +881,10 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     setMeMode(m);
   };
 
-  const startTraveler = (msg: string) => {
+  // 실제 위치가 지도 영역(서울 지역들) 바깥인지 — 화면 위에 계속 알려 줌
+  const [outside, setOutside] = useState(false);
+  const startTraveler = (msg: string, isOutside = false) => {
+    setOutside(isOutside);
     setMode("traveler");
     ctrlRef.current?.setMe(travelerSpot(area.id), true);
     ctrlRef.current?.focusMe();
@@ -893,6 +896,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     watchRef.current = null;
     gpsRef.current = null;
     setMode("off");
+    setOutside(false);
     setNear(null);
     ctrlRef.current?.setMe(null);
     if (settings.share) void leavePresence();
@@ -918,10 +922,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       firstFix.current = false;
       const inArea = AREAS.find((a) => g.lat >= a.bbox[0] && g.lat <= a.bbox[2] && g.lon >= a.bbox[1] && g.lon <= a.bbox[3]);
       if (!inArea) {
-        if (first || meModeRef.current !== "traveler") startTraveler(`✈️ ${t("locOutside")}`);
+        if (first || meModeRef.current !== "traveler") startTraveler(`🗺️ ${t("locOutside")}`, true);
         return;
       }
       const wasGps = meModeRef.current === "gps";
+      setOutside(false);
       setMode("gps");
       ctrlRef.current?.setMe(g, first || !wasGps);
       if (inArea.id !== area.id) {
@@ -2264,6 +2269,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       )}
 
       {toast && <div className={`${s.hud} ${s.toast}`}>{toast}</div>}
+      {outside && meMode === "traveler" && (
+        <button className={`${s.hud} ${s.outsideTag}`} onClick={() => flash(`🗺️ ${t("locOutside")}`, 5000)}>
+          🗺️ {t("locOutsideTag")}
+        </button>
+      )}
       {loading && <div className={`${s.hud} ${s.loading}`}>{t("loading")}</div>}
       {sample && !loading && <div className={`${s.hud} ${s.sample}`}>{t("sample")}</div>}
       {panel === "search" && (
