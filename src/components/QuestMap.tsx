@@ -63,7 +63,7 @@ interface Settings {
 }
 
 const DEFAULTS: Settings = {
-  view: "iso", time: "auto", weather: "auto", dust: -1, style: "real", quality: true,
+  view: "iso", time: "auto", weather: "auto", dust: -1, style: "anime", quality: true,
   labels: true, buildings: true, landmarks: true, shadows: true, speed: 1, bike: true, trails: true, share: false, autoLoc: false,
 };
 const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️" };
@@ -494,7 +494,15 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   // 저장된 설정·진행 상황, URL의 지역 불러오기
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- 브라우저 저장소는 마운트 후에만 읽을 수 있음 */
-    setSettings(load("kqm-settings", DEFAULTS));
+    {
+      // 애니풍이 새 기본 스타일: 예전에 저장된 설정도 한 번은 애니풍으로 바꿔 보여 줌 (설정에서 되돌릴 수 있음)
+      const st = load<Settings & { styleV?: number }>("kqm-settings", DEFAULTS);
+      if (st.styleV !== 2) {
+        const next = { ...DEFAULTS, ...st, style: "anime" as Style, styleV: 2 };
+        save("kqm-settings", next);
+        setSettings(next);
+      } else setSettings({ ...DEFAULTS, ...st });
+    }
     const prog = load<{ ids: string[]; foods: string[] }>("kqm-progress", { ids: [], foods: [] });
     setStamps(prog.ids);
     setEaten(prog.foods);
@@ -1823,7 +1831,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           <div className={s.row}>
             <span>{t("style")}</span>
             <div className={s.seg}>
-              {(["real", "game", "toon"] as Style[]).map((v) => (
+              {(["anime", "real", "game", "toon"] as Style[]).map((v) => (
                 <button key={v} className={settings.style === v ? s.on : ""} onClick={() => update({ style: v })}>
                   {t(v)}
                 </button>

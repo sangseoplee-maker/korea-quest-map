@@ -12,14 +12,15 @@ export const FACADE = {
  * 벽면에 층·창문 격자를 그리고, 밤에는 일부 창문에 불을 켜고, 눈이 오면 지붕을 하얗게.
  * 텍스처 없이 월드 좌표로 계산하므로 건물 수천 채도 그리기 호출 하나로 처리된다.
  */
-export function patchFacade(mat: THREE.MeshStandardMaterial, windows: boolean) {
+export function patchFacade(mat: THREE.MeshStandardMaterial, windows: boolean, instanced = false) {
+  const M = instanced ? "modelMatrix * instanceMatrix" : "modelMatrix";
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, FACADE);
     sh.vertexShader =
       "varying vec3 vWPos;\nvarying vec3 vWN;\n" +
       sh.vertexShader.replace(
         "#include <project_vertex>",
-        "#include <project_vertex>\n  vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\n  vWN = normalize(mat3(modelMatrix) * objectNormal);",
+        `#include <project_vertex>\n  vWPos = (${M} * vec4(transformed, 1.0)).xyz;\n  vWN = normalize(mat3(${M}) * objectNormal);`,
       );
     const win = windows
       ? `if (abs(vWN.y) < 0.35 && vWPos.y > 2.6) {
@@ -49,7 +50,7 @@ export function patchFacade(mat: THREE.MeshStandardMaterial, windows: boolean) {
           "#include <emissivemap_fragment>\n  totalEmissiveRadiance += kLit * uNight * vec3(1.0, 0.76, 0.45) * 1.25;",
         );
   };
-  mat.customProgramCacheKey = () => (windows ? "kqm-facade-w" : "kqm-facade");
+  mat.customProgramCacheKey = () => (windows ? "kqm-facade-w" : "kqm-facade") + (instanced ? "-i" : "");
 }
 
 // ───────────────────────── 나무

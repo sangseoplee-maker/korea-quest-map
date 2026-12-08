@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
@@ -101,6 +102,29 @@ function paint(geo: THREE.BufferGeometry, wall: THREE.Color, roofC: THREE.Color)
     col[i * 3 + 2] = c.b;
   }
   geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+}
+
+/** 애니풍: 명소 모델의 어둡고 칙칙한 색을 밝은 파스텔로 (사실감보다 귀여움) */
+function pastelize(root: THREE.Object3D) {
+  const seen = new Set<THREE.Material>();
+  const white = new THREE.Color("#ffffff");
+  const hsl = { h: 0, s: 0, l: 0 };
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+      if (seen.has(m) || !(m instanceof THREE.MeshStandardMaterial)) continue;
+      seen.add(m);
+      m.color.getHSL(hsl);
+      // 어두운 색일수록 많이 밝게, 채도는 살짝 올려 장난감처럼
+      const k = hsl.l < 0.3 ? 0.5 : 0.22;
+      m.color.setHSL(hsl.h, Math.min(1, hsl.s * 1.1 + (hsl.s > 0.08 ? 0.05 : 0)), hsl.l);
+      m.color.lerp(white, k);
+      m.metalness = Math.min(m.metalness, 0.1);
+      m.flatShading = false;
+      m.needsUpdate = true;
+    }
+  });
 }
 
 function clean(geo: THREE.BufferGeometry) {
@@ -906,7 +930,10 @@ export class SceneController {
   }
 
   private get toon() {
-    return this.env.style === "toon";
+    return this.env.style === "toon" || this.env.style === "anime";
+  }
+  private get anime() {
+    return this.env.style === "anime";
   }
 
   /** 랜드마크 (밤에는 조명이 켜진 모델로 교체) */
@@ -967,6 +994,7 @@ export class SceneController {
       this.landmarksGroup.add(this.fireworks.points);
     }
     this.toonPairs = this.toonPairs.filter((p) => p.tag !== "lm");
+    if (this.anime) pastelize(this.landmarksGroup);
     if (this.toon) toonify(this.landmarksGroup, this.toonPairs, "lm");
   }
 
@@ -1169,7 +1197,159 @@ export class SceneController {
     this.world.add(m);
   }
 
+  /**
+   * 애니풍 동네: 실제 모양 대신 둥글린 상자 집 + 알록달록 세모 지붕.
+   * 건물 윤곽을 주축 방향 사각형으로 줄이고(살짝 작게 → 집 사이 틈), 높이도 낮춰 올망졸망하게.
+   * 인스턴싱이라 수만 채도 가볍다.
+   */
+  private addBuildingsAnime(list: number[][], P: ReturnType<typeof palette>) {
+    const clears = this.landmarkClears;
+    type B = { x: number; z: number; w: number; d: number; a: number; h: number; base: number; trad: boolean; i: number };
+    const items: B[] = [];
+    const big: { b: number[]; i: number; cx: number; cz: number }[] = [];
+    list.forEach((b, i) => {
+      const n = (b.length - 2) >> 1;
+      if (n < 3) return;
+      let cx = 0, cz = 0;
+      for (let k = 2; k + 1 < b.length; k += 2) {
+        cx += b[k];
+        cz += b[k + 1];
+      }
+      cx /= n;
+      cz /= n;
+      if (clears.some((c) => Math.hypot(c.x - cx, c.z - cz) < c.r)) return;
+      // 주축(가장 긴 방향) — 공분산
+      let sxx = 0, szz = 0, sxz = 0;
+      for (let k = 2; k + 1 < b.length; k += 2) {
+        const dx = b[k] - cx, dz = b[k + 1] - cz;
+        sxx += dx * dx;
+        szz += dz * dz;
+        sxz += dx * dz;
+      }
+      const a = 0.5 * Math.atan2(2 * sxz, sxx - szz);
+      const ca = Math.cos(a), sa = Math.sin(a);
+      let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+      for (let k = 2; k + 1 < b.length; k += 2) {
+        const dx = b[k] - cx, dz = b[k + 1] - cz;
+        const u = dx * ca + dz * sa, v = -dx * sa + dz * ca;
+        u0 = Math.min(u0, u);
+        u1 = Math.max(u1, u);
+        v0 = Math.min(v0, v);
+        v1 = Math.max(v1, v);
+      }
+      let w = u1 - u0, d = v1 - v0;
+      if (w * d < 14) return; // 아주 작은 창고·담 같은 건 빼서 깔끔하게
+      // ㄱ·ㄷ자처럼 꺾인 큰 건물(궁궐·학교 등)은 상자로 바꾸면 엉뚱해져서 실제 윤곽을 살림
+      let area = 0;
+      for (let k = 2, j = b.length - 2; k + 1 < b.length; j = k, k += 2) area += (b[j] - b[k]) * (b[j + 1] + b[k + 1]);
+      area = Math.abs(area / 2);
+      if (area / (w * d) < 0.62 || Math.max(w, d) > 60) {
+        big.push({ b, i, cx, cz });
+        return;
+      }
+      const uc = (u0 + u1) / 2, vc = (v0 + v1) / 2;
+      const x = cx + uc * ca - vc * sa, z = cz + uc * sa + vc * ca;
+      // 집 사이에 틈 (작은 집일수록 동글동글 떨어져 보이게)
+      w = Math.max(3, w * 0.86 - 0.6);
+      d = Math.max(3, d * 0.86 - 0.6);
+      const raw = Math.max(3, b[0]);
+      const h = raw <= 9 ? raw : Math.min(46, 9 + (raw - 9) * 0.5); // 높은 건물은 낮게 눌러 아기자기하게
+      items.push({ x, z, w, d, a, h, base: this.heightAt(x, z) - 0.4, trad: b[1] === 1, i });
+    });
+    const walls = P.walls.map((t) => new THREE.Color(t));
+    if (big.length) {
+      const geos: THREE.BufferGeometry[] = [];
+      const white = new THREE.Color("#ffffff");
+      for (const { b, i, cx, cz } of big) {
+        const shape = shapeFrom(b, 2, 0.96, cx, cz);
+        if (!shape) continue;
+        const raw = Math.max(3, b[0]);
+        const h = b[1] === 1 ? Math.min(raw, 5) : raw <= 9 ? raw : Math.min(46, 9 + (raw - 9) * 0.5);
+        const g = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: true, bevelThickness: 0.6, bevelSize: 0.6, bevelSegments: 2, curveSegments: 2 });
+        g.rotateX(-Math.PI / 2);
+        g.translate(0, this.heightAt(cx, cz) - 0.4, 0);
+        const c = clean(g);
+        const wall = b[1] === 1 ? new THREE.Color(P.tradWall) : walls[Math.floor(hash(i) * walls.length)];
+        paint(c, wall, b[1] === 1 ? new THREE.Color(P.tradRoof).lerp(white, 0.25) : wall.clone().lerp(white, 0.5));
+        geos.push(c);
+      }
+      const merged = geos.length ? mergeGeometries(geos) : null;
+      geos.forEach((g) => g.dispose());
+      if (merged) {
+        const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, emissive: "#000000" });
+        patchFacade(mat, true);
+        const mesh = new THREE.Mesh(merged, mat);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        this.buildingsGroup.add(mesh);
+      }
+    }
+    if (!items.length) return;
+
+    const roofs = ["#f28b7d", "#f6a96b", "#7fb2ec", "#72cbb8", "#f29bb4", "#b39ae8", "#f7cf6a", "#92cf86"].map((t) => new THREE.Color(t));
+    const tradWall = new THREE.Color(P.tradWall);
+    const tradRoof = new THREE.Color(P.tradRoof);
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    const pos = new THREE.Vector3();
+    const sc = new THREE.Vector3();
+
+    // 몸통: 둥근 상자 (아래 기준)
+    const bodyGeo = new RoundedBoxGeometry(1, 1, 1, 1, 0.14);
+    bodyGeo.translate(0, 0.5, 0);
+    const bodyMat = new THREE.MeshStandardMaterial({ roughness: 0.9, emissive: "#000000" });
+    patchFacade(bodyMat, true, true);
+    const body = new THREE.InstancedMesh(bodyGeo, bodyMat, items.length);
+    // 지붕: 낮은 집·한옥에 세모(모임) 지붕
+    const pitched = items.filter((b) => b.trad || (b.h < 16 && Math.max(b.w, b.d) < 32));
+    const roofGeo = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1);
+    roofGeo.rotateY(Math.PI / 4);
+    roofGeo.translate(0, 0.5, 0);
+    const roofMat = new THREE.MeshStandardMaterial({ roughness: 0.75, flatShading: true });
+    patchFacade(roofMat, false, true);
+    const roof = new THREE.InstancedMesh(roofGeo, roofMat, Math.max(1, pitched.length));
+    // 높은 건물 옥상: 작은 둥근 탑 (물탱크·옥탑) 하나
+    const tops = items.filter((b) => !pitched.includes(b) && b.h >= 16);
+    const topGeo = new RoundedBoxGeometry(1, 1, 1, 1, 0.25);
+    topGeo.translate(0, 0.5, 0);
+    const top = new THREE.InstancedMesh(topGeo, bodyMat, Math.max(1, tops.length));
+
+    items.forEach((b, k) => {
+      q.setFromAxisAngle(up, -b.a);
+      m.compose(pos.set(b.x, b.base, b.z), q, sc.set(b.w, b.h + 0.4, b.d));
+      body.setMatrixAt(k, m);
+      body.setColorAt(k, b.trad ? tradWall : walls[Math.floor(hash(b.i) * walls.length)]);
+    });
+    pitched.forEach((b, k) => {
+      q.setFromAxisAngle(up, -b.a);
+      const over = b.trad ? 1.22 : 1.1;
+      const rh = b.trad ? Math.min(b.w, b.d) * 0.3 : Math.min(5, Math.min(b.w, b.d) * 0.38);
+      m.compose(pos.set(b.x, b.base + b.h + 0.4, b.z), q, sc.set(b.w * over, rh, b.d * over));
+      roof.setMatrixAt(k, m);
+      roof.setColorAt(k, b.trad ? tradRoof : roofs[Math.floor(hash(b.i + 11) * roofs.length)]);
+    });
+    tops.forEach((b, k) => {
+      q.setFromAxisAngle(up, -b.a);
+      const s0 = Math.min(b.w, b.d) * 0.32;
+      m.compose(pos.set(b.x + (hash(b.i) - 0.5) * b.w * 0.2, b.base + b.h + 0.3, b.z), q, sc.set(s0, Math.min(4, s0 * 0.7), s0));
+      top.setMatrixAt(k, m);
+      top.setColorAt(k, roofs[Math.floor(hash(b.i + 5) * roofs.length)].clone().lerp(new THREE.Color("#ffffff"), 0.35));
+    });
+    for (const im of [body, roof, top]) {
+      im.castShadow = true;
+      im.receiveShadow = true;
+      im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      im.computeBoundingSphere();
+      this.buildingsGroup.add(im);
+    }
+    if (!pitched.length) roof.count = 0;
+    if (!tops.length) top.count = 0;
+  }
+
   private addBuildings(list: number[][], P: ReturnType<typeof palette>) {
+    if (this.anime) return this.addBuildingsAnime(list, P);
     const normal: THREE.BufferGeometry[] = [];
     const glass: THREE.BufferGeometry[] = [];
     const trad: THREE.BufferGeometry[] = [];
@@ -1265,14 +1445,37 @@ export class SceneController {
     const trunkGeo = new THREE.CylinderGeometry(0.35, 0.55, 3.2, 5);
     trunkGeo.translate(0, 1.6, 0);
     const trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshStandardMaterial({ color: "#5a4636", roughness: 1 }), n);
-    const crownGeoLeaf = new THREE.IcosahedronGeometry(2.9, 0);
-    crownGeoLeaf.translate(0, 5.6, 0);
-    const crownGeoPine = new THREE.ConeGeometry(2.5, 7.5, 6);
-    crownGeoPine.translate(0, 6.4, 0);
+    const anime = this.anime;
+    let crownGeoLeaf: THREE.BufferGeometry;
+    let crownGeoPine: THREE.BufferGeometry;
+    if (anime) {
+      // 애니풍: 솜사탕처럼 몽글몽글한 공 세 개 + 동그란 끝의 침엽수
+      const puffs = [
+        [0, 5.8, 0, 2.7],
+        [1.5, 4.9, 0.6, 1.9],
+        [-1.3, 5.1, -0.8, 1.8],
+      ].map(([x, y, z, r]) => {
+        const g = new THREE.IcosahedronGeometry(r, 2);
+        g.translate(x, y, z);
+        return g;
+      });
+      crownGeoLeaf = mergeGeometries(puffs) ?? new THREE.IcosahedronGeometry(2.9, 2);
+      const pine = new THREE.LatheGeometry(
+        [[0, 0], [2.4, 0.4], [2.6, 1.2], [2.0, 3.0], [1.3, 5.0], [0.6, 6.6], [0, 7.3]].map(([x, y]) => new THREE.Vector2(x, y)),
+        12,
+      );
+      pine.translate(0, 2.8, 0);
+      crownGeoPine = pine;
+    } else {
+      crownGeoLeaf = new THREE.IcosahedronGeometry(2.9, 0);
+      crownGeoLeaf.translate(0, 5.6, 0);
+      crownGeoPine = new THREE.ConeGeometry(2.5, 7.5, 6);
+      crownGeoPine.translate(0, 6.4, 0);
+    }
     const pines = spots.filter((t) => t.pine);
     const leafs = spots.filter((t) => !t.pine);
     const mk = (geo: THREE.BufferGeometry, count: number) => {
-      const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), Math.max(1, count));
+      const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: !anime }), Math.max(1, count));
       im.castShadow = true;
       im.receiveShadow = true;
       return im;
@@ -1293,7 +1496,8 @@ export class SceneController {
       // 만화풍: 계절색은 살리되 더 쨍하게
       leafColor.forEach((c) => c.offsetHSL(0, 0.25, 0.06));
     }
-    const pineColor = (this.toon ? ["#2e9e4f", "#36b25a", "#279046"] : ["#2f5d3a", "#35683f", "#28503a"]).map((c) => new THREE.Color(c));
+    if (anime) leafColor.forEach((c) => c.lerp(new THREE.Color("#ffffff"), 0.12)); // 파스텔 톤
+    const pineColor = (anime ? ["#4fae63", "#5cbd6e", "#46a05a"] : this.toon ? ["#2e9e4f", "#36b25a", "#279046"] : ["#2f5d3a", "#35683f", "#28503a"]).map((c) => new THREE.Color(c));
     this.crownBase = [];
     spots.forEach((t, i) => {
       sc.setScalar(t.s);
@@ -1585,6 +1789,8 @@ export class SceneController {
     this.miniPasses.forEach((p) => (p.enabled = mini));
     const toon = this.toon;
     this.ink.enabled = toon;
+    this.ink.uniforms.uStrength.value = this.anime ? 0.38 : 0.85;
+    this.ink.uniforms.uSat.value = this.anime ? 1.03 : 1.08;
     if (toon) {
       syncToon(this.toonPairs);
       TOON_WATER.uTime.value = t;

@@ -3,7 +3,7 @@ import * as THREE from "three";
 /** 시간 모드: 자동은 지금 서울 시각 */
 export type TimeMode = "auto" | "morning" | "day" | "sunset" | "night";
 export type Weather = "clear" | "cloudy" | "rain" | "snow";
-export type Style = "real" | "game" | "toon";
+export type Style = "anime" | "real" | "game" | "toon";
 
 export interface EnvState {
   time: TimeMode;
@@ -13,7 +13,7 @@ export interface EnvState {
   quality: "high" | "low";
 }
 
-export const DEFAULT_ENV: EnvState = { time: "auto", weather: "clear", dust: 1, style: "real", quality: "high" };
+export const DEFAULT_ENV: EnvState = { time: "auto", weather: "clear", dust: 1, style: "anime", quality: "high" };
 
 const SEOUL = { lat: 37.5665, lon: 126.978 };
 const rad = Math.PI / 180;
@@ -97,10 +97,14 @@ export function envLook(state: EnvState, now = new Date()): EnvLook {
   const sunDir = moon ? new THREE.Vector3(-0.35, 0.75, -0.55).normalize() : dir.clone().setY(Math.max(0.06, dir.y)).normalize();
 
   // 만화풍: 하늘을 쨍한 원색으로, 빛은 더 밝고 고르게
-  const toon = state.style === "toon";
-  if (toon) {
+  const toon = state.style === "toon" || state.style === "anime";
+  if (state.style === "toon") {
     top = mix(top, mix(C("#1b1f5e"), C("#1e9be8"), dayF), 0.75 * (1 - cloud * 0.5));
     hor = mix(hor, mix(C("#4b3f8f"), C("#9fe3ff"), dayF), 0.7 * (1 - cloud * 0.5));
+  } else if (toon) {
+    // 애니풍: 맑고 부드러운 하늘색, 지평선은 연한 크림빛 / 밤은 보랏빛 남색
+    top = mix(top, mix(C("#2a2a6e"), C("#5ab4f0"), dayF), 0.75 * (1 - cloud * 0.5));
+    hor = mix(hor, mix(C("#6a4f9a"), C("#fdf1d6"), dayF), 0.7 * (1 - cloud * 0.5));
   }
 
   const fogK = Math.max(0.55, 3.4 - dust * 2.3 - cloud * 0.5 - (state.weather === "rain" ? 0.7 : 0) - (state.weather === "snow" ? 0.6 : 0));
@@ -135,6 +139,16 @@ export function season(now = new Date()): "spring" | "summer" | "autumn" | "wint
 /** 스타일별 색 */
 export function palette(style: Style, s: ReturnType<typeof season>) {
   const grass = { spring: "#8fbf6a", summer: "#6fa356", autumn: "#a8a060", winter: "#a7a27f" }[s];
+  if (style === "anime") {
+    // 애니풍 동네: 연둣빛 땅, 크림색 길, 파스텔 벽, 알록달록 지붕
+    return {
+      ground: s === "winter" ? "#eef0e2" : "#e6efc8", side: "#c9b28a", road: "#fbf6ea", roadMajor: "#fffdf6", water: "#62c6e8",
+      green: s === "winter" ? "#c9dfae" : "#a9d97a", hill: s === "winter" ? "#b6d39a" : "#8ccf6a",
+      walls: ["#fff4e0", "#fde2cf", "#fbe9a9", "#dcefff", "#e4f6dc", "#fde0ea", "#efe4ff", "#fff8ee", "#d9f2ee", "#ffe8c2"],
+      glass: ["#cfe8ff", "#e1f3ff"],
+      tradWall: "#fff6e6", tradRoof: "#6f82a8", windows: 0.18, desk: "#e8cf9f",
+    };
+  }
   if (style === "toon") {
     // 그림 관광지도: 모래색 땅, 새파란 물, 쨍한 초록, 원색 건물
     return {
