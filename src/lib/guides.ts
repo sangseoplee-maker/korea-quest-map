@@ -425,6 +425,7 @@ export const GUIDES: Record<string, Guide> = {
       ja: "清渓川の復元で場所を失った黄鶴洞フリマの商人が、東大門運動場を経て新設洞に移り、2008年4月に開いた屋内市場。品目ごとに色分けされたエリアで、骨董、昔の生活用品、古着、電化製品が探しやすい。2015年にソウル未来遺産に選定。",
     },
     see: [
+      { ko: "무지개 7색 구역 — 빨강 식당가, 주황 구제 옷, 노랑 생활잡화, 초록 골동품, 보라 취미용품", en: "Seven rainbow zones — red food court, orange vintage clothes, yellow household goods, green antiques, purple hobby goods", zh: "彩虹七色分区 — 红色美食区、橙色古着、黄色生活杂货、绿色古董、紫色兴趣用品", ja: "虹色の7エリア — 赤は食堂街、オレンジは古着、黄は生活雑貨、緑は骨董、紫は趣味用品" },
       { ko: "청춘1번가 — 옛 학교 앞 문구점 등 7080 거리를 재현한 공간", en: "Cheongchun 1beonga — a recreated 1970s–80s street with an old school stationery shop", zh: "青春1番街 — 重现七八十年代街景，还有老式校门口文具店", ja: "青春1番街 — 昔の学校前の文房具店など70〜80年代の街並みを再現" },
       { ko: "2층 식당가 — 저렴한 백반·국수로 시장 구경 뒤 한 끼", en: "Food court — cheap set meals and noodles after browsing", zh: "美食区 — 逛完来一顿实惠的家常饭或面条", ja: "食堂街 — 見物の後は手頃な定食や麺で一食" },
     ],

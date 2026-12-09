@@ -682,7 +682,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "dongmyo-market", area: "dongdaemun", cat: "shop", tier: 1, lat: 37.5727, lon: 127.0163,
+    id: "dongmyo-market", area: "dongdaemun", cat: "shop", tier: 1, lat: 37.5732, lon: 127.0177,
     name: { ko: "동묘 벼룩시장 (동묘 구제시장)", en: "Dongmyo Flea Market", zh: "东庙跳蚤市场", ja: "東廟フリーマーケット" },
     desc: {
       ko: "1980년대 말 생긴 서울 대표 벼룩시장. 산더미처럼 쌓인 구제 옷 더미에서 1,000원짜리 보물을 찾고, 골동품·LP·카메라·옛 물건을 구경해요. 레트로 열풍으로 젊은 층과 외국인도 많이 찾는 '구제의 성지'.",
@@ -692,7 +692,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "dongmyo-shrine", area: "dongdaemun", cat: "culture", tier: 2, lat: 37.5734, lon: 127.017,
+    id: "dongmyo-shrine", area: "dongdaemun", cat: "culture", tier: 2, lat: 37.5727, lon: 127.0184,
     name: { ko: "동관왕묘 (동묘)", en: "Dongmyo Shrine (Donggwanwangmyo)", zh: "东关王庙（东庙）", ja: "東関王廟（東廟）" },
     desc: {
       ko: "삼국지의 장수 관우를 모신 사당으로 '동묘'라는 지명의 유래. 1601년에 세워졌고 보물로 지정돼 있어요. 벽돌 담과 중국풍 건축이 독특해요.",
@@ -702,7 +702,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "pungmul-market", area: "dongdaemun", cat: "shop", tier: 2, lat: 37.5741, lon: 127.0243,
+    id: "pungmul-market", area: "dongdaemun", cat: "shop", tier: 2, lat: 37.5734, lon: 127.024,
     name: { ko: "서울풍물시장", en: "Seoul Folk Flea Market", zh: "首尔风物市场", ja: "ソウル風物市場" },
     desc: {
       ko: "동묘 벼룩시장과 골목으로 이어지는 실내 벼룩시장. 골동품·옛 생활용품·구제 옷·전자제품이 층층이 모여 있어 비 오는 날 둘러보기 좋아요.",
