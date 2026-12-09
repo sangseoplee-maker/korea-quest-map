@@ -377,6 +377,64 @@ export const GUIDES: Record<string, Guide> = {
       ja: "駱山公園方面へ城郭道を登ると、城壁と都心の夜景が見事です。",
     },
   },
+  "dongmyo-market": {
+    story: {
+      ko: "1980년대 말 중고품 만물상들이 동관왕묘 주변에 모이며 생긴 시장이에요. 청계천 복원 공사로 자리를 옮겨야 했던 황학동 벼룩시장 상인들이 들어오며 더 커졌어요. 시장은 T자 모양으로 '구제 옷 거리'와 '골동품 거리'로 나뉘고, 무릎 높이까지 쌓인 옷 더미에서 1,000원짜리 옷을 고르는 풍경이 이곳의 상징이에요. 레트로·빈티지 열풍으로 연예인과 젊은 층, 외국인 여행자도 많이 찾는 '구제의 성지'가 됐어요.",
+      en: "The market grew in the late 1980s as secondhand dealers gathered around Dongmyo Shrine, and expanded when Hwanghak-dong flea-market vendors moved in after the Cheonggyecheon restoration. Its T-shaped layout splits into a vintage-clothing street and an antiques street; the classic scene is people digging through knee-high piles of clothes at about ₩1,000 each. The retro boom has made it a vintage mecca for celebrities, young locals and travelers.",
+      zh: "1980年代末，二手杂货商聚集在东关王庙周边而形成这座市场；清溪川复原工程后，黄鹤洞跳蚤市场的商贩迁入，规模更大。市场呈T字形，分为“古着街”和“古董街”，在齐膝高的衣堆里挑一千韩元的衣服是这里的标志性风景。复古热潮让这里成为明星、年轻人和游客都爱的“古着圣地”。",
+      ja: "1980年代末、中古品を扱う商人が東関王廟の周りに集まって生まれた市場です。清渓川の復元工事で移転を余儀なくされた黄鶴洞フリマの商人が加わり、さらに大きくなりました。T字形の市場は「古着通り」と「骨董通り」に分かれ、膝まで積まれた服の山から1,000ウォンの服を選ぶ光景が名物。レトロブームで芸能人や若者、外国人旅行者も訪れる「古着の聖地」に。",
+    },
+    see: [
+      { ko: "구제 옷 더미 — 대부분 1,000원 안팎, 가죽·모피는 1만 원대부터", en: "Clothing piles — mostly around ₩1,000; leather and fur from about ₩10,000", zh: "古着堆 — 大多一千韩元左右，皮衣、皮草一万韩元起", ja: "古着の山 — ほとんどが1,000ウォン前後、革・毛皮は1万ウォン台から" },
+      { ko: "골동품 거리 — 옛 카메라·LP·시계·영화 포스터·그릇", en: "Antiques street — old cameras, LPs, watches, movie posters and tableware", zh: "古董街 — 老相机、黑胶唱片、手表、电影海报、器皿", ja: "骨董通り — 古いカメラ、LP、時計、映画ポスター、器" },
+      { ko: "동관왕묘 돌담길 — 담장을 따라 노점이 청계천 쪽까지 이어져요", en: "Shrine walls — stalls line the stone walls all the way toward Cheonggyecheon", zh: "东关王庙石墙 — 摊位沿墙一直延伸到清溪川", ja: "東関王廟の石塀 — 塀沿いに露店が清渓川の方まで続きます" },
+      { ko: "서울풍물시장 — 골목으로 이어지는 실내 벼룩시장(화요일 휴무)", en: "Seoul Folk Flea Market — the indoor flea market a few alleys away (closed Tuesdays)", zh: "首尔风物市场 — 穿过小巷即到的室内跳蚤市场（周二休息）", ja: "ソウル風物市場 — 路地でつながる屋内フリマ（火曜休み）" },
+    ],
+    tip: {
+      ko: "지하철 1·6호선 동묘앞역 3번 출구로 나오면 바로예요. 평일엔 일부만, 주말엔 종일 장이 서서 주말 오후가 가장 북적여요(점포마다 시간이 달라요). 현금을 챙기고 가볍게 흥정해 보세요. 주차는 어려우니 대중교통을 추천해요.",
+      en: "Take Dongmyo Station (Lines 1 & 6), Exit 3 — the market starts right there. Weekdays are partial; weekends run all day, with weekend afternoons the busiest (hours vary by stall). Bring cash and feel free to haggle a little. Parking is hard, so take the subway.",
+      zh: "地铁1、6号线东庙站3号出口一出来就是。平日只有部分摊位营业，周末全天开市，周末下午最热闹（各摊时间不同）。记得带现金，可以适度讲价。停车困难，建议搭地铁。",
+      ja: "地下鉄1・6号線トンミョアプ駅3番出口を出てすぐ。平日は一部のみ、週末は終日開いていて週末の午後がいちばん賑わいます（店ごとに時間は異なります）。現金を用意して、軽く値段交渉も。駐車は難しいので地下鉄がおすすめ。",
+    },
+    wiki: { ko: "동묘 벼룩시장", en: "Dongmyo Flea Market", zh: "东庙跳蚤市场", ja: "東廟" },
+  },
+  "dongmyo-shrine": {
+    story: {
+      ko: "임진왜란 때 조선을 도운 명나라가 관우를 모신 사당을 짓자고 요청해, 1601년 동대문 밖에 세운 사당이에요. 명나라 신종 황제가 친필 현판과 비용까지 보냈다고 해요. 서울 동쪽의 관왕묘라는 뜻의 '동관왕묘'를 줄여 '동묘'라 불렀고, 이것이 동네와 시장 이름이 됐어요. 1963년 보물로 지정됐어요.",
+      en: "After the 1592–98 Japanese invasions, Ming China — which had helped Joseon — asked for a shrine to the general Guan Yu, and this one was built outside the East Gate in 1601; the Ming Wanli Emperor is said to have sent a hand-written name board and funds. 'Dongmyo' is short for Donggwanwangmyo, the Guan Yu shrine in the east, which gave the neighborhood and market their name. It was designated a Treasure in 1963.",
+      zh: "壬辰倭乱后，曾援助朝鲜的明朝请求修建供奉关羽的祠庙，于是1601年在东大门外建成此庙；据说明神宗皇帝还送来了亲笔匾额和经费。“东庙”是“东关王庙”（首尔东边的关王庙）的简称，后来也成了这一带和市场的名字。1963年被指定为宝物。",
+      ja: "壬辰倭乱で朝鮮を助けた明が関羽を祀る祠の建立を求め、1601年に東大門の外に建てられました。明の神宗皇帝が直筆の扁額と費用まで送ったと伝わります。ソウルの東にある関王廟「東関王廟」を略して「東廟」と呼び、これが町と市場の名前になりました。1963年に宝物に指定。",
+    },
+    see: [
+      { ko: "정전 — 관우상을 모신 중심 건물, 중국풍 지붕과 벽돌 벽", en: "Main hall — houses the statue of Guan Yu, with Chinese-style roof and brick walls", zh: "正殿 — 供奉关羽像的主建筑，中式屋顶与砖墙", ja: "正殿 — 関羽像を祀る中心の建物。中国風の屋根とれんがの壁" },
+      { ko: "돌담 — 담장 밖으로 벼룩시장 노점이 이어지는 독특한 풍경", en: "Stone walls — with flea-market stalls lined up just outside", zh: "石墙 — 墙外就是跳蚤市场摊位的独特风景", ja: "石塀 — 塀の外に露店が並ぶ独特の風景" },
+    ],
+    tip: {
+      ko: "시장 구경 사이에 잠깐 들르기 좋은 조용한 쉼터예요. 관람 시간은 바뀔 수 있어 방문 전에 확인하세요.",
+      en: "A quiet break between market stalls. Opening hours can change, so check before you go.",
+      zh: "逛市场间隙进去歇歇脚的安静去处。开放时间可能变动，请出发前确认。",
+      ja: "市場散策の合間に立ち寄れる静かな場所。公開時間は変わることがあるので事前に確認を。",
+    },
+    wiki: { ko: "동관왕묘", en: "Dongmyo Shrine", zh: "东关王庙", ja: "東関王廟" },
+  },
+  "pungmul-market": {
+    story: {
+      ko: "청계천 복원으로 자리를 잃은 황학동 벼룩시장 상인들이 동대문운동장을 거쳐 신설동에 자리 잡으며 2008년 4월 문을 연 실내 시장이에요. 품목별로 색깔 구역이 나뉘어 골동품·옛 생활용품·구제 옷·전자제품을 찾기 쉬워요. 2015년 서울미래유산으로 선정됐어요.",
+      en: "Opened in April 2008 when Hwanghak-dong flea-market vendors, displaced by the Cheonggyecheon restoration, settled here in Sinseol-dong via the old Dongdaemun Stadium. Color-coded zones make it easy to find antiques, old household goods, vintage clothing and electronics. Named a Seoul Future Heritage in 2015.",
+      zh: "清溪川复原后失去摊位的黄鹤洞跳蚤市场商贩，经东大门运动场辗转落脚新设洞，于2008年4月开业的室内市场。按品类用颜色分区，古董、旧生活用品、二手衣、电子产品一目了然。2015年入选首尔未来遗产。",
+      ja: "清渓川の復元で場所を失った黄鶴洞フリマの商人が、東大門運動場を経て新設洞に移り、2008年4月に開いた屋内市場。品目ごとに色分けされたエリアで、骨董、昔の生活用品、古着、電化製品が探しやすい。2015年にソウル未来遺産に選定。",
+    },
+    see: [
+      { ko: "청춘1번가 — 옛 학교 앞 문구점 등 7080 거리를 재현한 공간", en: "Cheongchun 1beonga — a recreated 1970s–80s street with an old school stationery shop", zh: "青春1番街 — 重现七八十年代街景，还有老式校门口文具店", ja: "青春1番街 — 昔の学校前の文房具店など70〜80年代の街並みを再現" },
+      { ko: "2층 식당가 — 저렴한 백반·국수로 시장 구경 뒤 한 끼", en: "Food court — cheap set meals and noodles after browsing", zh: "美食区 — 逛完来一顿实惠的家常饭或面条", ja: "食堂街 — 見物の後は手頃な定食や麺で一食" },
+    ],
+    tip: {
+      ko: "10:00~19:00 영업(식당가는 22:00까지), 매주 화요일 휴무예요. 지하철 1·2호선 신설동역 9번 출구에서 걸어서 5분쯤, 동묘 벼룩시장과 함께 둘러보기 좋아요.",
+      en: "Open 10:00–19:00 (food court until 22:00), closed every Tuesday. About 5 minutes' walk from Sinseol-dong Station (Lines 1 & 2), Exit 9 — easy to pair with the Dongmyo market.",
+      zh: "营业时间10:00~19:00（美食区至22:00），每周二休息。从地铁1、2号线新设洞站9号出口步行约5分钟，可与东庙跳蚤市场一起逛。",
+      ja: "営業10:00〜19:00（食堂街は22:00まで）、毎週火曜休み。地下鉄1・2号線新設洞駅9番出口から徒歩約5分、東廟フリマと一緒に回れます。",
+    },
+  },
   bongeunsa: {
     story: {
       ko: "신라 794년에 창건됐다고 전하는 천년 고찰로, 조선 명종 때 선종의 으뜸 사찰이었어요. 강남 빌딩 숲 한가운데 있어 도심 속 고요함을 느낄 수 있어요.",

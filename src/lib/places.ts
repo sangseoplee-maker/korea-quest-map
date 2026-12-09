@@ -682,6 +682,36 @@ export const PLACES: Place[] = [
     },
   },
   {
+    id: "dongmyo-market", area: "dongdaemun", cat: "shop", tier: 1, lat: 37.5727, lon: 127.0163,
+    name: { ko: "동묘 벼룩시장 (동묘 구제시장)", en: "Dongmyo Flea Market", zh: "东庙跳蚤市场", ja: "東廟フリーマーケット" },
+    desc: {
+      ko: "1980년대 말 생긴 서울 대표 벼룩시장. 산더미처럼 쌓인 구제 옷 더미에서 1,000원짜리 보물을 찾고, 골동품·LP·카메라·옛 물건을 구경해요. 레트로 열풍으로 젊은 층과 외국인도 많이 찾는 '구제의 성지'.",
+      en: "Seoul's iconic flea market since the late 1980s. Dig through mountains of secondhand clothes (many about ₩1,000) and browse antiques, LPs, cameras and retro odds and ends — a vintage-hunting hotspot for young locals and travelers.",
+      zh: "1980年代末形成的首尔代表性跳蚤市场。在堆积如山的二手衣中淘一千韩元的宝贝，还能逛古董、黑胶唱片、相机和怀旧小物，是年轻人和游客热爱的“古着圣地”。",
+      ja: "1980年代末に生まれたソウルを代表するフリーマーケット。山積みの古着から1,000ウォンのお宝を探し、骨董・LP・カメラ・レトロ雑貨を見て回れます。若者や外国人にも人気の「古着の聖地」。",
+    },
+  },
+  {
+    id: "dongmyo-shrine", area: "dongdaemun", cat: "culture", tier: 2, lat: 37.5734, lon: 127.017,
+    name: { ko: "동관왕묘 (동묘)", en: "Dongmyo Shrine (Donggwanwangmyo)", zh: "东关王庙（东庙）", ja: "東関王廟（東廟）" },
+    desc: {
+      ko: "삼국지의 장수 관우를 모신 사당으로 '동묘'라는 지명의 유래. 1601년에 세워졌고 보물로 지정돼 있어요. 벽돌 담과 중국풍 건축이 독특해요.",
+      en: "A shrine to Guan Yu of the Three Kingdoms — the origin of the name Dongmyo. Built in 1601 and designated a national Treasure, with distinctive brick walls and Chinese-style architecture.",
+      zh: "供奉《三国志》名将关羽的祠庙，“东庙”地名即由此而来。建于1601年，被指定为宝物，砖墙与中式建筑别具特色。",
+      ja: "三国志の武将・関羽を祀る祠で「東廟」という地名の由来。1601年創建で宝物に指定。れんが塀と中国風の建築が独特です。",
+    },
+  },
+  {
+    id: "pungmul-market", area: "dongdaemun", cat: "shop", tier: 2, lat: 37.5741, lon: 127.0243,
+    name: { ko: "서울풍물시장", en: "Seoul Folk Flea Market", zh: "首尔风物市场", ja: "ソウル風物市場" },
+    desc: {
+      ko: "동묘 벼룩시장과 골목으로 이어지는 실내 벼룩시장. 골동품·옛 생활용품·구제 옷·전자제품이 층층이 모여 있어 비 오는 날 둘러보기 좋아요.",
+      en: "An indoor flea market linked to the Dongmyo market by alleys — antiques, old household goods, vintage clothes and electronics, good for a rainy day.",
+      zh: "与东庙跳蚤市场以小巷相连的室内跳蚤市场，古董、旧生活用品、二手衣和电子产品应有尽有，下雨天也适合逛。",
+      ja: "東廟フリマと路地でつながる屋内のフリーマーケット。骨董、昔の生活用品、古着、電化製品が集まり、雨の日の散策にも。",
+    },
+  },
+  {
     id: "naksan", area: "dongdaemun", cat: "view", tier: 1, lat: 37.5808, lon: 127.0077,
     name: { ko: "낙산공원·한양도성", en: "Naksan Park & City Wall", zh: "骆山公园·汉阳都城", ja: "駱山公園・漢陽都城" },
     desc: {
