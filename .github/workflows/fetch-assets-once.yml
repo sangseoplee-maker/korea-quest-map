@@ -1,0 +1,35 @@
+# 한 번만 쓰는 작업: 무료(CC0) 3D 모델 묶음을 내려받아 작업 결과물로 올림 (저장소에는 고른 것만 따로 넣음)
+name: Fetch CC0 assets (once)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kenney Nature Kit 내려받기
+        run: |
+          set -e
+          mkdir -p dl && cd dl
+          PAGE=$(curl -sL https://kenney.nl/assets/nature-kit)
+          URL=$(echo "$PAGE" | grep -oE 'https://kenney\.nl/media/pages/assets/nature-kit/[^"]+\.zip' | head -1)
+          echo "URL=$URL"
+          if [ -n "$URL" ]; then curl -sL "$URL" -o nature.zip; fi
+          if [ ! -s nature.zip ] || ! unzip -tq nature.zip >/dev/null 2>&1; then
+            curl -sL "https://opengameart.org/sites/default/files/Nature%20Kit%20%282.1%29.zip" -o nature.zip
+          fi
+          ls -la
+          unzip -q nature.zip -d nature
+          find nature -maxdepth 3 -type d | head -30
+          find nature -iname "*.glb" | wc -l
+          find nature -iname "*.gl*" | grep -iE "tree|bush|plant|flower|rock|grass|stone|log|lily" | head -200
+          mkdir -p ../out
+          find nature -iname "*.glb" | grep -iE "tree|bush|plant_|flower|rock_small|grass|lily|stump|log" | while read f; do cp "$f" ../out/; done
+          find nature -iname "License*" -exec cp {} ../out/ \;
+          ls ../out | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nature-kit
+          path: out
+          retention-days: 3
