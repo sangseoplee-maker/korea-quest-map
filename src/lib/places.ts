@@ -289,6 +289,176 @@ export const PLACES: Place[] = [
       ja: "湖畔の散歩道。春の桜が特に有名。",
     },
   },
+  {
+    id: "songridan", area: "jamsil", cat: "food", tier: 1, lat: 37.5089, lon: 127.1088,
+    name: { ko: "송리단길", en: "Songridan-gil", zh: "松理团路", ja: "ソンリダンギル" },
+    desc: {
+      ko: "석촌호수 동쪽 송파동 골목에 카페·디저트·식당이 빼곡한 거리. 주택을 고친 가게가 많아 걷기만 해도 즐거워요.",
+      en: "Lanes east of Seokchon Lake packed with cafés, dessert shops and restaurants—many in converted houses.",
+      zh: "石村湖东侧松坡洞的小巷，咖啡馆、甜品店、餐厅林立，很多由住宅改造。",
+      ja: "石村湖の東、松坡洞の路地にカフェ・スイーツ・食堂が並ぶ通り。住宅を改装した店が多い。",
+    },
+  },
+  {
+    id: "hosudan", area: "jamsil", cat: "food", tier: 2, lat: 37.5094, lon: 127.1058,
+    name: { ko: "호수단길 (석촌호수 카페거리)", en: "Hosudan-gil (Seokchon Lake café street)", zh: "湖水团路（石村湖咖啡街）", ja: "ホスダンギル（石村湖カフェ通り）" },
+    desc: {
+      ko: "석촌호수 동호 남쪽 석촌호수로를 따라 호수뷰 카페·브런치·베이글집이 이어지는 길. 벚꽃철엔 테라스가 꽉 차요.",
+      en: "Lake-view cafés, brunch and bagel spots along Seokchon-hosu-ro, south of the east lake. Terraces fill up in cherry-blossom season.",
+      zh: "沿石村湖东湖南侧的石村湖路，湖景咖啡馆、早午餐和贝果店相连。樱花季露台座位爆满。",
+      ja: "石村湖・東湖の南、石村湖路沿いに湖ビューのカフェやブランチ、ベーグル店が続く道。桜の季節はテラスが満席に。",
+    },
+  },
+  {
+    id: "sr-gingerbear", area: "jamsil", cat: "food", tier: 2, lat: 37.5081, lon: 127.1072,
+    name: { ko: "진저베어 파이샵", en: "Ginger Bear Pie Shop", zh: "Ginger Bear 派店", ja: "ジンジャーベアー・パイショップ" },
+    desc: {
+      ko: "미트파이·디저트 파이로 줄 서는 유럽 시골풍 파이 가게. 연예인 방문으로도 유명하고, 정오 오픈 전부터 대기가 생겨요.",
+      en: "Cottage-style pie shop famous for meat and dessert pies—queues form before the noon opening; a celebrity favorite.",
+      zh: "以肉派和甜派出名的欧式乡村风派店，常有明星光顾，中午开门前就排队。",
+      ja: "ミートパイとデザートパイで行列ができる欧州田舎風のパイ店。芸能人も訪れ、正午の開店前から行列。",
+    },
+  },
+  {
+    id: "sr-pepper", area: "jamsil", cat: "food", lat: 37.5095, lon: 127.1099,
+    name: { ko: "카페 페퍼", en: "Cafe Pepper", zh: "Cafe Pepper 咖啡", ja: "カフェ・ペッパー" },
+    desc: {
+      ko: "글루텐프리 케이크·스콘으로 인기인 송리단길 디저트 카페. 진저베어의 1호점이에요.",
+      en: "Songridan-gil dessert café loved for gluten-free cakes and scones—the original shop behind Ginger Bear.",
+      zh: "以无麸质蛋糕和司康受欢迎的甜品咖啡馆，是 Ginger Bear 的本店。",
+      ja: "グルテンフリーのケーキやスコーンが人気のデザートカフェ。ジンジャーベアーの1号店。",
+    },
+  },
+  {
+    id: "sr-godosik", area: "jamsil", cat: "food", lat: 37.51035, lon: 127.10866,
+    name: { ko: "고도식", en: "Godosik", zh: "高度食", ja: "コドシク" },
+    desc: {
+      ko: "직원이 구워 주는 돼지 알등심·삼겹살 집. 어간장과 북어소금에 찍어 먹는 게 특징이에요.",
+      en: "Pork grill where staff cook prime neck and belly for you—dip in fish-sauce soy and pollack salt.",
+      zh: "店员代烤猪里脊和五花肉，蘸鱼露酱油和明太鱼盐吃。",
+      ja: "スタッフが焼いてくれる豚ロース・サムギョプサルの店。魚醤と干しダラ塩で食べるのが特徴。",
+    },
+  },
+  {
+    id: "sr-tonari", area: "jamsil", cat: "food", lat: 37.50945, lon: 127.11005,
+    name: { ko: "토나리 우동", en: "Tonari Udon", zh: "邻家乌冬", ja: "となりうどん" },
+    desc: {
+      ko: "쫄깃하고 밀도 높은 면의 자루우동·니꾸우동, 바삭한 카키아게 튀김이 인기인 우동집.",
+      en: "Udon shop with dense, chewy noodles—try zaru or niku udon with crisp kakiage.",
+      zh: "面条筋道紧实的乌冬店，推荐笊篱乌冬、肉乌冬和炸什锦。",
+      ja: "コシの強い麺のざるうどん・肉うどんと、サクサクのかき揚げが人気。",
+    },
+  },
+  {
+    id: "sr-seobo", area: "jamsil", cat: "food", lat: 37.5096, lon: 127.1103,
+    name: { ko: "서보", en: "Seobo", zh: "Seobo", ja: "ソボ" },
+    desc: {
+      ko: "대사관 셰프 출신이 운영하는 덮밥집. 족발덮밥과 새우국밥 두 가지 메뉴만 내요. 원격 줄서기 가능.",
+      en: "Rice-bowl spot run by a former embassy chef—just two dishes: jokbal rice bowl and shrimp gukbap. Remote queue available.",
+      zh: "前大使馆厨师经营的盖饭店，只有猪蹄盖饭和虾汤饭两道菜，可远程排队。",
+      ja: "大使館シェフ出身が営む丼の店。豚足丼とエビクッパの2品のみ。リモート順番待ち可。",
+    },
+  },
+  {
+    id: "sr-anakne", area: "jamsil", cat: "food", lat: 37.5097, lon: 127.1097,
+    name: { ko: "아낙네그루브", en: "Anakne Groove", zh: "Anakne Groove", ja: "アナクネグルーブ" },
+    desc: {
+      ko: "4·5층 루프탑에서 송리단길을 내려다보는 케이크 카페. 줄 서서 먹는 비주얼 케이크로 유명해요.",
+      en: "Rooftop cake café on the 4th–5th floors overlooking Songridan-gil, known for showpiece cakes.",
+      zh: "位于4-5楼、可俯瞰松理团路的屋顶蛋糕咖啡馆，以颜值蛋糕出名。",
+      ja: "4・5階の屋上から通りを見下ろすケーキカフェ。行列のできる映えケーキで有名。",
+    },
+  },
+  {
+    id: "sr-motown", area: "jamsil", cat: "food", lat: 37.5106, lon: 127.1084,
+    name: { ko: "모타운 서울", en: "Motown Seoul", zh: "Motown Seoul", ja: "モータウン・ソウル" },
+    desc: {
+      ko: "외국 감성 인테리어의 브런치 카페. 송리단길 북쪽 끝 조용한 골목에 있어요.",
+      en: "Brunch café with an overseas vibe on a quiet lane at the north end of Songridan-gil.",
+      zh: "异国风装修的早午餐咖啡馆，位于松理团路北端安静的小巷。",
+      ja: "海外風インテリアのブランチカフェ。通りの北端の静かな路地に。",
+    },
+  },
+  {
+    id: "sr-vuclans", area: "jamsil", cat: "food", lat: 37.5079, lon: 127.1102,
+    name: { ko: "뷰클런즈", en: "Vuclans", zh: "Vuclans", ja: "ビュークランズ" },
+    desc: {
+      ko: "책 읽기 좋은 조용한 스웨덴풍 카페. 은은한 향과 잔잔한 음악이 있어요.",
+      en: "Quiet Swedish-style café good for reading, with soft scents and calm music.",
+      zh: "适合看书的安静瑞典风咖啡馆，香气淡雅、音乐轻柔。",
+      ja: "本を読むのにぴったりの静かなスウェーデン風カフェ。",
+    },
+  },
+  {
+    id: "sr-bontan", area: "jamsil", cat: "food", lat: 37.508, lon: 127.1071,
+    name: { ko: "봉땅", en: "Bontan", zh: "Bontan", ja: "ボンタン" },
+    desc: {
+      ko: "도넛·디저트로 인기인 외국 감성 카페. 아몬드 초콜릿 도넛이 대표 메뉴예요.",
+      en: "Overseas-style café popular for doughnuts—the almond chocolate is the signature.",
+      zh: "以甜甜圈闻名的异国风咖啡馆，招牌是杏仁巧克力。",
+      ja: "ドーナツが人気の海外風カフェ。アーモンドチョコが看板。",
+    },
+  },
+  {
+    id: "hs-knickerbocker", area: "jamsil", cat: "food", lat: 37.50967, lon: 127.10556,
+    name: { ko: "니커버커 베이글", en: "Knickerbocker Bagel", zh: "Knickerbocker 贝果", ja: "ニッカーボッカー・ベーグル" },
+    desc: {
+      ko: "뉴욕 브루클린 본점의 한국 지점. 겉바속촉 뉴욕식 베이글 샌드위치로 평일에도 줄을 서요.",
+      en: "Korean branch of a Brooklyn bagel shop—crisp-chewy New York bagel sandwiches draw weekday queues.",
+      zh: "纽约布鲁克林本店的韩国分店，外脆内软的纽约贝果三明治，平日也排队。",
+      ja: "NYブルックリン本店の韓国支店。外カリ中モチのベーグルサンドで平日も行列。",
+    },
+  },
+  {
+    id: "hs-nzstory", area: "jamsil", cat: "food", lat: 37.50972, lon: 127.10566,
+    name: { ko: "뉴질랜드스토리", en: "New Zealand Story", zh: "新西兰故事", ja: "ニュージーランドストーリー" },
+    desc: {
+      ko: "2010년부터 이어온 석촌호수 브런치 집. 비건 메뉴로도 주문할 수 있어요.",
+      en: "Seokchon Lake brunch spot since 2010; vegan options available.",
+      zh: "2010年开业的石村湖早午餐店，可点素食。",
+      ja: "2010年から続く石村湖のブランチ店。ヴィーガン対応も。",
+    },
+  },
+  {
+    id: "hs-cafedrawing", area: "jamsil", cat: "food", lat: 37.50913, lon: 127.1049,
+    name: { ko: "카페드로잉 석촌호수", en: "Cafe Drawing Seokchon Lake", zh: "Cafe Drawing 石村湖店", ja: "カフェドローイング石村湖店" },
+    desc: {
+      ko: "호수뷰 테라스에서 브런치와 케이크를 즐기는 카페. 밤 11시 반까지 열어요.",
+      en: "Brunch and cakes on a lake-view terrace; open until 11:30 pm.",
+      zh: "在湖景露台享用早午餐和蛋糕，营业到晚上11点半。",
+      ja: "湖ビューのテラスでブランチとケーキ。夜11時半まで。",
+    },
+  },
+  {
+    id: "hs-mip", area: "jamsil", cat: "food", lat: 37.5095, lon: 127.106,
+    name: { ko: "MIP", en: "MIP", zh: "MIP", ja: "MIP" },
+    desc: {
+      ko: "호수 산책로 바로 앞 브런치·파스타 레스토랑. 포토부스가 있어 사진 남기기 좋아요.",
+      en: "Brunch and pasta right by the lakeside walk, with a photo booth.",
+      zh: "紧邻湖畔步道的早午餐与意面餐厅，有拍照亭。",
+      ja: "湖の散歩道の目の前のブランチ・パスタ店。フォトブースあり。",
+    },
+  },
+  {
+    id: "hs-wickerpark", area: "jamsil", cat: "food", lat: 37.5101, lon: 127.1079,
+    name: { ko: "위커파크 이스트", en: "Wicker Park East", zh: "Wicker Park East 咖啡", ja: "ウィッカーパーク・イースト" },
+    desc: {
+      ko: "석촌호수 동호 앞 방이삼거리의 스페셜티 커피 카페. 스모어 디저트가 시그니처예요.",
+      en: "Specialty coffee at Bangi junction by the east lake; s'mores dessert is the signature.",
+      zh: "位于东湖前芳荑三岔路口的精品咖啡馆，招牌是棉花糖夹心饼。",
+      ja: "東湖前・芳荑三叉路のスペシャルティコーヒー店。スモアが看板。",
+    },
+  },
+  {
+    id: "bangi-market", area: "jamsil", cat: "shop", lat: 37.5102, lon: 127.1176,
+    name: { ko: "방이시장", en: "Bangi Market", zh: "芳荑市场", ja: "芳荑市場" },
+    desc: {
+      ko: "1980년대 말 생긴 40년 골목형 전통시장. 길 건너 방이동 먹자골목과 함께 둘러보기 좋아요.",
+      en: "A 40-year-old lane market from the late 1980s—pair it with Bangi-dong food alley across the road.",
+      zh: "形成于1980年代末的40年胡同式传统市场，可与对面的芳荑洞美食街一起逛。",
+      ja: "1980年代末にできた40年の路地型市場。向かいの芳荑洞グルメ横丁と一緒に。",
+    },
+  },
   // ── 여의도·한강
   {
     id: "hangang-park", area: "yeouido", cat: "nature", tier: 1, lat: 37.5284, lon: 126.934,

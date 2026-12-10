@@ -274,41 +274,147 @@ function cathedral(): LandmarkModel {
   return { group: g, height: 60, clear: 32 };
 }
 
+/**
+ * 롯데월드타워 (555m): 모서리가 둥근 정사각형 단면이 위로 갈수록 부드럽게(볼록하게) 좁아지고,
+ * 네 면 가운데에 세로 이음선(슬릿)이 꼭대기까지 이어지며, 맨 위 약 90m는 격자 무늬의 왕관(랜턴).
+ * 연한 은빛 유리. 아래쪽 남·서쪽에는 롯데월드몰 저층부.
+ */
+const LOTTE_H = 555;
+const lotteR = (y: number) => 35 - 26.5 * Math.pow(Math.min(1, y / LOTTE_H), 1.75);
+/** 둥근 정사각형(초타원) 단면을 쌓아 올린 매끈한 탑. seam = 면 가운데 이음선 깊이 */
+function loft(y0: number, y1: number, steps: number, r: (y: number) => number, m: THREE.Material, seam = 0.07, cap = true) {
+  const seg = 72;
+  const n = 5; // 초타원 지수 (클수록 각진 사각형)
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const y = y0 + ((y1 - y0) * i) / steps;
+    const R = r(y);
+    for (let j = 0; j < seg; j++) {
+      const th = (j / seg) * Math.PI * 2;
+      const c = Math.cos(th), sn = Math.sin(th);
+      const q = Math.PI / 2;
+      const d = Math.abs(((th + q / 2) % q) - q / 2); // 면 가운데(0·90·180·270°)까지 각도
+      const k = 1 - seam * Math.exp(-((d / 0.05) ** 2));
+      pos.push(R * k * Math.sign(c) * Math.abs(c) ** (2 / n), y, R * k * Math.sign(sn) * Math.abs(sn) ** (2 / n));
+    }
+  }
+  for (let i = 0; i < steps; i++)
+    for (let j = 0; j < seg; j++) {
+      const a = i * seg + j, b = i * seg + ((j + 1) % seg), c2 = a + seg, d2 = b + seg;
+      idx.push(a, c2, b, b, c2, d2);
+    }
+  if (cap) {
+    const top = pos.length / 3;
+    pos.push(0, y1, 0);
+    for (let j = 0; j < seg; j++) idx.push(steps * seg + j, top, steps * seg + ((j + 1) % seg));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return mesh(g, m);
+}
+
 function lotteTower(night: boolean): LandmarkModel {
   const g = new THREE.Group();
-  const glass = mat(night ? "#3b5b86" : "#a9cde6", {
-    metalness: 0.35,
-    roughness: 0.3,
-    ...(night ? { emissive: "#4f7fd1", emissiveIntensity: 0.45 } : {}),
+  const glass = new THREE.MeshStandardMaterial({
+    color: night ? "#4a6d99" : "#cfdfea",
+    metalness: 0.45,
+    roughness: 0.22,
+    ...(night ? { emissive: "#5d8fd8", emissiveIntensity: 0.4 } : {}),
   });
-  const light = mat("#e8f2f8", night ? { emissive: "#bfe0ff", emissiveIntensity: 0.6 } : {});
-  // 저층 몰
-  const mall = box(150, 34, 95, mat("#d9dde3"), 0, -40, 95);
-  g.add(mall);
-  g.add(taper(72, 72, 470, 0.36, glass));
-  g.add(taper(27, 27, 70, 0.25, light, 470));
-  const spike = mesh(new THREE.CylinderGeometry(0.6, 1.6, 30, 6), light);
-  spike.position.y = 540 + 15;
+  const lantern = new THREE.MeshStandardMaterial({
+    color: night ? "#9cc6ff" : "#eef4f8",
+    metalness: 0.3,
+    roughness: 0.35,
+    transparent: true,
+    opacity: 0.72,
+    side: THREE.DoubleSide,
+    ...(night ? { emissive: "#bfe0ff", emissiveIntensity: 0.7 } : {}),
+  });
+  const rib = mat(night ? "#e8f4ff" : "#f7f9fb", night ? { emissive: "#dff0ff", emissiveIntensity: 0.6 } : { metalness: 0.2 });
+  const seamM = mat(night ? "#7fb2f0" : "#9fb4c6", night ? { emissive: "#7fb2f0", emissiveIntensity: 0.6 } : {});
+
+  // 저층부: 롯데월드몰 (남·서쪽으로 낮게 이어짐) + 타워 바로 아래 받침
+  const podium = mat("#e9e4da");
+  const podium2 = mat("#d8dee4");
+  g.add(box(84, 10, 84, podium2, 0));
+  g.add(box(150, 26, 62, podium, 0, -38, 82));
+  g.add(box(62, 34, 120, podium, 0, -108, 14));
+  const atrium = mesh(new THREE.CylinderGeometry(20, 22, 30, 24), mat("#cfe3ef", { metalness: 0.3, roughness: 0.3 }));
+  atrium.position.set(-100, 15, 82);
+  g.add(atrium);
+
+  // 몸통: 매끈하게 좁아지는 유리 탑 (면 가운데 슬릿)
+  const BODY = 468;
+  g.add(loft(8, BODY, 26, lotteR, glass, 0.075, false));
+  // 슬릿을 따라 내려오는 은빛 선 (네 면)
+  for (let q = 0; q < 4; q++) {
+    const pts: THREE.Vector3[] = [];
+    for (let y = 8; y <= LOTTE_H - 6; y += 18) {
+      const r = lotteR(y) * 0.93;
+      const a = (q * Math.PI) / 2;
+      pts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+    }
+    const tube = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.9, 5), seamM);
+    g.add(tube);
+  }
+  // 층 띠 (가로 줄무늬, 멀리서 보면 유리 결) — 탑 단면과 같은 둥근 사각 고리
+  for (let y = 60; y < BODY; y += 52) {
+    const band = loft(0, 1.6, 1, () => 1, rib, 0.075, false);
+    const r = lotteR(y) * 1.012;
+    band.position.y = y;
+    band.scale.set(r, 1, r);
+    g.add(band);
+  }
+  // 왕관(랜턴): 반투명 격자 + 모서리 갈빗대가 한 점으로 모임
+  g.add(loft(BODY, LOTTE_H - 8, 8, lotteR, lantern, 0.11, false));
+  for (let q = 0; q < 4; q++) {
+    const a = Math.PI / 4 + (q * Math.PI) / 2;
+    const pts: THREE.Vector3[] = [];
+    for (let y = BODY - 30; y <= LOTTE_H; y += 10) {
+      const r = lotteR(y) * 1.32 * (y > LOTTE_H - 12 ? 0.6 : 1);
+      pts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+    }
+    g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 1.1, 5), rib));
+  }
+  // 왕관의 마름모 격자 (사선 두 방향)
+  for (let q = 0; q < 8; q++) {
+    for (const dir of [1, -1]) {
+      const pts: THREE.Vector3[] = [];
+      for (let k = 0; k <= 8; k++) {
+        const y = BODY + ((LOTTE_H - 10 - BODY) * k) / 8;
+        const a = (q * Math.PI) / 4 + (dir * k * Math.PI) / 16;
+        const r = lotteR(y) * 1.06;
+        pts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+      }
+      g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.45, 4), rib));
+    }
+  }
+  const spike = mesh(new THREE.CylinderGeometry(0.4, 1.4, 18, 6), rib);
+  spike.position.y = LOTTE_H + 4;
   g.add(spike);
-  if (!night) return { group: g, height: 575, clear: 70 };
+
+  if (!night) return { group: g, height: LOTTE_H + 15, clear: 70 };
   // 밤: 빛의 띠 세 줄이 타워를 따라 오르내림
   const bandMat = new THREE.MeshBasicMaterial({ color: "#9fd8ff", transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
   const bands = [0, 1, 2].map(() => {
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 6, 4, 1, true), bandMat);
-    b.rotation.y = Math.PI / 4;
+    const b = loft(0, 6, 1, () => 1, bandMat, 0.075, false);
+    b.castShadow = false;
     g.add(b);
     return b;
   });
   return {
     group: g,
-    height: 575,
+    height: LOTTE_H + 15,
     clear: 70,
     update: (t) => {
       bands.forEach((b, i) => {
-        const y = ((t * 60 + i * 157) % 470);
-        const r = 36 * (1 - (y / 470) * 0.64) + 1.5; // 테이퍼 반지름에 맞춤
+        const y = 10 + ((t * 60 + i * 157) % (BODY - 10));
+        const r = lotteR(y) * 1.02;
         b.position.y = y;
-        b.scale.set(r * Math.SQRT2, 1, r * Math.SQRT2);
+        b.scale.set(r, 1, r);
       });
       bandMat.color.setHSL((t * 0.05) % 1, 0.7, 0.65);
     },

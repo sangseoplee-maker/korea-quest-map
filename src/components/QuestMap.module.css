@@ -3096,3 +3096,9 @@
   display: grid;
   place-items: center;
 }
+
+/* 핀·이름표 위에서 시작한 손짓을 브라우저가 가로채지 않게 (두 손가락 확대가 끊기지 않게) */
+.pins,
+.pins * {
+  touch-action: none;
+}

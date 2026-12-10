@@ -254,6 +254,8 @@ export class SceneController {
   private hills: { x: number; z: number; r: number; h: number }[] = [];
 
   private pointers = new Map<number, { x: number; y: number }>();
+  private input: { down: (e: PointerEvent) => void; move: (e: PointerEvent) => void; up: (e: PointerEvent) => void } | null = null;
+  private dragged = false;
 
   onFrame?: () => void;
   onBearing?: (deg: number) => void;
@@ -899,14 +901,15 @@ export class SceneController {
     this.mats.water = new THREE.MeshStandardMaterial({ color: P.water, roughness: this.env.style === "real" ? 0.08 : 0.5, metalness: 0.1 });
     if (this.toon) patchToonWater(this.mats.water);
     this.mats.green = new THREE.MeshStandardMaterial({ color: P.green, roughness: 0.95 });
-    this.addFlat(data.w, this.mats.water, 0.25);
-    this.addFlat(data.g, this.mats.green, 0.4);
+    // 물을 녹지보다 위에: 공원 안의 호수(석촌호수 등)가 공원 녹지에 덮이지 않게
+    this.addFlat(data.g, this.mats.green, 0.3);
+    this.addFlat(data.w, this.mats.water, 0.45);
     this.addRoads(data.r, P);
     this.bikeMesh = this.addRibbons(data.c ?? [], "#4c9a5a", 3.4, 0.9, "#51cf66");
     this.trailMesh = this.addRibbons(data.k ?? [], "#e8590c", 2.4, 0.85, "#ffa94d");
     this.buildLandmarks();
     this.addBuildings(data.b, P);
-    this.addTrees(data.g);
+    this.addTrees(data.g, data.w);
     this.addAnimLayer(data.r);
     if (this.toon) {
       for (const c of this.world.children) if (c !== this.landmarksGroup) toonify(c, this.toonPairs, "world");
@@ -1435,10 +1438,30 @@ export class SceneController {
   }
 
   /** 공원·산의 나무 (인스턴싱: 수천 그루도 그리기 호출 몇 번) */
-  private addTrees(green: number[][]) {
+  private addTrees(green: number[][], water: number[][] = []) {
     const { hw, hd } = this.extent;
+    // 물 위(공원 안의 호수 등)에는 나무를 심지 않음
+    const inPoly = (x: number, z: number, f: number[]) => {
+      let inside = false;
+      for (let i = 0, j = f.length - 2; i < f.length; j = i, i += 2) {
+        const xi = f[i], zi = f[i + 1], xj = f[j], zj = f[j + 1];
+        if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+      }
+      return inside;
+    };
+    const wbox = water.map((f) => {
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (let i = 0; i < f.length; i += 2) {
+        x0 = Math.min(x0, f[i]);
+        x1 = Math.max(x1, f[i]);
+        z0 = Math.min(z0, f[i + 1]);
+        z1 = Math.max(z1, f[i + 1]);
+      }
+      return { f, x0, x1, z0, z1 };
+    });
+    const onWater = (x: number, z: number) => wbox.some((w) => x > w.x0 - 3 && x < w.x1 + 3 && z > w.z0 - 3 && z < w.z1 + 3 && inPoly(x, z, w.f));
     // 지도 판 밖으로 삐져나온 나무는 빼기
-    const spots = treeSpots(green, this.hills, (x, z) => this.heightAt(x, z) + 0.3).filter((t) => Math.abs(t.x) < hw - 2 && Math.abs(t.z) < hd - 2);
+    const spots = treeSpots(green, this.hills, (x, z) => this.heightAt(x, z) + 0.3).filter((t) => Math.abs(t.x) < hw - 2 && Math.abs(t.z) < hd - 2 && !onWater(t.x, t.z));
     if (!spots.length) return;
     const s = season();
     const n = spots.length;
@@ -1875,6 +1898,37 @@ export class SceneController {
     this.clampTarget(this.targetGoal);
   }
 
+  /**
+   * 지도 위에 얹힌 핀·이름표 층에서 시작한 손짓도 지도가 받게 함.
+   * (손가락 하나가 핀 위에 닿아도 두 손가락 확대·이동이 되도록) 끌었다 놓았으면 핀이 열리지 않게 클릭을 막음
+   */
+  attachOverlay(el: HTMLElement) {
+    if (!this.input) return () => {};
+    const { down, move, up } = this.input;
+    const d = (e: PointerEvent) => {
+      if (e.isPrimary) this.dragged = false;
+      down(e);
+    };
+    const click = (e: MouseEvent) => {
+      if (this.dragged) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    };
+    el.addEventListener("pointerdown", d);
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+    el.addEventListener("click", click, true);
+    return () => {
+      el.removeEventListener("pointerdown", d);
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      el.removeEventListener("click", click, true);
+    };
+  }
+
   /** 방위 바꾸기 (도). 화면 가운데를 축으로 */
   rotateBy(deg: number) {
     this.azGoal += (deg * Math.PI) / 180;
@@ -1920,8 +1974,13 @@ export class SceneController {
 
   private bindInput(cv: HTMLCanvasElement) {
     cv.addEventListener("contextmenu", (e) => e.preventDefault());
-    cv.addEventListener("pointerdown", (e) => {
-      cv.setPointerCapture(e.pointerId);
+    const down = (e: PointerEvent) => {
+      // 새 손짓의 첫 손가락이면, 놓친 손가락 기록(뗀 신호를 못 받은 것)을 비움 → 두 손가락 확대가 꼬이지 않게
+      if (e.isPrimary) {
+        this.pointers.clear();
+        this.gesture = null;
+      }
+      if (e.currentTarget === cv) cv.setPointerCapture(e.pointerId);
       this.fling.vx = this.fling.vy = 0;
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       this.vel = { vx: 0, vy: 0, t: performance.now() };
@@ -1929,8 +1988,9 @@ export class SceneController {
       // 마우스: 오른쪽 버튼이나 Shift/Ctrl을 누르고 끌면 회전
       this.mouseRotate = e.pointerType === "mouse" && (e.button === 2 || e.shiftKey || e.ctrlKey);
       if (this.pointers.size === 2) this.startGesture();
-    });
-    cv.addEventListener("pointermove", (e) => {
+      if (this.pointers.size >= 2) this.dragged = true; // 두 손가락이면 핀 누르기로 치지 않음
+    };
+    const move = (e: PointerEvent) => {
       const prev = this.pointers.get(e.pointerId);
       if (!prev) return;
       const cur = { x: e.clientX, y: e.clientY };
@@ -1941,6 +2001,7 @@ export class SceneController {
       }
       const dx = cur.x - prev.x;
       const dy = cur.y - prev.y;
+      if (Math.hypot(cur.x - this.downAt.x, cur.y - this.downAt.y) > 10) this.dragged = true;
       if (this.mouseRotate) {
         this.az += dx * 0.006;
         this.syncCamera();
@@ -1951,8 +2012,9 @@ export class SceneController {
       const now = performance.now();
       const dt = Math.max(1, now - this.vel.t) / 1000;
       this.vel = { vx: this.vel.vx * 0.6 + (dx / dt) * 0.4, vy: this.vel.vy * 0.6 + (dy / dt) * 0.4, t: now };
-    });
+    };
     const up = (e: PointerEvent) => {
+      if (!this.pointers.has(e.pointerId)) return;
       const was = this.pointers.size;
       this.pointers.delete(e.pointerId);
       if (was >= 2) {
@@ -1978,8 +2040,11 @@ export class SceneController {
         } else this.lastTap = { t: now, x: e.clientX, y: e.clientY };
       }
     };
+    cv.addEventListener("pointerdown", down);
+    cv.addEventListener("pointermove", move);
     cv.addEventListener("pointerup", up);
     cv.addEventListener("pointercancel", up);
+    this.input = { down, move, up };
     cv.addEventListener(
       "wheel",
       (e) => {

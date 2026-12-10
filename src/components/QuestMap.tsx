@@ -261,6 +261,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [social, setSocial] = useState<{ acts: Activity[]; posts: Post[] }>({ acts: [], posts: [] });
   const [socialTick, setSocialTick] = useState(0);
   const socialRefs = useRef(new Map<string, HTMLButtonElement>());
+  const pinsLayerRef = useRef<HTMLDivElement>(null);
   // 서울시 실시간 도시데이터 (혼잡도·교통) — 지도에서 켜고 끌 수 있음
   const [cityOn, setCityOn] = useState(true);
   // 오른쪽 메뉴 막대 펼침 (브라우저에 기억)
@@ -707,6 +708,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         }
       };
       ctrlRef.current = c;
+      if (pinsLayerRef.current) c.attachOverlay(pinsLayerRef.current);
       if ((window as Window & { __kqmPaused?: boolean }).__kqmPaused) c.setPaused(true);
       setReady(true);
     });
@@ -1597,7 +1599,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       <div ref={hostRef} className={s.canvasHost} />
 
       {/* 관광지 핀 */}
-      <div className={s.pins}>
+      <div className={s.pins} ref={pinsLayerRef}>
         {visible.map((p) => {
           const done = stamps.includes(p.id);
           return (

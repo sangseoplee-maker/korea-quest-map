@@ -163,6 +163,16 @@ export const FOOD_STREETS: FoodStreet[] = [
     name: { ko: "경희대 파전골목", en: "Kyung Hee Univ. Pajeon Alley", zh: "庆熙大学葱饼胡同", ja: "慶熙大チヂミ横丁" },
     desc: { ko: "회기역 앞, 해물파전과 막걸리의 대학가 골목.", en: "Seafood pancakes and makgeolli in a student alley by Hoegi Station.", zh: "回基站前的海鲜葱饼配米酒大学街。", ja: "回基駅前の海鮮チヂミとマッコリの学生街。" },
   },
+  {
+    id: "fs-bangi", lat: 37.5148, lon: 127.112,
+    name: { ko: "방이동 먹자골목", en: "Bangi-dong Food Alley", zh: "芳荑洞美食街", ja: "芳荑洞グルメ横丁" },
+    desc: {
+      ko: "잠실역과 올림픽공원 사이 송파의 대표 먹자골목. 고깃집·포차·평양냉면·찜 요리가 모여 있어 회식·2차 손님으로 밤늦게까지 붐벼요.",
+      en: "Songpa's best-known food alley between Jamsil Station and Olympic Park—BBQ, pojangmacha, Pyongyang naengmyeon and braised dishes, busy late into the night.",
+      zh: "位于蚕室站与奥林匹克公园之间的松坡代表性美食街，烤肉、大排档、平壤冷面、炖菜聚集，营业到深夜。",
+      ja: "蚕室駅とオリンピック公園の間にある松坡を代表するグルメ横丁。焼肉・屋台・平壌冷麺・蒸し料理が集まり夜遅くまでにぎわう。",
+    },
+  },
 ];
 
 /** 그 골목이 속한 지도 지역 (없으면 undefined) */
