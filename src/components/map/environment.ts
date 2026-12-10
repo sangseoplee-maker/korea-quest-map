@@ -54,7 +54,8 @@ const C = (h: string) => new THREE.Color(h);
 const mix = (a: THREE.Color, b: THREE.Color, t: number) => a.clone().lerp(b, Math.min(1, Math.max(0, t)));
 
 export interface EnvLook {
-  dayF: number; // 0 밤 … 1 낮
+  dayF: number; // 0 밤 … 1 낮 (불빛·가로등 켜기 기준)
+  lit: number; // 지도 밝기 (dayF에 하한을 둔 값)
   sunDir: THREE.Vector3;
   sunColor: THREE.Color;
   sunI: number;
@@ -75,26 +76,34 @@ export function envLook(state: EnvState, now = new Date()): EnvLook {
   const date = envDate(state.time, now);
   const { el, dir } = sunPosition(date);
   const dayF = sm(-7, 8, el);
+  // 지도 밝기 하한: 해 질 녘·흐린 날·밤에도 핀처럼 또렷하게 (하늘색으로만 시간 분위기를 냄)
+  //   밤을 직접 고르면 조금 더 어둡게 두되 그래도 잘 보이게
+  const floor = state.time === "night" ? 0.6 : 0.85;
+  const lit = Math.max(dayF, floor);
+  const skyF = Math.max(dayF, floor * 0.55);
   const golden = 1 - sm(2, 22, el); // 해가 낮을수록 노을빛
   const cloud = state.weather === "clear" ? 0 : state.weather === "cloudy" ? 0.75 : 1;
+  const cloudL = cloud * 0.35; // 빛을 깎는 정도는 약하게 (지도가 칙칙해지지 않게)
   const dust = Math.min(3, Math.max(0, state.dust)) / 3;
 
   // 하늘
-  let top = mix(C("#0a1026"), C("#4c8ed2"), dayF);
-  let hor = mix(C("#1e2648"), C("#cde3f3"), dayF);
+  let top = mix(C("#0a1026"), C("#4c8ed2"), skyF);
+  let hor = mix(C("#1e2648"), C("#cde3f3"), skyF);
   const glow = golden * sm(-6, 2, el) * dayF;
   hor = mix(hor, C("#f4a675"), glow * 0.85);
   top = mix(top, C("#5b6fa6"), glow * 0.4);
-  top = mix(top, mix(C("#141820"), C("#8a96a3"), dayF), cloud * 0.85);
-  hor = mix(hor, mix(C("#262a33"), C("#c4c8cc"), dayF), cloud * 0.8);
-  hor = mix(hor, mix(C("#3a3426"), C("#cbbb8f"), dayF), dust * 0.75);
-  top = mix(top, mix(C("#2a2722"), C("#b4ae95"), dayF), dust * 0.45);
+  top = mix(top, mix(C("#141820"), C("#8a96a3"), skyF), cloud * 0.7);
+  hor = mix(hor, mix(C("#262a33"), C("#c4c8cc"), skyF), cloud * 0.65);
+  hor = mix(hor, mix(C("#3a3426"), C("#cbbb8f"), skyF), dust * 0.6);
+  top = mix(top, mix(C("#2a2722"), C("#b4ae95"), skyF), dust * 0.35);
 
   const moon = el < -4;
-  const sunColor = moon ? C("#9fb3ff") : mix(C("#ffc58e"), C("#fff5e6"), sm(4, 32, el));
-  sunColor.lerp(C("#e8d8a8"), dust * 0.4);
-  const sunI = moon ? 0.32 * (1 - cloud * 0.7) : 3.1 * sm(-2, 12, el) * (1 - cloud * 0.68) * (1 - dust * 0.25);
-  const sunDir = moon ? new THREE.Vector3(-0.35, 0.75, -0.55).normalize() : dir.clone().setY(Math.max(0.06, dir.y)).normalize();
+  // 해가 낮거나 졌을 때도 위에서 비추는 보조광으로 지도를 밝게 유지 (색은 시간대에 맞춰 살짝 물듦)
+  const sunColor = moon ? C("#e6e8ff") : mix(C("#ffd9b0"), C("#fff5e6"), sm(4, 32, el));
+  sunColor.lerp(C("#e8d8a8"), dust * 0.3);
+  const realSun = moon ? 0 : 3.1 * sm(-2, 12, el);
+  const sunI = Math.max(realSun, 2.4 * lit) * (1 - cloudL) * (1 - dust * 0.15);
+  const sunDir = moon ? new THREE.Vector3(-0.35, 0.8, -0.5).normalize() : dir.clone().setY(Math.max(lit > dayF ? 0.45 : 0.06, dir.y)).normalize();
 
   // 만화풍: 하늘을 쨍한 원색으로, 빛은 더 밝고 고르게
   const toon = state.style === "toon" || state.style === "anime";
@@ -111,15 +120,16 @@ export function envLook(state: EnvState, now = new Date()): EnvLook {
 
   return {
     dayF,
+    lit,
     sunDir,
     sunColor,
     sunI,
     moon,
-    hemiSky: mix(C("#26305a"), mix(C("#cfe0f5"), C("#d9dde2"), cloud), dayF),
-    hemiGround: mix(C("#141220"), C("#8f8472"), dayF),
-    hemiI: (0.4 + 0.65 * dayF + cloud * 0.35 * dayF) * (toon ? 1.25 + 0.9 * (1 - dayF) : 1),
-    envI: 0.12 + 0.5 * dayF,
-    exposure: 1.0 + 0.25 * (1 - dayF),
+    hemiSky: mix(C("#26305a"), mix(C("#cfe0f5"), C("#d9dde2"), cloud), lit),
+    hemiGround: mix(C("#141220"), C("#8f8472"), lit),
+    hemiI: (0.4 + 0.65 * lit + cloud * 0.35 * lit) * (toon ? 1.25 + 0.9 * (1 - lit) : 1),
+    envI: 0.12 + 0.5 * lit,
+    exposure: 1.0 + 0.15 * (1 - lit),
     skyTop: top,
     horizon: hor,
     fogK: toon ? fogK * 1.6 : fogK,

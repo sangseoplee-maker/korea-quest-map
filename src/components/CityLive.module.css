@@ -260,3 +260,24 @@
     display: flex;
   }
 }
+
+/* 세 번째 줄: 다른 칩과 같은 글자 크기 */
+.toggleRow {
+  padding: 4px 9px;
+}
+.toggleRow .toggle {
+  font-size: 12px;
+  font-weight: 700;
+  gap: 6px;
+}
+.toggleRow .track {
+  width: 28px;
+  height: 16px;
+}
+.toggleRow .track::after {
+  width: 12px;
+  height: 12px;
+}
+.toggleRow .toggle[aria-checked="true"] .track::after {
+  transform: translateX(12px);
+}

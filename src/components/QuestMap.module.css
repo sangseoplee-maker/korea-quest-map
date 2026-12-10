@@ -2893,3 +2893,197 @@
   font-size: 16px;
   padding: 2px 6px;
 }
+
+/* ───────── 위쪽 세 줄 정리 (지도 면적 넓히기)
+   1줄: 동네·검색·언어 | 레벨·XP   2줄: 카테고리 | 날씨   3줄: 실시간 혼잡 | 추천 코스 */
+.leftCol {
+  right: 10px;
+  max-width: none;
+  align-items: stretch;
+  gap: 6px;
+}
+.leftCol > .hud {
+  align-self: flex-start;
+}
+.hudRow {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+  min-width: 0;
+  pointer-events: none;
+}
+.hudRow > * {
+  flex: none;
+}
+.hudRow > .hud {
+  position: relative;
+  pointer-events: auto;
+  min-height: 40px;
+  box-sizing: border-box;
+}
+.hudRow > .top,
+.hudRow > .chips {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.hudRow > .top {
+  flex-wrap: nowrap;
+}
+.hudRow > .chips {
+  align-items: center;
+}
+.xpPill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 5px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.xpAv {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  font-size: 16px;
+  flex: none;
+}
+.xpTxt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.xpTxt b {
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.xpTxt small {
+  font-weight: 600;
+  color: var(--mu);
+  font-size: 11px;
+}
+.xpBar {
+  display: block;
+  width: 66px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--bd);
+  overflow: hidden;
+}
+.xpBar em {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ffd166, #ff6b6b);
+}
+.wxPill {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 6px;
+  font-size: 11.5px;
+  line-height: 1.25;
+}
+.wxIco {
+  font-size: 18px;
+}
+.wxTxt {
+  display: flex;
+  flex-direction: column;
+  white-space: nowrap;
+}
+.wxTxt small {
+  color: var(--mu);
+  font-size: 10.5px;
+}
+.hudRow > .courseChips {
+  padding: 6px;
+}
+
+/* 오른쪽: 나침반 + 접고 펴는 메뉴 막대 */
+.rightCol {
+  position: absolute;
+  right: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  z-index: 3;
+  pointer-events: none;
+}
+.rightCol > .hud {
+  position: relative;
+  pointer-events: auto;
+  right: auto;
+  top: auto;
+  bottom: auto;
+}
+.rightCol > .compass {
+  width: 56px;
+  height: 56px;
+}
+.rightCol .needleN {
+  top: 9px;
+  border-bottom-width: 14px;
+}
+.rightCol .needleS {
+  bottom: 9px;
+  border-top-width: 14px;
+}
+.rightCol .rose em {
+  font-size: 9px;
+}
+.ctlToggle {
+  position: relative;
+  width: 50px;
+  height: 34px;
+  padding: 0;
+  font-size: 18px !important;
+  font-weight: 900;
+  line-height: 1;
+}
+.ctlHidden {
+  display: none !important;
+}
+.ctlDot {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff6b6b;
+  box-shadow: 0 0 0 2px #fff;
+}
+@media (max-width: 520px) {
+  .leftCol {
+    max-width: none;
+    gap: 5px;
+  }
+  .hudRow > .hud {
+    min-height: 38px;
+  }
+  .xpBar {
+    width: 52px;
+  }
+}
+
+/* 메뉴를 펼쳐도 위쪽 세 줄과 겹치지 않게: 높이를 제한하고 넘치면 막대 안에서 스크롤 */
+.rightCol {
+  max-height: calc(100% - 172px - env(safe-area-inset-top, 0px));
+}
+.rightCol > .ctl {
+  min-height: 0;
+  flex: 0 1 auto;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.rightCol > .ctl::-webkit-scrollbar {
+  display: none;
+}
+.rightCol > .ctl button {
+  flex: none;
+}

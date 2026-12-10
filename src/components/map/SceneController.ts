@@ -1614,7 +1614,7 @@ export class SceneController {
     const mini = this.view === "mini";
     const snow = this.env.weather === "snow" ? 1 : 0;
     const wet = this.env.weather === "rain" ? 1 : 0;
-    const night = 1 - L.dayF;
+    const night = 1 - L.lit; // 건물 벽·물빛 어둡게 하는 정도 (밝기 하한 적용)
 
     this.hemi.color.copy(L.hemiSky);
     this.hemi.groundColor.copy(L.hemiGround);
@@ -1634,7 +1634,7 @@ export class SceneController {
     this.renderer.toneMappingExposure = this.toon ? L.exposure * 0.95 : L.exposure;
 
     if (mini) {
-      this.scene.background = new THREE.Color(P.desk).multiplyScalar(0.35 + 0.65 * L.dayF);
+      this.scene.background = new THREE.Color(P.desk).multiplyScalar(0.35 + 0.65 * L.lit);
     } else {
       this.sky.paint(L.skyTop, L.horizon);
       this.scene.background = this.sky.texture;
@@ -1643,7 +1643,7 @@ export class SceneController {
 
     FACADE.uNight.value = this.env.style === "real" ? night : night * 0.8;
     FACADE.uSnow.value = snow * 0.85;
-    FACADE.uWin.value = P.windows * (0.6 + 0.4 * L.dayF);
+    FACADE.uWin.value = P.windows * (0.6 + 0.4 * L.lit);
 
     const m = this.mats;
     const C = (h: string) => new THREE.Color(h);
@@ -1657,7 +1657,7 @@ export class SceneController {
       m.roads.emissive.set(snow ? "#ffffff" : "#ff9a4a");
       m.roads.emissiveIntensity = snow ? 0.18 : night * 0.1;
     }
-    if (m.water) m.water.color.copy(C(P.water).multiplyScalar(0.55 + 0.45 * L.dayF));
+    if (m.water) m.water.color.copy(C(P.water).multiplyScalar(0.55 + 0.45 * L.lit));
     if (this.treeSnow !== snow) {
       this.treeSnow = snow;
       const white = C("#f2f4f7");

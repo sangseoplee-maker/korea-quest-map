@@ -261,6 +261,15 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const socialRefs = useRef(new Map<string, HTMLButtonElement>());
   // 서울시 실시간 도시데이터 (혼잡도·교통) — 지도에서 켜고 끌 수 있음
   const [cityOn, setCityOn] = useState(true);
+  // 오른쪽 메뉴 막대 펼침 (브라우저에 기억)
+  const [ctlOpen, setCtlOpen] = useState(true);
+  const toggleCtl = () => {
+    const v = !ctlOpen;
+    setCtlOpen(v);
+    try {
+      localStorage.setItem("kqm-ctl", v ? "1" : "0");
+    } catch {}
+  };
   const [city, setCity] = useState<CityItem[]>([]);
   const [selCity, setSelCity] = useState<string | null>(null);
   const cityRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -522,6 +531,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     }
     try {
       if (localStorage.getItem("kqm-citylive") === "0") setCityOn(false);
+      if (localStorage.getItem("kqm-ctl") === "0") setCtlOpen(false);
     } catch {}
     const prog = load<{ ids: string[]; foods: string[] }>("kqm-progress", { ids: [], foods: [] });
     setStamps(prog.ids);
@@ -1723,6 +1733,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
 
       {/* 좌상단: 지역·언어, 그 아래 카테고리 (세로로 쌓여 겹치지 않음) */}
       <div className={s.leftCol} style={panel === "search" ? { visibility: "hidden" } : undefined}>
+        {/* 1줄: 동네·검색·언어 | 레벨·XP */}
+        <div className={s.hudRow}>
         <header className={`${s.hud} ${s.top}`}>
           <button className={s.areaBtn} onClick={() => setPanel(panel === "areas" ? "none" : "areas")}>
             <b>🗺️ {area.name[L]}</b>
@@ -1754,7 +1766,21 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             </select>
           </label>
         </header>
+        <div className={`${s.hud} ${s.xpPill}`} role="button" tabIndex={0} title={t("account")} onClick={() => setPanel(panel === "account" || panel === "avatar" ? "none" : "account")}>
+          <span className={s.xpAv}>{email ? flag(profile?.country ?? "") || "👤" : "🧑‍🎨"}</span>
+          <span className={s.xpTxt}>
+            <b>
+              Lv.{level} <small>⭐{stamps.length}/{PLACES.length}</small>
+            </b>
+            <i className={s.xpBar}>
+              <em style={{ width: `${xp % 100}%` }} />
+            </i>
+          </span>
+        </div>
+        </div>
 
+        {/* 2줄: 카테고리 | 날씨 */}
+        <div className={s.hudRow}>
         <div className={`${s.hud} ${s.chips}`}>
           {CATS.map((c) => (
             <button
@@ -1769,6 +1795,19 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             </button>
           ))}
         </div>
+        <div className={`${s.hud} ${s.wxPill}`} title={t("weather")}>
+          <span className={s.wxIco}>{WX_ICON[weatherNow]}</span>
+          <span className={s.wxTxt}>
+            <b>
+              {t(weatherNow)}
+              {fc?.tmp !== undefined && settings.weather === "auto" ? ` ${fc.tmp}°` : ""}
+            </b>
+            <small>
+              {t("dust")} <b className={s[`dust${dustNow}`]}>{t(`dust${dustNow}` as DictKey)}</b>
+            </small>
+          </span>
+        </div>
+        </div>
         {SUB_OF[cat] && (
           <div className={`${s.hud} ${s.chips} ${s.subChips}`}>
             {SUB_OF[cat]!.map((k) => (
@@ -1778,6 +1817,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             ))}
           </div>
         )}
+        {/* 3줄: 실시간 혼잡 토글 | 추천 코스 */}
+        <div className={s.hudRow}>
         <div className={`${s.hud} ${cl.toggleRow}`}>
           <button className={cl.toggle} role="switch" aria-checked={cityOn} onClick={toggleCity}>
             <span className={cl.track} aria-hidden />
@@ -1805,6 +1846,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             ))}
           </div>
         )}
+        </div>
         {cur && (() => {
           const st = courseStats(curStops);
           const done = curStops.filter((x) => stamps.includes(x.id)).length;
@@ -1865,25 +1907,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       </div>
 
       {/* 우상단: 레벨·방위표시 */}
-      <div className={`${s.hud} ${s.xp}`} role="button" tabIndex={0} title={t("account")} onClick={() => setPanel(panel === "account" || panel === "avatar" ? "none" : "account")}>
-        <span className={s.avBadge}>{email ? flag(profile?.country ?? "") || "👤" : "🧑‍🎨"}</span>
-        <b>
-          {t("level")} {level}
-        </b>{" "}
-        · ⭐ {stamps.length}/{PLACES.length}
-        <div className={s.bar}>
-          <i style={{ width: `${xp % 100}%` }} />
-        </div>
-        <small>{xp} XP</small>
-      </div>
-      <div className={`${s.hud} ${s.wx}`} title={t("weather")}>
-        {WX_ICON[weatherNow]} {t(weatherNow)}
-        {fc?.tmp !== undefined && settings.weather === "auto" ? ` ${fc.tmp}°` : ""}
-        <br />
-        <small>
-          {t("dust")} <b className={s[`dust${dustNow}`]}>{t(`dust${dustNow}` as DictKey)}</b>
-        </small>
-      </div>
+      {/* 오른쪽: 나침반 + 메뉴 막대 (접고 펴기) */}
+      <div className={s.rightCol}>
       <button className={`${s.hud} ${s.compass}`} onClick={() => ctrlRef.current?.faceNorth()} title={t("north")}>
         <div ref={compassRef} className={s.rose}>
           <span className={s.needleN} />
@@ -1896,8 +1921,18 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         </div>
       </button>
 
+      <button
+        className={`${s.hud} ${s.ctlToggle}`}
+        onClick={toggleCtl}
+        aria-expanded={ctlOpen}
+        aria-label={ctlOpen ? "메뉴 숨기기" : "메뉴 펼치기"}
+        title={ctlOpen ? "메뉴 숨기기" : "메뉴 펼치기"}
+      >
+        {ctlOpen ? "»" : "☰"}
+        {!ctlOpen && ((uid && unread > 0) || wallet.some((w) => !w.used_at)) && <i className={s.ctlDot} />}
+      </button>
       {/* 우하단: 조작 */}
-      <div className={`${s.hud} ${s.ctl}`}>
+      <div className={`${s.hud} ${s.ctl} ${ctlOpen ? "" : s.ctlHidden}`}>
         <button className={`${s.walletBtn} ${s.reportBtn}`} onClick={() => setPanel(panel === "report" ? "none" : "report")} title={RT.title}>
           📣
         </button>
@@ -1931,6 +1966,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         <button onClick={() => ctrlRef.current?.rotate(1)}>⟳</button>
         <button onClick={() => ctrlRef.current?.zoomBy(0.8)}>＋</button>
         <button onClick={() => ctrlRef.current?.zoomBy(1.25)}>－</button>
+      </div>
       </div>
 
       {panel === "settings" && (
