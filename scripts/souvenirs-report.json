@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T14:31:28.125Z",
+ "at": "2026-12-10T14:35:01.979Z",
  "osm": "61개 받음",
  "curated": {
   "smss-tourplaza": "osm n11802625754",
@@ -7,13 +7,13 @@
   "smss-myeongdong": "osm n4416261498",
   "kcdf-shop": "osm w468931596"
  },
- "kept": 43,
+ "kept": 41,
  "byArea": {
   "gyeongbok": 21,
   "myeongdong": 6,
-  "hongdae": 12,
+  "hongdae": 11,
   "seongsu": 0,
-  "jamsil": 1,
+  "jamsil": 0,
   "yeouido": 0,
   "yongsan": 1,
   "sac": 0,
@@ -59,7 +59,6 @@
    "Everything"
   ],
   "hongdae": [
-   "STYLENANDA",
    "ARTBOX",
    "Butter",
    "카카오프렌즈",
@@ -73,9 +72,7 @@
    "My Jam - Self Service"
   ],
   "seongsu": [],
-  "jamsil": [
-   "박사한지현K뷰티케어센터"
-  ],
+  "jamsil": [],
   "yeouido": [],
   "yongsan": [
    "Museum Shop"
