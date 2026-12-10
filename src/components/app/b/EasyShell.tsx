@@ -2,6 +2,7 @@
 // B안 · 더 사용자 친화적인 앱
 // - 첫 화면은 '오늘' 홈: 날씨·인사, "지금 뭐 할까요?" 목적별 큰 버튼 → 바로 답(지금 상태·걸어서 몇 분·일정 담기)
 // - 처음 한 번 관심사·동네 고르기(건너뛰기 가능), 로그인 없이 둘러보기, 글씨 크게, 오늘 일정 → 지도 동선
+import { AuthorFace } from "../StoryAvatar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AREAS, getArea } from "@/lib/areas";
 import { CG_COLOR, cgLevel, type CityItem } from "@/lib/cityLive";
@@ -423,7 +424,13 @@ export default function EasyShell({ locale }: { locale: Locale }) {
               <h1 className={a.h1}>내 여행</h1>
               <span className={a.grow} />
               <button className={a.ghost} onClick={() => setMyOpen(true)}>
-                {st.user ? `${st.user.flag} 내 정보 ›` : "로그인 ›"}
+                {st.user ? (
+                  <>
+                    <AuthorFace name={st.user.name} mine size={24} />내 정보 ›
+                  </>
+                ) : (
+                  "로그인 ›"
+                )}
               </button>
             </header>
             <section className={e.plan}>

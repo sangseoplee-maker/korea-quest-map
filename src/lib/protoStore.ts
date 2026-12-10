@@ -4,6 +4,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { ME, type ProtoComment, type ProtoPost } from "./protoData";
+import { DEFAULT_PROFILE, type MyProfile } from "./storyAvatar";
 
 export type ScrapType = "post" | "place" | "event";
 export interface Scrap {
@@ -41,6 +42,8 @@ export interface ProtoState {
   joined: string[];
   coupons: MyCoupon[];
   plan: PlanItem[];
+  /** 아바타 초상화 + 재미있는 여행 프로필 */
+  me?: MyProfile;
 }
 
 const KEY = "kqm-proto-v2";
@@ -50,6 +53,7 @@ function demo(): ProtoState {
   return {
     v: 2,
     user: { name: ME.name, flag: ME.flag, since: ago(60 * 24 * 21) },
+    me: DEFAULT_PROFILE,
     posts: [
       {
         id: "my1", kind: "review", area: "dongdaemun", placeName: "광장시장", author: ME.name, flag: ME.flag, rating: 5, likes: 14, at: ago(60 * 26), mine: true,
@@ -171,7 +175,9 @@ export const proto = {
       return { ...s, plan };
     }),
   planSet: (plan: PlanItem[]) => set((s) => ({ ...s, plan })),
+  setMe: (me: MyProfile) => set((s) => ({ ...s, me })),
   use: (id: string) => set((s) => ({ ...s, coupons: s.coupons.map((c) => (c.id === id ? { ...c, used: now() } : c)) })),
 };
 
+export const myProfile = (s: ProtoState): MyProfile => s.me ?? DEFAULT_PROFILE;
 export const isScrapped = (s: ProtoState, type: ScrapType, id: string) => s.scraps.some((x) => x.type === type && x.id === id);

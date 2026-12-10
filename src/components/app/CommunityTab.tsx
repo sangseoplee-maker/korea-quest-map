@@ -1,5 +1,6 @@
 "use client";
 // 커뮤니티 탭: 리뷰·팁·같이 가요·질문 피드, 상세·댓글, 글쓰기 (더미데이터 + 내 글)
+import { AuthorFace } from "./StoryAvatar";
 import { useMemo, useState } from "react";
 import { fmtAgo, KIND_COLOR, KIND_LABEL, SEED_POSTS, type PostKind, type ProtoPost } from "@/lib/protoData";
 import { isScrapped, proto, useProto, type ProtoState } from "@/lib/protoStore";
@@ -55,6 +56,7 @@ export function PostCard({ p, st, onOpen }: { p: ProtoPost; st: ProtoState; onOp
       )}
       <div className={`${a.row} ${a.foot}`}>
         <span>
+          <AuthorFace name={p.author} mine={p.mine} />
           {p.flag} {p.author}
         </span>
         <span className={a.muted}>{fmtAgo(p.at)}</span>
@@ -99,6 +101,7 @@ function PostDetail({ p, st, onBack, goMap, toast }: { p: ProtoPost; st: ProtoSt
           <h2 className={a.h2}>{p.title}</h2>
           <div className={a.row}>
             <span>
+              <AuthorFace name={p.author} mine={p.mine} size={28} />
               {p.flag} <b>{p.author}</b>
             </span>
             <span className={a.muted}>· {fmtAgo(p.at)}</span>
@@ -159,6 +162,7 @@ function PostDetail({ p, st, onBack, goMap, toast }: { p: ProtoPost; st: ProtoSt
           {p.comments.map((c) => (
             <div key={c.id} className={a.cmt}>
               <b>
+                <AuthorFace name={c.author} mine={c.mine} size={20} />
                 {c.flag} {c.author}
                 {c.mine && <em> 나</em>}
               </b>

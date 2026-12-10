@@ -5,7 +5,11 @@ import { usePathname } from "next/navigation";
 import { useMemo, useState } from "react";
 import { LOCALES, LOCALE_LABEL, type Locale } from "@/lib/i18n";
 import { fmtAgo, ME, SEED_COUPONS } from "@/lib/protoData";
-import { proto, useProto, type Scrap } from "@/lib/protoStore";
+import { myProfile, proto, useProto, type Scrap } from "@/lib/protoStore";
+import { SPICY, STEPS, TYPES } from "@/lib/storyAvatar";
+import ProfileSheet from "./ProfileSheet";
+import StoryAvatar from "./StoryAvatar";
+import pf from "./Profile.module.css";
 import { PostCard, usePosts } from "./CommunityTab";
 import { areaCenter, areaName, LoginSheet, Stars, type Focus } from "./shared";
 import a from "./App.module.css";
@@ -40,6 +44,10 @@ export default function MyTab({
   const reviews = mine.filter((p) => p.kind === "review");
   const myComments = Object.values(st.comments).flat().length;
   const u = st.user;
+  const me = myProfile(st);
+  const type = TYPES.find((t) => t.id === me.type) ?? TYPES[0];
+  const subs = TYPES.filter((t) => me.sub.includes(t.id));
+  const [edit, setEdit] = useState<"who" | "me" | null>(null);
 
   if (!u)
     return (
@@ -95,16 +103,46 @@ export default function MyTab({
             로그아웃
           </button>
         </header>
-        <div className={a.profile}>
-          <div className={a.avatar}>{u.flag}</div>
-          <div>
-            <b className={a.pName}>{u.name}</b>
-            <small className={a.muted}>
-              레벨 {ME.level} · 스탬프 {ME.stamps}개 · 댓글 {myComments}
-            </small>
-            <div className={a.xp}>
-              <i style={{ width: `${ME.xp}%` }} />
+        <div className={pf.card}>
+          <div className={pf.cardTop}>
+            <button className={pf.avBtn} onClick={() => setEdit("who")} aria-label="아바타 꾸미기">
+              <StoryAvatar look={me.look} size={84} />
+            </button>
+            <div className={pf.cardInfo}>
+              <b className={a.pName}>
+                {u.flag} {u.name}
+              </b>
+              <span className={pf.badge}>
+                {type.emoji} {type.name}
+              </span>
+              {subs.length > 0 && (
+                <div className={pf.subs}>
+                  {subs.map((t) => (
+                    <span key={t.id}>
+                      부캐 {t.emoji} {t.name}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <small className={a.muted}>
+                레벨 {ME.level} · 스탬프 {ME.stamps}개 · 댓글 {myComments}
+              </small>
+              <div className={a.xp}>
+                <i style={{ width: `${ME.xp}%` }} />
+              </div>
             </div>
+          </div>
+          <p className={pf.quote}>{me.bio ? `“${me.bio}”` : `“${type.line}”`}</p>
+          <div className={pf.facts}>
+            <span>🎂 {me.age}</span>
+            <span>🙂 {me.gender}</span>
+            <span>👥 {me.with}</span>
+            <span title={SPICY[me.spicy]}>{"🌶️".repeat(me.spicy + 1)} {SPICY[me.spicy]}</span>
+            <span>👟 {STEPS[me.steps]}</span>
+          </div>
+          <div className={pf.editRow}>
+            <button onClick={() => setEdit("who")}>🎨 아바타 꾸미기</button>
+            <button onClick={() => setEdit("me")}>✏️ 내 프로필 수정</button>
           </div>
         </div>
         <div className={a.stats}>
@@ -212,6 +250,7 @@ export default function MyTab({
         </button>
       </div>
 
+      {edit && <ProfileSheet init={me} start={edit} onClose={() => setEdit(null)} toast={toast} />}
       {codeCoupon && (
         <div className={a.backdrop} onClick={() => setShowCode(null)}>
           <div className={a.sheet} onClick={(e) => e.stopPropagation()}>

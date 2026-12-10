@@ -2,6 +2,7 @@
 // C안 · 완전히 새로운 방식: '퀘스트 카드 덱'
 // 탭·목록 대신 한 장씩 넘기는 카드. 오른쪽으로 밀면 담기, 왼쪽은 패스, 누르면 뒤집어 자세히.
 // 담은 카드는 가방에 모이고, '퀘스트 시작'을 누르면 가까운 순서로 동선을 짜서 지도에 그린다.
+import { AuthorFace } from "../StoryAvatar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AREAS, getArea } from "@/lib/areas";
 import { CG_COLOR, cgLevel, type CityItem } from "@/lib/cityLive";
@@ -531,7 +532,7 @@ export default function QuestDeck({ locale }: { locale: Locale }) {
             </button>
             <h3 className={a.h3}>메뉴</h3>
             <button className={d.menuRow} onClick={() => setSheet("me")}>
-              <span>{st.user?.flag ?? "👤"}</span>
+              <span>{st.user ? <AuthorFace name={st.user.name} mine size={34} /> : "👤"}</span>
               <b>{st.user ? `${st.user.name} · 내 정보` : "로그인"}</b>
               <small>스크랩·쿠폰·내 글</small>
             </button>
