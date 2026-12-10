@@ -129,6 +129,70 @@ function pastelize(root: THREE.Object3D) {
   });
 }
 
+/** 바닥 무늬: 주차장(칸 선) · 광장(포장 줄눈). 흰 바탕에 그려 재질 색으로 물들임.
+ *  대비를 약하게: 만화풍 잉크 선이 칸마다 그어지면 멀리서 새까맣게 보임 */
+const groundTex: Partial<Record<"p" | "q", THREE.CanvasTexture>> = {};
+function groundTexture(kind: "p" | "q") {
+  const hit = groundTex[kind];
+  if (hit) return hit;
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = kind === "p" ? 256 : 128;
+  const x = c.getContext("2d")!;
+  if (kind === "p") {
+    // 10m × 20m 한 장: 주차칸 줄(5m) · 통로(5m) 두 번, 칸 폭 2.5m
+    x.fillStyle = "#eeeeee";
+    x.fillRect(0, 0, 128, 256);
+    x.strokeStyle = "#ffffff";
+    x.lineWidth = 3;
+    x.beginPath();
+    for (const y0 of [0, 128]) {
+      x.moveTo(0, y0 + 1.5);
+      x.lineTo(128, y0 + 1.5);
+      for (let i = 0; i < 4; i++) {
+        x.moveTo(i * 32 + 1.5, y0);
+        x.lineTo(i * 32 + 1.5, y0 + 62);
+      }
+    }
+    x.stroke();
+    // 통로 가운데 점선
+    x.strokeStyle = "#e2e2e2";
+    x.lineWidth = 2;
+    x.setLineDash([12, 12]);
+    x.beginPath();
+    for (const y of [96, 224]) {
+      x.moveTo(0, y);
+      x.lineTo(128, y);
+    }
+    x.stroke();
+  } else {
+    // 8m 한 장: 2m 포장석 줄눈 + 가운데 큰 사각 무늬
+    x.fillStyle = "#f7f7f7";
+    x.fillRect(0, 0, 128, 128);
+    x.strokeStyle = "#e6e6e6";
+    x.lineWidth = 2;
+    x.beginPath();
+    for (let i = 0; i <= 4; i++) {
+      x.moveTo(i * 32, 0);
+      x.lineTo(i * 32, 128);
+      x.moveTo(0, i * 32);
+      x.lineTo(128, i * 32);
+    }
+    x.stroke();
+    x.fillStyle = "#efefef";
+    x.fillRect(33, 33, 62, 62);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  groundTex[kind] = t;
+  return t;
+}
+
+/** 토지 용도별 바닥 물빛 (1 주거 · 2 상업 · 3 공업·철도 · 4 학교 · 5 공사장) */
+const ZONE_TINT: Record<number, string> = { 1: "#f3e1c4", 2: "#f2d2cc", 3: "#c9cfd6", 4: "#f5e49c", 5: "#dcc39a" };
+
 function clean(geo: THREE.BufferGeometry) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g.getAttribute("uv")) g.deleteAttribute("uv");
@@ -218,6 +282,8 @@ export class SceneController {
     water?: THREE.MeshStandardMaterial;
     hill?: THREE.MeshStandardMaterial;
   } = {};
+  /** 빈터 바닥(용도 구역·주차장·광장): 눈·비에 같이 물들 원래 색 */
+  private groundTints: { m: THREE.MeshStandardMaterial; c: THREE.Color }[] = [];
   private crowns?: THREE.InstancedMesh;
   // 명소 애니메이션 (케이블카·조명·후광·불꽃놀이)
   private animators: ((t: number, dt: number) => void)[] = [];
@@ -919,6 +985,7 @@ export class SceneController {
     if (this.toon) patchToonWater(this.mats.water);
     this.mats.green = new THREE.MeshStandardMaterial({ color: P.green, roughness: 0.95 });
     // 물을 녹지보다 위에: 공원 안의 호수(석촌호수 등)가 공원 녹지에 덮이지 않게
+    this.addGroundZones(data, P);
     this.addFlat(data.g, this.mats.green, 0.3);
     this.addFlat(data.w, this.mats.water, 0.45);
     this.addRoads(data.r, P);
@@ -1158,7 +1225,39 @@ export class SceneController {
     });
   }
 
-  private addFlat(polys: number[][], mat: THREE.Material, y: number) {
+  /** 건물 없는 빈터 채우기: 토지 용도 물빛 → 지상 주차장 칸 → 광장 포장 무늬 */
+  private addGroundZones(data: AreaData, P: ReturnType<typeof palette>) {
+    this.groundTints = [];
+    const C = (h: string) => new THREE.Color(h);
+    const real = this.env.style === "real";
+    const mat = (c: THREE.Color, map?: THREE.Texture) => {
+      const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, map: map ?? null });
+      this.groundTints.push({ m, c: c.clone() });
+      return m;
+    };
+    const byType = new Map<number, number[][]>();
+    for (const z of data.u ?? []) {
+      const t = z[0];
+      if (!ZONE_TINT[t]) continue;
+      if (!byType.has(t)) byType.set(t, []);
+      byType.get(t)!.push(z.slice(1));
+    }
+    // 넓은 주거·상업을 아래, 학교·공사장을 위에
+    for (const t of [1, 2, 3, 5, 4]) {
+      const polys = byType.get(t);
+      if (polys) this.addFlat(polys, mat(C(P.ground).lerp(C(ZONE_TINT[t]), real ? 0.22 : 0.42)), 0.06 + t * 0.02);
+    }
+    if (data.p?.length) {
+      const c = real ? C(P.ground).lerp(C("#d4d6d8"), 0.5) : C(P.road).lerp(C("#b4b9bf"), 0.3);
+      this.addFlat(data.p, mat(c, groundTexture("p")), 0.2, [10, 20]);
+    }
+    if (data.q?.length) {
+      const c = real ? C("#c9c2b4") : C(P.ground).lerp(C("#fffaf0"), 0.55);
+      this.addFlat(data.q, mat(c, groundTexture("q")), 0.24, [8, 8]);
+    }
+  }
+
+  private addFlat(polys: number[][], mat: THREE.Material, y: number, uvTile?: [number, number]) {
     const geos: THREE.BufferGeometry[] = [];
     for (const p of polys) {
       const s = shapeFrom(p, 0);
@@ -1166,7 +1265,18 @@ export class SceneController {
       const g = new THREE.ShapeGeometry(s);
       g.rotateX(-Math.PI / 2);
       g.translate(0, y, 0);
-      geos.push(clean(g));
+      const ng = clean(g);
+      if (uvTile) {
+        // 무늬를 땅에 고정: 위치(미터)로 UV를 다시 매김
+        const pos = ng.getAttribute("position");
+        const uv = new Float32Array(pos.count * 2);
+        for (let i = 0; i < pos.count; i++) {
+          uv[i * 2] = pos.getX(i) / uvTile[0];
+          uv[i * 2 + 1] = pos.getZ(i) / uvTile[1];
+        }
+        ng.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+      }
+      geos.push(ng);
     }
     if (!geos.length) return;
     const merged = mergeGeometries(geos);
@@ -1819,6 +1929,7 @@ export class SceneController {
     const C = (h: string) => new THREE.Color(h);
     if (m.top) m.top.color.copy(C(P.ground).lerp(C("#f3f5f8"), snow * 0.9).multiplyScalar(1 - wet * 0.25));
     if (m.green) m.green.color.copy(C(P.green).lerp(C("#eef1f4"), snow * 0.85));
+    for (const g of this.groundTints) g.m.color.copy(g.c).lerp(C("#f3f5f8"), snow * 0.9).multiplyScalar(1 - wet * 0.25);
     if (m.hill) m.hill.color.copy(C(P.hill).lerp(C("#e8ecf0"), snow * 0.7));
     if (m.roads) {
       m.roads.color.setScalar(1 - wet * 0.3);

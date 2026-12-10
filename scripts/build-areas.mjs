@@ -226,6 +226,22 @@ function isGreen(tags) {
   return Object.entries(GREEN).some(([k, vals]) => vals.includes(tags[k]));
 }
 
+/**
+ * 빈터를 채우는 바닥 구역: "p" 지상 주차장, "q" 광장·보행 광장,
+ * 숫자는 토지 용도 (1 주거 · 2 상업 · 3 공업·철도 · 4 학교 · 5 공사장)
+ */
+function zoneOf(tags) {
+  if (tags.amenity === "parking" && !/underground|multi-storey|rooftop/.test(tags.parking || "")) return "p";
+  if (tags.place === "square" || (tags.highway === "pedestrian" && tags.area === "yes") || tags["area:highway"] === "pedestrian") return "q";
+  const lu = tags.landuse;
+  if (lu === "residential") return 1;
+  if (lu === "commercial" || lu === "retail") return 2;
+  if (lu === "industrial" || lu === "railway") return 3;
+  if (lu === "education" || ["school", "university", "college"].includes(tags.amenity)) return 4;
+  if (lu === "construction") return 5;
+  return null;
+}
+
 function isWater(tags) {
   return tags.natural === "water" || tags.waterway === "riverbank" || tags.landuse === "reservoir" || tags.landuse === "basin";
 }
@@ -249,6 +265,13 @@ function query(area) {
   relation["leisure"="park"](${bb});
   way["natural"~"^(wood|scrub|grassland|heath)$"](${bb});
   relation["natural"~"^(wood|water)$"](${bb});
+  way["landuse"~"^(residential|commercial|retail|industrial|railway|education|construction)$"](${bb});
+  relation["landuse"~"^(residential|commercial|retail|industrial|education)$"](${bb});
+  way["amenity"~"^(parking|school|university|college)$"](${bb});
+  relation["amenity"~"^(school|university|college)$"](${bb});
+  way["place"="square"](${bb});
+  way["highway"="pedestrian"]["area"="yes"](${bb});
+  way["area:highway"="pedestrian"](${bb});
 );
 out geom;`;
 }
@@ -280,7 +303,7 @@ async function fetchOverpass(area) {
 
 export function convert(area, osm) {
   const { to, box } = projector(area);
-  const out = { v: 1, id: area.id, b: [], r: [], w: [], g: [], c: [], k: [] };
+  const out = { v: 1, id: area.id, b: [], r: [], w: [], g: [], c: [], k: [], u: [], p: [], q: [] };
   const TRAIL = new Set(["path", "track", "steps", "bridleway"]);
   const ring = (geom) => geom.map((p) => to(p.lat, p.lon));
 
@@ -294,15 +317,18 @@ export function convert(area, osm) {
     p = simplifyRing(p, kind === "b" ? 0.4 : 1.2);
     if (p.length < 3) return;
     const a = area2(p);
-    if (a < (kind === "b" ? 10 : 60)) return;
+    if (a < (kind === "b" ? 10 : kind === "u" ? 300 : 60)) return;
     if (kind === "b") out.b.push([Math.round(heightOf(tags, id)), isTraditional(tags) ? 1 : 0, ...flat(p)]);
+    else if (kind === "u") out.u.push([zoneOf(tags), ...flat(p)]);
     else out[kind].push(flat(p));
   };
 
   for (const el of osm.elements || []) {
     const tags = el.tags || {};
     if (el.type === "way" && el.geometry) {
+      const z = tags.building ? null : zoneOf(tags);
       if (tags.building) addPoly(ring(el.geometry), "b", tags, el.id);
+      else if (z === "p" || z === "q") addPoly(ring(el.geometry), z, tags, el.id);
       else if (tags.highway === "cycleway" || (tags.highway && tags.bicycle === "designated" && !ROAD_WIDTH[tags.highway])) {
         // 자전거 도로
         for (const run of clipLine(ring(el.geometry), box)) {
@@ -324,9 +350,11 @@ export function convert(area, osm) {
         }
       } else if (isWater(tags)) addPoly(ring(el.geometry), "w", tags, el.id);
       else if (isGreen(tags)) addPoly(ring(el.geometry), "g", tags, el.id);
+      else if (typeof z === "number") addPoly(ring(el.geometry), "u", tags, el.id);
     } else if (el.type === "relation" && el.members) {
       const outers = el.members.filter((m) => m.type === "way" && m.role !== "inner" && m.geometry).map((m) => m.geometry);
-      const kind = tags.building ? "b" : isWater(tags) ? "w" : isGreen(tags) ? "g" : null;
+      const z = zoneOf(tags);
+      const kind = tags.building ? "b" : isWater(tags) ? "w" : isGreen(tags) ? "g" : typeof z === "number" ? "u" : z;
       if (!kind) continue;
       for (const r of stitch(outers)) addPoly(ring(r), kind, tags, el.id);
     }
@@ -334,6 +362,7 @@ export function convert(area, osm) {
   // 큰 녹지·물을 먼저(아래에) 그리도록 정렬
   out.g.sort((a, b) => b.length - a.length);
   out.w.sort((a, b) => b.length - a.length);
+  out.u.sort((a, b) => b.length - a.length);
   return out;
 }
 

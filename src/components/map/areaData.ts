@@ -18,6 +18,9 @@ export interface AreaData {
   g: number[][];
   c?: number[][]; // 자전거 도로 [x0, z0, x1, z1, ...]
   k?: number[][]; // 등산로·산책로
+  u?: number[][]; // 토지 용도 [종류(1 주거·2 상업·3 공업·4 학교·5 공사장), x0, z0, ...]
+  p?: number[][]; // 지상 주차장 다각형
+  q?: number[][]; // 광장·보행 광장 다각형
   sample?: boolean;
 }
 

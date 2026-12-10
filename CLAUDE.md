@@ -15,6 +15,7 @@
 - `src/app/[locale]/app|app-b|app-c` 앱 시안 A(탭형)·B(친화형)·C(카드 퀘스트). 더미 상태는 `src/lib/protoStore.ts`(localStorage `kqm-proto-v2`)
 - `src/app/biz` 가맹점 콘솔, `src/app/admin` 관리자 콘솔 (`src/components/console/*`)
 - 3D: `src/components/map/SceneController.ts`, 랜드마크 모형 `landmarks.ts`, 밝기 `environment.ts`
+- 지역 데이터(`public/areas/*.json`)의 `u` 토지 용도·`p` 지상 주차장·`q` 광장은 빈터 바닥 무늬로 그림(`addGroundZones`)
 - 나무 모델: Kenney Nature Kit(CC0)을 `public/models/nature.json`으로 바꿔 씀(`map/nature.ts`, 화풍별 종류는 `treeSet`). 화면 효과(설정 '화면 느낌': 기본·은은한 빛·수채화, 기본값 수채화)는 `map/paint.ts` + 블룸, 고품질 효과 켤 때만
 - 큐레이션 데이터: `src/lib/places.ts`(장소), `foodStreets.ts`, `courses.ts`, 지역 경계 `src/data/areas.json`
 - 생성 데이터(`public/*.json`, `public/areas`, `public/places`)는 GitHub Actions가 만듦 — 손으로 고치지 말 것

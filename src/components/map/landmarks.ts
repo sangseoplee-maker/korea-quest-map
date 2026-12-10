@@ -65,16 +65,6 @@ function roof(w: number, d: number, h: number, ratio: number, m: THREE.Material,
   return me;
 }
 
-/** 아래 w×d, 위 비율 ratio의 사각 탑 */
-function taper(w: number, d: number, h: number, ratio: number, m: THREE.Material, y = 0) {
-  const g = new THREE.CylinderGeometry(ratio, 1, h, 4, 1);
-  g.rotateY(Math.PI / 4);
-  g.scale(w / SQ2, 1, d / SQ2);
-  const me = mesh(g, m);
-  me.position.y = y + h / 2;
-  return me;
-}
-
 const C = {
   stone: "#d7cfbd",
   stoneDark: "#b9b09c",
@@ -421,17 +411,165 @@ function lotteTower(night: boolean): LandmarkModel {
   };
 }
 
+/** 63빌딩 유리면: 금빛 바탕에 멀리언(세로)·층(가로) 줄. 밤엔 켜진 창 무늬 */
+function glassGrid(lit: boolean) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const x = c.getContext("2d")!;
+  // 한 장 = 가로 8칸 × 세로 8층
+  if (!lit) {
+    x.fillStyle = "#ffffff";
+    x.fillRect(0, 0, 128, 128);
+    x.fillStyle = "#d9cdb5";
+    for (let i = 0; i < 8; i++) x.fillRect(i * 16, 0, 2, 128); // 멀리언 (대비 약하게: 잉크 선이 덮지 않게)
+    x.fillStyle = "#e6dcc8";
+    for (let i = 0; i < 8; i++) x.fillRect(0, i * 16, 128, 2); // 층 띠
+  } else {
+    x.fillStyle = "#3a2a12";
+    x.fillRect(0, 0, 128, 128);
+    let seed = 63;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let r = 0; r < 8; r++)
+      for (let k = 0; k < 8; k++) {
+        const v = rnd();
+        if (v < 0.35) continue;
+        x.fillStyle = v > 0.85 ? "#fff3d0" : v > 0.6 ? "#ffd27a" : "#c98a2e";
+        x.fillRect(k * 16 + 2, r * 16 + 3, 14, 13);
+      }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+/** 다각형 평면을 높이에 따라 줄여 가며 쌓은 탑 (각진 면, 유리 UV는 둘레·높이 미터 기준) */
+function prismLoft(
+  poly: [number, number][],
+  y0: number,
+  y1: number,
+  steps: number,
+  sc: (t: number) => [number, number],
+  m: THREE.Material,
+  tile: [number, number],
+  cap = true,
+) {
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const ring = (i: number) => {
+    const t = i / steps;
+    const [sx, sz] = sc(t);
+    return { y: y0 + (y1 - y0) * t, p: poly.map(([px, pz]) => [px * sx, pz * sz] as [number, number]) };
+  };
+  for (let i = 0; i < steps; i++) {
+    const a = ring(i), b = ring(i + 1);
+    let u = 0;
+    for (let j = 0; j < poly.length; j++) {
+      const k = (j + 1) % poly.length;
+      const len = Math.hypot(a.p[k][0] - a.p[j][0], a.p[k][1] - a.p[j][1]);
+      const u0 = u / tile[0], u1 = (u + len) / tile[0];
+      u += len;
+      const v0 = a.y / tile[1], v1 = b.y / tile[1];
+      const q = [
+        [a.p[j][0], a.y, a.p[j][1], u0, v0],
+        [a.p[k][0], a.y, a.p[k][1], u1, v0],
+        [b.p[k][0], b.y, b.p[k][1], u1, v1],
+        [b.p[j][0], b.y, b.p[j][1], u0, v1],
+      ];
+      for (const n of [0, 2, 1, 0, 3, 2]) {
+        pos.push(q[n][0], q[n][1], q[n][2]);
+        uv.push(q[n][3], q[n][4]);
+      }
+    }
+  }
+  if (cap) {
+    const top = ring(steps);
+    for (let j = 1; j + 1 < top.p.length; j++)
+      for (const n of [0, j + 1, j]) {
+        pos.push(top.p[n][0], top.y, top.p[n][1]);
+        uv.push(0, 0);
+      }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  return mesh(g, m);
+}
+
+/**
+ * 63빌딩: 금빛 유리 탑. 위로 갈수록 양 끝이 안쪽으로 휘어 좁아지고,
+ * 꼭대기 전망층은 짙은 띠, 아래엔 63스퀘어(수족관·영화관) 저층부.
+ */
 function sixtyThree(night: boolean): LandmarkModel {
   const g = new THREE.Group();
-  const gold = mat("#d6aa3d", {
-    metalness: 0.65,
-    roughness: 0.28,
-    ...(night ? { emissive: "#a36b12", emissiveIntensity: 0.5 } : {}),
+  const H = 246;
+  const gold = new THREE.MeshStandardMaterial({
+    color: night ? "#7a5f2c" : "#d8b45e",
+    map: glassGrid(false),
+    metalness: 0.7,
+    roughness: 0.24,
+    flatShading: true,
+    ...(night ? { emissive: "#ffcf8a", emissiveMap: glassGrid(true), emissiveIntensity: 0.7 } : {}),
   });
-  g.add(box(90, 12, 60, mat("#cfc7b5"), 0, 0, 20));
-  g.add(taper(58, 28, 238, 0.78, gold, 12));
-  g.add(box(14, 10, 10, mat("#e5e1d8"), 250));
-  return { group: g, height: 270, clear: 55 };
+  const darkGlass = mat("#3c3a33", { metalness: 0.5, roughness: 0.3, ...(night ? { emissive: "#ffb84d", emissiveIntensity: 0.45 } : {}) });
+  const frame = mat("#efe6d2", { metalness: 0.2 });
+  const stone = mat("#d8d0bf");
+
+  // 63스퀘어 저층부 + 앞 광장
+  g.add(box(120, 0.6, 96, mat("#e9e3d6"), 0, 0, 8));
+  g.add(box(96, 14, 44, stone, 0, 0, 30));
+  g.add(box(98, 1.4, 46, frame, 14, 0, 30));
+  // 수족관 유리 지붕 (반원통)
+  const vault = mesh(new THREE.CylinderGeometry(12, 12, 40, 16, 1, false, 0, Math.PI), mat("#a9d3e6", { metalness: 0.3, roughness: 0.25, ...(night ? { emissive: "#4fb3e8", emissiveIntensity: 0.6 } : {}) }));
+  vault.rotation.z = Math.PI / 2;
+  vault.rotation.y = Math.PI / 2;
+  vault.position.set(-26, 15.4, 32);
+  g.add(vault);
+  // 입구 캐노피
+  g.add(box(30, 1.2, 10, frame, 9, 0, -19));
+  for (const x of [-13, 13]) g.add(box(1.2, 9, 1.2, frame, 0, x, -23));
+
+  // 탑 평면: 앞면은 곧고 뒷면은 가운데가 살짝 튀어나온 육각형
+  const plan: [number, number][] = [[-30, -11], [30, -11], [30, 3], [12, 12], [-12, 12], [-30, 3]];
+  const taperAt = (t: number): [number, number] => [1 - 0.36 * Math.pow(t, 1.7), 1 - 0.18 * t];
+  const bodyTop = H - 26;
+  g.add(prismLoft(plan, 0, bodyTop, 12, (t) => taperAt((t * bodyTop) / H), gold, [30, 28], false));
+  // 양 끝 모서리 금속 날 (세로 띠)
+  for (const sgn of [-1, 1]) {
+    const pts: THREE.Vector3[] = [];
+    for (let y = 0; y <= bodyTop; y += bodyTop / 10) {
+      const [sx, sz] = taperAt(y / H);
+      pts.push(new THREE.Vector3(sgn * 30 * sx * 1.01, y, -4 * sz));
+    }
+    g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 30, 1.1, 5), frame));
+  }
+  // 꼭대기: 짙은 전망층 띠 → 금빛 왕관 → 옥상 설비 + 안테나
+  const bandTop = H - 10;
+  g.add(prismLoft(plan, bodyTop, bandTop, 1, (t) => taperAt((bodyTop + t * (bandTop - bodyTop)) / H).map((v) => v * 1.01) as [number, number], darkGlass, [4, 4], false));
+  g.add(prismLoft(plan, bandTop, H, 2, (t) => taperAt((bandTop + t * (H - bandTop)) / H), gold, [30, 28], true));
+  const [tx] = taperAt(1);
+  g.add(box(30 * tx, 4, 9, frame, H, 0, 0));
+  const mast = mesh(new THREE.CylinderGeometry(0.5, 1.2, 20, 6), frame);
+  mast.position.set(0, H + 14, 0);
+  g.add(mast);
+
+  if (!night) return { group: g, height: H + 22, clear: 60 };
+  // 밤: 전망층 띠가 천천히 숨 쉬듯 빛남 + 안테나 끝 빨간 항공등
+  const beacon = mesh(new THREE.SphereGeometry(1.6, 8, 6), new THREE.MeshBasicMaterial({ color: "#ff3b30" }));
+  beacon.position.set(0, H + 25, 0);
+  beacon.castShadow = false;
+  g.add(beacon);
+  return {
+    group: g,
+    height: H + 22,
+    clear: 60,
+    update: (t) => {
+      darkGlass.emissiveIntensity = 0.35 + 0.25 * (0.5 + 0.5 * Math.sin(t * 0.8));
+      beacon.visible = t % 1.6 < 0.8;
+    },
+  };
 }
 
 
