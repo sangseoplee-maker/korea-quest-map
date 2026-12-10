@@ -361,17 +361,17 @@
   {
     "id": "coex",
     "bbox": [
-      37.505,
-      127.05,
+      37.503,
+      127.043,
       37.519,
       127.068
     ],
     "hills": [],
     "name": {
-      "ko": "코엑스·봉은사",
-      "en": "COEX · Bongeunsa",
-      "zh": "COEX·奉恩寺",
-      "ja": "COEX・奉恩寺"
+      "ko": "강남·코엑스",
+      "en": "Gangnam · COEX",
+      "zh": "江南·COEX",
+      "ja": "江南・COEX"
     },
     "sigungu": [
       1

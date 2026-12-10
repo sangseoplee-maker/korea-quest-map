@@ -120,6 +120,18 @@ export const COURSES: Course[] = [
     name: { ko: "봉은사·코엑스", en: "Bongeunsa & COEX", zh: "奉恩寺·COEX", ja: "奉恩寺・COEX" },
     stops: [S("bongeunsa", 40), S("coex", 60), S("coex-aquarium", 60), S("coex-wave", 15)],
   },
+  {
+    id: "seonjeongneung", area: "coex", emoji: "🌲",
+    name: { ko: "선정릉 숲길·삼성동 설렁탕", en: "Royal tomb forest & seolleongtang", zh: "宣靖陵林荫道·三成洞雪浓汤", ja: "宣靖陵の森・三成洞ソルロンタン" },
+    tip: { ko: "선정릉은 월요일 휴무예요. 한국문화의집 공연은 일정과 예약을 먼저 확인하세요.", en: "The royal tombs close on Mondays. Check KOUS show dates and book ahead.", zh: "宣靖陵周一休息。韩国文化之家演出请先确认日程并预约。", ja: "宣靖陵は月曜休み。韓国文化の家の公演は日程と予約を先に確認を。" },
+    stops: [S("kous", 20), S("seonjeongneung", 60), S("wegojip", 50), S("bongeunsa", 40), S("bongeunsa-maitreya", 15)],
+  },
+  {
+    id: "coex-rainy", area: "coex", emoji: "☔",
+    name: { ko: "비 오는 날 코엑스 지하", en: "Rainy-day COEX underground", zh: "雨天COEX地下游", ja: "雨の日のCOEX地下めぐり" },
+    tip: { ko: "삼성역부터 코엑스몰·파르나스몰·현대백화점까지 지하로 이어져 우산 없이 다닐 수 있어요.", en: "Samseong Station, COEX Mall, Parnas Mall and Hyundai Department Store are all linked underground—no umbrella needed.", zh: "三成站、COEX商场、Parnas购物中心和现代百货地下相连，不用撑伞。", ja: "三成駅からCOEXモール・パルナスモール・現代百貨店まで地下でつながり、傘いらず。" },
+    stops: [S("coex", 40), S("coex-aquarium", 70), S("megabox-coex", 120), S("parnas-mall", 30), S("hyundai-trade", 50)],
+  },
   // ── 망원
   {
     id: "mangwon", area: "mangwon", emoji: "🥟",

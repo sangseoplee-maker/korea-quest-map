@@ -1072,7 +1072,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "coex", area: "coex", cat: "shop", tier: 1, lat: 37.51, lon: 127.06,
+    id: "coex", area: "coex", cat: "shop", tier: 1, lat: 37.51012, lon: 127.0601,
     name: { ko: "코엑스몰·별마당도서관", en: "COEX Mall & Starfield Library", zh: "COEX商场·星空图书馆", ja: "COEXモール・ピョルマダン図書館" },
     desc: {
       ko: "13m 높이 책장의 별마당도서관이 있는 아시아 최대 지하 쇼핑몰.",
@@ -1109,6 +1109,147 @@ export const PLACES: Place[] = [
       en: "A city aquarium with about 650 species — great for rainy days.",
       zh: "约650种海洋生物的城市水族馆，雨天好去处。",
       ja: "約650種の海の生き物がいる水族館。雨の日に最適。",
+    },
+  },
+  // ── 강남·코엑스 (선정릉·삼성역 포함) (좌표: OpenStreetMap)
+  {
+    id: "seonjeongneung", area: "coex", cat: "culture", tier: 2, lat: 37.50898, lon: 127.04894,
+    name: { ko: "선정릉 (선릉과 정릉)", en: "Seolleung & Jeongneung Royal Tombs", zh: "宣陵和靖陵", ja: "宣陵・靖陵（ソンジョンヌン）" },
+    desc: {
+      ko: "빌딩 숲 한가운데 남은 조선 왕릉. 성종·정현왕후의 선릉과 중종의 정릉이 있는 유네스코 세계유산이에요. 숲길 산책이 좋고 월요일은 쉬어요.",
+      en: "Joseon royal tombs of King Seongjong, Queen Jeonghyeon and King Jungjong, a UNESCO World Heritage site hidden among Gangnam's towers. Lovely wooded walk; closed Mondays.",
+      zh: "高楼林立中的朝鲜王陵，安葬成宗、贞显王后与中宗，属联合国教科文组织世界遗产。林间散步很惬意，周一休息。",
+      ja: "ビル街の真ん中に残る朝鮮王陵。成宗・貞顕王后の宣陵と中宗の靖陵があるユネスコ世界遺産。森の散歩道が気持ちいい。月曜休み。",
+    },
+  },
+  {
+    id: "kous", area: "coex", cat: "show", lat: 37.50995, lon: 127.04465,
+    name: { ko: "한국문화의집 KOUS", en: "KOUS (Korea House of Culture)", zh: "韩国文化之家 KOUS", ja: "韓国文化の家 KOUS" },
+    desc: {
+      ko: "선정릉 맞은편 국가무형유산전수교육관 안의 전통 공연장. 판소리·가야금·전통춤 공연을 가까이에서 볼 수 있어요.",
+      en: "Traditional performing-arts theater in the National Intangible Heritage Training Center, across from Seonjeongneung—pansori, gayageum and dance up close.",
+      zh: "位于宣靖陵对面国家非物质遗产传授教育馆内的传统演出场馆，可近距离欣赏盘索里、伽倻琴和传统舞蹈。",
+      ja: "宣靖陵の向かい、国家無形遺産伝授教育館内の伝統公演場。パンソリ・伽耶琴・伝統舞踊を間近で。",
+    },
+  },
+  {
+    id: "bongeunsa-maitreya", area: "coex", cat: "culture", lat: 37.5155, lon: 127.05619,
+    name: { ko: "봉은사 미륵대불", en: "Bongeunsa Maitreya Buddha", zh: "奉恩寺弥勒大佛", ja: "奉恩寺 弥勒大仏" },
+    desc: {
+      ko: "봉은사 안쪽에 서 있는 높이 23m 돌부처. 뒤로 코엑스와 빌딩이 겹쳐 보여 사진이 잘 나와요.",
+      en: "A 23 m stone Buddha inside Bongeunsa—great photos with COEX towers rising behind it.",
+      zh: "奉恩寺内高23米的石佛，背后高楼与佛像同框，很适合拍照。",
+      ja: "奉恩寺の奥に立つ高さ23mの石仏。背後のビル群と一緒に撮ると絵になります。",
+    },
+  },
+  {
+    id: "posco-art", area: "coex", cat: "culture", lat: 37.50579, lon: 127.0561,
+    name: { ko: "포스코미술관", en: "POSCO Art Museum", zh: "浦项制铁美术馆", ja: "POSCO美術館" },
+    desc: {
+      ko: "포스코센터 안의 미술관. 한국 현대미술 기획전이 열리고, 건물 앞에는 프랭크 스텔라의 대형 철 조형물 '아마벨'이 있어요.",
+      en: "Gallery inside POSCO Center with Korean contemporary art shows; Frank Stella's huge steel sculpture 'Amabel' stands out front.",
+      zh: "浦项中心内的美术馆，举办韩国现代艺术展；楼前有弗兰克·斯特拉的大型钢铁雕塑《Amabel》。",
+      ja: "POSCOセンター内の美術館。韓国現代美術の企画展があり、建物前にはフランク・ステラの巨大な鉄の彫刻「アマベル」。",
+    },
+  },
+  {
+    id: "myart-museum", area: "coex", cat: "culture", lat: 37.50767, lon: 127.06017,
+    name: { ko: "마이아트뮤지엄", en: "My Art Museum", zh: "My Art Museum 美术馆", ja: "マイアートミュージアム" },
+    desc: {
+      ko: "삼성역 섬유센터 지하의 미술관. 해외 명화·유명 작가 대형 기획전이 자주 열려요.",
+      en: "Museum in the basement of the Textile Center by Samseong Station, known for big shows of famous international artists.",
+      zh: "三成站纤维中心地下的美术馆，常举办海外名画与知名艺术家大型特展。",
+      ja: "三成駅の繊維センター地下の美術館。海外の名画や有名作家の大型企画展が多い。",
+    },
+  },
+  {
+    id: "coex-convention", area: "coex", cat: "show", lat: 37.5137, lon: 127.059,
+    name: { ko: "코엑스 전시장", en: "COEX Convention & Exhibition Center", zh: "COEX会展中心", ja: "COEX展示場" },
+    desc: {
+      ko: "일 년 내내 박람회가 열리는 대형 전시장. 일러스트·캐릭터·뷰티·게임 페어처럼 여행자도 들를 만한 행사가 많아요.",
+      en: "Huge expo center with fairs all year—illustration, character, beauty and game shows are fun even for visitors.",
+      zh: "全年举办各类博览会的大型展馆，插画、角色、美妆、游戏展等游客也值得一逛。",
+      ja: "一年中博覧会が開かれる大型展示場。イラスト・キャラクター・ビューティー・ゲームのフェアなど旅行者も楽しめる催しが多い。",
+    },
+  },
+  {
+    id: "baekam-arthall", area: "coex", cat: "show", lat: 37.51053, lon: 127.06593,
+    name: { ko: "백암아트홀", en: "Baekam Art Hall", zh: "白岩艺术厅", ja: "ペガムアートホール" },
+    desc: {
+      ko: "삼성역 근처 중극장. 뮤지컬·연극·콘서트가 열려요.",
+      en: "Mid-size theater near Samseong Station hosting musicals, plays and concerts.",
+      zh: "三成站附近的中型剧场，上演音乐剧、话剧和演唱会。",
+      ja: "三成駅近くの中劇場。ミュージカル・演劇・コンサートを上演。",
+    },
+  },
+  {
+    id: "megabox-coex", area: "coex", cat: "fun", lat: 37.5121, lon: 127.0581,
+    name: { ko: "메가박스 코엑스", en: "Megabox COEX", zh: "Megabox COEX影城", ja: "メガボックス COEX" },
+    desc: {
+      ko: "코엑스몰 안 대형 멀티플렉스. 돌비 시네마 관에서 영화를 크게 즐길 수 있어요.",
+      en: "Big multiplex inside COEX Mall with a Dolby Cinema screen.",
+      zh: "COEX商场内的大型影城，设有杜比影院。",
+      ja: "COEXモール内の大型シネコン。ドルビーシネマで迫力の上映。",
+    },
+  },
+  {
+    id: "hyundai-trade", area: "coex", cat: "shop", tier: 2, lat: 37.5086, lon: 127.0597,
+    name: { ko: "현대백화점 무역센터점", en: "Hyundai Department Store (Trade Center)", zh: "现代百货 贸易中心店", ja: "現代百貨店 貿易センター店" },
+    desc: {
+      ko: "삼성역과 바로 이어진 백화점. 명품관과 지하 식품관이 크고, 코엑스몰과도 지하로 연결돼요.",
+      en: "Department store connected to Samseong Station and COEX Mall underground—luxury floors and a big basement food hall.",
+      zh: "与三成站及COEX商场地下相连的百货，名品馆与地下美食馆规模很大。",
+      ja: "三成駅・COEXモールと地下でつながる百貨店。ブランド館と地下食品館が充実。",
+    },
+  },
+  {
+    id: "parnas-mall", area: "coex", cat: "shop", lat: 37.50945, lon: 127.0611,
+    name: { ko: "파르나스몰", en: "Parnas Mall", zh: "Parnas购物中心", ja: "パルナスモール" },
+    desc: {
+      ko: "파르나스타워 아래 지하 쇼핑몰. 코엑스몰·삼성역과 이어져 비 오는 날 걸어 다니기 좋아요.",
+      en: "Underground mall beneath Parnas Tower, linked to COEX Mall and Samseong Station—handy on rainy days.",
+      zh: "Parnas大厦下的地下商场，与COEX商场和三成站相连，雨天逛也方便。",
+      ja: "パルナスタワー下の地下モール。COEXモール・三成駅とつながり雨の日も歩きやすい。",
+    },
+  },
+  {
+    id: "wegojip", area: "coex", cat: "food", lat: 37.5114, lon: 127.05399,
+    name: { ko: "외고집설렁탕", en: "Wegojip Seolleongtang", zh: "倔强雪浓汤 (외고집설렁탕)", ja: "ウェゴジプ・ソルロンタン" },
+    desc: {
+      ko: "한우 뼈를 오래 고아 낸 진한 설렁탕집. 수육도 인기고 점심엔 줄이 길어요.",
+      en: "Rich seolleongtang (ox-bone soup) slow-simmered from Korean beef; the boiled beef slices are popular too. Expect a lunch queue.",
+      zh: "用韩牛骨长时间熬制的浓郁雪浓汤，白切牛肉也很受欢迎，午餐时段常排队。",
+      ja: "韓牛の骨をじっくり煮込んだ濃厚なソルロンタン。スユクも人気で昼は行列。",
+    },
+  },
+  {
+    id: "gombawi", area: "coex", cat: "food", lat: 37.51488, lon: 127.05884,
+    name: { ko: "곰바위", en: "Gombawi", zh: "熊岩 (곰바위)", ja: "コムバウィ" },
+    desc: {
+      ko: "봉은사 앞 한우 곱창·대창구이 집. 고소한 곱창을 숯불에 구워 먹어요.",
+      en: "Korean-beef gopchang and daechang (grilled tripe) house in front of Bongeunsa.",
+      zh: "奉恩寺前的韩牛烤肥肠专门店，炭火烤牛小肠、大肠香气十足。",
+      ja: "奉恩寺前の韓牛コプチャン・テチャン焼きの店。香ばしいホルモン焼き。",
+    },
+  },
+  {
+    id: "ayajin", area: "coex", cat: "food", lat: 37.51178, lon: 127.05476,
+    name: { ko: "아야진생태찌개", en: "Ayajin Saengtae-jjigae", zh: "阿也津鲜明太鱼汤", ja: "アヤジン・センテチゲ" },
+    desc: {
+      ko: "얼리지 않은 명태로 끓이는 칼칼한 생태찌개 전문점.",
+      en: "Specialist in spicy stew of fresh (never frozen) pollack.",
+      zh: "用新鲜明太鱼炖煮的微辣鲜明太鱼汤专门店。",
+      ja: "冷凍しないスケトウダラで作るピリ辛のセンテチゲ専門店。",
+    },
+  },
+  {
+    id: "samjeong-bok", area: "coex", cat: "food", lat: 37.51468, lon: 127.06399,
+    name: { ko: "삼정복집", en: "Samjeong Bokjip (pufferfish)", zh: "三丁河豚 (삼정복집)", ja: "サムジョン・ポクチプ（ふぐ料理）" },
+    desc: {
+      ko: "복어 요리집. 맑은 복지리는 해장으로도 좋아요.",
+      en: "Pufferfish restaurant—the clear bok-jiri soup is a classic hangover cure.",
+      zh: "河豚料理店，清炖河豚汤也很适合解酒。",
+      ja: "ふぐ料理の店。澄んだふぐちりは二日酔いにも。",
     },
   },
 ];
