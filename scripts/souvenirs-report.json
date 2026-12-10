@@ -1,0 +1,97 @@
+{
+ "at": "2026-12-10T14:31:28.125Z",
+ "osm": "61개 받음",
+ "curated": {
+  "smss-tourplaza": "osm n11802625754",
+  "smss-cityhall": "osm n12234253836",
+  "smss-myeongdong": "osm n4416261498",
+  "kcdf-shop": "osm w468931596"
+ },
+ "kept": 43,
+ "byArea": {
+  "gyeongbok": 21,
+  "myeongdong": 6,
+  "hongdae": 12,
+  "seongsu": 0,
+  "jamsil": 1,
+  "yeouido": 0,
+  "yongsan": 1,
+  "sac": 0,
+  "olympic": 0,
+  "inwangsan": 0,
+  "banpo": 0,
+  "ttukseom": 0,
+  "mangwon": 1,
+  "dongdaemun": 1,
+  "coex": 0,
+  "haebangchon": 0
+ },
+ "sample": {
+  "gyeongbok": [
+   "서울마이소울샵 서울관광플라자점",
+   "KCDF 갤러리숍 공예정원",
+   "한지마트",
+   "Hoe Hwa Dang Souvenir Gallery",
+   "탈방",
+   "Noo",
+   "National Souvenir Center",
+   "gift shop 무아",
+   "Line Friends Square",
+   "동양한지",
+   "가야옻칠공예사",
+   "한국전통관광명품점",
+   "레드망치 서촌점",
+   "전북한지",
+   "오월의방울",
+   "기념품점",
+   "원주한지",
+   "아리랑명품관",
+   "인사동명품관",
+   "Moony Music Box",
+   "Incense World"
+  ],
+  "myeongdong": [
+   "서울마이소울샵 서울갤러리점",
+   "서울마이소울샵 명동관광정보센터점",
+   "Ari",
+   "N서울타워 기프트샵",
+   "라인프렌즈 명동",
+   "Everything"
+  ],
+  "hongdae": [
+   "STYLENANDA",
+   "ARTBOX",
+   "Butter",
+   "카카오프렌즈",
+   "브라더굿즈",
+   "꼬꼬굿즈",
+   "K-Pop Square",
+   "Wappen house",
+   "브라더굿즈 홍대입구역",
+   "고나샵 굿즈제작소",
+   "한지",
+   "My Jam - Self Service"
+  ],
+  "seongsu": [],
+  "jamsil": [
+   "박사한지현K뷰티케어센터"
+  ],
+  "yeouido": [],
+  "yongsan": [
+   "Museum Shop"
+  ],
+  "sac": [],
+  "olympic": [],
+  "inwangsan": [],
+  "banpo": [],
+  "ttukseom": [],
+  "mangwon": [
+   "제로스페이스"
+  ],
+  "dongdaemun": [
+   "서울굿즈숍"
+  ],
+  "coex": [],
+  "haebangchon": []
+ }
+}
