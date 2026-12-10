@@ -21,6 +21,16 @@ export interface MyCoupon {
   at: string;
   used?: string;
 }
+/** 오늘 일정(B안)·퀘스트(C안)에 담은 곳 */
+export interface PlanItem {
+  id: string;
+  area: string;
+  name: string;
+  lat: number;
+  lon: number;
+  icon?: string;
+  kind?: "place" | "event" | "coupon" | "tip";
+}
 export interface ProtoState {
   v: 2;
   user: { name: string; flag: string; since: string } | null;
@@ -30,6 +40,7 @@ export interface ProtoState {
   comments: Record<string, ProtoComment[]>;
   joined: string[];
   coupons: MyCoupon[];
+  plan: PlanItem[];
 }
 
 const KEY = "kqm-proto-v2";
@@ -68,6 +79,10 @@ function demo(): ProtoState {
     ],
     comments: { p3: [{ id: "dc1", author: ME.name, flag: ME.flag, body: "망원 쪽 실내 클라이밍장도 재밌어요!", at: ago(140), mine: true }] },
     joined: ["p7"],
+    plan: [
+      { id: "gyeongbokgung", area: "gyeongbok", name: "경복궁", lat: 37.5788, lon: 126.977, icon: "🏯", kind: "place" },
+      { id: "bukchon", area: "gyeongbok", name: "북촌 한옥마을", lat: 37.5826, lon: 126.983, icon: "🏘️", kind: "place" },
+    ],
     coupons: [
       { id: "k6", at: ago(60 * 3) },
       { id: "k3", at: ago(60 * 24) },
@@ -75,7 +90,7 @@ function demo(): ProtoState {
     ],
   };
 }
-const EMPTY: ProtoState = { v: 2, user: null, posts: [], likes: [], scraps: [], comments: {}, joined: [], coupons: [] };
+const EMPTY: ProtoState = { v: 2, user: null, posts: [], likes: [], scraps: [], comments: {}, joined: [], coupons: [], plan: [] };
 let state: ProtoState = EMPTY;
 let loaded = false;
 const subs = new Set<() => void>();
@@ -144,6 +159,18 @@ export const proto = {
   removePost: (id: string) =>
     set((s) => ({ ...s, posts: s.posts.filter((p) => p.id !== id), scraps: s.scraps.filter((x) => !(x.type === "post" && x.id === id)) })),
   claim: (id: string) => set((s) => (s.coupons.some((c) => c.id === id) ? s : { ...s, coupons: [{ id, at: now() }, ...s.coupons] })),
+  planAdd: (x: PlanItem) => set((s) => (s.plan.some((y) => y.id === x.id) ? s : { ...s, plan: [...s.plan, x] })),
+  planRemove: (id: string) => set((s) => ({ ...s, plan: s.plan.filter((y) => y.id !== id) })),
+  planMove: (id: string, dir: -1 | 1) =>
+    set((s) => {
+      const i = s.plan.findIndex((y) => y.id === id);
+      const j = i + dir;
+      if (i < 0 || j < 0 || j >= s.plan.length) return s;
+      const plan = [...s.plan];
+      [plan[i], plan[j]] = [plan[j], plan[i]];
+      return { ...s, plan };
+    }),
+  planSet: (plan: PlanItem[]) => set((s) => ({ ...s, plan })),
   use: (id: string) => set((s) => ({ ...s, coupons: s.coupons.map((c) => (c.id === id ? { ...c, used: now() } : c)) })),
 };
 

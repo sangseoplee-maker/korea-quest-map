@@ -1,6 +1,7 @@
 "use client";
 // 내 정보 탭: 로그인 후 프로필, 스크랩(북마크)·내 글·내 리뷰·쿠폰함
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useMemo, useState } from "react";
 import { LOCALES, LOCALE_LABEL, type Locale } from "@/lib/i18n";
 import { fmtAgo, ME, SEED_COUPONS } from "@/lib/protoData";
@@ -20,6 +21,7 @@ export default function MyTab({
   goMap,
   writeReview,
   toast,
+  onBack,
 }: {
   locale: Locale;
   seg: MySeg;
@@ -28,6 +30,7 @@ export default function MyTab({
   goMap: (f: Focus) => void;
   writeReview: () => void;
   toast: (s: string) => void;
+  onBack?: () => void;
 }) {
   const st = useProto();
   const posts = usePosts(st);
@@ -43,6 +46,11 @@ export default function MyTab({
       <div className={a.page}>
         <div className={a.scroll}>
           <header className={a.head}>
+            {onBack && (
+              <button className={a.back} onClick={onBack} aria-label="뒤로">
+                ‹
+              </button>
+            )}
             <h1 className={a.h1}>내 정보</h1>
           </header>
           <div className={a.hero}>
@@ -76,6 +84,11 @@ export default function MyTab({
     <div className={a.page}>
       <div className={a.scroll}>
         <header className={a.head}>
+          {onBack && (
+            <button className={a.back} onClick={onBack} aria-label="뒤로">
+              ‹
+            </button>
+          )}
           <h1 className={a.h1}>내 정보</h1>
           <span className={a.grow} />
           <button className={a.ghost} onClick={() => (proto.logout(), toast("로그아웃했어요"))}>
@@ -187,6 +200,7 @@ export default function MyTab({
         )}
 
         <Langs locale={locale} />
+        <VariantSwitch locale={locale} />
         <button
           className={a.fineBtn}
           onClick={() => {
@@ -235,6 +249,26 @@ function Langs({ locale }: { locale: Locale }) {
       {LOCALES.map((l) => (
         <Link key={l} href={`/${l}/app/`} className={l === locale ? a.on : ""} prefetch={false}>
           {LOCALE_LABEL[l]}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+/** 시안 비교용: A(탭형) · B(친화형) · C(카드 퀘스트) */
+export function VariantSwitch({ locale }: { locale: Locale }) {
+  const here = usePathname() ?? "";
+  const items: [string, string][] = [
+    ["app", "A 탭형"],
+    ["app-b", "B 친화형"],
+    ["app-c", "C 카드 퀘스트"],
+  ];
+  return (
+    <div className={a.langs}>
+      <span>🧪 시안</span>
+      {items.map(([k, label]) => (
+        <Link key={k} href={`/${locale}/${k}/`} className={here.includes(`/${k}`) && !here.includes(`/${k}-`) ? a.on : ""} prefetch={false}>
+          {label}
         </Link>
       ))}
     </div>

@@ -1,0 +1,573 @@
+/* C안 · 퀘스트 카드 덱 */
+.shell {
+  --tabh: 0px;
+  background: radial-gradient(120% 80% at 50% 0%, #3b3478 0%, #221d47 55%, #17142f 100%);
+  color: #fff;
+}
+.mapWrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform: translateZ(0);
+}
+.mapBar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #221d47;
+  color: #fff;
+  border-radius: 999px;
+  padding: 6px 6px 6px 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+}
+.mapBar button {
+  border: 0;
+  background: #ffcf4a;
+  color: #221d47;
+  font-weight: 900;
+  border-radius: 999px;
+  padding: 9px 14px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.mapBar span {
+  padding-right: 10px;
+}
+.deckPage {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  background: inherit;
+  overflow: hidden;
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.areaPill {
+  border: 0;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  border-radius: 999px;
+  padding: 9px 14px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  max-width: 60%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.areaPill span {
+  opacity: 0.7;
+}
+.lv {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-end;
+  font-size: 12px;
+}
+.lv b {
+  color: #ffcf4a;
+}
+.lv i {
+  width: 70px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+.lv em {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ffcf4a, #ff8a3d);
+}
+.menu {
+  border: 0;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+/* 카드 */
+.stage {
+  position: relative;
+  flex: 1;
+  margin: 14px 0 10px;
+  perspective: 1400px;
+}
+.card {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+  transition: transform 0.23s ease-out;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.dragging {
+  transition: none;
+  cursor: grabbing;
+}
+.behind {
+  pointer-events: none;
+  filter: brightness(0.75);
+}
+.face {
+  position: absolute;
+  inset: 0;
+  border-radius: 28px;
+  background: #fff;
+  color: #222640;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  backface-visibility: hidden;
+  transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.flipped .face:not(.back) {
+  transform: rotateY(180deg);
+}
+.back {
+  transform: rotateY(-180deg);
+  padding: 22px;
+  gap: 12px;
+  background: linear-gradient(160deg, #fff, #f3f0ff);
+}
+.flipped .back {
+  transform: rotateY(0deg);
+}
+.art {
+  flex: 1.15;
+  min-height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 96px;
+  background: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.55), transparent 55%), linear-gradient(150deg, color-mix(in srgb, var(--c) 55%, #fff), var(--c));
+  background-size: cover;
+  background-position: center;
+  position: relative;
+  filter: saturate(1.05);
+}
+.art img {
+  width: 110px !important;
+  height: 110px !important;
+}
+.deal {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  font-family: "Jua", sans-serif;
+  font-weight: 400;
+  font-size: 34px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 16px;
+  padding: 2px 14px;
+}
+.info {
+  flex: 1;
+  padding: 16px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.info h2 {
+  margin: 0;
+  font-family: "Jua", sans-serif;
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1.2;
+}
+.info p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: #474d63;
+  white-space: pre-line;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.info small,
+.back small {
+  margin-top: auto;
+  font-size: 11px;
+  color: #9aa0b4;
+  text-align: center;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.badge {
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  background: var(--c);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+.live {
+  font-size: 12px;
+  font-weight: 800;
+}
+.xp {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 900;
+  color: #b37a00;
+  background: #fff3d1;
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+.stampKeep,
+.stampPass {
+  position: absolute;
+  top: 26px;
+  z-index: 2;
+  font-family: "Jua", sans-serif;
+  font-size: 34px;
+  border: 4px solid;
+  border-radius: 14px;
+  padding: 2px 14px;
+  pointer-events: none;
+  background: rgba(255, 255, 255, 0.85);
+}
+.stampKeep {
+  left: 22px;
+  color: #19a35b;
+  transform: rotate(-14deg);
+}
+.stampPass {
+  right: 22px;
+  color: #e8414e;
+  transform: rotate(14deg);
+}
+.back h3 {
+  margin: 0;
+  font-family: "Jua", sans-serif;
+  font-weight: 400;
+  font-size: 22px;
+}
+.backBody {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.7;
+  white-space: pre-line;
+  overflow-y: auto;
+}
+.backMore {
+  margin: 0;
+  font-size: 13px;
+  color: #6b7187;
+}
+.back button {
+  border: 0;
+  background: #221d47;
+  color: #fff;
+  border-radius: 14px;
+  padding: 13px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.xpPop {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translateX(-50%);
+  font-family: "Jua", sans-serif;
+  font-size: 40px;
+  color: #ffcf4a;
+  text-shadow: 0 3px 0 #b37a00, 0 8px 20px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+  animation: pop 0.9s ease-out forwards;
+  z-index: 5;
+}
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 20px) scale(0.6);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -60px) scale(1);
+  }
+}
+.done {
+  position: absolute;
+  inset: 0;
+  border-radius: 28px;
+  border: 2px dashed rgba(255, 255, 255, 0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  padding: 24px;
+}
+.done div {
+  font-size: 60px;
+}
+.done h2 {
+  margin: 0;
+  font-family: "Jua", sans-serif;
+  font-weight: 400;
+  font-size: 24px;
+}
+.done p {
+  margin: 0;
+  opacity: 0.8;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.done button {
+  border: 0;
+  background: #ffcf4a;
+  color: #221d47;
+  font-weight: 900;
+  font-size: 15px;
+  border-radius: 14px;
+  padding: 12px 18px;
+  cursor: pointer;
+}
+.done .ghostBtn {
+  background: transparent;
+  color: #fff;
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+}
+
+/* 버튼 줄 */
+.actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+}
+.actions button {
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  font-weight: 900;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  transition: transform 0.1s;
+}
+.actions button:active {
+  transform: scale(0.92);
+}
+.actions button:disabled {
+  opacity: 0.35;
+}
+.aSmall {
+  width: 46px;
+  height: 46px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 20px;
+}
+.aPass {
+  width: 62px;
+  height: 62px;
+  background: #fff;
+  color: #e8414e;
+  font-size: 26px;
+}
+.aKeep {
+  width: 70px;
+  height: 70px;
+  background: linear-gradient(135deg, #ffd85e, #ffab2e);
+  color: #fff;
+  font-size: 32px;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+}
+
+/* 가방 */
+.bag {
+  margin-top: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bagItems {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  align-items: center;
+  min-height: 34px;
+}
+.bagItems::-webkit-scrollbar {
+  display: none;
+}
+.bagLbl {
+  flex: none;
+  font-weight: 900;
+  font-size: 14px;
+  padding: 0 4px;
+}
+.bagHint {
+  font-size: 12px;
+  opacity: 0.7;
+  white-space: nowrap;
+}
+.bagChip {
+  flex: none;
+  border: 0;
+  background: rgba(255, 255, 255, 0.92);
+  color: #221d47;
+  border-radius: 999px;
+  padding: 6px 10px 6px 6px;
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.bagChip em {
+  font-style: normal;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #221d47;
+  color: #ffcf4a;
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.go {
+  border: 0;
+  border-radius: 14px;
+  padding: 13px;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+  background: linear-gradient(90deg, #ffcf4a, #ff8a3d);
+  color: #221d47;
+}
+.go:disabled {
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.6);
+  cursor: default;
+}
+
+/* 시트 */
+.sheet {
+  color: #222640;
+}
+.areaGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.areaGrid button {
+  border: 2px solid #eceef3;
+  background: #fff;
+  border-radius: 16px;
+  padding: 12px 10px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  color: #222640;
+}
+.areaGrid b {
+  font-size: 13px;
+}
+.areaGrid small {
+  font-size: 12px;
+  color: #6b7187;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.areaGrid i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.areaGrid .areaOn {
+  border-color: #7b5cd6;
+  background: #f3f0ff;
+}
+.menuRow {
+  border: 0;
+  background: #f5f4fb;
+  border-radius: 16px;
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  color: #222640;
+}
+.menuRow span {
+  grid-row: span 2;
+  font-size: 24px;
+  align-self: center;
+}
+.menuRow b {
+  font-size: 15px;
+}
+.menuRow small {
+  font-size: 12px;
+  color: #6b7187;
+}
+.meLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  color: #2a2f45;
+}
+.toast {
+  bottom: calc(200px + env(safe-area-inset-bottom, 0px));
+}
+.backTip {
+  background: #fff;
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 13px;
+  border: 1.5px solid #e6e1fb;
+}
+.backTip p {
+  margin: 4px 0 0;
+  line-height: 1.55;
+  color: #474d63;
+}

@@ -35,7 +35,7 @@ export async function fetchCityDetail(code: string): Promise<CityDetail> {
 }
 
 /** 혼잡도 단계 0~3 (여유·보통·약간 붐빔·붐빔) */
-export function cgLevel(cg?: string) {
+export function cgLevel(cg?: string): number {
   if (!cg) return -1;
   if (cg.includes("약간")) return 2;
   if (cg.includes("붐빔")) return 3;

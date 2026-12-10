@@ -1,0 +1,441 @@
+/* B안 · 친화형: 큰 글씨·큰 버튼·쉬운 말 */
+.shell {
+  --tabh: calc(70px + env(safe-area-inset-bottom, 0px));
+}
+.big .zoomable {
+  zoom: 1.14;
+}
+.tabbar button {
+  font-size: 13px;
+  font-weight: 700;
+  color: #6b7187;
+}
+.tabIco {
+  font-size: 24px;
+  line-height: 1;
+  filter: grayscale(0.6);
+  opacity: 0.8;
+}
+.tabbar button[aria-current="page"] .tabIco {
+  filter: none;
+  opacity: 1;
+}
+.top {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding-top: 6px;
+}
+.top > div {
+  flex: 1;
+}
+.big1 {
+  margin: 2px 0 0;
+  font-family: "Jua", sans-serif;
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1.25;
+}
+.fontBtn {
+  border: 1.5px solid #d6dae5;
+  background: #fff;
+  border-radius: 12px;
+  min-width: 48px;
+  height: 44px;
+  font-size: 18px;
+  font-weight: 800;
+  color: #2a2f45;
+  cursor: pointer;
+}
+.where {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: #fff;
+  border-radius: 16px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.where select {
+  flex: 1;
+  min-width: 140px;
+  border: 1.5px solid #e3eefc;
+  background: #e3eefc;
+  color: #1f5fae;
+  font-weight: 800;
+  font-size: 15px;
+  border-radius: 10px;
+  padding: 8px;
+}
+.where button {
+  border: 1.5px solid #d6dae5;
+  background: #fff;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  color: #2a2f45;
+}
+.where .locOn {
+  border-color: #2fb36b;
+  color: #1f6f4a;
+  background: #e2f4ea;
+}
+.wx {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(135deg, #fff, #f6fbff);
+  border-radius: 16px;
+  padding: 10px 14px;
+}
+.wx span {
+  font-size: 30px;
+}
+.wx p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.intents {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.intents button {
+  border: 0;
+  border-radius: 20px;
+  min-height: 96px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 2px;
+  text-align: left;
+  cursor: pointer;
+  color: #2a2f45;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.05);
+}
+.intents button:active {
+  transform: scale(0.98);
+}
+.intents b {
+  font-size: 17px;
+  font-weight: 800;
+}
+.intents small {
+  font-size: 12px;
+  color: #5b6178;
+}
+.iIco {
+  font-size: 28px;
+  margin-bottom: auto;
+}
+.plan {
+  background: #fff;
+  border-radius: 20px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.planList {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.planEdit {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.planEdit li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1.5px solid #eceef3;
+  border-radius: 14px;
+  padding: 8px;
+}
+.planEdit em {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ef6f5e;
+  color: #fff;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.planEdit > li > button:not(.planName) {
+  border: 1.5px solid #eceef3;
+  background: #fff;
+  border-radius: 10px;
+  width: 38px;
+  height: 38px;
+  font-size: 15px;
+  cursor: pointer;
+  color: #2a2f45;
+}
+.planEdit button:disabled {
+  opacity: 0.3;
+}
+.planName {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 15px;
+  cursor: pointer;
+  color: #2a2f45;
+}
+.liveStrip {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.liveStrip button {
+  border: 0;
+  background: #fff;
+  border-radius: 14px;
+  padding: 10px;
+  display: grid;
+  grid-template-columns: 12px 1fr;
+  gap: 2px 8px;
+  align-items: center;
+  text-align: left;
+  cursor: pointer;
+  color: #2a2f45;
+}
+.liveStrip i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  grid-row: span 2;
+}
+.liveStrip b {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.liveStrip span {
+  font-size: 12px;
+  font-weight: 800;
+}
+.rec {
+  flex: none;
+  width: 210px;
+  background: #fff;
+  border-radius: 18px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  scroll-snap-align: start;
+  font-size: 15px;
+}
+.recIco {
+  font-size: 26px;
+}
+.st {
+  font-size: 12px;
+  font-weight: 800;
+}
+.recBtns,
+.ansBtns {
+  display: flex;
+  gap: 6px;
+  margin-top: auto;
+}
+.recBtns button,
+.ansBtns button {
+  flex: 1;
+  border: 1.5px solid #d6dae5;
+  background: #fff;
+  border-radius: 12px;
+  padding: 10px 4px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  color: #2a2f45;
+  min-height: 44px;
+}
+.ansBtns .main {
+  border-color: #ef6f5e;
+  background: #ef6f5e;
+  color: #fff;
+}
+.recBtns .added,
+.ansBtns .added {
+  border-color: #2fb36b;
+  background: #e2f4ea;
+  color: #1f6f4a;
+}
+.help {
+  background: #fff;
+  border-radius: 20px;
+  padding: 14px;
+}
+.help ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ans {
+  position: relative;
+  border: 1.5px solid #eceef3;
+  border-radius: 18px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ans:first-of-type {
+  border-color: #ef6f5e;
+}
+.bestTag {
+  position: absolute;
+  top: -9px;
+  right: 12px;
+  background: #ef6f5e;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  border-radius: 8px;
+  padding: 2px 8px;
+}
+.ansHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ansHead > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 16px;
+}
+.ansIco {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #f2f7fb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+}
+
+/* 첫 방문 안내 */
+.onb {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  background: linear-gradient(180deg, #fff4e0, #f2f7fb 60%);
+  display: flex;
+  justify-content: center;
+  overflow-y: auto;
+}
+.onbIn {
+  width: 100%;
+  max-width: 460px;
+  padding: calc(40px + env(safe-area-inset-top, 0px)) 22px 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+}
+.onbH {
+  margin: 0;
+  font-family: "Jua", sans-serif;
+  font-weight: 400;
+  font-size: 28px;
+}
+.dots {
+  display: flex;
+  gap: 6px;
+}
+.dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: #d6dae5;
+  transition: width 0.2s;
+}
+.dots .dotOn {
+  width: 22px;
+  background: #ef6f5e;
+}
+.likeGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.likeGrid button,
+.areaGrid button {
+  border: 2px solid #eceef3;
+  background: #fff;
+  border-radius: 18px;
+  min-height: 78px;
+  font-size: 16px;
+  font-weight: 800;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  color: #2a2f45;
+}
+.likeGrid span {
+  font-size: 28px;
+}
+.areaGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.areaGrid button {
+  min-height: 54px;
+  flex-direction: row;
+  font-size: 13px;
+  padding: 6px 8px;
+  text-align: center;
+}
+.areaGrid i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.likeGrid .likeOn,
+.areaGrid .likeOn {
+  border-color: #ef6f5e;
+  background: #fde8e5;
+}
