@@ -46,6 +46,7 @@ import s from "./QuestMap.module.css";
 import cl from "./CityLive.module.css";
 import { CityLiveCard, cgText } from "./CityLiveCard";
 import { DirectionsChip } from "./Directions";
+import { MapGuide, type GuideTab } from "./MapGuide";
 import { CG_COLOR, CL, cgLevel, fetchCityLive, type CityItem } from "@/lib/cityLive";
 
 interface Settings {
@@ -100,6 +101,7 @@ const BIZ_TO_CAT: Record<BizCat, Category> = {
   beauty: "shop", shop: "shop", mall: "shop", dutyfree: "shop", restaurant: "food", cafe: "food", market: "shop", supermarket: "shop",
   experience: "fun", lodging: "service", pharmacy: "service", hospital: "service", other: "service",
 };
+const GUIDE_LABEL: Record<Locale, string> = { ko: "사용법·범례", en: "Guide & legend", zh: "使用方法·图例", ja: "使い方・凡例" };
 const COMPASS: Record<Locale, string[]> = {
   ko: ["북", "동", "남", "서"],
   en: ["N", "E", "S", "W"],
@@ -263,6 +265,14 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [cityOn, setCityOn] = useState(true);
   // 오른쪽 메뉴 막대 펼침 (브라우저에 기억)
   const [ctlOpen, setCtlOpen] = useState(true);
+  // 사용 안내·범례 (처음 한 번 자동으로)
+  const [guide, setGuide] = useState<GuideTab | null>(null);
+  const closeGuide = () => {
+    setGuide(null);
+    try {
+      localStorage.setItem("kqm-guide-v1", "1");
+    } catch {}
+  };
   const toggleCtl = () => {
     const v = !ctlOpen;
     setCtlOpen(v);
@@ -532,6 +542,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     try {
       if (localStorage.getItem("kqm-citylive") === "0") setCityOn(false);
       if (localStorage.getItem("kqm-ctl") === "0") setCtlOpen(false);
+      if (!localStorage.getItem("kqm-guide-v1")) setGuide("how");
     } catch {}
     const prog = load<{ ids: string[]; foods: string[] }>("kqm-progress", { ids: [], foods: [] });
     setStamps(prog.ids);
@@ -1909,6 +1920,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       {/* 우상단: 레벨·방위표시 */}
       {/* 오른쪽: 나침반 + 메뉴 막대 (접고 펴기) */}
       <div className={s.rightCol}>
+      <button className={`${s.hud} ${s.helpBtn}`} onClick={() => setGuide("legend")} aria-label={GUIDE_LABEL[L]} title={GUIDE_LABEL[L]}>
+        ❓
+      </button>
       <button className={`${s.hud} ${s.compass}`} onClick={() => ctrlRef.current?.faceNorth()} title={t("north")}>
         <div ref={compassRef} className={s.rose}>
           <span className={s.needleN} />
@@ -2297,6 +2311,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         />
       )}
       {selCity && cityOn && !sel && !selReport && <CityLiveCard code={selCity} locale={L} onClose={() => setSelCity(null)} />}
+      {guide && <MapGuide locale={L} tab={guide} onClose={closeGuide} />}
       {selReport && (
         <ReportCard
           locale={L}

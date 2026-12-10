@@ -1,0 +1,292 @@
+/* 지도 사용 안내 + 범례 */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(20, 24, 40, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+.box {
+  position: relative;
+  width: min(460px, 100%);
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  background: #fff;
+  color: #2b2d42;
+  border-radius: 22px;
+  padding: 16px 16px 18px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.x {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: #f0f2f7;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  color: #2b2d42;
+}
+.title {
+  margin: 2px 44px 0 2px;
+  font-size: 17px;
+}
+.tabs {
+  display: flex;
+  background: #f0f2f7;
+  border-radius: 12px;
+  padding: 3px;
+}
+.tabs button {
+  flex: 1;
+  border: 0;
+  background: none;
+  border-radius: 10px;
+  padding: 8px 4px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #6b7090;
+  cursor: pointer;
+}
+.tabs .on {
+  background: #fff;
+  color: #2b2d42;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+.how {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.stepCard {
+  background: linear-gradient(160deg, #fff7e8, #eef6ff);
+  border-radius: 18px;
+  padding: 16px;
+  min-height: 210px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.big {
+  font-size: 40px;
+  line-height: 1;
+}
+.stepCard h4 {
+  margin: 4px 0 0;
+  font-size: 18px;
+}
+.stepCard ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.dots button {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  border: 0;
+  padding: 0;
+  background: #d6dae5;
+  cursor: pointer;
+  transition: width 0.2s;
+}
+.dots .dotOn {
+  width: 22px;
+  background: #ff6b6b;
+}
+.nav {
+  display: flex;
+  gap: 8px;
+}
+.nav button {
+  flex: 1;
+  border: 1.5px solid #e3e6ee;
+  background: #fff;
+  border-radius: 14px;
+  padding: 12px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  color: #2b2d42;
+}
+.nav button:disabled {
+  opacity: 0.35;
+}
+.nav .primary {
+  flex: 1.4;
+  border-color: #ff6b6b;
+  background: #ff6b6b;
+  color: #fff;
+}
+.link {
+  align-self: center;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  font-weight: 800;
+  color: #1f5fae;
+  cursor: pointer;
+}
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.legend h5 {
+  margin: 10px 0 4px;
+  font-size: 13px;
+  color: #6b7090;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  min-height: 34px;
+}
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.emo {
+  flex: none;
+  width: 34px;
+  height: 30px;
+  border-radius: 10px;
+  background: #f5f6fa;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+}
+/* 실제 지도 핀과 같은 모양 (작게) */
+.pin {
+  flex: none;
+  position: relative;
+  width: 34px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+.head {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  background: #fff;
+  border: 3px solid var(--c);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+}
+.head img {
+  width: 16px !important;
+  height: 16px !important;
+}
+.stem {
+  width: 2.5px;
+  height: 8px;
+  background: var(--c);
+  border-radius: 2px;
+}
+.small .head {
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+  border-width: 2px;
+}
+.small .stem {
+  height: 6px;
+}
+.faded {
+  opacity: 0.45;
+  filter: grayscale(0.7);
+}
+.badge {
+  position: absolute;
+  top: -7px;
+  left: -8px;
+  font-style: normal;
+  font-size: 12px;
+}
+.step {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  min-width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #f03e3e;
+  color: #fff;
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+.mustWrap {
+  position: relative;
+  flex: none;
+}
+.mustWrap .head {
+  box-shadow: 0 0 0 2.5px #ffd43b, 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.mustWrap > i {
+  position: absolute;
+  top: -6px;
+  right: -2px;
+  font-style: normal;
+  font-size: 11px;
+}
+.livePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 2px solid #fff;
+  background: #fff;
+  border-radius: 999px;
+  padding: 3px 9px 3px 4px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  font-size: 12px;
+}
+.livePill i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
