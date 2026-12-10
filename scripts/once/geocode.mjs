@@ -10,7 +10,10 @@ async function overpassByName(names) {
     try {
       const r = await fetch(u, { method: "POST", headers: { ...UA, "content-type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) });
       if (r.ok) return (await r.json()).elements;
-    } catch {}
+      console.log("overpass", u, r.status);
+    } catch (e) {
+      console.log("overpass", u, e.message);
+    }
   }
   return [];
 }
@@ -30,6 +33,15 @@ for (const x of LIST) {
   const key = (x.osm || x.name).split("|")[0];
   const e = els.find((e) => e.tags?.name && (e.tags.name.includes(key) || key.includes(e.tags.name)));
   let res = e ? { lat: e.lat ?? e.center.lat, lon: e.lon ?? e.center.lon, via: "osm-name" } : null;
+  if (!res && x.q) {
+    for (const q of x.q.split("|")) {
+      const a = await nomi(q);
+      if (a) {
+        res = { ...a, via: "nominatim-name" };
+        break;
+      }
+    }
+  }
   if (!res && x.addr) {
     const a = await nomi(`${x.addr}, 송파구, 서울`);
     if (a) res = { ...a, via: "nominatim-addr" };
