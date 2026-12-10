@@ -10,10 +10,12 @@ on:
     branches: [main]
     paths:
       - scripts/build-city-places.mjs
+      - supabase/functions/citylive/**
       - .github/workflows/build-city-places.yml
 
 permissions:
   contents: write
+  id-token: write
 
 concurrency:
   group: build-city-places
@@ -44,3 +46,13 @@ jobs:
             git pull --rebase origin main
             git push
           fi
+      - name: 서울시 인증키를 실시간 중계 함수(citylive)에 전달
+        env:
+          SEOUL_KEY: ${{ secrets.SEOUL_KEY }}
+        run: |
+          if [ -z "$SEOUL_KEY" ]; then echo "SEOUL_KEY 없음"; exit 0; fi
+          TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=kqm-citylive" | jq -r .value)
+          jq -n --arg k "$SEOUL_KEY" '{key:$k}' | curl -sS -X POST "https://zjoaqlbzpsafderfcnxq.supabase.co/functions/v1/citylive" \
+            -H "x-gh-oidc: $TOKEN" -H "content-type: application/json" --data @- ; echo
+          sleep 3
+          curl -sS "https://zjoaqlbzpsafderfcnxq.supabase.co/functions/v1/citylive" | jq -c '{n:(.items|length), first:.items[0]}'
