@@ -1252,4 +1252,75 @@ export const PLACES: Place[] = [
       ja: "ふぐ料理の店。澄んだふぐちりは二日酔いにも。",
     },
   },
+  // ── 경리단길·해방촌 (좌표: OpenStreetMap)
+  {
+    id: "gyeongnidan", area: "haebangchon", cat: "food", tier: 2, lat: 37.539, lon: 126.989,
+    name: { ko: "경리단길", en: "Gyeongnidan-gil", zh: "经理团路", ja: "経理団キル（キョンニダンギル）" },
+    desc: {
+      ko: "녹사평대로에서 남산 쪽으로 오르는 언덕길. 수제맥주·버거·세계 음식집과 작은 카페가 골목마다 있어요. '○리단길' 이름의 원조예요.",
+      en: "A hillside street climbing toward Namsan, packed with craft beer, burgers, world food and tiny cafés—the original '-ridan-gil'.",
+      zh: "从绿莎坪大路向南山方向的坡道，精酿啤酒、汉堡、世界美食和小咖啡馆遍布小巷，是“○理团路”名字的原型。",
+      ja: "南山へ上る坂道に、クラフトビール・バーガー・世界の料理や小さなカフェが並ぶ。「○リダンギル」という呼び名の元祖。",
+    },
+  },
+  {
+    id: "haebangchon", area: "haebangchon", cat: "view", tier: 2, lat: 37.5451, lon: 126.9857,
+    name: { ko: "해방촌 오거리·루프탑", en: "Haebangchon & its rooftops", zh: "解放村五岔路口·屋顶", ja: "解放村（ヘバンチョン）とルーフトップ" },
+    desc: {
+      ko: "남산 아래 비탈에 생긴 오래된 동네. 오거리 주변 카페·바 루프탑에서 N서울타워와 서울 야경이 한눈에 보여요. 골목이 가파르니 편한 신발로.",
+      en: "An old hillside neighborhood under Namsan. Café and bar rooftops around the five-way junction look straight at N Seoul Tower and the city lights. Steep lanes—wear comfy shoes.",
+      zh: "南山脚下坡地上的老街区。五岔路口周边咖啡馆、酒吧的屋顶可一览N首尔塔与夜景。巷子很陡，请穿舒适的鞋。",
+      ja: "南山の斜面にできた古い町。五差路周辺のカフェやバーの屋上からNソウルタワーと夜景が一望。坂が急なので歩きやすい靴で。",
+    },
+  },
+  {
+    id: "sinheung-market", area: "haebangchon", cat: "shop", lat: 37.54521, lon: 126.98499,
+    name: { ko: "해방촌 신흥시장", en: "Sinheung Market (Haebangchon)", zh: "解放村新兴市场", ja: "解放村 新興市場" },
+    desc: {
+      ko: "오래된 동네 시장이 지붕을 새로 얹고 작은 식당·카페·공방이 모인 골목 시장으로 바뀌었어요.",
+      en: "An old neighborhood market reborn under a new roof, now full of small eateries, cafés and craft studios.",
+      zh: "老社区市场加盖新屋顶后，变成聚集小餐馆、咖啡馆和工坊的巷弄市场。",
+      ja: "古い町の市場に新しい屋根をかけ、小さな食堂・カフェ・工房が集まる路地市場に生まれ変わりました。",
+    },
+  },
+  {
+    id: "noksapyeong-garden", area: "haebangchon", cat: "culture", lat: 37.53476, lon: 126.98531,
+    name: { ko: "녹사평역 지하예술정원", en: "Noksapyeong Station Underground Art Garden", zh: "绿莎坪站地下艺术庭院", ja: "緑莎坪駅 地下芸術庭園" },
+    desc: {
+      ko: "깊은 지하 역사의 둥근 유리 천장 아래를 공공미술 정원으로 꾸민 곳. 지하철을 타지 않아도 둘러볼 수 있어요.",
+      en: "A deep subway concourse under a round glass dome turned into a public-art garden—free to visit without riding the train.",
+      zh: "在深层地铁站圆形玻璃穹顶下打造的公共艺术庭院，不乘地铁也能参观。",
+      ja: "深い地下駅の丸いガラス天井の下を公共アートの庭にした空間。地下鉄に乗らなくても見学できます。",
+    },
+  },
+  {
+    id: "bugundang-park", area: "haebangchon", cat: "culture", lat: 37.53601, lon: 126.98979,
+    name: { ko: "이태원부군당역사공원", en: "Itaewon Bugundang Historic Park", zh: "梨泰院府君堂历史公园", ja: "梨泰院府君堂歴史公園" },
+    desc: {
+      ko: "마을 수호신을 모시던 옛 사당 '부군당'이 남아 있는 언덕 위 작은 공원. 경리단길 가는 길에 잠깐 쉬어 가기 좋아요.",
+      en: "A small hilltop park around an old village-guardian shrine (bugundang)—a quiet stop on the way to Gyeongnidan-gil.",
+      zh: "保留供奉村庄守护神的旧祠堂“府君堂”的山丘小公园，去经理团路途中歇脚正好。",
+      ja: "村の守護神を祀った祠「府君堂」が残る丘の上の小さな公園。経理団キルへの途中のひと休みに。",
+    },
+  },
+  {
+    id: "namsan-botanical", area: "haebangchon", cat: "nature", lat: 37.5419, lon: 126.9959,
+    name: { ko: "남산 야외식물원", en: "Namsan Outdoor Botanical Garden", zh: "南山野外植物园", ja: "南山野外植物園" },
+    desc: {
+      ko: "남산 남쪽 기슭의 무료 야외 식물원. 연못과 숲길이 있어 해방촌·경리단길에서 걸어 올라가 산책하기 좋아요.",
+      en: "Free outdoor botanical garden on Namsan's southern slope, with ponds and forest paths—an easy walk up from Haebangchon or Gyeongnidan-gil.",
+      zh: "南山南麓的免费野外植物园，有池塘与林间小路，从解放村、经理团路步行即可到达。",
+      ja: "南山南側のふもとにある無料の野外植物園。池と森の小道があり、解放村や経理団キルから歩いて行けます。",
+    },
+  },
+  {
+    id: "seoul-mosque", area: "haebangchon", cat: "culture", lat: 37.53304, lon: 126.99782,
+    name: { ko: "서울중앙성원", en: "Seoul Central Mosque", zh: "首尔中央清真寺", ja: "ソウル中央モスク" },
+    desc: {
+      ko: "1976년 문을 연 한국 최초의 이슬람 사원. 언덕 아래 골목에는 할랄 식당과 식료품점이 모여 있어요. 방문할 땐 단정한 옷차림으로.",
+      en: "Korea's first mosque, opened in 1976; halal restaurants and grocers line the lanes below. Dress modestly when visiting.",
+      zh: "1976年开放的韩国第一座清真寺，坡下小巷聚集清真餐厅和食品店。参观时请穿着得体。",
+      ja: "1976年に開かれた韓国初のモスク。坂の下の路地にはハラール料理店や食料品店が集まる。訪問時は控えめな服装で。",
+    },
+  },
 ];

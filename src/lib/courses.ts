@@ -132,6 +132,13 @@ export const COURSES: Course[] = [
     tip: { ko: "삼성역부터 코엑스몰·파르나스몰·현대백화점까지 지하로 이어져 우산 없이 다닐 수 있어요.", en: "Samseong Station, COEX Mall, Parnas Mall and Hyundai Department Store are all linked underground—no umbrella needed.", zh: "三成站、COEX商场、Parnas购物中心和现代百货地下相连，不用撑伞。", ja: "三成駅からCOEXモール・パルナスモール・現代百貨店まで地下でつながり、傘いらず。" },
     stops: [S("coex", 40), S("coex-aquarium", 70), S("megabox-coex", 120), S("parnas-mall", 30), S("hyundai-trade", 50)],
   },
+  // ── 경리단길·해방촌
+  {
+    id: "haebangchon", area: "haebangchon", emoji: "🌇",
+    name: { ko: "경리단길에서 해방촌 노을까지", en: "Gyeongnidan-gil to a Haebangchon sunset", zh: "从经理团路到解放村晚霞", ja: "経理団キルから解放村の夕焼けへ" },
+    tip: { ko: "오르막이 많아요. 오후 늦게 출발해 해방촌 루프탑에서 해 지는 남산타워를 보세요.", en: "Lots of uphill. Start late afternoon and catch sunset over N Seoul Tower from a Haebangchon rooftop.", zh: "上坡较多。建议傍晚出发，在解放村屋顶看南山塔日落。", ja: "上り坂が多め。午後遅くに出発して解放村の屋上で夕暮れの南山タワーを。" },
+    stops: [S("noksapyeong-garden", 20), S("bugundang-park", 15), S("gyeongnidan", 60), S("namsan-botanical", 40), S("sinheung-market", 40), S("haebangchon", 60)],
+  },
   // ── 망원
   {
     id: "mangwon", area: "mangwon", emoji: "🥟",
