@@ -149,6 +149,15 @@ const getEvents = () => (eventsOnce ??= loadEvents());
 
 const pickName = (n: Partial<Record<Locale, string>>, l: Locale) => n[l] || n.en || n.ko || n.ja || n.zh || "";
 
+// 이름표 우선순위: 선택한 곳 > 꼭 가볼 곳 > 추천 > 먹자골목 > 나머지
+function lblRank(p: Pin, selId: string | null | undefined) {
+  if (p.id === selId) return 9;
+  if (p.tier === 1) return 4;
+  if (p.tier === 2) return 3;
+  if (p.curated) return 2;
+  return p.street ? 1 : 0;
+}
+
 function nearM(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
   return Math.hypot((a.lon - b.lon) * 88300, (a.lat - b.lat) * 110540);
 }
@@ -221,6 +230,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const pinRefs = useRef(new Map<string, HTMLButtonElement>());
   const selRef = useRef<string | null>(null);
   const visibleRef = useRef<Pin[]>([]);
+  // 핀 이름표 크기 [너비, 높이, 핀 전체 높이] (겹침 계산용, 처음 보일 때 한 번만 잼)
+  const lblSize = useRef(new Map<string, [number, number, number]>());
 
   const [ready, setReady] = useState(false);
   const [loadedArea, setLoadedArea] = useState("");
@@ -638,6 +649,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         const meS = meA && c.project(meA);
         if (meS) for (let k = 0; k <= 3; k++) taken.push([meS.x, meS.y + k * 22]);
         const selId = selRef.current;
+        const shown: { p: Pin; el: HTMLElement; x: number; y: number }[] = [];
         for (const p of visibleRef.current) {
           const el = pinRefs.current.get(p.id);
           const a = c.getAnchor(p.id);
@@ -656,6 +668,40 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           el.style.visibility = "visible";
           el.dataset.near = near ? "1" : "";
           el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`;
+          shown.push({ p, el, x: sc.x, y: sc.y });
+        }
+        // 이름표끼리 겹치면 중요한 장소(선택 > 꼭 가볼 곳 > 큐레이션 > 일반) 것만 남김
+        // 이름표는 다른 이름표나 같거나 더 중요한 핀의 머리를 덮으면 숨김
+        const rk = new Map(shown.map((o) => [o.p.id, lblRank(o.p, selId)]));
+        shown.sort((a, b) => rk.get(b.p.id)! - rk.get(a.p.id)!);
+        const heads = shown.map(({ p, x, y }) => {
+          const [hw, hh] = p.curated ? [44, 60] : [32, 40];
+          return { id: p.id, r: rk.get(p.id)!, b: [x - hw / 2, y - hh, x + hw / 2, y - 4] as const };
+        });
+        const over = (a: readonly number[], o: readonly number[]) => a[0] < o[2] && a[2] > o[0] && a[1] < o[3] && a[3] > o[1];
+        const boxes: [number, number, number, number][] = [];
+        for (const { p, el, x, y } of shown) {
+          const r = rk.get(p.id)!;
+          const z = String(r * 2 + 1);
+          if (el.style.zIndex !== z) el.style.zIndex = z;
+          const lbl = el.firstElementChild?.nextElementSibling as HTMLElement | null;
+          if (!lbl || !lbl.classList.contains(s.pinLabel)) continue;
+          if (!p.curated && !near && p.id !== selId) continue; // 멀리서는 작은 핀 이름표가 원래 숨어 있음
+          const key = `${p.id}|${p.name}|${p.curated || near || p.id === selId ? 1 : 0}`;
+          let m = lblSize.current.get(key);
+          if (!m) {
+            const w = lbl.offsetWidth;
+            if (!w) continue;
+            m = [w, lbl.offsetHeight, el.offsetHeight];
+            lblSize.current.set(key, m);
+          }
+          const [w, h, ph] = m;
+          const box: [number, number, number, number] = [x - w / 2 - 2, y - ph - 1, x + w / 2 + 2, y - ph + h + 1];
+          const hit = p.id !== selId && (boxes.some((o) => over(box, o)) || heads.some((o) => o.id !== p.id && o.r >= r && over(box, o.b)));
+          el.dataset.lbl = hit ? "0" : "";
+          if (hit) {
+            if (el.style.zIndex !== String(r * 2)) el.style.zIndex = String(r * 2);
+          } else boxes.push(box);
         }
         // 축척 막대: 화면 가운데 기준, 100px 안쪽의 깔끔한 길이
         const ppm = c.pxPerMeter();

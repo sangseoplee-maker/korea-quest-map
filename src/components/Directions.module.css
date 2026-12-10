@@ -70,7 +70,7 @@
   top: -7px;
   right: 6px;
   font-style: normal;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 800;
   background: #ff6b6b;
   color: #fff;
@@ -145,6 +145,10 @@
 }
 .chip:hover {
   background: #d4f5e2;
+}
+/* 지도 카드(.hud button { color: inherit })보다 우선: 밤 테마에서도 글씨가 보이게 */
+.chip.chip {
+  color: #027a37;
 }
 .backdrop {
   position: fixed;

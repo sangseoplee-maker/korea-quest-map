@@ -189,7 +189,7 @@
 .rose em {
   position: absolute;
   font-style: normal;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--mu);
   transform: translate(-50%, -50%);
@@ -344,9 +344,18 @@
 }
 .detail p {
   margin: 4px 0 10px;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--mu);
-  line-height: 1.55;
+  line-height: 1.6;
+}
+/* 좁은 화면: 카드를 왼쪽에 붙여 오른쪽 메뉴 막대와 겹치지 않게 */
+@media (max-width: 640px) {
+  .detail {
+    left: 10px;
+    transform: none;
+    width: calc(100% - 82px);
+    max-height: 55%;
+  }
 }
 .x {
   float: right;
@@ -420,9 +429,10 @@
   pointer-events: none;
 }
 .attr {
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.35;
   color: var(--mu);
+  text-shadow: 0 0 3px var(--panel), 0 0 2px var(--panel);
 }
 
 /* 관광지 핀 */
@@ -550,7 +560,7 @@
 }
 .pinSmall .pinLabel {
   display: none;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
 }
 .pinSmall[data-near="1"] .pinLabel,
@@ -594,7 +604,7 @@
 .src {
   display: block;
   margin-top: 8px;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--mu);
 }
 
@@ -1457,7 +1467,7 @@
 }
 .socialAct i {
   font-style: normal;
-  font-size: 10px;
+  font-size: 11px;
   opacity: 0.9;
 }
 @keyframes actPulse {
@@ -1811,7 +1821,7 @@
 }
 .cmMine small,
 .cmTheirs small {
-  font-size: 10px;
+  font-size: 11px;
   opacity: 0.65;
 }
 .cmTheirs small button,
@@ -1819,7 +1829,7 @@
   border: 0;
   background: transparent;
   padding: 0;
-  font-size: 10px;
+  font-size: 11px;
   text-decoration: none;
 }
 .cmSys {
@@ -1888,7 +1898,7 @@
 }
 .reportPin i {
   font-style: normal;
-  font-size: 10px;
+  font-size: 11px;
   opacity: 0.7;
 }
 .rp_busking {
@@ -2071,7 +2081,7 @@
   color: inherit;
 }
 .liveDot {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   color: #fff;
   background: #fa5252;
@@ -2286,7 +2296,7 @@
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--mu);
 }
 .authSteps li i {
@@ -2440,7 +2450,7 @@
 .guideBox ul {
   margin: 2px 0 4px;
   padding-left: 18px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
 }
 .guideBox li {
@@ -2461,7 +2471,7 @@
 .foldBtn span {
   margin-left: auto;
   color: var(--mu);
-  font-size: 10px;
+  font-size: 11px;
 }
 .fold {
   color: var(--mu) !important;
@@ -2572,7 +2582,7 @@
   border-radius: 50%;
   background: #f03e3e;
   color: #fff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
 }
 .stopDone em {
@@ -2606,7 +2616,7 @@
 }
 .ktoTag {
   margin-left: 6px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: #fff;
   background: #1c7ed6;
@@ -2996,7 +3006,7 @@
 }
 .wxTxt small {
   color: var(--mu);
-  font-size: 10.5px;
+  font-size: 11px;
 }
 .hudRow > .courseChips {
   padding: 6px;
@@ -3034,7 +3044,7 @@
   border-top-width: 14px;
 }
 .rightCol .rose em {
-  font-size: 9px;
+  font-size: 11px;
 }
 .ctlToggle {
   position: relative;
@@ -3124,3 +3134,26 @@
 .buzzLinks li { margin: 2px 0; }
 .buzzLinks a { color: inherit; }
 .buzzLinks small { opacity: 0.65; }
+
+/* 밤 지도 위에서도 축척·출처가 읽히게 */
+.night .attr {
+  color: #d5d9ee;
+  text-shadow: 0 0 3px #000, 0 0 2px #000;
+}
+.night .scale {
+  color: #eef0ff;
+  text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 2px #000;
+}
+.night .scale div {
+  border-color: #eef0ff;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.8), 0 -1px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* 다른 이름표와 겹쳐 숨긴 이름표 (확대하면 다시 보임) */
+.pin[data-lbl="0"]:not(:hover):not(:focus-visible) .pinLabel {
+  visibility: hidden;
+}
+/* 핀에 우선순위 z-index를 주므로, 핀 뒤에 오는 이름표·제보 핀 등은 계속 위에 */
+.pins > :not(.pin) {
+  z-index: 40;
+}
