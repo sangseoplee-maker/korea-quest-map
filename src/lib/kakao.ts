@@ -39,16 +39,18 @@ type PlacesSvc = {
   keywordSearch: (q: string, cb: (d: KakaoDoc[], st: string, pg: { hasNextPage: boolean }) => void, o?: Record<string, unknown>) => void;
   categorySearch: (c: string, cb: (d: KakaoDoc[], st: string, pg: { hasNextPage: boolean }) => void, o?: Record<string, unknown>) => void;
 };
-type KakaoGlobal = { maps: { load: (cb: () => void) => void; services: { Places: new () => PlacesSvc } } };
 
-let sdk: Promise<PlacesSvc | null> | null = null;
-function places(): Promise<PlacesSvc | null> {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 카카오 SDK는 타입이 없음
+export type KakaoMaps = any;
+let sdk: Promise<KakaoMaps | null> | null = null;
+/** 카카오 지도 SDK (지도 표시·주소 변환·장소 검색 공용, 한 번만 불러옴) */
+export function kakaoMaps(): Promise<KakaoMaps | null> {
   if (!KEY || typeof window === "undefined") return Promise.resolve(null);
   sdk ??= new Promise((resolve) => {
     const done = () => {
-      const k = (window as unknown as { kakao?: KakaoGlobal }).kakao;
+      const k = (window as unknown as { kakao?: { maps?: KakaoMaps } }).kakao;
       if (!k?.maps) return resolve(null);
-      k.maps.load(() => resolve(new k.maps.services.Places()));
+      k.maps.load(() => resolve(k.maps));
     };
     const s = document.createElement("script");
     s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(KEY)}&libraries=services&autoload=false`;
@@ -56,8 +58,36 @@ function places(): Promise<PlacesSvc | null> {
     s.onload = done;
     s.onerror = () => resolve(null);
     document.head.appendChild(s);
+    window.setTimeout(() => resolve(null), 10000);
   });
   return sdk;
+}
+function places(): Promise<PlacesSvc | null> {
+  return kakaoMaps().then((m) => (m?.services ? (new m.services.Places() as PlacesSvc) : null));
+}
+
+/**
+ * 도로명·지번 주소 → 좌표 (실시간, 저장 안 함: 지도를 그 자리로 옮기고 참고 점으로만 씀).
+ * 최종 저장 좌표는 사장님·관리자가 지도에서 직접 찍은 핀.
+ */
+export async function kakaoAddress(q: string): Promise<{ lat: number; lon: number; label: string; exact: boolean }[]> {
+  const m = await kakaoMaps();
+  if (!m?.services || !q.trim()) return [];
+  return new Promise((resolve) => {
+    const t = window.setTimeout(() => resolve([]), 8000);
+    new m.services.Geocoder().addressSearch(q, (d: { x: string; y: string; address_name: string; road_address?: { address_name: string; building_name?: string } | null }[], st: string) => {
+      window.clearTimeout(t);
+      if (st !== "OK") return resolve([]);
+      resolve(
+        d.slice(0, 5).map((x) => ({
+          lat: +x.y,
+          lon: +x.x,
+          label: x.road_address ? `${x.road_address.address_name}${x.road_address.building_name ? ` (${x.road_address.building_name})` : ""}` : x.address_name,
+          exact: !!x.road_address,
+        })),
+      );
+    });
+  });
 }
 
 /** 카카오 분류 → 우리 지도 분류 */

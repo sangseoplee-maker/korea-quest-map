@@ -7,9 +7,11 @@ import { signOut, watchSession } from "@/lib/account";
 import { AREAS } from "@/lib/areas";
 import {
   areaOf, BIZ_CAT_LABEL, BIZ_CATS, couponsOf, deleteCoupon, myMerchants, NO_ADS, parseLatLon, reachEstimate, saveCoupon, saveMerchant, validBizNo,
-  type BizCat, type Coupon, type Merchant,
+  type BizCat, type Coupon, type LocInfo, type Merchant,
 } from "@/lib/biz";
+import { distM, geocode, type GeoHit, type LL, type PinCheck } from "@/lib/pinCheck";
 import CrowdMap from "./CrowdMap";
+import PinPicker from "./PinPicker";
 import ShopDecorator from "./ShopDecorator";
 import EmailLogin from "./EmailLogin";
 import c from "./console.module.css";
@@ -123,7 +125,9 @@ function MerchantCard({ m, onEdit }: { m: Merchant; onEdit: () => void }) {
             )}
           </div>
           {m.status === "rejected" && m.reject_reason && <p className={`${c.hint} ${c.warn}`}>반려 사유: {m.reject_reason}</p>}
-          {m.status === "pending" && <p className={c.hint}>관리자가 확인 중이에요. 보통 1~2일 걸려요.</p>}
+          {m.status === "pending" && <p className={c.hint}>관리자가 가게 정보와 지도 위치를 확인 중이에요. 보통 1~2일 걸려요.</p>}
+          {m.loc_req && <p className={c.hint}>📍 위치 변경 요청을 관리자가 확인 중이에요. 확인 전까지는 지금 위치로 보여요.</p>}
+          {m.status === "approved" && m.loc_checked_at && <p className={c.hint}>✅ 관리자가 지도 위치를 확인했어요.</p>}
         </div>
         <div className={c.row} style={{ marginTop: 0 }}>
           <button className={decorate ? c.btnPrimary : c.btn} onClick={() => setDecorate(!decorate)}>
@@ -187,13 +191,25 @@ function MerchantCard({ m, onEdit }: { m: Merchant; onEdit: () => void }) {
 
 function MerchantForm({ init, onDone }: { init: Partial<Merchant>; onDone: () => void }) {
   const [f, setF] = useState<Partial<Merchant>>(init);
-  const [loc, setLoc] = useState(init.lat ? `${init.lat}, ${init.lon}` : "");
+  const [ll, setLl] = useState<LL | null>(init.lat ? [init.lat, init.lon!] : null);
+  const [src, setSrc] = useState<LocInfo["src"]>(init.loc_info?.src ?? "pin");
+  const [addrLL, setAddrLL] = useState<LL | null>(null);
+  const [gps, setGps] = useState<{ ll: LL; acc: number } | null>(null);
+  const [hits, setHits] = useState<GeoHit[]>([]);
+  const [geoBusy, setGeoBusy] = useState(false);
+  const [chk, setChk] = useState<PinCheck | null>(null);
+  const [sure, setSure] = useState(!!init.id);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (p: Partial<Merchant>) => setF({ ...f, ...p });
-  const ll = parseLatLon(loc);
+  const pick = (p: LL, s: LocInfo["src"]) => {
+    setLl(p);
+    setSrc(s);
+    setSure(false);
+    setMsg("");
+  };
   const bizOk = validBizNo(f.biz_no ?? "");
-  const ready = bizOk && (f.biz_name ?? "").trim() && ll;
+  const ready = bizOk && (f.biz_name ?? "").trim() && (f.address ?? "").trim() && ll && chk?.areaId && sure;
 
   return (
     <div className={c.card}>
@@ -254,37 +270,86 @@ function MerchantForm({ init, onDone }: { init: Partial<Merchant>; onDone: () =>
           <textarea maxLength={300} value={f.description?.en ?? ""} onChange={(e) => set({ description: { ...f.description, en: e.target.value } })} />
         </label>
       </div>
-      <label className={c.field} style={{ marginTop: 10 }}>
-        주소
-        <input value={f.address ?? ""} maxLength={200} onChange={(e) => set({ address: e.target.value })} />
-      </label>
-      <label className={c.field} style={{ marginTop: 10 }}>
-        위치 (지도 링크를 붙여 넣거나 위도, 경도)
-        <input value={loc} onChange={(e) => setLoc(e.target.value)} placeholder="예: 37.5636, 126.9850  또는 구글지도 링크" />
-        <span className={c.hint}>
-          {ll ? `📍 ${ll[0].toFixed(5)}, ${ll[1].toFixed(5)} · ${areaName(areaOf(ll[0], ll[1]))}` : "가게 안에서 '현재 위치 사용'을 누르면 가장 정확해요."}
-        </span>
-      </label>
-      <div className={c.row}>
-        <button
-          className={c.btn}
-          onClick={() =>
-            navigator.geolocation?.getCurrentPosition(
-              (p) => setLoc(`${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`),
-              () => setMsg("위치 권한이 필요해요."),
-              { enableHighAccuracy: true },
-            )
-          }
-        >
-          📍 현재 위치 사용
-        </button>
-        {ll && (
-          <a className={c.btn} href={`https://map.kakao.com/link/map/${encodeURIComponent(f.name?.ko || f.biz_name || "가게")},${ll[0]},${ll[1]}`} target="_blank" rel="noreferrer">
-            카카오맵에서 확인
-          </a>
+      <div className={c.locBox}>
+        <b>📍 가게 위치</b> <span className={c.hint}>관광객이 이 핀을 보고 찾아와요. 실제 입구와 정확히 맞춰 주세요.</span>
+        <label className={c.field} style={{ marginTop: 8 }}>
+          주소 (도로명)
+          <div className={c.row} style={{ marginTop: 0 }}>
+            <input style={{ flex: 1 }} value={f.address ?? ""} maxLength={200} onChange={(e) => set({ address: e.target.value })} placeholder="예: 서울 송파구 백제고분로45길 28" />
+            <button
+              className={c.btn}
+              disabled={!(f.address ?? "").trim() || geoBusy}
+              onClick={async () => {
+                setGeoBusy(true);
+                const r = await geocode((f.address ?? "").trim());
+                setGeoBusy(false);
+                setHits(r);
+                if (!r.length) setMsg("주소로 위치를 못 찾았어요. 지도에서 직접 눌러 주세요.");
+              }}
+            >
+              {geoBusy ? "찾는 중…" : "🔎 지도에서 찾기"}
+            </button>
+          </div>
+        </label>
+        {hits.length > 0 && (
+          <div className={c.geoList}>
+            {hits.map((h, i) => (
+              <button
+                key={i}
+                className={c.btn}
+                onClick={() => {
+                  setAddrLL([h.lat, h.lon]);
+                  pick([h.lat, h.lon], "addr");
+                  setHits([]);
+                }}
+              >
+                {h.exact ? "🏠" : "🛣️"} {h.label} {!h.exact && <small>(길 근처 — 핀을 건물로 옮겨 주세요)</small>}
+              </button>
+            ))}
+          </div>
         )}
+        <PinPicker value={ll} onChange={(p) => pick(p, "pin")} refs={{ addr: addrLL, gps }} onCheck={setChk} />
+        <div className={c.row}>
+          <button
+            className={c.btn}
+            onClick={() =>
+              navigator.geolocation?.getCurrentPosition(
+                (p) => {
+                  const g: [number, number] = [+p.coords.latitude.toFixed(7), +p.coords.longitude.toFixed(7)];
+                  setGps({ ll: g, acc: p.coords.accuracy });
+                  pick(g, "gps");
+                  if (p.coords.accuracy > 30) setMsg(`GPS 오차가 ±${Math.round(p.coords.accuracy)}m로 커요. 지도에서 핀을 입구로 옮겨 주세요.`);
+                },
+                () => setMsg("위치 권한이 필요해요."),
+                { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+              )
+            }
+          >
+            📡 가게 안에서 현재 위치 쓰기
+          </button>
+          <input
+            className={c.btn}
+            style={{ flex: 1, minWidth: 180 }}
+            placeholder="또는 구글·네이버 지도 링크 / 위도, 경도 붙여넣기"
+            onChange={(e) => {
+              const p = parseLatLon(e.target.value);
+              if (p) pick(p, "link");
+            }}
+          />
+        </div>
+        <label className={c.confirm}>
+          <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} />
+          <span>핀이 실제 가게 입구 건물에 있는 걸 지도(로드뷰)로 확인했어요.</span>
+        </label>
       </div>
-      <p className={c.hint}>등록·수정하면 관리자 심사를 거쳐요. 사업자번호나 업종을 바꾸면 다시 심사해요.</p>
+      <p className={c.hint}>
+        등록·수정하면 관리자가 위치까지 확인하고 승인해요. 사업자번호나 업종을 바꾸면 다시 심사하고, 승인된 뒤 위치를 옮기면 관리자 확인 전까지 지금 위치가 유지돼요.
+      </p>
+      {!ready && (
+        <p className={c.hint}>
+          {!ll ? "지도에 핀을 꽂아 주세요." : chk && !chk.areaId ? "핀이 관광지도 지역 밖이에요." : !(f.address ?? "").trim() ? "주소를 적어 주세요." : !sure ? "핀 위치를 확인했다고 체크해 주세요." : ""}
+        </p>
+      )}
       <div className={c.row}>
         <button
           className={c.btnPrimary}
@@ -292,7 +357,13 @@ function MerchantForm({ init, onDone }: { init: Partial<Merchant>; onDone: () =>
           onClick={async () => {
             if (!ll) return;
             setBusy(true);
-            const r = await saveMerchant({ ...f, lat: ll[0], lon: ll[1], area: areaOf(ll[0], ll[1]) });
+            const loc_info: LocInfo = {
+              src,
+              gps_acc: gps ? Math.round(gps.acc) : undefined,
+              in_building: chk?.inBuilding,
+              geo_dist: addrLL ? Math.round(distM(ll, addrLL)) : undefined,
+            };
+            const r = await saveMerchant({ ...f, lat: ll[0], lon: ll[1], area: areaOf(ll[0], ll[1]), loc_info });
             setBusy(false);
             if (r.error) setMsg(r.error);
             else onDone();

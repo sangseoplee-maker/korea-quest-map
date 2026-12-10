@@ -5,7 +5,9 @@ import { useCallback, useEffect, useState } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { sb, signOut, watchSession } from "@/lib/account";
 import { AREAS } from "@/lib/areas";
-import { BIZ_CAT_LABEL, bizCheck, type Coupon, type Merchant, type Txt } from "@/lib/biz";
+import { BIZ_CAT_LABEL, BIZ_ICON, bizCheck, type Coupon, type Merchant, type Txt } from "@/lib/biz";
+import { distM, geocode, type LL, type PinCheck } from "@/lib/pinCheck";
+import PinPicker from "./PinPicker";
 import EmailLogin from "./EmailLogin";
 import c from "./console.module.css";
 
@@ -93,6 +95,7 @@ export default function AdminConsole() {
                   <Stat n={stats.subs_info} label="정보 알림 구독" />
                   <Stat n={stats.subs_ads} label="광고 알림 동의" />
                   <Stat n={stats.merchants_pending} label="가맹점 심사 대기" />
+                  <Stat n={stats.locations_pending ?? 0} label="위치 변경 요청" />
                   <Stat n={stats.merchants_approved} label="승인된 가맹점" />
                   <Stat n={stats.coupons_pending} label="쿠폰 심사 대기" />
                   <Stat n={stats.presence_now} label="지금 공유 중인 여행자" />
@@ -135,13 +138,16 @@ function Stat({ n, label }: { n: number; label: string }) {
   );
 }
 
+const SRC_LABEL: Record<string, string> = { pin: "지도에서 직접", gps: "가게 안 GPS", link: "지도 링크", addr: "주소 검색" };
+
 function Merchants({ db, onChange }: { db: SupabaseClient; onChange: () => void }) {
-  const [filter, setFilter] = useState<"pending" | "approved" | "rejected" | "all">("pending");
+  const [filter, setFilter] = useState<"pending" | "loc" | "approved" | "rejected" | "all">("pending");
   const [rows, setRows] = useState<Merchant[]>([]);
   const [reason, setReason] = useState<Record<string, string>>({});
   const load = useCallback(async () => {
     let q = db.from("merchants").select("*").order("created_at", { ascending: false }).limit(200);
-    if (filter !== "all") q = q.eq("status", filter);
+    if (filter === "loc") q = q.not("loc_req", "is", null);
+    else if (filter !== "all") q = q.eq("status", filter);
     const { data } = await q;
     setRows((data as Merchant[]) ?? []);
   }, [db, filter]);
@@ -149,73 +155,146 @@ function Merchants({ db, onChange }: { db: SupabaseClient; onChange: () => void 
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 목록
     void load();
   }, [load]);
-  const review = async (id: string, ok: boolean) => {
-    await db.rpc("review_merchant", { p_id: id, p_approve: ok, p_reason: reason[id] || null });
+  const done = () => {
     void load();
     onChange();
   };
   return (
     <>
       <div className={c.tabs}>
-        {(["pending", "approved", "rejected", "all"] as const).map((k) => (
+        {(["pending", "loc", "approved", "rejected", "all"] as const).map((k) => (
           <button key={k} className={filter === k ? c.on : ""} onClick={() => setFilter(k)}>
-            {k === "all" ? "전체" : STATUS[k]}
+            {k === "all" ? "전체" : k === "loc" ? "📍 위치 변경" : STATUS[k]}
           </button>
         ))}
       </div>
       {rows.length === 0 && <p className={c.hint}>없어요.</p>}
       {rows.map((m) => (
-        <div key={m.id} className={c.card}>
-          <h3>
-            {m.name.ko || m.biz_name} {m.name.en && <small>· {m.name.en}</small>}
-            <span className={`${c.badge} ${c[m.status]}`}>{STATUS[m.status]}</span>
-          </h3>
-          <div className={c.meta}>
-            {BIZ_CAT_LABEL[m.category]} · {areaName(m.area)} · 상호 {m.biz_name} · 사업자 {m.biz_no}
-            <br />
-            사업자 확인:{" "}
-            {m.biz_check
-              ? m.biz_check.state === "active"
-                ? "✅ 계속사업자"
-                : m.biz_check.state === "unchecked"
-                  ? "⏳ 자동확인 키 미설정 — 직접 확인 필요"
-                  : `⚠️ ${m.biz_check.b_stt || m.biz_check.tax_type || m.biz_check.state}`
-              : "아직 안 함"}{" "}
-            <a href="#" onClick={(e) => (e.preventDefault(), bizCheck(m.id).then(load))}>
-              다시 확인
-            </a>
-            <br />
-            {m.address} · {m.phone} ·{" "}
-            <a href={`https://map.kakao.com/link/map/${encodeURIComponent(m.name.ko || m.biz_name)},${m.lat},${m.lon}`} target="_blank" rel="noreferrer">
-              위치 보기
-            </a>
-            {m.description.ko && (
-              <>
-                <br />
-                {m.description.ko}
-              </>
-            )}
-            {m.reject_reason && <span className={c.warn}> · 반려 사유: {m.reject_reason}</span>}
-          </div>
-          <div className={c.row}>
-            {m.status !== "approved" && (
-              <button className={c.btnPrimary} onClick={() => review(m.id, true)}>
-                승인
-              </button>
-            )}
-            <input
-              className={c.btn}
-              placeholder="반려·정지 사유"
-              value={reason[m.id] ?? ""}
-              onChange={(e) => setReason({ ...reason, [m.id]: e.target.value })}
-            />
-            <button className={c.btnDanger} onClick={() => review(m.id, false)}>
-              {m.status === "approved" ? "승인 취소" : "반려"}
-            </button>
-          </div>
-        </div>
+        <MerchantReview key={m.id} m={m} db={db} reason={reason[m.id] ?? ""} setReason={(v) => setReason({ ...reason, [m.id]: v })} onDone={done} reload={load} />
       ))}
     </>
+  );
+}
+
+/** 가맹점 한 곳 심사: 정보 + 지도에서 위치 확인·바로잡기 */
+function MerchantReview({
+  m, db, reason, setReason, onDone, reload,
+}: { m: Merchant; db: SupabaseClient; reason: string; setReason: (v: string) => void; onDone: () => void; reload: () => void }) {
+  const req = m.loc_req;
+  const start: LL = req ? [req.lat, req.lon] : [m.lat, m.lon];
+  const [open, setOpen] = useState(false);
+  const [ll, setLl] = useState<LL>(start);
+  const [chk, setChk] = useState<PinCheck | null>(null);
+  const [addrLL, setAddrLL] = useState<LL | null>(null);
+  const [err, setErr] = useState("");
+  const moved = Math.round(distM(ll, start));
+  const info = req ? req.info : m.loc_info;
+  const canApprove = open && !!chk?.areaId;
+
+  const lookAddr = async () => {
+    if (!m.address) return;
+    const r = await geocode(m.address);
+    if (r[0]) setAddrLL([r[0].lat, r[0].lon]);
+    else setErr("주소 검색 결과가 없어요. 카카오맵·로드뷰로 대조해 주세요.");
+  };
+  const review = async (ok: boolean) => {
+    setErr("");
+    const { error } = await db.rpc("review_merchant", ok
+      ? { p_id: m.id, p_approve: true, p_reason: null, p_lat: ll[0], p_lon: ll[1], p_area: chk?.areaId }
+      : { p_id: m.id, p_approve: false, p_reason: reason || null });
+    if (error) setErr(error.message);
+    else onDone();
+  };
+  const reviewLoc = async (ok: boolean) => {
+    setErr("");
+    const { error } = await db.rpc("review_location", ok ? { p_id: m.id, p_ok: true, p_lat: ll[0], p_lon: ll[1], p_area: chk?.areaId } : { p_id: m.id, p_ok: false });
+    if (error) setErr(error.message);
+    else onDone();
+  };
+
+  return (
+    <div className={c.card}>
+      <h3>
+        {BIZ_ICON[m.category]} {m.name.ko || m.biz_name} {m.name.en && <small>· {m.name.en}</small>}
+        <span className={`${c.badge} ${c[m.status]}`}>{STATUS[m.status]}</span>
+        {req && <span className={`${c.badge} ${c.pending}`}>📍 위치 변경 요청</span>}
+      </h3>
+      <div className={c.meta}>
+        {BIZ_CAT_LABEL[m.category]} · {areaName(m.area)} · 상호 {m.biz_name} · 사업자 {m.biz_no}
+        <br />
+        사업자 확인:{" "}
+        {m.biz_check
+          ? m.biz_check.state === "active"
+            ? "✅ 계속사업자"
+            : m.biz_check.state === "unchecked"
+              ? "⏳ 자동확인 키 미설정 — 직접 확인 필요"
+              : `⚠️ ${m.biz_check.b_stt || m.biz_check.tax_type || m.biz_check.state}`
+          : "아직 안 함"}{" "}
+        <a href="#" onClick={(e) => (e.preventDefault(), bizCheck(m.id).then(reload))}>
+          다시 확인
+        </a>
+        <br />
+        {m.address} · {m.phone}
+        <br />
+        핀 근거: {info ? `${SRC_LABEL[info.src] ?? info.src}${info.gps_acc ? ` (GPS ±${info.gps_acc}m)` : ""} · ${info.in_building ? "관광지도 건물 안" : "관광지도 건물 윤곽 밖"}${info.geo_dist != null ? ` · 주소와 ${info.geo_dist}m` : ""}` : "기록 없음"}
+        {m.loc_checked_at && ` · 위치 확인 ${new Date(m.loc_checked_at).toLocaleDateString("ko-KR")}`}
+        {m.description.ko && (
+          <>
+            <br />
+            {m.description.ko}
+          </>
+        )}
+        {m.reject_reason && <span className={c.warn}> · 반려 사유: {m.reject_reason}</span>}
+      </div>
+      <div className={c.row}>
+        <button className={open ? c.btnPrimary : c.btn} onClick={() => setOpen(!open)}>
+          📍 지도에서 위치 확인 {open ? "접기" : ""}
+        </button>
+        {open && m.address && (
+          <button className={c.btn} onClick={lookAddr}>
+            🔎 주소 위치 겹쳐 보기
+          </button>
+        )}
+        {open && moved > 0 && (
+          <button className={c.btn} onClick={() => setLl(start)}>
+            ↩ 사장님 핀으로 되돌리기 ({moved}m 옮김)
+          </button>
+        )}
+      </div>
+      {open && (
+        <>
+          <PinPicker value={ll} onChange={setLl} refs={{ addr: addrLL, old: req ? [m.lat, m.lon] : null }} onCheck={setChk} height={380} />
+          <p className={c.hint}>
+            로드뷰로 간판·입구를 확인하고, 다르면 핀을 끌어 바로잡은 뒤 승인하세요. 승인하면 지금 보이는 핀 좌표로 지도에 올라가요.
+          </p>
+        </>
+      )}
+      <div className={c.row}>
+        {req ? (
+          <>
+            <button className={c.btnPrimary} disabled={!canApprove} onClick={() => reviewLoc(true)} title={canApprove ? "" : "지도에서 위치를 먼저 확인하세요"}>
+              위치 변경 승인
+            </button>
+            <button className={c.btnDanger} onClick={() => reviewLoc(false)}>
+              위치 변경 거절
+            </button>
+          </>
+        ) : (
+          m.status !== "approved" && (
+            <button className={c.btnPrimary} disabled={!canApprove} onClick={() => review(true)} title={canApprove ? "" : "지도에서 위치를 먼저 확인하세요"}>
+              승인{moved > 0 ? ` (핀 ${moved}m 바로잡아서)` : ""}
+            </button>
+          )
+        )}
+        <input className={c.btn} placeholder="반려·정지 사유" value={reason} onChange={(e) => setReason(e.target.value)} />
+        <button className={c.btnDanger} onClick={() => review(false)}>
+          {m.status === "approved" ? "승인 취소" : "반려"}
+        </button>
+      </div>
+      {!open && !req && m.status !== "approved" && <p className={c.hint}>승인하려면 먼저 ‘지도에서 위치 확인’을 열어 핀을 확인하세요.</p>}
+      {open && chk && !chk.areaId && <p className={`${c.hint} ${c.warn}`}>핀이 관광지도 지역 밖이라 승인해도 지도에 보이지 않아요.</p>}
+      {err && <p className={`${c.hint} ${c.warn}`}>{err}</p>}
+    </div>
   );
 }
 

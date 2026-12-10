@@ -100,6 +100,7 @@ const subOf = (name: string, nameKo: string): Sub | undefined =>
 const BIZ_TO_CAT: Record<BizCat, Category> = {
   beauty: "shop", shop: "shop", mall: "shop", dutyfree: "shop", restaurant: "food", cafe: "food", market: "shop", supermarket: "shop",
   experience: "fun", lodging: "service", pharmacy: "service", hospital: "service", other: "service",
+  bar: "food", salon: "shop", photo: "fun", rental: "fun",
 };
 const GUIDE_LABEL: Record<Locale, string> = { ko: "사용법·범례", en: "Guide & legend", zh: "使用方法·图例", ja: "使い方・凡例" };
 const COMPASS: Record<Locale, string[]> = {

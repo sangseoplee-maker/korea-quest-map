@@ -192,3 +192,18 @@
   align-items: flex-start;
   flex-wrap: wrap;
 }
+
+/* ───── 가게 위치 핀 */
+.pinWrap { margin-top: 8px; }
+.pinMap { width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid rgba(0, 0, 0, 0.15); z-index: 0; cursor: crosshair; }
+.pinIcon { background: none; border: none; }
+.pinIcon span { display: block; font-size: 32px; line-height: 36px; text-align: center; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45)); }
+.pinStatus { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 13px; margin-top: 6px; }
+.pinStatus a { font-size: 12px; }
+.good { color: #0a7a4b; font-weight: 600; }
+.bad { color: #c62828; font-weight: 700; }
+.warnTag { color: #b26a00; font-weight: 600; }
+.geoList { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.geoList button { text-align: left; }
+.locBox { border: 1px dashed rgba(0, 0, 0, 0.2); border-radius: 10px; padding: 10px; margin-top: 10px; }
+.confirm { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; font-size: 14px; }

@@ -4,27 +4,34 @@ import { AREAS } from "./areas";
 import type { ShopDeco } from "./shopDeco";
 
 /** 가맹점 업종. 병원·약국은 위치만 표시하고 쿠폰·광고는 못 올림 */
-export const BIZ_CATS = ["beauty", "restaurant", "cafe", "shop", "market", "supermarket", "mall", "dutyfree", "lodging", "experience", "pharmacy", "hospital", "other"] as const;
+export const BIZ_CATS = [
+  "restaurant", "cafe", "bar", "beauty", "salon", "shop", "market", "supermarket", "mall", "dutyfree",
+  "lodging", "experience", "photo", "rental", "pharmacy", "hospital", "other",
+] as const;
 export type BizCat = (typeof BIZ_CATS)[number];
 export const NO_ADS: BizCat[] = ["pharmacy", "hospital"];
 
 export const BIZ_CAT_LABEL: Record<BizCat, string> = {
+  restaurant: "🍽️ 식당 (한식·분식·고기 등)",
+  cafe: "☕ 카페·디저트·베이커리",
+  bar: "🍺 주점·바·포차",
   beauty: "💄 뷰티·화장품 (올리브영 등)",
-  restaurant: "🍽️ 식당",
-  cafe: "☕ 카페·디저트",
+  salon: "💇 미용실·네일·피부·스파",
   shop: "🛍️ 상점·편집숍",
   market: "🏮 재래시장 점포",
   supermarket: "🛒 수퍼마켓·마트·편의점",
   mall: "🏬 백화점·쇼핑몰",
   dutyfree: "🛂 면세점",
   lodging: "🏨 숙소",
-  experience: "🎨 체험·클래스",
+  experience: "🎨 체험·클래스·공방",
+  photo: "📸 사진관·포토부스",
+  rental: "👘 한복·교복 대여",
   pharmacy: "💊 약국 (위치만 표시)",
   hospital: "🏥 병원 (위치만 표시)",
   other: "📍 기타",
 };
 export const BIZ_ICON: Record<BizCat, string> = {
-  beauty: "💄", restaurant: "🍽️", cafe: "☕", shop: "🛍️", market: "🏮", supermarket: "🛒", mall: "🏬", dutyfree: "🛂",
+  beauty: "💄", salon: "💇", restaurant: "🍽️", cafe: "☕", bar: "🍺", photo: "📸", rental: "👘", shop: "🛍️", market: "🏮", supermarket: "🛒", mall: "🏬", dutyfree: "🛂",
   lodging: "🏨", experience: "🎨", pharmacy: "💊", hospital: "🏥", other: "📍",
 };
 
@@ -48,6 +55,17 @@ export interface Merchant {
   reject_reason: string | null;
   created_at: string;
   deco?: ShopDeco | null;
+  loc_info?: LocInfo | null;
+  loc_req?: { lat: number; lon: number; area: string | null; info?: LocInfo | null; at: string } | null;
+  loc_checked_at?: string | null;
+}
+
+/** 핀을 찍은 근거 (심사 때 관리자가 봄) */
+export interface LocInfo {
+  src: "pin" | "gps" | "link" | "addr";
+  gps_acc?: number; // GPS 정확도 (m)
+  in_building?: boolean; // 우리 지도 건물 윤곽 안인지
+  geo_dist?: number; // 주소 검색 결과와 떨어진 거리 (m)
 }
 
 export interface Coupon {
