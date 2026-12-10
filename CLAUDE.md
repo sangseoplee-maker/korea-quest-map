@@ -21,6 +21,7 @@
 ## GitHub Actions
 - deploy.yml: main 푸시·데이터 갱신 후 자동 배포 (수동: Actions › Deploy to GitHub Pages › Run workflow)
 - build-places(하루 2번, TourAPI) · build-events(3시간) · build-areas(areas.json 바뀌면) · build-venues · build-city-places(주 1회, 서울 실시간 도시데이터 장소 + SEOUL_KEY를 OIDC로 citylive에 전달)
+- build-souvenirs(주 1회, 키 없음): OpenStreetMap 기념품 가게 + `src/data/souvenirShops.mjs` → `public/souvenirs.json`(🎁 기념품샵 칩). 박물관 굿즈샵은 `src/lib/goods.ts`
 - build-buzz(6시간): 네이버·다음 검색 API로 블로그·카페·커뮤니티 글을 규칙으로 정리 → `public/buzz.json`(장소 카드 '요즘 이야기'), 관리자용 `scripts/buzz-report.json`(큐레이션 후보·⚠️). 검색 결과는 AI에 넣지 않음, 본문 저장 안 함. 자세히는 `docs/data-sources.md`
 - 비밀값: TOURAPI_KEY, NAVER_CLIENT_ID/SECRET, YOUTUBE_API_KEY, DEEPL_API_KEY, GOOGLE_TRANSLATE_KEY, KAKAO_JS_KEY, GOOGLE_MAPS_KEY, SEOUL_KEY, KAKAO_REST_KEY(다음 검색용)
 - 좌표 찾기·사이트 점검이 필요하면 한 번만 쓰는 workflow_dispatch 작업(geocode-once)을 main에 올려 돌리고 결과는 로그로만 본 뒤 지움 (이 작업 환경에서는 OSM·외부 사이트 접속이 막힘)
