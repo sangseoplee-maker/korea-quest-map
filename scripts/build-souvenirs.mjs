@@ -30,8 +30,9 @@ const r6 = (v) => +Number(v).toFixed(6);
 const ALL = AREAS.reduce(([s, w, n, e], a) => [Math.min(s, a.bbox[0]), Math.min(w, a.bbox[1]), Math.max(n, a.bbox[2]), Math.max(e, a.bbox[3])], [90, 180, -90, -180]);
 
 // 이름으로 고르는 기념품 가게 / 기념품 가게로 보지 않을 것
-const GIFT_NAME = /기념품|굿즈|기프트\s?샵|gift\s?shop|souvenir|공예품|공예사|한지|문화상품|お土産|纪念品/i;
-const NOT_GIFT = /꽃|플라워|flower|florist|와인|wine|담배|tobacco|편의점|약국|pharmacy|다이소|휴대폰|phone|안경|optical|성인/i;
+// 한지는 이름 끝이나 한지공예·한지마트처럼 (사람 이름 "한지현" 같은 건 빼려고)
+const GIFT_NAME = /기념품|굿즈|기프트\s?샵|gift\s?shop|souvenir|공예품|공예사|한지(?:$|\s|공예|마트|방|상점|가게|사)|문화상품|お土産|纪念品/i;
+const NOT_GIFT = /꽃|플라워|flower|florist|와인|wine|담배|tobacco|편의점|약국|pharmacy|다이소|휴대폰|phone|안경|optical|성인|뷰티|beauty|cosmetic|화장품|스타일난다|stylenanda/i;
 
 async function get(url, opt = {}) {
   const res = await fetch(url, { ...opt, headers: { "User-Agent": UA, "Accept-Language": "ko", ...(opt.headers || {}) }, signal: AbortSignal.timeout(60000) });

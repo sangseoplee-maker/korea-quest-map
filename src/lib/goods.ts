@@ -119,7 +119,7 @@ export const GOODS: Goods[] = [
 export const goodsFor = (nameKo: string) => GOODS.find((g) => g.host.test(nameKo.replace(/\s/g, "")));
 
 /** 이름으로 보는 기념품 가게 (관광공사 '쇼핑'·카카오 장소). '헤리티지 스토어' 같은 브랜드 매장 이름은 빼려고 단어를 좁게 */
-export const SOUVENIR_NAME = /기념품|굿즈|기프트\s?샵|gift\s?shop|souvenir|공예사|공예관|공예품|한지(?!.*체험)|아트\s?[샵숍]|뮤지엄\s?[샵숍]|문화상품|사랑\s?\(아트샵/i;
+export const SOUVENIR_NAME = /기념품|굿즈|기프트\s?샵|gift\s?shop|souvenir|공예사|공예관|공예품|한지(?:$|\s|공예(?!.*체험)|마트|방|상점|가게|사)|아트\s?[샵숍]|뮤지엄\s?[샵숍]|문화상품|사랑\s?\(아트샵/i;
 
 /** OpenStreetMap에서 모은 기념품 가게 (public/souvenirs.json) */
 export interface SouvenirShop {

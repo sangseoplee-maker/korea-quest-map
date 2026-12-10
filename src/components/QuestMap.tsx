@@ -453,7 +453,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     const gifts: Pin[] = [];
     for (const g of souv.filter((x) => x.area === area.id)) {
       const gk = g.n.ko || pickName(g.n, L);
-      const twin = [...cur, ...venues, ...extra, ...halls].find((p) => nearM(p, g) < 120 && (sameName(p.nameKo, gk) || (g.n.en ? sameName(p.name, g.n.en) : false)));
+      // 'Museum Shop'·'기념품점'처럼 이름이 일반적이면 가까운 박물관·궁(굿즈샵 정보가 있는 곳) 안의 가게로 봄
+      const generic = /^(museum\s?shop|gift\s?shop|souvenir\s?shop|뮤지엄\s?[샵숍]|기념품\s?(점|가게|샵|숍)?)$/i.test(gk.trim());
+      const twin = [...cur, ...venues, ...extra, ...halls].find(
+        (p) => (nearM(p, g) < 120 && (sameName(p.nameKo, gk) || (g.n.en ? sameName(p.name, g.n.en) : false))) || (generic && nearM(p, g) < 250 && !!goodsFor(p.nameKo)),
+      );
       if (twin) {
         if (!twin.also?.includes("souvenir") && twin.cat !== "souvenir") twin.also = [...(twin.also ?? []), "souvenir"];
         if (!twin.desc && g.d) twin.desc = pickName(g.d, L);
@@ -2352,7 +2356,6 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             </div>
           )}
           {!sel.curated && !sel.biz && sel.hall?.id !== sel.id && <small className={s.src}>{sel.kakao ? t("kakaoSrc") : sel.osmShop ? t("souvenirSrc") : t("tourSrc")}</small>}
-          {sel.curated && sel.id.startsWith("sv-") && <small className={s.src}>{t("souvenirSrc")}</small>}
         </section>
       )}
 
