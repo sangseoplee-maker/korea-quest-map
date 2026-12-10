@@ -1798,7 +1798,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         <div className={s.hudRow}>
         <header className={`${s.hud} ${s.top}`}>
           <button className={s.areaBtn} onClick={() => setPanel(panel === "areas" ? "none" : "areas")}>
-            <b>🗺️ {area.name[L]}</b>
+            <b><span className={s.areaIco}>🗺️ </span>{area.name[L]}</b>
             <span>▾</span>
           </button>
           <button className={s.searchBtn} onClick={() => setPanel(panel === "search" ? "none" : "search")} aria-label={t("search")} title={t("search")}>
@@ -1881,9 +1881,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         {/* 3줄: 실시간 혼잡 토글 | 추천 코스 */}
         <div className={s.hudRow}>
         <div className={`${s.hud} ${cl.toggleRow}`}>
-          <button className={cl.toggle} role="switch" aria-checked={cityOn} onClick={toggleCity}>
+          <button className={cl.toggle} role="switch" aria-checked={cityOn} onClick={toggleCity} aria-label={CL[L].toggle} title={CL[L].toggle}>
             <span className={cl.track} aria-hidden />
-            🚦 {CL[L].toggle}
+            🚦 <span className={cl.toggleTxt}>{CL[L].toggle}</span>
           </button>
           {cityOn && cityShown.length > 0 && (
             <div className={cl.legend} aria-hidden>
@@ -2294,13 +2294,14 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               <button
                 className={s.saveBtn}
                 aria-pressed={saved.some((x) => x.id === sel.id)}
+                aria-label={t(saved.some((x) => x.id === sel.id) ? "savedPlace" : "savePlace")}
                 onClick={() => {
                   const on = saved.some((x) => x.id === sel.id);
                   updateSaved((l) => (on ? l.filter((x) => x.id !== sel.id) : [...l, { id: sel.id, area: area.id, name: sel.name, nameKo: sel.nameKo, lat: sel.lat, lon: sel.lon }]));
                   if (!on) flash(`❤️ ${t("savedHint")}`, 2200);
                 }}
               >
-                {saved.some((x) => x.id === sel.id) ? `❤️ ${t("savedPlace")}` : `🤍 ${t("savePlace")}`}
+                {saved.some((x) => x.id === sel.id) ? "❤️" : "🤍"} <span className={s.saveTxt}>{t(saved.some((x) => x.id === sel.id) ? "savedPlace" : "savePlace")}</span>
               </button>
             )}
           </div>
@@ -2360,7 +2361,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         />
       )}
       {selCity && cityOn && !sel && !selReport && <CityLiveCard code={selCity} locale={L} onClose={() => setSelCity(null)} />}
-      {guide && <MapGuide locale={L} tab={guide} onClose={closeGuide} />}
+      {guide && <MapGuide locale={L} tab={guide} onClose={closeGuide} night={night} />}
       {selReport && (
         <ReportCard
           locale={L}

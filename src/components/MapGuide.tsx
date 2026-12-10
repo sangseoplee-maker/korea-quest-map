@@ -106,7 +106,7 @@ function MiniPin({ c, children, mark, faded, small }: { c: string; children: Rea
   );
 }
 
-export function MapGuide({ locale, tab: tab0, onClose }: { locale: Locale; tab: GuideTab; onClose: () => void }) {
+export function MapGuide({ locale, tab: tab0, onClose, night = false }: { locale: Locale; tab: GuideTab; onClose: () => void; night?: boolean }) {
   const t = T[locale] ?? T.ko;
   const d = DICT[locale] ?? DICT.ko;
   const [tab, setTab] = useState<GuideTab>(tab0);
@@ -140,7 +140,7 @@ export function MapGuide({ locale, tab: tab0, onClose }: { locale: Locale; tab: 
   };
   return (
     <div className={g.backdrop} onClick={onClose}>
-      <section className={g.box} role="dialog" aria-label={t.title} onClick={(e) => e.stopPropagation()}>
+      <section className={`${g.box} ${night ? g.dark : ""}`} role="dialog" aria-label={t.title} onClick={(e) => e.stopPropagation()}>
         <button className={g.x} onClick={onClose} aria-label={t.close}>
           ✕
         </button>
