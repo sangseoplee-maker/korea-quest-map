@@ -1,0 +1,46 @@
+@AGENTS.md
+
+# 서울 퀘스트 맵 (korea-quest-map) — 작업 안내
+
+게임풍 3D 관광지도 웹앱. 배포: https://sangseoplee-maker.github.io/korea-quest-map/ (ko/en/zh/ja)
+
+## 사용자와 일하는 방식
+- 작업 설명·진행 상황·최종 보고는 **모두 한국어**로. 짧게 결과 위주.
+- 사용자는 개발을 전적으로 맡김. 요청이 분명하면 묻지 말고 바로 만들고, 빌드·시험 후 main에 푸시해 배포까지.
+- API 키를 채팅에 붙여 달라고 하지 말 것. 키는 GitHub 저장소 비밀값(Settings › Secrets › Actions) 또는 Supabase Edge Function 비밀값에만.
+
+## 구조
+- Next.js 16 정적 내보내기(trailingSlash, basePath) + React 19 + three.js. `npm run build` → `out/`
+- `src/app/[locale]/page.tsx` 본 지도 앱(`src/components/QuestMap.tsx`, 매우 큼)
+- `src/app/[locale]/app|app-b|app-c` 앱 시안 A(탭형)·B(친화형)·C(카드 퀘스트). 더미 상태는 `src/lib/protoStore.ts`(localStorage `kqm-proto-v2`)
+- `src/app/biz` 가맹점 콘솔, `src/app/admin` 관리자 콘솔 (`src/components/console/*`)
+- 3D: `src/components/map/SceneController.ts`, 랜드마크 모형 `landmarks.ts`, 밝기 `environment.ts`
+- 큐레이션 데이터: `src/lib/places.ts`(장소), `foodStreets.ts`, `courses.ts`, 지역 경계 `src/data/areas.json`
+- 생성 데이터(`public/*.json`, `public/areas`, `public/places`)는 GitHub Actions가 만듦 — 손으로 고치지 말 것
+
+## GitHub Actions
+- deploy.yml: main 푸시·데이터 갱신 후 자동 배포 (수동: Actions › Deploy to GitHub Pages › Run workflow)
+- build-places(하루 2번, TourAPI) · build-events(3시간) · build-areas(areas.json 바뀌면) · build-venues · build-city-places(주 1회, 서울 실시간 도시데이터 장소 + SEOUL_KEY를 OIDC로 citylive에 전달)
+- 비밀값: TOURAPI_KEY, NAVER_CLIENT_ID/SECRET, YOUTUBE_API_KEY, DEEPL_API_KEY, GOOGLE_TRANSLATE_KEY, KAKAO_JS_KEY, GOOGLE_MAPS_KEY, SEOUL_KEY
+- 로그: `gh run list`, `gh api repos/sangseoplee-maker/korea-quest-map/actions/jobs/{id}/logs`
+
+## Supabase (프로젝트 zjoaqlbzpsafderfcnxq)
+- 마이그레이션 `supabase/migrations/*.sql`, 함수 `supabase/functions/*` (citylive, biz-check, push, recovery, signup)
+- 테이블은 RLS 켬. 서버 전용 테이블(app_secret, city_live 등)은 정책 없음 = 서비스 키만.
+- 가맹점: 등록 → 관리자 승인(`review_merchant`, 지도에서 핀 확인·바로잡은 좌표로) / 승인 후 위치 변경은 `loc_req` → `review_location`
+
+## 약관·데이터 규칙 (꼭 지킬 것)
+- Google Places 정보(평점·리뷰)는 저장 금지, 볼 때만 실시간. 우리 3D 지도 핀 위에 올리지 않음(카드 안에 Google 표시와 함께만). place_id만 저장 가능.
+- 카카오·네이버 장소 데이터도 저장하지 않음. 카카오 주소 변환 결과는 지도 이동·참고 점으로만, 저장 좌표는 사람이 찍은 핀.
+- 좌표 출처는 OpenStreetMap(저장 가능, 출처 표기)·공공데이터.
+- 특정 작품 캐릭터·로고를 그리지 않음 (아바타는 모두 새로 그린 캐릭터).
+
+## 코드 규칙·함정
+- `QuestMap.tsx`에 prettier 전체 실행 금지(파일 전체가 바뀜). 필요한 줄만 고칠 것.
+- ESLint `react-hooks/set-state-in-effect`: 효과 안에서 바로 setState 하지 말 것(비동기 콜백·지연 초기화 사용).
+- 렌더 중 `Date.now()` 같은 순수하지 않은 호출 금지 → useState 초기화 함수로.
+- 커밋 메시지는 한국어로 무엇을 왜 바꿨는지.
+
+## 시험 방법
+- `npm run build` 후 `python3 -m http.server 8765 -d out` → Playwright(swiftshader)로 `http://localhost:8765/ko/?area=jamsil` 등 열어 스크린샷·오류 확인
+- 지도 위 3D는 무거우니 다른 탭에서는 `kqm-pause`로 렌더 멈춤.
