@@ -260,13 +260,154 @@ export const PLACES: Place[] = [
   },
   // ── 잠실·롯데월드
   {
-    id: "lotte-tower", area: "jamsil", cat: "view", tier: 1, lat: 37.5126, lon: 127.1025, landmark: "lotte",
+    id: "lotte-tower", area: "jamsil", cat: "view", tier: 1, lat: 37.51255, lon: 127.10266, landmark: "lotte",
     name: { ko: "롯데월드타워", en: "Lotte World Tower", zh: "乐天世界塔", ja: "ロッテワールドタワー" },
     desc: {
       ko: "555m 초고층 빌딩. 118층 유리 바닥 전망대 '서울스카이'.",
       en: "555 m skyscraper with the glass-floored Seoul Sky deck.",
       zh: "555米摩天大楼，设有玻璃地板观景台“首尔天空”。",
       ja: "555mの超高層ビル。ガラス床の展望台「ソウルスカイ」。",
+    },
+  },
+  {
+    id: "lwt-skybridge", area: "jamsil", cat: "view", lat: 37.51245, lon: 127.10285,
+    name: { ko: "스카이브릿지 투어", en: "Sky Bridge Tour", zh: "天空之桥之旅", ja: "スカイブリッジツアー" },
+    desc: {
+      ko: "서울스카이 117층에서 출발해 541m 높이 꼭대기 두 기둥 사이 야외 다리를 안전줄을 매고 건너는 체험. 예약 필수.",
+      en: "Clip in and walk the open-air bridge between the tower's crown at 541 m, starting from Seoul Sky 117F. Booking required.",
+      zh: "从首尔天空117层出发，系上安全绳走过541米高的室外天桥。需预约。",
+      ja: "ソウルスカイ117階から出発し、高さ541mの屋外ブリッジを命綱を付けて渡る体験。要予約。",
+    },
+  },
+  {
+    id: "lwt-museum", area: "jamsil", cat: "culture", lat: 37.51285, lon: 127.10235,
+    name: { ko: "롯데뮤지엄", en: "Lotte Museum of Art", zh: "乐天美术馆", ja: "ロッテミュージアム" },
+    desc: {
+      ko: "롯데월드타워 7층의 현대미술관. 해외 작가 대형 기획전이 자주 열려요.",
+      en: "Contemporary art museum on the tower's 7th floor with big international shows.",
+      zh: "位于乐天世界塔7层的现代美术馆，常有海外艺术家大型特展。",
+      ja: "タワー7階の現代美術館。海外作家の大型企画展が多い。",
+    },
+  },
+  {
+    id: "lwt-aquarium", area: "jamsil", cat: "fun", tier: 2, lat: 37.51365, lon: 127.10515,
+    name: { ko: "롯데월드 아쿠아리움", en: "Lotte World Aquarium", zh: "乐天世界水族馆", ja: "ロッテワールド・アクアリウム" },
+    desc: {
+      ko: "롯데월드몰 지하의 도심 수족관. 대형 수조와 85m 수중 터널이 인기예요.",
+      en: "Underground city aquarium in the mall—big tanks and an 85 m underwater tunnel.",
+      zh: "乐天世界购物中心地下的城市水族馆，大型水槽和85米水下隧道很受欢迎。",
+      ja: "モール地下の都市型水族館。大水槽と85mの水中トンネルが人気。",
+    },
+  },
+  {
+    id: "lwt-mall", area: "jamsil", cat: "shop", tier: 2, lat: 37.51374, lon: 127.10421,
+    name: { ko: "롯데월드몰", en: "Lotte World Mall", zh: "乐天世界购物中心", ja: "ロッテワールドモール" },
+    desc: {
+      ko: "롯데월드타워 아래 지하 1층~6층 대형 쇼핑몰. 패션·캐릭터숍·맛집·영화관·수족관이 한곳에.",
+      en: "Huge mall under the tower (B1–6F): fashion, character shops, restaurants, cinema and aquarium in one place.",
+      zh: "乐天世界塔下的大型购物中心（B1–6层），时装、角色商店、美食、影院、水族馆一应俱全。",
+      ja: "タワー下の巨大モール（B1〜6階）。ファッション、キャラクターショップ、グルメ、映画館、水族館が一か所に。",
+    },
+  },
+  {
+    id: "lwt-avenuel", area: "jamsil", cat: "shop", lat: 37.51294, lon: 127.10153,
+    name: { ko: "에비뉴엘 월드타워점", en: "Avenuel World Tower", zh: "AVENUEL 世界塔店", ja: "アベニュエル ワールドタワー店" },
+    desc: {
+      ko: "롯데의 명품 백화점. 해외 럭셔리 브랜드 매장이 모여 있고 8~9층은 면세점과 이어져요.",
+      en: "Lotte's luxury department store with global designer boutiques; connects to the duty-free floors.",
+      zh: "乐天的名品百货，聚集海外奢侈品牌，与免税店相连。",
+      ja: "ロッテの高級百貨店。海外ラグジュアリーブランドが集まり、免税店とつながる。",
+    },
+  },
+  {
+    id: "lwt-dutyfree", area: "jamsil", cat: "shop", lat: 37.5131, lon: 127.1012,
+    name: { ko: "롯데면세점 월드타워점", en: "Lotte Duty Free World Tower", zh: "乐天免税店 世界塔店", ja: "ロッテ免税店 ワールドタワー店" },
+    desc: {
+      ko: "에비뉴엘 8~9층의 시내 면세점. 여권을 챙겨 가면 화장품·명품을 면세가로 살 수 있어요.",
+      en: "Downtown duty-free on Avenuel 8–9F—bring your passport for tax-free cosmetics and luxury goods.",
+      zh: "位于AVENUEL 8–9层的市内免税店，带上护照即可免税购买化妆品和名品。",
+      ja: "アベニュエル8〜9階の市内免税店。パスポートを持って化粧品やブランド品を免税で。",
+    },
+  },
+  {
+    id: "lwt-mart", area: "jamsil", cat: "shop", lat: 37.5131, lon: 127.1031,
+    name: { ko: "롯데마트 월드타워점", en: "Lotte Mart World Tower", zh: "乐天玛特 世界塔店", ja: "ロッテマート ワールドタワー店" },
+    desc: {
+      ko: "지하 대형마트. 과자·라면·김 같은 한국 간식 기념품을 한 번에 사기 좋아요.",
+      en: "Underground supermarket—easy one-stop for Korean snacks, ramyeon and seaweed souvenirs.",
+      zh: "地下大型超市，零食、拉面、海苔等韩国伴手礼一次买齐。",
+      ja: "地下の大型スーパー。お菓子・ラーメン・海苔などの韓国土産がまとめて買える。",
+    },
+  },
+  {
+    id: "lwt-cinema", area: "jamsil", cat: "fun", lat: 37.5141, lon: 127.1053,
+    name: { ko: "롯데시네마 월드타워", en: "Lotte Cinema World Tower", zh: "乐天影院 世界塔店", ja: "ロッテシネマ ワールドタワー" },
+    desc: {
+      ko: "롯데월드몰 5~6층의 대형 멀티플렉스. 초대형 스크린 '수퍼플렉스' 관이 유명해요.",
+      en: "Big multiplex on mall 5–6F, famous for its giant 'Superplex' screen.",
+      zh: "购物中心5–6层的大型影院，以超大银幕“Superplex”闻名。",
+      ja: "モール5〜6階の大型シネコン。超大型スクリーン「スーパープレックス」が有名。",
+    },
+  },
+  },
+  {
+    id: "lwt-haemok", area: "jamsil", cat: "food", lat: 37.514, lon: 127.1034,
+    name: { ko: "해목 롯데월드몰점", en: "Haemok (Lotte World Mall)", zh: "海木 乐天世界购物中心店", ja: "海木 ロッテワールドモール店" },
+    desc: {
+      ko: "나고야식 민물장어덮밥 히츠마부시 전문점. 늘 대기가 길어 오픈 시간에 가는 게 좋아요.",
+      en: "Nagoya-style hitsumabushi (grilled eel rice). Long waits—go at opening.",
+      zh: "名古屋式鳗鱼饭专门店，常排长队，建议开门时去。",
+      ja: "名古屋風ひつまぶし専門店。待ちが長いので開店時が狙い目。",
+    },
+  },
+  {
+    id: "lwt-seoryeong", area: "jamsil", cat: "food", lat: 37.5136, lon: 127.1046,
+    name: { ko: "서령 롯데월드몰점", en: "Seoryeong (Lotte World Mall)", zh: "瑞岭 乐天世界购物中心店", ja: "ソリョン ロッテワールドモール店" },
+    desc: {
+      ko: "슴슴한 육수의 평양냉면과 수육·전이 맛있는 냉면집. 주말엔 대기가 있어요.",
+      en: "Pyongyang-style cold noodles in a delicate broth, plus boiled pork and pancakes. Weekend queues.",
+      zh: "清淡汤底的平壤冷面，配白切肉和煎饼。周末需排队。",
+      ja: "あっさりスープの平壌冷麺とスユク・チヂミが美味しい店。週末は行列。",
+    },
+  },
+  {
+    id: "lwt-gordon", area: "jamsil", cat: "food", lat: 37.5134, lon: 127.1041,
+    name: { ko: "고든램지 버거", en: "Gordon Ramsay Burger", zh: "戈登·拉姆齐汉堡", ja: "ゴードン・ラムゼイ・バーガー" },
+    desc: {
+      ko: "스타 셰프 고든 램지의 수제버거. 헬스키친 버거와 트러플 감자튀김이 대표 메뉴예요.",
+      en: "Celebrity chef Gordon Ramsay's burger joint—try the Hell's Kitchen burger and truffle fries.",
+      zh: "明星厨师戈登·拉姆齐的手工汉堡，招牌是地狱厨房汉堡和松露薯条。",
+      ja: "スターシェフ、ゴードン・ラムゼイのバーガー。ヘルズキッチンバーガーとトリュフポテトが定番。",
+    },
+  },
+  {
+    id: "lwt-cheeseroom", area: "jamsil", cat: "food", lat: 37.514, lon: 127.1042,
+    name: { ko: "치즈룸 X 테이스팅룸", en: "Cheese Room X Tasting Room", zh: "Cheese Room X Tasting Room", ja: "チーズルーム X テイスティングルーム" },
+    desc: {
+      ko: "치즈 플래터·파스타·와인을 분위기 있게 즐기는 레스토랑. 데이트 코스로 인기, 예약 추천.",
+      en: "Cheese platters, pasta and wine in a stylish room—popular for dates; book ahead.",
+      zh: "氛围感十足的奶酪拼盘、意面与葡萄酒餐厅，约会热门，建议预约。",
+      ja: "チーズプレート・パスタ・ワインを雰囲気よく。デートに人気、予約推奨。",
+    },
+  },
+  {
+    id: "lwt-samsam", area: "jamsil", cat: "food", lat: 37.51413, lon: 127.10466,
+    name: { ko: "쌤쌤쌤 롯데월드몰점", en: "Samsamsam (Lotte World Mall)", zh: "Samsamsam 乐天世界购物中心店", ja: "サムサムサム ロッテワールドモール店" },
+    desc: {
+      ko: "미국 감성 양식 다이닝. 셰프가 요리 경연 예능 '흑백요리사2'에 나와 더 유명해졌어요.",
+      en: "American-style dining whose chef shot to fame on the cooking show 'Culinary Class Wars 2'.",
+      zh: "美式西餐，主厨因料理竞技综艺《黑白厨师2》而更出名。",
+      ja: "アメリカンな洋食ダイニング。シェフが料理対決番組『白と黒のスプーン2』に出演し話題に。",
+    },
+  },
+  {
+    id: "lwt-connectto", area: "jamsil", cat: "food", lat: 37.5133, lon: 127.1048,
+    name: { ko: "커넥트투 (CONNECT TO)", en: "CONNECT TO", zh: "CONNECT TO 咖啡", ja: "CONNECT TO（コネクトトゥ）" },
+    desc: {
+      ko: "감각적인 인테리어의 디저트 카페. 쇼핑하다 쉬어 가기 좋아요.",
+      en: "Stylish dessert café—a good break between shops.",
+      zh: "装修有格调的甜品咖啡馆，逛街累了歇脚正好。",
+      ja: "センスある内装のデザートカフェ。買い物の合間の休憩に。",
     },
   },
   {
