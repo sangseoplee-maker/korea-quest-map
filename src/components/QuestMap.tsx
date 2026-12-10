@@ -477,16 +477,20 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       return n;
     });
   const [reorder, setReorder] = useState(false);
+  // 앱 셸(퀘스트 덱·오늘 일정)에서 넘겨준 코스 — 저장하지 않고 이번 방문 동안만
+  const [extCourse, setExtCourse] = useState<AnyCourse | null>(null);
+  const routeReq = useRef<string | null>(null);
   const areaCourses = useMemo<AnyCourse[]>(() => {
     const mine = saved.filter((x) => x.area === area.id);
     return [
+      ...(extCourse && extCourse.area === area.id ? [extCourse] : []),
       ...(mine.length >= 2
         ? [{ id: `mine-${area.id}`, area: area.id, emoji: "❤️", kind: "mine" as const, name: { ko: "내 코스", en: "My route", zh: "我的路线", ja: "マイコース" }, stops: mine.map((x) => ({ id: x.id, lat: x.lat, lon: x.lon, name: { ko: x.nameKo, [L]: x.name }, stay: 30 })) }]
         : []),
       ...COURSES.filter((c) => c.area === area.id).map(fromCurated),
       ...kto.filter((c) => c.area === area.id).slice(0, 6),
     ];
-  }, [area.id, kto, saved, L]);
+  }, [area.id, kto, saved, L, extCourse]);
   const [course, setCourse] = useState<string | null>(null);
   const cur = areaCourses.find((c) => c.id === course) ?? null;
   const curStops = useMemo(() => cur?.stops ?? [], [cur]);
@@ -1098,6 +1102,26 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     window.addEventListener("kqm-pause", on);
     return () => window.removeEventListener("kqm-pause", on);
   }, []);
+  // 앱 셸에서 "지도에서 동선 보기" → 그 코스를 그리고 선택
+  useEffect(() => {
+    const on = (e: Event) => {
+      const c = (e as CustomEvent<AnyCourse>).detail;
+      if (!c?.stops?.length) return;
+      setExtCourse(c);
+      routeReq.current = c.id;
+      setAreaId(c.area);
+    };
+    window.addEventListener("kqm-route", on);
+    return () => window.removeEventListener("kqm-route", on);
+  }, []);
+  useEffect(() => {
+    const id = routeReq.current;
+    if (!id || loading || loadedArea !== area.id || !areaCourses.some((c) => c.id === id)) return;
+    routeReq.current = null;
+    const t = window.setTimeout(() => pickCourse(id), 300);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 코스가 준비된 순간 한 번
+  }, [areaCourses, loading, loadedArea]);
   const onSearchPick = (h: SearchHit) => {
     setPanel("none");
     if (!h.area) {

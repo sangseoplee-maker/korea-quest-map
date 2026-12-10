@@ -191,7 +191,7 @@ export default function MyTab({
           className={a.fineBtn}
           onClick={() => {
             proto.reset();
-            toast("시연 데이터를 처음 상태로 되돌렸어요");
+            toast("시연 데이터를 처음 상태로 되돌렸어요 (로그인 상태)");
           }}
         >
           시연 데이터 초기화

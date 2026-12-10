@@ -3,7 +3,7 @@
  * 로그인(가짜)·좋아요·스크랩·댓글·내 글·같이 가요 참여·쿠폰을 기억한다.
  */
 import { useSyncExternalStore } from "react";
-import type { ProtoComment, ProtoPost } from "./protoData";
+import { ME, type ProtoComment, type ProtoPost } from "./protoData";
 
 export type ScrapType = "post" | "place" | "event";
 export interface Scrap {
@@ -22,7 +22,7 @@ export interface MyCoupon {
   used?: string;
 }
 export interface ProtoState {
-  v: 1;
+  v: 2;
   user: { name: string; flag: string; since: string } | null;
   posts: ProtoPost[];
   likes: string[];
@@ -32,8 +32,50 @@ export interface ProtoState {
   coupons: MyCoupon[];
 }
 
-const KEY = "kqm-proto-v1";
-const EMPTY: ProtoState = { v: 1, user: null, posts: [], likes: [], scraps: [], comments: {}, joined: [], coupons: [] };
+const KEY = "kqm-proto-v2";
+const ago = (min: number) => new Date(Date.now() - min * 60000).toISOString();
+/** 시연용 시작 상태: 로그인한 회원이 이미 스크랩·글·리뷰·쿠폰을 조금 가지고 있음 */
+function demo(): ProtoState {
+  return {
+    v: 2,
+    user: { name: ME.name, flag: ME.flag, since: ago(60 * 24 * 21) },
+    posts: [
+      {
+        id: "my1", kind: "review", area: "dongdaemun", placeName: "광장시장", author: ME.name, flag: ME.flag, rating: 5, likes: 14, at: ago(60 * 26), mine: true,
+        title: "광장시장 빈대떡, 평일 2시가 제일 한가해요",
+        body: "녹두빈대떡은 바로 부쳐 주는 집으로 가세요. 마약김밥이랑 같이 시키면 둘이서 딱 좋아요. 카드도 대부분 돼요.",
+        comments: [{ id: "myc1", author: "Lucas", flag: "🇫🇷", body: "Merci! Going tomorrow.", at: ago(60 * 20) }],
+      },
+      {
+        id: "my2", kind: "review", area: "gyeongbok", placeId: "bukchon", placeName: "북촌 한옥마을", author: ME.name, flag: ME.flag, rating: 4, likes: 8, at: ago(60 * 24 * 4), mine: true,
+        title: "북촌은 오전 9시 전에 가야 사진이 예뻐요",
+        body: "10시 넘으면 단체 관광객이 많아요. 가회동 31번지 골목이 제일 예쁘고, 주민분들 계시니 조용히!",
+        comments: [],
+      },
+      {
+        id: "my3", kind: "tip", area: "hongdae", placeName: "연남동", author: ME.name, flag: ME.flag, likes: 5, at: ago(60 * 24 * 9), mine: true,
+        title: "경의선숲길 산책은 홍대입구 3번 출구에서 시작",
+        body: "연남동 쪽으로 걸으면 카페·소품숍이 이어져요. 해 질 녘이 제일 좋아요.",
+        comments: [],
+      },
+    ],
+    likes: ["p4", "p8"],
+    scraps: [
+      { type: "place", id: "gyeongbokgung", title: "경복궁", sub: "경복궁·북촌·인사동", area: "gyeongbok", lat: 37.5788, lon: 126.977, at: ago(90) },
+      { type: "post", id: "p1", title: "금요일 인디 공연, 스탠딩 앞줄 강추해요", sub: "리뷰 · 홍대·연남·경의선숲길", area: "hongdae", at: ago(60 * 5) },
+      { type: "place", id: "dongmyo-market", title: "동묘 벼룩시장", sub: "동대문·광장시장·낙산", area: "dongdaemun", lat: 37.5732, lon: 127.0177, at: ago(60 * 30) },
+      { type: "post", id: "p7", title: "금요일 밤 낙산 성곽길 야경 산책 같이 해요", sub: "같이 가요 · 동대문·광장시장·낙산", area: "dongdaemun", at: ago(60 * 50) },
+    ],
+    comments: { p3: [{ id: "dc1", author: ME.name, flag: ME.flag, body: "망원 쪽 실내 클라이밍장도 재밌어요!", at: ago(140), mine: true }] },
+    joined: ["p7"],
+    coupons: [
+      { id: "k6", at: ago(60 * 3) },
+      { id: "k3", at: ago(60 * 24) },
+      { id: "k2", at: ago(60 * 24 * 3), used: ago(60 * 24 * 2) },
+    ],
+  };
+}
+const EMPTY: ProtoState = { v: 2, user: null, posts: [], likes: [], scraps: [], comments: {}, joined: [], coupons: [] };
 let state: ProtoState = EMPTY;
 let loaded = false;
 const subs = new Set<() => void>();
@@ -43,8 +85,10 @@ function ensure() {
   loaded = true;
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (s?.v === 1) state = { ...EMPTY, ...s };
-  } catch {}
+    state = s?.v === 2 ? { ...EMPTY, ...s } : demo();
+  } catch {
+    state = demo();
+  }
 }
 const subscribe = (f: () => void) => {
   subs.add(f);
@@ -77,7 +121,7 @@ const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter(
 export const proto = {
   login: (name: string, flag: string) => set((s) => ({ ...s, user: { name, flag, since: s.user?.since ?? now() } })),
   logout: () => set((s) => ({ ...s, user: null })),
-  reset: () => set(() => EMPTY),
+  reset: () => set(() => demo()),
   like: (id: string) => set((s) => ({ ...s, likes: toggle(s.likes, id) })),
   join: (id: string) => set((s) => ({ ...s, joined: toggle(s.joined, id) })),
   scrap: (x: Omit<Scrap, "at">) =>
