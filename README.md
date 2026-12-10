@@ -42,3 +42,6 @@ node scripts/build-areas.mjs        # (선택) 로컬에서 지도 데이터 생
 - `scripts/build-areas.mjs` — 지도 데이터 생성기
 
 지도 데이터 © OpenStreetMap 기여자 (ODbL).
+
+## 사용한 무료 자료
+- 나무 3D 모델: [Kenney Nature Kit](https://kenney.nl/assets/nature-kit) — CC0 (public/models/nature.json 로 변환, 원본 라이선스 public/models/KENNEY-LICENSE.txt)

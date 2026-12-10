@@ -24,6 +24,8 @@ import { buildGift, PickupBurst, type GiftModel } from "./drop3d";
 import type { ShopDeco } from "@/lib/shopDeco";
 import type { AvatarLook } from "@/lib/avatar";
 import { InkShader, patchToonWater, syncToon, TOON_WATER, toonify, type ToonPair } from "./toon";
+import { loadNature, treeSet, type TreeModel } from "./nature";
+import { PaintShader, paperTile } from "./paint";
 
 /** 지도에 올릴 지점 (큐레이션 관광지 + TourAPI 장소) */
 export interface MapPoint {
@@ -159,6 +161,8 @@ export class SceneController {
   private renderPass: RenderPass;
   private bloom: UnrealBloomPass;
   private ink: ShaderPass;
+  /** 수채화 느낌 후처리 */
+  private paint: ShaderPass;
   // 내 아바타
   private avatar?: AvatarModel;
   private avatarLook?: AvatarLook;
@@ -220,6 +224,8 @@ export class SceneController {
   private worldAnimators: (() => void)[] = []; // 지도 레이어용 (랜드마크 재생성과 무관)
   private fireworks?: Fireworks;
   private crownBase: THREE.Color[] = [];
+  /** Kenney Nature Kit 나무 모델 (불러오면 나무를 다시 심음) */
+  private nature: TreeModel[] | null = null;
   private treeSnow = -1;
 
   private container: HTMLElement;
@@ -320,12 +326,21 @@ export class SceneController {
     this.miniPasses = [sat, bc, this.tiltH, this.tiltV, vig];
     this.miniPasses.forEach((p) => this.composer.addPass(p));
     this.composer.addPass(new OutputPass());
+    // 수채화는 화면 색(톤 매핑 뒤)에 입혀야 색이 탁해지지 않음
+    this.paint = new ShaderPass(PaintShader);
+    this.paint.uniforms.tPaper.value = paperTile();
+    this.composer.addPass(this.paint);
 
     this.bindInput(cv);
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(container);
     this.resize();
     this.applyEnv();
+    void loadNature().then((m) => {
+      if (!m || this.disposed) return;
+      this.nature = m;
+      if (this.data) this.replantTrees();
+    });
     this.loop = this.loop.bind(this);
     this.raf = requestAnimationFrame(this.loop);
   }
@@ -821,7 +836,9 @@ export class SceneController {
     if (a) a.set(this.mePos.x, this.mePos.y + this.avatar.height * sc + 4, this.mePos.z);
   }
 
+  private disposed = false;
   dispose() {
+    this.disposed = true;
     cancelAnimationFrame(this.raf);
     this.ro.disconnect();
     disposeTree(this.world);
@@ -1522,6 +1539,10 @@ export class SceneController {
     if (anime) leafColor.forEach((c) => c.lerp(new THREE.Color("#ffffff"), 0.12)); // 파스텔 톤
     const pineColor = (anime ? ["#4fae63", "#5cbd6e", "#46a05a"] : this.toon ? ["#2e9e4f", "#36b25a", "#279046"] : ["#2f5d3a", "#35683f", "#28503a"]).map((c) => new THREE.Color(c));
     this.crownBase = [];
+    if (this.nature) {
+      this.plantModels(spots, leafColor, pineColor);
+      return;
+    }
     spots.forEach((t, i) => {
       sc.setScalar(t.s);
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), hash(i) * 6.28);
@@ -1547,6 +1568,78 @@ export class SceneController {
     // 소나무도 눈이 쌓이도록 기본색 기억
     pineMesh.userData.base = pines.map((_, i) => pineColor[i % pineColor.length]);
     leafMesh.userData.base = this.crownBase;
+  }
+
+  /** 모델 나무 심기: 종류마다 잎·줄기 InstancedMesh 한 쌍, 잎 색은 계절·화풍 팔레트 */
+  private plantModels(spots: { x: number; y: number; z: number; s: number; pine: boolean }[], leafColor: THREE.Color[], pineColor: THREE.Color[]) {
+    const set = treeSet(this.nature!, this.env.style);
+    const winter = season() === "winter";
+    const trunkMat = new THREE.MeshStandardMaterial({ color: this.anime ? "#8a6448" : "#6b4f3a", roughness: 1, flatShading: true });
+    const groups = new Map<TreeModel, number[]>();
+    spots.forEach((t, i) => {
+      const list = t.pine ? set.pine : set.leaf;
+      if (!list.length) return;
+      const m = list[Math.floor(hash(i * 7 + 3) * list.length)];
+      const g = groups.get(m) ?? [];
+      g.push(i);
+      groups.set(m, g);
+    });
+    const mat = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const v = new THREE.Vector3();
+    const sc = new THREE.Vector3();
+    const up = new THREE.Vector3(0, 1, 0);
+    for (const [model, idx] of groups) {
+      const pine = model.kind === "pine";
+      const crown = new THREE.InstancedMesh(model.crown, new THREE.MeshStandardMaterial({ roughness: 0.92, flatShading: true }), idx.length);
+      const trunk = model.trunk ? new THREE.InstancedMesh(model.trunk, trunkMat, idx.length) : null;
+      const base: THREE.Color[] = [];
+      idx.forEach((si, k) => {
+        const t = spots[si];
+        const H = (pine ? 10.5 : 9) * t.s;
+        const thin = !pine && winter ? 0.8 : 1; // 겨울 낙엽수는 조금 앙상하게
+        q.setFromAxisAngle(up, hash(si) * 6.28);
+        mat.compose(v.set(t.x, t.y - 0.2, t.z), q, sc.set(H * thin, H, H * thin));
+        crown.setMatrixAt(k, mat);
+        trunk?.setMatrixAt(k, mat);
+        const c = (pine ? pineColor[si % pineColor.length] : leafColor[Math.floor(hash(si * 3) * leafColor.length)]).clone();
+        c.offsetHSL(0, 0, (hash(si * 11) - 0.5) * 0.06); // 나무마다 살짝 다른 초록
+        crown.setColorAt(k, c);
+        base.push(c);
+        if (!pine) this.crownBase.push(c);
+      });
+      crown.castShadow = true;
+      crown.receiveShadow = true;
+      crown.userData.base = base;
+      this.treesGroup.add(crown);
+      if (trunk) {
+        trunk.castShadow = true;
+        this.treesGroup.add(trunk);
+      }
+      if (!pine && !this.crowns) this.crowns = crown;
+    }
+  }
+
+  /** 나무 모델이 늦게 도착하면 나무만 다시 심기 */
+  private replantTrees() {
+    if (!this.data) return;
+    const old = new Set<THREE.Material>();
+    this.treesGroup.traverse((o) => {
+      const m = (o as THREE.Mesh).material;
+      if (m) (Array.isArray(m) ? m : [m]).forEach((x) => old.add(x));
+    });
+    this.toonPairs = this.toonPairs.filter((p) => !old.has(p.std) && !old.has(p.toon));
+    for (const c of this.treesGroup.children) {
+      const mesh = c as THREE.InstancedMesh;
+      (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach((m) => m.dispose());
+      mesh.dispose?.();
+    }
+    this.treesGroup.clear();
+    this.crowns = undefined;
+    this.addTrees(this.data.g, this.data.w);
+    if (this.toon) toonify(this.treesGroup, this.toonPairs, "world");
+    this.treeSnow = -1;
+    this.treesGroup.visible = true;
   }
 
   /** 애니메이션 뷰 전용: 도로를 달리는 차, 떠가는 구름 */
@@ -1729,6 +1822,7 @@ export class SceneController {
     this.ink.uniforms.uTexel.value.set(lw / (this.w * pr), lw / (this.h * pr));
     this.tiltH.uniforms["h"].value = 2.4 / this.w;
     this.tiltV.uniforms["v"].value = 2.4 / this.h;
+    this.paint.uniforms.uRes.value.set(this.w, this.h);
   }
 
   private updateCamera(dt: number) {
@@ -1821,8 +1915,20 @@ export class SceneController {
     this.fireworks?.update(dt, this.look.dayF < 0.45 || this.view === "anim");
 
     const mini = this.view === "mini";
-    const bloomOn = this.env.quality === "high" && this.look.dayF < 0.55;
+    const hi = this.env.quality === "high";
+    const fx = hi ? (this.env.fx ?? "glow") : "off";
+    const night = this.look.dayF < 0.55;
+    // 밤: 창문·가로등 빛 번짐 / 낮: '은은한 빛'·'수채화'일 때 밝은 곳만 살짝 번짐
+    const bloomOn = hi && (night || fx === "glow");
     this.bloom.enabled = bloomOn;
+    if (bloomOn) {
+      // 낮에는 아주 밝은 곳(하늘·유리·물 반짝임)만 — 장면 전체가 하얗게 뜨지 않게
+      this.bloom.strength = night ? 0.42 : 0.3;
+      this.bloom.radius = night ? 0.35 : 0.6;
+      this.bloom.threshold = night ? 0.9 : 2.2;
+    }
+    const paintOn = fx === "paint" && !mini;
+    this.paint.enabled = paintOn;
     this.miniPasses.forEach((p) => (p.enabled = mini));
     const toon = this.toon;
     this.ink.enabled = toon;
@@ -1835,7 +1941,7 @@ export class SceneController {
     this.updateRoute();
     const avOn = this.avatarRoot.visible || this.others.size > 0 || this.drops.size > 0 || this.bursts.length > 0 || this.routeRoot.children.length > 0;
     this.avPass.enabled = avOn;
-    if (mini || bloomOn || toon) this.composer.render();
+    if (mini || bloomOn || toon || paintOn) this.composer.render();
     else {
       this.renderer.render(this.scene, this.camera);
       if (avOn) {

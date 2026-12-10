@@ -11,6 +11,8 @@ export interface EnvState {
   dust: number; // 미세먼지 0 좋음 · 1 보통 · 2 나쁨 · 3 매우나쁨
   style: Style;
   quality: "high" | "low";
+  /** 화면 효과: 끔 · 은은한 빛 · 수채화 */
+  fx?: "off" | "glow" | "paint";
 }
 
 export const DEFAULT_ENV: EnvState = { time: "auto", weather: "clear", dust: 1, style: "anime", quality: "high" };

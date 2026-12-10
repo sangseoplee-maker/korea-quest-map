@@ -58,6 +58,7 @@ interface Settings {
   dust: number; // -1 = 예보 따름, 0~3
   style: Style;
   quality: boolean;
+  fx: "off" | "glow" | "paint"; // 화면 효과
   labels: boolean;
   buildings: boolean;
   landmarks: boolean;
@@ -70,7 +71,7 @@ interface Settings {
 }
 
 const DEFAULTS: Settings = {
-  view: "iso", time: "auto", weather: "auto", dust: -1, style: "anime", quality: true,
+  view: "iso", time: "auto", weather: "auto", dust: -1, style: "anime", quality: true, fx: "paint",
   labels: true, buildings: true, landmarks: true, shadows: true, speed: 1, bike: true, trails: true, share: false, autoLoc: false,
 };
 const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️" };
@@ -912,7 +913,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     const c = ctrlRef.current;
     if (!c) return;
     c.setView(settings.view);
-    c.setEnv({ time: settings.time, weather: weatherNow, dust: dustNow, style: settings.style, quality: settings.quality ? "high" : "low" });
+    c.setEnv({ time: settings.time, weather: weatherNow, dust: dustNow, style: settings.style, quality: settings.quality ? "high" : "low", fx: settings.fx ?? "paint" });
     c.setOptions({ buildings: settings.buildings, landmarks: settings.landmarks, shadows: settings.shadows, speed: settings.speed, bike: settings.bike, trails: settings.trails });
   }, [ready, settings, weatherNow, dustNow]);
 
@@ -2125,6 +2126,18 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             <span>{t("quality")}</span>
             <input type="checkbox" checked={settings.quality} onChange={(e) => update({ quality: e.target.checked })} />
           </label>
+          {settings.quality && (
+            <div className={s.row}>
+              <span>{t("fx")}</span>
+              <div className={s.seg}>
+                {(["off", "glow", "paint"] as const).map((v) => (
+                  <button key={v} className={(settings.fx ?? "paint") === v ? s.on : ""} onClick={() => update({ fx: v })}>
+                    {t(v === "off" ? "fxOff" : v === "glow" ? "fxGlow" : "fxPaint")}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {(["labels", "buildings", "landmarks", "bike", "trails", "shadows"] as const).map((k) => (
             <label key={k} className={s.row}>
               <span>{t(k)}</span>
