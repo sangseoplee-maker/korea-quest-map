@@ -216,6 +216,9 @@ export default function MyTab({
         <div className={a.backdrop} onClick={() => setShowCode(null)}>
           <div className={a.sheet} onClick={(e) => e.stopPropagation()}>
             <div className={a.grab} />
+            <button type="button" className={a.sheetX} onClick={() => setShowCode(null)} aria-label="닫기">
+              ✕
+            </button>
             <h3 className={a.h3}>{codeCoupon.shop}</h3>
             <p className={a.body}>{codeCoupon.title}</p>
             <div className={a.code} aria-label="쿠폰 코드">

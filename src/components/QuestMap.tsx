@@ -45,7 +45,7 @@ import { listActivities, listPosts, myRooms, onMessages, POST_ICON, type Activit
 import s from "./QuestMap.module.css";
 import cl from "./CityLive.module.css";
 import { CityLiveCard, cgText } from "./CityLiveCard";
-import { Directions } from "./Directions";
+import { DirectionsChip } from "./Directions";
 import { CG_COLOR, CL, cgLevel, fetchCityLive, type CityItem } from "@/lib/cityLive";
 
 interface Settings {
@@ -1811,6 +1811,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           const h = String(Math.max(0.5, st.minutes / 60)).replace(/\.0$/, "");
           return (
             <div className={`${s.hud} ${s.courseCard}`}>
+              <button className={s.x} onClick={() => pickCourse(null)} aria-label={t("close")}>
+                ✕
+              </button>
               <b>
                 {cur.kind === "mine" ? "❤️" : `${t("course")} ${areaCourses.indexOf(cur) + (areaCourses[0]?.kind === "mine" ? 0 : 1)} ·`} {pickName(cur.name, L)}
                 {cur.kind === "kto" && <span className={s.ktoTag}>🏛️ {t("ktoCourse")}</span>}
@@ -1932,6 +1935,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
 
       {panel === "settings" && (
         <section className={`${s.hud} ${s.settings}`}>
+          <button className={s.x} onClick={() => setPanel("none")} aria-label={t("close")}>
+            ✕
+          </button>
           <h4>⚙️ {t("settings")}</h4>
           <div className={s.row}>
             <span>{t("view")}</span>
@@ -2112,6 +2118,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           )}
           <h3>
             <Ico i={sel.icon ?? CAT_ICON[sel.cat]} /> {sel.name}
+            <DirectionsChip name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} />
           </h3>
           {(sel.venue || sel.event || sel.hallEvents) && (
             <VenueEvents
@@ -2198,7 +2205,6 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               </button>
             )}
           </div>
-          <Directions name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} />
           <div className={s.maps}>
             <span>{t("openIn")}</span>
             <a href={mapLinks(sel).google} target="_blank" rel="noreferrer">Google</a>

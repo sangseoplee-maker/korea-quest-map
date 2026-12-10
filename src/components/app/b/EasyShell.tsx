@@ -12,7 +12,7 @@ import { SEED_COUPONS, type PostKind } from "@/lib/protoData";
 import { proto, useProto, type PlanItem } from "@/lib/protoStore";
 import { currentWeather } from "@/lib/weather";
 import QuestMap from "../../QuestMap";
-import { Directions, DirectionsToggle } from "../../Directions";
+import { DirectionsChip } from "../../Directions";
 import { Ico } from "../../Ico";
 import CommunityTab from "../CommunityTab";
 import MyTab, { VariantSwitch, type MySeg } from "../MyTab";
@@ -372,7 +372,10 @@ export default function EasyShell({ locale }: { locale: Locale }) {
                         <span className={e.recIco}>
                           <Ico i={CAT_ICON[p.cat]} />
                         </span>
-                        <b>{p.name.ko}</b>
+                        <b>
+                          {p.name.ko}
+                          <DirectionsChip name={p.name.ko} lat={p.lat} lon={p.lon} />
+                        </b>
                         {x.status && (
                           <small style={{ color: x.status.color }} className={e.st}>
                             ● {x.status.text}
@@ -385,7 +388,6 @@ export default function EasyShell({ locale }: { locale: Locale }) {
                             {inPlan ? "✓ 담음" : "+ 일정"}
                           </button>
                         </div>
-                        <DirectionsToggle name={p.name.ko} lat={p.lat} lon={p.lon} />
                       </div>
                     );
                   })}
@@ -446,6 +448,7 @@ export default function EasyShell({ locale }: { locale: Locale }) {
                       {i > 0 && <small className={a.muted}>앞 장소에서 걸어서 {walkMin(distM(st.plan[i - 1], x))}분</small>}
                       {i === 0 && <small className={a.muted}>{getArea(x.area).name.ko}</small>}
                     </button>
+                    <DirectionsChip name={x.name} lat={x.lat} lon={x.lon} className={e.planDir} />
                     <button onClick={() => proto.planMove(x.id, -1)} disabled={i === 0} aria-label="위로">
                       ↑
                     </button>
@@ -455,7 +458,6 @@ export default function EasyShell({ locale }: { locale: Locale }) {
                     <button onClick={() => proto.planRemove(x.id)} aria-label="빼기">
                       ✕
                     </button>
-                    <DirectionsToggle name={x.name} lat={x.lat} lon={x.lon} className={e.dirBtn} />
                   </li>
                 ))}
               </ol>
@@ -497,12 +499,17 @@ export default function EasyShell({ locale }: { locale: Locale }) {
         <div className={a.backdrop} onClick={() => setIntent(null)}>
           <div className={`${a.sheet} ${a.tall} ${e.zoomable}`} onClick={(ev) => ev.stopPropagation()}>
             <div className={a.grab} />
+            <button type="button" className={a.sheetX} onClick={() => setIntent(null)} aria-label="닫기">
+              ✕
+            </button>
             <div className={a.secHead}>
               <h3 className={a.h3}>
                 {INTENT[intent].icon} {INTENT[intent].label}
               </h3>
               <span className={a.grow} />
-              <small className={a.muted}>{getArea(area).name.ko}</small>
+              <small className={a.muted} style={{ marginRight: 36 }}>
+                {getArea(area).name.ko}
+              </small>
             </div>
             {ans.length === 0 && <p className={a.empty}>지금 이 동네에서 찾지 못했어요. 다른 동네를 골라 보세요.</p>}
             {ans.slice(0, 6).map((x, i) => {
@@ -516,7 +523,10 @@ export default function EasyShell({ locale }: { locale: Locale }) {
                       <Ico i={x.icon} />
                     </span>
                     <div>
-                      <b>{x.name}</b>
+                      <b>
+                        {x.name}
+                        {!x.couponId && <DirectionsChip name={x.name} lat={x.lat} lon={x.lon} />}
+                      </b>
                       <small className={a.muted}>
                         {x.kind !== "coupon" && `${me ? "내 위치" : "동네 중심"}에서 걸어서 ${walkMin(distM(from, x))}분`}
                         {x.status && (
@@ -549,7 +559,6 @@ export default function EasyShell({ locale }: { locale: Locale }) {
                       </>
                     )}
                   </div>
-                  {!x.couponId && <Directions name={x.name} lat={x.lat} lon={x.lon} compact />}
                 </div>
               );
             })}
@@ -617,6 +626,9 @@ function Onboarding({ init, city, onDone }: { init: { likes: string[]; area: str
   };
   return (
     <div className={e.onb}>
+      <button type="button" className={e.onbX} onClick={() => onDone(likes, area)} aria-label="닫기">
+        ✕
+      </button>
       <div className={e.onbIn}>
         <div className={e.dots}>
           <i className={step === 0 ? e.dotOn : ""} />

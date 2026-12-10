@@ -72,6 +72,9 @@ export function LoginSheet({ why, onClose }: { why?: string; onClose: () => void
         }}
       >
         <div className={a.grab} />
+        <button type="button" className={a.sheetX} onClick={onClose} aria-label="닫기">
+          ✕
+        </button>
         <h3 className={a.h3}>로그인하고 시작하기</h3>
         {why && <p className={a.muted}>{why}</p>}
         <label className={a.field}>

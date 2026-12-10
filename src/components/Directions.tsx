@@ -2,14 +2,16 @@
 // 🧭 가는 방법: 이동 수단을 고르고 Google 지도 / 네이버 지도 중 하나로 길찾기를 연다 (도착지는 미리 채움)
 // - Google: 지도 URL(dir, api=1) — 휴대폰에선 Google 지도 앱으로 열림
 // - 네이버: 휴대폰에선 네이버 지도 앱 길찾기(nmap://route/…), 앱이 없거나 PC면 네이버 지도 웹에서 그 장소를 엶
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Locale } from "@/lib/i18n";
 import d from "./Directions.module.css";
 
 type Mode = "transit" | "walk" | "car";
 const KEY = "kqm-dir";
-const T: Record<Locale, { title: string; modes: Record<Mode, string>; google: string; naver: string; gNote: string; nNote: string; last: string }> = {
+const T: Record<Locale, { chip: string; title: string; modes: Record<Mode, string>; google: string; naver: string; gNote: string; nNote: string; last: string }> = {
   ko: {
+    chip: "길찾기",
     title: "가는 방법",
     modes: { transit: "대중교통", walk: "걷기", car: "차·택시" },
     google: "Google 지도",
@@ -19,6 +21,7 @@ const T: Record<Locale, { title: string; modes: Record<Mode, string>; google: st
     last: "최근",
   },
   en: {
+    chip: "Directions",
     title: "Get directions",
     modes: { transit: "Transit", walk: "Walk", car: "Car/Taxi" },
     google: "Google Maps",
@@ -28,6 +31,7 @@ const T: Record<Locale, { title: string; modes: Record<Mode, string>; google: st
     last: "Last used",
   },
   zh: {
+    chip: "路线",
     title: "怎么去",
     modes: { transit: "公共交通", walk: "步行", car: "驾车·出租车" },
     google: "谷歌地图",
@@ -37,6 +41,7 @@ const T: Record<Locale, { title: string; modes: Record<Mode, string>; google: st
     last: "最近",
   },
   ja: {
+    chip: "行き方",
     title: "行き方",
     modes: { transit: "公共交通", walk: "徒歩", car: "車・タクシー" },
     google: "Google マップ",
@@ -90,7 +95,7 @@ export function openNaver(name: string, lat: number, lon: number, mode: Mode = "
 }
 
 /** 장소 화면에 넣는 '가는 방법' 상자 (compact = 버튼 두 개만 한 줄) */
-export function Directions({ name, lat, lon, locale = "ko", compact = false, dark = false }: { name: string; lat: number; lon: number; locale?: Locale; compact?: boolean; dark?: boolean }) {
+export function Directions({ name, lat, lon, locale = "ko", compact = false, dark = false, bare = false }: { name: string; lat: number; lon: number; locale?: Locale; compact?: boolean; dark?: boolean; bare?: boolean }) {
   const t = T[locale] ?? T.ko;
   const [p, setP] = useState(pref);
   const choose = (app: "google" | "naver") => {
@@ -101,9 +106,9 @@ export function Directions({ name, lat, lon, locale = "ko", compact = false, dar
     else openNaver(name, lat, lon, p.mode);
   };
   return (
-    <div className={`${d.box} ${compact ? d.compact : ""} ${dark ? d.dark : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+    <div className={`${d.box} ${compact ? d.compact : ""} ${dark ? d.dark : ""} ${bare ? d.bare : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
       <div className={d.head}>
-        <b>🧭 {t.title}</b>
+        {!bare && <b>🧭 {t.title}</b>}
         {!compact && (
           <div className={d.modes} role="radiogroup" aria-label={t.title}>
             {(["transit", "walk", "car"] as Mode[]).map((m) => (
@@ -141,27 +146,57 @@ export function Directions({ name, lat, lon, locale = "ko", compact = false, dar
   );
 }
 
-/** 목록 안에서: '🧭 가는 방법' 작은 버튼 → 누르면 아래에 상자가 펼쳐짐 */
-export function DirectionsToggle({ name, lat, lon, locale = "ko", className }: { name: string; lat: number; lon: number; locale?: Locale; className?: string }) {
+/** 장소 이름 바로 옆에 두는 '🧭 길찾기' 버튼 → 누르면 화면 아래에서 고르는 창이 올라옴 */
+export function DirectionsChip({ name, lat, lon, locale = "ko", className }: { name: string; lat: number; lon: number; locale?: Locale; className?: string }) {
   const [open, setOpen] = useState(false);
   const t = T[locale] ?? T.ko;
+  useEffect(() => {
+    if (!open) return;
+    const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [open]);
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   return (
     <>
       <button
-        className={className ?? d.toggle}
+        type="button"
+        className={`${d.chip} ${className ?? ""}`}
+        aria-haspopup="dialog"
         aria-expanded={open}
+        onPointerDown={stop}
         onClick={(e) => {
           e.stopPropagation();
-          setOpen(!open);
+          setOpen(true);
         }}
       >
-        🧭 {t.title}
+        🧭 {t.chip}
       </button>
-      {open && (
-        <div className={d.drop}>
-          <Directions name={name} lat={lat} lon={lon} locale={locale} />
-        </div>
-      )}
+      {open &&
+        createPortal(
+          <div
+            className={d.backdrop}
+            onClick={(e) => {
+              e.stopPropagation();
+              setOpen(false);
+            }}
+            onPointerDown={stop}
+            onPointerUp={stop}
+          >
+            <div className={d.sheet} role="dialog" aria-label={`${name} ${t.title}`} onClick={stop}>
+              <div className={d.sheetHead}>
+                <b>
+                  🧭 {name} · {t.title}
+                </b>
+                <button className={d.close} onClick={() => setOpen(false)} aria-label="close">
+                  ✕
+                </button>
+              </div>
+              <Directions name={name} lat={lat} lon={lon} locale={locale} bare />
+            </div>
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

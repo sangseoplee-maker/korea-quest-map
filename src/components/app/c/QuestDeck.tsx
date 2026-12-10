@@ -11,7 +11,7 @@ import { CAT_COLOR, CAT_ICON, PLACES, type Category } from "@/lib/places";
 import { KIND_LABEL, SEED_COUPONS, SEED_POSTS } from "@/lib/protoData";
 import { isScrapped, proto, useProto } from "@/lib/protoStore";
 import QuestMap from "../../QuestMap";
-import { Directions } from "../../Directions";
+import { DirectionsChip } from "../../Directions";
 import { Ico } from "../../Ico";
 import MyTab, { VariantSwitch, type MySeg } from "../MyTab";
 import { distM, hoursText, isNotice, orderNearest, routeStats, showRoute, snapPlace } from "../route";
@@ -42,6 +42,9 @@ interface Card {
 }
 const CG = ["한산", "보통", "약간 붐빔", "붐빔"];
 const CAT_BG: Partial<Record<Category, string>> = {};
+
+/** 실시간 카드 제목("지금 ○○, 가기 좋은 타이밍!")에서 장소 이름만 */
+const placeName = (c: { title: string }) => c.title.replace(/^지금 |, 가기 좋은 타이밍!$|은\(는\) 지금 붐벼요$/g, "");
 
 function nearCity(p: { lat: number; lon: number }, city: CityItem[] | null) {
   let best: CityItem | undefined;
@@ -238,7 +241,7 @@ export default function QuestDeck({ locale }: { locale: Locale }) {
         proto.scrap({ type: "post", id: cur.postId, title: cur.title, sub: "여행자 팁", area });
         toast("🗨️ 팁을 스크랩했어요");
       } else if (cur.lat && cur.lon) {
-        proto.planAdd({ id: cur.id, area, name: cur.title.replace(/^지금 |, 가기 좋은 타이밍!$|은\(는\) 지금 붐벼요$/g, ""), lat: cur.lat, lon: cur.lon, icon: cur.icon, kind: cur.kind === "event" ? "event" : "place" });
+        proto.planAdd({ id: cur.id, area, name: placeName(cur), lat: cur.lat, lon: cur.lon, icon: cur.icon, kind: cur.kind === "event" ? "event" : "place" });
       }
       setXpPop(cur.xp);
       window.setTimeout(() => setXpPop(null), 900);
@@ -396,7 +399,10 @@ export default function QuestDeck({ locale }: { locale: Locale }) {
                       )}
                       <span className={d.xp}>+{cur.xp} XP</span>
                     </div>
-                    <h2>{cur.title}</h2>
+                    <h2>
+                      {cur.title}
+                      {cur.lat && cur.lon && cur.kind !== "tip" && <DirectionsChip name={placeName(cur)} lat={cur.lat} lon={cur.lon} />}
+                    </h2>
                     <p>{cur.body}</p>
                     <small>탭해서 뒤집기 · ← 패스 · 담기 →</small>
                   </div>
@@ -404,6 +410,7 @@ export default function QuestDeck({ locale }: { locale: Locale }) {
                 <div className={`${d.face} ${d.back}`}>
                   <h3>
                     <Ico i={cur.icon} /> {cur.title}
+                    {cur.lat && cur.lon && cur.kind !== "tip" && <DirectionsChip name={placeName(cur)} lat={cur.lat} lon={cur.lon} />}
                   </h3>
                   <p className={d.backBody}>{cur.body}</p>
                   {cur.more && <p className={d.backMore}>{cur.more}</p>}
@@ -438,7 +445,6 @@ export default function QuestDeck({ locale }: { locale: Locale }) {
                       🗺️ 지도에서 보기
                     </button>
                   )}
-                  {cur.lat && cur.lon && <Directions name={cur.title.replace(/^지금 |, 가기 좋은 타이밍!$|은\(는\) 지금 붐벼요$/g, "")} lat={cur.lat} lon={cur.lon} dark />}
                   <small>탭해서 앞면으로</small>
                 </div>
               </div>
@@ -483,6 +489,9 @@ export default function QuestDeck({ locale }: { locale: Locale }) {
         <div className={a.backdrop} onClick={() => setSheet("none")}>
           <div className={`${a.sheet} ${d.sheet}`} onClick={(ev) => ev.stopPropagation()}>
             <div className={a.grab} />
+            <button type="button" className={a.sheetX} onClick={() => setSheet("none")} aria-label="닫기">
+              ✕
+            </button>
             <h3 className={a.h3}>어느 동네 덱을 열까요?</h3>
             <div className={d.areaGrid}>
               {AREAS.map((x) => {
@@ -517,6 +526,10 @@ export default function QuestDeck({ locale }: { locale: Locale }) {
         <div className={a.backdrop} onClick={() => setSheet("none")}>
           <div className={`${a.sheet} ${d.sheet}`} onClick={(ev) => ev.stopPropagation()}>
             <div className={a.grab} />
+            <button type="button" className={a.sheetX} onClick={() => setSheet("none")} aria-label="닫기">
+              ✕
+            </button>
+            <h3 className={a.h3}>메뉴</h3>
             <button className={d.menuRow} onClick={() => setSheet("me")}>
               <span>{st.user?.flag ?? "👤"}</span>
               <b>{st.user ? `${st.user.name} · 내 정보` : "로그인"}</b>

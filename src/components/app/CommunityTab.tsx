@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { fmtAgo, KIND_COLOR, KIND_LABEL, SEED_POSTS, type PostKind, type ProtoPost } from "@/lib/protoData";
 import { isScrapped, proto, useProto, type ProtoState } from "@/lib/protoStore";
 import { AREA_OPTS, areaName, postFocus, Stars, useLoginGate, type Focus } from "./shared";
-import { Directions } from "../Directions";
+import { DirectionsChip } from "../Directions";
 import a from "./App.module.css";
 
 const KINDS: PostKind[] = ["review", "tip", "meetup", "question"];
@@ -105,13 +105,15 @@ function PostDetail({ p, st, onBack, goMap, toast }: { p: ProtoPost; st: ProtoSt
           </div>
           {p.rating && <Stars n={p.rating} size={18} />}
           <p className={a.body}>{p.body}</p>
-          <button className={a.placeChip} onClick={() => goMap(postFocus(p))}>
-            📍 {p.placeName ?? areaName(p.area)} <b>지도에서 보기 ›</b>
-          </button>
-          {(() => {
-            const f = postFocus(p);
-            return f.kind === "area" ? null : <Directions name={f.name ?? p.placeName ?? ""} lat={f.lat} lon={f.lon} />;
-          })()}
+          <div className={a.placeRow}>
+            <button className={a.placeChip} onClick={() => goMap(postFocus(p))}>
+              📍 {p.placeName ?? areaName(p.area)} <b>지도 ›</b>
+            </button>
+            {(() => {
+              const f = postFocus(p);
+              return f.kind === "area" ? null : <DirectionsChip name={f.name ?? p.placeName ?? ""} lat={f.lat} lon={f.lon} />;
+            })()}
+          </div>
           {p.kind === "meetup" && p.cap && (
             <button
               className={joined ? a.secondary : a.primary}
@@ -217,6 +219,9 @@ export function Compose({ initKind = "review", initArea, onClose, toast }: { ini
         }}
       >
         <div className={a.grab} />
+        <button type="button" className={a.sheetX} onClick={onClose} aria-label="닫기">
+          ✕
+        </button>
         <h3 className={a.h3}>글쓰기</h3>
         <div className={a.seg}>
           {KINDS.map((k) => (

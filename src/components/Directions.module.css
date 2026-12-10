@@ -124,22 +124,98 @@
   min-height: 38px;
   font-size: 12.5px;
 }
-.toggle {
-  border: 1.5px solid rgba(0, 0, 0, 0.1);
-  background: #fff;
-  border-radius: 10px;
-  padding: 4px 9px;
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  vertical-align: middle;
+  margin-left: 6px;
+  border: 1.5px solid #03c75a;
+  background: #e9faf0;
+  color: #027a37;
+  border-radius: 999px;
+  padding: 3px 9px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  font-family: inherit;
+  flex: none;
+}
+.chip:hover {
+  background: #d4f5e2;
+}
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(20, 24, 40, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  font-family: "Gothic A1", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+}
+.sheet {
+  width: 100%;
+  max-width: 480px;
+  background: #fff;
+  color: #2b2d42;
+  border-radius: 22px 22px 0 0;
+  padding: 14px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  animation: up 0.2s ease-out;
+}
+@keyframes up {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+.sheetHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sheetHead b {
+  flex: 1;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.close {
+  border: 0;
+  background: #f0f2f7;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
   cursor: pointer;
   color: #2b2d42;
 }
-.toggle[aria-expanded="true"] {
-  border-color: #03c75a;
-  color: #028a3f;
+.bare {
+  border: 0;
+  padding: 0;
+  background: none;
 }
-.drop {
-  flex-basis: 100%;
-  width: 100%;
-  margin-top: 4px;
+.bare .modes {
+  margin-left: 0;
+}
+.bare .modes button {
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.bare .apps button {
+  min-height: 52px;
+  font-size: 15px;
+}
+@media (min-width: 720px) {
+  .backdrop {
+    align-items: center;
+  }
+  .sheet {
+    border-radius: 22px;
+  }
 }
