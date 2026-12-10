@@ -681,6 +681,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         }
       };
       ctrlRef.current = c;
+      if ((window as Window & { __kqmPaused?: boolean }).__kqmPaused) c.setPaused(true);
       setReady(true);
     });
     return () => {
@@ -1084,12 +1085,18 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const pickRef = useRef<(h: SearchHit) => void>(() => {});
   useEffect(() => {
     const on = (e: Event) => {
-      const d = (e as CustomEvent<{ id: string; area: string; lat: number; lon: number; name?: string }>).detail;
+      const d = (e as CustomEvent<{ id: string; area: string; lat: number; lon: number; name?: string; kind?: "area" | "place" }>).detail;
       if (!d) return;
-      pickRef.current({ key: `ext-${d.id}`, kind: "place", id: d.id, area: d.area, lat: d.lat, lon: d.lon, names: { ko: d.name ?? "" }, icon: "", norm: "", cho: "", boost: 0 } as SearchHit);
+      pickRef.current({ key: `ext-${d.id}`, kind: d.kind === "area" ? "area" : "place", id: d.id, area: d.area, lat: d.lat, lon: d.lon, names: { ko: d.name ?? "" }, icon: "", norm: "", cho: "", boost: 0 } as SearchHit);
     };
     window.addEventListener("kqm-focus", on);
     return () => window.removeEventListener("kqm-focus", on);
+  }, []);
+  // 앱 셸에서 다른 탭으로 가면 지도 그리기 멈춤
+  useEffect(() => {
+    const on = (e: Event) => ctrlRef.current?.setPaused(!!(e as CustomEvent<boolean>).detail);
+    window.addEventListener("kqm-pause", on);
+    return () => window.removeEventListener("kqm-pause", on);
   }, []);
   const onSearchPick = (h: SearchHit) => {
     setPanel("none");
@@ -2400,16 +2407,17 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         />
       )}
 
-      <div className={s.scale} aria-hidden>
-        <span ref={scaleText}>100 m</span>
-        <div ref={scaleBar} />
+      <div className={s.bottomLeft}>
+        <div className={s.scale} aria-hidden>
+          <span ref={scaleText}>100 m</span>
+          <div ref={scaleBar} />
+        </div>
+        <footer className={s.attr}>
+          {t("osm")}
+          {tour.length > 0 && ` · ${t("tourSrc")}`}
+          {cityShown.length > 0 && ` · ${CL[L].src.replace(/^[^:：]*[:：]\s*/, "")}`}
+        </footer>
       </div>
-
-      <footer className={s.attr}>
-        {t("osm")}
-        {tour.length > 0 && ` · ${t("tourSrc")}`}
-        {cityShown.length > 0 && ` · ${CL[L].src.replace(/^[^:：]*[:：]\s*/, "")}`}
-      </footer>
     </div>
   );
 }

@@ -1763,7 +1763,21 @@ export class SceneController {
     this.onBearing?.((this.az * 180) / Math.PI);
   }
 
+  private paused = false;
+  /** 앱의 다른 탭을 보는 동안 지도 그리기를 멈춤 (배터리 절약) */
+  setPaused(v: boolean) {
+    if (v === this.paused) return;
+    this.paused = v;
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    if (!v) {
+      this.last = performance.now();
+      this.raf = requestAnimationFrame(this.loop);
+    }
+  }
+
   private loop(now: number) {
+    if (this.paused) return;
     this.raf = requestAnimationFrame(this.loop);
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
