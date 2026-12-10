@@ -2853,3 +2853,26 @@
   cursor: pointer;
   color: #b4441f;
 }
+
+/* 끝난 행사: 지우지 않고 흐리게 + '종료' 표시 */
+.pinEnded {
+  opacity: 0.55;
+  filter: grayscale(0.85);
+}
+.eventEnded {
+  opacity: 0.72;
+}
+.eventEnded img {
+  filter: grayscale(1);
+}
+.endedTag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #6b7090;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  vertical-align: 1px;
+}

@@ -132,6 +132,7 @@ interface Pin {
   hall?: LiveVenue; // 인디고·OSM·블로그에서 모은 공연장·클럽
   hallEvents?: boolean; // 근처 행사를 이 공연장 일정으로 보여 줌
   fresh?: string; // 🆕 새로 추가된 날
+  ended?: boolean; // 끝난 행사 (흐리게)
 }
 
 // 공연·축제는 지역과 상관없이 한 번만 불러옴
@@ -403,12 +404,14 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     }
     const hallPos = [...halls, ...extra.filter((p) => p.hallEvents)];
     const today = todayKST();
+    // 끝난 행사는 지우지 않고 30일 동안 흐린 '종료' 핀으로 (목록은 공연·축제 패널의 '지난 행사' 탭에 60일)
+    const endedFrom = new Date(Date.parse(today) - 30 * 864e5).toISOString().slice(0, 10);
     const evs: Pin[] = events
-      .filter((e) => e.area === area.id && !e.venue && e.lat && e.lon && e.e >= today)
+      .filter((e) => e.area === area.id && !e.venue && e.lat && e.lon && e.e >= endedFrom)
       .filter((e) => !hallPos.some((h) => nearM(h, { lat: e.lat!, lon: e.lon! }) < 35)) // 공연장 핀 안에서 일정으로 보여 줌
       .map((e) => ({
         id: `e-${e.id}`, cat: "show", lat: e.lat!, lon: e.lon!, name: e.t[L] || e.t.en || e.t.ko || "", nameKo: e.t.ko || "", img: e.img, curated: false,
-        icon: e.type === "festival" ? "🎉" : "🎫", event: e,
+        icon: e.type === "festival" ? "🎉" : "🎫", event: e, ended: e.e < today,
       }));
     // 가맹점은 업종으로 바로 판별
     const bizSub = new Map<string, Sub>(
@@ -818,6 +821,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const evLabels: EventLabels = {
     title: t("events"), nowOn: t("nowOn"), soon: t("soon"), empty: t("noEvents"), more: t("more"), src: t("eventSrc"),
     festival: t("festival"), show: t("show"), all: t("all"), showOnMap: t("showOnMap"), updated: t("updated"), close: t("close"),
+    past: t("pastEvents"), ended: t("endedTag"),
   };
 
   /** 행사 → 해당 지역으로 이동해 공연장(또는 행사) 핀 선택. 우리 지역 밖이면 지도 앱으로 */
@@ -1029,6 +1033,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   }, [ready, loading]);
 
   // ───────── 검색: 고르면 그 지역으로 가서 핀을 열어 줌
+  useEffect(() => {
+    pickRef.current = onSearchPick;
+  });
   const applyPick = (h: SearchHit) => {
     const pin = pins.find((p) => p.id === h.id) ?? pins.find((p) => p.hall?.id === h.id);
     setCat("all");
@@ -1053,6 +1060,17 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     kPickAfter.current = k;
     if (a.id !== area.id) setAreaId(a.id);
   };
+  // 앱 셸(/app)의 다른 탭에서 "지도에서 보기" → 이 장소로 이동
+  const pickRef = useRef<(h: SearchHit) => void>(() => {});
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ id: string; area: string; lat: number; lon: number; name?: string }>).detail;
+      if (!d) return;
+      pickRef.current({ key: `ext-${d.id}`, kind: "place", id: d.id, area: d.area, lat: d.lat, lon: d.lon, names: { ko: d.name ?? "" }, icon: "", norm: "", cho: "", boost: 0 } as SearchHit);
+    };
+    window.addEventListener("kqm-focus", on);
+    return () => window.removeEventListener("kqm-focus", on);
+  }, []);
   const onSearchPick = (h: SearchHit) => {
     setPanel("none");
     if (!h.area) {
@@ -1491,7 +1509,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                 if (el) pinRefs.current.set(p.id, el);
                 else pinRefs.current.delete(p.id);
               }}
-              className={`${s.pin} ${p.curated ? "" : s.pinSmall} ${p.tier === 1 ? s.pinMust : ""} ${sel?.id === p.id ? s.pinSel : ""} ${cur && !stepOf.has(p.id) ? s.pinDim : ""}`}
+              className={`${s.pin} ${p.curated ? "" : s.pinSmall} ${p.tier === 1 ? s.pinMust : ""} ${sel?.id === p.id ? s.pinSel : ""} ${cur && !stepOf.has(p.id) ? s.pinDim : ""} ${p.ended ? s.pinEnded : ""}`}
               style={{ ["--c" as string]: CAT_COLOR[p.cat] }}
               onClick={() => pick(p)}
               aria-label={p.name}
@@ -1505,7 +1523,12 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                   !stepOf.has(p.id) && p.fresh && <span className={s.pinHot}>🆕</span>
                 )}
               </span>
-              {settings.labels && <span className={s.pinLabel}>{p.name}</span>}
+              {settings.labels && (
+                <span className={s.pinLabel}>
+                  {p.ended && <span className={s.endedTag}>{t("endedTag")}</span>}
+                  {p.name}
+                </span>
+              )}
               <span className={s.pinStem} />
             </button>
           );

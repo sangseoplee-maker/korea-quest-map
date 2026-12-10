@@ -19,19 +19,25 @@ export interface EventLabels {
   showOnMap: string;
   updated: string;
   close: string;
+  past: string; // 지난 행사
+  ended: string; // 종료
 }
 
 /** 행사 한 줄 (패널·상세에서 같이 씀) */
 export function EventRow({ e, locale, labels, onMap }: { e: CultureEvent; locale: Locale; labels: EventLabels; onMap?: () => void }) {
   const venue = VENUES.find((v) => v.id === e.venue);
+  const ended = e.e < todayKST();
   return (
-    <li className={s.event}>
+    <li className={`${s.event} ${ended ? s.eventEnded : ""}`}>
       {e.img && (
         // eslint-disable-next-line @next/next/no-img-element -- 정적 내보내기
         <img src={e.img} alt="" loading="lazy" referrerPolicy="no-referrer" />
       )}
       <div>
-        <b>{eventTitle(e, locale)}</b>
+        <b>
+          {ended && <span className={s.endedTag}>{labels.ended}</span>}
+          {eventTitle(e, locale)}
+        </b>
         <small>
           {realmLabel(e, locale)} · {period(e)}
         </small>
@@ -67,14 +73,18 @@ export default function EventsPanel({
   onClose: () => void;
 }) {
   const today = todayKST();
-  const [tab, setTab] = useState<"now" | "soon">("now");
+  const [tab, setTab] = useState<"now" | "soon" | "past">("now");
   const [type, setType] = useState<"all" | "show" | "festival">("all");
   const list = useMemo(
     () =>
       events
-        .filter((e) => (tab === "now" ? isOn(e, today) : e.s > today))
+        .filter((e) => (tab === "now" ? isOn(e, today) : tab === "soon" ? e.s > today : e.e < today))
         .filter((e) => type === "all" || e.type === type)
-        .sort((a, b) => Number(!!b.venue) - Number(!!a.venue) || Number(!!b.area) - Number(!!a.area) || a.s.localeCompare(b.s))
+        .sort((a, b) =>
+          tab === "past"
+            ? b.e.localeCompare(a.e) // 지난 행사: 최근에 끝난 것부터
+            : Number(a.src !== "seoul") - Number(b.src !== "seoul") || Number(!!b.venue) - Number(!!a.venue) || Number(!!b.area) - Number(!!a.area) || a.s.localeCompare(b.s),
+        )
         .slice(0, 120),
     [events, tab, type, today],
   );
@@ -93,6 +103,9 @@ export default function EventsPanel({
         </button>
         <button className={tab === "soon" ? s.on : ""} onClick={() => setTab("soon")}>
           {labels.soon}
+        </button>
+        <button className={tab === "past" ? s.on : ""} onClick={() => setTab("past")}>
+          {labels.past}
         </button>
         <span style={{ width: 8 }} />
         {(["all", "show", "festival"] as const).map((k) => (

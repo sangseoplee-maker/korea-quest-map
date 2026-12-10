@@ -20,7 +20,7 @@ export interface Venue {
 /** 공연·전시·축제 (scripts/build-events.mjs가 매일 만든 public/events.json) */
 export interface CultureEvent {
   id: string;
-  src: "culture" | "tour";
+  src: "culture" | "tour" | "seoul";
   type: "show" | "festival";
   t: Partial<L10n>;
   s: string; // 시작일 YYYY-MM-DD

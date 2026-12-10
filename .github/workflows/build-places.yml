@@ -17,6 +17,7 @@ on:
       - scripts/build-courses.mjs
       - src/data/venues.json
       - src/data/areas.json
+      - src/data/featuredEvents.json
       - .github/workflows/build-places.yml
   schedule:
     - cron: "13 19 * * *" # 매일 04:13 KST
@@ -60,6 +61,8 @@ jobs:
           # 공연 제목·장소 자동 번역 (둘 중 하나만 있으면 됨, 없으면 저장된 번역만 사용)
           DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
           GOOGLE_TRANSLATE_KEY: ${{ secrets.GOOGLE_TRANSLATE_KEY }}
+          # 서울 열린데이터광장 인증키 (서울시 문화행사 정보). 없으면 이 출처만 건너뜀
+          SEOUL_KEY: ${{ secrets.SEOUL_KEY }}
         run: node scripts/build-events.mjs
       - name: Fetch Seoul weather and fine-dust forecast
         if: ${{ !github.event.inputs.areas }}

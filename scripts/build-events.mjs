@@ -4,6 +4,9 @@
  *
  *  1) 한국문화정보원 한눈에보는문화정보 (B553457/cultureinfo/area2): 서울의 공연·전시(A), 행사·축제(B)
  *  2) 한국관광공사 TourAPI 축제(searchFestival2): 국문·영문·중문·일문 제목
+ *  3) 서울시 문화행사 정보 (서울 열린데이터광장 culturalEventInfo) — SEOUL_KEY 가 있을 때
+ *  4) 서울시가 발표한 대형 축제 일정 (src/data/featuredEvents.json, 예: 서울윈터페스티벌) — 항상
+ * 끝난 행사는 지우지 않고 60일 동안 남겨 앱에서 '지난 행사'로 보여 준다.
  *
  * 각 행사는 src/data/venues.json 의 공연장·미술관·박물관(이름 또는 250m 이내)과
  * src/data/areas.json 의 관광지역에 연결된다. 앱은 실시간 호출 없이 이 파일만 읽는다.
@@ -19,6 +22,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const AREAS = JSON.parse(await readFile(join(ROOT, "src", "data", "areas.json"), "utf8"));
 const VENUES = JSON.parse(await readFile(join(ROOT, "src", "data", "venues.json"), "utf8"));
 const KEY = process.env.TOURAPI_KEY || "";
+const SEOUL_KEY = process.env.SEOUL_KEY || "";
+const FEATURED = JSON.parse(await readFile(join(ROOT, "src", "data", "featuredEvents.json"), "utf8")).events;
+const KEEP_PAST_DAYS = 60;
 const keyParam = KEY.includes("%") ? KEY : encodeURIComponent(KEY);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const DETAIL_BUDGET = 250;
@@ -31,7 +37,11 @@ const TODAY = ymd(new Date());
 const UNTIL = ymd(new Date(Date.now() + 45 * 864e5));
 const SINCE = ymd(new Date(Date.now() - 120 * 864e5));
 
-const hide = (m) => String(m).replace(/serviceKey=[^&\s]+/g, "serviceKey=***").slice(0, 220);
+const hide = (m) =>
+  String(m)
+    .replace(/serviceKey=[^&\s]+/g, "serviceKey=***")
+    .replace(/openapi\.seoul\.go\.kr:8088\/[^/\s]+/g, "openapi.seoul.go.kr:8088/***")
+    .slice(0, 220);
 
 async function get(url) {
   let last;
@@ -200,20 +210,73 @@ export async function localize(events, report = {}) {
   }
 }
 
-async function main() {
-  if (!KEY) {
-    console.log("TOURAPI_KEY가 없어 공연·축제 수집을 건너뜁니다.");
-    return;
+// 서울시 문화행사 정보 (서울 열린데이터광장) — 서울시가 주최·후원하는 축제·공연·전시
+async function seoulEvents(report) {
+  if (!SEOUL_KEY) {
+    report.seoul = "SEOUL_KEY 없음 (건너뜀)";
+    return [];
   }
-  const report = {};
-  const culture = await cultureEvents(report);
-  const tour = await tourFestivals(report);
+  const out = [];
+  try {
+    for (let start = 1; start <= 4000; start += 1000) {
+      const url = `http://openapi.seoul.go.kr:8088/${encodeURIComponent(SEOUL_KEY)}/json/culturalEventInfo/${start}/${start + 999}/`;
+      const j = JSON.parse(await get(url));
+      const rows = j?.culturalEventInfo?.row ?? [];
+      for (const r of rows) {
+        const s = String(r.STRTDATE || "").slice(0, 10);
+        const e = String(r.END_DATE || "").slice(0, 10);
+        if (!s || !e || e < iso(SINCE)) continue;
+        let lat = Number(r.LAT), lon = Number(r.LOT);
+        if (lat > 100 && lon < 90) [lat, lon] = [lon, lat]; // 위·경도가 바뀌어 오는 경우
+        const realm = String(r.CODENAME || "");
+        out.push({
+          id: `s${String(r.TITLE || "").length}-${s}-${Math.round((lat || 0) * 1e4)}`,
+          src: "seoul",
+          type: /축제|행사/.test(realm) ? "festival" : "show",
+          t: { ko: decodeEntities(r.TITLE || "") },
+          s,
+          e,
+          place: decodeEntities(r.PLACE || ""),
+          realm: realm.replace(/^[^-]*-/, "") || realm,
+          lat: lat > 33 && lat < 39 ? lat : undefined,
+          lon: lon > 124 && lon < 132 ? lon : undefined,
+          img: r.MAIN_IMG ? String(r.MAIN_IMG).replace(/^http:/, "https:") : undefined,
+          url: (r.ORG_LINK || r.HMPG_ADDR || "").replace(/^http:/, "https:") || undefined,
+          price: r.USE_FEE ? String(r.USE_FEE).slice(0, 120) : undefined,
+        });
+      }
+      const total = Number(j?.culturalEventInfo?.list_total_count || 0);
+      if (start + 999 >= total) break;
+      await sleep(200);
+    }
+    report.seoul = out.length;
+  } catch (e) {
+    report.seoul = `오류: ${hide(e.message)}`;
+  }
+  return out;
+}
 
-  // 같은 행사가 두 출처에 다 있으면 TourAPI(다국어) 쪽을 남김
-  const all = [...tour];
-  for (const c of culture) {
-    const dup = tour.some((t) => t.s === c.s && c.lat && t.lat && distM(c, t) < 400);
-    if (!dup) all.push(c);
+// 서울시 발표 대형 축제 (featuredEvents.json) — 출처와 상관없이 항상 넣음
+function featuredEvents() {
+  return FEATURED.map((f) => ({ src: "seoul", type: "festival", realm: "축제", ...f }));
+}
+
+async function main() {
+  const report = {};
+  const culture = KEY ? await cultureEvents(report) : [];
+  const tour = KEY ? await tourFestivals(report) : [];
+  const seoul = await seoulEvents(report);
+  const featured = featuredEvents();
+  if (!KEY) report.tour = "TOURAPI_KEY 없음 (건너뜀)";
+
+  // 같은 행사가 여러 출처에 있으면: 서울시 발표 > TourAPI(다국어) > 서울시 문화행사 > 문화포털
+  const all = [...featured];
+  const same = (a, b) => a.s === b.s && a.lat && b.lat && distM(a, b) < 400;
+  for (const list of [tour, seoul, culture]) {
+    for (const c of list) {
+      const dup = all.some((t) => same(t, c) || (t.t.ko && c.t.ko && t.t.ko.replace(/\s/g, "") === c.t.ko.replace(/\s/g, "")));
+      if (!dup) all.push(c);
+    }
   }
   for (const e of all) {
     e.venue = venueOf(e.place, e);
@@ -235,10 +298,25 @@ async function main() {
     await sleep(120);
   }
   for (const e of all) delete e.seq;
+  // 끝난 행사도 KEEP_PAST_DAYS 동안 남김 (앱에서 '지난 행사'). 지난 파일에만 있는 것도 이어 붙임
+  const pastFrom = new Date(Date.parse(iso(TODAY)) - KEEP_PAST_DAYS * 864e5).toISOString().slice(0, 10);
+  try {
+    const prev = JSON.parse(await readFile(join(ROOT, "public", "events.json"), "utf8")).events ?? [];
+    let kept = 0;
+    for (const p of prev) {
+      if (p.e >= pastFrom && p.e < iso(TODAY) && !all.some((x) => x.id === p.id)) {
+        all.push(p);
+        kept++;
+      }
+    }
+    report.keptPast = kept;
+  } catch {
+    /* 처음 */
+  }
   const events = all
-    .filter((e) => e.e >= iso(TODAY) && e.s <= iso(UNTIL))
-    .sort((a, b) => Number(!!b.venue) - Number(!!a.venue) || a.s.localeCompare(b.s))
-    .slice(0, 900);
+    .filter((e) => e.e >= pastFrom && e.s <= iso(UNTIL))
+    .sort((a, b) => Number(a.e < iso(TODAY)) - Number(b.e < iso(TODAY)) || Number(!!b.venue) - Number(!!a.venue) || a.s.localeCompare(b.s))
+    .slice(0, 1100);
 
   // 제목·장소를 영어·중국어·일본어로 (저장된 번역 + 새 문장은 번역기). 공연장으로 연결된 곳은 앱이 공연장 이름을 씀
   await localize(events, report);
