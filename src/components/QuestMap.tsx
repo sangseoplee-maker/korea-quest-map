@@ -43,6 +43,9 @@ import { agoText, ReportCard, reportIcon, reportLabel, ReportPanel, RTX } from "
 import { fetchReports, myReportXp, REPORT_XP, submitReport, voteReport, type LiveReport, type ReportDetail, type ReportKind } from "@/lib/reports";
 import { listActivities, listPosts, myRooms, onMessages, POST_ICON, type Activity, type Post } from "@/lib/community";
 import s from "./QuestMap.module.css";
+import cl from "./CityLive.module.css";
+import { CityLiveCard, cgText } from "./CityLiveCard";
+import { CG_COLOR, CL, cgLevel, fetchCityLive, type CityItem } from "@/lib/cityLive";
 
 interface Settings {
   view: ViewMode;
@@ -255,6 +258,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [social, setSocial] = useState<{ acts: Activity[]; posts: Post[] }>({ acts: [], posts: [] });
   const [socialTick, setSocialTick] = useState(0);
   const socialRefs = useRef(new Map<string, HTMLButtonElement>());
+  // 서울시 실시간 도시데이터 (혼잡도·교통) — 지도에서 켜고 끌 수 있음
+  const [cityOn, setCityOn] = useState(true);
+  const [city, setCity] = useState<CityItem[]>([]);
+  const [selCity, setSelCity] = useState<string | null>(null);
+  const cityRefs = useRef(new Map<string, HTMLButtonElement>());
   // 지도에 떨어진 쿠폰 (게임 아이템) · 내 쿠폰함
   const [drops, setDrops] = useState<DropItem[]>([]);
   const [wallet, setWallet] = useState<MyCoupon[]>([]);
@@ -299,6 +307,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [toast, setToast] = useState("");
 
   const area = getArea(areaId);
+  const cityShown = useMemo(() => (cityOn ? city.filter((x) => x.area === area.id) : []), [city, cityOn, area.id]);
   const night = dayF < 0.35;
   // 날씨·미세먼지: 설정이 '자동'이면 매일 받아 둔 예보에서 지금 시각 값을 씀
   const fc = useMemo(() => currentWeather(wx, clock ? new Date(clock) : undefined), [wx, clock]);
@@ -506,6 +515,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         setSettings(next);
       } else setSettings({ ...DEFAULTS, ...st });
     }
+    try {
+      if (localStorage.getItem("kqm-citylive") === "0") setCityOn(false);
+    } catch {}
     const prog = load<{ ids: string[]; foods: string[] }>("kqm-progress", { ids: [], foods: [] });
     setStamps(prog.ids);
     setEaten(prog.foods);
@@ -642,6 +654,13 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           const sc = a && c.project(a);
           el.style.visibility = sc ? "visible" : "hidden";
           if (sc) el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`;
+        }
+        // 실시간 혼잡도 핀
+        for (const [id, el] of cityRefs.current) {
+          const a = c.getAnchor(id);
+          const sc = a && c.project(a);
+          el.style.visibility = sc ? "visible" : "hidden";
+          if (sc) el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -50%)`;
         }
         // 쿠폰 상자 누르는 자리
         for (const [id, el] of dropRefs.current) {
@@ -851,6 +870,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
 
   const pick = (p: Pin) => {
     setSel(p);
+    setSelCity(null);
     setPanel("none");
     ctrlRef.current?.focus(p.id);
     // 여행자 모드: 고른 곳으로 아바타가 걸어감
@@ -1168,8 +1188,33 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       ...social.acts.map((a) => ({ id: `s-a${a.id}`, lat: a.lat, lon: a.lon })),
       ...social.posts.map((p) => ({ id: `s-p${p.id}`, lat: p.lat!, lon: p.lon! })),
       ...reports.map((r) => ({ id: `r-${r.id}`, lat: r.lat, lon: r.lon })),
+      ...cityShown.map((x) => ({ id: `c-${x.code}`, lat: x.lat, lon: x.lon })),
     ]);
-  }, [social, reports, ready]);
+  }, [social, reports, ready, cityShown]);
+
+  // ───────── 서울시 실시간 도시데이터: 켜져 있으면 5분마다 새로
+  useEffect(() => {
+    if (!ready || !cityOn) return;
+    let stop = false;
+    const load = () =>
+      fetchCityLive()
+        .then((list) => !stop && setCity(list))
+        .catch(() => {});
+    void load();
+    const id = window.setInterval(() => document.visibilityState === "visible" && void load(), 5 * 60000);
+    return () => {
+      stop = true;
+      window.clearInterval(id);
+    };
+  }, [ready, cityOn]);
+  const toggleCity = () => {
+    const v = !cityOn;
+    setCityOn(v);
+    if (!v) setSelCity(null);
+    try {
+      localStorage.setItem("kqm-citylive", v ? "1" : "0");
+    } catch {}
+  };
 
   // ───────── 지금 여기 제보: 30초마다 새로 (끝난 것은 서버가 빼 줌)
   useEffect(() => {
@@ -1604,6 +1649,30 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             {POST_ICON[p.kind]}
           </button>
         ))}
+        {cityShown.map((x) => {
+          const lv = cgLevel(x.cg);
+          return (
+            <button
+              key={`c${x.code}`}
+              className={`${cl.pin} ${lv === 3 ? cl.pinHot : ""}`}
+              ref={(el) => {
+                if (el) cityRefs.current.set(`c-${x.code}`, el);
+                else cityRefs.current.delete(`c-${x.code}`);
+              }}
+              onClick={() => {
+                setSel(null);
+                setSelReport(null);
+                setSelCity(x.code);
+              }}
+              title={`${x.name} · ${cgText(x.cg, L)}`}
+            >
+              <span className={cl.pinDot} style={{ background: lv >= 0 ? CG_COLOR[lv] : "#999" }} />
+              <b>{x.name.length > 11 ? `${x.name.slice(0, 10)}…` : x.name}</b>
+              <i style={{ color: lv >= 0 ? CG_COLOR[lv] : undefined }}>{cgText(x.cg, L)}</i>
+              {x.acc > 0 && <span className={cl.pinAcc}>⚠️</span>}
+            </button>
+          );
+        })}
         {shownDrops.map((d) => (
           <button
             key={d.id}
@@ -1677,6 +1746,22 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             ))}
           </div>
         )}
+        <div className={`${s.hud} ${cl.toggleRow}`}>
+          <button className={cl.toggle} role="switch" aria-checked={cityOn} onClick={toggleCity}>
+            <span className={cl.track} aria-hidden />
+            🚦 {CL[L].toggle}
+          </button>
+          {cityOn && cityShown.length > 0 && (
+            <div className={cl.legend} aria-hidden>
+              {CL[L].cg.map((g, i) => (
+                <span key={g}>
+                  <i style={{ background: CG_COLOR[i] }} />
+                  {g}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
         {areaCourses.length > 0 && (
           <div className={`${s.hud} ${s.chips} ${s.courseChips}`}>
             <span className={s.courseLbl}>🚶 {t("courses")}</span>
@@ -2136,6 +2221,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           onClose={() => setPanel("none")}
         />
       )}
+      {selCity && cityOn && !sel && !selReport && <CityLiveCard code={selCity} locale={L} onClose={() => setSelCity(null)} />}
       {selReport && (
         <ReportCard
           locale={L}
@@ -2322,6 +2408,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       <footer className={s.attr}>
         {t("osm")}
         {tour.length > 0 && ` · ${t("tourSrc")}`}
+        {cityShown.length > 0 && ` · ${CL[L].src.replace(/^[^:：]*[:：]\s*/, "")}`}
       </footer>
     </div>
   );

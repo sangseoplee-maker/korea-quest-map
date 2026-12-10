@@ -51,13 +51,12 @@ function compact(p: Place, c: Any) {
     subs: arr(c.SUB_STTS).slice(0, 4).map((x: Any) => ({
       nm: s(x.SUB_STN_NM), line: s(x.SUB_STN_LINE), lat: n(x.SUB_STN_Y), lon: n(x.SUB_STN_X),
       arr: arr(x.SUB_DETAIL).slice(0, 6).map((d: Any) => ({
-        line: s(d.SUB_LINE ?? d.SUB_ROUTE_NM), dir: s(d.SUB_DIR ?? d.SUB_TERMINAL ?? d.SUB_NT_STN),
-        msg: s(d.SUB_ARVINFO ?? d.SUB_ARMG1 ?? d.SUB_ARRIVALMSG1 ?? d.SUB_ARVTIME),
+        line: s(d.SUB_LINE), dir: s(d.SUB_TERMINAL ?? d.SUB_DIR),
+        msg: s(d.SUB_ARMG1 ?? d.SUB_ARVINFO),
       })),
     })),
     buses: arr(c.BUS_STN_STTS).slice(0, 5).map((b: Any) => ({
       nm: s(b.BUS_STN_NM), ars: s(b.BUS_ARS_ID), lat: n(b.BUS_STN_Y), lon: n(b.BUS_STN_X),
-      arr: arr(b.BUS_DETAIL).slice(0, 6).map((d: Any) => ({ rt: s(d.RTE_NM), msg: s(d.RTE_ARRV_TM ?? d.ARRV_MSG1 ?? d.RTE_ARRV_STTS) })),
     })),
     prk: arr(c.PRK_STTS).slice(0, 6).map((x: Any) => ({
       nm: s(x.PRK_NM), cap: n(x.CPCTY), cur: x.CUR_PRK_YN === "Y" ? n(x.CUR_PRK_CNT) : undefined,
