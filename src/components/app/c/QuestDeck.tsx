@@ -11,6 +11,7 @@ import { CAT_COLOR, CAT_ICON, PLACES, type Category } from "@/lib/places";
 import { KIND_LABEL, SEED_COUPONS, SEED_POSTS } from "@/lib/protoData";
 import { isScrapped, proto, useProto } from "@/lib/protoStore";
 import QuestMap from "../../QuestMap";
+import { Directions } from "../../Directions";
 import { Ico } from "../../Ico";
 import MyTab, { VariantSwitch, type MySeg } from "../MyTab";
 import { distM, hoursText, isNotice, orderNearest, routeStats, showRoute, snapPlace } from "../route";
@@ -437,6 +438,7 @@ export default function QuestDeck({ locale }: { locale: Locale }) {
                       🗺️ 지도에서 보기
                     </button>
                   )}
+                  {cur.lat && cur.lon && <Directions name={cur.title.replace(/^지금 |, 가기 좋은 타이밍!$|은\(는\) 지금 붐벼요$/g, "")} lat={cur.lat} lon={cur.lon} dark />}
                   <small>탭해서 앞면으로</small>
                 </div>
               </div>

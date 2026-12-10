@@ -286,7 +286,7 @@
   font-size: 13px;
   color: #6b7187;
 }
-.back button {
+.back > button {
   border: 0;
   background: #221d47;
   color: #fff;
@@ -570,4 +570,7 @@
   margin: 4px 0 0;
   line-height: 1.55;
   color: #474d63;
+}
+.back {
+  overflow-y: auto;
 }

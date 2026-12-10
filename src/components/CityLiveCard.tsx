@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Locale } from "@/lib/i18n";
 import { CG_COLOR, CL, cgLevel, fetchCityDetail, roadLevel, type CityDetail } from "@/lib/cityLive";
+import { Directions } from "./Directions";
 import q from "./QuestMap.module.css";
 import c from "./CityLive.module.css";
 
@@ -187,6 +188,7 @@ export function CityLiveCard({ code, locale: L, onClose }: { code: string; local
             </div>
           )}
 
+          <Directions name={d.name} lat={d.lat} lon={d.lon} locale={L} />
           {(d.w.temp != null || d.cm) && (
             <p className={c.muted}>
               {d.w.temp != null && `🌡️ ${d.w.temp}° `}

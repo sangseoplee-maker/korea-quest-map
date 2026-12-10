@@ -10,6 +10,7 @@ import { CAT_ICON, PLACES, type Category } from "@/lib/places";
 import { SEED_COUPONS } from "@/lib/protoData";
 import { isScrapped, proto, useProto } from "@/lib/protoStore";
 import { currentWeather, loadWeather, type WeatherData } from "@/lib/weather";
+import { DirectionsToggle } from "../Directions";
 import { Ico } from "../Ico";
 import { AREA_OPTS, areaName, placeFocus, useLoginGate, type Focus } from "./shared";
 import a from "./App.module.css";
@@ -265,6 +266,7 @@ export default function InfoTab({ area, setArea, goMap, toast, openWallet }: { a
                       <button className={a.mini} onClick={() => goMap(placeFocus(p))}>
                         🗺️ 지도
                       </button>
+                      <DirectionsToggle name={p.name.ko} lat={p.lat} lon={p.lon} className={a.mini} />
                       <button
                         className={`${a.mini} ${scr ? a.on : ""}`}
                         onClick={() =>

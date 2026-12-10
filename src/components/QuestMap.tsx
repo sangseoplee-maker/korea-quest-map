@@ -45,6 +45,7 @@ import { listActivities, listPosts, myRooms, onMessages, POST_ICON, type Activit
 import s from "./QuestMap.module.css";
 import cl from "./CityLive.module.css";
 import { CityLiveCard, cgText } from "./CityLiveCard";
+import { Directions } from "./Directions";
 import { CG_COLOR, CL, cgLevel, fetchCityLive, type CityItem } from "@/lib/cityLive";
 
 interface Settings {
@@ -2197,6 +2198,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               </button>
             )}
           </div>
+          <Directions name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} />
           <div className={s.maps}>
             <span>{t("openIn")}</span>
             <a href={mapLinks(sel).google} target="_blank" rel="noreferrer">Google</a>

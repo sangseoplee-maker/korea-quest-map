@@ -439,3 +439,12 @@
   border-color: #ef6f5e;
   background: #fde8e5;
 }
+.planEdit li {
+  flex-wrap: wrap;
+}
+.planEdit > li > .dirBtn {
+  width: auto !important;
+  padding: 0 8px;
+  font-size: 12px !important;
+  font-weight: 800;
+}

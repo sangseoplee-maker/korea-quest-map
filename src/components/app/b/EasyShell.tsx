@@ -12,6 +12,7 @@ import { SEED_COUPONS, type PostKind } from "@/lib/protoData";
 import { proto, useProto, type PlanItem } from "@/lib/protoStore";
 import { currentWeather } from "@/lib/weather";
 import QuestMap from "../../QuestMap";
+import { Directions, DirectionsToggle } from "../../Directions";
 import { Ico } from "../../Ico";
 import CommunityTab from "../CommunityTab";
 import MyTab, { VariantSwitch, type MySeg } from "../MyTab";
@@ -379,11 +380,12 @@ export default function EasyShell({ locale }: { locale: Locale }) {
                         )}
                         <p className={a.clamp}>{p.desc.ko}</p>
                         <div className={e.recBtns}>
-                          <button onClick={() => goMap({ id: p.id, area: p.area, lat: p.lat, lon: p.lon, name: p.name.ko })}>길 보기</button>
+                          <button onClick={() => goMap({ id: p.id, area: p.area, lat: p.lat, lon: p.lon, name: p.name.ko })}>지도</button>
                           <button className={inPlan ? e.added : ""} onClick={() => addPlan(x)}>
                             {inPlan ? "✓ 담음" : "+ 일정"}
                           </button>
                         </div>
+                        <DirectionsToggle name={p.name.ko} lat={p.lat} lon={p.lon} />
                       </div>
                     );
                   })}
@@ -453,6 +455,7 @@ export default function EasyShell({ locale }: { locale: Locale }) {
                     <button onClick={() => proto.planRemove(x.id)} aria-label="빼기">
                       ✕
                     </button>
+                    <DirectionsToggle name={x.name} lat={x.lat} lon={x.lon} className={e.dirBtn} />
                   </li>
                 ))}
               </ol>
@@ -539,13 +542,14 @@ export default function EasyShell({ locale }: { locale: Locale }) {
                       </button>
                     ) : (
                       <>
-                        <button onClick={() => goMap({ id: x.id, area: x.area, lat: x.lat, lon: x.lon, name: x.name })}>🗺️ 길 보기</button>
+                        <button onClick={() => goMap({ id: x.id, area: x.area, lat: x.lat, lon: x.lon, name: x.name })}>🗺️ 지도</button>
                         <button className={inPlan ? e.added : e.main} onClick={() => addPlan(x)}>
                           {inPlan ? "✓ 일정에 있음" : "+ 일정에 담기"}
                         </button>
                       </>
                     )}
                   </div>
+                  {!x.couponId && <Directions name={x.name} lat={x.lat} lon={x.lon} compact />}
                 </div>
               );
             })}

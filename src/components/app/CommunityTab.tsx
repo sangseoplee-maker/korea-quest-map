@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { fmtAgo, KIND_COLOR, KIND_LABEL, SEED_POSTS, type PostKind, type ProtoPost } from "@/lib/protoData";
 import { isScrapped, proto, useProto, type ProtoState } from "@/lib/protoStore";
 import { AREA_OPTS, areaName, postFocus, Stars, useLoginGate, type Focus } from "./shared";
+import { Directions } from "../Directions";
 import a from "./App.module.css";
 
 const KINDS: PostKind[] = ["review", "tip", "meetup", "question"];
@@ -107,6 +108,10 @@ function PostDetail({ p, st, onBack, goMap, toast }: { p: ProtoPost; st: ProtoSt
           <button className={a.placeChip} onClick={() => goMap(postFocus(p))}>
             📍 {p.placeName ?? areaName(p.area)} <b>지도에서 보기 ›</b>
           </button>
+          {(() => {
+            const f = postFocus(p);
+            return f.kind === "area" ? null : <Directions name={f.name ?? p.placeName ?? ""} lat={f.lat} lon={f.lon} />;
+          })()}
           {p.kind === "meetup" && p.cap && (
             <button
               className={joined ? a.secondary : a.primary}
