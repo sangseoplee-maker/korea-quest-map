@@ -3112,3 +3112,15 @@
 .gLogo { font-family: Arial, Helvetica, sans-serif; font-weight: 700; font-size: 12.5px; letter-spacing: -0.2px; margin-left: 2px; }
 .gLogo i { font-style: normal; }
 .gGo { color: #5f6368; font-size: 16px; margin-left: 1px; }
+
+/* 장소 카드 '요즘 이야기' (블로그·카페·커뮤니티 정리) */
+.buzz { margin: 8px 0; padding: 8px 10px; border-radius: 12px; background: rgba(110, 90, 255, 0.07); border: 1px solid rgba(110, 90, 255, 0.18); }
+.buzzHead { margin: 0 0 4px; font-size: 13.5px; }
+.buzzHot { color: #e8590c; font-weight: 700; }
+.buzzWarn { margin: 4px 0; font-size: 12.5px; color: #c92a2a; }
+.buzzTags { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.buzzTags span { padding: 2px 8px; border-radius: 999px; background: var(--panel); border: 1px solid rgba(110, 90, 255, 0.25); font-size: 12px; }
+.buzzLinks { margin: 4px 0 2px; padding-left: 16px; font-size: 12.5px; }
+.buzzLinks li { margin: 2px 0; }
+.buzzLinks a { color: inherit; }
+.buzzLinks small { opacity: 0.65; }

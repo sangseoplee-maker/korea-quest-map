@@ -30,6 +30,7 @@ import type { Entry as SearchHit } from "@/lib/search";
 import CommunityPanel, { type CommunityOpen } from "./CommunityPanel";
 import PlaceInfo from "./PlaceInfo";
 import GoogleRating from "./GoogleRating";
+import PlaceBuzz from "./PlaceBuzz";
 import HotPanel from "./HotPanel";
 import { hotPlaces, likePlace, myPlaceLikes, onHotChange, placeLikeCount } from "@/lib/trending";
 import { COURSES, courseStats, fromCurated, loadKtoCourses, type AnyCourse } from "@/lib/courses";
@@ -2183,6 +2184,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           )}
           {sel.fresh && <p className={s.freshLine}>🆕 {t("freshPlace").replace("{d}", sel.fresh.slice(5).replace("-", "/"))}</p>}
           {sel.desc && <p>{sel.desc}</p>}
+          {!sel.biz && <PlaceBuzz id={sel.id} locale={L} />}
           {sel.hall && (
             <div className={s.hallBox}>
               {sel.hall.g && <p className={s.meta}>🎶 {t("liveGenre")}: {sel.hall.g}</p>}
