@@ -3,7 +3,7 @@ name: Fetch CC0 assets (once)
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   fetch:
     runs-on: ubuntu-latest
@@ -28,8 +28,12 @@ jobs:
           find nature -iname "*.glb" | grep -iE "tree|bush|plant_|flower|rock_small|grass|lily|stump|log" | while read f; do cp "$f" ../out/; done
           find nature -iname "License*" -exec cp {} ../out/ \;
           ls ../out | wc -l
-      - uses: actions/upload-artifact@v4
-        with:
-          name: nature-kit
-          path: out
-          retention-days: 3
+      - name: 별도 가지(cc0-assets)에 올리기
+        run: |
+          cd out
+          git init -q -b cc0-assets
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Kenney Nature Kit (CC0) 중 나무·풀·꽃·돌"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" cc0-assets
