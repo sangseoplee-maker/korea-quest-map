@@ -1,0 +1,43 @@
+# 한 번만 쓰는 좌표 찾기·사이트 점검 (결과는 로그로만, 저장하지 않음) — 다 쓰면 지움
+name: Geocode once
+on:
+  workflow_dispatch:
+    inputs:
+      list:
+        description: "JSON list"
+        required: false
+        default: "[]"
+      bbox:
+        description: "남,서,북,동"
+        required: false
+        default: "37.532,126.978,37.548,127.0"
+      dump:
+        description: "1 = 범위 안 장소 목록도 출력"
+        required: false
+        default: "0"
+      sites:
+        description: "점검할 주소 JSON 목록"
+        required: false
+        default: "[]"
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Geocode
+        env:
+          GEO_LIST: ${{ github.event.inputs.list }}
+          GEO_BBOX: ${{ github.event.inputs.bbox }}
+          GEO_DUMP: ${{ github.event.inputs.dump }}
+        run: node scripts/once/geocode.mjs
+      - name: Probe
+        env:
+          PROBE_SITES: ${{ github.event.inputs.sites }}
+          NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
+          NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+          KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
+        run: node scripts/once/probe.mjs
