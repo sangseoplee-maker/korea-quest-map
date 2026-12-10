@@ -922,7 +922,8 @@ export class SceneController {
     this.addFlat(data.g, this.mats.green, 0.3);
     this.addFlat(data.w, this.mats.water, 0.45);
     this.addRoads(data.r, P);
-    this.bikeMesh = this.addRibbons(data.c ?? [], "#4c9a5a", 3.4, 0.9, "#51cf66");
+    this.addStreetLights(data.r);
+    this.bikeMesh = this.addRibbons(data.c ?? [], "#6fb981", 2.8, 0.9, "#51cf66");
     this.trailMesh = this.addRibbons(data.k ?? [], "#e8590c", 2.4, 0.85, "#ffa94d");
     this.buildLandmarks();
     this.addBuildings(data.b, P);
@@ -1176,6 +1177,44 @@ export class SceneController {
     this.world.add(m);
   }
 
+  /** 밤 가로등: 넓은 길을 따라 양쪽에 따뜻한 불빛 점 (해가 지면 서서히 켜짐) */
+  private addStreetLights(lines: number[][]) {
+    const pts: number[] = [];
+    const { hw, hd } = this.extent;
+    for (const l of lines) {
+      const w = l[0];
+      if (w < 8) continue;
+      const gap = w >= 16 ? 26 : 34;
+      let carry = gap * 0.5;
+      for (let i = 1; i + 3 < l.length; i += 2) {
+        const x1 = l[i], z1 = l[i + 1], x2 = l[i + 2], z2 = l[i + 3];
+        const len = Math.hypot(x2 - x1, z2 - z1);
+        if (len < 0.01) continue;
+        const ux = (x2 - x1) / len, uz = (z2 - z1) / len;
+        let t = carry;
+        for (; t < len; t += gap) {
+          const side = Math.round(t / gap) % 2 ? 1 : -1;
+          const x = x1 + ux * t - uz * side * (w * 0.5 + 1.5), z = z1 + uz * t + ux * side * (w * 0.5 + 1.5);
+          if (Math.abs(x) > hw || Math.abs(z) > hd) continue;
+          pts.push(x, this.heightAt(x, z) + 7, z);
+        }
+        carry = t - len;
+      }
+    }
+    if (!pts.length) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+    const mat = new THREE.PointsMaterial({ color: "#ffd59a", size: 4.5, sizeAttenuation: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    const lamps = new THREE.Points(g, mat);
+    lamps.visible = false;
+    this.world.add(lamps);
+    this.worldAnimators.push(() => {
+      const k = Math.min(1, Math.max(0, (0.5 - this.look.dayF) / 0.35));
+      lamps.visible = k > 0.01 && this.view !== "mini";
+      mat.opacity = 0.9 * k;
+    });
+  }
+
   private addRoads(lines: number[][], P: ReturnType<typeof palette>) {
     const pos: number[] = [];
     const col: number[] = [];
@@ -1307,6 +1346,17 @@ export class SceneController {
     if (!items.length) return;
 
     const roofs = ["#f28b7d", "#f6a96b", "#7fb2ec", "#72cbb8", "#f29bb4", "#b39ae8", "#f7cf6a", "#92cf86"].map((t) => new THREE.Color(t));
+    // 집 지붕: 동네(약 150m 칸)마다 어울리는 2~3가지 색만 써서 색종이처럼 산만하지 않게 (살짝 차분하게)
+    const roofSets = [
+      ["#e98b76", "#f2a47e", "#f1c98a"], // 기와·벽돌 붉은 동네
+      ["#7fa6d6", "#8cc0c9", "#e9c98f"], // 파란 지붕 동네
+      ["#86c08f", "#e98b76", "#f1c98a"], // 초록 방수 옥상 + 붉은 지붕
+      ["#b49bdc", "#7fa6d6", "#f2a9bc"], // 보랏빛 동네
+    ].map((set) => set.map((t) => new THREE.Color(t).lerp(new THREE.Color("#f3ece2"), 0.12)));
+    const roofOf = (b: { x: number; z: number; i: number }) => {
+      const set = roofSets[Math.floor(hash(Math.floor(b.x / 150) * 31 + Math.floor(b.z / 150) * 7 + 3) * roofSets.length)];
+      return set[Math.floor(hash(b.i + 11) * set.length)];
+    };
     const tradWall = new THREE.Color(P.tradWall);
     const tradRoof = new THREE.Color(P.tradRoof);
     const m = new THREE.Matrix4();
@@ -1347,7 +1397,7 @@ export class SceneController {
       const rh = b.trad ? Math.min(b.w, b.d) * 0.3 : Math.min(5, Math.min(b.w, b.d) * 0.38);
       m.compose(pos.set(b.x, b.base + b.h + 0.4, b.z), q, sc.set(b.w * over, rh, b.d * over));
       roof.setMatrixAt(k, m);
-      roof.setColorAt(k, b.trad ? tradRoof : roofs[Math.floor(hash(b.i + 11) * roofs.length)]);
+      roof.setColorAt(k, b.trad ? tradRoof : roofOf(b));
     });
     tops.forEach((b, k) => {
       q.setFromAxisAngle(up, -b.a);
@@ -1744,7 +1794,9 @@ export class SceneController {
     this.avSun.intensity = Math.max(0.8, L.sunI);
     this.avSun.position.copy(L.sunDir).multiplyScalar(100);
     this.scene.environmentIntensity = L.envI;
-    this.sun.shadow.intensity = this.toon ? 0.45 : 1; // 만화풍은 그림자를 옅게
+    // 만화풍은 그림자를 옅게 / 해가 지면(보조광만 남으면) 긴 그림자가 어색해서 서서히 옅게
+    const shadowK = 0.3 + 0.7 * Math.min(1, Math.max(0, (L.dayF - 0.35) / 0.4));
+    this.sun.shadow.intensity = (this.toon ? 0.45 : 1) * shadowK;
     this.miniSat.uniforms["saturation"].value = this.toon ? 0.04 : 0.38;
     this.renderer.toneMapping = this.toon ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = this.toon ? L.exposure * 0.95 : L.exposure;
@@ -1757,7 +1809,9 @@ export class SceneController {
     }
     this.fog.color.copy(L.horizon);
 
-    FACADE.uNight.value = this.env.style === "real" ? night : night * 0.8;
+    // 창문 불빛·가로등은 실제 어두운 정도로 (지도 밝기 하한과 따로) — 밤엔 창문이 또렷하게 켜짐
+    const dark = Math.max(night, 1 - L.dayF);
+    FACADE.uNight.value = this.env.style === "real" ? dark : dark * 0.9;
     FACADE.uSnow.value = snow * 0.85;
     FACADE.uWin.value = P.windows * (0.6 + 0.4 * L.lit);
 
@@ -1771,7 +1825,7 @@ export class SceneController {
       m.roads.roughness = wet ? 0.28 : 0.92;
       m.roads.metalness = wet ? 0.25 : 0;
       m.roads.emissive.set(snow ? "#ffffff" : "#ff9a4a");
-      m.roads.emissiveIntensity = snow ? 0.18 : night * 0.1;
+      m.roads.emissiveIntensity = snow ? 0.18 : dark * 0.08;
     }
     if (m.water) m.water.color.copy(C(P.water).multiplyScalar(0.55 + 0.45 * L.lit));
     if (this.treeSnow !== snow) {
