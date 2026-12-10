@@ -349,7 +349,6 @@ export const PLACES: Place[] = [
       ja: "モール5〜6階の大型シネコン。超大型スクリーン「スーパープレックス」が有名。",
     },
   },
-  },
   {
     id: "lwt-haemok", area: "jamsil", cat: "food", lat: 37.514, lon: 127.1034,
     name: { ko: "해목 롯데월드몰점", en: "Haemok (Lotte World Mall)", zh: "海木 乐天世界购物中心店", ja: "海木 ロッテワールドモール店" },
