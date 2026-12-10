@@ -2173,6 +2173,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             <Ico i={sel.icon ?? CAT_ICON[sel.cat]} /> {sel.name}
             <DirectionsChip name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} />
           </h3>
+          {!sel.street && !sel.biz && <GoogleRating name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} fallbackUrl={mapLinks(sel).google} />}
           {(sel.venue || sel.event || sel.hallEvents) && (
             <VenueEvents
               list={sel.event ? [sel.event] : sel.venue ? events.filter((e) => e.venue === sel.venue) : events.filter((e) => !e.venue && e.lat && e.lon && nearM(sel, { lat: e.lat, lon: e.lon }) < 60)}
@@ -2221,9 +2222,6 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             <p className={s.meta}>
               📞 <a href={`tel:${sel.tel.split(/[,~]/)[0].trim()}`}>{sel.tel}</a>
             </p>
-          )}
-          {sel.cat === "food" && !sel.street && !sel.biz && (
-            <GoogleRating name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} fallbackUrl={mapLinks(sel).google} />
           )}
           {sel.cat === "food" && dishesFor(sel.nameKo, foods).length > 0 && (
             <div className={s.dishes}>

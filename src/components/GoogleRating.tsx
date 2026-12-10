@@ -1,86 +1,69 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Locale } from "@/lib/i18n";
-import { gmapsOn, googleRating, miniMap, type GRating } from "@/lib/gmaps";
+import { gmapsOn, googleRating, type GRating } from "@/lib/gmaps";
 import s from "./QuestMap.module.css";
 
-const TX: Record<Locale, { show: string; loading: string; none: string; fail: string; open: string; reviews: string; policy: string; noKey: string }> = {
-  ko: { show: "Google 평점 보기", loading: "Google에서 찾는 중…", none: "Google 지도에서 이 식당을 찾지 못했어요", fail: "지금은 Google 평점을 불러올 수 없어요", open: "Google 지도에서 리뷰 보기", reviews: "리뷰 {n}개", policy: "평점·리뷰는 Google 사용자가 남긴 것이에요", noKey: "Google 지도에서 평점 보기" },
-  en: { show: "Show Google rating", loading: "Looking it up on Google…", none: "Couldn't find this place on Google Maps", fail: "Google rating isn't available right now", open: "Read reviews on Google Maps", reviews: "{n} reviews", policy: "Ratings and reviews come from Google users", noKey: "See rating on Google Maps" },
-  zh: { show: "查看Google评分", loading: "正在Google上查找…", none: "在Google地图上没有找到这家店", fail: "暂时无法获取Google评分", open: "在Google地图上看评论", reviews: "{n}条评论", policy: "评分与评论来自Google用户", noKey: "在Google地图上看评分" },
-  ja: { show: "Googleの評価を見る", loading: "Googleで検索中…", none: "Googleマップでこの店が見つかりませんでした", fail: "今はGoogleの評価を読み込めません", open: "Googleマップでレビューを見る", reviews: "レビュー{n}件", policy: "評価・レビューはGoogleユーザーによるものです", noKey: "Googleマップで評価を見る" },
+const TX: Record<Locale, { reviews: string; open: string; none: string }> = {
+  ko: { reviews: "리뷰 {n}", open: "Google 지도에서 보기", none: "평점 보기" },
+  en: { reviews: "{n} reviews", open: "Open in Google Maps", none: "Rating on" },
+  zh: { reviews: "{n}条评论", open: "在Google地图中查看", none: "查看评分" },
+  ja: { reviews: "レビュー{n}件", open: "Googleマップで見る", none: "評価を見る" },
 };
 const GLANG: Record<Locale, string> = { ko: "ko", en: "en", zh: "zh-CN", ja: "ja" };
 
-/** 식당 카드의 Google 평점: 누를 때만 불러오고 저장하지 않음. 작은 Google 지도와 함께 표시 */
+/**
+ * 장소 카드 제목 아래 Google 평점 한 줄: 카드를 열면 바로 그 자리에서 불러옴 (저장 안 함), 누르면 Google 지도로.
+ * Google 정책상 우리 지도의 핀 위에는 올리지 않고, 카드 안에 Google 표시와 함께만 보여 줌.
+ */
 export default function GoogleRating({ name, lat, lon, locale, fallbackUrl }: { name: string; lat: number; lon: number; locale: Locale; fallbackUrl: string }) {
   const T = TX[locale];
-  const [st, setSt] = useState<"idle" | "loading" | "done" | "none" | "fail">("idle");
-  const [r, setR] = useState<GRating | null>(null);
-  const mapEl = useRef<HTMLDivElement>(null);
   const key = `${name}@${lat},${lon}`;
-  const [shownFor, setShownFor] = useState(key);
-  if (shownFor !== key) {
-    // 다른 식당을 열면 처음 상태로
-    setShownFor(key);
-    setSt("idle");
-    setR(null);
-  }
-  useEffect(() => {
-    if (st === "done" && r && mapEl.current) void miniMap(mapEl.current, r.lat, r.lon, GLANG[locale]).catch(() => {});
-  }, [st, r, locale]);
+  const [res, setRes] = useState<{ key: string; r: GRating | null } | null>(null);
 
-  if (!gmapsOn())
-    return (
-      <p className={s.gRate}>
-        <a href={fallbackUrl} target="_blank" rel="noopener noreferrer">⭐ {T.noKey}</a>
-      </p>
-    );
-  if (st === "idle")
-    return (
-      <button
-        className={s.gRateBtn}
-        onClick={() => {
-          setSt("loading");
-          googleRating(name, lat, lon, GLANG[locale])
-            .then((x) => {
-              setR(x);
-              setSt(x ? "done" : "none");
-            })
-            .catch(() => setSt("fail"));
-        }}
-      >
-        ⭐ {T.show}
-      </button>
-    );
-  if (st === "loading") return <p className={s.meta}>⏳ {T.loading}</p>;
-  if (st === "none" || st === "fail")
-    return (
-      <p className={s.meta}>
-        {st === "none" ? T.none : T.fail} ·{" "}
-        <a href={fallbackUrl} target="_blank" rel="noopener noreferrer">{T.noKey}</a>
-      </p>
-    );
+  useEffect(() => {
+    if (!gmapsOn()) return;
+    let dead = false;
+    // 잠깐 머무를 때만 부르도록 살짝 늦춤 (카드를 휙휙 넘길 때 요금 아끼기)
+    const t = window.setTimeout(() => {
+      googleRating(name, lat, lon, GLANG[locale])
+        .then((r) => !dead && setRes({ key, r }))
+        .catch(() => !dead && setRes({ key, r: null }));
+    }, 350);
+    return () => {
+      dead = true;
+      window.clearTimeout(t);
+    };
+  }, [key, name, lat, lon, locale]);
+
+  const r = res?.key === key ? res.r : undefined; // undefined = 불러오는 중
+  const href = r?.url ?? fallbackUrl;
   return (
-    <div className={s.gBox}>
-      <div ref={mapEl} className={s.gMap} />
-      <div className={s.gInfo}>
-        {r?.rating != null ? (
-          <b className={s.gScore}>
-            <span aria-hidden>★</span> {r.rating.toFixed(1)}
-          </b>
-        ) : (
-          <b className={s.gScore}>–</b>
-        )}
-        {r?.count != null && <span>{T.reviews.replace("{n}", r.count.toLocaleString())}</span>}
-        <span className={s.gBrand}>Google</span>
-      </div>
-      {r?.url && (
-        <a href={r.url} target="_blank" rel="noopener noreferrer">
-          {T.open}
-        </a>
+    <a className={s.gLine} href={href} target="_blank" rel="noopener noreferrer" aria-label={T.open}>
+      {gmapsOn() && r === undefined ? (
+        <span className={s.gWait}>★ ···</span>
+      ) : r?.rating != null ? (
+        <>
+          <span className={s.gStar} aria-hidden>
+            ★
+          </span>
+          <b>{r.rating.toFixed(1)}</b>
+          {r.count != null && <span className={s.gCount}>({T.reviews.replace("{n}", r.count.toLocaleString())})</span>}
+        </>
+      ) : (
+        <span className={s.gCount}>{T.none}</span>
       )}
-      <small className={s.src}>{T.policy}</small>
-    </div>
+      <span className={s.gLogo}>
+        <i style={{ color: "#4285F4" }}>G</i>
+        <i style={{ color: "#EA4335" }}>o</i>
+        <i style={{ color: "#FBBC05" }}>o</i>
+        <i style={{ color: "#4285F4" }}>g</i>
+        <i style={{ color: "#34A853" }}>l</i>
+        <i style={{ color: "#EA4335" }}>e</i>
+      </span>
+      <span className={s.gGo} aria-hidden>
+        ›
+      </span>
+    </a>
   );
 }

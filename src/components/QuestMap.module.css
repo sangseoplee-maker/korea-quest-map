@@ -3102,3 +3102,13 @@
 .pins * {
   touch-action: none;
 }
+
+/* 장소 카드의 Google 평점 한 줄 (누르면 Google 지도) */
+.gLine { display: inline-flex; align-items: center; gap: 5px; margin: 2px 0 6px; padding: 5px 10px; border: 1px solid #dadce0; border-radius: 999px; background: #fff; color: #202124; text-decoration: none; font-size: 13.5px; line-height: 1.2; }
+.gLine:hover { background: #f8f9fa; }
+.gStar { color: #fbbc04; font-size: 15px; }
+.gCount { color: #5f6368; }
+.gWait { color: #9aa0a6; letter-spacing: 1px; }
+.gLogo { font-family: Arial, Helvetica, sans-serif; font-weight: 700; font-size: 12.5px; letter-spacing: -0.2px; margin-left: 2px; }
+.gLogo i { font-style: normal; }
+.gGo { color: #5f6368; font-size: 16px; margin-left: 1px; }
