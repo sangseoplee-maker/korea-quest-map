@@ -3509,3 +3509,33 @@
     margin-top: -8px;
   }
 }
+
+/* 검색창 희미한 추천: 친 글자 뒤에 이어서 (Tab·→로 받기) */
+.searchInputWrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.searchGhost {
+  position: absolute;
+  inset: 0;
+  padding: 8px 6px;
+  font-size: var(--fs-lg);
+  line-height: normal;
+  white-space: pre;
+  overflow: hidden;
+  color: var(--mu);
+  opacity: 0.55;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+}
+.searchGhost > span {
+  color: transparent;
+}
+.searchRow input::placeholder {
+  color: var(--mu);
+  opacity: 0.6;
+  transition: opacity 0.3s;
+}

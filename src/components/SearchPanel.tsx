@@ -37,6 +37,14 @@ function loadAllTour() {
   return tourCache;
 }
 
+// 검색창에 희미하게 돌아가며 보여 줄 예시 · 치는 중에 이어 붙여 보여 줄 추천 (Tab·→로 받기)
+const EXAMPLES: Record<Locale, { pre: string; list: string[] }> = {
+  ko: { pre: "예)", list: ["미쉐린 한식", "미쉐린 성수", "빕 구르망", "구글 맛집", "오늘 공연", "요즘 인기", "실시간 제보", "카페", "시장", "기념품", "야경", "꼭 가볼 곳", "편의점", "ㄱㅂㄱ (초성)"] },
+  en: { pre: "e.g.", list: ["Michelin Korean", "Bib Gourmand", "Google top-rated", "today concerts", "trending", "live reports", "cafes", "markets", "souvenirs", "night views", "must-see", "convenience store"] },
+  zh: { pre: "例如", list: ["米其林 韩食", "必比登", "谷歌高分餐厅", "今天演出", "热门", "实时报料", "咖啡馆", "市场", "纪念品", "夜景", "必去", "便利店"] },
+  ja: { pre: "例)", list: ["ミシュラン 韓食", "ビブグルマン", "Google高評価", "今日の公演", "人気", "リアルタイム情報", "カフェ", "市場", "お土産", "夜景", "必見", "コンビニ"] },
+};
+
 const RECENT_KEY = "kqm-recent-search";
 function loadRecent(): string[] {
   try {
@@ -83,6 +91,23 @@ export default function SearchPanel({
   const [live, setLive] = useState<LiveVenue[]>([]);
   const [recent, setRecent] = useState<string[]>(() => (typeof window === "undefined" ? [] : loadRecent()));
   const input = useRef<HTMLInputElement>(null);
+  // 빈 칸일 때: 2.5초마다 다음 예시를 희미하게
+  const [tip, setTip] = useState(0);
+  useEffect(() => {
+    if (q) return;
+    const id = window.setInterval(() => setTip((n) => n + 1), 2500);
+    return () => window.clearInterval(id);
+  }, [q]);
+  const ex = EXAMPLES[locale];
+  const tips = [T.ph, ...ex.list.map((x) => `${ex.pre} ${x}`)];
+  // 치는 중: 앞이 같은 추천어(바로가기·예시·최근 검색·꼭 가볼 곳)를 이어서 희미하게
+  const ghost = useMemo(() => {
+    const qq = q.toLowerCase();
+    if (!qq.trim()) return "";
+    const pool = [...recent, ...ex.list.filter((x) => !/\(/.test(x)), ...SEARCH_CMDS.map((c) => c.label[locale]), ...PLACES.filter((p) => p.tier === 1).map((p) => p.name[locale])];
+    const hit = pool.find((x) => x.toLowerCase().startsWith(qq) && x.length > q.length);
+    return hit ? hit.slice(q.length) : "";
+  }, [q, recent, ex, locale]);
   useEffect(() => {
     input.current?.focus();
     let stop = false;
@@ -151,13 +176,27 @@ export default function SearchPanel({
     <section className={`${s.hud} ${s.searchPanel}`} role="dialog" aria-label={T.ph}>
       <div className={s.searchRow}>
         <span aria-hidden>🔍</span>
+        <span className={s.searchInputWrap}>
+        {ghost && (
+          <span className={s.searchGhost} aria-hidden>
+            <span>{q}</span>
+            {ghost}
+          </span>
+        )}
         <input
           ref={input}
           value={q}
-          placeholder={T.ph}
+          placeholder={tips[tip % tips.length]}
+          aria-label={T.ph}
           enterKeyHint="search"
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => {
+            // 희미한 추천 받기: Tab, 또는 글 끝에서 →
+            if (ghost && (e.key === "Tab" || (e.key === "ArrowRight" && e.currentTarget.selectionStart === q.length))) {
+              e.preventDefault();
+              setQ(q + ghost);
+              return;
+            }
             if (e.key === "Enter") {
               if (cm && (!cm.rest || !isMich)) runCmd();
               else if (isMich && michList[0]) goMich(michList[0].m, michList[0].a);
@@ -166,6 +205,7 @@ export default function SearchPanel({
             if (e.key === "Escape") onClose();
           }}
         />
+        </span>
         {q && (
           <button className={s.searchClear} onClick={() => setQ("")} aria-label={T.clear}>
             ⌫
