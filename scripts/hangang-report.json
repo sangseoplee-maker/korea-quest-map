@@ -1,0 +1,77 @@
+{
+  "at": "2026-12-11T02:33:16.201Z",
+  "parks": {
+    "yeouido": {
+      "park": "실패 504 https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+      "hot": {},
+      "cvs": 0
+    },
+    "banpo": {
+      "park": "실패 504 https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+      "hot": {},
+      "cvs": 0
+    },
+    "jamwon": {
+      "park": "1개 요소, 조각 1",
+      "hot": {
+        "잠원 수영장": "osm:한강잠원지구 야외수영장",
+        "신사 나들목": "osm:신잠원나들목",
+        "잠원 수상레저": "못 찾음"
+      },
+      "cvs": 4
+    },
+    "ichon": {
+      "park": "실패 504 https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+      "hot": {},
+      "cvs": 0
+    },
+    "ttukseom": {
+      "park": "1개 요소, 조각 1",
+      "hot": {
+        "자벌레 (뚝섬 전망문화콤플렉스)": "osm:뚝섬전망콤플렉스 인증센터",
+        "뚝섬 수영장": "osm:뚝섬수영장",
+        "뚝섬 음악분수": "못 찾음",
+        "뚝섬 수상레저": "osm:한강버스 뚝섬 선착장"
+      },
+      "cvs": 6
+    },
+    "jamsil": {
+      "park": "0개 요소, 조각 0",
+      "hot": {},
+      "cvs": 0
+    },
+    "gwangnaru": {
+      "park": "실패 504 https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+      "hot": {},
+      "cvs": 0
+    },
+    "mangwon": {
+      "park": "1개 요소, 조각 1",
+      "hot": {
+        "서울함공원": "osm:서울함",
+        "망원 수영장": "osm:망원 수영장 앞 공영 주차장",
+        "망원 나들목 잔디밭": "osm:한강공원 망원나들목"
+      },
+      "cvs": 3
+    },
+    "yanghwa": {
+      "park": "실패 504 https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+      "hot": {},
+      "cvs": 0
+    },
+    "nanji": {
+      "park": "1개 요소, 조각 1",
+      "hot": {
+        "난지 캠핑장": "osm:난지캠핑장 정류장",
+        "난지 물놀이장": "못 찾음",
+        "난지 거울분수": "못 찾음"
+      },
+      "cvs": 2
+    },
+    "gangseo": {
+      "park": "0개 요소, 조각 0",
+      "hot": {},
+      "cvs": 0
+    }
+  }
+}
