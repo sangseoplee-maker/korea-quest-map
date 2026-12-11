@@ -24,7 +24,7 @@
 - deploy.yml: main 푸시·데이터 갱신 후 자동 배포 (수동: Actions › Deploy to GitHub Pages › Run workflow)
 - build-places(하루 2번, TourAPI) · build-events(3시간) · build-areas(areas.json 바뀌면) · build-venues · build-city-places(주 1회, 서울 실시간 도시데이터 장소 + SEOUL_KEY를 OIDC로 citylive에 전달)
 - 카페(☕)는 먹거리와 따로: 관광공사 cat3 A05020900(build-places), 카카오 CE7, 이름 규칙 `CAFE_NAME`(places.ts). 미쉐린·먹자골목은 먹거리 그대로
-- build-cafes(주 1회, 번역 키 사용): OSM 카페·빵집(프랜차이즈·스터디카페 제외, 지역당 45곳) → `public/cafes.json`, 외국어 이름 없으면 DeepL/Google 번역
+- build-cafes(주 1회, 번역 키 사용): OSM 카페·빵집(프랜차이즈·스터디카페 제외, 지역당 45곳) → `public/cafes.json`, 외국어 이름은 OSM → `src/data/cafeNames.mjs`(직접 옮긴 이름) → DeepL/Google(키 있을 때) → 영어 로마자. 새 카페는 report의 romanized 목록을 보고 cafeNames에 보충
 - build-souvenirs(주 1회, 키 없음): OpenStreetMap 기념품 가게 + `src/data/souvenirShops.mjs` → `public/souvenirs.json`(🎁 기념품샵 칩). 박물관 굿즈샵은 `src/lib/goods.ts`
 - build-michelin(매달·명단 바뀌면, 키 없음): `src/data/michelin.mjs`(미쉐린 가이드 서울 스타·빕 구르망 공식 발표 명단을 옮겨 적은 이름·등급·요리) → OSM 식당 점과 이름으로 맞춰 `public/michelin.json`(🎖️ 미쉐린 칩·핀 배지). 못 찾은 곳은 `scripts/michelin-report.json` → 명단에 addr/near/at 보충. 미쉐린 사이트는 봇 검사가 있어 긁지 않음, 새 판이 나오면 발표 기사로 명단 갱신
 - 구글 평점 맛집(먹거리 칩 → '구글 평점 맛집'): 평점 4.3↑·리뷰 100↑ 식당을 열 때만 Places 검색, 패널 안 Google 지도·목록에만 표시(`GoogleTopFood.tsx`). 이 기준으로 우리 3D 지도 핀을 고르거나 저장하지 않음(약관)
