@@ -27,6 +27,7 @@
 - build-places(하루 2번, TourAPI) · build-events(3시간) · build-areas(areas.json 바뀌면) · build-venues · build-city-places(주 1회, 서울 실시간 도시데이터 장소 + SEOUL_KEY를 OIDC로 citylive에 전달)
 - 카페(☕)는 먹거리와 따로: 관광공사 cat3 A05020900(build-places), 카카오 CE7, 이름 규칙 `CAFE_NAME`(places.ts). 미쉐린·먹자골목은 먹거리 그대로
 - build-cafes(주 1회, 번역 키 사용): OSM 카페·빵집(프랜차이즈·스터디카페 제외, 지역당 45곳) → `public/cafes.json`, 외국어 이름은 OSM → `src/data/cafeNames.mjs`(직접 옮긴 이름) → DeepL/Google(키 있을 때) → 영어 로마자. 새 카페는 report의 romanized 목록을 보고 cafeNames에 보충
+- build-restaurants(주 1회, 번역 키 사용): OSM 식당(amenity=restaurant, 프랜차이즈·구내식당·카페 제외, 한식·외국어 이름 우선, 지역당 60곳) → `public/restaurants.json` → 먹거리 핀(이미 있는 관광공사·미쉐린 핀과 겹치면 뺌). 외국어 이름은 `src/data/restaurantNames.mjs` → 번역기 → 로마자. 캐치테이블 같은 업체 목록은 긁지 않음
 - build-hangang(주 1회·목록 바뀌면, 키 없음): 한강공원 11곳(`src/data/hangangSpots.mjs`, 도시데이터 공원 코드)의 사람 많이 모이는 곳(OSM 이름 매칭) + 공원 안 편의점(OSM) → `public/hangang.json`. 앱은 모이는 곳 핀(👥)에 공원 실시간 붐빔 점·카드 문구, 편의점 🏪(편의 칩). 못 찾은 곳은 `scripts/hangang-report.json` → 이름 보충. Overpass 실패 공원은 지난 결과 유지. 한강공원 지역: yeouido·banpo·jamwon·yongsan(이촌)·ttukseom·jamsil·gwangnaru·mangwon·yanghwa·nanji·gangseo
 - build-souvenirs(주 1회, 키 없음): OpenStreetMap 기념품 가게 + `src/data/souvenirShops.mjs` → `public/souvenirs.json`(🎁 기념품샵 칩). 박물관 굿즈샵은 `src/lib/goods.ts`
 - build-michelin(매달·명단 바뀌면, 키 없음): `src/data/michelin.mjs`(미쉐린 가이드 서울 스타·빕 구르망 공식 발표 명단을 옮겨 적은 이름·등급·요리) → OSM 식당 점과 이름으로 맞춰 `public/michelin.json`(🎖️ 미쉐린 칩·핀 배지). 못 찾은 곳은 `scripts/michelin-report.json` → 명단에 addr/near/at 보충. 미쉐린 사이트는 봇 검사가 있어 긁지 않음, 새 판이 나오면 발표 기사로 명단 갱신

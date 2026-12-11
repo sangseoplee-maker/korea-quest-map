@@ -45,6 +45,7 @@ import { loadHangang, type HgPark } from "@/lib/hangang";
 import { goodsFor, loadSouvenirs, SOUVENIR_NAME, type Goods, type SouvenirShop } from "@/lib/goods";
 import { loadMichelin, michBadge, michLine, type MichelinData } from "@/lib/michelin";
 import { loadCafes, type OsmCafe } from "@/lib/cafes";
+import { loadRestaurants, type OsmRestaurant } from "@/lib/restaurants";
 import type { SearchAct } from "@/lib/searchCmds";
 import LiveTicker, { type FeedItem } from "./LiveTicker";
 import FestivalPanel from "./FestivalPanel";
@@ -278,6 +279,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [souv, setSouv] = useState<SouvenirShop[]>([]);
   const [mich, setMich] = useState<MichelinData>({ edition: "", items: [] });
   const [cafes, setCafes] = useState<OsmCafe[]>([]);
+  const [rests, setRests] = useState<OsmRestaurant[]>([]);
   const [hg, setHg] = useState<HgPark[]>([]);
   const [gTop, setGTop] = useState(false); // 구글 평점 맛집 패널
   const pendingSel = useRef<string | null>(null);
@@ -550,6 +552,14 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       }
       cafePins.push({ id: c.id, cat: "cafe", lat: c.lat, lon: c.lon, name: pickName(c.n, L), nameKo: ck, addr: c.addr, curated: false, osmShop: true });
     }
+    // 식당 (OpenStreetMap) — 관광공사·미쉐린·큐레이션에 이미 있는 곳은 빼고 새 핀
+    const restPins: Pin[] = [];
+    for (const r of rests.filter(here)) {
+      const rk = r.n.ko || pickName(r.n, L);
+      const twin = [...cur, ...extra, ...michs, ...cafePins, ...restPins].find((p) => nearM(p, r) < 60 && (sameName(p.nameKo, rk) || (r.n.en ? sameName(p.name, r.n.en) : false)));
+      if (twin) continue;
+      restPins.push({ id: r.id, cat: "food", lat: r.lat, lon: r.lon, name: pickName(r.n, L), nameKo: rk, addr: r.addr, curated: false, osmShop: true });
+    }
     // 한강공원: 사람이 많이 모이는 곳(공원 실시간 붐빔 배지) + 공원 안 편의점
     const hgPins: Pin[] = [];
     for (const k of hg) {
@@ -592,7 +602,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     }));
     // 카카오에서 찾은 곳 중 이미 있는 장소(이름이 같거나 80m 안에 비슷한 이름)는 뺌
     const nk = (x: string) => x.replace(/\s|\(.*?\)/g, "").toLowerCase();
-    const known = [...cur, ...venues, ...extra, ...halls, ...gifts, ...michs, ...cafePins, ...hgPins];
+    const known = [...cur, ...venues, ...extra, ...halls, ...gifts, ...michs, ...cafePins, ...restPins, ...hgPins];
     const kak: Pin[] = (kplaces.area === area.id ? kplaces.list : [])
       .filter((k) => {
         const n = nk(k.name);
@@ -609,7 +619,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           ...(k.cat === "show" ? { sub: (/클럽|나이트/.test(k.kcat) ? "club" : /라이브|재즈/.test(k.kcat) ? "live" : "stage") as Sub, icon: /클럽|나이트/.test(k.kcat) ? LIVE_ICON.club : /라이브|재즈/.test(k.kcat) ? LIVE_ICON.live : LIVE_ICON.theater } : {}),
         };
       });
-    return [...cur, ...venues, ...extra, ...halls, ...gifts, ...michs, ...cafePins, ...hgPins, ...evs, ...biz, ...kak].map((p) => {
+    return [...cur, ...venues, ...extra, ...halls, ...gifts, ...michs, ...cafePins, ...restPins, ...hgPins, ...evs, ...biz, ...kak].map((p) => {
       let q = p;
       if (!q.sub) {
         const sb2 = q.id.startsWith("m-") ? bizSub.get(q.id) : subOf(q.name, q.nameKo);
@@ -623,7 +633,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       else if (q.cat === "shop" && !q.biz && (SOUVENIR_NAME.test(q.nameKo) || SOUVENIR_NAME.test(q.name))) q = { ...q, cat: "souvenir" };
       return q;
     });
-  }, [areaPlaces, tour, events, shops, area.id, area.bbox, L, kplaces, liveV, souv, mich, cafes, hg]);
+  }, [areaPlaces, tour, events, shops, area.id, area.bbox, L, kplaces, liveV, souv, mich, cafes, rests, hg]);
   // ───────── 추천 코스 (id는 지역마다 달라서 지역을 바꾸면 자연히 꺼짐)
   const [kto, setKto] = useState<AnyCourse[]>([]);
   useEffect(() => {
@@ -993,7 +1003,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     let cancel = false;
     /* eslint-disable-next-line react-hooks/set-state-in-effect -- 로딩 표시 */
     setLoading(true);
-    Promise.all([loadAreaData(area, areaPlaces), loadTourPlaces(area), getEvents(), publicMerchants(area.id), loadLiveVenues(), loadSouvenirs(), loadMichelin(), loadCafes(), loadHangang()]).then(([data, tp, ev, shop, lv, sv, mi, cf, hgp]) => {
+    Promise.all([loadAreaData(area, areaPlaces), loadTourPlaces(area), getEvents(), publicMerchants(area.id), loadLiveVenues(), loadSouvenirs(), loadMichelin(), loadCafes(), loadHangang(), loadRestaurants()]).then(([data, tp, ev, shop, lv, sv, mi, cf, hgp, rs]) => {
       if (cancel || !ctrlRef.current) return;
       const here = (x: { area?: string | null; lat?: number; lon?: number }) => x.area === area.id || (x.lat != null && x.lon != null && inBbox(x as { lat: number; lon: number }, area.bbox));
       const pts: MapPoint[] = [
@@ -1021,6 +1031,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       setSouv(sv);
       setMich(mi);
       setCafes(cf);
+      setRests(rs);
       setHg(hgp);
       setEvents(ev);
       setSample(!!data.sample);
