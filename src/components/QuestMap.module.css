@@ -3812,3 +3812,8 @@
     font-size: var(--fs-xs);
   }
 }
+
+/* 식당 카드: 캐치테이블에서 예약 찾기 (검색 링크만, 저장 없음) */
+.ctLine { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 6px 6px; padding: 5px 10px; border: 1px solid #ffd3c2; border-radius: var(--r-pill); background: #fff5f0; color: #3b2a24; text-decoration: none; font-size: var(--fs-md); line-height: 1.2; }
+.ctLine:hover { background: #ffe9df; }
+.ctMark { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: #ff5a1f; color: #fff; font-weight: var(--fw-b); font-size: 12px; }
