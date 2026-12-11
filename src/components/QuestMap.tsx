@@ -41,6 +41,7 @@ import { isVenueName, venueKind } from "@/data/venueName.mjs";
 import { indiegoUrl, LIVE_ICON, loadLiveVenues, type LiveVenue } from "@/lib/liveVenues";
 import { goodsFor, loadSouvenirs, SOUVENIR_NAME, type Goods, type SouvenirShop } from "@/lib/goods";
 import { loadMichelin, michBadge, michLine, type MichelinData } from "@/lib/michelin";
+import { loadCafes, type OsmCafe } from "@/lib/cafes";
 import { FOOD_STREETS, streetArea } from "@/lib/foodStreets";
 import { kakaoCategory, kakaoKeyword, kakaoOn, kakaoQueriesFor, type KPlace } from "@/lib/kakao";
 import { agoText, ReportCard, reportIcon, reportLabel, ReportPanel, RTX } from "./ReportPanel";
@@ -147,7 +148,7 @@ interface Pin {
   fresh?: string; // 🆕 새로 추가된 날
   ended?: boolean; // 끝난 행사 (흐리게)
   goods?: Goods; // 안에 있는 굿즈샵 (박물관·공연장·궁)
-  osmShop?: boolean; // OpenStreetMap에서 모은 기념품 가게
+  osmShop?: boolean; // OpenStreetMap에서 모은 기념품 가게·카페
   mich?: { g: number; line: string; own: boolean }; // 미쉐린 스타·빕 구르망 (own = 미쉐린 명단으로 새로 만든 핀)
 }
 
@@ -257,6 +258,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [liveV, setLiveV] = useState<LiveVenue[]>([]);
   const [souv, setSouv] = useState<SouvenirShop[]>([]);
   const [mich, setMich] = useState<MichelinData>({ edition: "", items: [] });
+  const [cafes, setCafes] = useState<OsmCafe[]>([]);
   const [gTop, setGTop] = useState(false); // 구글 평점 맛집 패널
   const pendingSel = useRef<string | null>(null);
   const [stamps, setStamps] = useState<string[]>([]);
@@ -487,6 +489,17 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       }
       michs.push({ id: m.id, cat: "food", lat: m.lat, lon: m.lon, name: L === "ko" ? m.n.ko : m.n.en, nameKo: m.n.ko, curated: false, mich: { ...info, own: true } });
     }
+    // 카페 (OpenStreetMap) — 이미 있는 장소면 그 핀을 카페로, 없으면 새 핀
+    const cafePins: Pin[] = [];
+    for (const c of cafes.filter((x) => x.area === area.id)) {
+      const ck = c.n.ko || pickName(c.n, L);
+      const twin = [...cur, ...extra, ...michs].find((p) => nearM(p, c) < 60 && (sameName(p.nameKo, ck) || (c.n.en ? sameName(p.name, c.n.en) : false)));
+      if (twin) {
+        if (twin.cat === "food" && !twin.street && !twin.mich) twin.cat = "cafe";
+        continue;
+      }
+      cafePins.push({ id: c.id, cat: "cafe", lat: c.lat, lon: c.lon, name: pickName(c.n, L), nameKo: ck, addr: c.addr, curated: false, osmShop: true });
+    }
     const hallPos = [...halls, ...extra.filter((p) => p.hallEvents)];
     const today = todayKST();
     // 끝난 행사는 지우지 않고 30일 동안 흐린 '종료' 핀으로 (목록은 공연·축제 패널의 '지난 행사' 탭에 60일)
@@ -512,7 +525,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     }));
     // 카카오에서 찾은 곳 중 이미 있는 장소(이름이 같거나 80m 안에 비슷한 이름)는 뺌
     const nk = (x: string) => x.replace(/\s|\(.*?\)/g, "").toLowerCase();
-    const known = [...cur, ...venues, ...extra, ...halls, ...gifts, ...michs];
+    const known = [...cur, ...venues, ...extra, ...halls, ...gifts, ...michs, ...cafePins];
     const kak: Pin[] = (kplaces.area === area.id ? kplaces.list : [])
       .filter((k) => {
         const n = nk(k.name);
@@ -529,7 +542,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           ...(k.cat === "show" ? { sub: (/클럽|나이트/.test(k.kcat) ? "club" : /라이브|재즈/.test(k.kcat) ? "live" : "stage") as Sub, icon: /클럽|나이트/.test(k.kcat) ? LIVE_ICON.club : /라이브|재즈/.test(k.kcat) ? LIVE_ICON.live : LIVE_ICON.theater } : {}),
         };
       });
-    return [...cur, ...venues, ...extra, ...halls, ...gifts, ...michs, ...evs, ...biz, ...kak].map((p) => {
+    return [...cur, ...venues, ...extra, ...halls, ...gifts, ...michs, ...cafePins, ...evs, ...biz, ...kak].map((p) => {
       let q = p;
       if (!q.sub) {
         const sb2 = q.id.startsWith("m-") ? bizSub.get(q.id) : subOf(q.name, q.nameKo);
@@ -543,7 +556,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       else if (q.cat === "shop" && !q.biz && (SOUVENIR_NAME.test(q.nameKo) || SOUVENIR_NAME.test(q.name))) q = { ...q, cat: "souvenir" };
       return q;
     });
-  }, [areaPlaces, tour, events, shops, area.id, area.bbox, L, kplaces, liveV, souv, mich]);
+  }, [areaPlaces, tour, events, shops, area.id, area.bbox, L, kplaces, liveV, souv, mich, cafes]);
   // ───────── 추천 코스 (id는 지역마다 달라서 지역을 바꾸면 자연히 꺼짐)
   const [kto, setKto] = useState<AnyCourse[]>([]);
   useEffect(() => {
@@ -893,7 +906,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     let cancel = false;
     /* eslint-disable-next-line react-hooks/set-state-in-effect -- 로딩 표시 */
     setLoading(true);
-    Promise.all([loadAreaData(area, areaPlaces), loadTourPlaces(area), getEvents(), publicMerchants(area.id), loadLiveVenues(), loadSouvenirs(), loadMichelin()]).then(([data, tp, ev, shop, lv, sv, mi]) => {
+    Promise.all([loadAreaData(area, areaPlaces), loadTourPlaces(area), getEvents(), publicMerchants(area.id), loadLiveVenues(), loadSouvenirs(), loadMichelin(), loadCafes()]).then(([data, tp, ev, shop, lv, sv, mi, cf]) => {
       if (cancel || !ctrlRef.current) return;
       const pts: MapPoint[] = [
         ...areaPlaces,
@@ -905,6 +918,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         ...lv.filter((v) => v.area === area.id).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
         ...sv.filter((v) => v.area === area.id).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
         ...mi.items.filter((v) => v.lat >= area.bbox[0] && v.lat <= area.bbox[2] && v.lon >= area.bbox[1] && v.lon <= area.bbox[3]).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
+        ...cf.filter((v) => v.area === area.id).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
       ];
       ctrlRef.current.setArea(area, data, pts);
       if (meModeRef.current === "traveler") ctrlRef.current.setMe(travelerSpot(area.id), true);
@@ -917,6 +931,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       setLiveV(lv);
       setSouv(sv);
       setMich(mi);
+      setCafes(cf);
       setEvents(ev);
       setSample(!!data.sample);
       setLoading(false);

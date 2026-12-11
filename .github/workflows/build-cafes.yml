@@ -1,0 +1,50 @@
+# 카페 (OpenStreetMap) → public/cafes.json, 외국어 이름은 번역(DeepL → Google)
+# 매주 수요일 새벽, 또는 스크립트·지역이 바뀌어 푸시되면 자동.
+name: Build cafes
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/build-cafes.mjs
+      - src/data/areas.json
+      - .github/workflows/build-cafes.yml
+  schedule:
+    - cron: "17 18 * * 2" # 수요일 03:17 KST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-cafes
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Collect cafes
+        env:
+          DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
+          GOOGLE_TRANSLATE_KEY: ${{ secrets.GOOGLE_TRANSLATE_KEY }}
+        run: node scripts/build-cafes.mjs
+      - name: Commit cafes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in public/cafes.json scripts/cafes-report.json scripts/translations.json; do if [ -e "$f" ]; then git add "$f"; fi; done
+          if git diff --cached --quiet; then
+            echo "변경 없음"
+          else
+            git commit -m "카페 정보 갱신 (OpenStreetMap)"
+            for i in 1 2 3 4 5; do
+              (git pull --rebase -X theirs origin main || git rebase --abort) && git push && break
+              sleep $((i * 10))
+            done
+          fi
