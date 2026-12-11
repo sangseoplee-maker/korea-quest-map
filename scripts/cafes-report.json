@@ -1,15 +1,15 @@
 {
- "at": "2026-12-11T02:33:16.319Z",
- "osm": "1991개 받음",
+ "at": "2026-12-11T02:34:58.503Z",
+ "osm": "1914개 받음",
  "translator": "없음 (저장된 번역만)",
- "kept": 581,
+ "kept": 559,
  "byArea": {
   "gyeongbok": 45,
   "myeongdong": 45,
   "hongdae": 45,
   "seongsu": 45,
   "jamsil": 45,
-  "yeouido": 36,
+  "yeouido": 18,
   "yongsan": 45,
   "sac": 9,
   "olympic": 3,
@@ -18,10 +18,10 @@
   "ttukseom": 13,
   "mangwon": 45,
   "dongdaemun": 45,
-  "coex": 37,
+  "coex": 35,
   "haebangchon": 5,
   "cheongdam": 45,
-  "hannam": 8,
+  "hannam": 6,
   "jamwon": 6,
   "gwangnaru": 3,
   "yanghwa": 7,
@@ -29,23 +29,23 @@
   "gangseo": 1
  },
  "dropped": {
-  "chain": 597,
+  "chain": 567,
   "notCafe": 37,
-  "closed": 1,
+  "closed": 0,
   "dup": 2,
-  "cap": 773
+  "cap": 749
  },
  "translate": {
   "en": {
-   "waiting": 31,
+   "waiting": 12,
    "done": 0
   },
   "zh": {
-   "waiting": 31,
+   "waiting": 12,
    "done": 0
   },
   "ja": {
-   "waiting": 31,
+   "waiting": 12,
    "done": 0
   }
  },
@@ -59,13 +59,13 @@
    "테라로사커피 광화문점 / Terarosa",
    "라 카페 갤러리, 서촌 / Ra Cafe Gallery, Seochon",
    "오가다 삼청점 / Ogada",
-   "차마시는뜰 / Cha Masineun Tteul",
-   "나무사이로 / Namusairo Coffee",
    "라플란드 드 카페는 / La:ppland de Caffé",
    "북스쿡스 / Bookscooks",
    "어라운드시소 / around.seesaw",
    "슬로우레시피 / Slow Recipe",
-   "낙원역 / Nakwon"
+   "Culcom Cafe 24 Hour Coffee Shop / Culcom Cafe 24 Hour Coffee Shop",
+   "융 / Yung",
+   "라끌레 / La Clé Jazz Club"
   ],
   "myeongdong": [
    "스몰굿커피 플래그십스토어 / Small good",
@@ -79,14 +79,13 @@
    "숏 스트리트 커피 고르터스 / Short St. Coffee Roasters",
    "루프트커피 명동점 / Luft coffee",
    "CAFE FINE / Café Fine",
-   "레트로 팔코 커피 / Retro Palco Coffee Roasters",
+   "더스크 커피 / Dusk Coffee",
    "로이터 커피 셸터 / Reuter Coffee Shelter",
    "Stand Up Plz Euljiro / Stand Up Plz Euljiro",
    "Myeongdong Cats' Playground / Myeongdong Cats' Playground"
   ],
   "hongdae": [
    "땡스 네이쳐 카페 / Thanks Nature Café",
-   "솔트빵 / Saltbbang",
    "카페언플러그드 / Cafe Unplugged",
    "야미요밀 Vegan Bakery / Yummyyomil Vegan Bakery",
    "하와이킴 / Hawaiikim",
@@ -99,7 +98,8 @@
    "아날로그가든 / Analog garden",
    "Felt Coffee / Felt Coffee",
    "콘하스 / Conhas Bakery Cafe",
-   "커피랩 / Coffee Lab"
+   "커피랩 / Coffee Lab",
+   "코코리코 / Cocorico"
   ],
   "seongsu": [
    "맛차차 / Matchacha",
@@ -150,13 +150,11 @@
    "TYM커피 / TYM Coffee",
    "카페 어셈블리(도서관점) / Cafe Assembly (Library)",
    "테라로사 ifc몰점 / Terarosa IFC Mall",
-   "도쿄퍼펙트말차 / Tokyo Perfect Matcha"
+   "아리스타커피 / Arista Coffee"
   ],
   "yongsan": [
    "엔지니어링클럽 / Engineering Club Coffee House",
    "마담티라미수 용리단길 쇼룸 / Madame Tiramisu Show Room",
-   "케르반베이커리 / Kervan Bakery",
-   "케르반카페 / Kervan Cafe",
    "히코코 국립한글박물관점 / Hikoco Coffee National Hangeul Museum Branch",
    "파차마마 베이커리 / Pachamama Bakery",
    "카데뜨 / Cadette",
@@ -167,7 +165,9 @@
    "저스트카페 / Just Cafe",
    "콩카페 이태원점 / Cong Caphe Itaewon Branch",
    "카프온카우치 Calf on Couch / Calf on Couch",
-   "맑음 (베이커리 카페) / Pickbean Bakery Café"
+   "맑음 (베이커리 카페) / Pickbean Bakery Café",
+   "국민빵집 / National Bakery",
+   "뮤지엄카페 / Museum Cafe"
   ],
   "sac": [
    "카페 모차르트 502 / Cafe Mozart",
@@ -249,11 +249,11 @@
    "효제 눅 / Hyoje-Nuk",
    "아베베 베이커리 서울 / Abebe Bakery - Seoul",
    "사미커피 / SAMI COFFEE",
-   "콘하스커피 디디피점 / Conhas Coffee",
-   "낙타카페 / Nakta (Camel) Cafe",
    "카페보니애 / Cafe Vonie",
    "민들레처럼 홀씨둘 3호점 / Like a dandelion",
-   "애드커피 / Add Coffee"
+   "애드커피 / Add Coffee",
+   "카페 페소니아 / Cafe de Fessonia",
+   "더보이앤버드 / The Boy and Bird"
   ],
   "coex": [
    "강정이넘치는집 / Gangjeong House",
@@ -301,67 +301,46 @@
    "트라이바 / Tri-Bar",
    "크레마 카탈레나 / Tartine bakery",
    "지니졸리 / JINI JOLLY",
-   "언카인드홈 / Unkind Home",
    "팬케이크오리지널스토리 / Pancake Original Story",
-   "Unkindhome / Unkindhome",
    "기욤 / Guillaume"
   ],
   "jamwon": [
    "외계인방앗간 / Alien Mill",
-   "베러댄커피 / Bereodaen Coffee",
-   "포브신사 / Pobeusinsa",
+   "베러댄커피 / Better Than Coffee",
+   "포브신사 / Fove Sinsa",
    "espressamente Illy / espressamente Illy",
    "Dessert 39 / Dessert 39",
    "Hrr / Hrr"
   ],
   "gwangnaru": [
-   "눈풀꽃 / Nunpulkkot",
+   "눈풀꽃 / Nunpulkkot (Snowdrop)",
    "BOOTH COFFEE / BOOTH COFFEE",
-   "빛의라운지 워커힐지점 / Bichui Lounge"
+   "빛의라운지 워커힐지점 / Lounge of Light Walkerhill"
   ],
   "yanghwa": [
    "카페테리아나루 / Cafe Naru",
-   "카페진정성 한강편 티하우스 천천히하다 서 / Cafe Jinjeongseong Hangangpyeon Tihauseu Cheoncheonhihada Seo",
-   "아잇코 컴퍼니 / Aitko Keompeoni",
+   "카페진정성 한강편 티하우스 천천히하다 서 / Cafe Jinjeongseong Han River Teahouse",
+   "아잇코 컴퍼니 / Aitko Company",
    "카페002 / Cafe 002",
-   "말론하우스 / Malronhauseu",
-   "플레블리 / Peulrebeulri",
-   "공간다반사 / Gonggandabansa"
+   "말론하우스 / Mallon House",
+   "플레블리 / Plebly",
+   "공간다반사 / Gonggan Dabansa"
   ],
   "nanji": [
-   "케페르꼼뚜 / Kepereukkomttu"
+   "케페르꼼뚜 / Kepher Comptoir"
   ],
   "gangseo": [
    "Ministop / Ministop"
   ]
  },
  "romanized": [
-  "얼티즌",
-  "도바(DOBA)",
-  "언니커피2000원",
-  "비아트 성수",
-  "스코프",
-  "밀도",
-  "베이글리스트 라크루뜨",
-  "버터핑거팬케익스",
-  "마피아디저트",
-  "드모아젤",
-  "동양방아간",
-  "달다구리제작소",
-  "서촌스코프",
-  "프린지(FRINGE)",
-  "커피프로젝트클라이브",
-  "이코복스커피",
-  "베러댄커피",
-  "포브신사",
-  "눈풀꽃",
-  "빛의라운지 워커힐지점",
-  "카페진정성 한강편 티하우스 천천히하다 서",
-  "아잇코 컴퍼니",
-  "카페002",
-  "말론하우스",
-  "플레블리",
-  "공간다반사",
-  "케페르꼼뚜"
+  "고요채",
+  "별똥별",
+  "왕용 충무로",
+  "그레인스쿠키",
+  "엘보우룸",
+  "알페도 베이커리",
+  "카페 마조앤새디 동대문역사문화공원점",
+  "플레이스케이프"
  ]
 }
