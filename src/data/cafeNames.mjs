@@ -460,6 +460,18 @@ Twnty 압구정|Twnty Apgujeong|Twnty 狎鸥亭店|トゥエンティ 狎鴎亭
 플레블리|Plebly|Plebly 咖啡|プレブリー
 공간다반사|Gonggan Dabansa|空间茶饭事|空間茶飯事
 케페르꼼뚜|Kepher Comptoir|Kepher Comptoir 咖啡|ケペル コントワール
+빚은|Bizeun (Rice Cake Cafe)|Bizeun 韩式年糕|ピジュン（餅カフェ）
+프롬하츠커피 종로점|From Hearts Coffee Jongno|From Hearts 咖啡 钟路店|フロムハーツコーヒー 鍾路店
+고요채|Goyochae (Quiet House)|静谧斋|コヨチェ（静けさの家）
+더스크 커피|Dusk Coffee|黄昏咖啡|ダスク コーヒー
+별똥별|Byeolttongbyeol (Shooting Star)|流星咖啡|流れ星（ピョルトンビョル）
+왕용 충무로|Wangyong Chungmuro|王龙 忠武路店|ワンヨン 忠武路
+파브리카|Fabrica|Fabrica 咖啡|ファブリカ
+그레인스쿠키|Grains Cookie|Grains 饼干|グレインズクッキー
+엘보우룸|Elbow Room|Elbow Room 咖啡|エルボールーム
+알페도 베이커리|Alpedo Bakery|Alpedo 面包店|アルペド ベーカリー
+카페 마조앤새디 동대문역사문화공원점|Cafe Majo & Sady DDP|Majo & Sady 咖啡 东大门历史文化公园店|カフェ マジョ＆セディ 東大門歴史文化公園店
+플레이스케이프|Placescape|Placescape 咖啡|プレイスケープ
 `;
 
 export const CAFE_NAMES = Object.fromEntries(
