@@ -1,0 +1,22 @@
+name: geocode-once
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: catchtable routes
+        run: |
+          set +e
+          UA="Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126 Mobile Safari/537.36"
+          for u in "https://app.catchtable.co.kr/" "https://app.catchtable.co.kr/ct/search/total?keyword=%EC%8A%A4%EC%8B%9C" "https://www.catchtable.net/" ; do
+            echo "== $u"; curl -sL -A "$UA" -o /tmp/p.html -w "%{http_code} %{url_effective}\n" "$u"; head -c 600 /tmp/p.html; echo
+          done
+          curl -sL -A "$UA" https://app.catchtable.co.kr/ -o /tmp/h.html
+          grep -oE 'src="[^"]+\.js"' /tmp/h.html | head -20
+          for js in $(grep -oE 'src="[^"]+\.js"' /tmp/h.html | sed 's/src="//;s/"$//' | head -15); do
+            case "$js" in http*) U=$js;; *) U="https://app.catchtable.co.kr$js";; esac
+            curl -sL -A "$UA" "$U" -o /tmp/b.js
+            grep -oE '"/ct/search[^"]{0,60}"|/ct/search/[a-zA-Z]+|keyword=[^&"]{0,20}|searchKeyword[^,]{0,30}' /tmp/b.js | sort -u | head -20
+          done
+          curl -sL -A "$UA" https://www.catchtable.net/ -o /tmp/g.html
+          grep -oE 'href="/[a-z/]*search[^"]*"|/search\?[a-zA-Z]+=' /tmp/g.html | sort -u | head
