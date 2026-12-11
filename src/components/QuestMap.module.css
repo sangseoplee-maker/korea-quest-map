@@ -3295,3 +3295,7 @@
   font-size: var(--fs-md);
   line-height: 1.5;
 }
+
+/* 화면 효과 더하기 */
+.fxBox { display: flex; flex-direction: column; gap: 2px; padding: 6px 0 4px 10px; border-left: 3px solid rgba(124, 77, 255, 0.25); margin: 2px 0 6px; }
+.fxTitle { font-size: 12px; font-weight: 700; opacity: 0.7; margin-bottom: 2px; }

@@ -1,5 +1,6 @@
 "use client";
 
+import { FX_DEFAULT, FX_KEYS, type FxOpts } from "./map/fx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -62,6 +63,7 @@ interface Settings {
   style: Style;
   quality: boolean;
   fx: "off" | "glow"; // 화면 효과 (예전에 저장된 "paint"는 은은한 빛으로)
+  fxs?: Partial<FxOpts>; // 더하는 화면 효과 (또렷하게·건물 틈 그늘·구름 그림자 …)
   labels: boolean;
   buildings: boolean;
   landmarks: boolean;
@@ -951,6 +953,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     if (!c) return;
     c.setView(settings.view);
     c.setEnv({ time: settings.time, weather: weatherNow, dust: dustNow, style: settings.style, quality: settings.quality ? "high" : "low", fx: settings.fx === "off" ? "off" : "glow" });
+    c.setFx({ ...FX_DEFAULT, ...settings.fxs });
     c.setOptions({ buildings: settings.buildings, landmarks: settings.landmarks, shadows: settings.shadows, speed: settings.speed, bike: settings.bike, trails: settings.trails });
   }, [ready, settings, weatherNow, dustNow]);
 
@@ -2178,6 +2181,27 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                     {t(v === "off" ? "fxOff" : "fxGlow")}
                   </button>
                 ))}
+              </div>
+            </div>
+          )}
+          {settings.quality && (
+            <div className={s.fxBox}>
+              <span className={s.fxTitle}>{t("fxMore")}</span>
+              {FX_KEYS.map((k) => (
+                <label key={k} className={s.row}>
+                  <span>{t(`fx_${k}` as "fx_sharp")}</span>
+                  <input type="checkbox" checked={!!settings.fxs?.[k]} onChange={(e) => update({ fxs: { ...settings.fxs, [k]: e.target.checked } })} />
+                </label>
+              ))}
+              <div className={s.row}>
+                <span>{t("fx_grade")}</span>
+                <div className={s.seg}>
+                  {(["none", "film", "morning", "golden"] as const).map((v) => (
+                    <button key={v} className={(settings.fxs?.grade ?? "none") === v ? s.on : ""} onClick={() => update({ fxs: { ...settings.fxs, grade: v } })}>
+                      {t(`fxg_${v}` as "fxg_none")}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           )}

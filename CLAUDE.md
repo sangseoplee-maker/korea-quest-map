@@ -16,7 +16,7 @@
 - `src/app/biz` 가맹점 콘솔, `src/app/admin` 관리자 콘솔 (`src/components/console/*`)
 - 3D: `src/components/map/SceneController.ts`, 랜드마크 모형 `landmarks.ts`, 밝기 `environment.ts`
 - 지역 데이터(`public/areas/*.json`)의 `u` 토지 용도·`p` 지상 주차장·`q` 광장은 빈터 바닥 무늬로 그림(`addGroundZones`)
-- 나무 모델: Kenney Nature Kit(CC0)을 `public/models/nature.json`으로 바꿔 씀(`map/nature.ts`, 화풍별 종류는 `treeSet`). 화면 효과(설정 '화면 느낌': 기본·은은한 빛, 기본값 은은한 빛)는 블룸, 고품질 효과 켤 때만. 수채화 효과는 흐릿하다고 해서 뺌
+- 나무 모델: Kenney Nature Kit(CC0)을 `public/models/nature.json`으로 바꿔 씀(`map/nature.ts`, 화풍별 종류는 `treeSet`). 화면 효과(설정 '화면 느낌': 기본·은은한 빛, 기본값 은은한 빛)는 블룸, 고품질 효과 켤 때만. 수채화 효과는 흐릿하다고 해서 뺌. '효과 더하기'(설정, 각각 켜고 끔): 또렷하게·건물 틈 그늘(GTAO)·구름 그림자·햇살 빛줄기·반짝이는 물결·미니어처·만화 셀 그림자 + 색감 필터 — `map/fx.ts`, `SceneController.setFx`
 - 큐레이션 데이터: `src/lib/places.ts`(장소), `foodStreets.ts`, `courses.ts`, 지역 경계 `src/data/areas.json`
 - 생성 데이터(`public/*.json`, `public/areas`, `public/places`)는 GitHub Actions가 만듦 — 손으로 고치지 말 것
 
