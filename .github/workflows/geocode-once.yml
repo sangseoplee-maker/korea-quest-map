@@ -7,23 +7,33 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: catchtable search params
+      - name: catchtable search in browser
         run: |
-          cat > /tmp/c.mjs <<'JS'
-          const UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126 Mobile Safari/537.36";
-          for (const host of ["https://app.catchtable.co.kr", "https://www.catchtable.net"]) {
-            const seen = new Set(); const q = [];
-            const html = await (await fetch(host + "/", { headers: { "User-Agent": UA } })).text();
-            for (const m of html.matchAll(/src="(\/[^"]+\.js)"/g)) q.push(m[1]);
-            let n = 0; const hits = new Set();
-            while (q.length && n < 120) {
-              const p = q.shift(); if (seen.has(p)) continue; seen.add(p); n++;
-              let js = ""; try { js = await (await fetch(host + p, { headers: { "User-Agent": UA } })).text(); } catch { continue; }
-              for (const m of js.matchAll(/["'`(]\.{0,2}\/?((?:assets\/)?[\w.\-\/]+\.js)["'`)]/g)) { const s = m[1].startsWith("assets/") ? "/" + m[1] : m[1].startsWith("/") ? m[1] : "/assets/" + m[1].replace(/^\.\//, ""); if (!seen.has(s)) q.push(s); }
-              for (const re of [/.{0,90}search\/list.{0,140}/g, /.{0,60}[?&]keyword=.{0,60}/g, /.{0,60}\/search\?.{0,80}/g, /.{0,40}searchKeyword.{0,60}/g]) for (const m of js.matchAll(re)) hits.add(m[0].replace(/\s+/g, " "));
+          mkdir -p /tmp/w && cd /tmp/w && npm init -y >/dev/null && npm i -s playwright@1 >/dev/null && npx playwright install --with-deps chromium >/dev/null 2>&1
+          cat > c.cjs <<'JS'
+          const { chromium, devices } = require('playwright');
+          (async () => {
+            const b = await chromium.launch();
+            const urls = [
+              'https://app.catchtable.co.kr/ct/search/total?keyword=%ED%86%A0%EC%86%8D%EC%B4%8C',
+              'https://app.catchtable.co.kr/ct/search/list?keyword=%ED%86%A0%EC%86%8D%EC%B4%8C',
+              'https://app.catchtable.co.kr/ct/search/list?query=%ED%86%A0%EC%86%8D%EC%B4%8C',
+              'https://www.catchtable.net/search?keyword=Tosokchon',
+              'https://www.catchtable.net/search?query=Tosokchon',
+              'https://www.catchtable.net/en/search?keyword=Tosokchon',
+            ];
+            for (const u of urls) {
+              const p = await b.newPage(devices['Pixel 7']);
+              try {
+                await p.goto(u, { waitUntil: 'networkidle', timeout: 40000 }).catch(() => {});
+                await p.waitForTimeout(4000);
+                const t = (await p.locator('body').innerText()).replace(/\s+/g, ' ');
+                const inp = await p.locator('input').evaluateAll(es => es.map(e => e.value).filter(Boolean));
+                console.log('=== ' + u + '\n-> ' + p.url() + '\ninputs: ' + JSON.stringify(inp) + '\nhasName: ' + /토속촌|Tosokchon/i.test(t) + '\n' + t.slice(0, 500));
+              } catch (e) { console.log('=== ' + u + ' ERR ' + e.message.slice(0, 100)); }
+              await p.close();
             }
-            console.log("=====", host, "files", n);
-            console.log([...hits].slice(0, 40).join("\n"));
-          }
+            await b.close();
+          })();
           JS
-          node /tmp/c.mjs
+          node c.cjs
