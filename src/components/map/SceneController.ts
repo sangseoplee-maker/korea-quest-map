@@ -1,4 +1,5 @@
 import { buildFestivalFx, type FestFxSpec } from "./festivalFx";
+import { buildFogLand, type FogLand } from "./fogLand";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -274,6 +275,8 @@ export class SceneController {
   private precip = new Precipitation();
   private world = new THREE.Group();
   private ground?: THREE.Mesh;
+  private fogLand?: FogLand;
+  private edgeTags: { id: string; lat: number; lon: number }[] = [];
   private buildingsGroup = new THREE.Group();
   private landmarksGroup = new THREE.Group();
   private treesGroup = new THREE.Group();
@@ -694,6 +697,21 @@ export class SceneController {
   // ───────────────────────── 커뮤니티 (모임·장소 글) 핀 자리
 
   private social: { id: string; lat: number; lon: number }[] = [];
+  /** 지도 바깥 안개 땅 위 이웃 지역 이름표 자리 */
+  setEdgeTags(list: { id: string; lat: number; lon: number }[]) {
+    for (const p of this.edgeTags) this.anchors.delete(p.id);
+    this.edgeTags = list;
+    this.placeEdgeTags();
+  }
+  private placeEdgeTags() {
+    if (!this.meta) return;
+    const o = areaOrigin(this.meta);
+    for (const p of this.edgeTags) {
+      const [x, z] = toLocal(p.lat, p.lon, o);
+      this.anchors.set(p.id, new THREE.Vector3(x, 4, z));
+    }
+  }
+
   setSocial(list: { id: string; lat: number; lon: number }[]) {
     for (const p of this.social) this.anchors.delete(p.id);
     this.social = list;
@@ -1015,6 +1033,10 @@ export class SceneController {
     this.ground.receiveShadow = true;
     this.world.add(this.ground);
     this.applyGroundThickness();
+    // 지도 바깥 안개 낀 땅 (미니어처 보기에선 책상 위 모형이라 숨김)
+    this.fogLand?.dispose();
+    this.fogLand = buildFogLand(hw, hd);
+    this.world.add(this.fogLand.group);
 
     this.mats.hill = new THREE.MeshStandardMaterial({ color: P.hill, flatShading: true, roughness: 0.95 });
     for (const h of this.hills) {
@@ -1078,6 +1100,7 @@ export class SceneController {
     this.placeOthers();
     this.placeDrops();
     this.placeSocial();
+    this.placeEdgeTags();
     this.placeExtra();
     this.setOptions({});
     this.animGroup.visible = this.view === "anim";
@@ -2145,6 +2168,13 @@ export class SceneController {
     if (m.green) m.green.color.copy(C(P.green).lerp(C("#eef1f4"), snow * 0.85));
     for (const g of this.groundTints) g.m.color.copy(g.c).lerp(C("#f3f5f8"), snow * 0.9).multiplyScalar(1 - wet * 0.25);
     if (m.hill) m.hill.color.copy(C(P.hill).lerp(C("#e8ecf0"), snow * 0.7));
+    if (this.fogLand) {
+      // 바깥 땅: 지도 땅색을 거의 다 뺀 옅은 회색, 밤엔 어둡게
+      const edge = m.top ? m.top.color.clone() : C(P.ground);
+      const far = C(P.ground).lerp(C("#868d95"), 0.82).lerp(C("#d9dde2"), snow * 0.4).multiplyScalar(0.4 + 0.5 * L.lit);
+      this.fogLand.setColors(edge, far, L.lit);
+      this.fogLand.group.visible = !mini;
+    }
     if (m.roads) {
       m.roads.color.setScalar(1 - wet * 0.3);
       m.roads.roughness = wet ? 0.28 : 0.92;

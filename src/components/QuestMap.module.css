@@ -3817,3 +3817,37 @@
 .ctLine { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 6px 6px; padding: 5px 10px; border: 1px solid #ffd3c2; border-radius: var(--r-pill); background: #fff5f0; color: #3b2a24; text-decoration: none; font-size: var(--fs-md); line-height: 1.2; }
 .ctLine:hover { background: #ffe9df; }
 .ctMark { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: #ff5a1f; color: #fff; font-weight: var(--fw-b); font-size: 12px; }
+
+/* 지도 바깥 안개 땅 위 이웃 지역 이름표 (누르면 그 지역으로) */
+.edgeTag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  pointer-events: auto;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: var(--r-pill);
+  background: rgba(60, 68, 80, 0.55);
+  backdrop-filter: blur(3px);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: calc(var(--fs-sm) * max(var(--zs, 1), 0.85));
+  font-weight: var(--fw-b);
+  line-height: 1;
+  padding: 6px 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  transition: background 0.2s;
+}
+.edgeTag i {
+  font-style: normal;
+  opacity: 0.7;
+  margin-left: 2px;
+}
+.edgeTag:hover {
+  background: rgba(40, 46, 56, 0.8);
+}
+.pins > .edgeTag {
+  z-index: 1;
+}

@@ -4,7 +4,7 @@ import { FX_DEFAULT, FX_KEYS, type FxOpts } from "./map/fx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AREAS, DEFAULT_AREA, getArea } from "@/lib/areas";
+import { AREAS, DEFAULT_AREA, getArea, areaOrigin, areaExtent, toLocal, fromLocal } from "@/lib/areas";
 import { DICT, LOCALES, LOCALE_LABEL, type DictKey, type Locale } from "@/lib/i18n";
 import { CAFE_NAME, CAT_COLOR, CAT_ICON, PLACES, type Category, type LandmarkKind } from "@/lib/places";
 import { loadAreaData, loadTourPlaces, newSince, type TourPlace } from "./map/areaData";
@@ -324,6 +324,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [social, setSocial] = useState<{ acts: Activity[]; posts: Post[] }>({ acts: [], posts: [] });
   const [socialTick, setSocialTick] = useState(0);
   const socialRefs = useRef(new Map<string, HTMLButtonElement>());
+  const edgeRefs = useRef(new Map<string, HTMLButtonElement>());
   const pinsLayerRef = useRef<HTMLDivElement>(null);
   // 서울시 실시간 도시데이터 (혼잡도·교통) — 지도에서 켜고 끌 수 있음
   const [cityOn, setCityOn] = useState(true);
@@ -871,6 +872,13 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           const sc = a && c.project(a);
           el.style.visibility = sc ? "visible" : "hidden";
           if (sc) el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`;
+        }
+        // 지도 바깥 안개 땅 위 이웃 지역 이름표
+        for (const [id, el] of edgeRefs.current) {
+          const a = c.getAnchor(id);
+          const sc = a && c.project(a);
+          el.style.visibility = sc ? "visible" : "hidden";
+          if (sc) el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -50%)`;
         }
         // 커뮤니티 핀 (모임·장소 글)
         for (const [id, el] of socialRefs.current) {
@@ -1500,6 +1508,39 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     ]);
   }, [social, reports, ready, cityShown]);
 
+  // ───────── 이웃 지역 이름표: 지도 바깥 안개 땅 위, 그 지역 쪽 가장자리 바로 바깥에 (누르면 그 지역으로)
+  const edgeTags = useMemo(() => {
+    const o = areaOrigin(area);
+    const { hw, hd } = areaExtent(area);
+    const gapM = (b: number[]) => {
+      const dLat = Math.max(0, b[0] - area.bbox[2], area.bbox[0] - b[2]) * 110540;
+      const dLon = Math.max(0, b[1] - area.bbox[3], area.bbox[1] - b[3]) * 88300;
+      return Math.hypot(dLat, dLon);
+    };
+    const out: { id: string; area: string; lat: number; lon: number; name: string; x: number; z: number }[] = [];
+    const cands = AREAS.filter((a) => a.id !== area.id)
+      .map((a) => ({ a, gap: gapM(a.bbox) }))
+      .filter((x) => x.gap < 1500)
+      .sort((x, y) => x.gap - y.gap);
+    for (const { a } of cands) {
+      const c = areaOrigin(a);
+      const [dx, dz] = toLocal(c[0], c[1], o);
+      const len = Math.hypot(dx, dz);
+      if (len < 1) continue;
+      const k = Math.min(hw / Math.max(1e-6, Math.abs(dx)), hd / Math.max(1e-6, Math.abs(dz)));
+      const x = dx * k + (dx / len) * 110;
+      const z = dz * k + (dz / len) * 110;
+      if (out.some((t) => Math.hypot(t.x - x, t.z - z) < 260)) continue;
+      const [lat, lon] = fromLocal(x, z, o);
+      out.push({ id: `n-${a.id}`, area: a.id, lat, lon, x, z, name: a.name[L].split(/\s*[·・]\s*/)[0] });
+      if (out.length >= 6) break;
+    }
+    return out;
+  }, [area, L]);
+  useEffect(() => {
+    ctrlRef.current?.setEdgeTags(edgeTags.map(({ id, lat, lon }) => ({ id, lat, lon })));
+  }, [edgeTags, ready]);
+
   // ───────── 서울시 실시간 도시데이터: 켜져 있으면 5분마다 새로
   useEffect(() => {
     if (!ready || !cityOn) return;
@@ -1948,6 +1989,23 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             <span>{reportIcon(r)}</span>
             <b>{reportLabel(r, RT)}</b>
             <i>{agoText(r.created_at, RT)}</i>
+          </button>
+        ))}
+        {edgeTags.map((e) => (
+          <button
+            key={e.id}
+            className={s.edgeTag}
+            ref={(el) => {
+              if (el) edgeRefs.current.set(e.id, el);
+              else edgeRefs.current.delete(e.id);
+            }}
+            onClick={() => {
+              setAreaId(e.area);
+              setSel(null);
+              setPanel("none");
+            }}
+          >
+            {e.name} <i>›</i>
           </button>
         ))}
         {social.acts.map((a) => (
