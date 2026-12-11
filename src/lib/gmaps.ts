@@ -95,3 +95,95 @@ export async function miniMap(el: HTMLElement, lat: number, lon: number, lang: s
   const map = new g.Map(el, { center: { lat, lng: lon }, zoom: 17, disableDefaultUI: true, gestureHandling: "none", clickableIcons: false, keyboardShortcuts: false });
   new g.Marker({ position: { lat, lng: lon }, map });
 }
+
+/* ───────── 구글 평점 맛집 (평점 4.3↑ · 리뷰 100↑) — 볼 때만 불러오고 저장하지 않음, Google 지도 위에만 표시 */
+
+export const TOP_MIN_RATING = 4.3;
+export const TOP_MIN_REVIEWS = 100;
+
+export interface TopSpot {
+  id: string;
+  name: string;
+  rating: number;
+  count: number;
+  type?: string;
+  url?: string;
+  lat: number;
+  lon: number;
+}
+interface GPlaceX extends GPlace {
+  id?: string;
+  primaryTypeDisplayName?: string | null;
+}
+
+/**
+ * 한 번 검색 (Text Search, 최대 20곳): area = [남, 서, 북, 동] 안으로 제한하거나, near 반경 안을 우선.
+ * 조건(평점·리뷰 수)에 맞고 지역 상자 안에 있는 곳만 돌려줌.
+ */
+export async function googleTopFood(q: string, lang: string, box: number[], near?: { lat: number; lon: number; r: number }): Promise<TopSpot[]> {
+  const g = await loadGmaps(lang);
+  const { Place } = (await g.importLibrary("places")) as {
+    Place: { searchByText: (req: object) => Promise<{ places: GPlaceX[] }> };
+  };
+  const [s, w, n, e] = box;
+  const { places } = await Place.searchByText({
+    textQuery: q,
+    fields: ["id", "displayName", "rating", "userRatingCount", "googleMapsURI", "location", "primaryTypeDisplayName"],
+    includedType: "restaurant",
+    minRating: TOP_MIN_RATING,
+    maxResultCount: 20,
+    language: lang,
+    region: "kr",
+    ...(near ? { locationBias: { center: { lat: near.lat, lng: near.lon }, radius: near.r } } : { locationRestriction: { south: s, west: w, north: n, east: e } }),
+  });
+  return places
+    .filter((p) => p.id && p.location && (p.rating ?? 0) >= TOP_MIN_RATING && (p.userRatingCount ?? 0) >= TOP_MIN_REVIEWS)
+    .map((p) => ({
+      id: p.id!,
+      name: p.displayName ?? "",
+      rating: p.rating!,
+      count: p.userRatingCount!,
+      type: p.primaryTypeDisplayName ?? undefined,
+      url: p.googleMapsURI ?? undefined,
+      lat: p.location!.lat(),
+      lon: p.location!.lng(),
+    }))
+    .filter((p) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e);
+}
+
+/** 구글 평점 맛집 패널용 Google 지도 + 번호 표시 */
+export interface TopMap {
+  show: (spots: TopSpot[], onPick: (id: string) => void) => void;
+  focus: (spot: TopSpot) => void;
+}
+export async function topMap(el: HTMLElement, box: number[], lang: string): Promise<TopMap> {
+  const g = await loadGmaps(lang);
+  await g.importLibrary("maps");
+  type M = { fitBounds: (b: object, pad?: number) => void; panTo: (p: object) => void; setZoom: (z: number) => void };
+  type Mk = { setMap: (m: M | null) => void; addListener: (ev: string, f: () => void) => void };
+  const [s, w, n, e] = box;
+  const map = new g.Map(el, {
+    center: { lat: (s + n) / 2, lng: (w + e) / 2 },
+    zoom: 15,
+    mapTypeControl: false,
+    streetViewControl: false,
+    fullscreenControl: false,
+    clickableIcons: false,
+  }) as M;
+  map.fitBounds({ south: s, west: w, north: n, east: e }, 0);
+  let marks: Mk[] = [];
+  return {
+    show(spots, onPick) {
+      marks.forEach((m) => m.setMap(null));
+      marks = spots.map((p, i) => {
+        const mk = new g.Marker({ position: { lat: p.lat, lng: p.lon }, map, label: { text: String(i + 1), color: "#fff", fontSize: "11px", fontWeight: "700" }, title: p.name }) as Mk;
+        mk.addListener("click", () => onPick(p.id));
+        return mk;
+      });
+    },
+    focus(p) {
+      map.panTo({ lat: p.lat, lng: p.lon });
+      map.setZoom(17);
+    },
+  };
+}

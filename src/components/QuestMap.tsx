@@ -30,6 +30,7 @@ import type { Entry as SearchHit } from "@/lib/search";
 import CommunityPanel, { type CommunityOpen } from "./CommunityPanel";
 import PlaceInfo from "./PlaceInfo";
 import GoogleRating from "./GoogleRating";
+import GoogleTopFood from "./GoogleTopFood";
 import PlaceBuzz from "./PlaceBuzz";
 import HotPanel from "./HotPanel";
 import { hotPlaces, likePlace, myPlaceLikes, onHotChange, placeLikeCount } from "@/lib/trending";
@@ -39,6 +40,7 @@ import { FOOD_STREET } from "@/data/foodStreet.mjs";
 import { isVenueName, venueKind } from "@/data/venueName.mjs";
 import { indiegoUrl, LIVE_ICON, loadLiveVenues, type LiveVenue } from "@/lib/liveVenues";
 import { goodsFor, loadSouvenirs, SOUVENIR_NAME, type Goods, type SouvenirShop } from "@/lib/goods";
+import { loadMichelin, michBadge, michLine, type MichelinData } from "@/lib/michelin";
 import { FOOD_STREETS, streetArea } from "@/lib/foodStreets";
 import { kakaoCategory, kakaoKeyword, kakaoOn, kakaoQueriesFor, type KPlace } from "@/lib/kakao";
 import { agoText, ReportCard, reportIcon, reportLabel, ReportPanel, RTX } from "./ReportPanel";
@@ -80,17 +82,18 @@ type CatFilter = "all" | "must" | "market" | Category;
 // 시장·음식거리(재래시장 + 먹자골목·음식문화거리)는 먹거리·쇼핑에 걸쳐 있어 따로 한 칸 (이름으로 판별)
 const CATS: CatFilter[] = ["must", "all", "culture", "market", "view", "show", "nature", "outdoor", "food", "fun", "shop", "souvenir", "service"];
 // 세부 분류: 쇼핑·먹거리를 고르면 한 줄 더 나옴. 이름으로 판별 (TourAPI·가맹점 공통)
-type Sub = "market" | "mart" | "live" | "club" | "stage";
+type Sub = "market" | "mart" | "live" | "club" | "stage" | "mich";
 const SUBS: Record<Sub, { icon: string; test: RegExp }> = {
   market: { icon: "🧺", test: /시장|market|市场|市場/i },
+  mich: { icon: "🎖️", test: /$^/ }, // 이름으로는 고르지 않음 (미쉐린 명단에 든 곳만)
   mart: { icon: "🛒", test: /(?<!스)마트|슈퍼|수퍼|이마트|홈플러스|편의점|GS25|CU |세븐일레븐|이마트24|supermarket|mart\b|超市|スーパー|コンビニ/i },
   // 공연·전시 세부: 이름이 아니라 데이터 종류로 정함
   live: { icon: "🎸", test: /$^/ },
   club: { icon: "🪩", test: /$^/ },
   stage: { icon: "🎭", test: /$^/ },
 };
-const SUB_OF: Partial<Record<CatFilter, Sub[]>> = { shop: ["mart"], food: ["mart"], show: ["live", "club", "stage"] };
-const SUB_LABEL: Record<Sub, DictKey> = { market: "subMarket", mart: "subMart", live: "subLive", club: "subClub", stage: "subStage" };
+const SUB_OF: Partial<Record<CatFilter, Sub[]>> = { shop: ["mart"], food: ["mich", "mart"], show: ["live", "club", "stage"] };
+const SUB_LABEL: Record<Sub, DictKey> = { mich: "subMich", market: "subMarket", mart: "subMart", live: "subLive", club: "subClub", stage: "subStage" };
 const liveSub = (k: LiveVenue["k"]): Sub => (k === "club" ? "club" : k === "theater" ? "stage" : "live");
 // 시장 안의 가게·지점(○○시장점, ○○시장약국, ○○상가)은 시장으로 치지 않음
 const NOT_MARKET = /시장\s*\S*(점|약국|매장|상가|지점)$|시장점\b|branch/i;
@@ -145,6 +148,7 @@ interface Pin {
   ended?: boolean; // 끝난 행사 (흐리게)
   goods?: Goods; // 안에 있는 굿즈샵 (박물관·공연장·궁)
   osmShop?: boolean; // OpenStreetMap에서 모은 기념품 가게
+  mich?: { g: number; line: string; own: boolean }; // 미쉐린 스타·빕 구르망 (own = 미쉐린 명단으로 새로 만든 핀)
 }
 
 // 공연·축제는 지역과 상관없이 한 번만 불러옴
@@ -157,8 +161,8 @@ const pickName = (n: Partial<Record<Locale, string>>, l: Locale) => n[l] || n.en
 function lblRank(p: Pin, selId: string | null | undefined) {
   if (p.id === selId) return 9;
   if (p.tier === 1) return 4;
-  if (p.tier === 2) return 3;
-  if (p.curated) return 2;
+  if (p.tier === 2 || (p.mich && p.mich.g > 0)) return 3;
+  if (p.curated || p.mich) return 2;
   return p.street ? 1 : 0;
 }
 
@@ -252,6 +256,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [events, setEvents] = useState<CultureEvent[]>([]);
   const [liveV, setLiveV] = useState<LiveVenue[]>([]);
   const [souv, setSouv] = useState<SouvenirShop[]>([]);
+  const [mich, setMich] = useState<MichelinData>({ edition: "", items: [] });
+  const [gTop, setGTop] = useState(false); // 구글 평점 맛집 패널
   const pendingSel = useRef<string | null>(null);
   const [stamps, setStamps] = useState<string[]>([]);
   const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account" | "wallet" | "community" | "report" | "search" | "hot">("none");
@@ -469,6 +475,18 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         curated: !!g.d, osmShop: !g.d,
       });
     }
+    // 미쉐린 스타·빕 구르망 — 이미 있는 식당 핀이면 표시만 더하고, 없으면 새 핀
+    const [bs, bw, bn, be] = area.bbox;
+    const michs: Pin[] = [];
+    for (const m of mich.items.filter((x) => x.lat >= bs && x.lat <= bn && x.lon >= bw && x.lon <= be)) {
+      const info = { g: m.g, line: michLine(m, mich.edition, L) };
+      const twin = [...cur, ...extra, ...halls].find((p) => nearM(p, m) < 80 && (sameName(p.nameKo, m.n.ko) || sameName(p.name, m.n.en)));
+      if (twin) {
+        twin.mich = { ...info, own: false };
+        continue;
+      }
+      michs.push({ id: m.id, cat: "food", lat: m.lat, lon: m.lon, name: L === "ko" ? m.n.ko : m.n.en, nameKo: m.n.ko, curated: false, mich: { ...info, own: true } });
+    }
     const hallPos = [...halls, ...extra.filter((p) => p.hallEvents)];
     const today = todayKST();
     // 끝난 행사는 지우지 않고 30일 동안 흐린 '종료' 핀으로 (목록은 공연·축제 패널의 '지난 행사' 탭에 60일)
@@ -494,7 +512,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     }));
     // 카카오에서 찾은 곳 중 이미 있는 장소(이름이 같거나 80m 안에 비슷한 이름)는 뺌
     const nk = (x: string) => x.replace(/\s|\(.*?\)/g, "").toLowerCase();
-    const known = [...cur, ...venues, ...extra, ...halls, ...gifts];
+    const known = [...cur, ...venues, ...extra, ...halls, ...gifts, ...michs];
     const kak: Pin[] = (kplaces.area === area.id ? kplaces.list : [])
       .filter((k) => {
         const n = nk(k.name);
@@ -511,7 +529,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           ...(k.cat === "show" ? { sub: (/클럽|나이트/.test(k.kcat) ? "club" : /라이브|재즈/.test(k.kcat) ? "live" : "stage") as Sub, icon: /클럽|나이트/.test(k.kcat) ? LIVE_ICON.club : /라이브|재즈/.test(k.kcat) ? LIVE_ICON.live : LIVE_ICON.theater } : {}),
         };
       });
-    return [...cur, ...venues, ...extra, ...halls, ...gifts, ...evs, ...biz, ...kak].map((p) => {
+    return [...cur, ...venues, ...extra, ...halls, ...gifts, ...michs, ...evs, ...biz, ...kak].map((p) => {
       let q = p;
       if (!q.sub) {
         const sb2 = q.id.startsWith("m-") ? bizSub.get(q.id) : subOf(q.name, q.nameKo);
@@ -523,7 +541,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       else if (q.cat === "shop" && !q.biz && (SOUVENIR_NAME.test(q.nameKo) || SOUVENIR_NAME.test(q.name))) q = { ...q, cat: "souvenir" };
       return q;
     });
-  }, [areaPlaces, tour, events, shops, area.id, L, kplaces, liveV, souv]);
+  }, [areaPlaces, tour, events, shops, area.id, area.bbox, L, kplaces, liveV, souv, mich]);
   // ───────── 추천 코스 (id는 지역마다 달라서 지역을 바꾸면 자연히 꺼짐)
   const [kto, setKto] = useState<AnyCourse[]>([]);
   useEffect(() => {
@@ -564,7 +582,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     const v = pins.filter(
       (p) =>
         stepOf.has(p.id) ||
-        (sub ? p.sub === sub : cat === "all" || (cat === "must" ? p.tier === 1 : cat === "market" ? p.sub === "market" || !!p.street : p.cat === cat || !!p.also?.includes(cat))),
+        (sub ? (sub === "mich" ? !!p.mich : p.sub === sub) : cat === "all" || (cat === "must" ? p.tier === 1 : cat === "market" ? p.sub === "market" || !!p.street : p.cat === cat || !!p.also?.includes(cat))),
     );
     // 겹칠 때 남길 순서: 큐레이션 → 사진 있는 곳 → 나머지
     return v.sort((a, b) => Number(stepOf.has(b.id)) - Number(stepOf.has(a.id)) || (hotRank.get(a.id) ?? hotRank.get(a.hall?.id ?? "") ?? 9) - (hotRank.get(b.id) ?? hotRank.get(b.hall?.id ?? "") ?? 9) || (a.tier ?? 9) - (b.tier ?? 9) || Number(b.curated) - Number(a.curated) || Number(!!b.street) - Number(!!a.street) || Number(!!b.img) - Number(!!a.img));
@@ -873,7 +891,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     let cancel = false;
     /* eslint-disable-next-line react-hooks/set-state-in-effect -- 로딩 표시 */
     setLoading(true);
-    Promise.all([loadAreaData(area, areaPlaces), loadTourPlaces(area), getEvents(), publicMerchants(area.id), loadLiveVenues(), loadSouvenirs()]).then(([data, tp, ev, shop, lv, sv]) => {
+    Promise.all([loadAreaData(area, areaPlaces), loadTourPlaces(area), getEvents(), publicMerchants(area.id), loadLiveVenues(), loadSouvenirs(), loadMichelin()]).then(([data, tp, ev, shop, lv, sv, mi]) => {
       if (cancel || !ctrlRef.current) return;
       const pts: MapPoint[] = [
         ...areaPlaces,
@@ -884,6 +902,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         ...shop.list.map((m) => ({ id: `m-${m.id}`, lat: m.lat, lon: m.lon, shop: cleanDeco(m.deco) ?? undefined })),
         ...lv.filter((v) => v.area === area.id).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
         ...sv.filter((v) => v.area === area.id).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
+        ...mi.items.filter((v) => v.lat >= area.bbox[0] && v.lat <= area.bbox[2] && v.lon >= area.bbox[1] && v.lon <= area.bbox[3]).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
       ];
       ctrlRef.current.setArea(area, data, pts);
       if (meModeRef.current === "traveler") ctrlRef.current.setMe(travelerSpot(area.id), true);
@@ -895,6 +914,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       setShops(shop);
       setLiveV(lv);
       setSouv(sv);
+      setMich(mi);
       setEvents(ev);
       setSample(!!data.sample);
       setLoading(false);
@@ -1703,6 +1723,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                 ) : (
                   !stepOf.has(p.id) && p.fresh && <span className={s.pinHot}>🆕</span>
                 )}
+                {p.mich && <span className={`${s.pinMich} ${p.mich.g ? "" : s.pinBib}`}>{michBadge(p.mich.g)}</span>}
               </span>
               {settings.labels && (
                 <span className={s.pinLabel}>
@@ -1909,6 +1930,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                 {SUBS[k].icon} {t(SUB_LABEL[k])}
               </button>
             ))}
+            {cat === "food" && (
+              <button className={gTop ? s.on : ""} onClick={() => setGTop(!gTop)}>
+                ⭐ {t("gTop")}
+              </button>
+            )}
           </div>
         )}
         {/* 3줄: 실시간 혼잡 토글 | 추천 코스 */}
@@ -2266,6 +2292,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             <DirectionsChip name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} />
           </h3>
           {!sel.street && !sel.biz && <GoogleRating name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} fallbackUrl={mapLinks(sel).google} />}
+          {sel.mich && (
+            <p className={s.michLine}>
+              <span className={`${s.michTag} ${sel.mich.g ? "" : s.pinBib}`}>{michBadge(sel.mich.g)}</span> {sel.mich.line}
+            </p>
+          )}
           {sel.goods && (
             <p className={s.goodsLine}>
               🎁 <b>{t("goodsShop")} · {sel.goods.shop[L]}</b> {sel.goods.d[L]}
@@ -2368,7 +2399,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               </a>
             </div>
           )}
-          {!sel.curated && !sel.biz && sel.hall?.id !== sel.id && <small className={s.src}>{sel.kakao ? t("kakaoSrc") : sel.osmShop ? t("souvenirSrc") : t("tourSrc")}</small>}
+          {!sel.curated && !sel.biz && sel.hall?.id !== sel.id && <small className={s.src}>{sel.mich?.own ? t("michSrc") : sel.kakao ? t("kakaoSrc") : sel.osmShop ? t("souvenirSrc") : t("tourSrc")}</small>}
         </section>
       )}
 
@@ -2412,6 +2443,18 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       )}
       {selCity && cityOn && !sel && !selReport && <CityLiveCard code={selCity} locale={L} onClose={() => setSelCity(null)} />}
       {guide && <MapGuide locale={L} tab={guide} onClose={closeGuide} night={night} />}
+      {gTop && (
+        <GoogleTopFood
+          key={area.id}
+          locale={L}
+          T={{ title: t("gTopTitle"), note: t("gTopNote"), empty: t("gTopEmpty"), noKey: t("gTopNoKey"), more: t("gTopMore"), close: t("close"), reviews: t("gTopReviews") }}
+          areaName={area.name[L]}
+          box={area.bbox}
+          streets={FOOD_STREETS.filter((f) => streetArea(f) === area.id).map((f) => ({ name: f.name.ko, lat: f.lat, lon: f.lon }))}
+          night={night}
+          onClose={() => setGTop(false)}
+        />
+      )}
       {selReport && (
         <ReportCard
           locale={L}

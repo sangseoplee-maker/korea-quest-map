@@ -57,8 +57,9 @@ function same(osmName, keys) {
   if (!n) return 0;
   // 2 = 똑같음 (또는 '정식당 Jungsik Seoul'처럼 앞 낱말들이 그대로 이름) / 1 = 지점 이름이 붙었거나 긴 이름을 품음
   const words = String(osmName).split(/\s+/);
-  const heads = words.map((_, i) => norm(words.slice(0, i + 1).join("")));
-  if (keys.some((k) => k && (n === k || heads.includes(k)))) return 2;
+  // 앞 낱말 뒤가 로마자뿐일 때만 (한글 낱말이 더 붙으면 다른 가게: '미진 축산 새내점')
+  const heads = words.map((_, i) => (/[가-힣]/.test(words.slice(i + 1).join("")) ? "" : norm(words.slice(0, i + 1).join(""))));
+  if (keys.some((k) => k && (n === k || (k.length >= 2 && heads.includes(k))))) return 2;
   return keys.some((k) => k && ((n.startsWith(k) && /^(본점|[가-힣a-z0-9]{1,8}점)$/.test(n.slice(k.length))) || (k.length >= (/[가-힣]/.test(k) ? 4 : 8) && n.includes(k)))) ? 1 : 0;
 }
 

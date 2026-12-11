@@ -24,6 +24,8 @@
 - deploy.yml: main 푸시·데이터 갱신 후 자동 배포 (수동: Actions › Deploy to GitHub Pages › Run workflow)
 - build-places(하루 2번, TourAPI) · build-events(3시간) · build-areas(areas.json 바뀌면) · build-venues · build-city-places(주 1회, 서울 실시간 도시데이터 장소 + SEOUL_KEY를 OIDC로 citylive에 전달)
 - build-souvenirs(주 1회, 키 없음): OpenStreetMap 기념품 가게 + `src/data/souvenirShops.mjs` → `public/souvenirs.json`(🎁 기념품샵 칩). 박물관 굿즈샵은 `src/lib/goods.ts`
+- build-michelin(매달·명단 바뀌면, 키 없음): `src/data/michelin.mjs`(미쉐린 가이드 서울 스타·빕 구르망 공식 발표 명단을 옮겨 적은 이름·등급·요리) → OSM 식당 점과 이름으로 맞춰 `public/michelin.json`(🎖️ 미쉐린 칩·핀 배지). 못 찾은 곳은 `scripts/michelin-report.json` → 명단에 addr/near/at 보충. 미쉐린 사이트는 봇 검사가 있어 긁지 않음, 새 판이 나오면 발표 기사로 명단 갱신
+- 구글 평점 맛집(먹거리 칩 → '구글 평점 맛집'): 평점 4.3↑·리뷰 100↑ 식당을 열 때만 Places 검색, 패널 안 Google 지도·목록에만 표시(`GoogleTopFood.tsx`). 이 기준으로 우리 3D 지도 핀을 고르거나 저장하지 않음(약관)
 - build-buzz(6시간): 네이버·다음 검색 API로 블로그·카페·커뮤니티 글을 규칙으로 정리 → `public/buzz.json`(장소 카드 '요즘 이야기'), 관리자용 `scripts/buzz-report.json`(큐레이션 후보·⚠️). 검색 결과는 AI에 넣지 않음, 본문 저장 안 함. 자세히는 `docs/data-sources.md`
 - 비밀값: TOURAPI_KEY, NAVER_CLIENT_ID/SECRET, YOUTUBE_API_KEY, DEEPL_API_KEY, GOOGLE_TRANSLATE_KEY, KAKAO_JS_KEY, GOOGLE_MAPS_KEY, SEOUL_KEY, KAKAO_REST_KEY(다음 검색용)
 - 좌표 찾기·사이트 점검이 필요하면 한 번만 쓰는 workflow_dispatch 작업(geocode-once)을 main에 올려 돌리고 결과는 로그로만 본 뒤 지움 (이 작업 환경에서는 OSM·외부 사이트 접속이 막힘)
