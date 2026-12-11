@@ -20,21 +20,24 @@ jobs:
               try {
                 await p.goto(home, { waitUntil: 'networkidle', timeout: 40000 }).catch(() => {});
                 await p.waitForTimeout(3000);
-                const cands = await p.locator('a[href*="search"], [class*="earch"], [aria-label*="검색"], [aria-label*="earch"], input').evaluateAll(es => es.slice(0, 15).map(e => e.tagName + ' ' + (e.getAttribute('href') || '') + ' ' + (e.getAttribute('class') || '').slice(0, 40) + ' ' + (e.getAttribute('placeholder') || '') + ' ' + (e.innerText || '').slice(0, 20)));
-                console.log('=== ' + home + '\n' + cands.join('\n'));
-                let inp = p.locator('input[type="search"], input[placeholder]').first();
-                if (!(await inp.count())) { await p.locator('a[href*="search"], [class*="earch"], [aria-label*="검색"], [aria-label*="earch"]').first().click({ timeout: 8000 }).catch(e => console.log('click', e.message.slice(0, 60))); await p.waitForTimeout(2500); inp = p.locator('input').first(); }
-                console.log('after click url ' + p.url());
-                await inp.fill(kw, { timeout: 8000 }).catch(e => console.log('fill', e.message.slice(0, 60)));
-                await inp.press('Enter').catch(() => {});
-                await p.waitForTimeout(5000);
+                const trig = home.includes('.net') ? p.getByText('Restaurant, Location or Cuisine').first() : p.locator('input').first();
+                await trig.click({ timeout: 8000, force: true }).catch(e => console.log('click', e.message.slice(0, 60)));
+                await p.waitForTimeout(3000);
+                console.log('=== ' + home + '\nafter click url ' + p.url());
+                const inp = p.locator('input:visible').first();
+                console.log('visible inputs ' + await p.locator('input:visible').count());
+                await inp.click({ timeout: 5000 }).catch(() => {});
+                await p.keyboard.type(kw, { delay: 80 });
+                await p.waitForTimeout(1500);
+                await p.keyboard.press('Enter');
+                await p.waitForTimeout(6000);
                 console.log('final url ' + p.url());
                 console.log('navs ' + navs.join(' | '));
                 console.log('body ' + (await p.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 300));
-                // 결과 주소를 새 탭에서 다시 열어도 같은 결과인지
                 const u = p.url(); const q = await b.newPage(devices['Pixel 7']);
                 await q.goto(u, { waitUntil: 'networkidle', timeout: 40000 }).catch(() => {}); await q.waitForTimeout(4000);
-                console.log('reopen hasKw ' + (await q.locator('body').innerText()).includes(kw));
+                const bt = (await q.locator('body').innerText()).replace(/\s+/g, ' ');
+                console.log('reopen hasKw ' + bt.includes(kw) + ' :: ' + bt.slice(0, 200));
               } catch (e) { console.log('ERR ' + e.message.slice(0, 120)); }
             }
             await b.close();
