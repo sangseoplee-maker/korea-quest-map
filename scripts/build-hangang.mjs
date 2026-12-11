@@ -71,6 +71,12 @@ function nearRing(p, ring, m) {
 }
 
 const report = { at: new Date().toISOString(), parks: {} };
+// Overpass가 시간 초과로 실패한 공원은 지난번 결과를 그대로 씀
+let PREV = [];
+try {
+  PREV = JSON.parse(await readFile(OUT, "utf8")).parks ?? [];
+} catch {}
+const prevOf = (id) => PREV.find((x) => x.id === id);
 const parks = [];
 
 for (const P of HANGANG_PARKS) {
@@ -89,6 +95,13 @@ for (const P of HANGANG_PARKS) {
     rp.park = `${els.map((e) => e.tags?.name).join(", ")} · 조각 ${rings.length}`;
   } catch (e) {
     rp.park = `실패 ${e.message}`;
+    const old = prevOf(P.id);
+    if (old && (old.hot?.length || old.cvs?.length)) {
+      rp.park += " → 지난번 결과 유지";
+      parks.push(old);
+      await sleep(1500);
+      continue;
+    }
   }
   // 너무 큰 조각(섬 전체 같은 것)은 빼고, 공원을 못 찾으면 도시데이터 지점 둘레 약 700m를 공원으로 봄
   const km2 = (r) => {
@@ -120,6 +133,12 @@ for (const P of HANGANG_PARKS) {
     els = await overpass(`[out:json][timeout:90];(${hq}nwr["shop"="convenience"]${B};);out center tags;`);
   } catch (e) {
     rp.err = e.message;
+    const old = prevOf(P.id);
+    if (old && (old.hot?.length || old.cvs?.length)) {
+      rp.err += " → 지난번 결과 유지";
+      parks.push(old);
+      continue;
+    }
   }
   await sleep(1500);
   const inside = (p) => rings.some((r) => inPoly(p, r) || nearRing(p, r, 60));
