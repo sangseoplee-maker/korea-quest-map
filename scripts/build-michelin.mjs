@@ -27,11 +27,12 @@ const areaOf = (p) => AREAS.find(({ bbox: [s, w, n, e] }) => p.lat >= s && p.lat
 // 이름 비교용: 띄어쓰기·기호·'레스토랑'·'본점' 같은 말을 뺌
 const norm = (s) =>
   String(s || "")
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "") // 라틴 글자 악센트만 뗌
+    .normalize("NFC") // 한글은 다시 합침 (자모로 쪼갠 채 비교하면 '희정식당'이 '정식당'을 품음)
     .toLowerCase()
     .replace(/\(.*?\)/g, "")
-    .replace(/restaurant|레스토랑|seoul(?!.)/g, "")
+    .replace(/restaurant|레스토랑/g, "")
     .replace(/[\s·・.,'’&\-_/]/g, "");
 const slug = (s) => norm(s).replace(/[^a-z0-9]/g, "").slice(0, 24);
 
@@ -54,7 +55,7 @@ async function overpass(q) {
 function same(osmName, keys) {
   const n = norm(osmName);
   if (!n) return false;
-  return keys.some((k) => k && (n === k || (n.startsWith(k) && /^(본점|[가-힣a-z0-9]{1,8}점)$/.test(n.slice(k.length))) || (k.length >= 5 && n.includes(k))));
+  return keys.some((k) => k && (n === k || (n.startsWith(k) && /^(본점|[가-힣a-z0-9]{1,8}점)$/.test(n.slice(k.length))) || (k.length >= (/[가-힣]/.test(k) ? 4 : 8) && n.includes(k))));
 }
 
 async function main() {
