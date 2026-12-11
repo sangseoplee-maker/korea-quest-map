@@ -30,7 +30,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
 async function overpass(q) {
   let last;
-  for (const url of MIRRORS) {
+  for (const url of [...MIRRORS, ...MIRRORS]) {
     try {
       const res = await fetch(url, {
         method: "POST",
@@ -90,7 +90,19 @@ for (const P of HANGANG_PARKS) {
   } catch (e) {
     rp.park = `실패 ${e.message}`;
   }
-  rings = rings.filter((r) => r.length > 3);
+  // 너무 큰 조각(섬 전체 같은 것)은 빼고, 공원을 못 찾으면 도시데이터 지점 둘레 약 700m를 공원으로 봄
+  const km2 = (r) => {
+    let a = 0;
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][1] * 88.3) * (r[i][0] * 110.5) - (r[i][1] * 88.3) * (r[j][0] * 110.5);
+    return Math.abs(a / 2);
+  };
+  rings = rings.filter((r) => r.length > 3 && km2(r) < 2.5);
+  rp.rings = rings.map((r) => +km2(r).toFixed(2));
+  if (!rings.length && cp) {
+    const d = 0.0065;
+    rings = [[[cp.lat - d, cp.lon - d * 1.25], [cp.lat - d, cp.lon + d * 1.25], [cp.lat + d, cp.lon + d * 1.25], [cp.lat + d, cp.lon - d * 1.25], [cp.lat - d, cp.lon - d * 1.25]]];
+    rp.rings = ["도시데이터 지점 둘레"];
+  }
   if (rings.length) {
     const ys = rings.flat().map((p) => p[0]), xs = rings.flat().map((p) => p[1]);
     bb = [Math.min(...ys) - 0.002, Math.min(...xs) - 0.002, Math.max(...ys) + 0.002, Math.max(...xs) + 0.002];
@@ -116,8 +128,17 @@ for (const P of HANGANG_PARKS) {
   for (const h of P.hot) {
     const re = new RegExp(h.m);
     // 이름이 맞는 것 중 공원 안·가까운 것 우선, 넓은 것(공원·섬)은 가운데 좌표
-    const junk = (t) => t.shop === "convenience" || t.amenity === "parking" || t.highway || t.public_transport || t.amenity === "toilets" || t.amenity === "bicycle_rental" || /주차장|정류장|정류소|화장실|인증센터|대여소/.test(t.name);
-    const hits = els.filter((el) => el.tags?.name && re.test(el.tags.name) && !junk(el.tags)).map((el) => ({ el, p: pos(el) })).filter((x) => x.p.lat);
+    const junk = (t) =>
+      t.shop || t.aeroway || t.highway || t.public_transport || t.railway ||
+      /^(parking|toilets|bicycle_rental|cafe|restaurant|fast_food|bar|pub|vending_machine|atm|bench|waste_basket|drinking_water)$/.test(t.amenity || "") ||
+      /^(playground|pitch)$/.test(t.leisure || "") ||
+      /주차장|정류장|정류소|화장실|인증센터|대여소|헬기|착륙장|\s앞(\s|$)|매표소|입구/.test(t.name);
+    // 이름이 짧고(딱 그 장소) 공원 안인 것부터
+    const hits = els
+      .filter((el) => el.tags?.name && re.test(el.tags.name) && !junk(el.tags))
+      .map((el) => ({ el, p: pos(el) }))
+      .filter((x) => x.p.lat)
+      .sort((a, b) => a.el.tags.name.length - b.el.tags.name.length);
     const best = hits.find((x) => inside(x.p)) ?? hits[0];
     let p = best?.p ?? null;
     let how = best ? `osm:${best.el.tags.name}` : "";
@@ -134,7 +155,9 @@ for (const P of HANGANG_PARKS) {
   const cvs = [];
   for (const el of els.filter((e) => e.tags?.shop === "convenience")) {
     const p = pos(el);
-    if (!p.lat || !inside(p)) continue;
+    const nm = `${el.tags.name || ""} ${el.tags.branch || ""}`;
+    const ok = rings.some((r) => inPoly(p, r)) || (/한강|공원|나들목/.test(nm) && rings.some((r) => nearRing(p, r, 80)));
+    if (!p.lat || !ok) continue;
     const k = `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`;
     if (seen.has(k)) continue;
     seen.add(k);

@@ -48,7 +48,7 @@ export const HANGANG_PARKS = [
       { m: "자벌레|뚝섬.*전망", n: N("자벌레 (뚝섬 전망문화콤플렉스)", "J-Bug Observatory", "尺蠖观景台", "チャボルレ展望台"), d: N("애벌레 모양 전망 건물, 전시·카페", "Caterpillar-shaped viewing hall with exhibits", "毛虫造型的观景建筑，有展览和咖啡", "イモムシ形の展望施設。展示・カフェ") },
       { m: "뚝섬.*수영장", n: N("뚝섬 수영장", "Ttukseom Pool", "纛岛游泳池", "トゥクソムプール"), d: N("여름 야외 수영장, 주말엔 매우 붐벼요", "Outdoor pool—packed on summer weekends", "夏季露天泳池，周末很挤", "夏の屋外プール。週末は大混雑") },
       { m: "뚝섬.*(음악분수|분수)|음악분수", n: N("뚝섬 음악분수", "Ttukseom Music Fountain", "纛岛音乐喷泉", "トゥクソム音楽噴水"), d: N("저녁 음악 분수 앞 광장", "Plaza by the evening music fountain", "傍晚音乐喷泉前的广场", "夕方の音楽噴水前の広場") },
-      { m: "뚝섬.*(윈드서핑|수상|선착장)", n: N("뚝섬 수상레저", "Ttukseom Water Sports", "纛岛水上休闲", "トゥクソム水上レジャー"), d: N("윈드서핑·카약 타는 곳", "Windsurfing and kayaking", "帆板和皮划艇", "ウィンドサーフィン・カヤック") },
+      { m: "윈드서핑|뚝섬.*(수상|요트)", n: N("뚝섬 수상레저", "Ttukseom Water Sports", "纛岛水上休闲", "トゥクソム水上レジャー"), d: N("윈드서핑·카약 타는 곳", "Windsurfing and kayaking", "帆板和皮划艇", "ウィンドサーフィン・カヤック") },
     ],
   },
   {
@@ -79,8 +79,8 @@ export const HANGANG_PARKS = [
     id: "yanghwa", code: "POI103", key: "양화", n: N("양화한강공원", "Yanghwa Hangang Park", "杨花汉江公园", "楊花漢江公園"),
     hot: [
       { m: "선유도공원", n: N("선유도공원", "Seonyudo Park", "仙游岛公园", "仙遊島公園"), d: N("옛 정수장을 고친 섬 공원, 사진 명소", "Island park built from an old water plant", "由旧净水厂改造的岛屿公园", "旧浄水場を生かした島の公園") },
-      { m: "^선유교$", n: N("선유교", "Seonyugyo Bridge", "仙游桥", "仙遊橋"), d: N("무지개색 보행교, 야경 명소", "Arched footbridge—lovely at night", "拱形人行桥，夜景很美", "アーチ型の歩道橋。夜景がきれい") },
-      { m: "양화.*(선착장|물놀이|캠핑)", n: N("양화 물놀이장", "Yanghwa Splash Area", "杨花戏水场", "楊花水遊び場"), d: N("여름 가족 물놀이", "Summer family splash area", "夏季家庭戏水", "夏の家族向け水遊び") },
+      { m: "선유교", n: N("선유교", "Seonyugyo Bridge", "仙游桥", "仙遊橋"), d: N("무지개색 보행교, 야경 명소", "Arched footbridge—lovely at night", "拱形人行桥，夜景很美", "アーチ型の歩道橋。夜景がきれい") },
+      { m: "양화.*(물놀이|캠핑)", n: N("양화 물놀이장", "Yanghwa Splash Area", "杨花戏水场", "楊花水遊び場"), d: N("여름 가족 물놀이", "Summer family splash area", "夏季家庭戏水", "夏の家族向け水遊び") },
     ],
   },
   {
