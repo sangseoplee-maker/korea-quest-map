@@ -1,0 +1,101 @@
+#!/usr/bin/env node
+/**
+ * 미쉐린 가이드 서울 스타·빕 구르망 식당 좌표 → public/michelin.json
+ *
+ * 명단(이름·등급·요리 종류)은 src/data/michelin.mjs에 사람이 옮겨 적은 것.
+ * 좌표는 OpenStreetMap 식당 점과 이름으로 맞춤 (ODbL, 앱에 출처 표시). 못 찾거나 같은 이름이 여럿이면
+ * 명단의 at(사람이 확인한 점)·near(고를 기준)를 씀. 결과·못 찾은 곳은 scripts/michelin-report.json.
+ *
+ *   node scripts/build-michelin.mjs
+ *   node scripts/build-michelin.mjs --input osm.json   # 저장된 Overpass 응답으로 (오프라인 시험)
+ */
+import { readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { MICHELIN, MICHELIN_EDITION } from "../src/data/michelin.mjs";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const OUT = join(ROOT, "public", "michelin.json");
+const REPORT = join(ROOT, "scripts", "michelin-report.json");
+const AREAS = JSON.parse(await readFile(join(ROOT, "src", "data", "areas.json"), "utf8"));
+const UA = "KoreaQuestMap/1.0 (+https://sangseoplee-maker.github.io/korea-quest-map/)";
+const INPUT = process.argv.includes("--input") ? process.argv[process.argv.indexOf("--input") + 1] : null;
+const SEOUL = [37.413, 126.734, 37.716, 127.27];
+const r6 = (v) => +Number(v).toFixed(6);
+const distM = (a, b) => Math.hypot((a.lon - b.lon) * 88300, (a.lat - b.lat) * 110540);
+const areaOf = (p) => AREAS.find(({ bbox: [s, w, n, e] }) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e)?.id;
+// 이름 비교용: 띄어쓰기·기호·'레스토랑'·'본점' 같은 말을 뺌
+const norm = (s) =>
+  String(s || "")
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/\(.*?\)/g, "")
+    .replace(/restaurant|레스토랑|seoul(?!.)/g, "")
+    .replace(/[\s·・.,'’&\-_/]/g, "");
+const slug = (s) => norm(s).replace(/[^a-z0-9]/g, "").slice(0, 24);
+
+const MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
+async function overpass(q) {
+  let last;
+  for (const url of MIRRORS) {
+    try {
+      const res = await fetch(url, { method: "POST", body: new URLSearchParams({ data: q }), headers: { "User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded" }, signal: AbortSignal.timeout(200000) });
+      if (!res.ok) throw new Error(`${res.status} ${url}`);
+      return (await res.json()).elements ?? [];
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last;
+}
+
+/** OSM 이름이 명단 이름과 같은 곳인지: 똑같거나, 뒤에 'OO점'·'본점'만 붙었거나, 긴 이름이 통째로 들어 있음 */
+function same(osmName, keys) {
+  const n = norm(osmName);
+  if (!n) return false;
+  return keys.some((k) => k && (n === k || (n.startsWith(k) && /^(본점|[가-힣a-z0-9]{1,8}점)$/.test(n.slice(k.length))) || (k.length >= 5 && n.includes(k))));
+}
+
+async function main() {
+  const [s, w, n, e] = SEOUL;
+  const els = INPUT
+    ? JSON.parse(await readFile(INPUT, "utf8")).elements ?? []
+    : await overpass(`[out:json][timeout:180];nwr["amenity"~"^(restaurant|cafe|fast_food|bar|pub|food_court)$"]["name"](${s},${w},${n},${e});out center tags;`);
+  const pois = els
+    .map((x) => ({ id: `${x.type}/${x.id}`, lat: x.lat ?? x.center?.lat, lon: x.lon ?? x.center?.lon, t: x.tags || {} }))
+    .filter((p) => p.lat && p.lon);
+  const report = { at: new Date().toISOString(), edition: MICHELIN_EDITION, osmFood: pois.length, found: 0, picked: [], ambiguous: [], missing: [] };
+  const items = [];
+  for (const m of MICHELIN) {
+    const keys = [norm(m.ko), norm(m.en), norm(m.ko).replace(/^레스토랑/, "")].filter((k) => k.length >= 2);
+    const hits = pois.filter((p) => ["name", "name:ko", "name:en", "alt_name", "official_name", "brand"].some((k) => same(p.t[k], keys)));
+    let at = null;
+    let how = "";
+    if (m.at) {
+      at = { lat: m.at[0], lon: m.at[1] };
+      how = "at";
+    } else if (hits.length) {
+      const ref = m.near ? { lat: m.near[0], lon: m.near[1] } : null;
+      const sorted = ref ? [...hits].sort((a, b) => distM(a, ref) - distM(b, ref)) : hits;
+      const spread = Math.max(...hits.map((h) => distM(h, hits[0])));
+      if (ref ? distM(sorted[0], ref) < 1500 : spread < 300) {
+        at = sorted[0];
+        how = sorted[0].id;
+      } else report.ambiguous.push({ ko: m.ko, en: m.en, hits: hits.map((h) => `${h.t.name} ${r6(h.lat)},${r6(h.lon)} ${areaOf(h) ?? "-"}`) });
+    } else report.missing.push(`${m.ko} (${m.en})`);
+    if (!at) continue;
+    items.push({ id: `m-${slug(m.en) || slug(m.ko)}`, g: m.g, n: { ko: m.ko, en: m.en }, cu: m.cu, lat: r6(at.lat), lon: r6(at.lon), ...(how !== "at" ? { osm: how } : {}) });
+    report.picked.push(`${m.g ? `${m.g}★` : "Bib"} ${m.ko} → ${areaOf(at) ?? "지역 밖"} (${how})`);
+  }
+  report.found = items.length;
+  await writeFile(OUT, JSON.stringify({ edition: MICHELIN_EDITION, items }) + "\n");
+  await writeFile(REPORT, JSON.stringify(report, null, 1) + "\n");
+  console.log(`미쉐린 ${MICHELIN.length}곳 중 좌표 ${items.length}곳 (지역 안 ${items.filter((x) => areaOf(x)).length}), 겹침 ${report.ambiguous.length}, 못 찾음 ${report.missing.length}`);
+  console.log(JSON.stringify(report, null, 1));
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
