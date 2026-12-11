@@ -3138,7 +3138,7 @@
 
 /* 메뉴를 펼쳐도 위쪽 세 줄과 겹치지 않게: 높이를 제한하고 넘치면 막대 안에서 스크롤 */
 .rightCol {
-  max-height: calc(100% - 172px - env(safe-area-inset-top, 0px));
+  max-height: calc(100% - 200px - env(safe-area-inset-top, 0px));
 }
 .rightCol > .ctl {
   min-height: 0;
@@ -3150,6 +3150,62 @@
   display: none;
 }
 .rightCol > .ctl button {
+  flex: none;
+}
+/* 도움말·나침반: 메뉴 막대 왼쪽 위 (막대가 그 자리까지 길게) */
+.sideTools {
+  position: absolute;
+  right: 72px;
+  top: calc(190px + env(safe-area-inset-top, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  z-index: 3;
+  pointer-events: none;
+  transition: right 0.2s;
+}
+.sideToolsEdge {
+  right: 10px;
+}
+.sideTools > .hud {
+  position: relative;
+  pointer-events: auto;
+  right: auto;
+  top: auto;
+  bottom: auto;
+}
+.sideTools > .compass {
+  width: 56px;
+  height: 56px;
+}
+.sideTools .needleN {
+  top: 9px;
+  border-bottom-width: 14px;
+}
+.sideTools .needleS {
+  bottom: 9px;
+  border-top-width: 14px;
+}
+/* 막대: 위 메뉴는 넘치면 스크롤, 아래 회전·확대·축소는 늘 보임 */
+.rightCol > .ctl {
+  display: flex;
+  overflow: hidden;
+}
+.ctlMenu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  flex: 0 1 auto;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.ctlMenu::-webkit-scrollbar {
+  display: none;
+}
+.ctlMenu button,
+.ctl > button {
   flex: none;
 }
 .helpBtn {

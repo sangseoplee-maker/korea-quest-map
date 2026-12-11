@@ -309,9 +309,19 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const toggleCtl = () => {
     const v = !ctlOpen;
     setCtlOpen(v);
+    setCtlPoke((n) => n + 1);
     try {
       localStorage.setItem("kqm-ctl", v ? "1" : "0");
     } catch {}
+  };
+  // 막대를 만지거나 그 위에 마우스가 있으면 5초를 다시 셈, 그동안 안 쓰면 접음 (기억해 둔 설정은 그대로)
+  const [ctlPoke, setCtlPoke] = useState(0);
+  const ctlPokeAt = useRef(0);
+  const pokeCtl = () => {
+    const now = performance.now();
+    if (now - ctlPokeAt.current < 400) return; // 마우스 움직임마다 다시 그리지 않게
+    ctlPokeAt.current = now;
+    setCtlPoke((n) => n + 1);
   };
   const [city, setCity] = useState<CityItem[]>([]);
   const [selCity, setSelCity] = useState<string | null>(null);
@@ -356,6 +366,12 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [eaten, setEaten] = useState<string[]>([]);
   const [dexAt, setDexAt] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
+  // 메뉴 막대: 5초 동안 안 쓰면 접음
+  useEffect(() => {
+    if (!ctlOpen || loading) return; // 지도가 다 뜬 뒤부터 셈
+    const id = window.setTimeout(() => setCtlOpen(false), 5000);
+    return () => window.clearTimeout(id);
+  }, [ctlOpen, ctlPoke, loading]);
   const [sample, setSample] = useState(false);
   const [toast, setToast] = useState("");
 
@@ -2076,8 +2092,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       </div>
 
       {/* 우상단: 레벨·방위표시 */}
-      {/* 오른쪽: 나침반 + 메뉴 막대 (접고 펴기) */}
-      <div className={s.rightCol}>
+      {/* 메뉴 막대 왼쪽: 도움말·나침반 (막대가 위까지 길게 쓰도록 옆으로 비킴) */}
+      <div className={`${s.sideTools} ${ctlOpen ? "" : s.sideToolsEdge}`}>
       <button className={`${s.hud} ${s.helpBtn}`} onClick={() => setGuide("legend")} aria-label={GUIDE_LABEL[L]} title={GUIDE_LABEL[L]}>
         ❓
       </button>
@@ -2092,7 +2108,10 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           ))}
         </div>
       </button>
+      </div>
 
+      {/* 오른쪽: 메뉴 막대 (접고 펴기, 5초 동안 안 쓰면 저절로 접힘) */}
+      <div className={s.rightCol} onPointerDown={pokeCtl} onPointerMove={pokeCtl} onWheel={pokeCtl} onFocus={pokeCtl}>
       <button
         className={`${s.hud} ${s.ctlToggle}`}
         onClick={toggleCtl}
@@ -2105,6 +2124,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       </button>
       {/* 우하단: 조작 */}
       <div className={`${s.hud} ${s.ctl} ${ctlOpen ? "" : s.ctlHidden}`}>
+        <div className={s.ctlMenu}>
         <button className={`${s.walletBtn} ${s.reportBtn}`} onClick={() => setPanel(panel === "report" ? "none" : "report")} title={RT.title}>
           📣
         </button>
@@ -2134,6 +2154,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         <button onClick={cycleView} title={t("view")}>
           🎥
         </button>
+        </div>
+        {/* 회전·확대·축소는 막대가 좁아도 늘 보이게 (위 메뉴만 스크롤) */}
         <button onClick={() => ctrlRef.current?.rotate(-1)}>⟲</button>
         <button onClick={() => ctrlRef.current?.rotate(1)}>⟳</button>
         <button onClick={() => ctrlRef.current?.zoomBy(0.8)}>＋</button>
