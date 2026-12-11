@@ -88,7 +88,7 @@ const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", ra
 const VIEW_ORDER: ViewMode[] = ["iso", "bird", "anim", "mini"];
 type CatFilter = "all" | "must" | "market" | Category;
 // 시장·음식거리(재래시장 + 먹자골목·음식문화거리)는 먹거리·쇼핑에 걸쳐 있어 따로 한 칸 (이름으로 판별)
-const CATS: CatFilter[] = ["must", "all", "culture", "market", "view", "show", "nature", "outdoor", "food", "cafe", "fun", "shop", "souvenir", "service"];
+const CATS: CatFilter[] = ["must", "all", "culture", "food", "cafe", "shop", "fun", "market", "view", "show", "nature", "outdoor", "souvenir", "service"];
 // 세부 분류: 쇼핑·먹거리를 고르면 한 줄 더 나옴. 이름으로 판별 (TourAPI·가맹점 공통)
 type Sub = "market" | "mart" | "live" | "club" | "stage" | "mich";
 const SUBS: Record<Sub, { icon: string; test: RegExp }> = {

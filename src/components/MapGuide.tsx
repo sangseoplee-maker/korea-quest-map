@@ -16,7 +16,7 @@ type Tx = {
   live: string[]; acc: string;
   reports: [string, string][]; social: [string, string][]; venues: [string, string][]; etc: [string, string][]; menu: [string, string][];
 };
-const CATS: Category[] = ["culture", "view", "nature", "outdoor", "food", "cafe", "shop", "souvenir", "fun", "show", "service"];
+const CATS: Category[] = ["culture", "food", "cafe", "shop", "fun", "view", "nature", "outdoor", "souvenir", "show", "service"];
 const CAT_KEY: Record<Category, DictKey> = { culture: "culture", view: "catView", nature: "nature", outdoor: "outdoor", food: "food", cafe: "cafe", shop: "shop", souvenir: "catSouvenir", fun: "fun", show: "show", service: "catService" } as Record<Category, DictKey>;
 
 const T: Record<Locale, Tx> = {
