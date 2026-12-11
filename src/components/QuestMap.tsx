@@ -40,6 +40,7 @@ import { loadSaved, moveSaved, storeSaved, type Saved } from "@/lib/saved";
 import { FOOD_STREET } from "@/data/foodStreet.mjs";
 import { isVenueName, venueKind } from "@/data/venueName.mjs";
 import { indiegoUrl, LIVE_ICON, loadLiveVenues, type LiveVenue } from "@/lib/liveVenues";
+import { loadHangang, type HgPark } from "@/lib/hangang";
 import { goodsFor, loadSouvenirs, SOUVENIR_NAME, type Goods, type SouvenirShop } from "@/lib/goods";
 import { loadMichelin, michBadge, michLine, type MichelinData } from "@/lib/michelin";
 import { loadCafes, type OsmCafe } from "@/lib/cafes";
@@ -152,6 +153,8 @@ interface Pin {
   goods?: Goods; // 안에 있는 굿즈샵 (박물관·공연장·궁)
   osmShop?: boolean; // OpenStreetMap에서 모은 기념품 가게·카페
   mich?: { g: number; line: string; own: boolean }; // 미쉐린 스타·빕 구르망 (own = 미쉐린 명단으로 새로 만든 핀)
+  crowd?: { code: string; park: string }; // 한강공원 모이는 곳: 공원의 실시간 붐빔(서울시 도시데이터 코드)
+  cvs?: { hours?: string; park: string }; // 한강공원 안 편의점
 }
 
 // 공연·축제는 지역과 상관없이 한 번만 불러옴
@@ -261,6 +264,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [souv, setSouv] = useState<SouvenirShop[]>([]);
   const [mich, setMich] = useState<MichelinData>({ edition: "", items: [] });
   const [cafes, setCafes] = useState<OsmCafe[]>([]);
+  const [hg, setHg] = useState<HgPark[]>([]);
   const [gTop, setGTop] = useState(false); // 구글 평점 맛집 패널
   const pendingSel = useRef<string | null>(null);
   const [stamps, setStamps] = useState<string[]>([]);
@@ -357,6 +361,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
 
   const area = getArea(areaId);
   const cityShown = useMemo(() => (cityOn ? city.filter((x) => x.area === area.id) : []), [city, cityOn, area.id]);
+  // 한강공원 모이는 곳 배지: 공원 코드 → 실시간 붐빔 단계 (0 여유 ~ 3 붐빔)
+  const crowdLv = useMemo(() => new Map(city.map((x) => [x.code, x] as const)), [city]);
   const night = dayF < 0.35;
   // 날씨·미세먼지: 설정이 '자동'이면 매일 받아 둔 예보에서 지금 시각 값을 씀
   const fc = useMemo(() => currentWeather(wx, clock ? new Date(clock) : undefined), [wx, clock]);
@@ -502,6 +508,23 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       }
       cafePins.push({ id: c.id, cat: "cafe", lat: c.lat, lon: c.lon, name: pickName(c.n, L), nameKo: ck, addr: c.addr, curated: false, osmShop: true });
     }
+    // 한강공원: 사람이 많이 모이는 곳(공원 실시간 붐빔 배지) + 공원 안 편의점
+    const hgPins: Pin[] = [];
+    for (const k of hg) {
+      const park = pickName(k.n, L);
+      for (const h of k.hot.filter((x) => x.area === area.id)) {
+        const hk = h.n.ko || pickName(h.n, L);
+        const twin = [...cur, ...extra].find((p) => nearM(p, h) < 150 && sameName(p.nameKo, hk));
+        if (twin) {
+          twin.crowd = { code: k.code, park };
+          continue;
+        }
+        hgPins.push({ id: h.id, cat: "nature", also: ["outdoor"], lat: h.lat, lon: h.lon, name: pickName(h.n, L), nameKo: hk, desc: h.d ? pickName(h.d, L) : undefined, curated: true, icon: "👥", crowd: { code: k.code, park } });
+      }
+      for (const c of k.cvs.filter((x) => x.area === area.id)) {
+        hgPins.push({ id: c.id, cat: "service", lat: c.lat, lon: c.lon, name: pickName(c.n, L) || "🏪", nameKo: c.n.ko || "", curated: false, icon: "🏪", osmShop: true, cvs: { hours: c.hours, park } });
+      }
+    }
     const hallPos = [...halls, ...extra.filter((p) => p.hallEvents)];
     const today = todayKST();
     // 끝난 행사는 지우지 않고 30일 동안 흐린 '종료' 핀으로 (목록은 공연·축제 패널의 '지난 행사' 탭에 60일)
@@ -527,7 +550,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     }));
     // 카카오에서 찾은 곳 중 이미 있는 장소(이름이 같거나 80m 안에 비슷한 이름)는 뺌
     const nk = (x: string) => x.replace(/\s|\(.*?\)/g, "").toLowerCase();
-    const known = [...cur, ...venues, ...extra, ...halls, ...gifts, ...michs, ...cafePins];
+    const known = [...cur, ...venues, ...extra, ...halls, ...gifts, ...michs, ...cafePins, ...hgPins];
     const kak: Pin[] = (kplaces.area === area.id ? kplaces.list : [])
       .filter((k) => {
         const n = nk(k.name);
@@ -544,7 +567,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           ...(k.cat === "show" ? { sub: (/클럽|나이트/.test(k.kcat) ? "club" : /라이브|재즈/.test(k.kcat) ? "live" : "stage") as Sub, icon: /클럽|나이트/.test(k.kcat) ? LIVE_ICON.club : /라이브|재즈/.test(k.kcat) ? LIVE_ICON.live : LIVE_ICON.theater } : {}),
         };
       });
-    return [...cur, ...venues, ...extra, ...halls, ...gifts, ...michs, ...cafePins, ...evs, ...biz, ...kak].map((p) => {
+    return [...cur, ...venues, ...extra, ...halls, ...gifts, ...michs, ...cafePins, ...hgPins, ...evs, ...biz, ...kak].map((p) => {
       let q = p;
       if (!q.sub) {
         const sb2 = q.id.startsWith("m-") ? bizSub.get(q.id) : subOf(q.name, q.nameKo);
@@ -558,7 +581,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       else if (q.cat === "shop" && !q.biz && (SOUVENIR_NAME.test(q.nameKo) || SOUVENIR_NAME.test(q.name))) q = { ...q, cat: "souvenir" };
       return q;
     });
-  }, [areaPlaces, tour, events, shops, area.id, area.bbox, L, kplaces, liveV, souv, mich, cafes]);
+  }, [areaPlaces, tour, events, shops, area.id, area.bbox, L, kplaces, liveV, souv, mich, cafes, hg]);
   // ───────── 추천 코스 (id는 지역마다 달라서 지역을 바꾸면 자연히 꺼짐)
   const [kto, setKto] = useState<AnyCourse[]>([]);
   useEffect(() => {
@@ -908,7 +931,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     let cancel = false;
     /* eslint-disable-next-line react-hooks/set-state-in-effect -- 로딩 표시 */
     setLoading(true);
-    Promise.all([loadAreaData(area, areaPlaces), loadTourPlaces(area), getEvents(), publicMerchants(area.id), loadLiveVenues(), loadSouvenirs(), loadMichelin(), loadCafes()]).then(([data, tp, ev, shop, lv, sv, mi, cf]) => {
+    Promise.all([loadAreaData(area, areaPlaces), loadTourPlaces(area), getEvents(), publicMerchants(area.id), loadLiveVenues(), loadSouvenirs(), loadMichelin(), loadCafes(), loadHangang()]).then(([data, tp, ev, shop, lv, sv, mi, cf, hgp]) => {
       if (cancel || !ctrlRef.current) return;
       const pts: MapPoint[] = [
         ...areaPlaces,
@@ -921,6 +944,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         ...sv.filter((v) => v.area === area.id).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
         ...mi.items.filter((v) => v.lat >= area.bbox[0] && v.lat <= area.bbox[2] && v.lon >= area.bbox[1] && v.lon <= area.bbox[3]).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
         ...cf.filter((v) => v.area === area.id).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
+        ...hgp.flatMap((k) => [...k.hot, ...k.cvs]).filter((v) => v.area === area.id).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
       ];
       ctrlRef.current.setArea(area, data, pts);
       if (meModeRef.current === "traveler") ctrlRef.current.setMe(travelerSpot(area.id), true);
@@ -934,6 +958,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       setSouv(sv);
       setMich(mi);
       setCafes(cf);
+      setHg(hgp);
       setEvents(ev);
       setSample(!!data.sample);
       setLoading(false);
@@ -1744,6 +1769,10 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                   !stepOf.has(p.id) && p.fresh && <span className={s.pinHot}>🆕</span>
                 )}
                 {p.mich && <span className={`${s.pinMich} ${p.mich.g ? "" : s.pinBib}`}>{michBadge(p.mich.g)}</span>}
+                {p.crowd && cityOn && (() => {
+                  const lv = cgLevel(crowdLv.get(p.crowd.code)?.cg);
+                  return lv >= 0 ? <span className={s.pinCrowd} style={{ background: CG_COLOR[lv] }} title={cgText(crowdLv.get(p.crowd.code)?.cg, L)} /> : null;
+                })()}
               </span>
               {settings.labels && (
                 <span className={s.pinLabel}>
@@ -2352,6 +2381,24 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           )}
           {sel.fresh && <p className={s.freshLine}>🆕 {t("freshPlace").replace("{d}", sel.fresh.slice(5).replace("-", "/"))}</p>}
           {sel.desc && <p>{sel.desc}</p>}
+          {sel.crowd && (() => {
+            const c = crowdLv.get(sel.crowd.code);
+            const lv = cgLevel(c?.cg);
+            return (
+              <p className={s.crowdLine}>
+                <span className={s.crowdDot} style={{ background: lv >= 0 ? CG_COLOR[lv] : "#bbb" }} />
+                {t("hgCrowd").replace("{park}", sel.crowd.park)} <b>{lv >= 0 ? cgText(c?.cg, L) : t("hgCrowdNone")}</b>
+                {c?.pMin != null && c?.pMax != null && <small> · {t("hgPeople").replace("{a}", c.pMin.toLocaleString()).replace("{b}", c.pMax.toLocaleString())}</small>}
+                <small className={s.src}> {t("hgCrowdSrc")}</small>
+              </p>
+            );
+          })()}
+          {sel.cvs && (
+            <p className={s.crowdLine}>
+              🏪 {t("hgStore").replace("{park}", sel.cvs.park)}
+              {sel.cvs.hours && <small> · {sel.cvs.hours === "24/7" ? t("hg247") : sel.cvs.hours}</small>}
+            </p>
+          )}
           {!sel.biz && <PlaceBuzz id={sel.id} locale={L} />}
           {sel.hall && (
             <div className={s.hallBox}>
