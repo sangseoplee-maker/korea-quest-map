@@ -23,7 +23,9 @@ import { buildShop } from "./shop3d";
 import { buildGift, PickupBurst, type GiftModel } from "./drop3d";
 import type { ShopDeco } from "@/lib/shopDeco";
 import type { AvatarLook } from "@/lib/avatar";
-import { InkShader, patchToonWater, syncToon, TOON_WATER, toonify, type ToonPair } from "./toon";
+import { InkShader, patchToonWater, setCelHard, syncToon, TOON_WATER, toonify, type ToonPair } from "./toon";
+import { cloudShadowMaterial, FX_DEFAULT, GradeShader, noiseTile, sparkleMaterial, type FxOpts } from "./fx";
+import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { loadNature, treeSet, type TreeModel } from "./nature";
 
 /** 지도에 올릴 지점 (큐레이션 관광지 + TourAPI 장소) */
@@ -224,6 +226,15 @@ export class SceneController {
   private renderPass: RenderPass;
   private bloom: UnrealBloomPass;
   private ink: ShaderPass;
+  /** 화면 효과 (설정 › 화면 효과) */
+  private fx: FxOpts = { ...FX_DEFAULT };
+  private grade!: ShaderPass;
+  private gtao: GTAOPass | null = null;
+  private fxTime = { value: 0 };
+  private sparkleK = { value: 1 };
+  private cloudK = { value: 1 };
+  private sparkleMesh: THREE.Mesh | null = null;
+  private cloudMesh: THREE.Mesh | null = null;
   // 내 아바타
   private avatar?: AvatarModel;
   private avatarLook?: AvatarLook;
@@ -389,6 +400,11 @@ export class SceneController {
     this.miniPasses = [sat, bc, this.tiltH, this.tiltV, vig];
     this.miniPasses.forEach((p) => this.composer.addPass(p));
     this.composer.addPass(new OutputPass());
+    // 또렷하게·색감 필터·햇살 빛줄기 (화면 색에 입힘)
+    this.grade = new ShaderPass(GradeShader);
+    this.grade.uniforms.tNoise.value = noiseTile();
+    this.grade.enabled = false;
+    this.composer.addPass(this.grade);
 
     this.bindInput(cv);
     this.ro = new ResizeObserver(() => this.resize());
@@ -427,6 +443,7 @@ export class SceneController {
     this.camera = VIEWS[v].persp ? this.persp : this.ortho;
     this.renderPass.camera = this.camera;
     this.avPass.camera = this.camera;
+    this.syncAO();
     this.animGroup.visible = v === "anim";
     this.applyGroundThickness();
     this.applyEnv();
@@ -448,6 +465,36 @@ export class SceneController {
     this.sun.castShadow = this.opts.shadows;
     if (this.bikeMesh) this.bikeMesh.visible = this.opts.bike;
     if (this.trailMesh) this.trailMesh.visible = this.opts.trails;
+  }
+
+  /** 화면 효과 켜고 끄기 */
+  setFx(f: Partial<FxOpts>) {
+    const prev = this.fx;
+    this.fx = { ...this.fx, ...f };
+    if (prev.cel !== this.fx.cel) setCelHard(this.fx.cel);
+    if (this.sparkleMesh) this.sparkleMesh.visible = this.fx.sparkle;
+    if (this.cloudMesh) this.cloudMesh.visible = this.fx.clouds;
+    this.syncAO();
+  }
+
+  /** 건물 틈 그늘(GTAO): 켤 때 만들고, 카메라가 바뀌면 다시 만듦 */
+  private syncAO() {
+    const want = this.fx.ao && this.env.quality === "high";
+    if (this.gtao && (!want || this.gtao.camera !== this.camera)) {
+      this.composer.removePass(this.gtao);
+      this.gtao.dispose();
+      this.gtao = null;
+    }
+    if (want && !this.gtao) {
+      const pr = this.renderer.getPixelRatio();
+      const p = new GTAOPass(this.scene, this.camera, this.w * pr, this.h * pr);
+      p.output = GTAOPass.OUTPUT.Default;
+      p.blendIntensity = 0.85;
+      p.updateGtaoMaterial({ radius: this.camera === this.persp ? 6 : 9, distanceExponent: 1.4, thickness: 4, scale: 1.2, samples: 12 });
+      p.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 12 });
+      this.composer.insertPass(p, 1);
+      this.gtao = p;
+    }
   }
 
   rotate(dir: 1 | -1) {
@@ -981,6 +1028,24 @@ export class SceneController {
     this.addGroundZones(data, P);
     this.addFlat(data.g, this.mats.green, 0.3);
     this.addFlat(data.w, this.mats.water, 0.45);
+    // 반짝이는 물결 (화면 효과)
+    this.sparkleMesh = null;
+    const spk = this.addFlat(data.w, sparkleMaterial(this.fxTime, this.sparkleK), 0.5);
+    if (spk) {
+      spk.receiveShadow = false;
+      spk.castShadow = false;
+      spk.renderOrder = 2;
+      spk.visible = this.fx.sparkle;
+      this.sparkleMesh = spk;
+    }
+    // 흘러가는 구름 그림자 (화면 효과)
+    const cloud = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), cloudShadowMaterial(this.fxTime, this.cloudK));
+    cloud.rotation.x = -Math.PI / 2;
+    cloud.position.y = 1.1;
+    cloud.renderOrder = 3;
+    cloud.visible = this.fx.clouds;
+    this.world.add(cloud);
+    this.cloudMesh = cloud;
     this.addRoads(data.r, P);
     this.addStreetLights(data.r);
     this.bikeMesh = this.addRibbons(data.c ?? [], "#6fb981", 2.8, 0.9, "#51cf66");
@@ -1250,7 +1315,7 @@ export class SceneController {
     }
   }
 
-  private addFlat(polys: number[][], mat: THREE.Material, y: number, uvTile?: [number, number]) {
+  private addFlat(polys: number[][], mat: THREE.Material, y: number, uvTile?: [number, number]): THREE.Mesh | undefined {
     const geos: THREE.BufferGeometry[] = [];
     for (const p of polys) {
       const s = shapeFrom(p, 0);
@@ -1278,6 +1343,7 @@ export class SceneController {
     const m = new THREE.Mesh(merged, mat);
     m.receiveShadow = true;
     this.world.add(m);
+    return m;
   }
 
   /** 밤 가로등: 넓은 길을 따라 양쪽에 따뜻한 불빛 점 (해가 지면 서서히 켜짐) */
@@ -1980,6 +2046,8 @@ export class SceneController {
     this.ink.uniforms.uTexel.value.set(lw / (this.w * pr), lw / (this.h * pr));
     this.tiltH.uniforms["h"].value = 2.4 / this.w;
     this.tiltV.uniforms["v"].value = 2.4 / this.h;
+    this.grade.uniforms.uRes.value.set(this.w * this.renderer.getPixelRatio(), this.h * this.renderer.getPixelRatio());
+    this.gtao?.setSize(this.w * this.renderer.getPixelRatio(), this.h * this.renderer.getPixelRatio());
   }
 
   private updateCamera(dt: number) {
@@ -2085,6 +2153,32 @@ export class SceneController {
       this.bloom.threshold = night ? 0.9 : 2.2;
     }
     this.miniPasses.forEach((p) => (p.enabled = mini));
+    // 화면 효과
+    const F = this.fx;
+    if (F.tilt && !mini) {
+      this.tiltH.enabled = true;
+      this.tiltV.enabled = true;
+    }
+    this.fxTime.value = t;
+    const day = this.look.dayF;
+    this.sparkleK.value = 0.35 + 0.65 * day;
+    this.cloudK.value = day > 0.3 ? 1 : 0.3;
+    // 햇살 빛줄기: 해가 낮을 때(아침·노을) 가장 강하고 한낮엔 약하게, 밤엔 없음
+    const rays = F.rays && hi ? Math.max(0, Math.min(1, (day - 0.2) / 0.25)) * (1 - 0.55 * Math.max(0, (this.look.sunDir.y - 0.45) / 0.55)) : 0;
+    const gradeOn = F.sharp || F.grade !== "none" || rays > 0.01;
+    this.grade.enabled = gradeOn;
+    if (gradeOn) {
+      const gu = this.grade.uniforms;
+      gu.uSharp.value = F.sharp ? 1 : 0;
+      gu.uGrade.value = ({ none: 0, film: 1, morning: 2, golden: 3 } as const)[F.grade];
+      gu.uRays.value = rays;
+      gu.uTime.value = t;
+      if (rays > 0) {
+        const sp = this.target.clone().addScaledVector(this.look.sunDir, 3000).project(this.camera);
+        gu.uSun.value.set(sp.x * 0.5 + 0.5, sp.y * 0.5 + 0.5);
+      }
+    }
+    const fxOn = gradeOn || (F.tilt && !mini) || !!this.gtao;
     const toon = this.toon;
     this.ink.enabled = toon;
     this.ink.uniforms.uStrength.value = this.anime ? 0.38 : 0.85;
@@ -2096,7 +2190,7 @@ export class SceneController {
     this.updateRoute();
     const avOn = this.avatarRoot.visible || this.others.size > 0 || this.drops.size > 0 || this.bursts.length > 0 || this.routeRoot.children.length > 0;
     this.avPass.enabled = avOn;
-    if (mini || bloomOn || toon) this.composer.render();
+    if (mini || bloomOn || toon || fxOn) this.composer.render();
     else {
       this.renderer.render(this.scene, this.camera);
       if (avOn) {

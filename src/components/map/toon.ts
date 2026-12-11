@@ -21,6 +21,15 @@ function gradientMap() {
   return gradient;
 }
 
+/** 만화 셀 그림자: 명암을 2단으로 딱 끊기 (끄면 원래 3단) */
+export function setCelHard(hard: boolean) {
+  const g = gradientMap();
+  const steps = hard ? [128, 128, 255, 255] : [150, 205, 255, 255];
+  const d = g.image.data as Uint8Array;
+  steps.forEach((v, i) => d.set([v, v, v, 255], i * 4));
+  g.needsUpdate = true;
+}
+
 export interface ToonPair {
   std: THREE.MeshStandardMaterial;
   toon: THREE.MeshToonMaterial;
