@@ -21,7 +21,7 @@ export function romanize(text) {
     const nx = s.charCodeAt(i + 1) - 0xac00;
     const nextVowelStart = nx >= 0 && nx <= 11171 && Math.floor(nx / 588) === 11;
     let head = CHO[cho];
-    if (cho === 5 && !/[a-z]$/i.test(out)) head = "r"; // 첫소리 ㄹ
+    if (cho === 5 && /l$/.test(out)) head = "l"; // ㄹㄹ → ll (달다구리 x, 말론 → mallon)
     out += head + JUNG[jung] + (jong ? (nextVowelStart && jong !== 21 ? LINK[jong] : JONG[jong]) : "");
   }
   // 단어 첫 글자는 대문자 (이미 라틴 글자로 된 단어는 그대로)

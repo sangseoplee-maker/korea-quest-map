@@ -429,6 +429,37 @@ Twnty 압구정|Twnty Apgujeong|Twnty 狎鸥亭店|トゥエンティ 狎鴎亭
 팬케이크오리지널스토리|Pancake Original Story|松饼原创故事|パンケーキオリジナルストーリー
 다이닝호수|The Dining Hosoo|湖畔餐厅咖啡|ダイニング湖水
 스카이 프렌즈 카페|Sky Friends Cafe|天空朋友咖啡|スカイフレンズカフェ
+얼티즌|Altizen|Altizen 咖啡|オルティズン
+도바(DOBA)|Doba|DOBA 咖啡|ドバ
+어반플랜트|Urban Plant|都市植物咖啡|アーバンプラント
+디스코플래닛|Disco Planet|迪斯科星球|ディスコプラネット
+언니커피2000원|Unni Coffee ₩2000|姐姐咖啡 2000韩元|オンニコーヒー2000ウォン
+비아트 성수|B.Art Seongsu|B.Art 圣水店|ビアート 聖水
+스코프|Scoff|Scoff 面包店|スコフ
+밀도|Mildo Bakery|密度面包|ミルド
+베이글리스트 라크루뜨|Bagelist La Croûte|Bagelist 贝果|ベーグリスト ラ・クルート
+버터핑거팬케익스|Butterfinger Pancakes|Butterfinger 松饼|バターフィンガーパンケーキ
+마피아디저트|Mafia Dessert|黑手党甜品|マフィア デザート
+드모아젤|Demoiselle|Demoiselle 甜品|ドゥモワゼル
+동양방아간|Dongyang Bangagan (Mill)|东洋磨坊|東洋精米所カフェ
+달다구리제작소|Daldaguri Sweets Workshop|甜甜制作所|タルダグリ製作所
+서촌스코프|Scoff Seochon|Scoff 西村店|スコフ 西村
+프린지(FRINGE)|Fringe|Fringe 咖啡|フリンジ
+커피프로젝트클라이브|Coffee Project Clive|Clive 咖啡计划|コーヒープロジェクト クライブ
+이코복스커피|Ikovox Coffee|Ikovox 咖啡|イコボックス コーヒー
+외계인방앗간|Alien Mill|外星人磨坊|宇宙人の粉ひき小屋
+베러댄커피|Better Than Coffee|比咖啡更好|ベターザンコーヒー
+포브신사|Fove Sinsa|Fove 新沙店|フォーブ 新沙
+눈풀꽃|Nunpulkkot (Snowdrop)|雪花莲咖啡|スノードロップ（ヌンプルコッ）
+빛의라운지 워커힐지점|Lounge of Light Walkerhill|光之酒廊 华克山庄店|光のラウンジ ウォーカーヒル店
+카페테리아나루|Cafeteria Naru|渡口餐厅咖啡|カフェテリア ナル
+카페진정성 한강편 티하우스 천천히하다 서|Cafe Jinjeongseong Han River Teahouse|真情咖啡 汉江茶屋|カフェ真正性 漢江ティーハウス
+아잇코 컴퍼니|Aitko Company|Aitko 公司咖啡|アイッコ カンパニー
+카페002|Cafe 002|002 咖啡|カフェ002
+말론하우스|Mallon House|Mallon House 咖啡|マロンハウス
+플레블리|Plebly|Plebly 咖啡|プレブリー
+공간다반사|Gonggan Dabansa|空间茶饭事|空間茶飯事
+케페르꼼뚜|Kepher Comptoir|Kepher Comptoir 咖啡|ケペル コントワール
 `;
 
 export const CAFE_NAMES = Object.fromEntries(

@@ -84,6 +84,9 @@ function score(t, n) {
 // 번역기가 없을 때: 흔한 말은 영어로, 나머지는 로마자 ("카페 달" → "Cafe Dal", "○○점" 지점 표시는 뺌)
 const WORDS = [[/커피/g, " Coffee "], [/[카까]페/g, " Cafe "], [/베이커리/g, " Bakery "], [/로스터스|로스터리/g, " Roasters "], [/다방/g, " Dabang "], [/찻집/g, " Teahouse "], [/빵집/g, " Bakery "], [/제과(점)?/g, " Bakery "], [/디저트/g, " Dessert "], [/라운지/g, " Lounge "]];
 function latinName(ko) {
+  // 이름 안에 영문 표기가 있으면 그것을 씀 ("도바(DOBA)" → "DOBA")
+  const lat = String(ko).match(/[A-Za-z][A-Za-z0-9 .&'’-]{2,}/g)?.sort((a, b) => b.length - a.length)[0]?.trim();
+  if (lat && lat.length >= 3) return lat;
   let s = String(ko).replace(/\s+\S*점$/, "");
   for (const [re, w] of WORDS) s = s.replace(re, w);
   return romanize(s.replace(/\s{2,}/g, " ").trim());
