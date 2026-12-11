@@ -1,11 +1,13 @@
 {
- "at": "2026-12-11T02:47:57.317Z",
- "osm": "1991개 받음",
+ "at": "2026-12-11T07:41:40.094Z",
+ "osm": "1992개 받음",
  "translator": "없음 (저장된 번역만)",
- "kept": 581,
+ "kept": 626,
  "byArea": {
   "gyeongbok": 45,
+  "jongno": 45,
   "myeongdong": 45,
+  "dongdaemun": 45,
   "hongdae": 45,
   "seongsu": 45,
   "jamsil": 45,
@@ -17,7 +19,6 @@
   "banpo": 2,
   "ttukseom": 13,
   "mangwon": 45,
-  "dongdaemun": 45,
   "coex": 37,
   "haebangchon": 5,
   "cheongdam": 45,
@@ -33,19 +34,19 @@
   "notCafe": 37,
   "closed": 1,
   "dup": 2,
-  "cap": 773
+  "cap": 729
  },
  "translate": {
   "en": {
-   "waiting": 0,
+   "waiting": 41,
    "done": 0
   },
   "zh": {
-   "waiting": 0,
+   "waiting": 41,
    "done": 0
   },
   "ja": {
-   "waiting": 0,
+   "waiting": 41,
    "done": 0
   }
  },
@@ -67,22 +68,56 @@
    "슬로우레시피 / Slow Recipe",
    "낙원역 / Nakwon"
   ],
-  "myeongdong": [
+  "jongno": [
    "스몰굿커피 플래그십스토어 / Small good",
-   "한옥카페 / Hanok Cafe",
    "혜민당 / Hyemindang",
    "아사시 / Asasi",
+   "오설록 / O'Sullok",
+   "Queen's Brown / Queen's Brown",
+   "루프트커피 명동점 / Luft coffee",
+   "루이스의 사물들 / Louis's Things",
+   "Stand Up Plz Euljiro / Stand Up Plz Euljiro",
+   "아베베 베이커리 서울 / Abebe Bakery - Seoul",
+   "애드커피 / Add Coffee",
+   "Myeongdong Cats' Playground / Myeongdong Cats' Playground",
+   "호랑이 / Horangi (Tiger) Cafe",
+   "챔프커피 제3작업실 / Champ Coffee Workshop 3",
+   "인하우스 커피앤바 / INHOUSE Coffee & Bar",
+   "호텔 수선화 / Hotel Suseonhwa (Narcissus) Cafe"
+  ],
+  "myeongdong": [
+   "한옥카페 / Hanok Cafe",
    "까페 콤포트 / Cafe Comfort",
    "콤포타블 남산 / Komfortable Coffee",
    "베이커리카페 데쏘 / Desso",
-   "오설록 / O'Sullok",
    "숏 스트리트 커피 고르터스 / Short St. Coffee Roasters",
-   "루프트커피 명동점 / Luft coffee",
    "CAFE FINE / Café Fine",
    "레트로 팔코 커피 / Retro Palco Coffee Roasters",
    "로이터 커피 셸터 / Reuter Coffee Shelter",
-   "Stand Up Plz Euljiro / Stand Up Plz Euljiro",
-   "Myeongdong Cats' Playground / Myeongdong Cats' Playground"
+   "론드리프로젝트 / Laundry Project",
+   "볼트커피 / Volt Coffee",
+   "오이스터 / Oyster Seoul",
+   "아이에떼 커피 서울남대문시장점 / Aiete Coffee Namdaemun Market",
+   "바위위 / Bawiwi",
+   "뽀뽀 / Ppoppo",
+   "O'Fête / O'Fête"
+  ],
+  "dongdaemun": [
+   "학림다방 / Hakrim Dabang Coffee Shop",
+   "앤드히어 / Andhere",
+   "비투프로젝트 / B2project",
+   "째즈스토리2 / JazzStory2",
+   "슬로우 즈트림 / Slow Stream",
+   "효제 눅 / Hyoje-Nuk",
+   "사미커피 / SAMI COFFEE",
+   "콘하스커피 디디피점 / Conhas Coffee",
+   "낙타카페 / Nakta (Camel) Cafe",
+   "카페보니애 / Cafe Vonie",
+   "민들레처럼 홀씨둘 3호점 / Like a dandelion",
+   "카페 페소니아 / Cafe de Fessonia",
+   "더보이앤버드 / The Boy and Bird",
+   "콘크리트 팔레트 / Concrete Palette",
+   "투피스 / Two Piece"
   ],
   "hongdae": [
    "땡스 네이쳐 카페 / Thanks Nature Café",
@@ -238,23 +273,6 @@
    "카페달작 (Cafe Daljak) / Cafe Daljak",
    "CACAODADA / CACAODADA"
   ],
-  "dongdaemun": [
-   "학림다방 / Hakrim Dabang Coffee Shop",
-   "앤드히어 / Andhere",
-   "비투프로젝트 / B2project",
-   "째즈스토리2 / JazzStory2",
-   "슬로우 즈트림 / Slow Stream",
-   "Queen's Brown / Queen's Brown",
-   "루이스의 사물들 / Louis's Things",
-   "효제 눅 / Hyoje-Nuk",
-   "아베베 베이커리 서울 / Abebe Bakery - Seoul",
-   "사미커피 / SAMI COFFEE",
-   "콘하스커피 디디피점 / Conhas Coffee",
-   "낙타카페 / Nakta (Camel) Cafe",
-   "카페보니애 / Cafe Vonie",
-   "민들레처럼 홀씨둘 3호점 / Like a dandelion",
-   "애드커피 / Add Coffee"
-  ],
   "coex": [
    "강정이넘치는집 / Gangjeong House",
    "레트로오븐 / retrooven",
@@ -335,5 +353,47 @@
    "Ministop / Ministop"
   ]
  },
- "romanized": []
+ "romanized": [
+  "카페우디 충무로점",
+  "스트릿커피(STREET COFFEE)",
+  "모델라인",
+  "을지로쎄시봉",
+  "루",
+  "텍렉트레이딩",
+  "더진국 서울시청점",
+  "시청광장돈까스",
+  "로비라운지",
+  "카페 드 알티움(Caffe' de Artium)",
+  "카지노",
+  "크래프트웍스 다운타운",
+  "세븐스퀘어",
+  "구할 구",
+  "워커바웃",
+  "이안(EAN)",
+  "부스터커피(Booster coffee)",
+  "카페퍼스트(Cafe, 1st)",
+  "웰빙",
+  "케이엠 트레이딩",
+  "차나무 사이로",
+  "휴우",
+  "CGV명동역",
+  "카페 죠 샌드위치(Cafe Joe's Sandwich)",
+  "MAMOE(마뫼)",
+  "스테이 720",
+  "10스퀘어남산",
+  "살롱 드 부티크 본점",
+  "컴셉템버",
+  "플라비우스",
+  "스노우폭스 시청점",
+  "봉추찜닭 충무로점",
+  "래피소드 커피",
+  "샵 힘이나는 커피생활",
+  "뭉치치카페(mungchichi cafe)",
+  "E&B 인터내셔널",
+  "더치터치(dutch touch)",
+  "애플블러썸",
+  "효오커피",
+  "우드스탁",
+  "별똥별궁"
+ ]
 }
