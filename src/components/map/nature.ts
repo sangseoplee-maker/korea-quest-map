@@ -52,7 +52,7 @@ export function loadNature(): Promise<TreeModel[] | null> {
 export function treeSet(models: TreeModel[], style: string) {
   const want: Record<string, { leaf: string[]; pine: string[] }> = {
     anime: { leaf: ["tree_default", "tree_oak", "tree_detailed", "tree_fat"], pine: ["tree_pineRoundA", "tree_pineRoundC"] },
-    toon: { leaf: ["tree_default", "tree_oak", "tree_detailed", "tree_fat", "tree_plateau"], pine: ["tree_pineRoundA", "tree_pineRoundC", "tree_pineDefaultA"] },
+    toon: { leaf: ["tree_oak", "tree_detailed", "tree_fat", "tree_default"], pine: ["tree_pineTallA", "tree_pineRoundC"] }, // 동화풍: 풍성한 활엽수 + 사이프러스처럼 길쭉한 침엽수
     game: { leaf: ["tree_blocks", "tree_plateau", "tree_fat", "tree_default", "tree_oak"], pine: ["tree_pineRoundA", "tree_pineDefaultA", "tree_pineTallA"] },
     real: { leaf: ["tree_detailed", "tree_oak", "tree_default", "tree_plateau"], pine: ["tree_pineDefaultA", "tree_pineTallA", "tree_pineRoundC"] },
   };

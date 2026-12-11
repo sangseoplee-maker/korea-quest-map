@@ -111,8 +111,9 @@ export function envLook(state: EnvState, now = new Date()): EnvLook {
   // 만화풍: 하늘을 쨍한 원색으로, 빛은 더 밝고 고르게
   const toon = state.style === "toon" || state.style === "anime";
   if (state.style === "toon") {
-    top = mix(top, mix(C("#1b1f5e"), C("#1e9be8"), dayF), 0.75 * (1 - cloud * 0.5));
-    hor = mix(hor, mix(C("#4b3f8f"), C("#9fe3ff"), dayF), 0.7 * (1 - cloud * 0.5));
+    // 동화풍: 손으로 칠한 듯 깊은 하늘색, 지평선은 옅은 물빛 / 밤은 푸른 남색
+    top = mix(top, mix(C("#1d2a5e"), C("#2f86d6"), dayF), 0.8 * (1 - cloud * 0.5));
+    hor = mix(hor, mix(C("#4a4f86"), C("#d6ecf3"), dayF), 0.72 * (1 - cloud * 0.5));
   } else if (toon) {
     // 애니풍: 맑고 부드러운 하늘색, 지평선은 연한 크림빛 / 밤은 보랏빛 남색
     top = mix(top, mix(C("#2a2a6e"), C("#5ab4f0"), dayF), 0.75 * (1 - cloud * 0.5));
@@ -166,13 +167,13 @@ export function palette(style: Style, s: ReturnType<typeof season>) {
     };
   }
   if (style === "toon") {
-    // 그림 관광지도: 모래색 땅, 새파란 물, 쨍한 초록, 원색 건물
+    // 동화풍 유럽 거리: 풀빛 땅, 돌길, 깊은 바다색 물, 크림·황토·살구빛 회벽 (지붕 색은 addTaleHouses)
     return {
-      ground: "#f8df9c", side: "#e0a35c", road: "#fff4d6", roadMajor: "#ffffff", water: "#2fb3f2",
-      green: s === "winter" ? "#8fd48a" : "#58cc5f", hill: s === "winter" ? "#7cc77a" : "#3dbb55",
-      walls: ["#ff5a5f", "#ffc93c", "#4d96ff", "#ff8fab", "#ff9f45", "#6bcb77", "#b088f9", "#fff3dc", "#3ecfc4", "#ffe14d"],
-      glass: ["#7fd8ff", "#a5f3fc"],
-      tradWall: "#fff6e6", tradRoof: "#38507a", windows: 0, desk: "#ffe7a8",
+      ground: s === "winter" ? "#e4e2d2" : "#d3d9a8", side: "#a07a52", road: "#efe5cf", roadMajor: "#f6eedb", water: "#3c9ac4",
+      green: s === "winter" ? "#a9bf8a" : "#86b25e", hill: s === "winter" ? "#97b07a" : "#6f9f4e",
+      walls: ["#f3e6c8", "#ecd5a8", "#f1d9c0", "#ece4d2", "#dcc9a3", "#e9c9a6", "#d3dcc4", "#cfd9df", "#efd2c6", "#f7f0e2"],
+      glass: ["#b9d4e2", "#cfe0ea"],
+      tradWall: "#f6eedf", tradRoof: "#4f5d78", windows: 0.22, desk: "#d9c49a",
     };
   }
   if (style === "game") {

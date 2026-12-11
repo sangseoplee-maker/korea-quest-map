@@ -1430,7 +1430,7 @@ export class SceneController {
    * 건물 윤곽을 주축 방향 사각형으로 줄이고(살짝 작게 → 집 사이 틈), 높이도 낮춰 올망졸망하게.
    * 인스턴싱이라 수만 채도 가볍다.
    */
-  private addBuildingsAnime(list: number[][], P: ReturnType<typeof palette>) {
+  private addBuildingsAnime(list: number[][], P: ReturnType<typeof palette>, tale = false) {
     const clears = this.landmarkClears;
     type B = { x: number; z: number; w: number; d: number; a: number; h: number; base: number; trad: boolean; i: number };
     const items: B[] = [];
@@ -1481,7 +1481,8 @@ export class SceneController {
       w = Math.max(3, w * 0.86 - 0.6);
       d = Math.max(3, d * 0.86 - 0.6);
       const raw = Math.max(3, b[0]);
-      const h = raw <= 9 ? raw : Math.min(46, 9 + (raw - 9) * 0.5); // 높은 건물은 낮게 눌러 아기자기하게
+      // 높은 건물은 낮게 눌러 아기자기하게 (동화풍은 3~6층 옛 시가지처럼 더 낮게)
+      const h = tale ? (raw <= 12 ? Math.max(6, raw) : Math.min(26, 12 + (raw - 12) * 0.3)) : raw <= 9 ? raw : Math.min(46, 9 + (raw - 9) * 0.5);
       items.push({ x, z, w, d, a, h, base: this.heightAt(x, z) - 0.4, trad: b[1] === 1, i });
     });
     const walls = P.walls.map((t) => new THREE.Color(t));
@@ -1492,13 +1493,14 @@ export class SceneController {
         const shape = shapeFrom(b, 2, 0.96, cx, cz);
         if (!shape) continue;
         const raw = Math.max(3, b[0]);
-        const h = b[1] === 1 ? Math.min(raw, 5) : raw <= 9 ? raw : Math.min(46, 9 + (raw - 9) * 0.5);
+        const h = b[1] === 1 ? Math.min(raw, 5) : tale ? (raw <= 12 ? raw : Math.min(26, 12 + (raw - 12) * 0.3)) : raw <= 9 ? raw : Math.min(46, 9 + (raw - 9) * 0.5);
         const g = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: true, bevelThickness: 0.6, bevelSize: 0.6, bevelSegments: 2, curveSegments: 2 });
         g.rotateX(-Math.PI / 2);
         g.translate(0, this.heightAt(cx, cz) - 0.4, 0);
         const c = clean(g);
         const wall = b[1] === 1 ? new THREE.Color(P.tradWall) : walls[Math.floor(hash(i) * walls.length)];
-        paint(c, wall, b[1] === 1 ? new THREE.Color(P.tradRoof).lerp(white, 0.25) : wall.clone().lerp(white, 0.5));
+        // 동화풍 큰 건물: 회벽 + 청회색 슬레이트 지붕 빛 옥상
+        paint(c, wall, b[1] === 1 ? new THREE.Color(P.tradRoof).lerp(white, 0.25) : tale ? new THREE.Color("#6f7d8c") : wall.clone().lerp(white, 0.5));
         geos.push(c);
       }
       const merged = geos.length ? mergeGeometries(geos) : null;
@@ -1513,6 +1515,7 @@ export class SceneController {
       }
     }
     if (!items.length) return;
+    if (tale) return this.addTaleHouses(items, P);
 
     const roofs = ["#f28b7d", "#f6a96b", "#7fb2ec", "#72cbb8", "#f29bb4", "#b39ae8", "#f7cf6a", "#92cf86"].map((t) => new THREE.Color(t));
     // 집 지붕: 동네(약 150m 칸)마다 어울리는 2~3가지 색만 써서 색종이처럼 산만하지 않게 (살짝 차분하게)
@@ -1587,8 +1590,124 @@ export class SceneController {
     if (!tops.length) top.count = 0;
   }
 
+  /** 동화풍 유럽 거리: 회벽 몸통 + 박공(세모) 지붕·굴뚝, 높은 건물은 낮은 모임지붕 */
+  private addTaleHouses(items: { x: number; z: number; w: number; d: number; a: number; h: number; base: number; trad: boolean; i: number }[], P: ReturnType<typeof palette>) {
+    const walls = P.walls.map((t) => new THREE.Color(t));
+    // 동네(약 160m)마다 지붕 색 두세 가지: 테라코타 마을 · 슬레이트 마을 · 구리(청록) 섞인 마을
+    const roofSets = [
+      ["#c4643f", "#b5543a", "#d27b4e"],
+      ["#c4643f", "#a94f3b", "#c98a4a"],
+      ["#5f6f82", "#6d7d8e", "#c4643f"],
+      ["#5f9e8f", "#c4643f", "#b5543a"],
+    ].map((set) => set.map((t) => new THREE.Color(t)));
+    const roofOf = (b: { x: number; z: number; i: number }) => {
+      const set = roofSets[Math.floor(hash(Math.floor(b.x / 160) * 31 + Math.floor(b.z / 160) * 7 + 5) * roofSets.length)];
+      return set[Math.floor(hash(b.i + 11) * set.length)];
+    };
+    const tradWall = new THREE.Color(P.tradWall);
+    const tradRoof = new THREE.Color(P.tradRoof);
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    const pos = new THREE.Vector3();
+    const sc = new THREE.Vector3();
+    const off = new THREE.Vector3();
+
+    // 몸통: 모서리만 살짝 둥근 상자
+    const bodyGeo = new RoundedBoxGeometry(1, 1, 1, 1, 0.05);
+    bodyGeo.translate(0, 0.5, 0);
+    const bodyMat = new THREE.MeshStandardMaterial({ roughness: 0.92, emissive: "#000000" });
+    patchFacade(bodyMat, true, true);
+    const body = new THREE.InstancedMesh(bodyGeo, bodyMat, items.length);
+
+    // 박공지붕: 용마루가 x축, 두 경사면 (아래 기준 높이 1)
+    const slope = new THREE.BufferGeometry();
+    // prettier-ignore
+    slope.setAttribute("position", new THREE.Float32BufferAttribute([
+      -0.5, 0, -0.5, 0.5, 1, 0, 0.5, 0, -0.5, -0.5, 0, -0.5, -0.5, 1, 0, 0.5, 1, 0,
+      -0.5, 0, 0.5, 0.5, 0, 0.5, 0.5, 1, 0, -0.5, 0, 0.5, 0.5, 1, 0, -0.5, 1, 0,
+    ], 3));
+    slope.computeVertexNormals();
+    // 박공 벽(세모): 벽 색
+    const gable = new THREE.BufferGeometry();
+    // prettier-ignore
+    gable.setAttribute("position", new THREE.Float32BufferAttribute([
+      -0.5, 0, 0.5, -0.5, 1, 0, -0.5, 0, -0.5, 0.5, 0, -0.5, 0.5, 1, 0, 0.5, 0, 0.5,
+    ], 3));
+    gable.computeVertexNormals();
+    const hip = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1);
+    hip.rotateY(Math.PI / 4);
+    hip.translate(0, 0.5, 0);
+    const roofMat = new THREE.MeshStandardMaterial({ roughness: 0.8, flatShading: true, side: THREE.DoubleSide });
+    patchFacade(roofMat, false, true);
+    const gableMat = new THREE.MeshStandardMaterial({ roughness: 0.92, flatShading: true, side: THREE.DoubleSide });
+
+    const gabled = items.filter((b) => b.trad || (b.h < 22 && Math.max(b.w, b.d) < 40));
+    const hipped = items.filter((b) => !gabled.includes(b));
+    const roof = new THREE.InstancedMesh(slope, roofMat, Math.max(1, gabled.length));
+    const ends = new THREE.InstancedMesh(gable, gableMat, Math.max(1, gabled.length));
+    const hipRoof = new THREE.InstancedMesh(hip, roofMat, Math.max(1, hipped.length));
+    const chimneyGeo = new THREE.BoxGeometry(1, 1, 1);
+    chimneyGeo.translate(0, 0.5, 0);
+    const withChimney = gabled.filter((b) => !b.trad && hash(b.i + 23) < 0.55 && Math.max(b.w, b.d) > 5);
+    const chim = new THREE.InstancedMesh(chimneyGeo, new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), Math.max(1, withChimney.length));
+    const brick = [new THREE.Color("#9a5a44"), new THREE.Color("#a86a4c"), new THREE.Color("#8c7a6a")];
+
+    const wallOf = (b: { trad: boolean; i: number }) => (b.trad ? tradWall : walls[Math.floor(hash(b.i) * walls.length)]);
+    items.forEach((b, k) => {
+      q.setFromAxisAngle(up, -b.a);
+      m.compose(pos.set(b.x, b.base, b.z), q, sc.set(b.w, b.h + 0.4, b.d));
+      body.setMatrixAt(k, m);
+      body.setColorAt(k, wallOf(b));
+    });
+    // 용마루는 긴 쪽을 따라
+    const ridge = (b: { w: number; d: number; a: number }) => (b.w >= b.d ? { a: -b.a, L: b.w, S: b.d } : { a: -b.a + Math.PI / 2, L: b.d, S: b.w });
+    gabled.forEach((b, k) => {
+      const r = ridge(b);
+      q.setFromAxisAngle(up, r.a);
+      const rh = b.trad ? r.S * 0.32 : Math.min(9, r.S * 0.46); // 가파른 지붕
+      const top = b.base + b.h + 0.4;
+      m.compose(pos.set(b.x, top - 0.05, b.z), q, sc.set(r.L * 1.06, rh, r.S * 1.14));
+      roof.setMatrixAt(k, m);
+      roof.setColorAt(k, b.trad ? tradRoof : roofOf(b));
+      m.compose(pos.set(b.x, top - 0.05, b.z), q, sc.set(r.L * 0.999, rh, r.S * 0.999));
+      ends.setMatrixAt(k, m);
+      ends.setColorAt(k, wallOf(b));
+    });
+    withChimney.forEach((b, k) => {
+      const r = ridge(b);
+      q.setFromAxisAngle(up, r.a);
+      const rh = Math.min(9, r.S * 0.46);
+      const side = hash(b.i + 3) < 0.5 ? -1 : 1;
+      off.set(side * r.L * 0.3, 0, r.S * 0.16).applyQuaternion(q);
+      const cs = Math.min(1.3, 0.5 + r.S * 0.06);
+      m.compose(pos.set(b.x + off.x, b.base + b.h + 0.4 + rh * 0.5, b.z + off.z), q, sc.set(cs, rh * 0.5 + 1.6, cs));
+      chim.setMatrixAt(k, m);
+      chim.setColorAt(k, brick[Math.floor(hash(b.i + 9) * brick.length)]);
+    });
+    hipped.forEach((b, k) => {
+      q.setFromAxisAngle(up, -b.a);
+      const rh = Math.min(6, Math.min(b.w, b.d) * 0.22);
+      m.compose(pos.set(b.x, b.base + b.h + 0.35, b.z), q, sc.set(b.w * 1.04, rh, b.d * 1.04));
+      hipRoof.setMatrixAt(k, m);
+      hipRoof.setColorAt(k, hash(b.i + 2) < 0.65 ? new THREE.Color("#5f6f82") : new THREE.Color("#5f9e8f"));
+    });
+    for (const im of [body, roof, ends, hipRoof, chim]) {
+      im.castShadow = true;
+      im.receiveShadow = true;
+      im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      im.computeBoundingSphere();
+      this.buildingsGroup.add(im);
+    }
+    if (!gabled.length) roof.count = ends.count = 0;
+    if (!hipped.length) hipRoof.count = 0;
+    if (!withChimney.length) chim.count = 0;
+  }
+
   private addBuildings(list: number[][], P: ReturnType<typeof palette>) {
     if (this.anime) return this.addBuildingsAnime(list, P);
+    if (this.env.style === "toon") return this.addBuildingsAnime(list, P, true);
     const normal: THREE.BufferGeometry[] = [];
     const glass: THREE.BufferGeometry[] = [];
     const trad: THREE.BufferGeometry[] = [];
@@ -1751,12 +1870,12 @@ export class SceneController {
       autumn: ["#d08a3c", "#c4582f", "#d9b04a", "#7f9a45"],
       winter: ["#8b7d6d", "#7a6e62", "#9a8b78"],
     }[s].map((c) => new THREE.Color(c));
-    if (this.toon && s !== "winter") {
-      // 만화풍: 계절색은 살리되 더 쨍하게
-      leafColor.forEach((c) => c.offsetHSL(0, 0.25, 0.06));
+    if (this.toon && !anime && s !== "winter") {
+      // 동화풍: 짙고 촉촉한 초록 (봄꽃·단풍은 살리되 조금 더 진하게)
+      leafColor.forEach((c) => c.offsetHSL(0, 0.12, -0.02));
     }
     if (anime) leafColor.forEach((c) => c.lerp(new THREE.Color("#ffffff"), 0.12)); // 파스텔 톤
-    const pineColor = (anime ? ["#4fae63", "#5cbd6e", "#46a05a"] : this.toon ? ["#2e9e4f", "#36b25a", "#279046"] : ["#2f5d3a", "#35683f", "#28503a"]).map((c) => new THREE.Color(c));
+    const pineColor = (anime ? ["#4fae63", "#5cbd6e", "#46a05a"] : this.toon ? ["#2f6b45", "#3a7a4c", "#2b5f3e"] : ["#2f5d3a", "#35683f", "#28503a"]).map((c) => new THREE.Color(c));
     this.crownBase = [];
     if (this.nature) {
       this.plantModels(spots, leafColor, pineColor);
@@ -1965,7 +2084,7 @@ export class SceneController {
     this.scene.environmentIntensity = L.envI;
     // 만화풍은 그림자를 옅게 / 해가 지면(보조광만 남으면) 긴 그림자가 어색해서 서서히 옅게
     const shadowK = 0.3 + 0.7 * Math.min(1, Math.max(0, (L.dayF - 0.35) / 0.4));
-    this.sun.shadow.intensity = (this.toon ? 0.45 : 1) * shadowK;
+    this.sun.shadow.intensity = (this.anime ? 0.45 : this.toon ? 0.6 : 1) * shadowK;
     this.miniSat.uniforms["saturation"].value = this.toon ? 0.04 : 0.38;
     this.renderer.toneMapping = this.toon ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = this.toon ? L.exposure * 0.95 : L.exposure;
@@ -2181,8 +2300,8 @@ export class SceneController {
     const fxOn = gradeOn || (F.tilt && !mini) || !!this.gtao;
     const toon = this.toon;
     this.ink.enabled = toon;
-    this.ink.uniforms.uStrength.value = this.anime ? 0.38 : 0.85;
-    this.ink.uniforms.uSat.value = this.anime ? 1.03 : 1.08;
+    this.ink.uniforms.uStrength.value = this.anime ? 0.38 : 0.42; // 동화풍: 연필 선처럼 옅게
+    this.ink.uniforms.uSat.value = this.anime ? 1.03 : 1.04;
     if (toon) {
       syncToon(this.toonPairs);
       TOON_WATER.uTime.value = t;
