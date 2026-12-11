@@ -2,7 +2,7 @@
  * 미쉐린 가이드 서울 2026 스타·빕 구르망 레스토랑 (2026년 2월 공식 발표 명단을 옮겨 적음: 이름·등급·요리 종류만).
  * g: 3·2·1 = 스타 수, 0 = 빕 구르망.  cu: [한국어, 영어] 요리 종류.
  * 좌표는 scripts/build-michelin.mjs가 OpenStreetMap 식당 점과 이름으로 맞춰 public/michelin.json에 넣음.
- * OSM에 없거나 이름이 겹치면 at: [위도, 경도] (OSM 건물·지도에서 사람이 확인한 점)나 near: [위도, 경도](같은 이름이 여럿일 때 고를 기준)를 적음.
+ * OSM에 이름이 없으면 addr(도로명 주소 → OSM 주소·Nominatim으로 좌표), 겹치면 near, 그래도 안 되면 at: [위도, 경도] (OSM 건물·지도에서 사람이 확인한 점)나 near: [위도, 경도](같은 이름이 여럿일 때 고를 기준)를 적음.
  * 미쉐린 로고·별 그림은 쓰지 않고 글자로만 표시 (상표).
  */
 export const MICHELIN_EDITION = "2026";
@@ -52,8 +52,8 @@ export const MICHELIN = [
   { g: 1, ko: "제로 콤플렉스", en: "Zero Complex", cu: ["이노베이티브", "Innovative"] },
   { g: 0, ko: "3대 삼계장인", en: "3rd Samgyetang", cu: ["삼계탕", "Samgyetang"] },
   { g: 0, ko: "고사리 익스프레스", en: "Gosari Express", cu: ["비건", "Vegan"] },
-  { g: 0, ko: "소바키리 스즈", en: "Sobakeeri Suzu", cu: ["소바", "Soba"] },
-  { g: 0, ko: "안덕", en: "Andeok", cu: ["한식", "Korean"] },
+  { g: 0, ko: "소바키리 스즈", en: "Sobakeeri Suzu", cu: ["소바", "Soba"], addr: "서울 중구 동호로12길 98" },
+  { g: 0, ko: "안덕", en: "Andeok", cu: ["한식", "Korean"], addr: "서울 종로구 자하문로17길 18" },
   { g: 0, ko: "오일제", en: "Oilje", cu: ["한식", "Korean"] },
   { g: 0, ko: "개성만두 궁", en: "Gaeseong Mandu Koong", cu: ["만두", "Mandu"] },
   { g: 0, ko: "게방식당", en: "Gebangsikdang", cu: ["게장", "Gejang"] },
@@ -82,7 +82,7 @@ export const MICHELIN = [
   { g: 0, ko: "알트에이", en: "ALT.a", cu: ["비건", "Vegan"] },
   { g: 0, ko: "양양 메밀 막국수", en: "Yangyang Memil Makguksu", cu: ["메밀국수", "Memil-guksu"] },
   { g: 0, ko: "역전회관", en: "Yukjeon Hoekwan", cu: ["불고기", "Bulgogi"] },
-  { g: 0, ko: "오레노 라멘", en: "Oreno Ramen", cu: ["라멘", "Ramen"] },
+  { g: 0, ko: "오레노 라멘", en: "Oreno Ramen", cu: ["라멘", "Ramen"], near: [37.548, 126.9176] },
   { g: 0, ko: "옥돌현옥", en: "Okdol Heyonok", cu: ["냉면", "Naengmyeon"] },
   { g: 0, ko: "옥동식", en: "Okdongsik", cu: ["돼지국밥", "Dwaeji-gukbap"] },
   { g: 0, ko: "용금옥", en: "Yonggeumok", cu: ["추어탕", "Chueo-tang"] },
@@ -99,6 +99,6 @@ export const MICHELIN = [
   { g: 0, ko: "합정옥", en: "Hapjeongok", cu: ["곰탕", "Gomtang"] },
   { g: 0, ko: "호라파", en: "HORAPA", cu: ["태국", "Thai"] },
   { g: 0, ko: "화해당", en: "Hwa Hae Dang", cu: ["게장", "Gejang"] },
-  { g: 0, ko: "황금콩밭", en: "Hwanggeum Kongbat", cu: ["두부", "Dubu"] },
-  { g: 0, ko: "황생가 칼국수", en: "Hwangsaengga Kalguksu", cu: ["칼국수", "Kal-guksu"] },
+  { g: 0, ko: "황금콩밭", en: "Hwanggeum Kongbat", cu: ["두부", "Dubu"], near: [37.5509, 126.9567] },
+  { g: 0, ko: "황생가 칼국수", en: "Hwangsaengga Kalguksu", cu: ["칼국수", "Kal-guksu"], near: [37.5801, 126.9807] },
 ];

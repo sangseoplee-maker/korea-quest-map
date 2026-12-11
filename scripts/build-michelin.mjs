@@ -54,8 +54,37 @@ async function overpass(q) {
 /** OSM 이름이 명단 이름과 같은 곳인지: 똑같거나, 뒤에 'OO점'·'본점'만 붙었거나, 긴 이름이 통째로 들어 있음 */
 function same(osmName, keys) {
   const n = norm(osmName);
-  if (!n) return false;
-  return keys.some((k) => k && (n === k || (n.startsWith(k) && /^(본점|[가-힣a-z0-9]{1,8}점)$/.test(n.slice(k.length))) || (k.length >= (/[가-힣]/.test(k) ? 4 : 8) && n.includes(k))));
+  if (!n) return 0;
+  // 2 = 똑같음 (또는 '정식당 Jungsik Seoul'처럼 앞 낱말들이 그대로 이름) / 1 = 지점 이름이 붙었거나 긴 이름을 품음
+  const words = String(osmName).split(/\s+/);
+  const heads = words.map((_, i) => norm(words.slice(0, i + 1).join("")));
+  if (keys.some((k) => k && (n === k || heads.includes(k)))) return 2;
+  return keys.some((k) => k && ((n.startsWith(k) && /^(본점|[가-힣a-z0-9]{1,8}점)$/.test(n.slice(k.length))) || (k.length >= (/[가-힣]/.test(k) ? 4 : 8) && n.includes(k)))) ? 1 : 0;
+}
+
+/** 도로명 주소 → 좌표: OSM 주소(도로명+건물번호) → Nominatim (초당 1회 규칙) */
+async function geocode(addr) {
+  const m = addr.match(/([가-힣0-9]+(?:로|길))\s?(\d+(?:-\d+)?)/);
+  if (m && !INPUT) {
+    try {
+      const [s, w, n, e] = SEOUL;
+      const els = await overpass(`[out:json][timeout:60];nwr["addr:street"="${m[1]}"]["addr:housenumber"="${m[2]}"](${s},${w},${n},${e});out center 1;`);
+      const p = els[0] && { lat: els[0].lat ?? els[0].center?.lat, lon: els[0].lon ?? els[0].center?.lon };
+      if (p?.lat && p?.lon) return { ...p, how: "osm-addr" };
+    } catch {
+      /* 다음 방법 */
+    }
+  }
+  if (INPUT) return null;
+  try {
+    const u = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=kr&accept-language=ko&q=${encodeURIComponent(addr)}`;
+    const list = await (await fetch(u, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(30000) })).json();
+    await new Promise((r) => setTimeout(r, 1100));
+    if (list[0]) return { lat: Number(list[0].lat), lon: Number(list[0].lon), how: "nominatim" };
+  } catch {
+    /* 못 찾음 */
+  }
+  return null;
 }
 
 async function main() {
@@ -70,12 +99,17 @@ async function main() {
   const items = [];
   for (const m of MICHELIN) {
     const keys = [norm(m.ko), norm(m.en), norm(m.ko).replace(/^레스토랑/, "")].filter((k) => k.length >= 2);
-    const hits = pois.filter((p) => ["name", "name:ko", "name:en", "alt_name", "official_name", "brand"].some((k) => same(p.t[k], keys)));
+    const scored = pois.map((p) => ({ p, sc: Math.max(...["name", "name:ko", "name:en", "alt_name", "official_name", "brand"].map((k) => same(p.t[k], keys))) })).filter((x) => x.sc > 0);
+    // 이름이 똑같은 곳이 있으면 그것만 (지점·비슷한 이름은 버림)
+    const top = Math.max(0, ...scored.map((x) => x.sc));
+    const hits = scored.filter((x) => x.sc === top).map((x) => x.p);
     let at = null;
     let how = "";
     if (m.at) {
       at = { lat: m.at[0], lon: m.at[1] };
       how = "at";
+    } else if (!hits.length && m.addr && (at = await geocode(m.addr))) {
+      how = at.how;
     } else if (hits.length) {
       const ref = m.near ? { lat: m.near[0], lon: m.near[1] } : null;
       const sorted = ref ? [...hits].sort((a, b) => distM(a, ref) - distM(b, ref)) : hits;
@@ -86,7 +120,7 @@ async function main() {
       } else report.ambiguous.push({ ko: m.ko, en: m.en, hits: hits.map((h) => `${h.t.name} ${r6(h.lat)},${r6(h.lon)} ${areaOf(h) ?? "-"}`) });
     } else report.missing.push(`${m.ko} (${m.en})`);
     if (!at) continue;
-    items.push({ id: `m-${slug(m.en) || slug(m.ko)}`, g: m.g, n: { ko: m.ko, en: m.en }, cu: m.cu, lat: r6(at.lat), lon: r6(at.lon), ...(how !== "at" ? { osm: how } : {}) });
+    items.push({ id: `mi-${slug(m.en) || slug(m.ko)}`, g: m.g, n: { ko: m.ko, en: m.en }, cu: m.cu, lat: r6(at.lat), lon: r6(at.lon), ...(how !== "at" ? { osm: how } : {}) });
     report.picked.push(`${m.g ? `${m.g}★` : "Bib"} ${m.ko} → ${areaOf(at) ?? "지역 밖"} (${how})`);
   }
   report.found = items.length;
