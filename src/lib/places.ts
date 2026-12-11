@@ -1,7 +1,7 @@
 import type { L10n } from "./i18n";
 import { PALACE } from "./icons";
 
-export type Category = "culture" | "nature" | "food" | "fun" | "shop" | "souvenir" | "show" | "outdoor" | "view" | "service";
+export type Category = "culture" | "nature" | "food" | "cafe" | "fun" | "shop" | "souvenir" | "show" | "outdoor" | "view" | "service";
 export type LandmarkKind =
   | "palace"
   | "gate"
@@ -42,6 +42,7 @@ export const CAT_ICON: Record<Category, string> = {
   culture: PALACE, // 근정전 그림 (이모지 🏯는 일본 성)
   nature: "🌳",
   food: "🍜",
+  cafe: "☕",
   fun: "🎡",
   shop: "🛍️",
   souvenir: "🎁",
@@ -51,10 +52,14 @@ export const CAT_ICON: Record<Category, string> = {
   service: "🧳",
 };
 
+// 카페: 관광공사·카카오 분류가 없을 때 이름으로 가름 (식당과 따로 ☕)
+export const CAFE_NAME = /카페|커피|까페|베이커리|빵집|제과|디저트|찻집|다방|티하우스|티룸|스타벅스|투썸|이디야|블루보틀|폴바셋|할리스|메가커피|빽다방|cafe|café|coffee|bakery|dessert|patisserie|tea\s?(house|room)|咖啡|甜品|面包|カフェ|珈琲|コーヒー|ベーカリー|スイーツ/i;
+
 export const CAT_COLOR: Record<Category, string> = {
   culture: "#e76f51",
   nature: "#2a9d8f",
   food: "#f4a261",
+  cafe: "#9c6644",
   fun: "#8e7dff",
   shop: "#ef476f",
   souvenir: "#f59f00",

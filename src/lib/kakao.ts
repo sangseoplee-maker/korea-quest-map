@@ -95,7 +95,8 @@ function toCat(d: KakaoDoc): Category {
   const c = d.category_name;
   // 클럽·라이브 바는 카카오에서 '음식점 > 술집' 아래에 있음 → 공연·전시로
   if (/(술집|유흥)\s*>.*(클럽|나이트)|라이브\s?(클럽|카페|바|홀|하우스)|재즈\s?바|공연장|극장|콘서트/.test(c) && !/영화/.test(c)) return "show";
-  if (d.category_group_code === "FD6" || d.category_group_code === "CE7" || /음식점|카페|먹자골목|음식거리/.test(c)) return "food";
+  if (d.category_group_code === "CE7" || /음식점\s*>\s*카페/.test(c)) return "cafe";
+  if (d.category_group_code === "FD6" || /음식점|카페|먹자골목|음식거리/.test(c)) return "food";
   if (/기념품|선물|공예품/.test(c)) return "souvenir";
   if (/전통시장|쇼핑|시장/.test(c)) return "shop";
   if (/공연장|극장|콘서트/.test(c)) return "show";
@@ -171,6 +172,8 @@ export function kakaoQueriesFor(cat: string): { code?: string; q?: string; pages
       return [{ code: "AT4", pages: 2 }, { code: "CT1", pages: 1 }];
     case "food":
       return [{ q: "먹자골목", pages: 1 }, { q: "음식문화거리", pages: 1 }, { code: "FD6", pages: 2 }];
+    case "cafe":
+      return [{ code: "CE7", pages: 2 }];
     case "souvenir":
       return [{ q: "기념품", pages: 2, only: "souvenir" }, { q: "공예품", pages: 1, only: "souvenir" }];
     case "market":

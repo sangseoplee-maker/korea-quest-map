@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AREAS, DEFAULT_AREA, getArea } from "@/lib/areas";
 import { DICT, LOCALES, LOCALE_LABEL, type DictKey, type Locale } from "@/lib/i18n";
-import { CAT_COLOR, CAT_ICON, PLACES, type Category, type LandmarkKind } from "@/lib/places";
+import { CAFE_NAME, CAT_COLOR, CAT_ICON, PLACES, type Category, type LandmarkKind } from "@/lib/places";
 import { loadAreaData, loadTourPlaces, newSince, type TourPlace } from "./map/areaData";
 import type { MapPoint, SceneController, ViewMode } from "./map/SceneController";
 import type { Style, TimeMode, Weather } from "./map/environment";
@@ -80,7 +80,7 @@ const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", ra
 const VIEW_ORDER: ViewMode[] = ["iso", "bird", "anim", "mini"];
 type CatFilter = "all" | "must" | "market" | Category;
 // 시장·음식거리(재래시장 + 먹자골목·음식문화거리)는 먹거리·쇼핑에 걸쳐 있어 따로 한 칸 (이름으로 판별)
-const CATS: CatFilter[] = ["must", "all", "culture", "market", "view", "show", "nature", "outdoor", "food", "fun", "shop", "souvenir", "service"];
+const CATS: CatFilter[] = ["must", "all", "culture", "market", "view", "show", "nature", "outdoor", "food", "cafe", "fun", "shop", "souvenir", "service"];
 // 세부 분류: 쇼핑·먹거리를 고르면 한 줄 더 나옴. 이름으로 판별 (TourAPI·가맹점 공통)
 type Sub = "market" | "mart" | "live" | "club" | "stage" | "mich";
 const SUBS: Record<Sub, { icon: string; test: RegExp }> = {
@@ -104,7 +104,7 @@ const subOf = (name: string, nameKo: string): Sub | undefined =>
 
 // 가맹점 업종 → 지도 분류
 const BIZ_TO_CAT: Record<BizCat, Category> = {
-  beauty: "shop", shop: "shop", mall: "shop", dutyfree: "shop", restaurant: "food", cafe: "food", market: "shop", supermarket: "shop",
+  beauty: "shop", shop: "shop", mall: "shop", dutyfree: "shop", restaurant: "food", cafe: "cafe", market: "shop", supermarket: "shop",
   experience: "fun", lodging: "service", pharmacy: "service", hospital: "service", other: "service",
   bar: "food", salon: "shop", photo: "fun", rental: "fun",
 };
@@ -420,7 +420,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         const street = !!t.s || FOOD_STREET.test(`${t.n.ko ?? ""} ${t.n.en ?? ""}`);
         // 관광공사는 공연장을 '문화시설'로 묶어 줌 → 이름이 공연장이면 공연·전시로
         const nm = `${t.n.ko ?? ""} ${t.n.en ?? ""}`;
-        const hallK = !street && t.c !== "food" && t.c !== "shop" && isVenueName(nm) ? venueKind(nm) : null;
+        const hallK = !street && t.c !== "food" && t.c !== "cafe" && t.c !== "shop" && isVenueName(nm) ? venueKind(nm) : null;
         return {
           id: t.id, cat: street ? "food" : hallK ? "show" : t.c, lat: t.lat, lon: t.lon, name: pickName(t.n, L), nameKo: t.n.ko || pickName(t.n, L),
           addr: pickName(t.a, L), img: t.img, tel: t.tel, curated: false, tourId: t.id, enCid: t.f?.en, street, fresh: newSince(t) ?? undefined,
@@ -536,6 +536,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         if (sb2) q = { ...q, sub: sb2 };
       }
       // 박물관·공연장·궁 안의 굿즈샵 → 기념품샵 칩에도 / 이름이 기념품 가게인 쇼핑 장소 → 기념품샵으로
+      // 카페는 식당과 따로 (먹자골목·미쉐린·가맹점은 그대로)
+      if (q.cat === "food" && !q.street && !q.mich && !q.biz && (CAFE_NAME.test(q.nameKo) || CAFE_NAME.test(q.name))) q = { ...q, cat: "cafe" };
       const gd = goodsFor(q.nameKo);
       if (gd) q = { ...q, goods: gd, also: q.also?.includes("souvenir") ? q.also : [...(q.also ?? []), "souvenir"] };
       else if (q.cat === "shop" && !q.biz && (SOUVENIR_NAME.test(q.nameKo) || SOUVENIR_NAME.test(q.name))) q = { ...q, cat: "souvenir" };

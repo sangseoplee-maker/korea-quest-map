@@ -133,6 +133,8 @@ const okImage = (it) => {
 function categoryOf(kind, it) {
   // 공연장은 '문화시설'로 오지만 이름으로 공연·전시로 옮김 (난타극장, 라이브홀, 소극장 …)
   if ((kind === "culture" || kind === "sight") && isVenueName(String(it.title || ""))) return "show";
+  // 음식점 중 카페·전통찻집(cat3 A05020900)은 식당과 따로
+  if (kind === "food") return String(it.cat3 || "") === "A05020900" ? "cafe" : "food";
   if (kind !== "sight") return kind;
   const c1 = String(it.cat1 || "");
   const l1 = String(it.lclsSystm1 || "");

@@ -9,7 +9,7 @@ import type { DictKey, Locale } from "@/lib/i18n";
 import { CAT_ICON } from "@/lib/places";
 import s from "./QuestMap.module.css";
 
-const INTERESTS = ["culture", "food", "shop", "show", "nature", "outdoor", "fun"] as const;
+const INTERESTS = ["culture", "food", "cafe", "shop", "show", "nature", "outdoor", "fun"] as const;
 
 type Info = Pick<Profile, "nickname" | "country" | "interests" | "resident">;
 export type SignedUp = { location: boolean; share: boolean; nickname: string; country: string; interests: string[]; recovery: "sent" | "saved" | null };

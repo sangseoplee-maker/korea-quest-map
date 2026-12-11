@@ -1,6 +1,6 @@
 import { AREAS } from "./areas";
 import { VENUES, VENUE_ICON, type CultureEvent } from "./events";
-import { CAT_ICON, PLACES, type Category } from "./places";
+import { CAFE_NAME, CAT_ICON, PLACES, type Category } from "./places";
 import type { Locale } from "./i18n";
 import { FOOD_STREET } from "@/data/foodStreet.mjs";
 import { FOOD_STREETS, streetArea } from "./foodStreets";
@@ -108,8 +108,10 @@ export function buildIndex(tour: Record<string, TourLite[]>, events: CultureEven
   for (const [area, list] of Object.entries(tour)) {
     for (const t of list) {
       if ((t.n.ko && curatedNames.has(`${norm(t.n.ko)}@${area}`)) || streetTour.has(t.id)) continue;
-      const c: Category = FOOD_STREET.test(`${t.n.ko ?? ""} ${t.n.en ?? ""}`) ? "food" : t.c;
-      out.push(entry({ key: `t-${t.id}`, kind: "tour", id: t.id, area, lat: t.lat, lon: t.lon, names: t.n, sub: t.a, icon: CAT_ICON[c], cat: c, boost: c !== t.c ? 10 : 0 }));
+      const nm = `${t.n.ko ?? ""} ${t.n.en ?? ""}`;
+      const street = FOOD_STREET.test(nm);
+      const c: Category = street ? "food" : t.c === "food" && CAFE_NAME.test(nm) ? "cafe" : t.c;
+      out.push(entry({ key: `t-${t.id}`, kind: "tour", id: t.id, area, lat: t.lat, lon: t.lon, names: t.n, sub: t.a, icon: CAT_ICON[c], cat: c, boost: street && c !== t.c ? 10 : 0 }));
     }
   }
   // 공연장·라이브클럽·클럽 (관광공사에 같은 이름이 있으면 그쪽으로)
