@@ -22,7 +22,7 @@ export const COURSES: Course[] = [
   // ── 경복궁·북촌·인사동
   {
     id: "royal", area: "gyeongbok", emoji: "👑",
-    name: { ko: "왕실 핵심", en: "Royal highlights", zh: "王室精华", ja: "王室ハイライト" },
+    name: { ko: "궁궐 핵심", en: "Palace highlights", zh: "宫殿精华", ja: "宮殿ハイライト" },
     tip: { ko: "오전 10시 수문장 교대식에 맞춰 광화문에서 시작하세요. 화요일은 경복궁 휴궁.", en: "Start at Gwanghwamun for the 10:00 guard ceremony. Gyeongbokgung is closed Tuesdays.", zh: "建议配合上午10点守门将换岗仪式从光化门出发。景福宫周二闭馆。", ja: "午前10時の守門将交代式に合わせて光化門から。景福宮は火曜休宮。" },
     stops: [S("gwanghwamun-square", 20), S("gwanghwamun", 20), S("gyeongbokgung", 90), S("v-folkmuseum", 40), S("bukchon", 40)],
   },
