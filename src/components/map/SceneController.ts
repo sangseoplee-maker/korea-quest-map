@@ -559,6 +559,14 @@ export class SceneController {
     return this.viewH;
   }
 
+  /** 이름표 글씨 배율: 지역 첫 화면 크기가 1. 그보다 축소하면 지도 따라 작아지고(최소 0.6), 확대해도 1 그대로 */
+  get labelScale() {
+    if (!this.w || !this.h || !this.viewH) return 1;
+    const { hw, hd } = this.extent;
+    const home = this.clampH(Math.max(hd * 2, (hw * 2) / (this.w / this.h)) * 0.62);
+    return Math.max(0.6, Math.min(1, home / this.viewH));
+  }
+
   getAnchor(id: string) {
     return this.anchors.get(id);
   }

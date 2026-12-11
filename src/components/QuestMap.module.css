@@ -489,12 +489,12 @@
 .pinLabel {
   order: -1;
   margin-bottom: 3px;
-  font-size: var(--fs-xs);
+  font-size: calc(var(--fs-xs) * var(--zs, 1));
   font-weight: var(--fw-b);
   color: var(--tx);
   background: var(--panel);
   border-radius: var(--r-sm);
-  padding: 1px 6px;
+  padding: 1px calc(6px * var(--zs, 1));
   white-space: nowrap;
 }
 .pinStem {
@@ -573,7 +573,7 @@
 }
 .pinSmall .pinLabel {
   display: none;
-  font-size: var(--fs-xs);
+  font-size: calc(var(--fs-xs) * var(--zs, 1));
   font-weight: var(--fw-b);
 }
 .pinSmall[data-near="1"] .pinLabel,
@@ -1889,29 +1889,29 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  max-width: 190px;
-  padding: 4px 9px 4px 6px;
+  max-width: calc(190px * var(--zs, 1));
+  padding: calc(4px * var(--zs, 1)) calc(9px * var(--zs, 1)) calc(4px * var(--zs, 1)) calc(6px * var(--zs, 1));
   border: 2px solid #fff;
   border-radius: 999px 999px 999px 4px;
   background: #fff;
   color: #222;
-  font-size: var(--fs-sm);
+  font-size: calc(var(--fs-sm) * var(--zs, 1));
   line-height: 1.1;
   white-space: nowrap;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
   cursor: pointer;
 }
 .reportPin > span {
-  font-size: var(--fs-lg);
+  font-size: calc(var(--fs-lg) * var(--zs, 1));
 }
 .reportPin b {
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: var(--fs-sm);
+  font-size: calc(var(--fs-sm) * var(--zs, 1));
 }
 .reportPin i {
   font-style: normal;
-  font-size: var(--fs-xs);
+  font-size: calc(var(--fs-xs) * var(--zs, 1));
   opacity: 0.7;
 }
 .rp_busking {
@@ -3480,6 +3480,86 @@
 .tickerX {
   border-radius: 50%;
 }
+.tickerTools {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+.tickerTools .tickerX {
+  min-width: 30px;
+  min-height: 30px;
+  font-size: var(--fs-lg);
+  line-height: 1;
+  color: var(--tx);
+  opacity: 0.75;
+}
+.tickerTools .tickerX:hover {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.06);
+}
+/* 6줄 보기 */
+.tickerSix {
+  position: absolute;
+  left: 50%;
+  bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, calc(100% - 150px));
+  padding: 6px 6px 8px 12px;
+  border-radius: var(--r-md);
+}
+.tickerHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 2px;
+}
+.tickerHead > small {
+  color: var(--mu);
+  font-size: var(--fs-xs);
+}
+.tickerHead > .tickerTools {
+  margin-left: auto;
+}
+.tickerSix .tickerItem {
+  flex: none;
+  width: 100%;
+  padding: 5px 6px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.tickerSix .tickerItem > b {
+  font-size: var(--fs-sm);
+}
+.tickerRowOn {
+  background: rgba(255, 212, 59, 0.22) !important;
+}
+/* 접힌 상태: 작은 버튼 하나 */
+.tickerMin {
+  position: absolute;
+  left: 50%;
+  bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  padding: 7px 12px;
+  border-radius: var(--r-pill);
+  color: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.tickerMin > b {
+  color: #e03131;
+}
+.tickerMin > em {
+  font-style: normal;
+  color: var(--mu);
+}
 @media (max-width: 520px) {
   .ticker {
     max-width: calc(100% - 90px);
@@ -3487,7 +3567,18 @@
     transform: none;
     bottom: calc(52px + env(safe-area-inset-bottom, 0px));
   }
-  .tickerLive {
+  .tickerSix {
+    width: calc(100% - 90px);
+    left: 10px;
+    transform: none;
+    bottom: calc(52px + env(safe-area-inset-bottom, 0px));
+  }
+  .tickerMin {
+    left: 10px;
+    transform: none;
+    bottom: calc(52px + env(safe-area-inset-bottom, 0px));
+  }
+  .ticker .tickerLive {
     display: none;
   }
   .tickerItem > small {

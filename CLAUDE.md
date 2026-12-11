@@ -30,7 +30,8 @@
 - build-souvenirs(주 1회, 키 없음): OpenStreetMap 기념품 가게 + `src/data/souvenirShops.mjs` → `public/souvenirs.json`(🎁 기념품샵 칩). 박물관 굿즈샵은 `src/lib/goods.ts`
 - build-michelin(매달·명단 바뀌면, 키 없음): `src/data/michelin.mjs`(미쉐린 가이드 서울 스타·빕 구르망 공식 발표 명단을 옮겨 적은 이름·등급·요리) → OSM 식당 점과 이름으로 맞춰 `public/michelin.json`(🎖️ 미쉐린 칩·핀 배지). 못 찾은 곳은 `scripts/michelin-report.json` → 명단에 addr/near/at 보충. 미쉐린 사이트는 봇 검사가 있어 긁지 않음, 새 판이 나오면 발표 기사로 명단 갱신
 - 검색 바로가기(`src/lib/searchCmds.ts`): '미쉐린 한식'·'빕 구르망'→미쉐린 목록·칩, '구글'→구글 평점 맛집, '오늘 공연'·'요즘 인기'·'제보'·'카페' 등→패널·칩. 빈 검색창에 추천 칩
-- 실시간 소식 띠(`LiveTicker.tsx`): 지도 아래 가운데, 제보·오늘 공연/축제·새 장소(🆕)·인기(🔥)를 6초마다 돌리고 그 핀을 통통 튀게. 카드·패널 열리면 숨김
+- 실시간 소식 띠(`LiveTicker.tsx`): 지도 아래 가운데, 제보·오늘 공연/축제·새 장소(🆕)·인기(🔥)를 6초마다 돌리고 그 핀을 통통 튀게. 카드·패널 열리면 숨김. 보기: 한 줄(기본)·6줄·접기(작은 버튼으로 다시 펼침), localStorage `kqm-ticker`
+- 핀 이름표 글씨: 지역 첫 화면 크기가 기준, 축소하면 지도 따라 작아짐(최소 0.6배), 확대하면 그대로(`SceneController.labelScale` → `--zs`)
 - 구글 평점 맛집(먹거리 칩 → '구글 평점 맛집'): 평점 4.3↑·리뷰 100↑ 식당을 열 때만 Places 검색, 패널 안 Google 지도·목록에만 표시(`GoogleTopFood.tsx`). 이 기준으로 우리 3D 지도 핀을 고르거나 저장하지 않음(약관)
 - build-buzz(6시간): 네이버·다음 검색 API로 블로그·카페·커뮤니티 글을 규칙으로 정리 → `public/buzz.json`(장소 카드 '요즘 이야기'), 관리자용 `scripts/buzz-report.json`(큐레이션 후보·⚠️). 검색 결과는 AI에 넣지 않음, 본문 저장 안 함. 자세히는 `docs/data-sources.md`
 - 비밀값: TOURAPI_KEY, NAVER_CLIENT_ID/SECRET, YOUTUBE_API_KEY, DEEPL_API_KEY, GOOGLE_TRANSLATE_KEY, KAKAO_JS_KEY, GOOGLE_MAPS_KEY, SEOUL_KEY, KAKAO_REST_KEY(다음 검색용)

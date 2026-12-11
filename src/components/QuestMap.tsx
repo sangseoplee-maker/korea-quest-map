@@ -248,6 +248,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const visibleRef = useRef<Pin[]>([]);
   // 핀 이름표 크기 [너비, 높이, 핀 전체 높이] (겹침 계산용, 처음 보일 때 한 번만 잼)
   const lblSize = useRef(new Map<string, [number, number, number]>());
+  const zsLast = useRef(1);
 
   const [ready, setReady] = useState(false);
   const [loadedArea, setLoadedArea] = useState("");
@@ -771,6 +772,13 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           el.dataset.near = near ? "1" : "";
           el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`;
           shown.push({ p, el, x: sc.x, y: sc.y });
+        }
+        // 축소하면 이름표 글씨도 지도 따라 작게 (확대 쪽은 지금 크기 그대로)
+        const zs = Math.round(c.labelScale * 20) / 20;
+        if (zs !== zsLast.current && pinsLayerRef.current) {
+          zsLast.current = zs;
+          pinsLayerRef.current.style.setProperty("--zs", String(zs));
+          lblSize.current.clear();
         }
         // 이름표끼리 겹치면 중요한 장소(선택 > 꼭 가볼 곳 > 큐레이션 > 일반) 것만 남김
         // 이름표는 다른 이름표나 같거나 더 중요한 핀의 머리를 덮으면 숨김
@@ -1482,7 +1490,6 @@ export default function QuestMap({ locale }: { locale: Locale }) {
 
   // ───────── 실시간 소식 띠: 제보 · 오늘 공연·축제 · 새로 생긴 곳 · 요즘 인기 를 번갈아 (지도 아래 가운데)
   const [feedPin, setFeedPin] = useState<string | null>(null);
-  const [feedOff, setFeedOff] = useState(false);
   const feed = useMemo<FeedItem[]>(() => {
     const FT = {
       ko: { rep: "지금 제보", today: "오늘", fest: "축제 중", fresh: "새로 생긴 곳", hot: (n: number) => `요즘 인기 ${n}위` },
@@ -1539,7 +1546,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- pick·focus 함수는 매번 새로 만들어지지만 소식 목록은 데이터가 바뀔 때만
   }, [reports, events, pins, hotRank, area.id, L, RT]);
   // 카드·패널이 열려 있으면 띠를 숨기고 핀 깜빡임도 멈춤
-  const feedShown = !feedOff && !loading && panel === "none" && !sel && !selReport && !guide && feed.length > 0;
+  const feedShown = !loading && panel === "none" && !sel && !selReport && !guide && feed.length > 0;
   const feedHi = feedShown ? feedPin : null;
   const reportErr = (e: string | null) => RT.err[(e ?? "").match(/slowdown|already|outside|far|own|gone/)?.[0] ?? "error"];
   const nearPlaceFor = (g: { lat: number; lon: number } | null) => {
@@ -2814,7 +2821,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       )}
 
       {feedShown && (
-        <LiveTicker items={feed} locale={L} onShow={setFeedPin} onHide={() => (setFeedOff(true), setFeedPin(null))} />
+        <LiveTicker items={feed} locale={L} onShow={setFeedPin} />
       )}
 
       <div className={s.bottomLeft}>
