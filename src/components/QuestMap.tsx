@@ -2189,33 +2189,35 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             </div>
           );
         })()}
+        {/* 도움말·나침반·축제 칩: 위 메뉴 바로 아래에 붙여 지도 자리를 넓게 */}
+        <div className={s.toolRow}>
+        {/* 도움말·나침반 (작게, 글자 없이 바늘만) */}
+        <div className={s.sideTools}>
+        <button className={`${s.hud} ${s.helpBtn}`} onClick={() => setGuide("legend")} aria-label={GUIDE_LABEL[L]} title={GUIDE_LABEL[L]}>
+          ❓
+        </button>
+        <button className={`${s.hud} ${s.compass}`} onClick={() => ctrlRef.current?.faceNorth()} title={t("north")}>
+          <div ref={compassRef} className={s.rose}>
+            <span className={s.needleN} />
+            <span className={s.needleS} />
+          </div>
+        </button>
+        </div>
+        {fest && festSpots.length > 0 && (() => {
+          const onN = festSpots.filter((x) => x.st.on.length).length;
+          const dn = Math.round((Date.parse(fest.s) - Date.parse(festToday)) / 864e5);
+          return (
+            <button className={`${s.hud} ${s.festChip} ${panel === "fest" ? s.on : ""}`} onClick={() => setPanel(panel === "fest" ? "none" : "fest")}>
+              <span aria-hidden>{fest.emoji}</span>
+              <b>{fest.name[L]}</b>
+              <em>{dn > 0 ? `D-${dn}` : FEST_ON[L](onN)}</em>
+            </button>
+          );
+        })()}
+        </div>
       </div>
 
       {/* 우상단: 레벨·방위표시 */}
-      {/* 왼쪽 가장자리: 도움말·나침반 (작게, 글자 없이 바늘만) */}
-      <div className={s.sideTools}>
-      <button className={`${s.hud} ${s.helpBtn}`} onClick={() => setGuide("legend")} aria-label={GUIDE_LABEL[L]} title={GUIDE_LABEL[L]}>
-        ❓
-      </button>
-      <button className={`${s.hud} ${s.compass}`} onClick={() => ctrlRef.current?.faceNorth()} title={t("north")}>
-        <div ref={compassRef} className={s.rose}>
-          <span className={s.needleN} />
-          <span className={s.needleS} />
-        </div>
-      </button>
-      </div>
-      {fest && festSpots.length > 0 && (() => {
-        const onN = festSpots.filter((x) => x.st.on.length).length;
-        const dn = Math.round((Date.parse(fest.s) - Date.parse(festToday)) / 864e5);
-        return (
-          <button className={`${s.hud} ${s.festChip} ${panel === "fest" ? s.on : ""}`} onClick={() => setPanel(panel === "fest" ? "none" : "fest")}>
-            <span aria-hidden>{fest.emoji}</span>
-            <b>{fest.name[L]}</b>
-            <em>{dn > 0 ? `D-${dn}` : FEST_ON[L](onN)}</em>
-          </button>
-        );
-      })()}
-
       {/* 오른쪽: 메뉴 막대 (접고 펴기, 5초 동안 안 쓰면 저절로 접힘) */}
       <div className={s.rightCol} onPointerDown={pokeCtl} onPointerMove={pokeCtl} onWheel={pokeCtl} onFocus={pokeCtl}>
       <button

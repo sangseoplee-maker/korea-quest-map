@@ -3153,11 +3153,16 @@
   flex: none;
 }
 /* 도움말·나침반: 메뉴 막대 왼쪽 위 (막대가 그 자리까지 길게) */
-.sideTools {
-  position: absolute;
-  left: 10px;
-  top: calc(190px + env(safe-area-inset-top, 0px));
+.toolRow {
   display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  pointer-events: none;
+}
+.sideTools {
+  display: flex;
+  flex: none;
   flex-direction: column;
   align-items: center;
   gap: 6px;
@@ -3633,14 +3638,13 @@
 
 /* ───── 도시 대형 축제 (서울윈터페스티벌): 칩 · 패널 · 핀 */
 .festChip {
-  position: absolute;
-  left: 58px;
-  top: calc(190px + env(safe-area-inset-top, 0px));
-  z-index: 3;
+  position: relative;
+  pointer-events: auto;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 6px;
-  max-width: calc(100% - 130px);
+  max-width: min(100%, calc(100vw - 130px));
   padding: 7px 12px 7px 9px;
   border: 0;
   border-radius: var(--r-pill);
