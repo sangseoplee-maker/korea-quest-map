@@ -1259,6 +1259,87 @@ export const PLACES: Place[] = [
       ja: "ふぐ料理の店。澄んだふぐちりは二日酔いにも。",
     },
   },
+  // ── 종로·을지로·익선동 (좌표: OpenStreetMap)
+  {
+    id: "cheonggye-plaza", area: "jongno", cat: "nature", tier: 2, lat: 37.56921, lon: 126.97798,
+    name: { ko: "청계광장·광통교", en: "Cheonggye Plaza & Gwangtonggyo", zh: "清溪广场·广通桥", ja: "清渓広場・広通橋" },
+    desc: {
+      ko: "청계천이 시작되는 광장. 계단을 내려가 물길을 따라 걸으면 조선 시대 돌다리 광통교가 나와요. 겨울엔 등불 축제로 물길 위가 환해져요.",
+      en: "The plaza where Cheonggyecheon begins. Walk down the steps and along the water to Gwangtonggyo, a Joseon-era stone bridge. In winter, lantern displays light up the stream.",
+      zh: "清溪川的起点广场。走下台阶沿溪而行，可以看到朝鲜时代的石桥广通桥。冬天溪流上会点亮灯笼展。",
+      ja: "清渓川が始まる広場。階段を下りて水辺を歩くと朝鮮時代の石橋・広通橋へ。冬は灯籠の祭りで川面が明るく彩られる。",
+    },
+  },
+  {
+    id: "bosingak", area: "jongno", cat: "culture", tier: 2, lat: 37.56979, lon: 126.98344,
+    name: { ko: "보신각", en: "Bosingak Belfry", zh: "普信阁", ja: "普信閣" },
+    desc: {
+      ko: "조선 시대 한양 도성의 문을 열고 닫는 시각을 알리던 종루. 해마다 12월 31일 자정 '제야의 종' 타종 행사가 열리는 곳이에요.",
+      en: "The bell pavilion that once signalled the opening and closing of Hanyang's city gates. Every New Year's Eve at midnight, the bell is rung here.",
+      zh: "朝鲜时代报知汉阳都城城门开闭时间的钟楼。每年12月31日午夜在这里举行“除夕敲钟”仪式。",
+      ja: "朝鮮時代、漢陽都城の門の開閉時刻を知らせた鐘楼。毎年12月31日の真夜中に「除夜の鐘」の打鐘行事が行われる。",
+    },
+  },
+  {
+    id: "pimatgol", area: "jongno", cat: "food", lat: 37.57193, lon: 126.98083,
+    name: { ko: "피맛골", en: "Pimatgol Alley", zh: "避马胡同", ja: "ピマッコル" },
+    desc: {
+      ko: "종로 큰길 뒤 좁은 골목. 말 탄 양반을 피해 서민들이 다니던 길이라 '피맛골'이라 불렸어요. 생선구이·빈대떡·막걸리 집이 이어져요.",
+      en: "A narrow lane behind Jongno's main road, named for commoners who used it to avoid nobles on horseback. Grilled fish, mung-bean pancakes and makgeolli.",
+      zh: "钟路大街背后的窄巷。百姓为了躲避骑马的贵族而走这条路，因此得名“避马胡同”。烤鱼、绿豆饼和米酒店相连。",
+      ja: "鍾路の大通り裏の細い路地。馬に乗った両班を避けて庶民が通った道なので「避馬（ピマッ）コル」。焼き魚・ピンデトッ・マッコリの店が続く。",
+    },
+  },
+  {
+    id: "tapgol-park", area: "jongno", cat: "culture", tier: 2, lat: 37.57116, lon: 126.98827,
+    name: { ko: "탑골공원", en: "Tapgol Park", zh: "塔谷公园", ja: "タプコル公園" },
+    desc: {
+      ko: "서울 최초의 근대 공원. 1919년 3·1 운동 때 독립선언서를 읽은 팔각정과 조선 초 원각사지 십층석탑(유리 보호각 안)이 있어요.",
+      en: "Seoul's first modern park. The octagonal pavilion is where the Declaration of Independence was read in 1919, and a 15th-century ten-storey marble pagoda stands under a glass shelter.",
+      zh: "首尔第一座近代公园。有1919年三一运动时宣读独立宣言的八角亭，以及朝鲜初期的圆觉寺址十层石塔（在玻璃保护阁中）。",
+      ja: "ソウル初の近代公園。1919年の三・一運動で独立宣言書が読まれた八角亭と、朝鮮初期の円覚寺址十層石塔（ガラスの保護閣の中）がある。",
+    },
+  },
+  {
+    id: "seosulla-gil", area: "jongno", cat: "culture", tier: 2, lat: 37.57425, lon: 126.99189,
+    name: { ko: "서순라길", en: "Seosulla-gil", zh: "西巡逻路", ja: "西巡邏キル" },
+    desc: {
+      ko: "종묘 서쪽 돌담을 따라 걷는 길. 담장 옆으로 한옥 카페·공방·귀금속 작업실이 이어져 익선동보다 한적하게 산책하기 좋아요.",
+      en: "A lane along Jongmyo's western stone wall, lined with hanok cafés, craft studios and jewellery workshops—a quieter stroll than Ikseon-dong.",
+      zh: "沿着宗庙西侧石墙的小路。墙边有韩屋咖啡馆、工坊和首饰作坊，比益善洞更清静，适合散步。",
+      ja: "宗廟の西側の石垣沿いの道。韓屋カフェ・工房・宝飾工房が並び、益善洞より静かに散歩できる。",
+    },
+  },
+  {
+    id: "sewoon-rooftop", area: "jongno", cat: "view", tier: 2, lat: 37.56949, lon: 126.99516,
+    name: { ko: "세운상가·세운옥상", en: "Sewoon Sangga & Rooftop", zh: "世运商街·世运屋顶", ja: "世運商街・世運屋上" },
+    desc: {
+      ko: "1968년에 지은 한국 첫 주상복합 전자상가. 옥상 전망대에선 종묘 숲과 남산타워가 한눈에 보이고, 안에는 세운전자박물관과 작은 공방들이 있어요.",
+      en: "Korea's first mixed-use electronics arcade (1968). The rooftop deck looks out over Jongmyo's woods to N Seoul Tower; inside are the Sewoon Digital Museum and small workshops.",
+      zh: "1968年建成的韩国第一座住商复合电子商街。屋顶观景台可一览宗庙树林和南山塔，里面还有世运电子博物馆和小工坊。",
+      ja: "1968年に建てられた韓国初の住商複合電子商街。屋上展望台から宗廟の森と南山タワーが一望でき、中には世運電子博物館や小さな工房がある。",
+    },
+  },
+  {
+    id: "euljiro-alley", area: "jongno", cat: "fun", tier: 2, lat: 37.5662, lon: 126.9922,
+    name: { ko: "을지로 골목 (힙지로)", en: "Euljiro back alleys ('Hipjiro')", zh: "乙支路小巷（Hipjiro）", ja: "乙支路の路地（ヒプチロ）" },
+    desc: {
+      ko: "인쇄소·공구상·조명 가게 사이 낡은 건물 위층에 간판 없는 바·카페·와인집이 숨어 있는 골목. 낮엔 작업장, 밤엔 술집 거리로 바뀌어요.",
+      en: "Among print shops, tool dealers and lighting stores, sign-less bars, cafés and wine spots hide on the upper floors of old buildings—workshops by day, bar alleys by night.",
+      zh: "在印刷厂、工具店和灯具店之间，旧楼上层藏着没有招牌的酒吧、咖啡馆和葡萄酒吧。白天是作坊，晚上变成酒吧街。",
+      ja: "印刷所・工具店・照明店の間、古いビルの上階に看板のないバー・カフェ・ワインバーが隠れる路地。昼は作業場、夜は飲み屋街に。",
+    },
+  },
+  {
+    id: "nogari-alley", area: "jongno", cat: "food", tier: 2, lat: 37.567, lon: 126.9916,
+    name: { ko: "을지로 노가리 골목", en: "Euljiro Nogari Alley", zh: "乙支路明太鱼干胡同", ja: "乙支路ノガリ横丁" },
+    desc: {
+      ko: "을지로3가역 근처, 해 질 무렵이면 골목에 플라스틱 의자가 깔리는 노천 호프 거리. 연탄불에 구운 노가리(어린 명태)에 생맥주 한 잔이 기본이에요.",
+      en: "Near Euljiro 3-ga Station, plastic stools fill the lane at dusk for open-air beer. The classic order: draft beer with charcoal-grilled nogari (dried young pollock).",
+      zh: "乙支路3街站附近，傍晚巷子里摆满塑料椅的露天啤酒街。基本搭配是炭火烤的小明太鱼干配生啤。",
+      ja: "乙支路3街駅近く、日暮れになると路地にプラスチックの椅子が並ぶ屋外ビアストリート。練炭で焼いたノガリ（小さなスケトウダラの干物）に生ビールが定番。",
+    },
+  },
   // ── 청담·압구정 로데오 (좌표: OpenStreetMap)
   {
     id: "garosugil", area: "cheongdam", cat: "shop", tier: 2, lat: 37.52063, lon: 127.02318,

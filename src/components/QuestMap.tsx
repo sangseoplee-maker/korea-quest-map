@@ -46,7 +46,7 @@ import { loadMichelin, michBadge, michLine, type MichelinData } from "@/lib/mich
 import { loadCafes, type OsmCafe } from "@/lib/cafes";
 import type { SearchAct } from "@/lib/searchCmds";
 import LiveTicker, { type FeedItem } from "./LiveTicker";
-import { FOOD_STREETS, streetArea } from "@/lib/foodStreets";
+import { FOOD_STREETS } from "@/lib/foodStreets";
 import { kakaoCategory, kakaoKeyword, kakaoOn, kakaoQueriesFor, type KPlace } from "@/lib/kakao";
 import { agoText, ReportCard, reportIcon, reportLabel, ReportPanel, RTX } from "./ReportPanel";
 import { fetchReports, myReportXp, REPORT_XP, submitReport, voteReport, type LiveReport, type ReportDetail, type ReportKind } from "@/lib/reports";
@@ -174,6 +174,8 @@ function sameName(a: string, b: string) {
   const x = nk0(a), y = nk0(b);
   return !!x && !!y && (x === y || (Math.min(x.length, y.length) >= 3 && (x.includes(y) || y.includes(x))));
 }
+/** 지도 네모 안의 점인지 (지역끼리 겹친 곳은 양쪽 지도에 다 보이게) */
+const inBbox = (p: { lat: number; lon: number }, [s, w, n, e]: readonly number[]) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e;
 function nearM(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
   return Math.hypot((a.lon - b.lon) * 88300, (a.lat - b.lat) * 110540);
 }
@@ -379,7 +381,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [toast, setToast] = useState("");
 
   const area = getArea(areaId);
-  const cityShown = useMemo(() => (cityOn ? city.filter((x) => x.area === area.id) : []), [city, cityOn, area.id]);
+  const cityShown = useMemo(() => (cityOn ? city.filter((x) => x.area === area.id || (x.lat != null && x.lon != null && inBbox(x as { lat: number; lon: number }, area.bbox))) : []), [city, cityOn, area.id, area.bbox]);
   // 한강공원 모이는 곳 배지: 공원 코드 → 실시간 붐빔 단계 (0 여유 ~ 3 붐빔)
   const crowdLv = useMemo(() => new Map(city.map((x) => [x.code, x] as const)), [city]);
   const night = dayF < 0.35;
@@ -387,7 +389,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const fc = useMemo(() => currentWeather(wx, clock ? new Date(clock) : undefined), [wx, clock]);
   const weatherNow: Weather = settings.weather === "auto" ? (fc?.weather ?? "clear") : settings.weather;
   const dustNow = settings.dust >= 0 ? settings.dust : (fc?.dust ?? 1);
-  const areaPlaces = useMemo(() => PLACES.filter((p) => p.area === area.id), [area.id]);
+  // 이 지역 장소 + 이웃 지역 장소라도 이 지도 네모 안이면 함께 (종로·을지로처럼 겹친 지역)
+  const areaPlaces = useMemo(() => PLACES.filter((p) => p.area === area.id || inBbox(p, area.bbox)), [area.id, area.bbox]);
   const L: Locale = LOCALES.indexOf(locale) >= 0 ? locale : "en";
   // ───────── 카카오 실시간 장소 (저장하지 않고 지금 지역을 보는 동안만 메모리에)
   const [kplaces, setKplaces] = useState<{ area: string; list: KPlace[] }>({ area: "", list: [] });
@@ -418,6 +421,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
 
   // 큐레이션 관광지가 먼저, 같은 자리(60m 이내)의 TourAPI 장소는 중복으로 보고 뺌
   const pins = useMemo<Pin[]>(() => {
+    // 이 지역 것 + 이웃 지역 것이라도 이 지도 안에 들어오면 함께 보임
+    const here = (x: { area?: string | null; lat?: number; lon?: number }) => x.area === area.id || (x.lat != null && x.lon != null && inBbox(x as { lat: number; lon: number }, area.bbox));
     const cur: Pin[] = areaPlaces.map((p) => {
       // 같은 자리의 관광공사 장소 (이름이 같으면 우선) → 상세 설명·VisitKorea 링크
       const near = tour.filter((t) => nearM(p, t) < 500); // 큰 궁궐은 대표 좌표가 수백 m 떨어지기도 함
@@ -433,7 +438,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       };
     });
     // 서울 먹자골목 (직접 정리한 목록) — 관광공사에 같은 골목이 있으면 사진·상세 설명을 이어받음
-    const streets = FOOD_STREETS.filter((f) => streetArea(f) === area.id);
+    const streets = FOOD_STREETS.filter((f) => inBbox(f, area.bbox));
     const fs: Pin[] = streets.map((f) => {
       const t = f.tour ? tour.find((x) => x.id === f.tour) : undefined;
       return {
@@ -457,14 +462,14 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         } as Pin;
       });
     // 미술관·박물관·공연장 (큰 핀) + 공연장 밖의 행사 (작은 핀)
-    const venues: Pin[] = VENUES.filter((v) => v.area === area.id).map((v) => ({
+    const venues: Pin[] = VENUES.filter(here).map((v) => ({
       id: `v-${v.id}`, cat: "show", lat: v.lat, lon: v.lon, name: v.name[L], nameKo: v.name.ko, curated: true, icon: VENUE_ICON[v.kind], venue: v.id, landmark: v.landmark, tier: v.tier,
       ...(v.kind === "concert" ? { sub: "live" as Sub } : v.kind === "theater" ? { sub: "stage" as Sub } : {}),
       also: v.kind === "museum" || v.kind === "gallery" ? ["culture" as Category] : undefined,
     }));
     // 인디고·OSM·블로그에서 모은 공연장·클럽 (관광공사·큐레이션에 이미 있는 곳은 그쪽에 정보만 더함)
     const halls: Pin[] = [];
-    for (const v of liveV.filter((x) => x.area === area.id)) {
+    for (const v of liveV.filter(here)) {
       const vk = v.n.ko || pickName(v.n, L);
       const twin = [...cur, ...venues, ...extra].find((p) => nearM(p, v) < 120 && (sameName(p.nameKo, vk) || (v.n.en ? sameName(p.name, v.n.en) : false)));
       if (twin) {
@@ -482,7 +487,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     }
     // 기념품 가게 (OpenStreetMap + 직접 고른 곳) — 이미 있는 장소면 그 핀을 기념품샵 칩에도
     const gifts: Pin[] = [];
-    for (const g of souv.filter((x) => x.area === area.id)) {
+    for (const g of souv.filter(here)) {
       const gk = g.n.ko || pickName(g.n, L);
       // 'Museum Shop'·'기념품점'처럼 이름이 일반적이면 가까운 박물관·궁(굿즈샵 정보가 있는 곳) 안의 가게로 봄
       const generic = /^(museum\s?shop|gift\s?shop|souvenir\s?shop|뮤지엄\s?[샵숍]|기념품\s?(점|가게|샵|숍)?)$/i.test(gk.trim());
@@ -513,7 +518,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     }
     // 카페 (OpenStreetMap) — 이미 있는 장소면 그 핀을 카페로, 없으면 새 핀
     const cafePins: Pin[] = [];
-    for (const c of cafes.filter((x) => x.area === area.id)) {
+    for (const c of cafes.filter(here)) {
       const ck = c.n.ko || pickName(c.n, L);
       const twin = [...cur, ...extra, ...michs].find((p) => nearM(p, c) < 60 && (sameName(p.nameKo, ck) || (c.n.en ? sameName(p.name, c.n.en) : false)));
       if (twin) {
@@ -526,7 +531,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     const hgPins: Pin[] = [];
     for (const k of hg) {
       const park = pickName(k.n, L);
-      for (const h of k.hot.filter((x) => x.area === area.id)) {
+      for (const h of k.hot.filter(here)) {
         const hk = h.n.ko || pickName(h.n, L);
         const twin = [...cur, ...extra].find((p) => nearM(p, h) < 150 && sameName(p.nameKo, hk));
         if (twin) {
@@ -535,7 +540,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         }
         hgPins.push({ id: h.id, cat: "nature", also: ["outdoor"], lat: h.lat, lon: h.lon, name: pickName(h.n, L), nameKo: hk, desc: h.d ? pickName(h.d, L) : undefined, curated: true, icon: "👥", crowd: { code: k.code, park } });
       }
-      for (const c of k.cvs.filter((x) => x.area === area.id)) {
+      for (const c of k.cvs.filter(here)) {
         hgPins.push({ id: c.id, cat: "service", lat: c.lat, lon: c.lon, name: pickName(c.n, L) || "🏪", nameKo: c.n.ko || "", curated: false, icon: "🏪", osmShop: true, cvs: { hours: c.hours, park } });
       }
     }
@@ -544,7 +549,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     // 끝난 행사는 지우지 않고 30일 동안 흐린 '종료' 핀으로 (목록은 공연·축제 패널의 '지난 행사' 탭에 60일)
     const endedFrom = new Date(Date.parse(today) - 30 * 864e5).toISOString().slice(0, 10);
     const evs: Pin[] = events
-      .filter((e) => e.area === area.id && !e.venue && e.lat && e.lon && e.e >= endedFrom)
+      .filter((e) => here(e) && !e.venue && e.lat && e.lon && e.e >= endedFrom)
       .filter((e) => !hallPos.some((h) => nearM(h, { lat: e.lat!, lon: e.lon! }) < 35)) // 공연장 핀 안에서 일정으로 보여 줌
       .map((e) => ({
         id: `e-${e.id}`, cat: "show", lat: e.lat!, lon: e.lon!, name: e.t[L] || e.t.en || e.t.ko || "", nameKo: e.t.ko || "", img: e.img, curated: false,
@@ -954,18 +959,19 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     setLoading(true);
     Promise.all([loadAreaData(area, areaPlaces), loadTourPlaces(area), getEvents(), publicMerchants(area.id), loadLiveVenues(), loadSouvenirs(), loadMichelin(), loadCafes(), loadHangang()]).then(([data, tp, ev, shop, lv, sv, mi, cf, hgp]) => {
       if (cancel || !ctrlRef.current) return;
+      const here = (x: { area?: string | null; lat?: number; lon?: number }) => x.area === area.id || (x.lat != null && x.lon != null && inBbox(x as { lat: number; lon: number }, area.bbox));
       const pts: MapPoint[] = [
         ...areaPlaces,
-        ...FOOD_STREETS.filter((f) => streetArea(f) === area.id).map((f) => ({ id: f.id, lat: f.lat, lon: f.lon })),
+        ...FOOD_STREETS.filter((f) => inBbox(f, area.bbox)).map((f) => ({ id: f.id, lat: f.lat, lon: f.lon })),
         ...tp.map((t) => ({ id: t.id, lat: t.lat, lon: t.lon })),
-        ...VENUES.filter((v) => v.area === area.id).map((v) => ({ id: `v-${v.id}`, lat: v.lat, lon: v.lon, landmark: v.landmark })),
-        ...ev.filter((e) => e.area === area.id && !e.venue && e.lat && e.lon).map((e) => ({ id: `e-${e.id}`, lat: e.lat!, lon: e.lon! })),
+        ...VENUES.filter(here).map((v) => ({ id: `v-${v.id}`, lat: v.lat, lon: v.lon, landmark: v.landmark })),
+        ...ev.filter((e) => here(e) && !e.venue && e.lat && e.lon).map((e) => ({ id: `e-${e.id}`, lat: e.lat!, lon: e.lon! })),
         ...shop.list.map((m) => ({ id: `m-${m.id}`, lat: m.lat, lon: m.lon, shop: cleanDeco(m.deco) ?? undefined })),
-        ...lv.filter((v) => v.area === area.id).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
-        ...sv.filter((v) => v.area === area.id).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
+        ...lv.filter(here).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
+        ...sv.filter(here).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
         ...mi.items.filter((v) => v.lat >= area.bbox[0] && v.lat <= area.bbox[2] && v.lon >= area.bbox[1] && v.lon <= area.bbox[3]).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
-        ...cf.filter((v) => v.area === area.id).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
-        ...hgp.flatMap((k) => [...k.hot, ...k.cvs]).filter((v) => v.area === area.id).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
+        ...cf.filter(here).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
+        ...hgp.flatMap((k) => [...k.hot, ...k.cvs]).filter(here).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
       ];
       ctrlRef.current.setArea(area, data, pts);
       if (meModeRef.current === "traveler") ctrlRef.current.setMe(travelerSpot(area.id), true);
@@ -2635,7 +2641,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           T={{ title: t("gTopTitle"), note: t("gTopNote"), empty: t("gTopEmpty"), noKey: t("gTopNoKey"), more: t("gTopMore"), close: t("close"), reviews: t("gTopReviews") }}
           areaName={area.name[L]}
           box={area.bbox}
-          streets={FOOD_STREETS.filter((f) => streetArea(f) === area.id).map((f) => ({ name: f.name.ko, lat: f.lat, lon: f.lon }))}
+          streets={FOOD_STREETS.filter((f) => inBbox(f, area.bbox)).map((f) => ({ name: f.name.ko, lat: f.lat, lon: f.lon }))}
           night={night}
           onClose={() => setGTop(false)}
         />

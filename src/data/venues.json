@@ -389,5 +389,22 @@
       "송은문화재단",
       "SONGEUN"
     ]
+  },
+  {
+    "id": "donhwamun-gugak",
+    "area": "jongno",
+    "kind": "theater",
+    "lat": 37.57725,
+    "lon": 126.99073,
+    "name": {
+      "ko": "서울돈화문국악당",
+      "en": "Seoul Donhwamun Traditional Theater",
+      "zh": "首尔敦化门国乐堂",
+      "ja": "ソウル敦化門国楽堂"
+    },
+    "keywords": [
+      "돈화문국악당",
+      "서울돈화문국악당"
+    ]
   }
 ]

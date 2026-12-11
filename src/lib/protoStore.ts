@@ -78,8 +78,8 @@ function demo(): ProtoState {
     scraps: [
       { type: "place", id: "gyeongbokgung", title: "경복궁", sub: "경복궁·북촌·인사동", area: "gyeongbok", lat: 37.5788, lon: 126.977, at: ago(90) },
       { type: "post", id: "p1", title: "금요일 인디 공연, 스탠딩 앞줄 강추해요", sub: "리뷰 · 홍대·연남·경의선숲길", area: "hongdae", at: ago(60 * 5) },
-      { type: "place", id: "dongmyo-market", title: "동묘 벼룩시장", sub: "동대문·광장시장·낙산", area: "dongdaemun", lat: 37.5732, lon: 127.0177, at: ago(60 * 30) },
-      { type: "post", id: "p7", title: "금요일 밤 낙산 성곽길 야경 산책 같이 해요", sub: "같이 가요 · 동대문·광장시장·낙산", area: "dongdaemun", at: ago(60 * 50) },
+      { type: "place", id: "dongmyo-market", title: "동묘 벼룩시장", sub: "동대문·광장시장·DDP·한양도성", area: "dongdaemun", lat: 37.5732, lon: 127.0177, at: ago(60 * 30) },
+      { type: "post", id: "p7", title: "금요일 밤 낙산 성곽길 야경 산책 같이 해요", sub: "같이 가요 · 동대문·광장시장·DDP·한양도성", area: "dongdaemun", at: ago(60 * 50) },
     ],
     comments: { p3: [{ id: "dc1", author: ME.name, flag: ME.flag, body: "망원 쪽 실내 클라이밍장도 재밌어요!", at: ago(140), mine: true }] },
     joined: ["p7"],

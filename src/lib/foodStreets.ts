@@ -68,7 +68,7 @@ export const FOOD_STREETS: FoodStreet[] = [
     },
   },
   {
-    id: "fs-golbaengi", lat: 37.5662, lon: 126.9925,
+    id: "fs-golbaengi", lat: 37.5656, lon: 126.9899, // OSM 을지로골뱅이골목·영락골뱅이
     name: { ko: "을지로 골뱅이골목", en: "Euljiro Sea Snail Alley", zh: "乙支路海螺胡同", ja: "乙支路ツブ貝横丁" },
     desc: {
       ko: "1960년대 말부터 이어진 골뱅이무침 골목. 파채와 매콤한 양념에 쥐포·대구포를 곁들여 먹어요.",

@@ -19,6 +19,7 @@
 - 화풍 '동화 애니'(키 toon, 예전 만화풍 자리): 유럽 옛 시가지처럼 회벽·박공지붕·굴뚝(`addTaleHouses`), 깊은 하늘색·짙은 숲, 옅은 연필 선. 특정 작품 이름은 쓰지 않음
 - 나무 모델: Kenney Nature Kit(CC0)을 `public/models/nature.json`으로 바꿔 씀(`map/nature.ts`, 화풍별 종류는 `treeSet`). 화면 효과(설정 '화면 느낌': 기본·은은한 빛, 기본값 은은한 빛)는 블룸, 고품질 효과 켤 때만. 수채화 효과는 흐릿하다고 해서 뺌. '효과 더하기'(설정, 각각 켜고 끔): 또렷하게·건물 틈 그늘(GTAO)·구름 그림자·햇살 빛줄기·반짝이는 물결·미니어처·만화 셀 그림자 + 색감 필터 — `map/fx.ts`, `SceneController.setFx`
 - 큐레이션 데이터: `src/lib/places.ts`(장소), `foodStreets.ts`, `courses.ts`, 지역 경계 `src/data/areas.json`
+- 지역 순서 = areas.json 순서(지역 고르기 목록). 스크립트의 `areaOf`는 첫 번째로 맞는 지역에 넣지만, 앱은 지역끼리 겹친 곳의 장소·카페·공연장·행사를 지도 네모(bbox) 안이면 양쪽 지도에 다 보여 줌(`inBbox`)
 - 생성 데이터(`public/*.json`, `public/areas`, `public/places`)는 GitHub Actions가 만듦 — 손으로 고치지 말 것
 
 ## GitHub Actions

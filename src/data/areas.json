@@ -31,6 +31,30 @@
     ]
   },
   {
+    "id": "jongno",
+    "bbox": [
+      37.5615,
+      126.9755,
+      37.5775,
+      127.0005
+    ],
+    "hills": [],
+    "name": {
+      "ko": "종로·을지로·익선동",
+      "en": "Jongno · Euljiro · Ikseon-dong",
+      "zh": "钟路·乙支路·益善洞",
+      "ja": "鍾路・乙支路・益善洞"
+    },
+    "sigungu": [
+      23,
+      24
+    ],
+    "ldong": [
+      110,
+      140
+    ]
+  },
+  {
     "id": "myeongdong",
     "bbox": [
       37.548,
@@ -47,10 +71,10 @@
       }
     ],
     "name": {
-      "ko": "명동·남산",
-      "en": "Myeongdong · Namsan",
-      "zh": "明洞·南山",
-      "ja": "明洞・南山"
+      "ko": "명동·N서울타워·남대문시장",
+      "en": "Myeongdong · N Seoul Tower · Namdaemun Market",
+      "zh": "明洞·N首尔塔·南大门市场",
+      "ja": "明洞・Nソウルタワー・南大門市場"
     },
     "sigungu": [
       24,
@@ -59,6 +83,37 @@
     "ldong": [
       140,
       170
+    ]
+  },
+  {
+    "id": "dongdaemun",
+    "bbox": [
+      37.56,
+      126.993,
+      37.584,
+      127.028
+    ],
+    "hills": [
+      {
+        "lat": 37.5808,
+        "lon": 127.0077,
+        "r": 330,
+        "h": 50
+      }
+    ],
+    "name": {
+      "ko": "동대문·광장시장·DDP·한양도성",
+      "en": "Dongdaemun · Gwangjang Market · DDP · Seoul City Wall",
+      "zh": "东大门·广藏市场·DDP·汉阳都城",
+      "ja": "東大門・広蔵市場・DDP・漢陽都城"
+    },
+    "sigungu": [
+      23,
+      24
+    ],
+    "ldong": [
+      110,
+      140
     ]
   },
   {
@@ -325,37 +380,6 @@
     ],
     "ldong": [
       440
-    ]
-  },
-  {
-    "id": "dongdaemun",
-    "bbox": [
-      37.56,
-      126.993,
-      37.584,
-      127.028
-    ],
-    "hills": [
-      {
-        "lat": 37.5808,
-        "lon": 127.0077,
-        "r": 330,
-        "h": 50
-      }
-    ],
-    "name": {
-      "ko": "동대문·광장시장·낙산",
-      "en": "Dongdaemun · Gwangjang Market · Naksan",
-      "zh": "东大门·广藏市场·骆山",
-      "ja": "東大門・広蔵市場・駱山"
-    },
-    "sigungu": [
-      23,
-      24
-    ],
-    "ldong": [
-      110,
-      140
     ]
   },
   {

@@ -146,6 +146,13 @@ export const COURSES: Course[] = [
     tip: { ko: "리움은 온라인 예약이 편해요. 저녁엔 블루스퀘어 공연까지 이어 보세요.", en: "Book Leeum online. In the evening, finish with a show at Blue Square.", zh: "Leeum建议在线预约。晚上可以接着去Blue Square看演出。", ja: "リウムはオンライン予約が便利。夜はブルースクエアの公演へ。" },
     stops: [S("hannam-leeum", 90), S("hyundaicard-music", 40), S("hannam-street", 60), S("maebongsan-view", 40), S("v-bluesquare", 120)],
   },
+  // ── 종로·을지로·익선동
+  {
+    id: "jongno", area: "jongno", emoji: "🏮",
+    name: { ko: "청계광장에서 을지로 노가리 골목까지", en: "Cheonggye Plaza to Euljiro's nogari alley", zh: "从清溪广场到乙支路明太鱼干胡同", ja: "清渓広場から乙支路ノガリ横丁へ" },
+    tip: { ko: "낮엔 익선동·서순라길, 해 질 무렵 세운옥상에서 노을을 보고 을지로로 내려가면 딱 좋아요. 종묘는 화요일 휴무.", en: "Do Ikseon-dong and Seosulla-gil by day, catch sunset on the Sewoon rooftop, then head down into Euljiro. Jongmyo closes Tuesdays.", zh: "白天逛益善洞和西巡逻路，傍晚在世运屋顶看晚霞，再走到乙支路刚刚好。宗庙周二闭馆。", ja: "昼は益善洞・西巡邏キル、夕暮れに世運屋上で夕焼けを見て乙支路へ下るのがぴったり。宗廟は火曜休み。" },
+    stops: [S("cheonggye-plaza", 20), S("bosingak", 10), S("pimatgol", 40), S("tapgol-park", 20), S("ikseondong", 60), S("seosulla-gil", 30), S("sewoon-rooftop", 30), S("nogari-alley", 60)],
+  },
   // ── 경리단길·해방촌
   {
     id: "haebangchon", area: "haebangchon", emoji: "🌇",
