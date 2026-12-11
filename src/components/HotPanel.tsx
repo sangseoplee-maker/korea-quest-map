@@ -4,7 +4,8 @@ import type { Locale } from "@/lib/i18n";
 import { AREAS } from "@/lib/areas";
 import { CAT_ICON } from "@/lib/places";
 import { POST_ICON, type Post } from "@/lib/community";
-import { hotPlaces, hotPosts, onHotChange, type HotKind, type HotPlace, type Period } from "@/lib/trending";
+import { everyVisible } from "@/lib/areaLive";
+import { hotPlaces, hotPosts, type HotKind, type HotPlace, type Period } from "@/lib/trending";
 import { Ico } from "./Ico";
 import { loadTourPlaces, newSince } from "./map/areaData";
 import s from "./QuestMap.module.css";
@@ -73,18 +74,9 @@ export default function HotPanel({
     /* eslint-disable-next-line react-hooks/set-state-in-effect -- 조건이 바뀌면 목록 비우고 다시 */
     if (tab === "post") setPosts(null); else if (tab === "new") setNews(null); else setPlaces(null);
     void load();
-    const id = window.setInterval(() => void load(), 60000); // 실시간 연결이 끊겨도 1분마다
-    return () => window.clearInterval(id);
+    // 실시간 구독 대신 1분마다, 화면이 보일 때만 (DB 연결 아끼기)
+    return everyVisible(() => void load(), 60000);
   }, [load, tab]);
-  useEffect(() => {
-    let off: (() => void) | undefined;
-    let stop = false;
-    void onHotChange(() => void load(true)).then((f) => (stop ? f() : (off = f)));
-    return () => {
-      stop = true;
-      off?.();
-    };
-  }, [load]);
 
   return (
     <section className={`${s.hud} ${s.community} ${s.hotPanel}`}>

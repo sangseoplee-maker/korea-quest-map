@@ -22,8 +22,8 @@ import AccountPanel, { type SignedUp } from "./AccountPanel";
 import { applyPush, couponSeen, loadPrefs, pushSupport, recentNotices, updatePushArea, updatePushCell, type Notice, type PushPrefs } from "@/lib/push";
 import { flag, loadProfile, saveProfile, suggestLook, watchSession, type Profile } from "@/lib/account";
 import { loadLook, randomLook, saveLook, type AvatarLook } from "@/lib/avatar";
-import { fetchNeighbors, leavePresence, presenceReady, publishPresence, snapToCell, type Neighbor } from "@/lib/presence";
-import { claimDrop, dropPos, fetchDrops, myCoupons, PICK_RANGE, redeem, type DropItem, type MyCoupon } from "@/lib/drops";
+import { leavePresence, presenceReady, publishPresence, snapToCell, type Neighbor } from "@/lib/presence";
+import { claimDrop, dropPos, myCoupons, PICK_RANGE, redeem, type DropItem, type MyCoupon } from "@/lib/drops";
 import CouponWallet from "./CouponWallet";
 import SearchPanel from "./SearchPanel";
 import { Ico } from "./Ico";
@@ -34,7 +34,8 @@ import GoogleRating from "./GoogleRating";
 import GoogleTopFood from "./GoogleTopFood";
 import PlaceBuzz from "./PlaceBuzz";
 import HotPanel from "./HotPanel";
-import { hotPlaces, likePlace, myPlaceLikes, onHotChange, placeLikeCount } from "@/lib/trending";
+import { hotPlaces, likePlace, myPlaceLikes, placeLikeCount } from "@/lib/trending";
+import { AREA_LIVE_MS, everyVisible, fetchAreaLive } from "@/lib/areaLive";
 import { COURSES, courseStats, fromCurated, loadKtoCourses, type AnyCourse } from "@/lib/courses";
 import { loadSaved, moveSaved, storeSaved, type Saved } from "@/lib/saved";
 import { FOOD_STREET } from "@/data/foodStreet.mjs";
@@ -51,8 +52,8 @@ import { festivalNow, festOn, spotState, type FestSpot } from "@/lib/festival";
 import { FOOD_STREETS } from "@/lib/foodStreets";
 import { kakaoCategory, kakaoKeyword, kakaoOn, kakaoQueriesFor, type KPlace } from "@/lib/kakao";
 import { agoText, ReportCard, reportIcon, reportLabel, ReportPanel, RTX } from "./ReportPanel";
-import { fetchReports, myReportXp, REPORT_XP, submitReport, voteReport, type LiveReport, type ReportDetail, type ReportKind } from "@/lib/reports";
-import { listActivities, listPosts, myRooms, onMessages, POST_ICON, type Activity, type Post } from "@/lib/community";
+import { myReportXp, REPORT_XP, submitReport, voteReport, type LiveReport, type ReportDetail, type ReportKind } from "@/lib/reports";
+import { CHAT_ON, myBlocks, myRooms, onMessages, POST_ICON, type Activity, type Post } from "@/lib/community";
 import s from "./QuestMap.module.css";
 import cl from "./CityLive.module.css";
 import { CityLiveCard, cgText } from "./CityLiveCard";
@@ -1411,14 +1412,14 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         .then((l) => !stop && setHotRank(new Map(l.map((h, i) => [h.place_id, i + 1]))))
         .catch(() => {});
     load();
-    let off: (() => void) | undefined;
-    void onHotChange(() => {
+    // 실시간 구독(접속마다 연결 1개) 대신 3분마다, 보일 때만
+    const off = everyVisible(() => {
       load();
       setHotTick((n) => n + 1);
-    }).then((f) => (stop ? f() : (off = f)));
+    }, 3 * 60000);
     return () => {
       stop = true;
-      off?.();
+      off();
     };
   }, [ready, area.id]);
   const [like, setLike] = useState<{ id: string; n: number; mine: boolean; busy?: boolean } | null>(null);
@@ -1451,21 +1452,36 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     } else setLike((x) => (x ? { ...x, busy: false } : x));
   };
 
-  // ───────── 커뮤니티: 이 동네 모임·장소 글을 지도에 (1분마다 새로)
+  // ───────── 지역 묶음: 제보·쿠폰 상자·주변 여행자·모임·지도 글을 1분에 한 번, 한 번에 (DB 부하 줄이기)
+  //          화면이 안 보이면 멈추고, 다시 보일 때 오래됐으면 바로 새로
   useEffect(() => {
     if (!ready) return;
     let stop = false;
     const load = async () => {
-      const [acts, posts] = await Promise.all([listActivities(area.id, !!uid), listPosts(area.id, undefined, !!uid)]);
-      if (!stop) setSocial({ acts, posts: posts.filter((p) => p.lat != null && p.lon != null).slice(0, 30) });
+      const [live, bl] = await Promise.all([fetchAreaLive(area.id), uid ? myBlocks() : Promise.resolve(new Set<string>())]);
+      if (stop) return;
+      if (live) {
+        setSocial({
+          acts: live.acts.filter((a) => !bl.has(a.host)),
+          posts: live.posts.filter((p) => !bl.has(p.author) && p.lat != null && p.lon != null).slice(0, 30),
+        });
+        if (!demo) setDrops(live.drops);
+        if (presenceReady) {
+          setNeighbors(live.neighbors);
+          ctrlRef.current?.setOthers(live.neighbors);
+        }
+      }
+      const list = demoLive ? demoReports(area.id) : live?.reports;
+      if (list) setReports((prev) => (demoLive ? [...prev.filter((r) => r.id < 0 && !list.some((x) => x.id === r.id)), ...list] : list));
+      if (demo) setDrops(demoDrops(area.id));
     };
     void load().catch(() => {});
-    const id = window.setInterval(() => void load().catch(() => {}), 60000);
+    const off = everyVisible(() => void load().catch(() => {}), AREA_LIVE_MS);
     return () => {
       stop = true;
-      window.clearInterval(id);
+      off();
     };
-  }, [ready, area.id, uid, socialTick]);
+  }, [ready, area.id, uid, socialTick, reportTick, demo, demoLive]);
   useEffect(() => {
     ctrlRef.current?.setSocial([
       ...social.acts.map((a) => ({ id: `s-a${a.id}`, lat: a.lat, lon: a.lon })),
@@ -1499,21 +1515,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     } catch {}
   };
 
-  // ───────── 지금 여기 제보: 30초마다 새로 (끝난 것은 서버가 빼 줌)
-  useEffect(() => {
-    if (!ready) return;
-    let stop = false;
-    const load = async () => {
-      const list = demoLive ? demoReports(area.id) : await fetchReports(area.id);
-      if (!stop) setReports((prev) => (demoLive ? [...prev.filter((r) => r.id < 0 && !list.some((x) => x.id === r.id)), ...list] : list));
-    };
-    void load();
-    const id = demoLive ? 0 : window.setInterval(() => document.visibilityState === "visible" && void load(), 30000);
-    return () => {
-      stop = true;
-      window.clearInterval(id);
-    };
-  }, [ready, area.id, demoLive, reportTick]);
+  // ───────── 지금 여기 제보: 위 지역 묶음으로 1분마다 (끝난 것은 서버가 빼 줌)
   useEffect(() => {
     if (!demoLive) void myReportXp().then(setReportXp);
   }, [demoLive]);
@@ -1657,7 +1659,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   };
   // 안 읽은 대화 수: 로그인하면 실시간으로
   useEffect(() => {
-    if (!uid) return;
+    if (!uid || !CHAT_ON) return; // 채팅 꺼 두면 실시간 연결도 안 함
     let stop = false;
     let off: (() => void) | null = null;
     const count = () => void myRooms().then((l) => !stop && setUnread(l.reduce((n, r) => n + r.unread, 0)));
@@ -1689,21 +1691,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     setNearDrop(best?.[0] ?? null);
   }
 
-  // 이 지역 쿠폰: 1분마다 새로 (다른 사람이 주운 상자는 사라짐)
-  useEffect(() => {
-    if (!ready) return;
-    let stop = false;
-    const tick = async () => {
-      const list = demo ? demoDrops(area.id) : await fetchDrops(area.id);
-      if (!stop) setDrops(list);
-    };
-    void tick();
-    const id = demo ? 0 : window.setInterval(tick, 60000);
-    return () => {
-      stop = true;
-      window.clearInterval(id);
-    };
-  }, [ready, area.id, demo]);
+  // 이 지역 쿠폰: 지역 묶음으로 1분마다 (다른 사람이 주운 상자는 사라짐)
   useEffect(() => {
     if (!demo) void myCoupons().then(setWallet);
   }, [demo]);
@@ -1818,23 +1806,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 지역이 바뀔 땐 지역 로딩 쪽에서 처리
   }, [ready, look, meMode]);
 
-  // 주변 여행자: 30초마다 이 지역의 공유 아바타 불러오기
-  useEffect(() => {
-    if (!ready || !presenceReady) return;
-    let stop = false;
-    const tick = () =>
-      fetchNeighbors(area.id).then((list) => {
-        if (stop) return;
-        setNeighbors(list);
-        ctrlRef.current?.setOthers(list);
-      });
-    tick();
-    const id = window.setInterval(tick, 30000);
-    return () => {
-      stop = true;
-      window.clearInterval(id);
-    };
-  }, [ready, area.id]);
+  // 주변 여행자: 지역 묶음으로 1분마다
 
   // 공유 중이면 1분마다 "아직 여기 있어요" (동네 단위)
   useEffect(() => {

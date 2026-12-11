@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Locale } from "@/lib/i18n";
 import {
+  CHAT_ON,
   activityMembers,
   getPost,
   addComment,
@@ -167,7 +168,7 @@ export default function CommunityPanel({
   onClose: () => void;
 }) {
   const T = TX[locale];
-  const [tab, setTab] = useState<Tab>(open.tab ?? "board");
+  const [tab, setTab] = useState<Tab>(open.tab === "chat" && !CHAT_ON ? "board" : (open.tab ?? "board"));
   const [place, setPlace] = useState<PlaceRef | null>(open.place ?? null);
   const [view, setView] = useState<View>({ k: "list" });
   const [msg, setMsg] = useState("");
@@ -182,7 +183,7 @@ export default function CommunityPanel({
   // 지도 핀에서 바로 열기
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- 바깥에서 특정 글·모임·방을 열어 달라고 할 때 */
-    if (open.tab) setTab(open.tab);
+    if (open.tab && (CHAT_ON || open.tab !== "chat")) setTab(open.tab);
     setPlace(open.place ?? null);
     if (open.place) {
       setTab("board");
@@ -260,7 +261,7 @@ export default function CommunityPanel({
         </button>
       </header>
       {!place && <div className={s.cmTabs}>
-        {(["board", "act", "chat"] as Tab[]).map((k) => (
+        {((CHAT_ON ? ["board", "act", "chat"] : ["board", "act"]) as Tab[]).map((k) => (
           <button
             key={k}
             className={tab === k ? s.on : ""}
@@ -528,7 +529,7 @@ function PostView({
   const [cmts, setCmts] = useState<Comment[]>([]);
   const [liked, setLiked] = useState(false);
   const [text, setText] = useState("");
-  const reload = useCallback(() => void listComments(post.id, !!uid).then(setCmts), [post.id, uid]);
+  const reload = useCallback(() => void (CHAT_ON ? listComments(post.id, !!uid).then(setCmts) : undefined), [post.id, uid]);
   useEffect(() => {
     reload();
     if (uid) void myLikes([post.id]).then((l) => setLiked(l.has(post.id)));
@@ -568,7 +569,7 @@ function PostView({
         >
           {liked ? "❤️" : "🤍"} {p.likes}
         </button>
-        {!mine && <button onClick={() => onDm(p.author, `${flag(p.author_flag)} ${p.author_name}`)}>💬 {T.dm}</button>}
+        {CHAT_ON && !mine && <button onClick={() => onDm(p.author, `${flag(p.author_flag)} ${p.author_name}`)}>💬 {T.dm}</button>}
         {!mine && <button onClick={() => onReport("post", p.id)}>🚩 {T.report}</button>}
         {!mine && <button onClick={() => onBlock(p.author)}>🚫 {T.blockU}</button>}
         {mine && (
@@ -584,6 +585,7 @@ function PostView({
           </button>
         )}
       </div>
+      {CHAT_ON && <>
       <h5>
         💬 {T.comments} {cmts.length}
       </h5>
@@ -621,6 +623,7 @@ function PostView({
       ) : (
         <button onClick={onLogin}>✏️ {T.commentF}</button>
       )}
+      </>}
     </div>
   );
 }
@@ -776,7 +779,7 @@ function ActView({
           </button>
         ) : inIt ? (
           <>
-            {a.room_id && (
+            {CHAT_ON && a.room_id && (
               <button className={s.primary} onClick={() => onRoom(a.room_id!, `🙋 ${a.title}`)}>
                 💬 {T.openRoom}
               </button>
@@ -812,7 +815,7 @@ function ActView({
               setA({ ...a, joined: a.joined + 1 });
               load();
               onChanged();
-              if (r.room) onRoom(r.room, `🙋 ${a.title}`);
+              if (CHAT_ON && r.room) onRoom(r.room, `🙋 ${a.title}`);
             }}
           >
             {a.joined >= a.capacity ? T.full : `🙋 ${T.join}`}

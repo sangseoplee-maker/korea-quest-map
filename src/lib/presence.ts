@@ -70,6 +70,10 @@ export async function leavePresence() {
 /** 이 지역에 있는 다른 여행자 (나 제외) */
 export async function fetchNeighbors(area: string): Promise<Neighbor[]> {
   const rows = await rpc<{ id: string; look: AvatarLook; lat: number; lon: number }[]>("nearby_presence", { p_area: area });
+  return othersOnly(rows);
+}
+/** 나는 빼고, 아바타가 있는 사람만 */
+export function othersOnly(rows: { id: string; look: AvatarLook; lat: number; lon: number }[] | null | undefined): Neighbor[] {
   const me = device()?.id;
   return (rows ?? []).filter((r) => r.id !== me && r.look);
 }

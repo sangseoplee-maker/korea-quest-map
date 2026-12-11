@@ -73,6 +73,11 @@ async function call<T>(fn: string, body: unknown): Promise<{ data: T | null; err
 
 export async function fetchDrops(area: string): Promise<DropItem[]> {
   const { data } = await call<DropCoupon[]>("coupon_drops", { p_area: area });
+  return expandDrops(data);
+}
+
+/** 쿠폰 → 지도에 흩어 놓을 상자들 (이미 주운 칸은 빼고) */
+export function expandDrops(data: DropCoupon[] | null | undefined): DropItem[] {
   const out: DropItem[] = [];
   for (const c of data ?? []) {
     const taken = new Set(c.taken ?? []);

@@ -7,6 +7,9 @@ import { sb } from "./account";
  * 읽기는 누구나(게시판·액티비티), 쓰기·참가·대화는 로그인 + 닉네임. 권한은 DB(RLS·함수)가 최종 판단.
  */
 
+/** 채팅(1:1·모임 방)·댓글 — 출시 초기엔 꺼 둠 (DB 부하: 방을 열어 두면 15초마다 묻고 실시간 연결도 씀). true면 다시 켜짐 */
+export const CHAT_ON = false;
+
 export type PostKind = "tip" | "ask" | "review" | "free";
 export const POST_KINDS: PostKind[] = ["tip", "ask", "review", "free"];
 export const POST_ICON: Record<PostKind, string> = { tip: "💡", ask: "❓", review: "⭐", free: "💬" };

@@ -43,6 +43,7 @@
 ## Supabase (프로젝트 zjoaqlbzpsafderfcnxq)
 - 마이그레이션 `supabase/migrations/*.sql`, 함수 `supabase/functions/*` (citylive, biz-check, push, recovery, signup)
 - 테이블은 RLS 켬. 서버 전용 테이블(app_secret, city_live 등)은 정책 없음 = 서비스 키만.
+- DB 부하 줄이기: 지도의 제보·쿠폰 상자·주변 여행자·모임·지도 글은 RPC `area_live` 하나로 1분마다, 화면 보일 때만(`src/lib/areaLive.ts` `everyVisible`). 실시간 구독(postgres_changes)은 쓰지 않음(인기 장소는 3분 폴링). 채팅·댓글은 `CHAT_ON=false`(community.ts)로 꺼 둠
 - 가맹점: 등록 → 관리자 승인(`review_merchant`, 지도에서 핀 확인·바로잡은 좌표로) / 승인 후 위치 변경은 `loc_req` → `review_location`
 
 ## 약관·데이터 규칙 (꼭 지킬 것)
