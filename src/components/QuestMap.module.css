@@ -3851,3 +3851,146 @@
 .pins > .edgeTag {
   z-index: 1;
 }
+
+/* ───── 지역 고르기 연출: 서울 전체 → 고른 지역 빛남 → 쭉 확대되며 3D로 (AreaFlyIn) */
+.flyIn {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, #1d2a48 0%, #0d1426 75%);
+  animation: flyFadeIn 0.25s ease-out both, flyFadeOut 0.65s ease-in 1.65s forwards;
+  cursor: pointer;
+}
+.flyStage {
+  position: relative;
+  width: min(88vw, 620px, calc(80vh * 1.2));
+  transform-origin: var(--ox) var(--oy);
+  animation: flyZoom 1s cubic-bezier(0.6, 0, 0.85, 0.3) 1.05s forwards;
+  will-change: transform;
+}
+.flySvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.flyLand {
+  stroke: #8fb1e8;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 10px rgba(110, 160, 255, 0.35));
+}
+.flyRiver {
+  fill: none;
+  stroke: #5fb6ff;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+  stroke-dasharray: 900;
+  stroke-dashoffset: 900;
+  animation: flyRiver 0.9s ease-out 0.05s forwards;
+}
+.flyDot {
+  fill: rgba(255, 255, 255, 0.45);
+}
+.flyHalo {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: flyHalo 1.3s ease-out 0.3s forwards;
+}
+.flyRect {
+  fill: rgba(255, 224, 102, 0.28);
+  stroke: #ffe066;
+  stroke-width: 1.6;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: flyRect 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) 0.3s forwards;
+}
+.flyName {
+  position: absolute;
+  transform: translate(-50%, -135%) scale(0.6);
+  opacity: 0;
+  padding: 7px 14px;
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: #1b2438;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-b);
+  white-space: nowrap;
+  box-shadow: 0 6px 22px rgba(255, 214, 80, 0.45);
+  animation: flyName 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) 0.45s forwards, flyNameOut 0.3s ease-in 1.05s forwards;
+}
+.flyTitle {
+  position: absolute;
+  top: calc(14% + env(safe-area-inset-top, 0px));
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 28px;
+  font-weight: var(--fw-b);
+  letter-spacing: 0.6em;
+  text-indent: 0.6em;
+  animation: flyFadeIn 0.4s ease-out both, flyNameOut 0.35s ease-in 1s forwards;
+}
+.flySkip {
+  position: absolute;
+  bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: var(--fs-xs);
+}
+.flyReduce {
+  animation: flyFadeIn 0.15s ease-out both, flyFadeOut 0.3s ease-in 0.4s forwards;
+}
+.flyReduce .flyStage,
+.flyReduce .flyRiver,
+.flyReduce .flyRect,
+.flyReduce .flyName,
+.flyReduce .flyHalo,
+.flyReduce .flyTitle {
+  animation: none;
+  opacity: 1;
+  stroke-dashoffset: 0;
+  transform: none;
+}
+.flyReduce .flyName {
+  transform: translate(-50%, -135%);
+}
+@keyframes flyFadeIn {
+  from { opacity: 0; }
+}
+@keyframes flyFadeOut {
+  to { opacity: 0; visibility: hidden; }
+}
+@keyframes flyZoom {
+  to { transform: translate(var(--dx), var(--dy)) scale(var(--sc)); }
+}
+@keyframes flyRiver {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes flyHalo {
+  0% { opacity: 0; transform: scale(0.3); }
+  45% { opacity: 1; transform: scale(1.1); }
+  100% { opacity: 0.75; transform: scale(1); }
+}
+@keyframes flyRect {
+  from { opacity: 0; transform: scale(2.2); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes flyName {
+  to { opacity: 1; transform: translate(-50%, -135%) scale(1); }
+}
+@keyframes flyNameOut {
+  to { opacity: 0; }
+}

@@ -32,6 +32,7 @@ import CommunityPanel, { type CommunityOpen } from "./CommunityPanel";
 import PlaceInfo from "./PlaceInfo";
 import GoogleRating from "./GoogleRating";
 import CatchTableLink from "./CatchTableLink";
+import AreaFlyIn from "./AreaFlyIn";
 import GoogleTopFood from "./GoogleTopFood";
 import PlaceBuzz from "./PlaceBuzz";
 import HotPanel from "./HotPanel";
@@ -325,6 +326,16 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [socialTick, setSocialTick] = useState(0);
   const socialRefs = useRef(new Map<string, HTMLButtonElement>());
   const edgeRefs = useRef(new Map<string, HTMLButtonElement>());
+  // 지역 고르기 연출 (서울 전체 → 그 지역으로 날아 들어가기) + 도착하면 3D 카메라도 하늘에서 내려옴
+  const [fly, setFly] = useState<{ id: string; n: number } | null>(null);
+  const diveNext = useRef(0); // 연출을 시작한 시각 (0이면 없음)
+  const flyTo = (id: string) => {
+    diveNext.current = id !== area.id ? Date.now() : 0;
+    setFly({ id, n: Date.now() });
+    setAreaId(id);
+    setSel(null);
+    setPanel("none");
+  };
   const pinsLayerRef = useRef<HTMLDivElement>(null);
   // 서울시 실시간 도시데이터 (혼잡도·교통) — 지도에서 켜고 끌 수 있음
   const [cityOn, setCityOn] = useState(true);
@@ -1026,9 +1037,18 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         ...sv.filter(here).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
         ...mi.items.filter((v) => v.lat >= area.bbox[0] && v.lat <= area.bbox[2] && v.lon >= area.bbox[1] && v.lon <= area.bbox[3]).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
         ...cf.filter(here).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
+        ...rs.filter(here).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
         ...hgp.flatMap((k) => [...k.hot, ...k.cvs]).filter(here).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
       ];
       ctrlRef.current.setArea(area, data, pts);
+      if (diveNext.current) {
+        // 서울 그림이 확대되어 화면을 덮는 동안(약 1.5초) 카메라를 하늘로 올려 두었다가, 그림이 걷히면서 내려옴
+        const wait = Math.max(0, diveNext.current + 1500 - Date.now());
+        diveNext.current = 0;
+        const c = ctrlRef.current;
+        if (wait > 0) window.setTimeout(() => c.dive(), wait);
+        else c.dive();
+      }
       if (meModeRef.current === "traveler") ctrlRef.current.setMe(travelerSpot(area.id), true);
       if (focusMeAfterLoad.current) {
         focusMeAfterLoad.current = false;
@@ -1999,11 +2019,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               if (el) edgeRefs.current.set(e.id, el);
               else edgeRefs.current.delete(e.id);
             }}
-            onClick={() => {
-              setAreaId(e.area);
-              setSel(null);
-              setPanel("none");
-            }}
+            onClick={() => flyTo(e.area)}
           >
             {e.name} <i>›</i>
           </button>
@@ -2514,11 +2530,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           title={t("pickArea")}
           current={area.id}
           badges={new Map(festSpots.filter((x) => x.st.on.length).map((x) => [x.sp.area, fest?.emoji ?? "🎉"]))}
-          onPick={(id) => {
-            setAreaId(id);
-            setSel(null);
-            setPanel("none");
-          }}
+          onPick={flyTo}
           onClose={() => setPanel("none")}
         />
       )}
@@ -2902,6 +2914,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       )}
 
       {toast && <div className={`${s.hud} ${s.toast}`}>{toast}</div>}
+      {fly && <AreaFlyIn key={fly.n} areaId={fly.id} locale={L} onDone={() => setFly(null)} />}
       {loading && <div className={`${s.hud} ${s.loading}`}>{t("loading")}</div>}
       {sample && !loading && <div className={`${s.hud} ${s.sample}`}>{t("sample")}</div>}
       {panel === "search" && (

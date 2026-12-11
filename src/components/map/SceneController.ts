@@ -526,6 +526,14 @@ export class SceneController {
     }
   }
 
+  /** 지역에 막 도착: 하늘 높은 곳(거의 위에서 내려다봄)에서 돌며 내려와 기본 시점으로 (지역 고르기 연출) */
+  dive() {
+    const { hw, hd } = this.extent;
+    this.viewH = Math.max(hw, hd) * 4.2;
+    this.elev = 84;
+    this.az = this.azGoal - 0.9;
+  }
+
   focus(id: string) {
     const a = this.anchors.get(id);
     if (!a) return;
