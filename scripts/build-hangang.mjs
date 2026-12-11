@@ -18,6 +18,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "public", "hangang.json");
 const REPORT = join(ROOT, "scripts", "hangang-report.json");
 const AREAS = JSON.parse(await readFile(join(ROOT, "src", "data", "areas.json"), "utf8"));
+// 공원 대략 위치: 서울시 도시데이터 장소 좌표 (여기서 ±2~3km 안만 찾아 Overpass 부담 줄임)
+const CITY = JSON.parse(await readFile(join(ROOT, "public", "city-places.json"), "utf8"));
+const cityList = Array.isArray(CITY) ? CITY : (CITY.places ?? Object.values(CITY));
 const UA = "KoreaQuestMap/1.0 (+https://sangseoplee-maker.github.io/korea-quest-map/)";
 const inBox = (p, [s, w, n, e]) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e;
 const areaOf = (p) => AREAS.find((a) => inBox(p, a.bbox))?.id ?? null;
@@ -75,13 +78,15 @@ for (const P of HANGANG_PARKS) {
   // 1) 공원 영역 (여러 조각일 수 있음)
   let rings = [];
   let bb = null;
+  const cp = cityList.find((c) => c.code === P.code);
+  const around = cp ? `(${cp.lat - 0.03},${cp.lon - 0.045},${cp.lat + 0.03},${cp.lon + 0.045})` : "(37.42,126.76,37.70,127.18)";
   try {
-    const els = await overpass(`[out:json][timeout:90];area(3602297418)->.seoul;(way["leisure"="park"]["name"~"^(${P.park})$"](area.seoul);relation["leisure"="park"]["name"~"^(${P.park})$"](area.seoul););out geom;`);
+    const els = await overpass(`[out:json][timeout:60];(way["leisure"~"^(park|recreation_ground)$"]["name"~"한강"]["name"~"${P.key}"]${around};relation["leisure"~"^(park|recreation_ground)$"]["name"~"한강"]["name"~"${P.key}"]${around};);out geom;`);
     for (const el of els) {
       if (el.geometry) rings.push(el.geometry.map((g) => [g.lat, g.lon]));
       for (const m of el.members ?? []) if (m.role === "outer" && m.geometry) rings.push(m.geometry.map((g) => [g.lat, g.lon]));
     }
-    rp.park = `${els.length}개 요소, 조각 ${rings.length}`;
+    rp.park = `${els.map((e) => e.tags?.name).join(", ")} · 조각 ${rings.length}`;
   } catch (e) {
     rp.park = `실패 ${e.message}`;
   }
@@ -111,7 +116,8 @@ for (const P of HANGANG_PARKS) {
   for (const h of P.hot) {
     const re = new RegExp(h.m);
     // 이름이 맞는 것 중 공원 안·가까운 것 우선, 넓은 것(공원·섬)은 가운데 좌표
-    const hits = els.filter((el) => el.tags?.name && re.test(el.tags.name) && el.tags.shop !== "convenience").map((el) => ({ el, p: pos(el) })).filter((x) => x.p.lat);
+    const junk = (t) => t.shop === "convenience" || t.amenity === "parking" || t.highway || t.public_transport || t.amenity === "toilets" || t.amenity === "bicycle_rental" || /주차장|정류장|정류소|화장실|인증센터|대여소/.test(t.name);
+    const hits = els.filter((el) => el.tags?.name && re.test(el.tags.name) && !junk(el.tags)).map((el) => ({ el, p: pos(el) })).filter((x) => x.p.lat);
     const best = hits.find((x) => inside(x.p)) ?? hits[0];
     let p = best?.p ?? null;
     let how = best ? `osm:${best.el.tags.name}` : "";
