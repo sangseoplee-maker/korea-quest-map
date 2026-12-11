@@ -1,3 +1,4 @@
+import { buildFestivalFx, type FestFxSpec } from "./festivalFx";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -1090,6 +1091,32 @@ export class SceneController {
     return this.env.style === "anime";
   }
 
+  // ───────────────────────── 도시 축제 연출 (등불·미디어 쇼 빛·스케이트장·트리)
+  private festSpec: { lanterns?: { from: [number, number]; to: [number, number] }; lights: { lat: number; lon: number; kind: FestFxSpec["lights"][number]["kind"] }[] } | null = null;
+  setFestival(spec: SceneController["festSpec"]) {
+    this.festSpec = spec;
+    if (this.meta) this.buildLandmarks();
+  }
+  private addFestival(o: [number, number], night: boolean) {
+    const sp = this.festSpec;
+    if (!sp) return;
+    const { hw, hd } = this.extent;
+    const L = (p: [number, number]) => toLocal(p[0], p[1], o);
+    const fx = buildFestivalFx(
+      {
+        lanterns: sp.lanterns ? { from: L(sp.lanterns.from), to: L(sp.lanterns.to) } : undefined,
+        lights: sp.lights.map((x) => {
+          const [lx, lz] = L([x.lat, x.lon]);
+          return { x: lx, z: lz, kind: x.kind };
+        }),
+      },
+      { heightAt: (x, z) => this.heightAt(x, z), water: this.data?.w, night, inArea: (x, z) => Math.abs(x) < hw - 10 && Math.abs(z) < hd - 10 },
+    );
+    if (!fx) return;
+    this.landmarksGroup.add(fx.group);
+    this.animators.push((t) => fx.update(t));
+  }
+
   /** 랜드마크 (밤에는 조명이 켜진 모델로 교체) */
   private landmarkClears: { x: number; z: number; r: number }[] = [];
   private buildLandmarks() {
@@ -1147,6 +1174,7 @@ export class SceneController {
       this.fireworks = new Fireworks(new THREE.Vector3(park.x + 60, 0, park.z - 220));
       this.landmarksGroup.add(this.fireworks.points);
     }
+    this.addFestival(o, night);
     this.toonPairs = this.toonPairs.filter((p) => p.tag !== "lm");
     if (this.anime) pastelize(this.landmarksGroup);
     if (this.toon) toonify(this.landmarksGroup, this.toonPairs, "lm");

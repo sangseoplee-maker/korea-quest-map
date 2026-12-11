@@ -19,12 +19,14 @@ export default function AreaPicker({
   locale,
   title,
   current,
+  badges,
   onPick,
   onClose,
 }: {
   locale: Locale;
   title: string;
   current: string;
+  badges?: Map<string, string>; // 지역 id → 축제 표시 (❄️)
   onPick: (id: string) => void;
   onClose: () => void;
 }) {
@@ -47,6 +49,11 @@ export default function AreaPicker({
               <text x={x} y={y + 4} textAnchor="middle">
                 {AREAS.indexOf(a) + 1}
               </text>
+              {badges?.get(a.id) && (
+                <text x={x + 10} y={y - 7} textAnchor="middle" className={s.worldBadge}>
+                  {badges.get(a.id)}
+                </text>
+              )}
             </g>
           );
         })}
@@ -56,6 +63,7 @@ export default function AreaPicker({
           <li key={a.id}>
             <button className={a.id === current ? s.on : ""} onClick={() => onPick(a.id)}>
               {a.name[locale]}
+              {badges?.get(a.id) && <span className={s.areaBadge}> {badges.get(a.id)}</span>}
             </button>
           </li>
         ))}

@@ -46,6 +46,8 @@ import { loadMichelin, michBadge, michLine, type MichelinData } from "@/lib/mich
 import { loadCafes, type OsmCafe } from "@/lib/cafes";
 import type { SearchAct } from "@/lib/searchCmds";
 import LiveTicker, { type FeedItem } from "./LiveTicker";
+import FestivalPanel from "./FestivalPanel";
+import { festivalNow, festOn, spotState, type FestSpot } from "@/lib/festival";
 import { FOOD_STREETS } from "@/lib/foodStreets";
 import { kakaoCategory, kakaoKeyword, kakaoOn, kakaoQueriesFor, type KPlace } from "@/lib/kakao";
 import { agoText, ReportCard, reportIcon, reportLabel, ReportPanel, RTX } from "./ReportPanel";
@@ -157,6 +159,12 @@ interface Pin {
 let eventsOnce: Promise<CultureEvent[]> | null = null;
 const getEvents = () => (eventsOnce ??= loadEvents());
 
+const FEST_ON: Record<Locale, (n: number) => string> = {
+  ko: (n) => `${n}곳 진행 중`,
+  en: (n) => `${n} venues on`,
+  zh: (n) => `${n}处进行中`,
+  ja: (n) => `${n}か所で開催中`,
+};
 const pickName = (n: Partial<Record<Locale, string>>, l: Locale) => n[l] || n.en || n.ko || n.ja || n.zh || "";
 
 // 이름표 우선순위: 선택한 곳 > 꼭 가볼 곳 > 추천 > 먹자골목 > 나머지
@@ -273,7 +281,21 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [gTop, setGTop] = useState(false); // 구글 평점 맛집 패널
   const pendingSel = useRef<string | null>(null);
   const [stamps, setStamps] = useState<string[]>([]);
-  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account" | "wallet" | "community" | "report" | "search" | "hot">("none");
+  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account" | "wallet" | "community" | "report" | "search" | "hot" | "fest">("none");
+  // 도시 대형 축제 (예: 서울윈터페스티벌): 기간 중에만 칩·패널·지도 연출
+  const [festToday] = useState(todayKST);
+  const fest = useMemo(() => festivalNow(festToday), [festToday]);
+  const festSpots = useMemo(() => (fest ? fest.spots.map((sp) => ({ sp, st: spotState(sp, festToday) })).filter((x) => !x.st.done) : []), [fest, festToday]);
+  // 축제가 열리는 핀: 핀 id → 행사장 아이콘
+  const festMark = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const { sp, st } of festSpots) {
+      if (!st.on.length) continue;
+      if (sp.pin) m.set(sp.pin, sp.icon);
+      for (const e of st.on) m.set(`e-${e.id}`, sp.icon);
+    }
+    return m;
+  }, [festSpots]);
   const pendingPick = useRef<SearchHit | null>(null);
   const [recoverySent, setRecoverySent] = useState(false);
   const scaleBar = useRef<HTMLDivElement>(null);
@@ -951,6 +973,19 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     document.documentElement.lang = locale;
   }, [locale]);
 
+  // 축제 지도 연출: 오늘 하는 행사만 (청계천 등불, 미디어 쇼 빛, 스케이트장, 트리)
+  useEffect(() => {
+    if (!ready || !ctrlRef.current) return;
+    ctrlRef.current.setFestival(
+      fest
+        ? {
+            lanterns: fest.lanterns && festOn(fest.lanterns.ev, festToday) ? { from: fest.lanterns.from, to: fest.lanterns.to } : undefined,
+            lights: fest.lights.filter((l) => festOn(l.ev, festToday)),
+          }
+        : null,
+    );
+  }, [ready, fest, festToday]);
+
   // 지역 데이터 불러오기
   useEffect(() => {
     if (!ready) return;
@@ -1046,6 +1081,12 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   };
 
   /** 행사 → 해당 지역으로 이동해 공연장(또는 행사) 핀 선택. 우리 지역 밖이면 지도 앱으로 */
+  // 축제 행사장으로: 그 지역 지도로 가서 행사장 핀(없으면 그 자리)으로
+  const goFestSpot = (sp: FestSpot) => {
+    setCat("all");
+    setSub(null);
+    onSearchPick({ key: `fest-${sp.id}`, kind: "place", id: sp.pin ?? `fest-${sp.id}`, area: sp.area, lat: sp.lat, lon: sp.lon, names: sp.name, icon: sp.icon, norm: "", cho: "", boost: 0 } as SearchHit);
+  };
   const goEvent = (e: CultureEvent) => {
     const pinId = e.venue ? `v-${e.venue}` : `e-${e.id}`;
     const areaOf = e.venue ? VENUES.find((v) => v.id === e.venue)?.area : e.area;
@@ -1857,13 +1898,14 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                 if (el) pinRefs.current.set(p.id, el);
                 else pinRefs.current.delete(p.id);
               }}
-              className={`${s.pin} ${p.curated ? "" : s.pinSmall} ${p.tier === 1 ? s.pinMust : ""} ${sel?.id === p.id ? s.pinSel : ""} ${cur && !stepOf.has(p.id) ? s.pinDim : ""} ${p.ended ? s.pinEnded : ""} ${feedHi === p.id ? s.feedOn : ""}`}
+              className={`${s.pin} ${p.curated ? "" : s.pinSmall} ${p.tier === 1 ? s.pinMust : ""} ${sel?.id === p.id ? s.pinSel : ""} ${cur && !stepOf.has(p.id) ? s.pinDim : ""} ${p.ended ? s.pinEnded : ""} ${feedHi === p.id ? s.feedOn : ""} ${festMark.has(p.id) ? s.pinFest : ""}`}
               style={{ ["--c" as string]: CAT_COLOR[p.cat] }}
               onClick={() => pick(p)}
               aria-label={p.name}
             >
               <span className={s.pinHead}>
-                {done ? "⭐" : <Ico i={p.icon ?? CAT_ICON[p.cat]} />}
+                {done ? "⭐" : <Ico i={(p.event && festMark.get(p.id)) || (p.icon ?? CAT_ICON[p.cat])} />}
+                {festMark.has(p.id) && !p.event && <span className={s.pinFestBadge}>{festMark.get(p.id)}</span>}
                 {stepOf.has(p.id) && <span className={s.pinStep}>{stepOf.get(p.id)}</span>}
                 {!stepOf.has(p.id) && (hotRank.has(p.id) || (p.hall && hotRank.has(p.hall.id))) ? (
                   <span className={s.pinHot}>🔥</span>
@@ -2190,6 +2232,17 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         </div>
       </button>
       </div>
+      {fest && festSpots.length > 0 && (() => {
+        const onN = festSpots.filter((x) => x.st.on.length).length;
+        const dn = Math.round((Date.parse(fest.s) - Date.parse(festToday)) / 864e5);
+        return (
+          <button className={`${s.hud} ${s.festChip} ${panel === "fest" ? s.on : ""}`} onClick={() => setPanel(panel === "fest" ? "none" : "fest")}>
+            <span aria-hidden>{fest.emoji}</span>
+            <b>{fest.name[L]}</b>
+            <em>{dn > 0 ? `D-${dn}` : FEST_ON[L](onN)}</em>
+          </button>
+        );
+      })()}
 
       {/* 오른쪽: 메뉴 막대 (접고 펴기, 5초 동안 안 쓰면 저절로 접힘) */}
       <div className={s.rightCol} onPointerDown={pokeCtl} onPointerMove={pokeCtl} onWheel={pokeCtl} onFocus={pokeCtl}>
@@ -2419,6 +2472,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           locale={L}
           title={t("pickArea")}
           current={area.id}
+          badges={new Map(festSpots.filter((x) => x.st.on.length).map((x) => [x.sp.area, fest?.emoji ?? "🎉"]))}
           onPick={(id) => {
             setAreaId(id);
             setSel(null);
@@ -2426,6 +2480,10 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           }}
           onClose={() => setPanel("none")}
         />
+      )}
+
+      {panel === "fest" && fest && (
+        <FestivalPanel fest={fest} today={festToday} locale={L} areaId={area.id} onGo={goFestSpot} onClose={() => setPanel("none")} />
       )}
 
       {panel === "events" && (
