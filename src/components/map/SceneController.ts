@@ -25,7 +25,6 @@ import type { ShopDeco } from "@/lib/shopDeco";
 import type { AvatarLook } from "@/lib/avatar";
 import { InkShader, patchToonWater, syncToon, TOON_WATER, toonify, type ToonPair } from "./toon";
 import { loadNature, treeSet, type TreeModel } from "./nature";
-import { PaintShader, paperTile } from "./paint";
 
 /** 지도에 올릴 지점 (큐레이션 관광지 + TourAPI 장소) */
 export interface MapPoint {
@@ -225,8 +224,6 @@ export class SceneController {
   private renderPass: RenderPass;
   private bloom: UnrealBloomPass;
   private ink: ShaderPass;
-  /** 수채화 느낌 후처리 */
-  private paint: ShaderPass;
   // 내 아바타
   private avatar?: AvatarModel;
   private avatarLook?: AvatarLook;
@@ -392,10 +389,6 @@ export class SceneController {
     this.miniPasses = [sat, bc, this.tiltH, this.tiltV, vig];
     this.miniPasses.forEach((p) => this.composer.addPass(p));
     this.composer.addPass(new OutputPass());
-    // 수채화는 화면 색(톤 매핑 뒤)에 입혀야 색이 탁해지지 않음
-    this.paint = new ShaderPass(PaintShader);
-    this.paint.uniforms.tPaper.value = paperTile();
-    this.composer.addPass(this.paint);
 
     this.bindInput(cv);
     this.ro = new ResizeObserver(() => this.resize());
@@ -1987,7 +1980,6 @@ export class SceneController {
     this.ink.uniforms.uTexel.value.set(lw / (this.w * pr), lw / (this.h * pr));
     this.tiltH.uniforms["h"].value = 2.4 / this.w;
     this.tiltV.uniforms["v"].value = 2.4 / this.h;
-    this.paint.uniforms.uRes.value.set(this.w, this.h);
   }
 
   private updateCamera(dt: number) {
@@ -2081,7 +2073,7 @@ export class SceneController {
 
     const mini = this.view === "mini";
     const hi = this.env.quality === "high";
-    const fx = hi ? (this.env.fx ?? "glow") : "off";
+    const fx = hi ? (this.env.fx === "off" ? "off" : "glow") : "off";
     const night = this.look.dayF < 0.55;
     // 밤: 창문·가로등 빛 번짐 / 낮: '은은한 빛'·'수채화'일 때 밝은 곳만 살짝 번짐
     const bloomOn = hi && (night || fx === "glow");
@@ -2092,8 +2084,6 @@ export class SceneController {
       this.bloom.radius = night ? 0.35 : 0.6;
       this.bloom.threshold = night ? 0.9 : 2.2;
     }
-    const paintOn = fx === "paint" && !mini;
-    this.paint.enabled = paintOn;
     this.miniPasses.forEach((p) => (p.enabled = mini));
     const toon = this.toon;
     this.ink.enabled = toon;
@@ -2106,7 +2096,7 @@ export class SceneController {
     this.updateRoute();
     const avOn = this.avatarRoot.visible || this.others.size > 0 || this.drops.size > 0 || this.bursts.length > 0 || this.routeRoot.children.length > 0;
     this.avPass.enabled = avOn;
-    if (mini || bloomOn || toon || paintOn) this.composer.render();
+    if (mini || bloomOn || toon) this.composer.render();
     else {
       this.renderer.render(this.scene, this.camera);
       if (avOn) {
