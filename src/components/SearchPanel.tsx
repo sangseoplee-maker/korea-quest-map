@@ -11,16 +11,22 @@ import { loadLiveVenues, type LiveVenue } from "@/lib/liveVenues";
 import { Ico } from "./Ico";
 import { kakaoKeyword, kakaoOn, type KPlace } from "@/lib/kakao";
 import { CAT_ICON as CICON } from "@/lib/places";
+import { matchCmd, SEARCH_CMDS, type SearchAct } from "@/lib/searchCmds";
+import { michBadge, michLine, type MichelinData, type MichelinSpot } from "@/lib/michelin";
 import s from "./QuestMap.module.css";
 
 const TX = {
-  ko: { ph: "장소·공연·가게·지역 검색 (초성 ㄱㅂㄱ도 돼요)", none: "검색 결과가 없어요", recent: "최근 검색", must: "꼭 가볼 곳", loading: "전체 지역 정보를 불러오는 중…", clear: "지우기", kakao: "카카오맵에서 더 찾기",
+  ko: { tips: "이렇게 찾아보세요", michN: "미쉐린 식당", outside: "지도 지역 밖",
+    ph: "장소·공연·가게·지역 검색 (초성 ㄱㅂㄱ도 돼요)", none: "검색 결과가 없어요", recent: "최근 검색", must: "꼭 가볼 곳", loading: "전체 지역 정보를 불러오는 중…", clear: "지우기", kakao: "카카오맵에서 더 찾기",
     kinds: { area: "지역", place: "명소", venue: "공연장·미술관", event: "공연·전시·축제", tour: "관광 정보", shop: "가게" } as Record<HitKind, string> },
-  en: { ph: "Search places, shows, shops, areas", none: "No results", recent: "Recent", must: "Must-see", loading: "Loading all areas…", clear: "Clear", kakao: "More from Kakao Map",
+  en: { tips: "Try searching", michN: "MICHELIN restaurants", outside: "outside map areas",
+    ph: "Search places, shows, shops, areas", none: "No results", recent: "Recent", must: "Must-see", loading: "Loading all areas…", clear: "Clear", kakao: "More from Kakao Map",
     kinds: { area: "Area", place: "Sight", venue: "Venue", event: "Show · festival", tour: "Tourist info", shop: "Shop" } as Record<HitKind, string> },
-  zh: { ph: "搜索景点·演出·店铺·地区", none: "没有搜索结果", recent: "最近搜索", must: "必去景点", loading: "正在加载全部地区…", clear: "清除", kakao: "来自Kakao地图",
+  zh: { tips: "试试这样搜索", michN: "米其林餐厅", outside: "地图范围外",
+    ph: "搜索景点·演出·店铺·地区", none: "没有搜索结果", recent: "最近搜索", must: "必去景点", loading: "正在加载全部地区…", clear: "清除", kakao: "来自Kakao地图",
     kinds: { area: "地区", place: "景点", venue: "演出场馆·美术馆", event: "演出·展览·节庆", tour: "旅游信息", shop: "店铺" } as Record<HitKind, string> },
-  ja: { ph: "スポット・公演・お店・エリアを検索", none: "見つかりませんでした", recent: "最近の検索", must: "絶対行きたい", loading: "全エリアを読み込み中…", clear: "消去", kakao: "カカオマップから",
+  ja: { tips: "こんな検索も", michN: "ミシュランの店", outside: "地図エリア外",
+    ph: "スポット・公演・お店・エリアを検索", none: "見つかりませんでした", recent: "最近の検索", must: "絶対行きたい", loading: "全エリアを読み込み中…", clear: "消去", kakao: "カカオマップから",
     kinds: { area: "エリア", place: "名所", venue: "劇場・美術館", event: "公演・展示・祭り", tour: "観光情報", shop: "お店" } as Record<HitKind, string> },
 };
 
@@ -57,6 +63,8 @@ export default function SearchPanel({
   onPick,
   onPickKakao,
   onClose,
+  mich,
+  onCommand,
 }: {
   locale: Locale;
   area: string;
@@ -66,6 +74,8 @@ export default function SearchPanel({
   onPick: (e: Entry) => void;
   onPickKakao: (k: KPlace) => void;
   onClose: () => void;
+  mich: MichelinData;
+  onCommand: (a: SearchAct) => void;
 }) {
   const T = TX[locale];
   const [q, setQ] = useState("");
@@ -105,6 +115,33 @@ export default function SearchPanel({
     return kres.list.filter((k) => !have.has(k.name.replace(/\s/g, ""))).slice(0, 10);
   }, [kres, q, hits]);
 
+  // 바로가기 ("미쉐린 한식", "구글", "오늘 공연" …)
+  const cm = useMemo(() => matchCmd(q), [q]);
+  const isMich = cm?.cmd.id === "mich" || cm?.cmd.id === "bib";
+  const michList = useMemo(() => {
+    if (!isMich || !cm) return [];
+    const rest = cm.rest.toLowerCase().replace(/\s/g, "");
+    const areaOf = (m: MichelinSpot) => AREAS.find((a) => m.lat >= a.bbox[0] && m.lat <= a.bbox[2] && m.lon >= a.bbox[1] && m.lon <= a.bbox[3]);
+    return mich.items
+      .filter((m) => cm.cmd.id !== "bib" || m.g === 0)
+      .map((m) => ({ m, a: areaOf(m) }))
+      .filter(({ m, a }) => {
+        if (!rest) return true;
+        const hay = [m.n.ko, m.n.en, ...m.cu, ...(a ? Object.values(a.name) : [])].join(" ").toLowerCase().replace(/\s/g, "");
+        return hay.includes(rest);
+      })
+      .sort((x, y) => y.m.g - x.m.g || (y.a?.id === area ? 1 : 0) - (x.a?.id === area ? 1 : 0));
+  }, [isMich, cm, mich, area]);
+  const goMich = (m: MichelinSpot, a: (typeof AREAS)[number] | undefined) => {
+    saveRecent(q.trim());
+    onPick({ key: m.id, kind: "place", id: m.id, area: a?.id ?? "", lat: m.lat, lon: m.lon, names: { ko: m.n.ko, en: m.n.en }, icon: "🎖️", boost: 0, norm: "", cho: "" });
+  };
+  const runCmd = () => {
+    if (!cm) return;
+    saveRecent(q.trim());
+    onCommand(cm.cmd.go);
+  };
+
   const go = (e: Entry) => {
     saveRecent(q.trim() || pickName(e.names, locale));
     onPick(e);
@@ -121,7 +158,11 @@ export default function SearchPanel({
           enterKeyHint="search"
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && hits[0]) go(hits[0]);
+            if (e.key === "Enter") {
+              if (cm && (!cm.rest || !isMich)) runCmd();
+              else if (isMich && michList[0]) goMich(michList[0].m, michList[0].a);
+              else if (hits[0]) go(hits[0]);
+            }
             if (e.key === "Escape") onClose();
           }}
         />
@@ -164,6 +205,14 @@ export default function SearchPanel({
                 </div>
               </>
             )}
+            <h5>💡 {T.tips}</h5>
+            <div className={s.cmKinds}>
+              {SEARCH_CMDS.filter((c) => c.id !== "food" && c.id !== "park").map((c) => (
+                <button key={c.id} onClick={() => setQ(c.label[locale])}>
+                  {c.icon} {c.label[locale]}
+                </button>
+              ))}
+            </div>
             <h5>⭐ {T.must}</h5>
             <div className={s.cmKinds}>
               {must.map((p) => (
@@ -175,6 +224,38 @@ export default function SearchPanel({
           </>
         ) : (
           <>
+            {cm && (
+              <button className={s.searchCmd} onClick={runCmd}>
+                <span aria-hidden>{cm.cmd.icon}</span> {cm.cmd.act[locale]} <span aria-hidden>›</span>
+              </button>
+            )}
+            {isMich && (
+              <>
+                <h5>
+                  🎖️ {T.michN} · {michList.length}
+                </h5>
+                <ul className={s.searchList}>
+                  {michList.slice(0, 60).map(({ m, a }) => (
+                    <li key={m.id}>
+                      <button onClick={() => goMich(m, a)}>
+                        <span className={s.searchIcon}>
+                          <span className={`${s.pinMich} ${m.g ? "" : s.pinBib}`}>{michBadge(m.g)}</span>
+                        </span>
+                        <span className={s.searchText}>
+                          <b>{locale === "ko" ? m.n.ko : m.n.en}</b>
+                          <small>
+                            {michLine(m, mich.edition, locale)} · {a ? pickName(a.name, locale) : T.outside}
+                          </small>
+                        </span>
+                        <span aria-hidden>›</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {!isMich && (
+            <>
             {!tour && <p className={s.meta}>⏳ {T.loading}</p>}
             {tour && hits.length === 0 && kshow.length === 0 && <p className={s.meta}>{T.none}</p>}
             <ul className={s.searchList}>
@@ -220,6 +301,8 @@ export default function SearchPanel({
                   ))}
                 </ul>
               </>
+            )}
+            </>
             )}
           </>
         )}

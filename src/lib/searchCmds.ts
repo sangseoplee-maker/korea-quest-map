@@ -1,0 +1,119 @@
+import type { Locale } from "./i18n";
+
+/**
+ * 검색창 바로가기: 검색어가 이 낱말로 시작하면 지도 칩·패널을 바로 엶
+ * (예: "미쉐린" → 미쉐린 식당만, "구글" → 구글 평점 맛집, "오늘 공연" → 공연·축제 목록)
+ * 나머지 낱말은 그 안에서 거르는 데 씀 ("미쉐린 한식", "미쉐린 성수")
+ */
+export interface SearchAct {
+  cat?: string; // 지도 칩 (QuestMap CatFilter)
+  sub?: string; // 세부 칩
+  panel?: "events" | "hot" | "report";
+  gtop?: boolean; // 구글 평점 맛집 패널
+}
+export interface SearchCmd {
+  id: string;
+  icon: string;
+  words: RegExp; // 검색어 맨 앞과 맞춤
+  label: Record<Locale, string>; // 추천 칩 글자 (누르면 이 글자로 검색)
+  act: Record<Locale, string>; // 실행 단추 글자
+  go: SearchAct;
+}
+
+const W = (s: string) => new RegExp(`^\\s*(?:${s})`, "i");
+
+export const SEARCH_CMDS: SearchCmd[] = [
+  {
+    id: "bib", icon: "🍽️", words: W("빕\\s?구르망|bib\\s?gourmand|bib\\b|必比登|ビブグルマン"),
+    label: { ko: "빕 구르망", en: "Bib Gourmand", zh: "必比登", ja: "ビブグルマン" },
+    act: { ko: "미쉐린 식당만 지도에 보기", en: "Show only MICHELIN spots on the map", zh: "地图上只看米其林餐厅", ja: "ミシュランの店だけ地図に表示" },
+    go: { cat: "food", sub: "mich" },
+  },
+  {
+    id: "mich", icon: "🎖️", words: W("미쉐린|미슐랭|미슐렝|michelin|米其林|ミシュラン|스타\\s?맛집"),
+    label: { ko: "미쉐린", en: "Michelin", zh: "米其林", ja: "ミシュラン" },
+    act: { ko: "미쉐린 식당만 지도에 보기", en: "Show only MICHELIN spots on the map", zh: "地图上只看米其林餐厅", ja: "ミシュランの店だけ地図に表示" },
+    go: { cat: "food", sub: "mich" },
+  },
+  {
+    id: "google", icon: "⭐", words: W("구글|google|谷歌|グーグル|평점\\s?맛집|별점|rating"),
+    label: { ko: "구글 맛집", en: "Google top-rated", zh: "谷歌高分餐厅", ja: "Google高評価" },
+    act: { ko: "구글 평점 맛집 보기 (4.3↑·리뷰 100↑)", en: "Google top-rated (4.3+ · 100+ reviews)", zh: "谷歌高分餐厅 (4.3↑·100条↑)", ja: "Google高評価の店 (4.3↑・100件↑)" },
+    go: { cat: "food", gtop: true },
+  },
+  {
+    id: "today", icon: "🎤", words: W("오늘\\s?(공연|전시|축제|행사|이벤트)?|공연|콘서트|축제|이벤트|today|tonight|concerts?|festivals?|events?|今天|演出|今日|公演|イベント"),
+    label: { ko: "오늘 공연", en: "Today's shows", zh: "今日演出", ja: "今日の公演" },
+    act: { ko: "오늘 공연·전시·축제 보기", en: "See today's shows & festivals", zh: "查看今日演出·展览·节庆", ja: "今日の公演・展示・祭りを見る" },
+    go: { panel: "events" },
+  },
+  {
+    id: "hot", icon: "🔥", words: W("요즘|인기|핫플|핫한|새로\\s?생긴|신상|새\\s?장소|hot|trending|popular|new\\s?places?|热门|新店|人気|話題|新しい"),
+    label: { ko: "요즘 인기·새 장소", en: "Trending & new", zh: "热门·新地点", ja: "人気・新スポット" },
+    act: { ko: "요즘 뜨는 곳·새로 생긴 곳 보기", en: "See trending & newly added places", zh: "查看热门和新地点", ja: "人気・新スポットを見る" },
+    go: { panel: "hot" },
+  },
+  {
+    id: "report", icon: "📣", words: W("제보|실시간|혼잡|줄\\s?서|대기\\s?줄|버스킹|팝업|report|live|crowd|busking|pop-?up|报料|実況|混雑"),
+    label: { ko: "실시간 제보", en: "Live reports", zh: "实时报料", ja: "リアルタイム情報" },
+    act: { ko: "내 주변 실시간 제보 보기", en: "See live reports near me", zh: "查看附近实时报料", ja: "近くのリアルタイム情報を見る" },
+    go: { panel: "report" },
+  },
+  {
+    id: "cafe", icon: "☕", words: W("카페|커피|디저트|베이커리|빵집|cafes?|coffee|dessert|bakery|咖啡|甜品|カフェ|コーヒー"),
+    label: { ko: "카페", en: "Cafés", zh: "咖啡馆", ja: "カフェ" },
+    act: { ko: "카페만 지도에 보기", en: "Show only cafés on the map", zh: "地图上只看咖啡馆", ja: "カフェだけ地図に表示" },
+    go: { cat: "cafe" },
+  },
+  {
+    id: "food", icon: "🍜", words: W("맛집|먹거리|음식|식당|밥집|food|restaurants?|eat|美食|餐厅|グルメ|レストラン"),
+    label: { ko: "맛집", en: "Food", zh: "美食", ja: "グルメ" },
+    act: { ko: "먹거리만 지도에 보기", en: "Show only food on the map", zh: "地图上只看美食", ja: "グルメだけ地図に表示" },
+    go: { cat: "food" },
+  },
+  {
+    id: "market", icon: "🧺", words: W("시장|먹자골목|음식\\s?거리|markets?|food\\s?streets?|市场|市場"),
+    label: { ko: "시장·먹자골목", en: "Markets", zh: "市场", ja: "市場" },
+    act: { ko: "시장·음식거리만 지도에 보기", en: "Show markets & food streets", zh: "地图上只看市场·美食街", ja: "市場・グルメ通りだけ表示" },
+    go: { cat: "market" },
+  },
+  {
+    id: "souvenir", icon: "🎁", words: W("기념품|굿즈|선물|souvenirs?|gifts?|纪念品|お土産|グッズ"),
+    label: { ko: "기념품", en: "Souvenirs", zh: "纪念品", ja: "お土産" },
+    act: { ko: "기념품샵만 지도에 보기", en: "Show souvenir shops", zh: "地图上只看纪念品店", ja: "お土産ショップだけ表示" },
+    go: { cat: "souvenir" },
+  },
+  {
+    id: "view", icon: "🌆", words: W("야경|전망|뷰(?!티)|노을|night\\s?view|views?|sunset|夜景|展望"),
+    label: { ko: "야경·전망", en: "Night views", zh: "夜景", ja: "夜景" },
+    act: { ko: "전망·야경 명소만 보기", en: "Show viewpoints & night views", zh: "只看观景·夜景", ja: "展望・夜景だけ表示" },
+    go: { cat: "view" },
+  },
+  {
+    id: "must", icon: "⭐", words: W("꼭\\s?가볼|필수|명소|must|best|必去|必見"),
+    label: { ko: "꼭 가볼 곳", en: "Must-see", zh: "必去", ja: "必見" },
+    act: { ko: "꼭 가볼 곳만 보기", en: "Show must-see spots", zh: "只看必去景点", ja: "必見スポットだけ表示" },
+    go: { cat: "must" },
+  },
+  {
+    id: "mart", icon: "🛒", words: W("편의점|마트|슈퍼|convenience|mart|supermarket|便利店|超市|コンビニ|スーパー"),
+    label: { ko: "편의점·마트", en: "Convenience stores", zh: "便利店", ja: "コンビニ" },
+    act: { ko: "편의점·마트만 지도에 보기", en: "Show convenience stores & marts", zh: "只看便利店·超市", ja: "コンビニ・スーパーだけ表示" },
+    go: { cat: "shop", sub: "mart" },
+  },
+  {
+    id: "park", icon: "🌳", words: W("공원|산책|숲|parks?|walk|公园|公園|散歩"),
+    label: { ko: "공원·산책", en: "Parks", zh: "公园", ja: "公園" },
+    act: { ko: "자연·공원만 보기", en: "Show parks & nature", zh: "只看公园·自然", ja: "公園・自然だけ表示" },
+    go: { cat: "nature" },
+  },
+];
+
+/** 검색어가 바로가기로 시작하면 그 바로가기와 나머지 낱말 */
+export function matchCmd(q: string): { cmd: SearchCmd; rest: string } | null {
+  for (const cmd of SEARCH_CMDS) {
+    const m = q.match(cmd.words);
+    if (m && m[0].trim()) return { cmd, rest: q.slice(m[0].length).trim() };
+  }
+  return null;
+}

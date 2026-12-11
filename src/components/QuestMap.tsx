@@ -14,7 +14,7 @@ import { currentWeather, loadWeather, type WeatherData } from "@/lib/weather";
 import AreaPicker from "./AreaPicker";
 import FoodDex, { dishesFor, foodName, loadFoods, type Food } from "./FoodDex";
 import EventsPanel, { EventRow, type EventLabels } from "./EventsPanel";
-import { isOn, loadEvents, todayKST, VENUE_ICON, VENUES, type CultureEvent } from "@/lib/events";
+import { eventPlace, eventTitle, isOn, loadEvents, todayKST, VENUE_ICON, VENUES, type CultureEvent } from "@/lib/events";
 import AvatarEditor from "./AvatarEditor";
 import { cleanDeco } from "@/lib/shopDeco";
 import { BIZ_ICON, publicMerchants, type BizCat, type Coupon, type PublicMerchant } from "@/lib/biz";
@@ -44,6 +44,8 @@ import { loadHangang, type HgPark } from "@/lib/hangang";
 import { goodsFor, loadSouvenirs, SOUVENIR_NAME, type Goods, type SouvenirShop } from "@/lib/goods";
 import { loadMichelin, michBadge, michLine, type MichelinData } from "@/lib/michelin";
 import { loadCafes, type OsmCafe } from "@/lib/cafes";
+import type { SearchAct } from "@/lib/searchCmds";
+import LiveTicker, { type FeedItem } from "./LiveTicker";
 import { FOOD_STREETS, streetArea } from "@/lib/foodStreets";
 import { kakaoCategory, kakaoKeyword, kakaoOn, kakaoQueriesFor, type KPlace } from "@/lib/kakao";
 import { agoText, ReportCard, reportIcon, reportLabel, ReportPanel, RTX } from "./ReportPanel";
@@ -113,12 +115,6 @@ const BIZ_TO_CAT: Record<BizCat, Category> = {
   bar: "food", salon: "shop", photo: "fun", rental: "fun",
 };
 const GUIDE_LABEL: Record<Locale, string> = { ko: "사용법·범례", en: "Guide & legend", zh: "使用方法·图例", ja: "使い方・凡例" };
-const COMPASS: Record<Locale, string[]> = {
-  ko: ["북", "동", "남", "서"],
-  en: ["N", "E", "S", "W"],
-  zh: ["北", "东", "南", "西"],
-  ja: ["北", "東", "南", "西"],
-};
 
 /** 지도 위 핀 하나 (큐레이션 관광지 또는 TourAPI 장소) */
 interface Pin {
@@ -172,6 +168,12 @@ function lblRank(p: Pin, selId: string | null | undefined) {
   return p.street ? 1 : 0;
 }
 
+// 같은 곳의 다른 표기인지 (공백·괄호·점 빼고 같거나, 3글자 넘게 서로 포함)
+const nk0 = (x: string) => x.replace(/\s|\(.*?\)|[·.,'’-]/g, "").toLowerCase();
+function sameName(a: string, b: string) {
+  const x = nk0(a), y = nk0(b);
+  return !!x && !!y && (x === y || (Math.min(x.length, y.length) >= 3 && (x.includes(y) || y.includes(x))));
+}
 function nearM(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
   return Math.hypot((a.lon - b.lon) * 88300, (a.lat - b.lat) * 110540);
 }
@@ -460,11 +462,6 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       also: v.kind === "museum" || v.kind === "gallery" ? ["culture" as Category] : undefined,
     }));
     // 인디고·OSM·블로그에서 모은 공연장·클럽 (관광공사·큐레이션에 이미 있는 곳은 그쪽에 정보만 더함)
-    const nk0 = (x: string) => x.replace(/\s|\(.*?\)|[·.,'’-]/g, "").toLowerCase();
-    const sameName = (a: string, b: string) => {
-      const x = nk0(a), y = nk0(b);
-      return !!x && !!y && (x === y || (Math.min(x.length, y.length) >= 3 && (x.includes(y) || y.includes(x))));
-    };
     const halls: Pin[] = [];
     for (const v of liveV.filter((x) => x.area === area.id)) {
       const vk = v.n.ko || pickName(v.n, L);
@@ -1248,7 +1245,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     pickRef.current = onSearchPick;
   });
   const applyPick = (h: SearchHit) => {
-    const pin = pins.find((p) => p.id === h.id) ?? pins.find((p) => p.hall?.id === h.id);
+    const pin =
+      pins.find((p) => p.id === h.id) ??
+      pins.find((p) => p.hall?.id === h.id) ??
+      // 미쉐린처럼 이미 있는 핀에 붙은 곳: 같은 자리·같은 이름의 핀
+      pins.find((p) => nearM(p, h) < 80 && (sameName(p.nameKo, h.names.ko ?? "") || (!!h.names.en && sameName(p.name, h.names.en))));
     setCat("all");
     setSub(null);
     if (pin) pick(pin);
@@ -1257,6 +1258,16 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       ctrlRef.current?.focusAt(h.lat, h.lon);
       flash(`📍 ${h.names[L] || h.names.en || h.names.ko || ""}`, 2500);
     }
+  };
+  // 검색 바로가기: 칩·세부 칩을 바꾸거나 패널을 엶
+  const onSearchCmd = (a: SearchAct) => {
+    setPanel(a.panel ?? "none");
+    if (a.cat) {
+      setCat(a.cat as CatFilter);
+      setSub((a.sub as Sub | undefined) ?? null);
+      setSel(null);
+    }
+    if (a.gtop) setGTop(true);
   };
   const onPickKakao = (k: KPlace) => {
     setPanel("none");
@@ -1468,6 +1479,68 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   }
 
   const RT = RTX[L];
+
+  // ───────── 실시간 소식 띠: 제보 · 오늘 공연·축제 · 새로 생긴 곳 · 요즘 인기 를 번갈아 (지도 아래 가운데)
+  const [feedPin, setFeedPin] = useState<string | null>(null);
+  const [feedOff, setFeedOff] = useState(false);
+  const feed = useMemo<FeedItem[]>(() => {
+    const FT = {
+      ko: { rep: "지금 제보", today: "오늘", fest: "축제 중", fresh: "새로 생긴 곳", hot: (n: number) => `요즘 인기 ${n}위` },
+      en: { rep: "Live report", today: "Today", fest: "Festival on", fresh: "New place", hot: (n: number) => `Trending #${n}` },
+      zh: { rep: "实时报料", today: "今天", fest: "节庆进行中", fresh: "新地点", hot: (n: number) => `热门第${n}` },
+      ja: { rep: "いま投稿", today: "今日", fest: "開催中の祭り", fresh: "新スポット", hot: (n: number) => `人気${n}位` },
+    }[L];
+    const byId = new Map(pins.map((p) => [p.id, p]));
+    const open = (p: Pin | undefined, lat: number, lon: number) => {
+      setCat("all");
+      setSub(null);
+      if (p) pick(p);
+      else ctrlRef.current?.focusAt(lat, lon);
+    };
+    const reps: FeedItem[] = [...reports]
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .slice(0, 5)
+      .map((r) => ({
+        key: `r${r.id}`, icon: reportIcon(r), tag: FT.rep, text: reportLabel(r, RT), sub: agoText(r.created_at, RT), pinId: `r-${r.id}`,
+        go: () => {
+          setSel(null);
+          setSelReport(r);
+          ctrlRef.current?.focusAt(r.lat, r.lon);
+        },
+      }));
+    const today = todayKST();
+    const evs: FeedItem[] = events
+      .filter((e) => e.area === area.id && isOn(e, today))
+      .sort((a, b) => Number(b.s === today) - Number(a.s === today) || a.e.localeCompare(b.e))
+      .slice(0, 6)
+      .map((e) => {
+        const pin = byId.get(`e-${e.id}`) ?? (e.venue ? byId.get(`v-${e.venue}`) : undefined) ?? (e.lat && e.lon ? pins.find((p) => p.hallEvents && nearM(p, { lat: e.lat!, lon: e.lon! }) < 40) : undefined);
+        return {
+          key: `e${e.id}`, icon: e.type === "festival" ? "🎉" : "🎫", tag: e.type === "festival" ? FT.fest : FT.today, text: eventTitle(e, L), sub: eventPlace(e, L), pinId: pin?.id,
+          go: () => (pin || (e.lat && e.lon) ? open(pin, e.lat ?? pin!.lat, e.lon ?? pin!.lon) : setPanel("events")),
+        };
+      });
+    const fresh: FeedItem[] = pins
+      .filter((p) => p.fresh)
+      .sort((a, b) => (b.fresh ?? "").localeCompare(a.fresh ?? ""))
+      .slice(0, 4)
+      .map((p) => ({ key: `n${p.id}`, icon: "🆕", tag: FT.fresh, text: p.name, sub: p.fresh?.slice(5).replace("-", "/"), pinId: p.id, go: () => open(p, p.lat, p.lon) }));
+    const hot: FeedItem[] = [...hotRank.entries()]
+      .sort((a, b) => a[1] - b[1])
+      .slice(0, 3)
+      .map(([id, n]) => ({ id, n, p: byId.get(id) ?? pins.find((x) => x.hall?.id === id) }))
+      .filter((x): x is { id: string; n: number; p: Pin } => !!x.p)
+      .map(({ n, p }) => ({ key: `h${p.id}`, icon: "🔥", tag: FT.hot(n), text: p.name, pinId: p.id, go: () => open(p, p.lat, p.lon) }));
+    // 종류를 번갈아 섞기 (제보가 맨 앞)
+    const groups = [reps, evs, fresh, hot];
+    const out: FeedItem[] = [];
+    for (let k = 0; out.length < 14 && groups.some((g) => g.length > k); k++) for (const g of groups) if (g[k]) out.push(g[k]);
+    return out.slice(0, 14);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- pick·focus 함수는 매번 새로 만들어지지만 소식 목록은 데이터가 바뀔 때만
+  }, [reports, events, pins, hotRank, area.id, L, RT]);
+  // 카드·패널이 열려 있으면 띠를 숨기고 핀 깜빡임도 멈춤
+  const feedShown = !feedOff && !loading && panel === "none" && !sel && !selReport && !guide && feed.length > 0;
+  const feedHi = feedShown ? feedPin : null;
   const reportErr = (e: string | null) => RT.err[(e ?? "").match(/slowdown|already|outside|far|own|gone/)?.[0] ?? "error"];
   const nearPlaceFor = (g: { lat: number; lon: number } | null) => {
     if (!g) return null;
@@ -1771,7 +1844,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                 if (el) pinRefs.current.set(p.id, el);
                 else pinRefs.current.delete(p.id);
               }}
-              className={`${s.pin} ${p.curated ? "" : s.pinSmall} ${p.tier === 1 ? s.pinMust : ""} ${sel?.id === p.id ? s.pinSel : ""} ${cur && !stepOf.has(p.id) ? s.pinDim : ""} ${p.ended ? s.pinEnded : ""}`}
+              className={`${s.pin} ${p.curated ? "" : s.pinSmall} ${p.tier === 1 ? s.pinMust : ""} ${sel?.id === p.id ? s.pinSel : ""} ${cur && !stepOf.has(p.id) ? s.pinDim : ""} ${p.ended ? s.pinEnded : ""} ${feedHi === p.id ? s.feedOn : ""}`}
               style={{ ["--c" as string]: CAT_COLOR[p.cat] }}
               onClick={() => pick(p)}
               aria-label={p.name}
@@ -1821,7 +1894,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         {reports.map((r) => (
           <button
             key={`r${r.id}`}
-            className={`${s.reportPin} ${s[`rp_${r.kind}`] ?? ""} ${r.kind === "crowd" && (r.detail.level ?? 0) >= 2 ? s.rpHot : ""}`}
+            className={`${s.reportPin} ${s[`rp_${r.kind}`] ?? ""} ${r.kind === "crowd" && (r.detail.level ?? 0) >= 2 ? s.rpHot : ""} ${feedHi === `r-${r.id}` ? s.feedOn : ""}`}
             ref={(el) => {
               if (el) reportRefs.current.set(`r-${r.id}`, el);
               else reportRefs.current.delete(`r-${r.id}`);
@@ -2092,8 +2165,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       </div>
 
       {/* 우상단: 레벨·방위표시 */}
-      {/* 메뉴 막대 왼쪽: 도움말·나침반 (막대가 위까지 길게 쓰도록 옆으로 비킴) */}
-      <div className={`${s.sideTools} ${ctlOpen ? "" : s.sideToolsEdge}`}>
+      {/* 왼쪽 가장자리: 도움말·나침반 (작게, 글자 없이 바늘만) */}
+      <div className={s.sideTools}>
       <button className={`${s.hud} ${s.helpBtn}`} onClick={() => setGuide("legend")} aria-label={GUIDE_LABEL[L]} title={GUIDE_LABEL[L]}>
         ❓
       </button>
@@ -2101,11 +2174,6 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         <div ref={compassRef} className={s.rose}>
           <span className={s.needleN} />
           <span className={s.needleS} />
-          {COMPASS[locale].map((d, i) => (
-            <em key={d} className={s[`d${i}`]}>
-              {d}
-            </em>
-          ))}
         </div>
       </button>
       </div>
@@ -2740,7 +2808,13 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           onPick={onSearchPick}
           onPickKakao={onPickKakao}
           onClose={() => setPanel("none")}
+          mich={mich}
+          onCommand={onSearchCmd}
         />
+      )}
+
+      {feedShown && (
+        <LiveTicker items={feed} locale={L} onShow={setFeedPin} onHide={() => (setFeedOff(true), setFeedPin(null))} />
       )}
 
       <div className={s.bottomLeft}>

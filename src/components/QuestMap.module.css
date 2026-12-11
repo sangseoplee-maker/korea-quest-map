@@ -3155,7 +3155,7 @@
 /* 도움말·나침반: 메뉴 막대 왼쪽 위 (막대가 그 자리까지 길게) */
 .sideTools {
   position: absolute;
-  right: 72px;
+  left: 10px;
   top: calc(190px + env(safe-area-inset-top, 0px));
   display: flex;
   flex-direction: column;
@@ -3163,10 +3163,6 @@
   gap: 6px;
   z-index: 3;
   pointer-events: none;
-  transition: right 0.2s;
-}
-.sideToolsEdge {
-  right: 10px;
 }
 .sideTools > .hud {
   position: relative;
@@ -3175,17 +3171,25 @@
   top: auto;
   bottom: auto;
 }
-.sideTools > .compass {
-  width: 56px;
-  height: 56px;
+.sideTools > .compass,
+.sideTools > .helpBtn {
+  width: 40px;
+  height: 40px;
+}
+.sideTools .rose {
+  inset: 5px;
 }
 .sideTools .needleN {
-  top: 9px;
-  border-bottom-width: 14px;
+  top: 5px;
+  border-left-width: 4px;
+  border-right-width: 4px;
+  border-bottom-width: 11px;
 }
 .sideTools .needleS {
-  bottom: 9px;
-  border-top-width: 14px;
+  bottom: 5px;
+  border-left-width: 4px;
+  border-right-width: 4px;
+  border-top-width: 11px;
 }
 /* 막대: 위 메뉴는 넘치면 스크롤, 아래 회전·확대·축소는 늘 보임 */
 .rightCol > .ctl {
@@ -3213,7 +3217,7 @@
   height: 40px;
   border-radius: 50%;
   padding: 0;
-  font-size: 18px !important;
+  font-size: 16px !important;
   display: grid;
   place-items: center;
 }
@@ -3360,3 +3364,148 @@
 .pinCrowd { position: absolute; left: -3px; top: -3px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15); }
 .crowdLine { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 13.5px; margin: 4px 0; }
 .crowdDot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+/* 검색 바로가기: '미쉐린'·'구글'·'오늘 공연' 등을 치면 맨 위에 실행 단추 */
+.searchCmd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 2px 0 8px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--accent, #ff6b6b);
+  border-radius: var(--r-md, 12px);
+  background: color-mix(in srgb, var(--accent, #ff6b6b) 10%, transparent);
+  color: inherit;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-b);
+  text-align: left;
+}
+.searchCmd > span:last-child {
+  margin-left: auto;
+}
+.searchIcon > .pinMich {
+  position: static;
+  display: inline-block;
+  font-size: var(--fs-xs);
+  vertical-align: middle;
+}
+
+/* 실시간 소식 띠: 지도 아래 가운데, 6초마다 다음 소식 */
+.ticker {
+  position: absolute;
+  left: 50%;
+  bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(620px, calc(100% - 150px));
+  padding: 6px 6px 6px 10px;
+  border-radius: var(--r-pill);
+}
+.tickerLive {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-x);
+  color: #e03131;
+}
+.tickerLive > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e03131;
+  animation: tickerBlink 1.4s ease-in-out infinite;
+}
+@keyframes tickerBlink {
+  50% {
+    opacity: 0.25;
+  }
+}
+.tickerItem {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 2px 0;
+  text-align: left;
+  animation: tickerIn 0.35s ease-out;
+}
+@keyframes tickerIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.tickerItem > em {
+  flex: none;
+  font-style: normal;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-b);
+  color: var(--mu);
+}
+.tickerItem > b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-md);
+}
+.tickerItem > small {
+  flex: none;
+  max-width: 34%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mu);
+  font-size: var(--fs-xs);
+}
+.tickerNext,
+.tickerX {
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--mu);
+  font-size: var(--fs-xs);
+  padding: 4px 6px;
+}
+.tickerX {
+  border-radius: 50%;
+}
+@media (max-width: 520px) {
+  .ticker {
+    max-width: calc(100% - 90px);
+    left: 10px;
+    transform: none;
+    bottom: calc(52px + env(safe-area-inset-bottom, 0px));
+  }
+  .tickerLive {
+    display: none;
+  }
+  .tickerItem > small {
+    display: none;
+  }
+}
+/* 소식 띠에 나온 곳: 핀이 통통 튀며 빛남 */
+.feedOn {
+  z-index: 999 !important;
+  animation: feedBounce 1.2s ease-in-out infinite;
+  filter: drop-shadow(0 0 6px #ffd43b) drop-shadow(0 0 2px #ff922b);
+}
+@keyframes feedBounce {
+  0%,
+  100% {
+    margin-top: 0;
+  }
+  50% {
+    margin-top: -8px;
+  }
+}
