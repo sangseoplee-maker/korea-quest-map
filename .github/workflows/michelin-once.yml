@@ -1,0 +1,24 @@
+# 한 번만 쓰는 조사 작업: 미쉐린 서울 목록 ↔ OSM 좌표 맞추기 (결과는 로그로만, 확인 후 삭제)
+name: Michelin once
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/michelin-once.mjs
+      - .github/workflows/michelin-once.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/michelin-once.mjs
