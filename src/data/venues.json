@@ -337,5 +337,57 @@
       "티켓링크 라이브 아레나",
       "핸드볼경기장"
     ]
+  },
+  {
+    "id": "bluesquare",
+    "area": "hannam",
+    "kind": "theater",
+    "lat": 37.54071,
+    "lon": 127.00277,
+    "name": {
+      "ko": "블루스퀘어",
+      "en": "Blue Square",
+      "zh": "Blue Square剧场",
+      "ja": "ブルースクエア"
+    },
+    "keywords": [
+      "블루스퀘어",
+      "Blue Square"
+    ]
+  },
+  {
+    "id": "hyundaicard-storage",
+    "area": "hannam",
+    "kind": "gallery",
+    "lat": 37.53683,
+    "lon": 127.00096,
+    "name": {
+      "ko": "현대카드 스토리지",
+      "en": "STORAGE by Hyundai Card",
+      "zh": "现代卡 STORAGE",
+      "ja": "現代カード ストレージ"
+    },
+    "keywords": [
+      "현대카드 스토리지",
+      "스토리지 바이 현대카드"
+    ]
+  },
+  {
+    "id": "songeun",
+    "area": "cheongdam",
+    "kind": "gallery",
+    "lat": 37.52412,
+    "lon": 127.04432,
+    "name": {
+      "ko": "송은",
+      "en": "SONGEUN",
+      "zh": "松恩艺术空间",
+      "ja": "松恩（ソンウン）"
+    },
+    "keywords": [
+      "송은 아트스페이스",
+      "송은문화재단",
+      "SONGEUN"
+    ]
   }
 ]

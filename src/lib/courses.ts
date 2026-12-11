@@ -132,6 +132,20 @@ export const COURSES: Course[] = [
     tip: { ko: "삼성역부터 코엑스몰·파르나스몰·현대백화점까지 지하로 이어져 우산 없이 다닐 수 있어요.", en: "Samseong Station, COEX Mall, Parnas Mall and Hyundai Department Store are all linked underground—no umbrella needed.", zh: "三成站、COEX商场、Parnas购物中心和现代百货地下相连，不用撑伞。", ja: "三成駅からCOEXモール・パルナスモール・現代百貨店まで地下でつながり、傘いらず。" },
     stops: [S("coex", 40), S("coex-aquarium", 70), S("megabox-coex", 120), S("parnas-mall", 30), S("hyundai-trade", 50)],
   },
+  // ── 청담·압구정 로데오
+  {
+    id: "cheongdam", area: "cheongdam", emoji: "🛍️",
+    name: { ko: "가로수길에서 청담 명품거리까지", en: "Garosu-gil to Cheongdam’s luxury street", zh: "从林荫道到清潭名品街", ja: "カロスキルから清潭ブランド通りへ" },
+    tip: { ko: "한 번에 걷기엔 3km쯤이에요. 압구정역~압구정로데오역은 지하철 한 정거장이라 지친다면 수인분당선을 타세요.", en: "About 3 km on foot. Apgujeong to Apgujeong Rodeo is one subway stop—hop on the Suin-Bundang line if your feet tire.", zh: "步行约3公里。狎鸥亭站到狎鸥亭罗德奥站只有一站，累了可以搭水仁·盆唐线。", ja: "歩くと約3km。狎鴎亭駅〜狎鴎亭ロデオ駅は地下鉄で1駅なので、疲れたら水仁・盆唐線へ。" },
+    stops: [S("garosugil", 60), S("hyundai-apgujeong", 40), S("dosan-park", 30), S("apgujeong-rodeo", 60), S("galleria-luxury", 40), S("cheongdam-luxury", 40)],
+  },
+  // ── 한남동·한강진
+  {
+    id: "hannam", area: "hannam", emoji: "🎨",
+    name: { ko: "리움에서 한남동 골목, 매봉산 노을까지", en: "Leeum, Hannam’s lanes and a Maebongsan sunset", zh: "从Leeum到汉南洞小巷与鹰峰山晚霞", ja: "リウムから漢南洞の路地、梅峰山の夕焼けへ" },
+    tip: { ko: "리움은 온라인 예약이 편해요. 저녁엔 블루스퀘어 공연까지 이어 보세요.", en: "Book Leeum online. In the evening, finish with a show at Blue Square.", zh: "Leeum建议在线预约。晚上可以接着去Blue Square看演出。", ja: "リウムはオンライン予約が便利。夜はブルースクエアの公演へ。" },
+    stops: [S("hannam-leeum", 90), S("hyundaicard-music", 40), S("hannam-street", 60), S("maebongsan-view", 40), S("v-bluesquare", 120)],
+  },
   // ── 경리단길·해방촌
   {
     id: "haebangchon", area: "haebangchon", emoji: "🌇",

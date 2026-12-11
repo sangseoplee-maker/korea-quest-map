@@ -1254,6 +1254,108 @@ export const PLACES: Place[] = [
       ja: "ふぐ料理の店。澄んだふぐちりは二日酔いにも。",
     },
   },
+  // ── 청담·압구정 로데오 (좌표: OpenStreetMap)
+  {
+    id: "garosugil", area: "cheongdam", cat: "shop", tier: 2, lat: 37.52063, lon: 127.02318,
+    name: { ko: "신사동 가로수길", en: "Garosu-gil (Sinsa-dong)", zh: "新沙洞林荫道", ja: "新沙洞カロスキル" },
+    desc: {
+      ko: "은행나무 길을 따라 브랜드 매장·편집숍·카페가 늘어선 거리. 뒷골목 '세로수길'엔 작은 식당과 디저트집이 많아요.",
+      en: "A ginkgo-lined street of brand stores, boutiques and cafés. The back lanes ('Serosu-gil') hide small restaurants and dessert spots.",
+      zh: "银杏树下的街道，品牌店、买手店和咖啡馆林立。后巷“世路树街”有很多小餐馆和甜品店。",
+      ja: "イチョウ並木に沿ってブランド店・セレクトショップ・カフェが並ぶ通り。裏通り「セロスキル」には小さな食堂やスイーツ店が多い。",
+    },
+  },
+  {
+    id: "dosan-park", area: "cheongdam", cat: "nature", tier: 2, lat: 37.52429, lon: 127.03525,
+    name: { ko: "도산공원·도산 안창호 기념관", en: "Dosan Park & Ahn Chang-ho Memorial Hall", zh: "岛山公园·岛山安昌浩纪念馆", ja: "島山公園・島山安昌浩記念館" },
+    desc: {
+      ko: "독립운동가 도산 안창호 선생 부부의 묘소와 기념관이 있는 조용한 공원. 둘레 골목은 플래그십 매장과 카페가 모인 '도산공원 거리'예요.",
+      en: "A quiet park with the tomb and memorial hall of independence activist Ahn Chang-ho. The lanes around it are full of flagship stores and cafés.",
+      zh: "安葬独立运动家岛山安昌浩夫妇并设有纪念馆的安静公园。周边小巷是旗舰店和咖啡馆聚集的“岛山公园街”。",
+      ja: "独立運動家・安昌浩夫妻の墓所と記念館がある静かな公園。周りの路地は旗艦店やカフェが集まる「島山公園通り」。",
+    },
+  },
+  {
+    id: "apgujeong-rodeo", area: "cheongdam", cat: "shop", tier: 2, lat: 37.5262, lon: 127.039,
+    name: { ko: "압구정 로데오거리", en: "Apgujeong Rodeo Street", zh: "狎鸥亭罗德奥街", ja: "狎鴎亭ロデオ通り" },
+    desc: {
+      ko: "압구정로데오역 앞 골목 일대. 디자이너 브랜드·편집숍·베이커리와 트렌디한 식당이 모여 있어요. 주말 오후가 가장 붐벼요.",
+      en: "The lanes by Apgujeong Rodeo Station: designer brands, select shops, bakeries and trendy restaurants. Busiest on weekend afternoons.",
+      zh: "狎鸥亭罗德奥站前的小巷一带，设计师品牌、买手店、面包店和潮流餐厅云集。周末下午最热闹。",
+      ja: "狎鴎亭ロデオ駅前の路地一帯。デザイナーブランド・セレクトショップ・ベーカリーやおしゃれな飲食店が集まる。週末の午後が一番にぎわう。",
+    },
+  },
+  {
+    id: "galleria-luxury", area: "cheongdam", cat: "shop", lat: 37.52817, lon: 127.04088,
+    name: { ko: "갤러리아 명품관", en: "Galleria Luxury Hall", zh: "Galleria名品馆", ja: "ギャラリア名品館" },
+    desc: {
+      ko: "압구정의 대표 명품 백화점. 서관(WEST)과 동관(EAST) 두 건물이고, 밤엔 서관 유리 원판 외벽에 빛 영상이 흘러요.",
+      en: "Apgujeong’s landmark luxury department store in two buildings (WEST & EAST). At night the WEST façade of glass discs glows with light shows.",
+      zh: "狎鸥亭代表性名品百货，分西馆和东馆两栋。夜晚西馆玻璃圆片外墙会播放灯光影像。",
+      ja: "狎鴎亭を代表する高級百貨店。WESTとEASTの2棟で、夜はWEST館のガラス円盤の外壁に光の映像が流れる。",
+    },
+  },
+  {
+    id: "cheongdam-luxury", area: "cheongdam", cat: "shop", tier: 2, lat: 37.5254, lon: 127.0463,
+    name: { ko: "청담 명품거리·K스타로드", en: "Cheongdam Luxury Street & K-Star Road", zh: "清潭名品街·K-Star Road", ja: "清潭ブランド通り・Kスターロード" },
+    desc: {
+      ko: "갤러리아에서 청담사거리까지 압구정로를 따라 세계 명품 브랜드의 플래그십 건물이 이어져요. 길 곳곳에 K팝 아이돌을 기념하는 곰 인형 조형물 '강남돌'이 서 있어요.",
+      en: "From Galleria to Cheongdam Intersection, Apgujeong-ro is lined with flagship buildings of global luxury brands. Bear statues ('GangnamDol') honoring K-pop idols stand along the way.",
+      zh: "从Galleria到清潭十字路口，狎鸥亭路两旁是全球奢侈品牌的旗舰大楼。沿路立着纪念K-pop偶像的熊公仔雕塑“江南Dol”。",
+      ja: "ギャラリアから清潭交差点まで、狎鴎亭路沿いに世界の高級ブランドの旗艦ビルが続く。K-POPアイドルを記念したクマの像「江南ドル」が点在。",
+    },
+  },
+  {
+    id: "hyundai-apgujeong", area: "cheongdam", cat: "shop", lat: 37.52739, lon: 127.02751,
+    name: { ko: "현대백화점 압구정본점", en: "Hyundai Department Store Apgujeong", zh: "现代百货狎鸥亭本店", ja: "現代百貨店 狎鴎亭本店" },
+    desc: {
+      ko: "압구정역과 바로 이어진 현대백화점 본점. 지하 식품관에 이름난 디저트·반찬 가게가 모여 있어요.",
+      en: "Hyundai’s flagship store, linked to Apgujeong Station. The basement food hall gathers famous dessert and banchan shops.",
+      zh: "与狎鸥亭站直接相连的现代百货本店，地下食品馆汇集知名甜点和小菜店。",
+      ja: "狎鴎亭駅直結の現代百貨店本店。地下の食品館に有名なスイーツや惣菜の店が集まる。",
+    },
+  },
+  // ── 한남동·한강진 (좌표: OpenStreetMap)
+  {
+    id: "hannam-street", area: "hannam", cat: "shop", tier: 2, lat: 37.5372, lon: 127.0032,
+    name: { ko: "한남동 카페·편집숍 골목", en: "Hannam-dong café & boutique lanes", zh: "汉南洞咖啡·买手店小巷", ja: "漢南洞のカフェ・セレクトショップ路地" },
+    desc: {
+      ko: "한강진역에서 한남오거리 사이 이태원로·대사관로 뒷골목. 국내 디자이너 브랜드 쇼룸과 감각적인 카페, 갤러리가 언덕 골목마다 숨어 있어요.",
+      en: "The back lanes off Itaewon-ro and Daesagwan-ro between Hangangjin Station and Hannam five-way junction—Korean designer showrooms, stylish cafés and galleries tucked into hilly alleys.",
+      zh: "汉江镇站到汉南五岔路口之间、梨泰院路与大使馆路的后巷，韩国设计师品牌展厅、精致咖啡馆和画廊藏在坡巷里。",
+      ja: "漢江鎮駅から漢南五差路の間、梨泰院路・大使館路の裏路地。韓国デザイナーブランドのショールームやおしゃれなカフェ、ギャラリーが坂道に点在。",
+    },
+  },
+  {
+    id: "hannam-leeum", area: "hannam", cat: "culture", tier: 2, lat: 37.53817, lon: 126.99865,
+    name: { ko: "리움미술관", en: "Leeum Museum of Art", zh: "Leeum美术馆", ja: "リウム美術館" },
+    desc: {
+      ko: "고려청자·조선 백자 같은 국보급 고미술과 현대미술을 함께 보는 미술관. 마리오 보타·장 누벨·렘 콜하스가 설계한 건물도 볼거리예요. 예약 권장.",
+      en: "Treasures like Goryeo celadon and Joseon porcelain alongside contemporary art, in buildings by Mario Botta, Jean Nouvel and Rem Koolhaas. Booking recommended.",
+      zh: "可同时欣赏高丽青瓷、朝鲜白瓷等国宝级古美术与当代艺术。建筑出自马里奥·博塔、让·努维尔、雷姆·库哈斯之手。建议预约。",
+      ja: "高麗青磁や朝鮮白磁など国宝級の古美術と現代美術を一緒に見られる美術館。マリオ・ボッタ、ジャン・ヌーヴェル、レム・コールハースの建築も見どころ。予約推奨。",
+    },
+  },
+  {
+    id: "hyundaicard-music", area: "hannam", cat: "culture", lat: 37.53664, lon: 127.0007,
+    name: { ko: "현대카드 뮤직 라이브러리", en: "Music Library by Hyundai Card", zh: "现代卡音乐图书馆", ja: "現代カード ミュージックライブラリー" },
+    desc: {
+      ko: "희귀 LP 1만여 장을 직접 꺼내 들어 볼 수 있는 음악 도서관. 지하엔 공연장 '언더스테이지'가 있어요. 현대카드 회원과 동반 1인 입장.",
+      en: "A music library with 10,000+ vinyl records you can pull and play, plus the 'Understage' gig hall below. Entry for Hyundai Card members plus one guest.",
+      zh: "可亲手挑选试听一万余张珍贵黑胶唱片的音乐图书馆，地下有演出场“Understage”。现代卡会员及同行1人可入场。",
+      ja: "1万枚以上の希少なLPを自由に聴ける音楽図書館。地下にはライブ会場「アンダーステージ」。現代カード会員と同伴1名が入場可。",
+    },
+  },
+  {
+    id: "maebongsan-view", area: "hannam", cat: "view", lat: 37.54422, lon: 127.00947,
+    name: { ko: "매봉산 전망대", en: "Maebongsan Lookout", zh: "鹰峰山观景台", ja: "梅峰山展望台" },
+    desc: {
+      ko: "한남동 뒷산 숲길 끝의 작은 전망대. 한강과 강남, 남산타워가 한눈에 보이고 해 질 녘 풍경이 특히 좋아요.",
+      en: "A small lookout at the end of a forest trail behind Hannam-dong, with the Han River, Gangnam and N Seoul Tower in one view—lovely at sunset.",
+      zh: "汉南洞后山林间步道尽头的小观景台，汉江、江南与南山塔尽收眼底，黄昏景色尤其美。",
+      ja: "漢南洞の裏山の森の道の先にある小さな展望台。漢江・江南・南山タワーが一望でき、夕暮れが特にきれい。",
+    },
+  },
   // ── 경리단길·해방촌 (좌표: OpenStreetMap)
   {
     id: "gyeongnidan", area: "haebangchon", cat: "food", tier: 2, lat: 37.539, lon: 126.989,
