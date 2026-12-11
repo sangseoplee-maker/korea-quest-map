@@ -10,7 +10,7 @@ export const MICHELIN_EDITION = "2026";
 export const MICHELIN = [
   { g: 3, ko: "밍글스", en: "Mingles", cu: ["한식", "Korean"] },
   { g: 2, ko: "소수헌", en: "Sosuheon", cu: ["스시", "Sushi"] },
-  { g: 2, ko: "권숙수", en: "Kwonsooksoo", cu: ["한식", "Korean"] },
+  { g: 2, ko: "권숙수", en: "Kwonsooksoo", cu: ["한식", "Korean"], addr: "서울 강남구 압구정로80길 37" },
   { g: 2, ko: "라연", en: "La Yeon", cu: ["한식", "Korean"] },
   { g: 2, ko: "레스토랑 알렌", en: "Restaurant Allen", cu: ["컨템퍼러리", "Contemporary"] },
   { g: 2, ko: "모수", en: "Mosu", cu: ["모던 퀴진", "Modern Cuisine"] },
@@ -38,7 +38,7 @@ export const MICHELIN = [
   { g: 1, ko: "비채나", en: "Bicena", cu: ["한식", "Korean"] },
   { g: 1, ko: "빈호", en: "VINHO", cu: ["컨템퍼러리", "Contemporary"] },
   { g: 1, ko: "세븐스도어", en: "7th Door", cu: ["컨템퍼러리", "Contemporary"] },
-  { g: 1, ko: "소설한남", en: "Soseoul Hannam", cu: ["한식", "Korean"] },
+  { g: 1, ko: "소설한남", en: "Soseoul Hannam", cu: ["한식", "Korean"], addr: "서울 용산구 한남대로20길 21-18" },
   { g: 1, ko: "소울", en: "Soul", cu: ["컨템퍼러리", "Contemporary"], near: [37.5444, 126.9719] },
   { g: 1, ko: "솔밤", en: "Solbam", cu: ["컨템퍼러리", "Contemporary"] },
   { g: 1, ko: "스시 마츠모토", en: "Sushi Matsumoto", cu: ["스시", "Sushi"] },
