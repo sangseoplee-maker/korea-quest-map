@@ -1,3 +1,4 @@
+import { dataFetch } from "@/lib/offline";
 import { areaExtent, areaOrigin, toLocal, type AreaMeta } from "@/lib/areas";
 import type { Category, Place } from "@/lib/places";
 import type { L10n } from "@/lib/i18n";
@@ -24,7 +25,6 @@ export interface AreaData {
   sample?: boolean;
 }
 
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 // 배포마다 바뀌는 값: 예전 응답(404 포함)이 브라우저 캐시에 남지 않게
 const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
 
@@ -57,7 +57,7 @@ export function newSince(t: Pick<TourPlace, "since" | "cr">, now = Date.now()): 
 
 export async function loadTourPlaces(area: AreaMeta): Promise<TourPlace[]> {
   try {
-    const res = await fetch(`${BASE}/places/${area.id}.json?v=${VER}`);
+    const res = await dataFetch(`/places/${area.id}.json?v=${VER}`);
     if (!res.ok) return [];
     const data = (await res.json()) as { places?: TourPlace[] };
     return data.places ?? [];
@@ -68,7 +68,7 @@ export async function loadTourPlaces(area: AreaMeta): Promise<TourPlace[]> {
 
 export async function loadAreaData(area: AreaMeta, places: Place[]): Promise<AreaData> {
   try {
-    const res = await fetch(`${BASE}/areas/${area.id}.json?v=${VER}`);
+    const res = await dataFetch(`/areas/${area.id}.json?v=${VER}`);
     if (!res.ok) throw new Error(String(res.status));
     const data = (await res.json()) as AreaData;
     if (!data.b?.length) throw new Error("empty");

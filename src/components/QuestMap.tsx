@@ -13,7 +13,7 @@ import type { Style, TimeMode, Weather } from "./map/environment";
 import { currentWeather, loadWeather, type WeatherData } from "@/lib/weather";
 import AreaPicker from "./AreaPicker";
 import FoodDex, { dishesFor, foodName, loadFoods, type Food } from "./FoodDex";
-import EventsPanel, { EventRow, type EventLabels } from "./EventsPanel";
+import EventsPanel, { EventRow, type EventLabels, type EventRemind } from "./EventsPanel";
 import { eventPlace, eventTitle, isOn, loadEvents, todayKST, VENUE_ICON, VENUES, type CultureEvent } from "@/lib/events";
 import AvatarEditor from "./AvatarEditor";
 import { cleanDeco } from "@/lib/shopDeco";
@@ -60,6 +60,13 @@ import { agoText, ReportCard, reportIcon, reportLabel, ReportPanel, RTX } from "
 import { myReportXp, REPORT_XP, submitReport, voteReport, type LiveReport, type ReportDetail, type ReportKind } from "@/lib/reports";
 import { CHAT_ON, myBlocks, myRooms, onMessages, POST_ICON, type Activity, type Post } from "@/lib/community";
 import s from "./QuestMap.module.css";
+import ax from "./AppExtras.module.css";
+import OfflineMaps from "./OfflineMaps";
+import PermissionSheet from "./PermissionSheet";
+import { locationGranted, locationSupported, watchLocation, type Fix, type FixError } from "@/lib/geo";
+import { checkinState, distM, fmtDist, loadCheckins, NEAR_ALERT_M, recordCheckin, type MyFix } from "@/lib/checkin";
+import { alertIfAway, canSchedule, cancelReminder, loadReminders, notifyCap, notifyPermission, onNoteOpen, requestNotify, scheduleReminder, type NoteTarget } from "@/lib/notify";
+import { isNative } from "@/lib/native";
 import cl from "./CityLive.module.css";
 import { CityLiveCard, cgText } from "./CityLiveCard";
 import { DirectionsChip } from "./Directions";
@@ -394,9 +401,20 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [look, setLook] = useState<AvatarLook | null>(null);
   const [meMode, setMeMode] = useState<"off" | "gps" | "traveler">("off");
   const [near, setNear] = useState<Pin | null>(null);
+  // 도착 체크인: 최근 위치(이 기기 안에서만 씀, 저장 안 함)·체크인 날짜·근처 퀘스트 알림
+  const [fix, setFix] = useState<MyFix | null>(null);
+  const [checkins, setCheckins] = useState<Record<string, string>>({});
+  const [questAlerts, setQuestAlerts] = useState(false);
+  const [alertMsg, setAlertMsg] = useState("");
+  const justStamped = useRef(new Set<string>());
+  // 운영체제 권한 창 전에 띄우는 안내
+  const [permAsk, setPermAsk] = useState<null | "loc" | "note">(null);
+  const permNext = useRef<() => void>(() => {});
+  const [online, setOnline] = useState(true);
+  const [reminders, setReminders] = useState<Record<string, string>>({});
   const [neighbors, setNeighbors] = useState<Neighbor[]>([]);
-  const watchRef = useRef<number | null>(null);
-  const gpsRef = useRef<{ lat: number; lon: number; acc: number } | null>(null);
+  const watchRef = useRef<(() => void) | null>(null); // 위치 지켜보기 멈추는 함수
+  const gpsRef = useRef<MyFix | null>(null);
   const firstFix = useRef(true);
   const focusMeAfterLoad = useRef(false);
   const meModeRef = useRef(meMode);
@@ -430,6 +448,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const weatherNow: Weather = settings.weather === "auto" ? (fc?.weather ?? "clear") : settings.weather;
   const dustNow = settings.dust >= 0 ? settings.dust : (fc?.dust ?? 1);
   // 이 지역 장소 + 이웃 지역 장소라도 이 지도 네모 안이면 함께 (종로·을지로처럼 겹친 지역)
+  // 이 지역 퀘스트 = 이 지역 큐레이션 명소 (도착 체크인으로 스탬프)
+  const questPlaces = useMemo(() => PLACES.filter((p) => p.area === areaId), [areaId]);
   const areaPlaces = useMemo(() => PLACES.filter((p) => p.area === area.id || inBbox(p, area.bbox)), [area.id, area.bbox]);
   const L: Locale = LOCALES.indexOf(locale) >= 0 ? locale : "en";
   // ───────── 카카오 실시간 장소 (저장하지 않고 지금 지역을 보는 동안만 메모리에)
@@ -717,7 +737,15 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     const prog = load<{ ids: string[]; foods: string[] }>("kqm-progress", { ids: [], foods: [] });
     setStamps(prog.ids);
     setEaten(prog.foods);
+    setCheckins(loadCheckins());
+    setReminders(loadReminders());
+    setOnline(navigator.onLine !== false);
+    try {
+      setQuestAlerts(localStorage.getItem("kqm-alerts") === "1");
+    } catch {}
     const sp = new URLSearchParams(window.location.search);
+    const pinQ = sp.get("pin");
+    if (pinQ) pendingSel.current = pinQ; // 알림을 눌러 들어왔을 때
     const shop = sp.get("shop");
     if (shop) deepLink.current = { shop, c: Number(sp.get("c")) || 0 }; // 쿠폰 알림에서 열었을 때
     if (sp.get("demo") === "drops") setDemo(true);
@@ -1109,13 +1137,111 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     flash(`🎥 ${t(next)}`, 1400);
   };
 
+  /** 스탬프 주기 (도착이 확인된 뒤에만 부름). 이 지역 퀘스트를 다 모으면 완주 안내 */
   const stamp = (p: Pin) => {
-    if (stamps.includes(p.id)) return;
+    if (stamps.includes(p.id) || justStamped.current.has(p.id)) return;
+    justStamped.current.add(p.id);
     const next = [...stamps, p.id];
     setStamps(next);
+    setCheckins(recordCheckin(p.id, todayKST()));
     ctrlRef.current?.cheer();
     if (uidRef.current) void saveProfile(uidRef.current, { stamps: next });
     save("kqm-progress", { ids: next, foods: eaten });
+    const areaDone = questPlaces.some((q) => q.id === p.id) && questPlaces.every((q) => next.includes(q.id));
+    const msg = areaDone ? t("ciAreaDone").replace("{area}", area.name[L]) : `⭐ ${t("ciGot")}`;
+    flash(msg, areaDone ? 4000 : 2200);
+    if (questAlerts) void alertIfAway({ key: `stamp-${p.id}`, title: areaDone ? msg : t("stampNote"), body: t("stampNoteBody").replace("{place}", p.name), to: { area: area.id, pin: p.id } }, todayKST());
+  };
+
+  /** 장소 카드의 체크인 버튼: 가까이 있으면 스탬프, 아니면 무엇이 필요한지 알려 줌 */
+  const tryCheckIn = (p: Pin) => {
+    const st = checkinState(p, gpsRef.current, Date.now());
+    if (st.kind === "ok") stamp(p);
+    else if (st.kind === "noloc") {
+      if (meMode === "off") locate();
+      else flash(`📍 ${t("locating")}`, 2500);
+    } else if (st.kind === "fuzzy") flash(t("ciFuzzy"), 2800);
+    else flash(`📍 ${t("ciFar").replace("{d}", fmtDist(st.need))}`, 2200);
+  };
+  const ciLabel = (p: Pin) => {
+    const st = checkinState(p, fix, fix?.at ?? 0);
+    if (st.kind === "ok") return `📍 ${t("stamp")}`;
+    if (st.kind === "far") return t("ciFar").replace("{d}", fmtDist(st.need));
+    if (st.kind === "noloc") return t("ciNoLoc");
+    return t("stamp");
+  };
+
+  // ───────── 권한 안내 (운영체제 권한 창 전에 한 번)
+  const explained = (k: "loc" | "note") => {
+    try {
+      return localStorage.getItem(`kqm-why-${k}`) === "1";
+    } catch {
+      return true;
+    }
+  };
+  const markExplained = (k: "loc" | "note") => {
+    try {
+      localStorage.setItem(`kqm-why-${k}`, "1");
+    } catch {}
+  };
+  /** 권한이 이미 있거나 안내를 본 적이 있으면 바로, 아니면 안내를 띄우고 '계속'을 누르면 go */
+  const withExplain = (k: "loc" | "note", go: () => void) => {
+    if (explained(k)) return go();
+    const has = k === "loc" ? locationGranted() : notifyPermission().then((v) => v === "granted");
+    void has.then((ok) => {
+      if (ok) {
+        markExplained(k);
+        go();
+      } else {
+        permNext.current = go;
+        setPermAsk(k);
+      }
+    });
+  };
+
+  // ───────── 기기 알림 (근처 퀘스트·스탬프) · 행사 알림 예약
+  const toggleQuestAlerts = (on: boolean) => {
+    setAlertMsg("");
+    const keep = (v: boolean) => {
+      setQuestAlerts(v);
+      try {
+        localStorage.setItem("kqm-alerts", v ? "1" : "0");
+      } catch {}
+    };
+    if (!on) return keep(false);
+    withExplain("note", () => {
+      void requestNotify().then((ok) => {
+        keep(ok);
+        if (!ok) setAlertMsg(t("alertsDenied"));
+      });
+    });
+  };
+
+  const toggleRemind = (e: CultureEvent, day: string, key: string, on: boolean) => {
+    if (on) {
+      void cancelReminder(key).then(setReminders);
+      return;
+    }
+    withExplain("note", () => {
+      const at = new Date(`${day}T10:00:00+09:00`);
+      const title = `${day === e.s ? t("remindToday") : t("remindLast")}: ${eventTitle(e, L)}`;
+      const areaOf = e.area ?? VENUES.find((v) => v.id === e.venue)?.area;
+      void scheduleReminder({ key, title, body: eventPlace(e, L), to: { area: areaOf, pin: e.venue ? `v-${e.venue}` : `e-${e.id}` } }, at).then((r) => {
+        if (r) {
+          setReminders(r);
+          flash(`🔔 ${t("remindSet").replace("{date}", at.toLocaleDateString(L, { month: "short", day: "numeric", timeZone: "Asia/Seoul" }))}`, 2800);
+        } else flash(t("alertsDenied"), 3000);
+      });
+    });
+  };
+  /** 행사 알림 버튼: 시작 전이면 시작일, 진행 중이면 마지막 날 아침 10시 */
+  const remindFor = (e: CultureEvent): EventRemind | undefined => {
+    const today = todayKST();
+    const day = e.s > today ? e.s : e.e > today ? e.e : null;
+    if (!day) return undefined;
+    const key = `ev-${e.id}`;
+    const on = !!reminders[key];
+    return { on, label: t(on ? "remindOn" : "remind"), onClick: () => toggleRemind(e, day, key, on) };
   };
 
   const toggleFood = (k: string) => {
@@ -1209,9 +1335,10 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   };
 
   const stopLocate = () => {
-    if (watchRef.current !== null) navigator.geolocation.clearWatch(watchRef.current);
+    watchRef.current?.();
     watchRef.current = null;
     gpsRef.current = null;
+    setFix(null);
     setMode("off");
     setNear(null);
     ctrlRef.current?.setMe(null);
@@ -1228,12 +1355,13 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   };
 
   // GPS 위치가 올 때마다 (최신 상태를 쓰도록 ref로)
-  const onPos = useRef<(p: GeolocationPosition) => void>(() => {});
-  const onPosErr = useRef<(e: GeolocationPositionError) => void>(() => {});
+  const onPos = useRef<(p: Fix) => void>(() => {});
+  const onPosErr = useRef<(e: FixError) => void>(() => {});
   useEffect(() => {
     onPos.current = (pos) => {
-      const g = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy };
+      const g: MyFix = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy, at: Date.now() };
       gpsRef.current = g;
+      setFix(g);
       const first = firstFix.current;
       firstFix.current = false;
       const inArea = AREAS.find((a) => g.lat >= a.bbox[0] && g.lat <= a.bbox[2] && g.lon >= a.bbox[1] && g.lon <= a.bbox[3]);
@@ -1252,13 +1380,25 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         ctrlRef.current?.focusMe();
         setToast("");
       }
-      // 큐레이션 명소 80m 안에 오면 스탬프 안내
-      const cand = pins
-        .filter((p) => p.curated && !stamps.includes(p.id))
-        .map((p) => [p, nearM(p, g)] as const)
-        .filter(([, d]) => d < 80)
-        .sort((a, b) => a[1] - b[1]);
+      // 큐레이션 명소의 체크인 거리 안에 오면 아래 띠로 체크인 안내 (거리 비교는 기기 안에서만)
+      const open = pins.filter((p) => p.curated && !stamps.includes(p.id) && !justStamped.current.has(p.id));
+      const cand = open
+        .map((p) => [p, checkinState(p, g, g.at)] as const)
+        .filter(([, st]) => st.kind === "ok")
+        .sort((a, b) => (a[1].kind === "ok" ? a[1].d : 0) - (b[1].kind === "ok" ? b[1].d : 0));
       setNear(cand[0]?.[0] ?? null);
+      if (questAlerts && document.visibilityState !== "visible") {
+        // 앱이 화면 밖일 때: 도착했으면 체크인하고 알림, 아니면 가까운(약 300m) 퀘스트를 알림 (장소마다 하루 한 번)
+        if (cand[0]) stamp(cand[0][0]);
+        else {
+          const soon = open.map((p) => [p, distM(p, g)] as const).filter(([, d]) => d <= NEAR_ALERT_M).sort((a, b) => a[1] - b[1])[0];
+          if (soon)
+            void alertIfAway(
+              { key: `near-${soon[0].id}`, title: t("nearQuest"), body: t("nearQuestBody").replace("{place}", soon[0].name).replace("{d}", fmtDist(soon[1])), to: { area: inArea.id, pin: soon[0].id } },
+              todayKST(),
+            );
+        }
+      }
       checkNearDrop(g);
       checkNearLive(g);
       if (look) share(g.lat, g.lon, inArea.id, look);
@@ -1272,7 +1412,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     onPosErr.current = (e) => {
       if (meModeRef.current !== "off" && !firstFix.current) return; // 이미 자리 잡은 뒤의 일시 오류는 무시
       firstFix.current = false;
-      startTraveler(e.code === 1 ? `🔒 ${t("locDenied")}` : undefined);
+      startTraveler(e.code === 1 ? `🔒 ${t(isNative() ? "locDeniedApp" : "locDenied")}` : undefined);
     };
   });
 
@@ -1283,17 +1423,20 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       flash(`📍 ${t("locOff")}`);
       return;
     }
-    if (!("geolocation" in navigator)) {
+    if (!locationSupported()) {
       startTraveler();
       return;
     }
-    flash(`📍 ${t("locating")}`, 10000);
-    firstFix.current = true;
-    watchRef.current = navigator.geolocation.watchPosition(
-      (p) => onPos.current(p),
-      (e) => onPosErr.current(e),
-      { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 },
-    );
+    // 처음 한 번은 왜 위치가 필요한지 먼저 알려 주고 운영체제 권한 창으로
+    withExplain("loc", () => {
+      if (meModeRef.current !== "off" || watchRef.current) return;
+      flash(`📍 ${t("locating")}`, 10000);
+      firstFix.current = true;
+      watchRef.current = watchLocation(
+        (p) => onPos.current(p),
+        (e) => onPosErr.current(e),
+      );
+    });
   };
 
   /** 위치 설정 바꾸기: 이 기기 설정 + 로그인했으면 계정에도 */
@@ -1905,10 +2048,39 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   // 페이지를 떠나면 위치 추적 끄기
   useEffect(
     () => () => {
-      if (watchRef.current !== null) navigator.geolocation.clearWatch(watchRef.current);
+      watchRef.current?.();
     },
     [],
   );
+
+  // 인터넷 연결 끊김 표시 (내려받은 지역은 계속 보임)
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+    };
+  }, []);
+
+  // 앱 알림을 눌러 들어왔을 때: 그 지역·장소로
+  const openNote = useRef<(to: NoteTarget) => void>(() => {});
+  useEffect(() => {
+    openNote.current = (to) => {
+      if (!to.area || !AREAS.some((a) => a.id === to.area)) return;
+      if (to.area === area.id) {
+        const p = to.pin ? pins.find((x) => x.id === to.pin) : undefined;
+        if (p) pick(p);
+      } else {
+        if (to.pin) pendingSel.current = to.pin;
+        setSel(null);
+        setAreaId(to.area);
+      }
+    };
+  });
+  useEffect(() => onNoteOpen((to) => openNote.current(to)), []);
 
   const changeLook = (l: AvatarLook) => {
     setLook(l);
@@ -1938,6 +2110,21 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   return (
     <div className={`${s.root} ${night ? s.night : ""}`}>
       <div ref={hostRef} className={s.canvasHost} />
+      {!online && <div className={ax.offline}>📴 {t("offNow")}</div>}
+      {permAsk && (
+        <PermissionSheet
+          title={t(permAsk === "loc" ? "permLocTitle" : "permNoteTitle")}
+          body={t(permAsk === "loc" ? "permLocBody" : "permNoteBody")}
+          go={t("permGo")}
+          later={t("permLater")}
+          onGo={() => {
+            markExplained(permAsk);
+            setPermAsk(null);
+            permNext.current();
+          }}
+          onLater={() => setPermAsk(null)}
+        />
+      )}
 
       {/* 관광지 핀 */}
       <div className={s.pins} ref={pinsLayerRef}>
@@ -2513,9 +2700,25 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               </label>
               {pushMsg && <p className={s.note}>{pushMsg}</p>}
             </>
+          ) : pushSupport() === "app" ? (
+            <p className={s.note}>{t("notifAppInfo")}</p>
           ) : (
             <p className={s.note}>{pushSupport() === "ios-install" ? t("notifIos") : t("notifNo")}</p>
           )}
+          {/* 기기 알림: 근처 퀘스트·스탬프 (앱이 화면 밖일 때만) */}
+          {notifyCap() !== "none" && (
+            <label className={s.optRow}>
+              <input type="checkbox" checked={questAlerts} onChange={(e) => toggleQuestAlerts(e.target.checked)} />
+              <span>
+                {t("alertsQuest")}
+                <small>
+                  {t("alertsQuestHint")}
+                  {notifyCap() === "web" ? ` ${t("alertsWeb")}` : ""}
+                </small>
+              </span>
+            </label>
+          )}
+          {alertMsg && <p className={s.note}>{alertMsg}</p>}
           {notices.length > 0 && (
             <div className={s.inbox}>
               <b>{t("inbox")}</b>
@@ -2530,6 +2733,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               ))}
             </div>
           )}
+          <OfflineMaps locale={L} t={t} areaId={area.id} />
           <button className={s.wide} onClick={() => ctrlRef.current?.resetCamera()}>
             {t("reset")}
           </button>
@@ -2558,6 +2762,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           labels={evLabels}
           onGo={goEvent}
           onClose={() => setPanel("none")}
+          remindFor={canSchedule() ? remindFor : undefined}
         />
       )}
 
@@ -2677,9 +2882,19 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               ))}
             </div>
           )}
+          {questPlaces.some((q) => q.id === sel.id) && (
+            <div className={ax.questProg}>
+              <span>
+                🗺️ {t("ciArea")} {questPlaces.filter((q) => stamps.includes(q.id)).length}/{questPlaces.length}
+              </span>
+              <span className={ax.offBar}>
+                <i style={{ width: `${(questPlaces.filter((q) => stamps.includes(q.id)).length / questPlaces.length) * 100}%` }} />
+              </span>
+            </div>
+          )}
           <div className={s.actions}>
-            <button className={s.primary} disabled={stamps.includes(sel.id)} onClick={() => stamp(sel)}>
-              {stamps.includes(sel.id) ? `⭐ ${t("stamped")}` : t("stamp")}
+            <button className={s.primary} disabled={stamps.includes(sel.id)} onClick={() => tryCheckIn(sel)}>
+              {stamps.includes(sel.id) ? `⭐ ${t("stamped")}${checkins[sel.id] ? ` · ${checkins[sel.id].slice(5).replace("-", "/")}` : ""}` : ciLabel(sel)}
             </button>
             {likeable && (
               <button className={`${s.saveBtn} ${s.likeBtn}`} aria-pressed={!!(like?.id === sel.id && like.mine)} onClick={() => void toggleLike()}>

@@ -1,3 +1,4 @@
+import { dataFetch } from "@/lib/offline";
 import * as THREE from "three";
 
 /**
@@ -5,7 +6,6 @@ import * as THREE from "three";
  * `public/models/nature.json`(바닥 중심, 높이 1로 맞춤, 잎·줄기 나눔)으로 바꿔 둔 것.
  * 한 번만 불러와 여러 지역에서 같이 씀.
  */
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
 
 export interface TreeModel {
@@ -32,7 +32,7 @@ function geo(part: { p: number[]; i: number[] }) {
 }
 
 export function loadNature(): Promise<TreeModel[] | null> {
-  pending ??= fetch(`${BASE}/models/nature.json?v=${VER}`)
+  pending ??= dataFetch(`/models/nature.json?v=${VER}`)
     .then((r) => (r.ok ? (r.json() as Promise<Raw>) : null))
     .then((d) =>
       d
