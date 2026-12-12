@@ -44,6 +44,10 @@ export const LANDMARK_SCALE: Record<LandmarkKind, number> = {
   cablecar: 1,
   skywalk: 1.4,
   bigroof: 1.2,
+  lct: 1,
+  zenith: 1,
+  ipark: 1,
+  bifc: 1,
 };
 
 const SQ2 = Math.SQRT2;
@@ -1376,6 +1380,271 @@ function skywalk(night: boolean): LandmarkModel {
   return { group: g, height: deckY + 6, clear: 25 };
 }
 
+// ───────────────────────── 부산 초고층 (엘시티·마린시티·BIFC): 실제 높이(m)로, 층·창 무늬를 입힌 유리 탑
+
+/** 초고층 유리면: 4칸 × 4층 한 장. kind = fin(세로 지느러미가 두드러짐) · band(층마다 흰 띠) · grid. lit = 밤 창불 */
+const facadeCache = new Map<string, THREE.CanvasTexture>();
+function towerFacade(kind: "fin" | "band" | "grid", lit: boolean, seed0 = 7) {
+  const key = `${kind}${lit ? 1 : 0}${seed0}`;
+  const hit = facadeCache.get(key);
+  if (hit) return hit;
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const x = c.getContext("2d")!;
+  let seed = seed0;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  if (!lit) {
+    // 하늘을 비추는 유리: 위는 밝고 아래로 조금 어두운 결 (재질 색으로 물듦)
+    const grd = x.createLinearGradient(0, 0, 0, 128);
+    grd.addColorStop(0, "#ffffff");
+    grd.addColorStop(1, "#d9dde2");
+    x.fillStyle = grd;
+    x.fillRect(0, 0, 128, 128);
+    for (let k = 0; k < 4; k++) for (let r = 0; r < 4; r++) if (rnd() < 0.25) {
+      x.fillStyle = "rgba(120,130,140,0.18)"; // 블라인드 친 창 몇 칸
+      x.fillRect(k * 32 + 3, r * 32 + 4, 26, 24);
+    }
+    x.fillStyle = kind === "band" ? "#f4f6f8" : "#b8c0c8";
+    for (let r = 0; r < 4; r++) x.fillRect(0, r * 32, 128, kind === "band" ? 7 : 2); // 층 (band = 흰 슬래브·발코니 띠)
+    x.fillStyle = kind === "fin" ? "#f7f9fb" : "#aeb6bf";
+    for (let k = 0; k < 4; k++) x.fillRect(k * 32, 0, kind === "fin" ? 5 : 2, 128); // 멀리언 (fin = 흰 세로 핀)
+  } else {
+    x.fillStyle = "#0d1522";
+    x.fillRect(0, 0, 128, 128);
+    for (let k = 0; k < 4; k++)
+      for (let r = 0; r < 4; r++) {
+        const v = rnd();
+        if (v < 0.45) continue;
+        x.fillStyle = v > 0.9 ? "#fff6dc" : v > 0.7 ? "#ffd99a" : "#9fc4ff";
+        x.fillRect(k * 32 + 4, r * 32 + 6, 24, 22);
+      }
+    x.fillStyle = "#1c2636";
+    for (let r = 0; r < 4; r++) x.fillRect(0, r * 32, 128, kind === "band" ? 7 : 3);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  facadeCache.set(key, t);
+  return t;
+}
+
+/** 초고층 유리 재질 (낮: 하늘빛 반사 / 밤: 켜진 창) */
+function towerGlass(color: string, kind: "fin" | "band" | "grid", night: boolean, seed = 7) {
+  return new THREE.MeshStandardMaterial({
+    color: night ? new THREE.Color(color).multiplyScalar(0.45) : color,
+    map: towerFacade(kind, false, seed),
+    metalness: 0.55,
+    roughness: 0.16,
+    envMapIntensity: 1.3,
+    ...(night ? { emissive: "#ffffff", emissiveMap: towerFacade(kind, true, seed), emissiveIntensity: 0.85 } : {}),
+  });
+}
+
+type Plan = [number, number][];
+/** 렌즈(눈) 모양 평면: 길이 w, 폭 d */
+function lensPlan(w: number, d: number, n = 28): Plan {
+  const p: Plan = [];
+  for (let i = 0; i < n; i++) {
+    const t = (i / n) * Math.PI * 2;
+    const c = Math.cos(t), s = Math.sin(t);
+    p.push([(w / 2) * Math.sign(c) * Math.abs(c) ** 0.8, (d / 2) * s * (0.55 + 0.45 * Math.abs(s))]);
+  }
+  return p;
+}
+/** 둥근 모서리 사각형 */
+function rrectPlan(w: number, d: number, r: number, n = 5): Plan {
+  const p: Plan = [];
+  const cs: [number, number, number][] = [[w / 2 - r, d / 2 - r, 0], [-(w / 2 - r), d / 2 - r, 1], [-(w / 2 - r), -(d / 2 - r), 2], [w / 2 - r, -(d / 2 - r), 3]];
+  for (const [cx, cz, q] of cs)
+    for (let i = 0; i <= n; i++) {
+      const a = ((q + i / n) * Math.PI) / 2;
+      p.push([cx + r * Math.cos(a), cz + r * Math.sin(a)]);
+    }
+  return p;
+}
+/** 꽃잎(물결) 평면: 반지름 R, lobes 개의 볼록한 면 */
+function petalPlan(R: number, lobes: number, amp: number, n = 48): Plan {
+  const p: Plan = [];
+  for (let i = 0; i < n; i++) {
+    const t = (i / n) * Math.PI * 2;
+    const r = R * (1 + amp * Math.cos(lobes * t));
+    p.push([r * Math.cos(t), r * Math.sin(t)]);
+  }
+  return p;
+}
+/** 돛 모양 평면: 뒤(-z)는 곧고 앞(+z)은 볼록한 호 */
+function sailPlan(w: number, d: number, n = 20): Plan {
+  const p: Plan = [[-w / 2, -d * 0.35], [w / 2, -d * 0.35]];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const x = w / 2 - w * t;
+    p.push([x, -d * 0.35 + d * Math.sin(Math.PI * t) * 0.95 + d * 0.05]);
+  }
+  return p;
+}
+
+/**
+ * 평면을 위로 밀어 올린 초고층 몸통. taper = 꼭대기 축소 비율, slant = 지붕을 한쪽으로 깎는 정도(m)와 방향.
+ * 꼭짓점마다 꼭대기 높이가 달라 비스듬한 왕관이 생기고, 꼭대기 테두리에 흰 띠를 두름.
+ */
+function towerBody(plan: Plan, h: number, glass: THREE.Material, rim: THREE.Material, o: { taper?: number; slant?: number; dir?: [number, number]; steps?: number; tile?: [number, number] } = {}) {
+  const g = new THREE.Group();
+  const steps = o.steps ?? 10;
+  const taper = o.taper ?? 0;
+  const [dx, dz] = o.dir ?? [1, 0];
+  const proj = plan.map(([x, z]) => x * dx + z * dz);
+  const pmin = Math.min(...proj), pmax = Math.max(...proj);
+  const topOf = (j: number) => h - (o.slant ?? 0) * (1 - (proj[j] - pmin) / (pmax - pmin || 1));
+  const tile = o.tile ?? [24, 14];
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const at = (j: number, t: number) => {
+    const s = 1 - taper * t * t;
+    return [plan[j][0] * s, topOf(j) * t, plan[j][1] * s];
+  };
+  const perim: number[] = [0];
+  for (let j = 0; j < plan.length; j++) {
+    const k = (j + 1) % plan.length;
+    perim.push(perim[j] + Math.hypot(plan[k][0] - plan[j][0], plan[k][1] - plan[j][1]));
+  }
+  for (let i = 0; i < steps; i++) {
+    const t0 = i / steps, t1 = (i + 1) / steps;
+    for (let j = 0; j < plan.length; j++) {
+      const k = (j + 1) % plan.length;
+      const a = at(j, t0), b = at(k, t0), c = at(k, t1), d = at(j, t1);
+      const u0 = perim[j] / tile[0], u1 = perim[j + 1] / tile[0];
+      const q = [[...a, u0, a[1] / tile[1]], [...b, u1, b[1] / tile[1]], [...c, u1, c[1] / tile[1]], [...d, u0, d[1] / tile[1]]];
+      for (const n of [0, 2, 1, 0, 3, 2]) {
+        pos.push(q[n][0], q[n][1], q[n][2]);
+        uv.push(q[n][3], q[n][4]);
+      }
+    }
+  }
+  // 지붕: 가운데 점으로 모으는 부채꼴
+  const top = plan.map((_, j) => at(j, 1));
+  const cy = top.reduce((s, p) => s + p[1], 0) / top.length;
+  for (let j = 0; j < top.length; j++) {
+    const k = (j + 1) % top.length;
+    pos.push(0, cy, 0, top[k][0], top[k][1], top[k][2], top[j][0], top[j][1], top[j][2]);
+    uv.push(0, 0, 0, 0, 0, 0);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  geo.computeVertexNormals();
+  g.add(mesh(geo, glass));
+  // 꼭대기 테두리 (왕관 윤곽)
+  const pts = top.map(([x, y, z]) => new THREE.Vector3(x * 1.01, y, z * 1.01));
+  g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), plan.length * 2, 0.9, 4, true), rim));
+  return { group: g, top: Math.max(...top.map((p) => p[1])) };
+}
+
+function place(o: THREE.Object3D, x: number, z: number, rotY = 0) {
+  o.position.set(x, 0, z);
+  o.rotation.y = rotY;
+  return o;
+}
+function beacons(g: THREE.Group, tops: [number, number, number][]) {
+  const m = new THREE.MeshBasicMaterial({ color: "#ff3b30" });
+  const list = tops.map(([x, y, z]) => {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(1.4, 8, 6), m);
+    b.position.set(x, y + 2, z);
+    g.add(b);
+    return b;
+  });
+  return (t: number) => list.forEach((b) => (b.visible = t % 1.5 < 0.7));
+}
+
+/**
+ * 해운대 엘시티 (2019): 랜드마크타워 411.6m(101층)와 주거타워 339m·333m. 렌즈 모양 평면의 은청색 유리 탑,
+ * 흰 세로 핀, 꼭대기는 비스듬히 깎인 왕관. 바다 쪽(+z, 남)에 가장 높은 랜드마크타워, 뒤로 두 동 (배치는 사진 기준 추정).
+ */
+function lct(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const glass = towerGlass("#bcd3e6", "fin", night, 11);
+  const glass2 = towerGlass("#c4d6e4", "fin", night, 23);
+  const rim = mat(night ? "#e8f2ff" : "#f5f7f9", night ? { emissive: "#cfe6ff", emissiveIntensity: 0.9 } : { metalness: 0.3 });
+  const podium = mat("#dfe3e6", { roughness: 0.6 });
+  g.add(box(170, 16, 80, podium, 0, 0, 0));
+  g.add(box(120, 6, 50, mat("#cfd8de", { metalness: 0.3, roughness: 0.3 }), 16, 0, 10));
+  const L = towerBody(lensPlan(62, 34), 411.6, glass, rim, { taper: 0.18, slant: 22, dir: [1, 0], steps: 14 });
+  const A = towerBody(lensPlan(54, 30), 339, glass2, rim, { taper: 0.15, slant: 18, dir: [-1, 0], steps: 12 });
+  const B = towerBody(lensPlan(54, 30), 333, glass2, rim, { taper: 0.15, slant: 18, dir: [1, 0], steps: 12 });
+  g.add(place(L.group, 20, 22, 0.12), place(A.group, -55, -24, -0.18), place(B.group, 55, -30, 0.3));
+  // 랜드마크타워 꼭대기 첨탑
+  const spire = mesh(new THREE.CylinderGeometry(0.5, 1.6, 16, 6), rim);
+  spire.position.set(20, L.top + 6, 22);
+  g.add(spire);
+  if (!night) return { group: g, height: L.top + 14, clear: 115 };
+  const blink = beacons(g, [[20, L.top + 14, 22], [-55, A.top, -24], [55, B.top, -30]]);
+  return { group: g, height: L.top + 14, clear: 115, update: (t) => { blink(t); rim.emissiveIntensity = 0.7 + 0.3 * Math.sin(t * 1.2); } };
+}
+
+/**
+ * 마린시티 두산위브더제니스 (2011): 301m·282m·256m 세 동. 물결치는 꽃잎 모양 평면,
+ * 층마다 흰 발코니 띠가 둘러지고 꼭대기는 흰 테두리. 세 동이 삼각형으로 섬.
+ */
+function zenith(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const glass = towerGlass("#9fb8cc", "band", night, 31);
+  const rim = mat(night ? "#e9f1ff" : "#ffffff", night ? { emissive: "#d6e8ff", emissiveIntensity: 0.8 } : {});
+  g.add(box(150, 12, 120, mat("#d9dcd8", { roughness: 0.7 }), 0, 0, 0));
+  const spec: [number, number, number, number][] = [[301, -38, 24, 0.2], [282, 40, 16, 1.1], [256, 0, -40, 2.1]];
+  const tops: [number, number, number][] = [];
+  for (const [h, x, z, r] of spec) {
+    const T = towerBody(petalPlan(23, 3, 0.11), h, glass, rim, { taper: 0.06, slant: 8, dir: [Math.cos(r), Math.sin(r)], steps: 12, tile: [22, 12] });
+    g.add(place(T.group, x, z, r));
+    // 꼭대기 아래 흰 왕관 띠 두 줄 (평면 윤곽을 따라)
+    for (const y of [h - 18, h - 26]) {
+      const k = (1 - 0.06 * (y / h) ** 2) * 1.02;
+      const pts = petalPlan(23, 3, 0.11).map(([px, pz]) => new THREE.Vector3(px * k, y, pz * k));
+      const ring = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 48, 0.7, 4, true), rim);
+      g.add(place(ring, x, z, r));
+    }
+    tops.push([x, T.top, z]);
+  }
+  if (!night) return { group: g, height: 310, clear: 95 };
+  const blink = beacons(g, tops);
+  return { group: g, height: 310, clear: 95, update: blink };
+}
+
+/**
+ * 해운대 아이파크 (2011, 다니엘 리베스킨트): 292m 등 세 동. 바다로 부푼 돛 모양 평면, 지붕은 바다 쪽으로 비스듬히 깎임.
+ */
+function ipark(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const glass = towerGlass("#a8c4dc", "grid", night, 41);
+  const rim = mat(night ? "#e6f0ff" : "#f2f4f6", night ? { emissive: "#bcdcff", emissiveIntensity: 0.9 } : { metalness: 0.3 });
+  g.add(box(190, 10, 70, mat("#d6dade", { roughness: 0.7 }), 0, 0, 0));
+  const spec: [number, number, number][] = [[292, -60, 0], [272, 8, 6], [190, 70, 2]];
+  const tops: [number, number, number][] = [];
+  for (const [h, x, z] of spec) {
+    const T = towerBody(sailPlan(56, 30), h, glass, rim, { taper: 0.05, slant: h * 0.12, dir: [0, -1], steps: 12 });
+    g.add(place(T.group, x, z, 0));
+    tops.push([x, T.top, z]);
+  }
+  if (!night) return { group: g, height: 300, clear: 100 };
+  const blink = beacons(g, tops);
+  return { group: g, height: 300, clear: 100, update: blink };
+}
+
+/** 부산국제금융센터 BIFC (2014): 289m 63층. 모서리를 깎은 판상형 유리 탑, 꼭대기는 앞으로 비스듬한 왕관 */
+function bifc(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const glass = towerGlass("#9db3c6", "grid", night, 53);
+  const rim = mat(night ? "#e4eeff" : "#eef1f4", night ? { emissive: "#b6d4ff", emissiveIntensity: 0.9 } : { metalness: 0.3 });
+  g.add(box(110, 14, 80, mat("#d4d8dc", { roughness: 0.6 }), 0, 0, 10));
+  const T = towerBody(rrectPlan(64, 36, 9), 289, glass, rim, { taper: 0.04, slant: 26, dir: [0, 1], steps: 12 });
+  g.add(T.group);
+  // 가운데 세로 홈 (짙은 유리 띠)
+  const groove = mat(night ? "#2b3a4f" : "#5d7386", night ? { emissive: "#7fb0ff", emissiveIntensity: 0.5 } : { metalness: 0.5, roughness: 0.2 });
+  for (const s of [1, -1]) g.add(box(4, 262, 1.2, groove, 0, 0, s * 18.3));
+  if (!night) return { group: g, height: 292, clear: 55 };
+  const blink = beacons(g, [[0, T.top, 0]]);
+  return { group: g, height: 292, clear: 55, update: blink };
+}
+
 /** 영화의전당: 기둥 하나에 얹힌 거대한 지붕, 밤에는 지붕 밑이 빛으로 물듦 */
 function bigroof(night: boolean): LandmarkModel {
   const g = new THREE.Group();
@@ -1461,5 +1730,13 @@ export function buildLandmark(kind: LandmarkKind, night: boolean): LandmarkModel
       return skywalk(night);
     case "bigroof":
       return bigroof(night);
+    case "lct":
+      return lct(night);
+    case "zenith":
+      return zenith(night);
+    case "ipark":
+      return ipark(night);
+    case "bifc":
+      return bifc(night);
   }
 }

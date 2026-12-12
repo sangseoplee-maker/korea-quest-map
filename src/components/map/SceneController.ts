@@ -1865,6 +1865,19 @@ export class SceneController {
       const tint = isGlass ? glassC[Math.floor(hash(i) * glassC.length)] : walls[Math.floor(hash(i) * walls.length)];
       paint(c, tint, real ? tint.clone().lerp(roofGray, 0.55) : tint.clone().lerp(roofGray, 0.45));
       (isGlass ? glass : normal).push(c);
+      // 초고층(120m 이상): 꼭대기를 한 번 좁혀 올린 기계실·왕관 층 — 상자 모양만 줄지어 서지 않게
+      if (h >= 120) {
+        const cs = shapeFrom(b, 2, 0.84, cx, cz);
+        if (cs) {
+          const cg = new THREE.ExtrudeGeometry(cs, { depth: Math.min(14, h * 0.05), bevelEnabled: false });
+          cg.rotateX(-Math.PI / 2);
+          cg.translate(0, base + h, 0);
+          const cc = clean(cg);
+          const light = tint.clone().lerp(new THREE.Color("#ffffff"), 0.35);
+          paint(cc, light, light);
+          (isGlass ? glass : normal).push(cc);
+        }
+      }
     });
 
     const addMerged = (geos: THREE.BufferGeometry[], m: THREE.MeshStandardMaterial) => {

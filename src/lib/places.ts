@@ -32,7 +32,11 @@ export type LandmarkKind =
   | "lighthouse"
   | "cablecar"
   | "skywalk"
-  | "bigroof";
+  | "bigroof"
+  | "lct"
+  | "zenith"
+  | "ipark"
+  | "bifc";
 
 export interface Place {
   id: string;
@@ -1700,6 +1704,36 @@ export const PLACES: Place[] = [
     },
   },
   {
+    id: "busan-x-the-sky", area: "haeundae", cat: "view", tier: 1, lat: 35.1603, lon: 129.169, landmark: "lct",
+    name: { ko: "엘시티·부산엑스더스카이", en: "LCT & BUSAN X the SKY", zh: "LCT·釜山X the SKY", ja: "LCT・釜山Xザ・スカイ" },
+    desc: {
+      ko: "해운대 끝에 선 411.6m 엘시티 랜드마크타워. 99~100층 전망대에서 해운대 해변과 광안대교, 맑은 날엔 대마도 쪽 수평선까지 내려다봐요.",
+      en: "LCT’s 411.6 m Landmark Tower at the end of Haeundae. The 99th–100th floor observatory looks over the beach, Gwangan Bridge and, on clear days, the horizon toward Tsushima.",
+      zh: "矗立在海云台尽头、高411.6米的LCT地标塔。99～100层观景台可俯瞰海云台海滩、广安大桥，晴天还能望见对马岛方向的海平线。",
+      ja: "海雲台の端に立つ高さ411.6mのLCTランドマークタワー。99〜100階の展望台から海雲台ビーチや広安大橋、晴れた日には対馬方面の水平線まで見渡せます。",
+    },
+  },
+  {
+    id: "doosan-zenith", area: "haeundae", cat: "view", tier: 2, lat: 35.1564, lon: 129.1444, landmark: "zenith",
+    name: { ko: "두산위브더제니스", en: "Doosan We've the Zenith", zh: "斗山Weve the Zenith", ja: "斗山ウィーブ・ザ・ゼニス" },
+    desc: {
+      ko: "마린시티 스카이라인의 주인공. 301m를 비롯한 세 동이 물결치는 흰 발코니 띠를 두르고 서 있어, 동백섬이나 광안리에서 보면 더 멋져요.",
+      en: "The star of the Marine City skyline: three towers, the tallest 301 m, wrapped in wavy white balcony bands. Best seen from Dongbaekseom or Gwangalli.",
+      zh: "海洋城天际线的主角。以301米为首的三栋楼环绕着波浪般的白色阳台线条，从冬柏岛或广安里看更壮观。",
+      ja: "マリンシティのスカイラインの主役。301mを筆頭に3棟が波打つ白いバルコニーの帯をまとい、冬柏島や広安里から眺めると見事です。",
+    },
+  },
+  {
+    id: "haeundae-ipark", area: "haeundae", cat: "view", tier: 2, lat: 35.1556, lon: 129.1486, landmark: "ipark",
+    name: { ko: "해운대 아이파크", en: "Haeundae I’Park", zh: "海云台I’Park", ja: "海雲台アイパーク" },
+    desc: {
+      ko: "바다를 향해 돛을 부풀린 듯한 유리 탑들. 건축가 다니엘 리베스킨트가 설계했고, 더베이101 테라스에서 보면 물에 비친 모습까지 한눈에 들어와요.",
+      en: "Glass towers shaped like sails swelling toward the sea, designed by architect Daniel Libeskind. From the Bay 101 terrace you see them and their reflection together.",
+      zh: "像朝大海鼓起的风帆一样的玻璃塔楼，由建筑师丹尼尔·里伯斯金设计。在The Bay 101露台上能连同倒影一起尽收眼底。",
+      ja: "海に向かって帆をふくらませたようなガラスのタワー。建築家ダニエル・リベスキンドの設計で、ザ・ベイ101のテラスから水面に映る姿まで一望できます。",
+    },
+  },
+  {
     id: "nurimaru", area: "haeundae", cat: "culture", tier: 2, lat: 35.1524, lon: 129.1514,
     name: { ko: "누리마루 APEC하우스", en: "Nurimaru APEC House", zh: "Nurimaru APEC会议中心", ja: "ヌリマルAPECハウス" },
     desc: {
@@ -1857,6 +1891,16 @@ export const PLACES: Place[] = [
       en: "A seaside path continuing from Haedong Yonggungsa along rocky shores and lighthouses.",
       zh: "从海东龙宫寺延伸出的海边步道，沿着岩岸与灯塔漫步。",
       ja: "海東龍宮寺から続く海沿いの散歩道。岩の海岸と灯台に沿って歩きます。",
+    },
+  },
+  {
+    id: "bifc", area: "seomyeon", cat: "view", tier: 2, lat: 35.1461, lon: 129.0661, landmark: "bifc",
+    name: { ko: "부산국제금융센터 BIFC", en: "Busan International Finance Center (BIFC)", zh: "釜山国际金融中心 BIFC", ja: "釜山国際金融センター BIFC" },
+    desc: {
+      ko: "문현동에 선 289m 63층 금융 타워. 한국거래소와 금융 공기업이 모여 있고, 저녁이면 비스듬한 왕관에 불이 들어와 서면 쪽에서도 잘 보여요.",
+      en: "A 289 m, 63-floor finance tower in Munhyeon-dong, home to the Korea Exchange and public finance bodies. Its slanted crown lights up at night, visible from Seomyeon.",
+      zh: "位于门岘洞、高289米共63层的金融大楼，韩国交易所和金融公共机构聚集于此。入夜后斜切的楼冠亮灯，从西面也看得很清楚。",
+      ja: "門峴洞に立つ高さ289m・63階の金融タワー。韓国取引所や金融公企業が集まり、夜は斜めの頂部がライトアップされ西面からもよく見えます。",
     },
   },
   {
