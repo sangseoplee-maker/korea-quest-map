@@ -4,7 +4,7 @@
 // - 처음 한 번 관심사·동네 고르기(건너뛰기 가능), 로그인 없이 둘러보기, 글씨 크게, 오늘 일정 → 지도 동선
 import { AuthorFace } from "../StoryAvatar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AREAS, getArea } from "@/lib/areas";
+import { AREAS, getArea, cityOf } from "@/lib/areas";
 import { CG_COLOR, cgLevel, type CityItem } from "@/lib/cityLive";
 import { isOn, todayKST, type CultureEvent } from "@/lib/events";
 import type { Locale } from "@/lib/i18n";
@@ -197,7 +197,7 @@ export default function EasyShell({ locale }: { locale: Locale }) {
   };
 
   const area = pref?.area ?? "gyeongbok";
-  const w = currentWeather(wx);
+  const w = currentWeather(wx, undefined, cityOf(getArea(area)));
   const wet = w?.weather === "rain" || w?.weather === "snow";
   const [hour] = useState(() => new Date(Date.now() + 9 * 3600e3).getUTCHours());
   const hello = hour < 11 ? "좋은 아침이에요" : hour < 17 ? "좋은 오후예요" : "좋은 저녁이에요";

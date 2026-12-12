@@ -36,6 +36,7 @@ export interface CultureEvent {
   price?: string;
   venue?: string;
   area?: string;
+  city?: string; // 서울 밖 도시 행사 (예: "busan"). 없으면 서울
 }
 
 export const VENUES = venuesJson as Venue[];

@@ -1,6 +1,8 @@
 "use client";
 
-import { AREAS, areaOrigin } from "@/lib/areas";
+import { useState } from "react";
+import { AREAS, areaOrigin, areasOf, CITIES, CITY_IDS, cityOf, getArea, type CityId } from "@/lib/areas";
+import { cityShape } from "@/lib/cityShape";
 import type { Locale } from "@/lib/i18n";
 import s from "./QuestMap.module.css";
 
@@ -30,6 +32,12 @@ export default function AreaPicker({
   onPick: (id: string) => void;
   onClose: () => void;
 }) {
+  const [city, setCity] = useState<CityId>(() => cityOf(getArea(current)));
+  const list = areasOf(city);
+  // 서울은 예전 그림(한강 중심 확대) 그대로, 다른 도시는 도시 개략도
+  const shape = city === "seoul" ? null : cityShape(city);
+  const vw = shape?.w ?? W, vh = shape?.h ?? H;
+  const at = shape?.px ?? px;
   const river = HAN.map(([la, lo]) => px(la, lo).join(",")).join(" ");
   return (
     <section className={`${s.hud} ${s.picker}`}>
@@ -37,17 +45,38 @@ export default function AreaPicker({
         ✕
       </button>
       <h4>{title}</h4>
-      <svg viewBox={`0 0 ${W} ${H}`} className={s.world} role="img" aria-label="Seoul">
-        <rect x="0" y="0" width={W} height={H} rx="14" className={s.worldLand} />
-        <polyline points={river} className={s.worldRiver} />
-        {AREAS.map((a) => {
-          const [x, y] = px(...areaOrigin(a));
+      {CITY_IDS.length > 1 && AREAS.some((a) => cityOf(a) !== "seoul") && (
+        <div className={s.cityTabs} role="tablist">
+          {CITY_IDS.filter((c) => areasOf(c).length).map((c) => (
+            <button key={c} role="tab" aria-selected={c === city} className={c === city ? s.on : ""} onClick={() => setCity(c)}>
+              {CITIES[c].name[locale]}
+            </button>
+          ))}
+        </div>
+      )}
+      <svg viewBox={`0 0 ${vw} ${vh}`} className={s.world} role="img" aria-label={CITIES[city].name.en}>
+        {shape ? (
+          <>
+            <rect x="0" y="0" width={vw} height={vh} rx="14" className={s.worldSea} />
+            {shape.land.map((p, i) => (
+              <polygon key={i} points={p} className={s.worldLand} />
+            ))}
+            <polyline points={shape.water} className={s.worldRiver} />
+          </>
+        ) : (
+          <>
+            <rect x="0" y="0" width={W} height={H} rx="14" className={s.worldLand} />
+            <polyline points={river} className={s.worldRiver} />
+          </>
+        )}
+        {list.map((a, i) => {
+          const [x, y] = at(...areaOrigin(a));
           const on = a.id === current;
           return (
             <g key={a.id} onClick={() => onPick(a.id)} className={s.worldDot}>
               <circle cx={x} cy={y} r={on ? 13 : 10} className={on ? s.worldOn : ""} />
               <text x={x} y={y + 4} textAnchor="middle">
-                {AREAS.indexOf(a) + 1}
+                {i + 1}
               </text>
               {badges?.get(a.id) && (
                 <text x={x + 10} y={y - 7} textAnchor="middle" className={s.worldBadge}>
@@ -59,7 +88,7 @@ export default function AreaPicker({
         })}
       </svg>
       <ol className={s.areaList}>
-        {AREAS.map((a) => (
+        {list.map((a) => (
           <li key={a.id}>
             <button className={a.id === current ? s.on : ""} onClick={() => onPick(a.id)}>
               {a.name[locale]}

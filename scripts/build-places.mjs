@@ -19,6 +19,9 @@ import { FOOD_STREET } from "../src/data/foodStreet.mjs";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "public", "places");
 const AREAS = JSON.parse(await readFile(join(ROOT, "src", "data", "areas.json"), "utf8"));
+// 도시별 관광공사 코드 (국문 법정동 시도 코드, 외국어 옛 지역 코드). 지역에 city가 없으면 서울
+const CITIES = JSON.parse(await readFile(join(ROOT, "src", "data", "cities.json"), "utf8"));
+const cityOf = (area) => CITIES[area.city || "seoul"];
 const BASE = "https://apis.data.go.kr/B551011";
 
 // 언어별 서비스와 콘텐츠 타입 (우리 카테고리로 변환)
@@ -82,17 +85,17 @@ async function call(svc, op, params) {
 
 /**
  * 한 언어의 구(시군구) 단위 전체 목록. 위치기반 검색은 반경 안 장소를 일부만 돌려줘서
- * 지역기반(areaCode=1 서울 + sigunguCode)으로 구 전체를 받고, 지도 범위 안의 것만 쓴다.
+ * 지역기반(areaCode=도시 + sigunguCode)으로 구 전체를 받고, 지도 범위 안의 것만 쓴다.
  */
 const districtCache = new Map();
-async function fetchDistrict(lang, code) {
-  const key = `${lang}-${code}`;
+async function fetchDistrict(lang, city, code) {
+  const key = `${lang}-${city.ldong}-${code}`;
   if (districtCache.has(key)) return districtCache.get(key);
   const out = [];
   out.total = 0;
   for (let page = 1; page <= 30; page++) {
-    // 국문은 2025 개편 후 법정동 코드(서울 11 + 시군구), 외국어는 기존 지역코드(서울 1 + 시군구)
-    const where = lang === "ko" ? { lDongRegnCd: 11, lDongSignguCd: code } : { areaCode: 1, sigunguCode: code };
+    // 국문은 2025 개편 후 법정동 코드(서울 11·부산 26 + 시군구), 외국어는 기존 지역코드(서울 1·부산 6 + 시군구)
+    const where = lang === "ko" ? { lDongRegnCd: city.ldong, lDongSignguCd: code } : { areaCode: city.areaCode, sigunguCode: code };
     const json = await call(LANGS[lang].svc, "areaBasedList", { ...where, arrange: "C", numOfRows: 200, pageNo: page });
     out.push(...asList(json));
     out.endpoint = json._endpoint;
@@ -108,7 +111,7 @@ async function fetchList(lang, _typeId, area) {
   const out = [];
   out.total = 0;
   for (const code of (lang === "ko" ? area.ldong : area.sigungu) || []) {
-    const list = await fetchDistrict(lang, code);
+    const list = await fetchDistrict(lang, cityOf(area), code);
     out.push(...list);
     out.total += list.total;
     out.endpoint = list.endpoint;

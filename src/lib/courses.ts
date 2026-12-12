@@ -167,6 +167,30 @@ export const COURSES: Course[] = [
     name: { ko: "망원시장·한강 피크닉", en: "Mangwon Market & riverside picnic", zh: "望远市场·汉江野餐", ja: "望遠市場・漢江ピクニック" },
     stops: [S("mangwon-market", 50), S("mangwon-park", 60)],
   },
+  // ── 부산
+  {
+    id: "haeundae-sea", area: "haeundae", emoji: "🌊",
+    name: { ko: "해운대 바닷길", en: "Haeundae seaside walk", zh: "海云台海边路", ja: "海雲台の海辺さんぽ" },
+    tip: { ko: "동백섬에서 해운대해수욕장을 따라 걷고, 미포에서 해변열차로 청사포까지 가요. 열차는 미리 예약하면 편해요.", en: "Walk from Dongbaekseom along Haeundae Beach, then ride the beach train from Mipo to Cheongsapo. Booking ahead helps.", zh: "从冬柏岛沿海云台海滩走，再从尾浦乘海滨列车到青沙浦。列车建议提前预约。", ja: "冬柏島から海雲台ビーチ沿いに歩き、尾浦から海辺列車で青沙浦へ。列車は予約がおすすめ。" },
+    stops: [S("dongbaekseom", 50), S("haeundae-beach", 40), S("haeundae-market", 40), S("blueline-park", 60)],
+  },
+  {
+    id: "gwangalli-night", area: "gwangalli", emoji: "🌉",
+    name: { ko: "광안리 야경", en: "Gwangalli night view", zh: "广安里夜景", ja: "広安里の夜景" },
+    tip: { ko: "해 지기 전에 도착해 노을을 보고, 다리 조명이 켜지면 민락수변공원 쪽으로 걸어가요.", en: "Arrive before sunset, then walk toward Millak Waterfront Park once the bridge lights come on.", zh: "日落前到达看晚霞，大桥亮灯后走向民乐水边公园。", ja: "日没前に着いて夕焼けを見て、橋のライトが点いたら民楽水辺公園へ。" },
+    stops: [S("gwangalli-beach", 60), S("millak-waterfront", 40)],
+  },
+  {
+    id: "nampo-port", area: "nampo", emoji: "⚓",
+    name: { ko: "남포 시장과 항구", en: "Nampo markets & port", zh: "南浦市场与港口", ja: "南浦の市場と港" },
+    tip: { ko: "오후 2시 영도대교 도개에 맞춰 시작하면 좋아요. 저녁엔 부평깡통시장 야시장이 열려요.", en: "Start for the 2 p.m. lift of Yeongdodaegyo. Bupyeong Kkangtong night market opens in the evening.", zh: "配合下午2点影岛大桥开合出发最好，晚上富平罐头市场有夜市。", ja: "午後2時の影島大橋の跳開に合わせて出発を。夜は富平カントン市場の夜市へ。" },
+    stops: [S("yeongdo-bridge", 20), S("jagalchi", 60), S("biff-square", 20), S("gukje-market", 50), S("yongdusan-park", 50)],
+  },
+  {
+    id: "seomyeon-cafe", area: "seomyeon", emoji: "☕",
+    name: { ko: "서면 국밥과 카페", en: "Seomyeon gukbap & cafés", zh: "西面汤饭与咖啡", ja: "西面クッパとカフェ" },
+    stops: [S("seomyeon-food-alley", 50), S("jeonpo-cafe-street", 70)],
+  },
 ];
 
 export interface CourseStop {

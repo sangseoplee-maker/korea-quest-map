@@ -1,22 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AREAS, areaOrigin } from "@/lib/areas";
-import { HAN_PTS, SEOUL_H as H, SEOUL_PTS, SEOUL_W as W, seoulPx as px } from "@/lib/seoulShape";
+import { AREAS, areaOrigin, cityOf, CITIES } from "@/lib/areas";
+import { cityShape } from "@/lib/cityShape";
 import type { Locale } from "@/lib/i18n";
 import s from "./QuestMap.module.css";
 
 /**
- * 지역을 고르면: 서울 전체 그림 → 고른 지역이 빛나며 이름이 떠오름 → 그 자리로 쭉 확대되며 3D 지도로.
+ * 지역을 고르면: 도시(서울·부산) 전체 그림 → 고른 지역이 빛나며 이름이 떠오름 → 그 자리로 쭉 확대되며 3D 지도로.
  * 약 2초, 화면을 누르면 바로 건너뜀. '동작 줄이기'를 켠 사람에겐 짧게 사라지기만.
  * (3D 카메라도 같은 때 하늘에서 내려옴: SceneController.dive)
  */
 
-const TX: Record<Locale, { seoul: string; skip: string }> = {
-  ko: { seoul: "서울", skip: "누르면 건너뛰기" },
-  en: { seoul: "Seoul", skip: "Tap to skip" },
-  zh: { seoul: "首尔", skip: "点击跳过" },
-  ja: { seoul: "ソウル", skip: "タップでスキップ" },
+const TX: Record<Locale, { skip: string }> = {
+  ko: { skip: "누르면 건너뛰기" },
+  en: { skip: "Tap to skip" },
+  zh: { skip: "点击跳过" },
+  ja: { skip: "タップでスキップ" },
 };
 
 export default function AreaFlyIn({ areaId, locale, onDone }: { areaId: string; locale: Locale; onDone: () => void }) {
@@ -31,6 +31,8 @@ export default function AreaFlyIn({ areaId, locale, onDone }: { areaId: string; 
     return () => window.clearTimeout(t);
   }, [reduce]);
   if (!a) return null;
+  const city = cityOf(a);
+  const { w: W, h: H, px, land, water } = cityShape(city);
 
   const [x0, y0] = px(a.bbox[2], a.bbox[1]); // 북서 모서리
   const [x1, y1] = px(a.bbox[0], a.bbox[3]);
@@ -65,9 +67,11 @@ export default function AreaFlyIn({ areaId, locale, onDone }: { areaId: string; 
               <stop offset="1" stopColor="#26324d" />
             </linearGradient>
           </defs>
-          <polygon points={SEOUL_PTS} className={s.flyLand} fill="url(#flyLand)" />
-          <polyline points={HAN_PTS} className={s.flyRiver} />
-          {AREAS.filter((x) => x.id !== a.id).map((x) => {
+          {land.map((p, i) => (
+            <polygon key={i} points={p} className={s.flyLand} fill="url(#flyLand)" />
+          ))}
+          <polyline points={water} className={s.flyRiver} />
+          {AREAS.filter((x) => x.id !== a.id && cityOf(x) === city).map((x) => {
             const [p, q] = px(...areaOrigin(x));
             return <circle key={x.id} cx={p} cy={q} r={2.4} className={s.flyDot} />;
           })}
@@ -78,7 +82,7 @@ export default function AreaFlyIn({ areaId, locale, onDone }: { areaId: string; 
           📍 {name}
         </span>
       </div>
-      <p className={s.flyTitle}>{TX[locale].seoul}</p>
+      <p className={s.flyTitle}>{CITIES[city].name[locale]}</p>
       <p className={s.flySkip}>{TX[locale].skip}</p>
     </div>
   );

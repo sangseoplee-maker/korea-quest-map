@@ -17,6 +17,9 @@ import { lookup, translateMissing } from "./translate.mjs";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "public", "courses.json");
 const AREAS = JSON.parse(await readFile(join(ROOT, "src", "data", "areas.json"), "utf8"));
+const CITIES = JSON.parse(await readFile(join(ROOT, "src", "data", "cities.json"), "utf8"));
+// 지역이 하나라도 있는 도시만 코스를 받음
+const USED_CITIES = [...new Set(AREAS.map((a) => a.city || "seoul"))].map((id) => [id, CITIES[id]]);
 const KEY = process.env.TOURAPI_KEY || "";
 const keyParam = KEY.includes("%") ? KEY : encodeURIComponent(KEY);
 const BUDGET = Number(process.env.COURSE_BUDGET || 150);
@@ -79,14 +82,14 @@ async function main() {
   const report = { at: new Date().toISOString(), listed: 0, fetched: 0, kept: 0, stopped: "" };
   const now = Date.now();
   try {
-    // 1) 서울 여행코스 목록 — 코스는 법정동 코드가 비어 있는 경우가 많아 여러 방법으로 받음
+    // 1) 도시(서울·부산)별 여행코스 목록 — 코스는 법정동 코드가 비어 있는 경우가 많아 여러 방법으로 받음
     const list = [];
     const seen = new Set();
-    const ways = [
-      { op: "areaBasedList2", p: { lDongRegnCd: 11 } },
-      { op: "areaBasedList2", p: { areaCode: 1 } },
-      { op: "locationBasedList2", p: { mapX: 126.978, mapY: 37.5665, radius: 20000 } },
-    ];
+    const ways = USED_CITIES.flatMap(([id, c]) => [
+      { city: id, op: "areaBasedList2", p: { lDongRegnCd: c.ldong } },
+      { city: id, op: "areaBasedList2", p: { areaCode: c.areaCode } },
+      { city: id, op: "locationBasedList2", p: { mapX: c.center[1], mapY: c.center[0], radius: 20000 } },
+    ]);
     report.ways = {};
     for (const w of ways) {
       let got = 0;
@@ -100,7 +103,7 @@ async function main() {
         }
         if (page * 100 >= r.total) break;
       }
-      report.ways[`${w.op} ${Object.keys(w.p)[0]}`] = got;
+      report.ways[`${w.city} ${w.op} ${Object.keys(w.p)[0]}`] = got;
     }
     report.listed = list.length;
     // 2) 새 코스(또는 60일 지난 코스)만 상세

@@ -21,7 +21,14 @@ export type LandmarkKind =
   | "jbug"
   | "citywall"
   | "ddp"
-  | "moon";
+  | "moon"
+  | "bridge"
+  | "btower"
+  | "temple"
+  | "village"
+  | "whitevillage"
+  | "parasols"
+  | "seagull";
 
 export interface Place {
   id: string;
@@ -34,6 +41,8 @@ export interface Place {
   landmark?: LandmarkKind;
   /** 랜드마크 방향 (북쪽 기준 시계방향 도) — 다리처럼 길쭉한 모형용 */
   heading?: number;
+  /** 랜드마크 모형을 핀과 다른 곳에 세울 때 [위도, 경도] (바다 위 다리처럼 핀은 갈 수 있는 곳에) */
+  lmAt?: [number, number];
   /** 1 = ⭐ 꼭 가볼 곳, 2 = 추천 (근거: docs/must-see.md) */
   tier?: 1 | 2;
 }
@@ -1511,6 +1520,167 @@ export const PLACES: Place[] = [
       en: "Korea's first mosque, opened in 1976; halal restaurants and grocers line the lanes below. Dress modestly when visiting.",
       zh: "1976年开放的韩国第一座清真寺，坡下小巷聚集清真餐厅和食品店。参观时请穿着得体。",
       ja: "1976年に開かれた韓国初のモスク。坂の下の路地にはハラール料理店や食料品店が集まる。訪問時は控えめな服装で。",
+    },
+  },
+  // ── 부산 (좌표는 scripts/verify-places.mjs로 OSM과 대조함. 등급은 임시: docs/must-see.md 부산 절)
+  {
+    id: "haeundae-beach", area: "haeundae", cat: "nature", tier: 1, lat: 35.1587, lon: 129.1604, landmark: "parasols",
+    name: { ko: "해운대해수욕장", en: "Haeundae Beach", zh: "海云台海水浴场", ja: "海雲台海水浴場" },
+    desc: {
+      ko: "부산을 대표하는 1.5km 모래사장. 여름엔 파라솔이 가득하고 겨울엔 빛 축제가 열려요.",
+      en: "Busan’s signature 1.5 km beach, packed with parasols in summer and lit up with a light festival in winter.",
+      zh: "釜山代表性的1.5公里沙滩，夏天遮阳伞林立，冬天有灯光节。",
+      ja: "釜山を代表する1.5kmの砂浜。夏はパラソルでいっぱい、冬は光の祭りが開かれます。",
+    },
+  },
+  {
+    id: "dongbaekseom", area: "haeundae", cat: "nature", tier: 2, lat: 35.1541, lon: 129.1521,
+    name: { ko: "동백섬", en: "Dongbaekseom Island", zh: "冬柏岛", ja: "冬柏島" },
+    desc: {
+      ko: "해운대 끝의 작은 섬. 바닷가 산책로를 따라 한 바퀴 돌면 광안대교와 누리마루가 보여요.",
+      en: "A small island at the end of Haeundae. The seaside loop trail looks out to Gwangan Bridge and Nurimaru.",
+      zh: "海云台尽头的小岛，沿海边步道绕一圈可看到广安大桥与Nurimaru。",
+      ja: "海雲台の端にある小さな島。海沿いの遊歩道を一周すると広安大橋とヌリマルが見えます。",
+    },
+  },
+  {
+    id: "haeundae-market", area: "haeundae", cat: "food", tier: 2, lat: 35.1622, lon: 129.1625,
+    name: { ko: "해운대시장", en: "Haeundae Market", zh: "海云台市场", ja: "海雲台市場" },
+    desc: {
+      ko: "해변 근처의 작은 먹거리 시장. 떡볶이, 어묵, 곰장어 같은 부산 간식을 맛볼 수 있어요.",
+      en: "A small food market near the beach for Busan snacks like tteokbokki, fish cakes and grilled eel.",
+      zh: "海边附近的小吃市场，可尝到炒年糕、鱼饼、烤盲鳗等釜山小吃。",
+      ja: "ビーチ近くの小さな食の市場。トッポッキやおでん、ヌタウナギ焼きなど釜山のおやつを。",
+    },
+  },
+  {
+    id: "blueline-park", area: "haeundae", cat: "fun", tier: 1, lat: 35.1593, lon: 129.1695,
+    name: { ko: "해운대 블루라인파크 (미포)", en: "Haeundae Blueline Park (Mipo)", zh: "海云台蓝线公园（尾浦）", ja: "海雲台ブルーラインパーク（尾浦）" },
+    desc: {
+      ko: "옛 철길을 따라 바다 위를 달리는 해변열차와 스카이캡슐. 미포에서 타고 청사포까지 가요.",
+      en: "A beach train and sky capsules running along an old seaside railway, from Mipo to Cheongsapo.",
+      zh: "沿着旧铁路在海边行驶的海滨列车与天空胶囊，从尾浦到青沙浦。",
+      ja: "旧線路を走る海辺の列車とスカイカプセル。尾浦から青沙浦まで。",
+    },
+  },
+  {
+    id: "gwangalli-beach", area: "gwangalli", cat: "view", tier: 1, lat: 35.1532, lon: 129.1187, landmark: "bridge", heading: 56, lmAt: [35.1462, 129.1262],
+    name: { ko: "광안리해수욕장", en: "Gwangalli Beach", zh: "广安里海水浴场", ja: "広安里海水浴場" },
+    desc: {
+      ko: "광안대교를 정면으로 보는 해변. 해가 지면 다리 조명이 켜지고 주말엔 드론쇼가 열리기도 해요.",
+      en: "A beach facing Gwangan Bridge. The bridge lights up after sunset, and drone shows run on some weekends.",
+      zh: "正对广安大桥的海滩，日落后大桥亮灯，部分周末有无人机表演。",
+      ja: "広安大橋を正面に望むビーチ。日没後は橋がライトアップされ、週末にはドローンショーも。",
+    },
+  },
+  {
+    id: "millak-waterfront", area: "gwangalli", cat: "nature", tier: 2, lat: 35.1548, lon: 129.1338,
+    name: { ko: "민락수변공원", en: "Millak Waterfront Park", zh: "民乐水边公园", ja: "民楽水辺公園" },
+    desc: {
+      ko: "광안대교가 가까이 보이는 바닷가 계단 공원. 해 질 녘부터 야경을 보러 많이 와요.",
+      en: "Seaside steps with a close view of Gwangan Bridge, busy from sunset for the night view.",
+      zh: "近看广安大桥的海边阶梯公园，傍晚起很多人来看夜景。",
+      ja: "広安大橋を間近に望む海辺の階段公園。夕暮れから夜景を見に人が集まります。",
+    },
+  },
+  {
+    id: "jagalchi", area: "nampo", cat: "food", tier: 1, lat: 35.0966, lon: 129.0305, landmark: "seagull",
+    name: { ko: "자갈치시장", en: "Jagalchi Fish Market", zh: "札嘎其市场", ja: "チャガルチ市場" },
+    desc: {
+      ko: "한국 최대 수산시장. 1층에서 고른 해산물을 2층 식당에서 바로 먹을 수 있어요.",
+      en: "Korea’s biggest fish market. Pick seafood on the ground floor and have it cooked upstairs.",
+      zh: "韩国最大的水产市场，在一楼挑好海鲜可在二楼餐厅直接享用。",
+      ja: "韓国最大の水産市場。1階で選んだ海産物を2階の食堂ですぐ味わえます。",
+    },
+  },
+  {
+    id: "yeongdo-bridge", area: "nampo", cat: "view", tier: 2, lat: 35.0956, lon: 129.0364,
+    name: { ko: "영도대교", en: "Yeongdodaegyo Bridge", zh: "影岛大桥", ja: "影島大橋" },
+    desc: {
+      ko: "남포동과 영도를 잇는 도개교. 매일 오후 2시에 다리 한쪽이 들어 올려져요.",
+      en: "A drawbridge linking Nampo-dong and Yeongdo; one side lifts every day at 2 p.m.",
+      zh: "连接南浦洞与影岛的开合桥，每天下午2点桥面一侧会升起。",
+      ja: "南浦洞と影島を結ぶ跳ね橋。毎日午後2時に片側が持ち上がります。",
+    },
+  },
+  {
+    id: "gukje-market", area: "nampo", cat: "shop", tier: 1, lat: 35.1013, lon: 129.0277,
+    name: { ko: "국제시장", en: "Gukje Market", zh: "国际市场", ja: "国際市場" },
+    desc: {
+      ko: "한국전쟁 피란민이 일군 큰 재래시장. 옆 부평깡통시장은 밤이 되면 야시장이 열려요.",
+      en: "A big traditional market started by Korean War refugees. Next-door Bupyeong Kkangtong Market runs a night market.",
+      zh: "由朝鲜战争难民建起的大型传统市场，旁边的富平罐头市场晚上有夜市。",
+      ja: "朝鮮戦争の避難民が築いた大きな市場。隣の富平カントン市場では夜市が開かれます。",
+    },
+  },
+  {
+    id: "biff-square", area: "nampo", cat: "food", tier: 2, lat: 35.0985, lon: 129.028,
+    name: { ko: "BIFF광장", en: "BIFF Square", zh: "BIFF广场", ja: "BIFF広場" },
+    desc: {
+      ko: "부산국제영화제가 시작된 거리. 바닥의 영화인 손도장과 씨앗호떡 노점이 유명해요.",
+      en: "Where the Busan International Film Festival began, known for stars’ handprints and seed-filled hotteok stalls.",
+      zh: "釜山国际电影节的发源地，以地上的影人手印和坚果糖饼摊闻名。",
+      ja: "釜山国際映画祭が始まった通り。映画人の手形とシアッホットクの屋台が有名。",
+    },
+  },
+  {
+    id: "yongdusan-park", area: "nampo", cat: "view", tier: 2, lat: 35.1008, lon: 129.0324, landmark: "btower",
+    name: { ko: "용두산공원·부산타워", en: "Yongdusan Park & Busan Tower", zh: "龙头山公园·釜山塔", ja: "龍頭山公園・釜山タワー" },
+    desc: {
+      ko: "남포동 언덕 위 공원. 부산타워 전망대에서 항구와 영도가 한눈에 보여요.",
+      en: "A hilltop park above Nampo-dong; Busan Tower’s deck overlooks the port and Yeongdo.",
+      zh: "南浦洞山丘上的公园，从釜山塔观景台可一览港口与影岛。",
+      ja: "南浦洞の丘の上の公園。釜山タワーの展望台から港と影島が一望できます。",
+    },
+  },
+  {
+    id: "gamcheon-village", area: "gamcheon", cat: "culture", tier: 1, lat: 35.0975, lon: 129.0106, landmark: "village",
+    name: { ko: "감천문화마을", en: "Gamcheon Culture Village", zh: "甘川文化村", ja: "甘川文化村" },
+    desc: {
+      ko: "산비탈에 알록달록한 집이 계단처럼 이어진 마을. 주민이 사는 곳이라 조용히 둘러봐 주세요.",
+      en: "Colorful houses stacked up a hillside. People live here, so please keep quiet.",
+      zh: "五颜六色的房子沿山坡层层排列，这里有居民生活，请保持安静。",
+      ja: "カラフルな家が斜面に階段状に並ぶ村。住民が暮らしているので静かに散策を。",
+    },
+  },
+  {
+    id: "huinnyeoul", area: "yeongdo", cat: "culture", tier: 1, lat: 35.0775, lon: 129.0456, landmark: "whitevillage",
+    name: { ko: "흰여울문화마을", en: "Huinnyeoul Culture Village", zh: "白浅滩文化村", ja: "フィンヨウル文化村" },
+    desc: {
+      ko: "영도 바닷가 절벽 위 골목 마을. 바다를 끼고 걷는 해안 산책로와 작은 카페들이 있어요.",
+      en: "A cliffside lane village in Yeongdo with a seaside trail and small cafés.",
+      zh: "影岛海边悬崖上的小巷村落，有临海步道与小咖啡馆。",
+      ja: "影島の海辺の崖の上にある路地の村。海沿いの遊歩道と小さなカフェがあります。",
+    },
+  },
+  {
+    id: "jeonpo-cafe-street", area: "seomyeon", cat: "cafe", tier: 1, lat: 35.1555, lon: 129.064,
+    name: { ko: "전포카페거리", en: "Jeonpo Café Street", zh: "田浦咖啡街", ja: "田浦カフェ通り" },
+    desc: {
+      ko: "옛 공구 상가 골목에 개성 있는 카페와 디저트 가게가 모인 거리.",
+      en: "Old tool-shop lanes now filled with distinctive cafés and dessert spots.",
+      zh: "昔日工具商街的小巷里聚集了各具特色的咖啡馆与甜品店。",
+      ja: "かつての工具街の路地に個性的なカフェやスイーツ店が集まる通り。",
+    },
+  },
+  {
+    id: "seomyeon-food-alley", area: "seomyeon", cat: "food", tier: 2, lat: 35.1557, lon: 129.0584,
+    name: { ko: "서면 돼지국밥골목", en: "Seomyeon Pork Soup Alley", zh: "西面猪肉汤饭胡同", ja: "西面テジクッパ通り" },
+    desc: {
+      ko: "부산 대표 음식인 돼지국밥집이 모여 있는 골목.",
+      en: "An alley of restaurants serving dwaeji-gukbap, Busan’s classic pork and rice soup.",
+      zh: "聚集了釜山代表美食猪肉汤饭店的胡同。",
+      ja: "釜山名物テジクッパ（豚肉スープご飯）の店が集まる路地。",
+    },
+  },
+  {
+    id: "haedong-yonggungsa", area: "haedong", cat: "culture", tier: 1, lat: 35.1883, lon: 129.2233, landmark: "temple",
+    name: { ko: "해동용궁사", en: "Haedong Yonggungsa Temple", zh: "海东龙宫寺", ja: "海東龍宮寺" },
+    desc: {
+      ko: "바닷가 바위 위에 지어진 절. 해 뜰 무렵 풍경이 특히 아름다워요.",
+      en: "A temple built on seaside rocks, especially beautiful around sunrise.",
+      zh: "建在海边岩石上的寺庙，日出时分风景尤其美丽。",
+      ja: "海辺の岩の上に建つお寺。日の出の頃の景色が特に美しい。",
     },
   },
 ];

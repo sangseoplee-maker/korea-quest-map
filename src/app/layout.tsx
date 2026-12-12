@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   manifest: `${BASE}/manifest.webmanifest`,
   icons: { icon: `${BASE}/icon-192.png`, apple: `${BASE}/apple-touch-icon.png` },
   appleWebApp: { capable: true, title: "Seoul Quest", statusBarStyle: "default" },
-  description: "Explore Seoul like a game — a miniature, isometric tourist map in Korean, English, Chinese and Japanese.",
+  description: "Explore Seoul and Busan like a game — a miniature, isometric tourist map in Korean, English, Chinese and Japanese.",
 };
 
 export const viewport: Viewport = {

@@ -2,10 +2,11 @@
 /**
  * 공연·전시·축제 정보 — 하루 한 번 수집해 public/events.json 으로 저장
  *
- *  1) 한국문화정보원 한눈에보는문화정보 (B553457/cultureinfo/area2): 서울의 공연·전시(A), 행사·축제(B)
+ *  1) 한국문화정보원 한눈에보는문화정보 (B553457/cultureinfo/area2): 도시(서울·부산)의 공연·전시(A), 행사·축제(B)
  *  2) 한국관광공사 TourAPI 축제(searchFestival2): 국문·영문·중문·일문 제목
  *  3) 서울시 문화행사 정보 (서울 열린데이터광장 culturalEventInfo) — SEOUL_KEY 가 있을 때
  *  4) 서울시가 발표한 대형 축제 일정 (src/data/featuredEvents.json, 예: 서울윈터페스티벌) — 항상
+ * 서울 밖 도시의 행사에는 city(예: "busan")를 붙임 (앱은 지금 도시의 행사만 보여 줌).
  * 끝난 행사는 지우지 않고 60일 동안 남겨 앱에서 '지난 행사'로 보여 준다.
  *
  * 각 행사는 src/data/venues.json 의 공연장·미술관·박물관(이름 또는 250m 이내)과
@@ -20,6 +21,10 @@ import { decodeEntities, lookup, translateMissing, translatorName } from "./tran
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const AREAS = JSON.parse(await readFile(join(ROOT, "src", "data", "areas.json"), "utf8"));
+const CITIES = JSON.parse(await readFile(join(ROOT, "src", "data", "cities.json"), "utf8"));
+// 지역이 하나라도 있는 도시만 (서울 먼저)
+const USED = [...new Set(AREAS.map((a) => a.city || "seoul"))];
+const tagCity = (e, id) => (id === "seoul" ? e : { ...e, city: id });
 const VENUES = JSON.parse(await readFile(join(ROOT, "src", "data", "venues.json"), "utf8"));
 const KEY = process.env.TOURAPI_KEY || "";
 const SEOUL_KEY = process.env.SEOUL_KEY || "";
@@ -99,19 +104,20 @@ function venueOf(place, p) {
   return best;
 }
 
-async function cultureEvents(report) {
+async function cultureEvents(report, cityId) {
+  const city = CITIES[cityId];
   const out = [];
   for (const tp of ["A", "B"]) {
     let page = 1, total = 0, got = 0;
     try {
       do {
-        const url = `https://apis.data.go.kr/B553457/cultureinfo/area2?serviceKey=${keyParam}&PageNo=${page}&numOfrows=100&sido=${encodeURIComponent("서울")}&from=${TODAY}&to=${UNTIL}&serviceTp=${tp}&sortStdr=1`;
+        const url = `https://apis.data.go.kr/B553457/cultureinfo/area2?serviceKey=${keyParam}&PageNo=${page}&numOfrows=100&sido=${encodeURIComponent(city.sido)}&from=${TODAY}&to=${UNTIL}&serviceTp=${tp}&sortStdr=1`;
         const { items, total: t } = xmlItems(await get(url));
         total = t;
         for (const it of items) {
           got++;
           const lat = Number(it.gpsY), lon = Number(it.gpsX);
-          out.push({
+          out.push(tagCity({
             id: `c${it.seq}`,
             seq: it.seq,
             src: "culture",
@@ -124,14 +130,14 @@ async function cultureEvents(report) {
             lat: lat || undefined,
             lon: lon || undefined,
             img: it.thumbnail ? it.thumbnail.replace(/^http:/, "https:") : undefined,
-          });
+          }, cityId));
         }
         page++;
         await sleep(200);
       } while ((page - 1) * 100 < total && page <= 15);
-      report[`culture-${tp}`] = `${got}/${total}`;
+      report[`culture-${cityId}-${tp}`] = `${got}/${total}`;
     } catch (e) {
-      report[`culture-${tp}`] = `오류: ${hide(e.message)}`;
+      report[`culture-${cityId}-${tp}`] = `오류: ${hide(e.message)}`;
     }
   }
   return out;
@@ -139,13 +145,14 @@ async function cultureEvents(report) {
 
 const TOUR = { ko: "KorService2", en: "EngService2", zh: "ChsService2", ja: "JpnService2" };
 
-async function tourFestivals(report) {
+async function tourFestivals(report, cityId) {
+  const city = CITIES[cityId];
   const byLang = {};
   for (const [lang, svc] of Object.entries(TOUR)) {
     byLang[lang] = [];
     try {
       for (let page = 1; page <= 5; page++) {
-        const url = `https://apis.data.go.kr/B551011/${svc}/searchFestival2?serviceKey=${keyParam}&MobileOS=ETC&MobileApp=KoreaQuestMap&_type=json&numOfRows=100&pageNo=${page}&arrange=A&eventStartDate=${SINCE}&lDongRegnCd=11`;
+        const url = `https://apis.data.go.kr/B551011/${svc}/searchFestival2?serviceKey=${keyParam}&MobileOS=ETC&MobileApp=KoreaQuestMap&_type=json&numOfRows=100&pageNo=${page}&arrange=A&eventStartDate=${SINCE}&lDongRegnCd=${city.ldong}`;
         const text = await get(url);
         if (text.trim().startsWith("<")) throw new Error(text.slice(0, 160));
         const j = JSON.parse(text);
@@ -155,15 +162,15 @@ async function tourFestivals(report) {
         if (page * 100 >= Number(j?.response?.body?.totalCount || 0)) break;
         await sleep(200);
       }
-      report[`tour-${lang}`] = byLang[lang].length;
+      report[`tour-${cityId}-${lang}`] = byLang[lang].length;
     } catch (e) {
-      report[`tour-${lang}`] = `오류: ${hide(e.message)}`;
+      report[`tour-${cityId}-${lang}`] = `오류: ${hide(e.message)}`;
     }
   }
   const okImg = (x) => (x.firstimage && /^Type[13]$/.test(String(x.cpyrhtDivCd || "")) ? x.firstimage.replace(/^http:/, "https:") : undefined);
   const events = byLang.ko
     .filter((x) => (x.eventenddate || "") >= TODAY)
-    .map((x) => ({
+    .map((x) => tagCity({
       id: `f${x.contentid}`,
       src: "tour",
       type: "festival",
@@ -175,7 +182,7 @@ async function tourFestivals(report) {
       lat: Number(x.mapy) || undefined,
       lon: Number(x.mapx) || undefined,
       img: okImg(x),
-    }));
+    }, cityId));
   // 같은 축제의 외국어 제목: 위치(300m)·시작일로 짝지음
   for (const lang of ["en", "zh", "ja"]) {
     for (const f of byLang[lang]) {
@@ -263,8 +270,14 @@ function featuredEvents() {
 
 async function main() {
   const report = {};
-  const culture = KEY ? await cultureEvents(report) : [];
-  const tour = KEY ? await tourFestivals(report) : [];
+  const culture = [];
+  const tour = [];
+  if (KEY) {
+    for (const id of USED) {
+      culture.push(...(await cultureEvents(report, id)));
+      tour.push(...(await tourFestivals(report, id)));
+    }
+  }
   const seoul = await seoulEvents(report);
   const featured = featuredEvents();
   if (!KEY) report.tour = "TOURAPI_KEY 없음 (건너뜀)";
@@ -279,7 +292,8 @@ async function main() {
     }
   }
   for (const e of all) {
-    e.venue = venueOf(e.place, e);
+    // 공연장 목록은 서울 곳이라, 다른 도시 행사는 좌표가 가까울 때만 연결 (이름만으로 잇지 않음)
+    e.venue = e.city && !e.lat ? undefined : venueOf(e.place, e);
     if (e.lat) e.area = areaOf(e);
   }
   // 상세(예매 링크·가격): 공연장 또는 관광지역에 걸린 행사부터
@@ -313,10 +327,10 @@ async function main() {
   } catch {
     /* 처음 */
   }
-  const events = all
-    .filter((e) => e.e >= pastFrom && e.s <= iso(UNTIL))
-    .sort((a, b) => Number(a.e < iso(TODAY)) - Number(b.e < iso(TODAY)) || Number(!!b.venue) - Number(!!a.venue) || a.s.localeCompare(b.s))
-    .slice(0, 1100);
+  const order = (a, b) => Number(a.e < iso(TODAY)) - Number(b.e < iso(TODAY)) || Number(!!b.venue) - Number(!!a.venue) || a.s.localeCompare(b.s);
+  const kept = all.filter((e) => e.e >= pastFrom && e.s <= iso(UNTIL)).sort(order);
+  // 도시마다 따로 자름 (서울 1100, 다른 도시 500) — 부산 행사가 서울 행사를 밀어내지 않게
+  const events = USED.flatMap((id) => kept.filter((e) => (e.city || "seoul") === id).slice(0, id === "seoul" ? 1100 : 500)).sort(order);
 
   // 제목·장소를 영어·중국어·일본어로 (저장된 번역 + 새 문장은 번역기). 공연장으로 연결된 곳은 앱이 공연장 이름을 씀
   await localize(events, report);

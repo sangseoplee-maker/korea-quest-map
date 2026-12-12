@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AREAS } from "@/lib/areas";
+import { AREAS, CITIES, cityOf, getArea } from "@/lib/areas";
 import type { CultureEvent } from "@/lib/events";
 import type { Locale } from "@/lib/i18n";
 import { PLACES } from "@/lib/places";
@@ -119,21 +119,22 @@ export default function SearchPanel({
   }, []);
   const index = useMemo(() => buildIndex(tour ?? {}, events, shops, today, live), [tour, events, shops, today, live]);
   const hits = useMemo(() => search(index, q, area), [index, q, area]);
-  const must = useMemo(() => PLACES.filter((p) => p.tier === 1).slice(0, 14), []);
-  // 카카오 실시간 검색 (입력이 멈추면 한 번, 서울 전체 범위). 결과는 화면에만
+  const city = cityOf(getArea(area));
+  const must = useMemo(() => PLACES.filter((p) => p.tier === 1 && cityOf(getArea(p.area)) === city).slice(0, 14), [city]);
+  // 카카오 실시간 검색 (입력이 멈추면 한 번, 지금 도시 전체 범위). 결과는 화면에만
   const [kres, setKres] = useState<{ q: string; list: KPlace[] }>({ q: "", list: [] });
   useEffect(() => {
     const qq = q.trim();
     if (!kakaoOn() || qq.length < 2) return;
     let stop = false;
     const id = window.setTimeout(() => {
-      void kakaoKeyword(qq, [37.46, 126.86, 37.61, 127.15]).then((list) => !stop && setKres({ q: qq, list }));
+      void kakaoKeyword(qq, CITIES[city].box).then((list) => !stop && setKres({ q: qq, list }));
     }, 450);
     return () => {
       stop = true;
       window.clearTimeout(id);
     };
-  }, [q]);
+  }, [q, city]);
   const kshow = useMemo(() => {
     if (kres.q !== q.trim()) return [];
     const have = new Set(hits.map((h) => (h.names.ko ?? "").replace(/\s/g, "")));

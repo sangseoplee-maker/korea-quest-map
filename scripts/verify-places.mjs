@@ -1,0 +1,91 @@
+// 큐레이션 장소(src/lib/places.ts)의 좌표를 OpenStreetMap과 대조한다.
+// 체크인 반경이 80~200m라 좌표가 어긋나면 퀘스트·도장이 안 된다.
+// 사용: node scripts/verify-places.mjs [도시id] (기본 busan). 결과는 scripts/verify-places-report.json
+// GitHub Actions(verify-places.yml)에서는 결과를 작업 요약과 주석으로도 남긴다.
+import { readFile, writeFile, appendFile } from "node:fs/promises";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const CITY = process.argv[2] ?? "busan";
+const AREAS = JSON.parse(await readFile(join(ROOT, "src/data/areas.json"), "utf8"));
+const areaIds = new Set(AREAS.filter((a) => (a.city ?? "seoul") === CITY).map((a) => a.id));
+const src = await readFile(join(ROOT, "src/lib/places.ts"), "utf8");
+
+const places = [];
+for (const m of src.matchAll(/id: "([^"]+)", area: "([^"]+)", cat: "[^"]+",[^\n]*?lat: ([\d.]+), lon: ([\d.]+)[\s\S]*?name: \{ ko: "([^"]+)"/g)) {
+  if (areaIds.has(m[2])) places.push({ id: m[1], area: m[2], lat: +m[3], lon: +m[4], ko: m[5] });
+}
+console.log(CITY, "장소", places.length);
+
+// OSM에서 이름이 다르게 올라간 곳은 여기서 찾을 이름을 더한다
+const ALIAS = {
+  "yongdusan-park": ["용두산공원", "부산타워", "부산다이아몬드타워"],
+  "biff-square": ["BIFF광장", "비프광장", "BIFF 광장"],
+  "jeonpo-cafe-street": ["전포카페거리", "전포 카페거리", "전포공구길"],
+  "seomyeon-food-alley": ["돼지국밥골목", "서면시장", "서면 돼지국밥"],
+  "gukje-market": ["국제시장"],
+  "dongbaekseom": ["동백섬", "누리마루"],
+  "haeundae-market": ["해운대시장", "해운대전통시장"],
+  "huinnyeoul": ["흰여울문화마을", "흰여울"],
+  "blueline-park": ["미포정거장", "블루라인", "해변열차", "미포"],
+  "millak-waterfront": ["민락수변공원", "민락수변"],
+  "yeongdo-bridge": ["영도대교"],
+};
+const names = (p) => ALIAS[p.id] ?? [p.ko.replace(/·.*/, "")];
+
+const MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
+async function overpass(q) {
+  for (let t = 0; t < 2; t++)
+    for (const url of MIRRORS) {
+      try {
+        const r = await fetch(url, { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "User-Agent": "korea-quest-map verify-places" }, signal: AbortSignal.timeout(70000) });
+        console.log(" ", url, r.status);
+        if (r.ok) return (await r.json()).elements ?? [];
+      } catch (e) {
+        console.log(" ", url, e.name);
+      }
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+  throw new Error("overpass 실패");
+}
+const R = 6371000;
+const dist = (a, b) => {
+  const dl = ((b.lat - a.lat) * Math.PI) / 180, dn = ((b.lon - a.lon) * Math.PI) / 180;
+  const x = Math.sin(dl / 2) ** 2 + Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dn / 2) ** 2;
+  return Math.round(2 * R * Math.asin(Math.sqrt(x)));
+};
+const esc = (s) => s.replace(/[\\"]/g, "\\$&").replace(/[.*+?^${}()|[\]]/g, "\\$&");
+
+const report = { city: CITY, at: new Date().toISOString(), places: [] };
+for (const p of places) {
+  const re = names(p).map(esc).join("|");
+  const q = `[out:json][timeout:60];nwr["name"~"${re}"](around:4000,${p.lat},${p.lon});out center tags;`;
+  let found = [];
+  try {
+    found = (await overpass(q)).map((e) => {
+      const c = e.center ?? e;
+      return { name: e.tags?.name, kind: Object.entries(e.tags ?? {}).filter(([k]) => /^(tourism|amenity|natural|leisure|place|historic|shop|highway|man_made|building)$/.test(k)).map(([k, v]) => `${k}=${v}`).join(","), lat: +c.lat.toFixed(5), lon: +c.lon.toFixed(5), d: dist(p, c) };
+    });
+  } catch (e) {
+    report.places.push({ ...p, error: String(e) });
+    console.log("✗", p.id, e.message);
+    continue;
+  }
+  found.sort((a, b) => a.d - b.d);
+  const best = found[0];
+  const verdict = !best ? "없음" : best.d <= 80 ? "맞음" : best.d <= 200 ? "가까움" : "어긋남";
+  report.places.push({ ...p, verdict, best, others: found.slice(1, 4) });
+  console.log(verdict, p.id, best ? `${best.d}m ${best.name} (${best.lat}, ${best.lon}) ${best.kind}` : "");
+  await new Promise((r) => setTimeout(r, 1500));
+}
+
+await writeFile(join(ROOT, "scripts", "verify-places-report.json"), JSON.stringify(report, null, 2) + "\n");
+if (process.env.GITHUB_STEP_SUMMARY) {
+  const rows = report.places.map((p) => `| ${p.id} | ${p.verdict ?? "오류"} | ${p.best ? `${p.best.d}m · ${p.best.name} · ${p.best.lat}, ${p.best.lon} · ${p.best.kind}` : p.error ?? ""} |`);
+  await appendFile(process.env.GITHUB_STEP_SUMMARY, `## ${CITY} 장소 좌표 대조\n\n| 장소 | 결과 | 가장 가까운 OSM |\n|---|---|---|\n${rows.join("\n")}\n`);
+  for (const p of report.places) {
+    const msg = p.best ? `${p.verdict} ${p.best.d}m | ${p.best.name} | ${p.best.lat},${p.best.lon} | ${p.best.kind} | 그다음: ${p.others.map((o) => `${o.name} ${o.d}m ${o.lat},${o.lon}`).join(" / ")}` : p.error ?? "OSM에서 못 찾음";
+    console.log(`::notice title=${p.id}::${msg}`);
+  }
+}

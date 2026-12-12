@@ -20,7 +20,7 @@ export function pickLocale(nav: string | undefined): Locale {
 
 const ko = {
   title: "서울 퀘스트 맵",
-  tagline: "게임처럼 탐험하는 서울 관광지도",
+  tagline: "게임처럼 탐험하는 서울·부산 관광지도",
   areas: "지역",
   pickArea: "탐험할 지역을 고르세요",
   all: "전체",
@@ -273,7 +273,7 @@ type Dict = typeof ko;
 
 const en: Dict = {
   title: "Seoul Quest Map",
-  tagline: "Explore Seoul like a game",
+  tagline: "Explore Seoul and Busan like a game",
   areas: "Areas",
   pickArea: "Choose an area to explore",
   all: "All",
@@ -524,7 +524,7 @@ const en: Dict = {
 
 const zh: Dict = {
   title: "首尔探险地图",
-  tagline: "像游戏一样探索首尔",
+  tagline: "像游戏一样探索首尔和釜山",
   areas: "区域",
   pickArea: "选择要探索的区域",
   all: "全部",
@@ -775,7 +775,7 @@ const zh: Dict = {
 
 const ja: Dict = {
   title: "ソウル・クエストマップ",
-  tagline: "ゲームのようにソウルを探検",
+  tagline: "ゲームのようにソウルと釜山を探検",
   areas: "エリア",
   pickArea: "探検するエリアを選んでください",
   all: "すべて",

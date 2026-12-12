@@ -4,7 +4,7 @@ import { FX_DEFAULT, FX_KEYS, type FxOpts } from "./map/fx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AREAS, DEFAULT_AREA, getArea, areaOrigin, areaExtent, toLocal, fromLocal } from "@/lib/areas";
+import { AREAS, DEFAULT_AREA, getArea, areaOrigin, areaExtent, toLocal, fromLocal, cityOf } from "@/lib/areas";
 import { DICT, LOCALES, LOCALE_LABEL, type DictKey, type Locale } from "@/lib/i18n";
 import { CAFE_NAME, CAT_COLOR, CAT_ICON, PLACES, type Category, type LandmarkKind } from "@/lib/places";
 import { loadAreaData, loadTourPlaces, newSince, type TourPlace } from "./map/areaData";
@@ -151,6 +151,8 @@ interface Pin {
   kcat?: string; // 카카오 분류 이름
   enCid?: number; // 영문 콘텐츠 id (VisitKorea)
   landmark?: LandmarkKind;
+  heading?: number;
+  lmAt?: [number, number];
   icon?: string;
   venue?: string; // 공연장·미술관·박물관 id
   also?: Category[]; // 다른 칩에서도 보이게 (박물관·미술관 → 역사·문화에도)
@@ -444,7 +446,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const crowdLv = useMemo(() => new Map(city.map((x) => [x.code, x] as const)), [city]);
   const night = dayF < 0.35;
   // 날씨·미세먼지: 설정이 '자동'이면 매일 받아 둔 예보에서 지금 시각 값을 씀
-  const fc = useMemo(() => currentWeather(wx, clock ? new Date(clock) : undefined), [wx, clock]);
+  const fc = useMemo(() => currentWeather(wx, clock ? new Date(clock) : undefined, cityOf(area)), [wx, clock, area]);
   const weatherNow: Weather = settings.weather === "auto" ? (fc?.weather ?? "clear") : settings.weather;
   const dustNow = settings.dust >= 0 ? settings.dust : (fc?.dust ?? 1);
   // 이 지역 장소 + 이웃 지역 장소라도 이 지도 네모 안이면 함께 (종로·을지로처럼 겹친 지역)
@@ -493,7 +495,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         near.find((x) => x.c === p.cat && nk(x).includes(key)) ??
         near.find((x) => nearM(p, x) < 60 && x.c === p.cat);
       return {
-        id: p.id, cat: p.cat, lat: p.lat, lon: p.lon, name: p.name[L], nameKo: p.name.ko, desc: p.desc[L], curated: true, landmark: p.landmark, tier: p.tier,
+        id: p.id, cat: p.cat, lat: p.lat, lon: p.lon, name: p.name[L], nameKo: p.name.ko, desc: p.desc[L], curated: true, landmark: p.landmark, heading: p.heading, lmAt: p.lmAt, tier: p.tier,
         tourId: t?.id, enCid: t?.f?.en,
       };
     });
@@ -1100,7 +1102,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       setCafes(cf);
       setRests(rs);
       setHg(hgp);
-      setEvents(ev);
+      // 행사는 지금 도시(서울·부산) 것만
+      setEvents(ev.filter((e) => (e.city ?? "seoul") === cityOf(area)));
       setSample(!!data.sample);
       setLoading(false);
       setLoadedArea(area.id);
@@ -2483,7 +2486,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           </div>
         </button>
         </div>
-        {fest && festSpots.length > 0 && (() => {
+        {fest && festSpots.length > 0 && cityOf(area) === "seoul" && (() => {
           const onN = festSpots.filter((x) => x.st.on.length).length;
           const dn = Math.round((Date.parse(fest.s) - Date.parse(festToday)) / 864e5);
           return (

@@ -38,6 +38,7 @@ export interface MapPoint {
   lon: number;
   landmark?: LandmarkKind;
   heading?: number; // 북쪽 기준 시계방향 도
+  lmAt?: [number, number]; // 모형을 핀과 다른 곳에 세울 때 [위도, 경도]
   shop?: ShopDeco; // 가맹점 꾸미기 모형
 }
 
@@ -1205,11 +1206,15 @@ export class SceneController {
         const lm = buildLandmark(p.landmark, night);
         const k = LANDMARK_SCALE[p.landmark] * (this.toon ? 1.3 : 1); // 만화풍은 명소를 더 크게
         lm.group.scale.setScalar(k);
-        lm.group.position.set(x, base, z);
+        if (p.lmAt) {
+          // 모형은 따로 세우고 핀은 원래 자리(사람이 갈 수 있는 곳)에 둔다
+          const [mx, mz] = toLocal(p.lmAt[0], p.lmAt[1], o);
+          lm.group.position.set(mx, Math.max(0, this.heightAt(mx, mz)), mz);
+        } else lm.group.position.set(x, base, z);
         if (p.heading) lm.group.rotation.y = (-p.heading * Math.PI) / 180;
         this.landmarksGroup.add(lm.group);
-        this.landmarkClears.push({ x, z, r: lm.clear * k });
-        this.anchors.set(p.id, new THREE.Vector3(x, base + lm.height * k, z));
+        this.landmarkClears.push({ x: lm.group.position.x, z: lm.group.position.z, r: lm.clear * k });
+        this.anchors.set(p.id, new THREE.Vector3(x, base + (p.lmAt ? 12 : lm.height * k), z));
         if (lm.update) this.animators.push((t) => lm.update!(t));
         this.addHalo(x, base, z, Math.max(30, lm.clear * k * 0.9));
       } else {

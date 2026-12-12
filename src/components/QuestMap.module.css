@@ -304,6 +304,25 @@
 .night .worldLand {
   fill: #2f4b3e;
 }
+/* 바다 (부산 같은 바닷가 도시 그림 바탕) */
+.worldSea {
+  fill: #bfe3f5;
+}
+.night .worldSea {
+  fill: #1f3a52;
+}
+/* 지역 고르기의 도시 탭 (서울 · 부산) */
+.cityTabs {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+.cityTabs button {
+  flex: 1;
+  padding: 6px 10px;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-b);
+}
 .worldRiver {
   fill: none;
   stroke: #6fb8e6;

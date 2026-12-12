@@ -3,7 +3,7 @@
 // 실제 데이터(날씨·행사·혼잡도·관광지) + 더미 쿠폰
 import { useEffect, useMemo, useRef, useState } from "react";
 import { loadTourPlaces, newSince, type TourPlace } from "@/components/map/areaData";
-import { getArea } from "@/lib/areas";
+import { getArea, cityOf } from "@/lib/areas";
 import { CG_COLOR, cgLevel, fetchCityLive, type CityItem } from "@/lib/cityLive";
 import { isOn, loadEvents, period, todayKST, type CultureEvent } from "@/lib/events";
 import { CAT_ICON, PLACES, type Category } from "@/lib/places";
@@ -51,7 +51,7 @@ export default function InfoTab({ area, setArea, goMap, toast, openWallet }: { a
     void loadTourPlaces(getArea(area)).then((list) => setTour({ area, list }));
   }, [area]);
 
-  const w = currentWeather(wx);
+  const w = currentWeather(wx, undefined, cityOf(getArea(area)));
   const today = todayKST();
   const week = new Date(Date.parse(today) + 7 * 864e5).toISOString().slice(0, 10);
   const evs = useMemo(
