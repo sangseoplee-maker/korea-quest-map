@@ -1698,7 +1698,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "nurimaru", area: "haeundae", cat: "culture", tier: 2, lat: 35.1528, lon: 129.1527,
+    id: "nurimaru", area: "haeundae", cat: "culture", tier: 2, lat: 35.1524, lon: 129.1514,
     name: { ko: "누리마루 APEC하우스", en: "Nurimaru APEC House", zh: "Nurimaru APEC会议中心", ja: "ヌリマルAPECハウス" },
     desc: {
       ko: "2005년 APEC 정상회의가 열린 동백섬 끝의 건물. 한국 정자를 본뜬 지붕과 바다 전망이 볼거리예요.",
@@ -1718,7 +1718,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "bupyeong-market", area: "nampo", cat: "food", tier: 1, lat: 35.1018, lon: 129.0265,
+    id: "bupyeong-market", area: "nampo", cat: "food", tier: 1, lat: 35.1014, lon: 129.0257,
     name: { ko: "부평깡통시장", en: "Bupyeong Kkangtong Market", zh: "富平罐头市场", ja: "富平カントン市場" },
     desc: {
       ko: "통조림을 팔던 데서 이름이 붙은 시장. 저녁엔 야시장이 열려 어묵·유부주머니 같은 간식을 맛봐요.",
@@ -1788,7 +1788,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "kkangkkangi-village", area: "yeongdo", cat: "culture", tier: 2, lat: 35.092, lon: 129.0365,
+    id: "kkangkkangi-village", area: "yeongdo", cat: "culture", tier: 2, lat: 35.0911, lon: 129.0346,
     name: { ko: "깡깡이 예술마을", en: "Kkangkkangi Art Village", zh: "铛铛艺术村", ja: "カンカンイ芸術村" },
     desc: {
       ko: "배의 녹을 망치로 두드려 떼던 소리에서 이름이 붙은 수리조선소 마을. 벽화와 작은 박물관이 있어요.",
@@ -1808,7 +1808,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "busan-citizens-park", area: "seomyeon", cat: "nature", tier: 1, lat: 35.1683, lon: 129.057,
+    id: "busan-citizens-park", area: "seomyeon", cat: "nature", tier: 1, lat: 35.1689, lon: 129.0577,
     name: { ko: "부산시민공원", en: "Busan Citizens Park", zh: "釜山市民公园", ja: "釜山市民公園" },
     desc: {
       ko: "옛 미군 기지 자리를 넓은 잔디밭과 숲으로 바꾼 공원. 산책과 피크닉하기 좋아요.",
@@ -1888,7 +1888,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "apec-naru-park", area: "centum", cat: "nature", tier: 2, lat: 35.1663, lon: 129.1245,
+    id: "apec-naru-park", area: "centum", cat: "nature", tier: 2, lat: 35.1708, lon: 129.1252,
     name: { ko: "APEC나루공원", en: "APEC Naru Park", zh: "APEC渡口公园", ja: "APECナル公園" },
     desc: {
       ko: "수영강을 따라 이어진 강변 공원. 영화의전당과 센텀 빌딩 숲을 보며 걸어요.",
@@ -1918,7 +1918,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "168-stairs", area: "choryang", cat: "fun", tier: 2, lat: 35.1196, lon: 129.0356,
+    id: "168-stairs", area: "choryang", cat: "fun", tier: 2, lat: 35.1172, lon: 129.0352,
     name: { ko: "168계단 모노레일", en: "168 Stairs Monorail", zh: "168台阶单轨车", ja: "168階段モノレール" },
     desc: {
       ko: "168개 가파른 계단 옆을 오르내리는 작은 모노레일. 위에서 부산항이 내려다보여요.",
@@ -1948,7 +1948,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "songdo-beach", area: "songdo", cat: "nature", tier: 1, lat: 35.0758, lon: 129.017,
+    id: "songdo-beach", area: "songdo", cat: "nature", tier: 1, lat: 35.0756, lon: 129.0188,
     name: { ko: "송도해수욕장", en: "Songdo Beach", zh: "松岛海水浴场", ja: "松島海水浴場" },
     desc: {
       ko: "1913년 문을 연 한국 최초의 해수욕장. 바다 위를 건너는 케이블카와 구름산책로가 있어요.",
@@ -2028,7 +2028,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "igidae-coastal-trail", area: "oryukdo", cat: "outdoor", tier: 1, lat: 35.112, lon: 129.127,
+    id: "igidae-coastal-trail", area: "oryukdo", cat: "outdoor", tier: 1, lat: 35.1168, lon: 129.1242,
     name: { ko: "이기대 해안산책로", en: "Igidae Coastal Trail", zh: "二妓台海岸步道", ja: "二妓台海岸遊歩道" },
     desc: {
       ko: "오륙도에서 광안리 쪽으로 이어지는 바위 해안 길. 출렁다리와 광안대교 전망이 좋아요.",
@@ -2078,7 +2078,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "peace-park", area: "unpark", cat: "nature", tier: 2, lat: 35.1299, lon: 129.0995,
+    id: "peace-park", area: "unpark", cat: "nature", tier: 2, lat: 35.1267, lon: 129.1,
     name: { ko: "평화공원", en: "Peace Park", zh: "和平公园", ja: "平和公園" },
     desc: {
       ko: "유엔기념공원 옆 넓은 공원. 계절 꽃밭과 잔디 광장이 있어요.",
@@ -2108,7 +2108,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "songjeong-beach", area: "cheongsapo", cat: "nature", tier: 1, lat: 35.1786, lon: 129.1999,
+    id: "songjeong-beach", area: "cheongsapo", cat: "nature", tier: 1, lat: 35.1777, lon: 129.2011,
     name: { ko: "송정해수욕장", en: "Songjeong Beach", zh: "松亭海水浴场", ja: "松亭海水浴場" },
     desc: {
       ko: "파도가 잔잔해 서핑을 처음 배우기 좋은 해변. 서핑 가게와 바닷가 카페가 많아요.",
@@ -2118,7 +2118,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "dadaepo-beach", area: "dadaepo", cat: "nature", tier: 1, lat: 35.0466, lon: 128.9663,
+    id: "dadaepo-beach", area: "dadaepo", cat: "nature", tier: 1, lat: 35.048, lon: 128.9662,
     name: { ko: "다대포해수욕장", en: "Dadaepo Beach", zh: "多大浦海水浴场", ja: "多大浦海水浴場" },
     desc: {
       ko: "낙동강 하구의 넓은 모래사장. 썰물 때 드러나는 갯벌과 노을이 아름다워요.",
@@ -2128,7 +2128,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "dadaepo-fountain", area: "dadaepo", cat: "fun", tier: 2, lat: 35.0482, lon: 128.9631,
+    id: "dadaepo-fountain", area: "dadaepo", cat: "fun", tier: 2, lat: 35.0473, lon: 128.9674,
     name: { ko: "다대포 꿈의 낙조분수", en: "Dadaepo Sunset Fountain", zh: "多大浦梦幻落日喷泉", ja: "多大浦夢の落照噴水" },
     desc: {
       ko: "음악에 맞춰 물과 빛이 춤추는 대형 분수. 따뜻한 계절 저녁에 공연해요.",
@@ -2138,7 +2138,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "molundae", area: "dadaepo", cat: "nature", tier: 2, lat: 35.041, lon: 128.9735,
+    id: "molundae", area: "dadaepo", cat: "nature", tier: 2, lat: 35.0389, lon: 128.9712,
     name: { ko: "몰운대", en: "Molundae", zh: "没云台", ja: "没雲台" },
     desc: {
       ko: "안개와 구름에 잠기면 보이지 않는다는 데서 이름이 붙은 숲 우거진 곶. 해안 산책로가 있어요.",
