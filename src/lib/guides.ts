@@ -455,6 +455,138 @@ export const GUIDES: Record<string, Guide> = {
       ja: "COEXの真向かいなので、買い物の前後に立ち寄りやすい。",
     },
   },
+  // ── 부산
+  "gamcheon-village": {
+    story: {
+      ko: "한국전쟁 때 피란민과 한 신앙 공동체 사람들이 산비탈에 모여 살며 생긴 마을이에요. 뒷집의 햇빛을 가리지 않으려고 계단처럼 층층이 집을 지었어요. 2009년 주민과 예술가가 함께한 마을 미술 사업으로 골목에 그림과 조형물이 들어서며 '부산의 마추픽추'로 불리게 됐어요.",
+      en: "This village grew on a hillside when Korean War refugees and members of a religious community settled here. Houses were stacked like stairs so none would block the sun from the one behind. A 2009 art project by residents and artists filled the lanes with murals and sculptures, earning it the nickname “Machu Picchu of Busan.”",
+      zh: "朝鲜战争时期，难民和一个宗教团体的人们聚居在山坡上形成了这个村落。为了不挡住后面人家的阳光，房屋像台阶一样层层修建。2009年居民与艺术家合作的村庄美术项目让小巷布满壁画与雕塑，被称为“釜山的马丘比丘”。",
+      ja: "朝鮮戦争の避難民とある信仰共同体の人々が山の斜面に集まって暮らし始めた村です。後ろの家の日差しを遮らないよう、家を階段状に建てました。2009年に住民と芸術家による村の美術事業で路地に絵や彫刻が加わり、「釜山のマチュピチュ」と呼ばれるようになりました。",
+    },
+    see: [
+      { ko: "어린왕자와 사막여우 조형물 — 마을을 내려다보는 가장 유명한 사진 자리", en: "The Little Prince and the desert fox sculpture — the most famous photo spot overlooking the village", zh: "小王子与沙漠狐狸雕塑 — 俯瞰村庄的最著名拍照点", ja: "星の王子さまと砂漠のキツネの像 — 村を見下ろす一番有名な撮影スポット" },
+      { ko: "골목 곳곳의 벽화와 '물고기' 길 안내 — 물고기 그림을 따라가면 길이 이어져요", en: "Murals and fish-shaped signs in the lanes — follow the fish to find your way", zh: "巷子里的壁画与鱼形路标 — 跟着鱼走就不会迷路", ja: "路地の壁画と魚の道しるべ — 魚の絵をたどると道が続きます" },
+      { ko: "전망대에서 보는 층층이 쌓인 지붕과 감천항", en: "Stacked rooftops and Gamcheon Port from the lookouts", zh: "从观景台看层层叠叠的屋顶与甘川港", ja: "展望台から見る段々の屋根と甘川港" },
+    ],
+    tip: {
+      ko: "주민이 사는 마을이에요. 집 안을 들여다보거나 큰 소리를 내지 말고, 마을 안내소에서 지도를 받아 걸어요.",
+      en: "People live here, so keep voices low and don’t peer into homes. Pick up a map at the village information center.",
+      zh: "这里有居民生活，请保持安静、不要窥视民宅。可在村庄游客中心领取地图。",
+      ja: "住民が暮らす村です。家の中をのぞいたり大声を出したりせず、案内所で地図をもらって歩きましょう。",
+    },
+    wiki: { ko: "감천문화마을", en: "Gamcheon Culture Village" },
+  },
+  "yongdusan-park": {
+    story: {
+      ko: "산 모양이 바다에서 올라오는 용의 머리를 닮았다고 해서 용두산이라 불러요. 조선 때부터 왜관이 있던 자리 가까이라 부산 개항의 역사가 시작된 곳이에요. 1973년 세운 부산타워에 오르면 부산항과 영도, 남포동이 한눈에 보여요.",
+      en: "The hill is called Yongdusan, “dragon head mountain,” because it is said to look like a dragon rising from the sea. It sits near where the Japanese trading post stood in the Joseon era, so Busan’s port history began around here. Busan Tower, built in 1973, looks out over the harbor, Yeongdo and Nampo.",
+      zh: "据说山形像从海中升起的龙头，因此得名龙头山。这里靠近朝鲜时代倭馆所在地，是釜山开港历史的起点。登上1973年建成的釜山塔，可一览釜山港、影岛和南浦洞。",
+      ja: "山の形が海から昇る龍の頭に似ているとして龍頭山と呼ばれます。朝鮮時代の倭館の近くで、釜山開港の歴史が始まった場所です。1973年建設の釜山タワーに上ると釜山港や影島、南浦洞が一望できます。",
+    },
+    see: [
+      { ko: "부산타워 전망대 — 밤에는 기둥 조명이 색을 바꿔요", en: "Busan Tower observatory — the tower’s lights change color at night", zh: "釜山塔观景台 — 夜晚塔身灯光会变换颜色", ja: "釜山タワー展望台 — 夜は塔の照明が色を変えます" },
+      { ko: "이순신 장군 동상과 꽃시계", en: "The statue of Admiral Yi Sun-sin and the flower clock", zh: "李舜臣将军铜像与花钟", ja: "李舜臣将軍の銅像と花時計" },
+      { ko: "광복로에서 공원까지 오르는 야외 에스컬레이터", en: "The outdoor escalators climbing from Gwangbok-ro to the park", zh: "从光复路直通公园的户外扶梯", ja: "光復路から公園へ上る屋外エスカレーター" },
+    ],
+    wiki: { ko: "용두산공원", en: "Yongdusan Park" },
+  },
+  "haedong-yonggungsa": {
+    story: {
+      ko: "고려 말 1376년에 나옹화상이 세웠다고 전해지는 절이에요. 대부분의 절이 산속에 있는 것과 달리 바닷가 바위 위에 있어 '바다의 절'로 불려요. 임진왜란 때 불탔다가 1930년대에 다시 지었어요.",
+      en: "Tradition says the monk Naong founded this temple in 1376, late in the Goryeo dynasty. Unlike most Korean temples, which sit in the mountains, it stands on seaside rocks, so it’s known as the temple by the sea. It burned during the 1592 Japanese invasion and was rebuilt in the 1930s.",
+      zh: "相传高丽末年1376年由懒翁和尚创建。与大多建在山中的寺庙不同，它建在海边岩石上，被称为“海边的寺庙”。壬辰倭乱时被焚毁，20世纪30年代重建。",
+      ja: "高麗末期の1376年に懶翁和尚が建てたと伝わる寺です。多くの寺が山の中にあるのと違い、海辺の岩の上にあるため「海の寺」と呼ばれます。壬辰倭乱で焼失し、1930年代に再建されました。",
+    },
+    see: [
+      { ko: "입구의 108계단 — 내려가면 바다 위 법당이 나타나요", en: "The 108 steps at the entrance — head down and the hall appears above the sea", zh: "入口的108级台阶 — 走下去便看到海上的殿堂", ja: "入口の108段の階段 — 下りると海の上の本堂が現れます" },
+      { ko: "바다를 바라보는 해수관음대불", en: "The great seaside statue of Guanyin facing the ocean", zh: "面朝大海的海水观音大佛", ja: "海を見つめる海水観音大仏" },
+      { ko: "일출암 — 해 뜨는 쪽 바위 위의 전망 자리", en: "Ilchuram, the sunrise rock lookout", zh: "日出岩 — 面向日出方向的岩石观景处", ja: "日出岩 — 日の出の方角の岩の上の眺め" },
+    ],
+    tip: {
+      ko: "주말에는 무척 붐벼요. 해 뜰 무렵이나 평일 아침에 가면 한결 조용해요.",
+      en: "It gets very crowded on weekends. Sunrise or a weekday morning is much quieter.",
+      zh: "周末人非常多，日出时分或平日早晨去会安静许多。",
+      ja: "週末はかなり混みます。日の出の頃か平日の朝が静かです。",
+    },
+    wiki: { ko: "해동용궁사", en: "Haedong Yonggungsa" },
+  },
+  "gukje-market": {
+    story: {
+      ko: "1945년 광복 뒤 일본인이 남기고 간 물건과 한국전쟁 피란민들의 물건, 미군 물자가 거래되며 커진 시장이에요. 2014년 영화 '국제시장'으로 전국에 알려졌고, 지금도 좁은 골목마다 옷·그릇·공구 가게가 이어져요.",
+      en: "This market grew after liberation in 1945, trading goods left by departing Japanese residents, wares sold by Korean War refugees and US military supplies. The 2014 film Ode to My Father (Gukje Market) made it famous nationwide, and its narrow lanes are still packed with clothing, kitchenware and tool shops.",
+      zh: "1945年光复后，日本人留下的物品、朝鲜战争难民的物品以及美军物资在此交易，逐渐形成了这个市场。2014年电影《国际市场》让它闻名全国，如今狭窄的巷子里依然满是服装、器皿和工具店。",
+      ja: "1945年の解放後、日本人が残した品物や朝鮮戦争の避難民の品、米軍物資が取引されて大きくなった市場です。2014年の映画『国際市場で逢いましょう』で全国に知られ、今も狭い路地に服や食器、工具の店が続きます。",
+    },
+    see: [
+      { ko: "영화 속 '꽃분이네' 가게", en: "Kkotbuni’s shop from the film", zh: "电影里的“花粉儿家”店铺", ja: "映画に出てくる「コップニネ」の店" },
+      { ko: "먹자골목의 비빔당면과 어묵", en: "Bibim-dangmyeon (spicy glass noodles) and fish cakes in the food alley", zh: "美食巷的拌粉丝与鱼饼", ja: "食べ物横丁のビビムタンミョンとおでん" },
+    ],
+    wiki: { ko: "국제시장", en: "Gukje Market" },
+  },
+  jagalchi: {
+    story: {
+      ko: "자갈이 깔린 바닷가에 생선 장수들이 모여 장을 열던 데서 이름이 붙었다고 해요. 한국전쟁 뒤 여성 상인들이 생선을 팔며 가족을 먹여 살려 '자갈치 아지매'라는 말이 생겼어요. 지금의 갈매기 날개 모양 건물은 2006년에 문을 열었어요.",
+      en: "The name is said to come from the pebbled shore (jagal) where fishmongers once set up their stalls. After the Korean War, women traders supported their families by selling fish here, giving rise to the phrase “Jagalchi ajimae” (Jagalchi aunties). The current building with its seagull-wing roof opened in 2006.",
+      zh: "据说因鱼贩们在铺满碎石（자갈）的海边摆摊而得名。朝鲜战争后，女商人们靠卖鱼养活全家，“札嘎其大婶”一词由此而来。现在海鸥翅膀造型的大楼于2006年启用。",
+      ja: "砂利（チャガル）の浜に魚売りが集まって市を開いたことが名の由来と言われます。朝鮮戦争後、女性商人が魚を売って家族を養い、「チャガルチのアジメ（おばさん）」という言葉が生まれました。今のカモメの翼のような建物は2006年に開業しました。",
+    },
+    see: [
+      { ko: "1층 활어 시장 — 고른 생선을 2층 식당에서 회나 구이로 먹을 수 있어요", en: "The live-fish hall on the first floor — have your pick prepared as sashimi or grilled upstairs", zh: "一楼活鱼市场 — 挑好的鱼可在二楼餐厅做成生鱼片或烤鱼", ja: "1階の活魚市場 — 選んだ魚を2階の食堂で刺身や焼き魚に" },
+      { ko: "옥상 전망대에서 보는 남항과 영도대교", en: "South Port and Yeongdo Bridge from the rooftop deck", zh: "从屋顶观景台看南港与影岛大桥", ja: "屋上展望台から見る南港と影島大橋" },
+    ],
+    wiki: { ko: "자갈치시장", en: "Jagalchi Fish Market" },
+  },
+  "un-memorial-cemetery": {
+    story: {
+      ko: "한국전쟁에서 숨진 유엔군 장병을 위해 1951년 유엔군사령부가 만든 묘지예요. 1955년 유엔 총회 결의로 유엔이 관리하게 되었고, 세계에서 하나뿐인 유엔 묘지예요. 지금도 여러 나라 장병 2천여 명이 잠들어 있어요.",
+      en: "The UN Command created this cemetery in 1951 for UN soldiers killed in the Korean War. A 1955 UN General Assembly resolution placed it under UN care, making it the only UN cemetery in the world. More than two thousand soldiers from many nations rest here.",
+      zh: "1951年联合国军司令部为在朝鲜战争中牺牲的联合国军将士建立了这座墓地。1955年联合国大会决议将其交由联合国管理，是世界上唯一的联合国墓地，至今安葬着来自多个国家的两千余名将士。",
+      ja: "朝鮮戦争で亡くなった国連軍兵士のため、1951年に国連軍司令部が造った墓地です。1955年の国連総会決議で国連の管理となり、世界で唯一の国連墓地です。今も多くの国の兵士2千人余りが眠っています。",
+    },
+    see: [
+      { ko: "참전국 국기가 나란히 선 상징구역", en: "The symbolic area where the flags of the participating nations stand side by side", zh: "参战国国旗并列的象征区", ja: "参戦国の国旗が並ぶシンボル区域" },
+      { ko: "추모관과 전시관 — 참전 이야기와 장병들의 유품", en: "The memorial hall and exhibition hall, with veterans’ stories and belongings", zh: "追思馆与展览馆 — 参战故事与将士遗物", ja: "追悼館と展示館 — 参戦の物語と兵士の遺品" },
+    ],
+    tip: {
+      ko: "추모하는 곳이니 조용히 둘러봐요. 매년 11월 11일 오전 11시에는 이곳을 향해 함께 묵념하는 '턴 투워드 부산' 추모식이 열려요.",
+      en: "It’s a place of remembrance, so please be quiet. Each year at 11 a.m. on November 11, the Turn Toward Busan ceremony holds a moment of silence facing this cemetery.",
+      zh: "这里是追思之地，请安静参观。每年11月11日上午11点会举行“向釜山致敬（Turn Toward Busan）”默哀仪式。",
+      ja: "追悼の場なので静かに見学しましょう。毎年11月11日午前11時には、ここに向かって黙祷する「ターン・トゥワード・プサン」追悼式が行われます。",
+    },
+    wiki: { ko: "재한유엔기념공원", en: "United Nations Memorial Cemetery" },
+  },
+  taejongdae: {
+    story: {
+      ko: "신라 태종무열왕이 삼국을 통일한 뒤 이곳에 들러 활을 쏘며 쉬었다는 이야기에서 이름이 붙었다고 해요. 오랜 세월 파도가 깎아 낸 절벽과 해송 숲이 이어지고, 날이 맑으면 바다 건너 일본 대마도가 보이기도 해요.",
+      en: "Legend says the name comes from King Taejong Muyeol of Silla, who stopped here to rest and practice archery after unifying the Three Kingdoms. Wave-carved cliffs and pine forest line the coast, and on clear days you can sometimes see Japan’s Tsushima across the sea.",
+      zh: "相传新罗太宗武烈王统一三国后曾在此射箭休憩，因而得名。海浪长年冲刷出的悬崖与海松林连绵不断，晴天时有时可望见海对面的日本对马岛。",
+      ja: "新羅の太宗武烈王が三国統一の後、ここで弓を射て休んだという話が名前の由来と言われます。波が削った断崖と海松の林が続き、晴れた日には海の向こうに対馬が見えることも。",
+    },
+    see: [
+      { ko: "신선바위 — 영도등대 아래 넓게 펼쳐진 바위, 신선이 놀던 곳이라는 전설이 있어요", en: "Sinseon Rock below Yeongdo Lighthouse, said to be where immortals played", zh: "神仙岩 — 影岛灯塔下宽阔的岩石，传说是神仙游玩之处", ja: "神仙岩 — 影島灯台の下に広がる岩。仙人が遊んだという伝説が" },
+      { ko: "망부석 — 바다로 나간 남편을 기다리다 돌이 되었다는 바위", en: "Mangbuseok, a rock said to be a wife turned to stone while waiting for her husband at sea", zh: "望夫石 — 传说等待出海丈夫的妻子化作的石头", ja: "望夫石 — 海に出た夫を待つうちに石になったという岩" },
+    ],
+    wiki: { ko: "태종대", en: "Taejongdae" },
+  },
+  huinnyeoul: {
+    story: {
+      ko: "봉래산에서 흘러내린 물줄기가 바다로 떨어질 때 하얗게 부서지는 모습에서 '흰여울'이라는 이름이 붙었어요. 피란민들이 바닷가 절벽 위에 집을 지어 생긴 마을로, 영화 '변호인' 촬영지로 알려지며 많은 사람이 찾게 됐어요.",
+      en: "The name Huinnyeoul, “white rapids,” comes from the streams of Bongnaesan that broke white as they tumbled into the sea. Refugees built homes on the cliffs above the shore, and the village became widely known as a filming location for the movie The Attorney.",
+      zh: "因蓬莱山的溪流落入大海时激起白色水花而得名“白浅滩”。这是难民们在海边悬崖上建屋形成的村落，因成为电影《辩护人》的拍摄地而广为人知。",
+      ja: "蓬莱山から流れ落ちる水が海に注ぐとき白く砕ける様子から「ヒンヨウル（白い早瀬）」と名付けられました。避難民が海辺の崖の上に家を建ててできた村で、映画『弁護人』のロケ地として知られるようになりました。",
+    },
+    see: [
+      { ko: "절영해안산책로 — 마을 아래 바닷가를 따라 걷는 길", en: "Jeoryeong Coastal Walk along the shore below the village", zh: "绝影海岸步道 — 沿村下海边漫步的小路", ja: "絶影海岸遊歩道 — 村の下の海辺を歩く道" },
+      { ko: "바다 위에 배들이 떠 있는 남외항 풍경", en: "Ships anchored in the outer harbor", zh: "海面上停泊船只的南外港景色", ja: "船が浮かぶ南外港の眺め" },
+    ],
+    tip: {
+      ko: "주민이 사는 좁은 골목이라 조용히 다녀요. 해 질 무렵 바다가 특히 예뻐요.",
+      en: "These are narrow lanes where people live, so keep it quiet. The sea is especially lovely around sunset.",
+      zh: "这里是居民生活的窄巷，请保持安静。傍晚的海景尤其美丽。",
+      ja: "住民が暮らす狭い路地なので静かに。夕暮れ時の海が特にきれいです。",
+    },
+    wiki: { ko: "흰여울문화마을", en: "Huinnyeoul Culture Village" },
+  },
 };
 
 /** 위키백과: 정확한 문서 이름이면 바로 문서로, 아니면 검색 결과로 */

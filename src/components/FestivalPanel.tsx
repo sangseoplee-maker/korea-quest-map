@@ -74,7 +74,7 @@ export default function FestivalPanel({ fest, today, locale, areaId, onGo, onClo
           </li>
         ))}
       </ul>
-      <small className={s.src}>{T.src}</small>
+      <small className={s.src}>{fest.src?.[locale] ?? T.src}</small>
     </section>
   );
 }

@@ -191,6 +191,77 @@ export const COURSES: Course[] = [
     name: { ko: "서면 국밥과 카페", en: "Seomyeon gukbap & cafés", zh: "西面汤饭与咖啡", ja: "西面クッパとカフェ" },
     stops: [S("seomyeon-food-alley", 50), S("jeonpo-cafe-street", 70)],
   },
+  {
+    id: "seomyeon-park", area: "seomyeon", emoji: "🌳",
+    name: { ko: "부전시장과 시민공원", en: "Bujeon Market & Citizens Park", zh: "釜田市场与市民公园", ja: "釜田市場と市民公園" },
+    stops: [S("bujeon-market", 40), S("busan-citizens-park", 60), S("seomyeon-1st-street", 50)],
+  },
+  {
+    id: "nampo-history", area: "nampo", emoji: "📚",
+    name: { ko: "피란수도의 골목", en: "Lanes of the wartime capital", zh: "战时首都的小巷", ja: "避難首都の路地" },
+    tip: { ko: "근현대역사관에서 부산의 옛 모습을 먼저 보고 걸으면 골목 이야기가 더 잘 보여요. 저녁엔 깡통시장 야시장으로 마무리해요.", en: "See the Museum of Modern History first so the lanes make more sense, then end at the Kkangtong night market.", zh: "先在近现代历史馆了解釜山旧貌再走巷子，更能读懂故事，晚上以罐头市场夜市收尾。", ja: "近現代歴史館で昔の釜山を見てから歩くと路地の物語がよく分かります。夜はカントン市場の夜市で締めくくり。" },
+    stops: [S("busan-modern-history", 50), S("forty-steps", 20), S("bosu-book-alley", 40), S("bupyeong-market", 60)],
+  },
+  {
+    id: "gamcheon-hill", area: "gamcheon", emoji: "🎨",
+    name: { ko: "감천과 비석마을 언덕길", en: "Gamcheon & Tombstone Village hill walk", zh: "甘川与碑石村山路", ja: "甘川と碑石村の坂道" },
+    tip: { ko: "언덕이 가팔라요. 버스로 감천문화마을까지 올라가 내리막으로 걷는 쪽이 편해요.", en: "It’s steep. Taking the bus up to Gamcheon and walking downhill is easier.", zh: "坡很陡，坐公交上到甘川文化村再往下走比较轻松。", ja: "坂が急です。バスで甘川文化村まで上がり、下りながら歩くのが楽です。" },
+    stops: [S("gamcheon-village", 70), S("biseok-village", 30), S("cheonmasan-park", 30)],
+  },
+  {
+    id: "yeongdo-island", area: "yeongdo", emoji: "⛵",
+    name: { ko: "영도 한 바퀴", en: "Around Yeongdo", zh: "影岛一圈", ja: "影島ひとめぐり" },
+    stops: [S("kkangkkangi-village", 40), S("huinnyeoul", 60), S("bongnaesan", 90)],
+  },
+  {
+    id: "choryang-ibagu", area: "choryang", emoji: "🪜",
+    name: { ko: "초량 이바구길", en: "Choryang Ibagu-gil", zh: "草梁故事路", ja: "草梁イバグキル" },
+    tip: { ko: "부산역에서 바로 시작해요. 168계단은 모노레일로 올라가면 다리가 편해요.", en: "Starts right from Busan Station. Take the monorail up the 168 Stairs to save your legs.", zh: "从釜山站直接出发，168台阶可乘单轨车上去，省些脚力。", ja: "釜山駅からすぐ始められます。168階段はモノレールで上がると楽です。" },
+    stops: [S("busan-chinatown", 50), S("choryang-ibagu-gil", 30), S("168-stairs", 20), S("yuchihwan-postbox", 30)],
+  },
+  {
+    id: "songdo-sea", area: "songdo", emoji: "🚡",
+    name: { ko: "송도 바다 위 산책", en: "Songdo over the sea", zh: "松岛海上漫步", ja: "松島の海の上さんぽ" },
+    stops: [S("songdo-beach", 30), S("songdo-skywalk", 30), S("songdo-cablecar", 40), S("amnam-park", 50)],
+  },
+  {
+    id: "taejongdae-cliff", area: "taejongdae", emoji: "🗼",
+    name: { ko: "태종대 절벽과 등대", en: "Taejongdae cliffs & lighthouse", zh: "太宗台悬崖与灯塔", ja: "太宗台の断崖と灯台" },
+    tip: { ko: "공원 안은 넓어서 순환열차 다누비를 타고 전망대와 등대에서 내리면 편해요.", en: "The park is large, so ride the Danubi loop tram and hop off at the lookout and lighthouse.", zh: "公园很大，乘环线小火车Danubi在观景台和灯塔下车比较方便。", ja: "園内は広いので、循環列車ダヌビで展望台と灯台に降りると楽です。" },
+    stops: [S("taejongdae", 30), S("taejongdae-observatory", 30), S("yeongdo-lighthouse", 50)],
+  },
+  {
+    id: "oryukdo-coast", area: "oryukdo", emoji: "🪨",
+    name: { ko: "오륙도에서 이기대까지", en: "Oryukdo to Igidae", zh: "从五六岛到二妓台", ja: "五六島から二妓台へ" },
+    tip: { ko: "해안 길은 오르내림이 있어 운동화가 좋아요. 끝까지 걸으면 광안대교가 보여요.", en: "The coastal trail goes up and down, so wear sneakers. Walk to the end for a view of Gwangan Bridge.", zh: "海岸步道有起伏，建议穿运动鞋，走到尽头可看到广安大桥。", ja: "海岸の道はアップダウンがあるのでスニーカーで。最後まで歩くと広安大橋が見えます。" },
+    stops: [S("oryukdo-skywalk", 30), S("oryukdo-sunrise-park", 20), S("igidae-coastal-trail", 120)],
+  },
+  {
+    id: "unpark-peace", area: "unpark", emoji: "🕊️",
+    name: { ko: "평화와 역사의 공원", en: "Parks of peace & history", zh: "和平与历史公园", ja: "平和と歴史の公園" },
+    stops: [S("un-memorial-cemetery", 50), S("peace-park", 30), S("busan-museum", 60), S("busan-cultural-center", 20)],
+  },
+  {
+    id: "cheongsapo-coast", area: "cheongsapo", emoji: "🚃",
+    name: { ko: "청사포에서 송정까지", en: "Cheongsapo to Songjeong", zh: "从青沙浦到松亭", ja: "青沙浦から松亭へ" },
+    stops: [S("cheongsapo", 40), S("darritdol-skywalk", 30), S("songjeong-beach", 60)],
+  },
+  {
+    id: "dadaepo-sunset", area: "dadaepo", emoji: "🌅",
+    name: { ko: "다대포 노을", en: "Dadaepo sunset", zh: "多大浦晚霞", ja: "多大浦の夕焼け" },
+    tip: { ko: "해 지기 한두 시간 전에 몰운대부터 걸어 노을 시간에 해변에 닿으면 좋아요.", en: "Start at Molundae an hour or two before sunset so you reach the beach as the sky turns.", zh: "日落前一两个小时从没云台出发，晚霞时正好到达海滩。", ja: "日没の1〜2時間前に没雲台から歩き始め、夕焼けの時間に浜に着くのがおすすめ。" },
+    stops: [S("molundae", 50), S("goeuni-eco-trail", 30), S("dadaepo-beach", 40), S("dadaepo-fountain", 20)],
+  },
+  {
+    id: "centum-art", area: "centum", emoji: "🎬",
+    name: { ko: "센텀 영화와 미술", en: "Centum film & art", zh: "Centum电影与艺术", ja: "センタムの映画とアート" },
+    stops: [S("apec-naru-park", 30), S("busan-cinema-center", 50), S("shinsegae-centum", 60), S("busan-museum-of-art", 60)],
+  },
+  {
+    id: "haedong-coast", area: "haedong", emoji: "🛕",
+    name: { ko: "용궁사와 오시리아 해안", en: "Yonggungsa & Osiria coast", zh: "龙宫寺与奥西利亚海岸", ja: "龍宮寺とオシリア海岸" },
+    stops: [S("haedong-yonggungsa", 50), S("osiria-coastal-walk", 50)],
+  },
 ];
 
 export interface CourseStop {

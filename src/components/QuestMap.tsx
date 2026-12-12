@@ -300,7 +300,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account" | "wallet" | "community" | "report" | "search" | "hot" | "fest">("none");
   // 도시 대형 축제 (예: 서울윈터페스티벌): 기간 중에만 칩·패널·지도 연출
   const [festToday] = useState(todayKST);
-  const fest = useMemo(() => festivalNow(festToday), [festToday]);
+  const festCity = cityOf(getArea(areaId));
+  const fest = useMemo(() => festivalNow(festToday, festCity), [festToday, festCity]);
   const festSpots = useMemo(() => (fest ? fest.spots.map((sp) => ({ sp, st: spotState(sp, festToday) })).filter((x) => !x.st.done) : []), [fest, festToday]);
   // 축제가 열리는 핀: 핀 id → 행사장 아이콘
   const festMark = useMemo(() => {
@@ -2486,7 +2487,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           </div>
         </button>
         </div>
-        {fest && festSpots.length > 0 && cityOf(area) === "seoul" && (() => {
+        {fest && festSpots.length > 0 && (() => {
           const onN = festSpots.filter((x) => x.st.on.length).length;
           const dn = Math.round((Date.parse(fest.s) - Date.parse(festToday)) / 864e5);
           return (

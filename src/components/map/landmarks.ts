@@ -40,6 +40,10 @@ export const LANDMARK_SCALE: Record<LandmarkKind, number> = {
   whitevillage: 1.5,
   parasols: 1.6,
   seagull: 1.4,
+  lighthouse: 1.6,
+  cablecar: 1,
+  skywalk: 1.4,
+  bigroof: 1.2,
 };
 
 const SQ2 = Math.SQRT2;
@@ -1177,6 +1181,138 @@ function seagull(night: boolean): LandmarkModel {
   return { group: g, height: 30, clear: 45 };
 }
 
+/** 등대: 흰 탑에 빨간 띠, 밤에는 불빛이 돌아감 (영도등대·청사포) */
+function lighthouse(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const white = mat("#f8f9fa");
+  const red = mat("#e03131");
+  const rock = mat("#8f8a80");
+  const base = mesh(new THREE.DodecahedronGeometry(12, 0), rock);
+  base.scale.set(1.2, 0.35, 1);
+  base.position.y = 1.5;
+  g.add(base);
+  const shaft = mesh(new THREE.CylinderGeometry(3.2, 4.6, 24, 10), white);
+  shaft.position.y = 4 + 12;
+  g.add(shaft);
+  for (const y of [10, 18]) {
+    const band = mesh(new THREE.CylinderGeometry(4.3 - (y - 4) * 0.055, 4.5 - (y - 4) * 0.055, 2.4, 10), red);
+    band.position.y = y;
+    g.add(band);
+  }
+  g.add(box(8, 1, 8, mat("#495057"), 28));
+  const lampM = mat(night ? "#fff3bf" : "#a5d8ff", night ? { emissive: "#ffe066", emissiveIntensity: 1.6 } : { metalness: 0.2, roughness: 0.3 });
+  const lamp = mesh(new THREE.CylinderGeometry(2.4, 2.4, 3.2, 8), lampM);
+  lamp.position.y = 30.6;
+  g.add(lamp);
+  const cap = mesh(new THREE.ConeGeometry(3.4, 3, 8), red);
+  cap.position.y = 33.7;
+  g.add(cap);
+  if (!night) return { group: g, height: 36, clear: 14 };
+  // 밤: 바다 쪽으로 도는 불빛 줄기
+  const beamM = new THREE.MeshBasicMaterial({ color: "#fff3bf", transparent: true, opacity: 0.35, depthWrite: false });
+  const beamGeo = new THREE.ConeGeometry(4, 60, 12, 1, true);
+  beamGeo.rotateZ(Math.PI / 2);
+  beamGeo.translate(30, 0, 0);
+  const beam = new THREE.Mesh(beamGeo, beamM);
+  beam.position.y = 30.6;
+  g.add(beam);
+  return { group: g, height: 36, clear: 14, update: (t) => (beam.rotation.y = t * 0.8) };
+}
+
+/** 해상케이블카: 바다 위를 건너는 줄과 오가는 캐빈 */
+function cablecar(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const steel = mat("#adb5bd");
+  const station = mat("#e9ecef");
+  const SPAN = 160;
+  g.add(box(16, 10, 14, station, 0, -SPAN / 2, 0));
+  g.add(box(16, 10, 14, station, 0, SPAN / 2, 0));
+  for (const x of [-SPAN / 4, SPAN / 4]) {
+    g.add(box(2.4, 34, 2.4, steel, 0, x, 0));
+    g.add(box(2, 1.6, 10, steel, 34, x, 0));
+  }
+  const cableM = new THREE.LineBasicMaterial({ color: "#495057" });
+  const rails: THREE.Vector3[][] = [];
+  for (const z of [-3.5, 3.5]) {
+    const pts = [new THREE.Vector3(-SPAN / 2, 9, z), new THREE.Vector3(-SPAN / 4, 35, z), new THREE.Vector3(SPAN / 4, 35, z), new THREE.Vector3(SPAN / 2, 9, z)];
+    rails.push(pts);
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), cableM));
+  }
+  const cols = ["#e03131", "#1c7ed6", "#f08c00", "#2f9e44"];
+  const cabins: THREE.Mesh[] = [];
+  for (let i = 0; i < 4; i++) {
+    const c = mesh(new THREE.BoxGeometry(4.5, 4, 4), mat(cols[i], night ? { emissive: cols[i], emissiveIntensity: 0.8 } : {}));
+    cabins.push(c);
+    g.add(c);
+  }
+  const at = (pts: THREE.Vector3[], u: number) => {
+    const seg = [SPAN / 4, SPAN / 2, SPAN / 4];
+    let d = u * SPAN;
+    for (let k = 0; k < 3; k++) {
+      if (d <= seg[k] || k === 2) return pts[k].clone().lerp(pts[k + 1], Math.min(1, d / seg[k]));
+      d -= seg[k];
+    }
+    return pts[3].clone();
+  };
+  const place = (t: number) =>
+    cabins.forEach((c, i) => {
+      const u = (t * 0.03 + i / 4) % 1;
+      const p = at(rails[i % 2], i % 2 ? 1 - u : u);
+      c.position.set(p.x, p.y - 3, p.z);
+    });
+  place(0);
+  return { group: g, height: 40, clear: 0, update: place };
+}
+
+/** 스카이워크: 바다 절벽 끝에 말발굽 모양으로 나간 유리 다리 */
+function skywalk(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const rock = mat("#7d776d");
+  for (const [x, z, r, sy] of [[0, 18, 22, 0.9], [-18, 26, 16, 0.7], [16, 28, 14, 0.6]] as const) {
+    const rk = mesh(new THREE.DodecahedronGeometry(r, 0), rock);
+    rk.scale.set(1, sy, 0.8);
+    rk.position.set(x, r * sy * 0.45, z);
+    g.add(rk);
+  }
+  const deckY = 18;
+  const glass = mat(night ? "#d0ebff" : "#a5d8ff", { transparent: true, opacity: 0.55, roughness: 0.1, metalness: 0.1, ...(night ? { emissive: "#74c0fc", emissiveIntensity: 0.9 } : {}) });
+  const rail = mat("#dee2e6");
+  // 말발굽: 반지름 9의 반원을 북쪽(-z) 바다로
+  const ring = mesh(new THREE.RingGeometry(6, 10, 24, 1, 0, Math.PI), glass);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.set(0, deckY, 4);
+  g.add(ring);
+  for (const x of [-8, 8]) g.add(box(4, 0.6, 10, glass, deckY - 0.3, x, 9));
+  for (let i = 0; i <= 12; i++) {
+    const a = (i / 12) * Math.PI;
+    g.add(box(0.4, 2.2, 0.4, rail, deckY, Math.cos(a) * 10, 4 - Math.sin(a) * 10));
+  }
+  return { group: g, height: deckY + 6, clear: 25 };
+}
+
+/** 영화의전당: 기둥 하나에 얹힌 거대한 지붕, 밤에는 지붕 밑이 빛으로 물듦 */
+function bigroof(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const glass = mat(night ? "#ffe8a3" : "#8fb8d6", night ? { emissive: "#ffd166", emissiveIntensity: 0.6 } : { metalness: 0.25, roughness: 0.35 });
+  const gray = mat("#ced4da");
+  g.add(box(44, 26, 30, glass, 0, -24, 10));
+  g.add(box(30, 34, 26, gray, 0, 26, 12));
+  // 비스듬히 선 원뿔 기둥 (두레라움 빅 루프를 받치는 하나의 기둥)
+  const pillar = mesh(new THREE.CylinderGeometry(9, 4, 34, 10), glass);
+  pillar.position.set(-6, 17, -18);
+  g.add(pillar);
+  const roofTop = mat("#e9ecef");
+  const roofUnder = new THREE.MeshStandardMaterial({ color: night ? "#ffffff" : "#adb5bd", emissive: night ? "#845ef7" : "#000000", emissiveIntensity: night ? 1 : 0, flatShading: true });
+  // BoxGeometry 면 순서: +x, -x, +y, -y(밑면), +z, -z
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(120, 3, 70), [roofTop, roofTop, roofTop, roofUnder, roofTop, roofTop]);
+  slab.castShadow = true;
+  slab.position.set(4, 38, 0);
+  slab.rotation.z = -0.06;
+  g.add(slab);
+  if (!night) return { group: g, height: 46, clear: 60 };
+  return { group: g, height: 46, clear: 60, update: (t) => roofUnder.emissive.setHSL((0.72 + t * 0.04) % 1, 0.75, 0.5) };
+}
+
 export function buildLandmark(kind: LandmarkKind, night: boolean): LandmarkModel {
   switch (kind) {
     case "palace":
@@ -1231,5 +1367,13 @@ export function buildLandmark(kind: LandmarkKind, night: boolean): LandmarkModel
       return parasols(night);
     case "seagull":
       return seagull(night);
+    case "lighthouse":
+      return lighthouse(night);
+    case "cablecar":
+      return cablecar(night);
+    case "skywalk":
+      return skywalk(night);
+    case "bigroof":
+      return bigroof(night);
   }
 }
