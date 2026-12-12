@@ -14,22 +14,22 @@ const TX = {
   ko: {
     reviews: "리뷰·질문", first: "첫 리뷰 남기기", guide: "가이드 해설", see: "꼭 볼 것", tip: "관람 팁", more: "자세히 보기", less: "접기",
     about: "관광공사 소개", koOnly: "한국어 설명만 있어요", translate: "번역해서 보기", home: "홈페이지", learn: "더 알아보기",
-    wiki: "위키백과", visit: "VisitKorea", ency: "민족문화대백과", audio: "오디오 가이드 (오디 앱)", src: "설명 출처: 한국관광공사",
+    wiki: "위키백과", visit: "VisitKorea", ency: "민족문화대백과", audio: "오디오 가이드 (오디 앱)", src: "설명 출처: 한국관광공사", vbAbout: "비짓부산 소개", vbSrc: "설명 출처: 부산광역시 (비짓부산)",
   },
   en: {
     reviews: "Reviews & Q&A", first: "Write the first review", guide: "Guide's story", see: "Don't miss", tip: "Visitor tip", more: "Read more", less: "Show less",
     about: "About (Korea Tourism Org.)", koOnly: "Description available in Korean only", translate: "Translate", home: "Website", learn: "Learn more",
-    wiki: "Wikipedia", visit: "VisitKorea", ency: "Encyclopedia of Korean Culture", audio: "Audio guide (Odii app)", src: "Description: Korea Tourism Organization",
+    wiki: "Wikipedia", visit: "VisitKorea", ency: "Encyclopedia of Korean Culture", audio: "Audio guide (Odii app)", src: "Description: Korea Tourism Organization", vbAbout: "About (Visit Busan)", vbSrc: "Description: Busan Metropolitan City (Visit Busan)",
   },
   zh: {
     reviews: "点评·提问", first: "写下第一条点评", guide: "导游讲解", see: "必看", tip: "参观提示", more: "展开详情", less: "收起",
     about: "韩国观光公社介绍", koOnly: "仅有韩文介绍", translate: "翻译查看", home: "官网", learn: "了解更多",
-    wiki: "维基百科", visit: "VisitKorea", ency: "韩国民族文化大百科", audio: "语音导览（Odii应用）", src: "介绍来源：韩国观光公社",
+    wiki: "维基百科", visit: "VisitKorea", ency: "韩国民族文化大百科", audio: "语音导览（Odii应用）", src: "介绍来源：韩国观光公社", vbAbout: "Visit Busan介绍", vbSrc: "介绍来源：釜山广域市（Visit Busan）",
   },
   ja: {
     reviews: "レビュー・質問", first: "最初のレビューを書く", guide: "ガイド解説", see: "見どころ", tip: "観覧のヒント", more: "詳しく見る", less: "閉じる",
     about: "韓国観光公社の紹介", koOnly: "韓国語の説明のみです", translate: "翻訳して見る", home: "公式サイト", learn: "もっと知る",
-    wiki: "ウィキペディア", visit: "VisitKorea", ency: "韓国民族文化大百科", audio: "オーディオガイド（Odiiアプリ）", src: "説明出典：韓国観光公社",
+    wiki: "ウィキペディア", visit: "VisitKorea", ency: "韓国民族文化大百科", audio: "オーディオガイド（Odiiアプリ）", src: "説明出典：韓国観光公社", vbAbout: "Visit Busanの紹介", vbSrc: "説明出典：釜山広域市（Visit Busan）",
   },
 };
 
@@ -117,11 +117,11 @@ export default function PlaceInfo({ locale, pin, tick, onBoard }: { locale: Loca
       {overview && (
         <div className={s.guideBox}>
           <button className={s.foldBtn} onClick={() => setOpenD(!openD)} aria-expanded={openD}>
-            📖 <b>{guide ? T.about : T.more}</b> <span aria-hidden>{openD ? "▲" : "▼"}</span>
+            📖 <b>{guide ? (detail?.src === "vb" ? T.vbAbout : T.about) : T.more}</b> <span aria-hidden>{openD ? "▲" : "▼"}</span>
           </button>
           {fallback && <small className={s.meta}>🌐 {T.koOnly} · <a href={translateUrl(fallback, locale)} target="_blank" rel="noopener noreferrer">{T.translate}</a></small>}
           <p className={s.fold}>{openD ? overview : short}</p>
-          {openD && <small className={s.src}>{T.src}</small>}
+          {openD && <small className={s.src}>{detail?.src === "vb" ? T.vbSrc : T.src}</small>}
         </div>
       )}
 

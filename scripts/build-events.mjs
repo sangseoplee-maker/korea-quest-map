@@ -6,6 +6,7 @@
  *  2) 한국관광공사 TourAPI 축제(searchFestival2): 국문·영문·중문·일문 제목
  *  3) 서울시 문화행사 정보 (서울 열린데이터광장 culturalEventInfo) — SEOUL_KEY 가 있을 때
  *  4) 서울시가 발표한 대형 축제 일정 (src/data/featuredEvents.json, 예: 서울윈터페스티벌) — 항상
+ *  5) 비짓부산 축제 (부산광역시 FestivalService, scripts/visitbusan.mjs) — 부산 지역이 있을 때. 활용신청 전이면 건너뜀
  * 서울 밖 도시의 행사에는 city(예: "busan")를 붙임 (앱은 지금 도시의 행사만 보여 줌).
  * 끝난 행사는 지우지 않고 60일 동안 남겨 앱에서 '지난 행사'로 보여 준다.
  *
@@ -18,6 +19,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { decodeEntities, lookup, translateMissing, translatorName } from "./translate.mjs";
+import { fetchVisitBusan, pairLangs, plain, point } from "./visitbusan.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const AREAS = JSON.parse(await readFile(join(ROOT, "src", "data", "areas.json"), "utf8"));
@@ -194,6 +196,54 @@ async function tourFestivals(report, cityId) {
   return events;
 }
 
+/**
+ * 비짓부산 축제: 날짜가 '2025. 10. 3.(금) ~ 10. 5.(일)'처럼 글로만 있어서, 첫 날짜와 끝 날짜를 읽음.
+ * 연도가 없거나 읽을 수 없는 것(예: '매년 10월')은 뺌. 사진은 쓰지 않음.
+ */
+export function vbDates(text) {
+  const t = plain(text);
+  const m = [...t.matchAll(/(?:(20\d\d)\s*[.\-년]\s*)?(\d{1,2})\s*[.\-월]\s*(\d{1,2})/g)];
+  if (!m.length || !m[0][1]) return null;
+  const y0 = Number(m[0][1]);
+  const d = (x, y) => `${y}-${String(x[2]).padStart(2, "0")}-${String(x[3]).padStart(2, "0")}`;
+  const s = d(m[0], y0);
+  const last = m.length > 1 ? m[1] : m[0];
+  let e = d(last, last[1] ? Number(last[1]) : y0);
+  if (e < s) e = d(last, y0 + 1); // 12월 ~ 1월
+  if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s) || !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(e)) return null;
+  return { s, e };
+}
+
+async function busanFestivals(report) {
+  const byLang = await fetchVisitBusan("festival", KEY, report);
+  const out = [];
+  for (const m of pairLangs(byLang)) {
+    const k = m.ko;
+    const when = vbDates(k.USAGE_DAY || k.USAGE_DAY_WEEK_AND_TIME || "");
+    const title = plain(k.MAIN_TITLE || k.TITLE);
+    if (!when || !title || when.e < iso(TODAY)) continue;
+    const p = point(k);
+    const t = { ko: title };
+    for (const l of ["en", "zh", "ja"]) if (m[l] && plain(m[l].MAIN_TITLE || m[l].TITLE)) t[l] = plain(m[l].MAIN_TITLE || m[l].TITLE);
+    const url = plain(k.HOMEPAGE_URL);
+    out.push(tagCity({
+      id: `fvb${String(k.UC_SEQ).replace(/\D/g, "")}`,
+      src: "vb",
+      type: "festival",
+      t,
+      s: when.s,
+      e: when.e,
+      place: plain(k.MAIN_PLACE || k.PLACE || k.ADDR1 || ""),
+      realm: "축제",
+      lat: p?.lat,
+      lon: p?.lon,
+      ...(/^https?:\/\/\S+$/.test(url) ? { url: url.replace(/^http:/, "https:") } : {}),
+    }, "busan"));
+  }
+  report["festival-busan-kept"] = out.length;
+  return out;
+}
+
 export async function localize(events, report = {}) {
   const need = [];
   for (const e of events) {
@@ -278,14 +328,16 @@ async function main() {
       tour.push(...(await tourFestivals(report, id)));
     }
   }
+  // 비짓부산 축제 (활용신청 전이면 빈 목록)
+  const vb = KEY && USED.includes("busan") ? await busanFestivals(report) : [];
   const seoul = await seoulEvents(report);
   const featured = featuredEvents();
   if (!KEY) report.tour = "TOURAPI_KEY 없음 (건너뜀)";
 
-  // 같은 행사가 여러 출처에 있으면: 서울시 발표 > TourAPI(다국어) > 서울시 문화행사 > 문화포털
+  // 같은 행사가 여러 출처에 있으면: 서울시 발표 > TourAPI(다국어) > 비짓부산 > 서울시 문화행사 > 문화포털
   const all = [...featured];
   const same = (a, b) => a.s === b.s && a.lat && b.lat && distM(a, b) < 400;
-  for (const list of [tour, seoul, culture]) {
+  for (const list of [tour, vb, seoul, culture]) {
     for (const c of list) {
       const dup = all.some((t) => same(t, c) || (t.t.ko && c.t.ko && t.t.ko.replace(/\s/g, "") === c.t.ko.replace(/\s/g, "")));
       if (!dup) all.push(c);

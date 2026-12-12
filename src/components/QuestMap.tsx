@@ -460,7 +460,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const kPickAfter = useRef<KPlace | null>(null);
   useEffect(() => {
     if (!kakaoOn() || loading) return;
-    const qs = kakaoQueriesFor(cat).filter((q) => !kFetched.current.has(`${area.id}:${q.code ?? q.q}`));
+    const qs = kakaoQueriesFor(cat, area.city ?? "seoul").filter((q) => !kFetched.current.has(`${area.id}:${q.code ?? q.q}`));
     if (!qs.length) return;
     let stop = false;
     for (const q of qs) kFetched.current.add(`${area.id}:${q.code ?? q.q}`);
@@ -476,7 +476,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       stop = true;
       for (const q of qs) kFetched.current.delete(`${area.id}:${q.code ?? q.q}`);
     };
-  }, [cat, area.id, area.bbox, loading]);
+  }, [cat, area.id, area.bbox, area.city, loading]);
   useEffect(() => {
     kFetched.current.clear(); // 다른 지역으로 가면 다시 실시간으로
   }, [area.id]);
@@ -2932,7 +2932,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               </a>
             </div>
           )}
-          {!sel.curated && !sel.biz && sel.hall?.id !== sel.id && <small className={s.src}>{sel.mich?.own ? t("michSrc") : sel.kakao ? t("kakaoSrc") : sel.osmShop ? t("souvenirSrc") : t("tourSrc")}</small>}
+          {!sel.curated && !sel.biz && sel.hall?.id !== sel.id && <small className={s.src}>{sel.mich?.own ? t("michSrc") : sel.kakao ? t("kakaoSrc") : sel.osmShop ? t("souvenirSrc") : sel.tourId?.startsWith("vb") ? t("vbSrc") : t("tourSrc")}</small>}
         </section>
       )}
 
