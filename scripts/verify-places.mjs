@@ -28,6 +28,9 @@ const ALIAS = {
   "dongbaekseom": ["동백섬", "누리마루"],
   "haeundae-market": ["해운대시장", "해운대전통시장"],
   "huinnyeoul": ["흰여울문화마을", "흰여울"],
+  "blueline-park": ["미포정거장", "블루라인", "해변열차", "미포"],
+  "millak-waterfront": ["민락수변공원", "민락수변"],
+  "yeongdo-bridge": ["영도대교"],
 };
 const names = (p) => ALIAS[p.id] ?? [p.ko.replace(/·.*/, "")];
 
@@ -36,9 +39,12 @@ async function overpass(q) {
   for (let t = 0; t < 2; t++)
     for (const url of MIRRORS) {
       try {
-        const r = await fetch(url, { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "User-Agent": "korea-quest-map verify-places" } });
+        const r = await fetch(url, { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "User-Agent": "korea-quest-map verify-places" }, signal: AbortSignal.timeout(70000) });
+        console.log(" ", url, r.status);
         if (r.ok) return (await r.json()).elements ?? [];
-      } catch {}
+      } catch (e) {
+        console.log(" ", url, e.name);
+      }
       await new Promise((r) => setTimeout(r, 3000));
     }
   throw new Error("overpass 실패");

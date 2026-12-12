@@ -21,7 +21,14 @@ export type LandmarkKind =
   | "jbug"
   | "citywall"
   | "ddp"
-  | "moon";
+  | "moon"
+  | "bridge"
+  | "btower"
+  | "temple"
+  | "village"
+  | "whitevillage"
+  | "parasols"
+  | "seagull";
 
 export interface Place {
   id: string;
@@ -34,6 +41,8 @@ export interface Place {
   landmark?: LandmarkKind;
   /** 랜드마크 방향 (북쪽 기준 시계방향 도) — 다리처럼 길쭉한 모형용 */
   heading?: number;
+  /** 랜드마크 모형을 핀과 다른 곳에 세울 때 [위도, 경도] (바다 위 다리처럼 핀은 갈 수 있는 곳에) */
+  lmAt?: [number, number];
   /** 1 = ⭐ 꼭 가볼 곳, 2 = 추천 (근거: docs/must-see.md) */
   tier?: 1 | 2;
 }
@@ -1515,7 +1524,7 @@ export const PLACES: Place[] = [
   },
   // ── 부산 (좌표·등급은 출시 전 현장 지도와 대조 필요: docs/must-see.md 부산 절)
   {
-    id: "haeundae-beach", area: "haeundae", cat: "nature", tier: 1, lat: 35.1587, lon: 129.1604,
+    id: "haeundae-beach", area: "haeundae", cat: "nature", tier: 1, lat: 35.1587, lon: 129.1604, landmark: "parasols",
     name: { ko: "해운대해수욕장", en: "Haeundae Beach", zh: "海云台海水浴场", ja: "海雲台海水浴場" },
     desc: {
       ko: "부산을 대표하는 1.5km 모래사장. 여름엔 파라솔이 가득하고 겨울엔 빛 축제가 열려요.",
@@ -1545,7 +1554,17 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "gwangalli-beach", area: "gwangalli", cat: "view", tier: 1, lat: 35.1532, lon: 129.1187,
+    id: "blueline-park", area: "haeundae", cat: "fun", tier: 1, lat: 35.1593, lon: 129.1695,
+    name: { ko: "해운대 블루라인파크 (미포)", en: "Haeundae Blueline Park (Mipo)", zh: "海云台蓝线公园（尾浦）", ja: "海雲台ブルーラインパーク（尾浦）" },
+    desc: {
+      ko: "옛 철길을 따라 바다 위를 달리는 해변열차와 스카이캡슐. 미포에서 타고 청사포까지 가요.",
+      en: "A beach train and sky capsules running along an old seaside railway, from Mipo to Cheongsapo.",
+      zh: "沿着旧铁路在海边行驶的海滨列车与天空胶囊，从尾浦到青沙浦。",
+      ja: "旧線路を走る海辺の列車とスカイカプセル。尾浦から青沙浦まで。",
+    },
+  },
+  {
+    id: "gwangalli-beach", area: "gwangalli", cat: "view", tier: 1, lat: 35.1532, lon: 129.1187, landmark: "bridge", heading: 56, lmAt: [35.1462, 129.1262],
     name: { ko: "광안리해수욕장", en: "Gwangalli Beach", zh: "广安里海水浴场", ja: "広安里海水浴場" },
     desc: {
       ko: "광안대교를 정면으로 보는 해변. 해가 지면 다리 조명이 켜지고 주말엔 드론쇼가 열리기도 해요.",
@@ -1555,13 +1574,33 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "jagalchi", area: "nampo", cat: "food", tier: 1, lat: 35.0966, lon: 129.0305,
+    id: "millak-waterfront", area: "gwangalli", cat: "nature", tier: 2, lat: 35.1548, lon: 129.1338,
+    name: { ko: "민락수변공원", en: "Millak Waterfront Park", zh: "民乐水边公园", ja: "民楽水辺公園" },
+    desc: {
+      ko: "광안대교가 가까이 보이는 바닷가 계단 공원. 해 질 녘부터 야경을 보러 많이 와요.",
+      en: "Seaside steps with a close view of Gwangan Bridge, busy from sunset for the night view.",
+      zh: "近看广安大桥的海边阶梯公园，傍晚起很多人来看夜景。",
+      ja: "広安大橋を間近に望む海辺の階段公園。夕暮れから夜景を見に人が集まります。",
+    },
+  },
+  {
+    id: "jagalchi", area: "nampo", cat: "food", tier: 1, lat: 35.0966, lon: 129.0305, landmark: "seagull",
     name: { ko: "자갈치시장", en: "Jagalchi Fish Market", zh: "札嘎其市场", ja: "チャガルチ市場" },
     desc: {
       ko: "한국 최대 수산시장. 1층에서 고른 해산물을 2층 식당에서 바로 먹을 수 있어요.",
       en: "Korea’s biggest fish market. Pick seafood on the ground floor and have it cooked upstairs.",
       zh: "韩国最大的水产市场，在一楼挑好海鲜可在二楼餐厅直接享用。",
       ja: "韓国最大の水産市場。1階で選んだ海産物を2階の食堂ですぐ味わえます。",
+    },
+  },
+  {
+    id: "yeongdo-bridge", area: "nampo", cat: "view", tier: 2, lat: 35.0958, lon: 129.0352,
+    name: { ko: "영도대교", en: "Yeongdodaegyo Bridge", zh: "影岛大桥", ja: "影島大橋" },
+    desc: {
+      ko: "남포동과 영도를 잇는 도개교. 매일 오후 2시에 다리 한쪽이 들어 올려져요.",
+      en: "A drawbridge linking Nampo-dong and Yeongdo; one side lifts every day at 2 p.m.",
+      zh: "连接南浦洞与影岛的开合桥，每天下午2点桥面一侧会升起。",
+      ja: "南浦洞と影島を結ぶ跳ね橋。毎日午後2時に片側が持ち上がります。",
     },
   },
   {
@@ -1585,7 +1624,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "yongdusan-park", area: "nampo", cat: "view", tier: 2, lat: 35.1008, lon: 129.0324,
+    id: "yongdusan-park", area: "nampo", cat: "view", tier: 2, lat: 35.1008, lon: 129.0324, landmark: "btower",
     name: { ko: "용두산공원·부산타워", en: "Yongdusan Park & Busan Tower", zh: "龙头山公园·釜山塔", ja: "龍頭山公園・釜山タワー" },
     desc: {
       ko: "남포동 언덕 위 공원. 부산타워 전망대에서 항구와 영도가 한눈에 보여요.",
@@ -1595,7 +1634,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "gamcheon-village", area: "gamcheon", cat: "culture", tier: 1, lat: 35.0975, lon: 129.0106,
+    id: "gamcheon-village", area: "gamcheon", cat: "culture", tier: 1, lat: 35.0975, lon: 129.0106, landmark: "village",
     name: { ko: "감천문화마을", en: "Gamcheon Culture Village", zh: "甘川文化村", ja: "甘川文化村" },
     desc: {
       ko: "산비탈에 알록달록한 집이 계단처럼 이어진 마을. 주민이 사는 곳이라 조용히 둘러봐 주세요.",
@@ -1605,7 +1644,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "huinnyeoul", area: "yeongdo", cat: "culture", tier: 1, lat: 35.0784, lon: 129.0447,
+    id: "huinnyeoul", area: "yeongdo", cat: "culture", tier: 1, lat: 35.0784, lon: 129.0447, landmark: "whitevillage",
     name: { ko: "흰여울문화마을", en: "Huinnyeoul Culture Village", zh: "白浅滩文化村", ja: "フィンヨウル文化村" },
     desc: {
       ko: "영도 바닷가 절벽 위 골목 마을. 바다를 끼고 걷는 해안 산책로와 작은 카페들이 있어요.",
@@ -1635,7 +1674,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "haedong-yonggungsa", area: "haedong", cat: "culture", tier: 1, lat: 35.1883, lon: 129.2233,
+    id: "haedong-yonggungsa", area: "haedong", cat: "culture", tier: 1, lat: 35.1883, lon: 129.2233, landmark: "temple",
     name: { ko: "해동용궁사", en: "Haedong Yonggungsa Temple", zh: "海东龙宫寺", ja: "海東龍宮寺" },
     desc: {
       ko: "바닷가 바위 위에 지어진 절. 해 뜰 무렵 풍경이 특히 아름다워요.",

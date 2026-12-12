@@ -151,6 +151,8 @@ interface Pin {
   kcat?: string; // 카카오 분류 이름
   enCid?: number; // 영문 콘텐츠 id (VisitKorea)
   landmark?: LandmarkKind;
+  heading?: number;
+  lmAt?: [number, number];
   icon?: string;
   venue?: string; // 공연장·미술관·박물관 id
   also?: Category[]; // 다른 칩에서도 보이게 (박물관·미술관 → 역사·문화에도)
@@ -493,7 +495,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         near.find((x) => x.c === p.cat && nk(x).includes(key)) ??
         near.find((x) => nearM(p, x) < 60 && x.c === p.cat);
       return {
-        id: p.id, cat: p.cat, lat: p.lat, lon: p.lon, name: p.name[L], nameKo: p.name.ko, desc: p.desc[L], curated: true, landmark: p.landmark, tier: p.tier,
+        id: p.id, cat: p.cat, lat: p.lat, lon: p.lon, name: p.name[L], nameKo: p.name.ko, desc: p.desc[L], curated: true, landmark: p.landmark, heading: p.heading, lmAt: p.lmAt, tier: p.tier,
         tourId: t?.id, enCid: t?.f?.en,
       };
     });

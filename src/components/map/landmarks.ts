@@ -33,6 +33,13 @@ export const LANDMARK_SCALE: Record<LandmarkKind, number> = {
   moon: 1.6,
   jbug: 1.3,
   citywall: 1.5,
+  bridge: 1,
+  btower: 1.35,
+  temple: 1.5,
+  village: 1.5,
+  whitevillage: 1.5,
+  parasols: 1.6,
+  seagull: 1.4,
 };
 
 const SQ2 = Math.SQRT2;
@@ -962,6 +969,214 @@ function moon(night: boolean): LandmarkModel {
   };
 }
 
+// ───────── 부산
+
+/** 광안대교: 2층 현수교. 주탑 두 개와 케이블, 밤엔 무지개 조명. heading으로 방향을 맞춘다(모형은 남북으로 길다) */
+function gwanganBridge(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const deck = mat("#dfe3e8");
+  const steel = mat("#c4cbd3");
+  const L = 900; // 보이는 구간 길이
+  const H = 22; // 상판 높이
+  // 2층 상판 + 받침 트러스
+  g.add(box(16, 2, L, deck, H));
+  g.add(box(16, 2, L, deck, H + 8));
+  for (let z = -L / 2 + 15; z < L / 2; z += 30) {
+    g.add(box(1.2, 8, 1.2, steel, H + 2, -7.4, z));
+    g.add(box(1.2, 8, 1.2, steel, H + 2, 7.4, z));
+  }
+  // 바다에 선 교각 (주탑 사이는 비움)
+  for (let z = -L / 2 + 30; z < L / 2; z += 60) if (Math.abs(z) > 280) g.add(box(10, H, 6, mat("#9aa3ad"), 0, 0, z));
+  // 주탑 두 개
+  const TOWER = 105;
+  for (const z of [-250, 250]) {
+    g.add(box(3.5, TOWER, 5, steel, 0, -9, z));
+    g.add(box(3.5, TOWER, 5, steel, 0, 9, z));
+    g.add(box(21.5, 3, 5, steel, TOWER - 8, 0, z));
+    g.add(box(21.5, 3, 5, steel, H + 12, 0, z));
+  }
+  // 주케이블: 탑 꼭대기를 잇는 처진 곡선 + 바깥쪽으로 내려가는 곡선
+  const cableMat = mat("#eef1f4");
+  const cablePts = (z0: number, z1: number, y0: number, y1: number, sag: number) => {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 24; i++) {
+      const f = i / 24;
+      pts.push(new THREE.Vector3(0, y0 + (y1 - y0) * f - sag * 4 * f * (1 - f), z0 + (z1 - z0) * f));
+    }
+    return pts;
+  };
+  const spans = [cablePts(-250, 250, TOWER, TOWER, TOWER - H - 12), cablePts(-450, -250, H + 10, TOWER, 18), cablePts(250, 450, TOWER, H + 10, 18)];
+  for (const x of [-9, 9])
+    for (const pts of spans) {
+      const c = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, 0.8, 5), cableMat);
+      c.position.x = x;
+      g.add(c);
+    }
+  // 행어(세로 줄): 주케이블에서 상판으로
+  const main = spans[0];
+  for (let i = 2; i < main.length - 2; i++) {
+    const p = main[i];
+    const len = p.y - (H + 10);
+    if (len < 2) continue;
+    for (const x of [-9, 9]) g.add(box(0.35, len, 0.35, cableMat, H + 10, x, p.z));
+  }
+  if (!night) return { group: g, height: TOWER + 6, clear: 0 };
+  // 밤: 상판 아래와 케이블에 무지개빛 조명이 천천히 흐른다
+  const glow = new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: "#5fb3ff", emissiveIntensity: 1.4, flatShading: true });
+  const strips: THREE.Mesh[] = [];
+  const N = 30;
+  for (let i = 0; i < N; i++) {
+    const m = glow.clone();
+    const s = box(16.4, 1, L / N - 2, m, H - 0.6, 0, -L / 2 + (i + 0.5) * (L / N));
+    strips.push(s);
+    g.add(s);
+  }
+  const col = new THREE.Color();
+  return {
+    group: g,
+    height: TOWER + 6,
+    clear: 0,
+    update: (t) => {
+      strips.forEach((s, i) => {
+        col.setHSL((t * 0.06 + i / N) % 1, 0.8, 0.55);
+        (s.material as THREE.MeshStandardMaterial).emissive.copy(col);
+      });
+    },
+  };
+}
+
+/** 부산타워(부산다이아몬드타워): 가는 기둥 위 등대처럼 생긴 전망대 */
+function busanTower(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const white = mat("#eef0f3");
+  const gray = mat("#b7bec8");
+  const glass = mat(night ? "#ffd98a" : "#86b7dc", night ? { emissive: "#ffb347", emissiveIntensity: 1 } : { metalness: 0.2, roughness: 0.35 });
+  g.add(box(22, 6, 22, gray));
+  // 위로 갈수록 살짝 넓어지는 기둥 (탑의 특징)
+  const shaft = mesh(new THREE.CylinderGeometry(5.5, 4.2, 92, 8), white);
+  shaft.position.y = 6 + 46;
+  g.add(shaft);
+  const deck = mesh(new THREE.CylinderGeometry(12, 7, 10, 8), white);
+  deck.position.y = 103;
+  g.add(deck);
+  const win = mesh(new THREE.CylinderGeometry(12.3, 12.3, 4, 8), glass);
+  win.position.y = 110;
+  g.add(win);
+  const top = mesh(new THREE.CylinderGeometry(6, 12, 6, 8), gray);
+  top.position.y = 115;
+  g.add(top);
+  const needle = mesh(new THREE.ConeGeometry(2, 14, 8), white);
+  needle.position.y = 125;
+  g.add(needle);
+  if (!night) return { group: g, height: 134, clear: 25 };
+  const shaftLight = new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: "#9b7bff", emissiveIntensity: 1, flatShading: true });
+  shaft.material = shaftLight;
+  return {
+    group: g,
+    height: 134,
+    clear: 25,
+    update: (t) => shaftLight.emissive.setHSL((0.75 + t * 0.03) % 1, 0.7, 0.55),
+  };
+}
+
+/** 해동용궁사: 바닷가 바위 위 법당과 석탑 */
+function temple(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const rockM = mat("#8f8a80");
+  for (const [x, z, r, sy] of [[0, 0, 26, 0.45], [-22, 14, 16, 0.4], [20, 16, 14, 0.35], [6, 26, 12, 0.3]] as const) {
+    const rk = mesh(new THREE.DodecahedronGeometry(r, 0), rockM);
+    rk.scale.set(1, sy, 1);
+    rk.position.set(x, r * sy * 0.4, z);
+    g.add(rk);
+  }
+  const top = 9;
+  const hall = new THREE.Group();
+  hanokPavilion(hall, 18, 11, 6, top, night);
+  hall.add(roof(25, 17, 4, 0.4, mat(C.roof), top + 6));
+  hall.position.z = -6;
+  g.add(hall);
+  // 석탑
+  const stone = mat(C.stone);
+  let y = top;
+  for (let i = 0; i < 5; i++) {
+    const w = 5 - i * 0.6;
+    g.add(box(w, 2.2, w, stone, y, 14, 6));
+    g.add(roof(w + 1.8, w + 1.8, 0.8, 0.6, mat(C.stoneDark), y + 2.2, 14, 6));
+    y += 3;
+  }
+  // 연등 줄
+  const lanterns = ["#ff6b6b", "#ffd43b", "#69db7c", "#4dabf7", "#f783ac"];
+  for (let i = 0; i < 10; i++) {
+    const m = mat(lanterns[i % 5], { emissive: lanterns[i % 5], emissiveIntensity: night ? 1.2 : 0.15 });
+    const l = mesh(new THREE.SphereGeometry(1.1, 8, 6), m);
+    l.position.set(-16 + i * 2.6, top + 4 + Math.sin(i * 0.7) * 0.6, 8);
+    g.add(l);
+  }
+  return { group: g, height: top + 20, clear: 35 };
+}
+
+/** 산비탈 마을: 계단처럼 층층이 쌓인 작은 집들 (감천은 알록달록, 흰여울은 흰색) */
+function hillVillage(night: boolean, palette: string[]): LandmarkModel {
+  const g = new THREE.Group();
+  const roofs = palette.length > 2 ? ["#3b5bdb", "#f08c00", "#2f9e44", "#e03131", "#1098ad"] : ["#4dabf7", "#74c0fc"];
+  let k = 0;
+  for (let row = 0; row < 5; row++) {
+    const y = row * 4.5;
+    const z = 26 - row * 12;
+    for (let i = 0; i < 7; i++) {
+      const x = -36 + i * 12 + (row % 2) * 5;
+      const h = 4 + ((i * 7 + row * 3) % 3);
+      g.add(box(9, y + h, 9, mat(palette[k % palette.length]), 0, x, z));
+      g.add(box(9.6, 0.8, 9.6, mat(roofs[k % roofs.length]), y + h, x, z));
+      if (night && (i + row) % 2 === 0) g.add(box(3, 2, 9.2, mat("#ffe08a", { emissive: "#ffc94d", emissiveIntensity: 0.9 }), y + h - 3.2, x, z));
+      k++;
+    }
+  }
+  return { group: g, height: 30, clear: 50 };
+}
+
+/** 해수욕장: 모래사장 위 줄지어 선 파라솔 */
+function parasols(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const cols = ["#ff6b6b", "#4dabf7", "#ffd43b", "#ffffff", "#63e6be"];
+  const pole = mat("#f1f3f5");
+  for (let r = 0; r < 3; r++)
+    for (let i = 0; i < 9; i++) {
+      const x = -48 + i * 12 + (r % 2) * 6;
+      const z = -12 + r * 12;
+      g.add(box(0.5, 5, 0.5, pole, 0, x, z));
+      const top = mesh(new THREE.ConeGeometry(4.5, 2.2, 8), mat(cols[(i + r) % cols.length]));
+      top.position.set(x, 6, z);
+      g.add(top);
+    }
+  if (night) {
+    // 밤: 해변 빛 축제처럼 줄 조명
+    for (let i = 0; i < 12; i++) {
+      const b = mesh(new THREE.SphereGeometry(0.8, 8, 6), mat("#e7f5ff", { emissive: "#74c0fc", emissiveIntensity: 1.4 }));
+      b.position.set(-55 + i * 10, 8, -20);
+      g.add(b);
+    }
+  }
+  return { group: g, height: 12, clear: 0 };
+}
+
+/** 자갈치시장: 갈매기 날개 모양 지붕을 얹은 시장 건물 */
+function seagull(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const wall = mat("#e9ecef");
+  const glass = mat(night ? "#ffe8a3" : "#7fb2d8", night ? { emissive: "#ffcf5c", emissiveIntensity: 0.9 } : { metalness: 0.2, roughness: 0.4 });
+  g.add(box(70, 14, 34, wall));
+  g.add(box(70.4, 5, 34.4, glass, 5));
+  const wing = mat("#f8f9fa");
+  for (const side of [-1, 1]) {
+    const w = mesh(new THREE.BoxGeometry(40, 1.6, 30), wing);
+    w.position.set(side * 18, 20, 0);
+    w.rotation.z = side * 0.32;
+    g.add(w);
+  }
+  return { group: g, height: 30, clear: 45 };
+}
+
 export function buildLandmark(kind: LandmarkKind, night: boolean): LandmarkModel {
   switch (kind) {
     case "palace":
@@ -1002,5 +1217,19 @@ export function buildLandmark(kind: LandmarkKind, night: boolean): LandmarkModel
       return ddp(night);
     case "moon":
       return moon(night);
+    case "bridge":
+      return gwanganBridge(night);
+    case "btower":
+      return busanTower(night);
+    case "temple":
+      return temple(night);
+    case "village":
+      return hillVillage(night, ["#ffd8a8", "#a5d8ff", "#ffc9c9", "#b2f2bb", "#ffec99", "#d0bfff"]);
+    case "whitevillage":
+      return hillVillage(night, ["#f8f9fa", "#e9ecef"]);
+    case "parasols":
+      return parasols(night);
+    case "seagull":
+      return seagull(night);
   }
 }
