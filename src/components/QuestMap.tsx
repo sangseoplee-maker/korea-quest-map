@@ -33,6 +33,7 @@ import PlaceInfo from "./PlaceInfo";
 import GoogleRating from "./GoogleRating";
 import CatchTableLink from "./CatchTableLink";
 import AreaFlyIn from "./AreaFlyIn";
+import { loadOuterParts } from "./map/outerCity";
 import SeoulLocator from "./SeoulLocator";
 import GoogleTopFood from "./GoogleTopFood";
 import PlaceBuzz from "./PlaceBuzz";
@@ -1050,6 +1051,14 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         if (wait > 0) window.setTimeout(() => c.dive(), wait);
         else c.dive();
       }
+      // 지도 바깥: 이웃 지역 지도를 회색으로 (지역 지도가 먼저 뜬 뒤에 천천히 받아 옴)
+      const c0 = ctrlRef.current;
+      window.setTimeout(() => {
+        if (cancel) return;
+        void loadOuterParts(area, AREAS).then((parts) => {
+          if (!cancel && parts.length) c0.setOuter(parts);
+        });
+      }, 1200);
       if (meModeRef.current === "traveler") ctrlRef.current.setMe(travelerSpot(area.id), true);
       if (focusMeAfterLoad.current) {
         focusMeAfterLoad.current = false;

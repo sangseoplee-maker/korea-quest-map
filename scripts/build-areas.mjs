@@ -366,6 +366,132 @@ export function convert(area, osm) {
   return out;
 }
 
+// ───────── 지도 바깥 둘레 (앱이 바깥을 회색 도시로 그릴 때 씀: public/areas/ring/<id>.json)
+// 지역 네모 밖 RING_M 미터까지. 좌표는 지역 원점 기준 1m 단위 정수.
+// b: 건물을 주축 방향 상자로 줄여 [x, z, 너비, 깊이, 각도(도), 높이]를 이어 붙인 한 줄 배열
+// r: 길 [폭, x0, z0, ...] (보도 제외), w: 물, g: 녹지 다각형
+export const RING_M = 1100;
+
+/** 지역 bbox를 RING_M 만큼 넓힌 [남, 서, 북, 동] */
+export function ringBbox(area) {
+  const [s, w, n, e] = area.bbox;
+  const dLat = RING_M / 110540;
+  const dLon = RING_M / (111320 * Math.cos((((s + n) / 2) * Math.PI) / 180));
+  return [s - dLat, w - dLon, n + dLat, e + dLon];
+}
+
+export function convertRing(area, osm) {
+  const { to, box: inner } = projector(area);
+  const outer = { x0: inner.x0 - RING_M, x1: inner.x1 + RING_M, z0: inner.z0 - RING_M, z1: inner.z1 + RING_M };
+  const out = { v: 1, id: area.id, d: RING_M, b: [], r: [], w: [], g: [] };
+  const ri = (v) => Math.round(v);
+  const flatI = (pts) => pts.flatMap(([x, z]) => [ri(x), ri(z)]);
+  const isIn = (p) => p[0] > inner.x0 + 1 && p[0] < inner.x1 - 1 && p[1] > inner.z0 + 1 && p[1] < inner.z1 - 1;
+  const distOut = (x, z) => Math.hypot(Math.max(0, inner.x0 - x, x - inner.x1), Math.max(0, inner.z0 - z, z - inner.z1));
+  const ring = (geom) => geom.map((p) => to(p.lat, p.lon));
+  const seen = new Set();
+
+  const addBuilding = (pts, tags, id) => {
+    if (pts.length < 3 || pts.some(isIn)) return;
+    let cx = 0, cz = 0;
+    for (const [x, z] of pts) {
+      cx += x;
+      cz += z;
+    }
+    cx /= pts.length;
+    cz /= pts.length;
+    if (cx < outer.x0 || cx > outer.x1 || cz < outer.z0 || cz > outer.z1) return;
+    const d = distOut(cx, cz);
+    if (d > RING_M) return;
+    let sxx = 0, szz = 0, sxz = 0;
+    for (const [x, z] of pts) {
+      sxx += (x - cx) ** 2;
+      szz += (z - cz) ** 2;
+      sxz += (x - cx) * (z - cz);
+    }
+    const a = 0.5 * Math.atan2(2 * sxz, sxx - szz);
+    const ca = Math.cos(a), sa = Math.sin(a);
+    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+    for (const [x, z] of pts) {
+      const u = (x - cx) * ca + (z - cz) * sa, v = -(x - cx) * sa + (z - cz) * ca;
+      u0 = Math.min(u0, u);
+      u1 = Math.max(u1, u);
+      v0 = Math.min(v0, v);
+      v1 = Math.max(v1, v);
+    }
+    const bw = u1 - u0, bd = v1 - v0;
+    // 작은 창고·담은 빼고, 멀리 있는 작은 집은 솎아 냄 (파일 크기)
+    if (bw * bd < 25 || (d > 600 && bw * bd < 70)) return;
+    const uc = (u0 + u1) / 2, vc = (v0 + v1) / 2;
+    const x = cx + uc * ca - vc * sa, z = cz + uc * sa + vc * ca;
+    const key = `${ri(x / 2)},${ri(z / 2)}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    let deg = ri((a * 180) / Math.PI) % 180;
+    if (deg < 0) deg += 180;
+    out.b.push(ri(x), ri(z), Math.max(2, ri(bw)), Math.max(2, ri(bd)), deg, Math.max(3, ri(heightOf(tags, id))));
+  };
+  const addPoly = (pts, kind) => {
+    if (pts.length > 1) {
+      const [a, z] = [pts[0], pts[pts.length - 1]];
+      if (Math.hypot(a[0] - z[0], a[1] - z[1]) < 0.01) pts = pts.slice(0, -1);
+    }
+    let p = clipPolygon(pts, outer);
+    if (p.length < 3 || p.every(isIn)) return;
+    p = simplifyRing(p, 2.5);
+    if (p.length < 3 || area2(p) < 200) return;
+    out[kind].push(flatI(p));
+  };
+  const addRoad = (pts, w) => {
+    for (const run of clipLine(pts, outer)) {
+      // 지역 안쪽 구간은 빼고 바깥 구간만
+      let cur = [];
+      const flush = () => {
+        if (cur.length > 1) {
+          const s = simplify(cur, 2);
+          if (s.length > 1) out.r.push([w, ...flatI(s)]);
+        }
+        cur = [];
+      };
+      for (let i = 0; i < run.length; i++) {
+        const segIn = i > 0 && isIn(run[i - 1]) && isIn(run[i]);
+        if (segIn) {
+          flush();
+          cur = [run[i]];
+        } else {
+          if (!cur.length && i > 0) cur.push(run[i - 1]);
+          cur.push(run[i]);
+        }
+      }
+      flush();
+    }
+  };
+
+  for (const el of osm.elements || []) {
+    const tags = el.tags || {};
+    if (el.type === "way" && el.geometry) {
+      if (tags.building) addBuilding(ring(el.geometry), tags, el.id);
+      else if (tags.highway) {
+        const w = ROAD_WIDTH[tags.highway];
+        if (!w || w < 5 || tags.area === "yes") continue;
+        addRoad(ring(el.geometry), w);
+      } else if (isWater(tags)) addPoly(ring(el.geometry), "w");
+      else if (isGreen(tags)) addPoly(ring(el.geometry), "g");
+    } else if (el.type === "relation" && el.members) {
+      const outers = el.members.filter((m) => m.type === "way" && m.role !== "inner" && m.geometry).map((m) => m.geometry);
+      const kind = tags.building ? "b" : isWater(tags) ? "w" : isGreen(tags) ? "g" : null;
+      if (!kind) continue;
+      for (const r of stitch(outers)) {
+        if (kind === "b") addBuilding(ring(r), tags, el.id);
+        else addPoly(ring(r), kind);
+      }
+    }
+  }
+  out.g.sort((a, b) => b.length - a.length);
+  out.w.sort((a, b) => b.length - a.length);
+  return out;
+}
+
 /** osmium export(GeoJSON) 결과를 Overpass 응답 형태로 바꿔 같은 변환기를 씀 */
 function featuresToOsm(lines) {
   const elements = [];
@@ -398,6 +524,15 @@ async function main() {
   const areaIdx = args.indexOf("--area");
   await mkdir(OUT, { recursive: true });
 
+  // 워크플로가 둘레를 잘라 낼 넓힌 bbox 목록: "id 서 남 동 북"
+  if (args.includes("--ring-bboxes")) {
+    for (const a of AREAS) {
+      const [s, w, n, e] = ringBbox(a);
+      console.log(a.id, w.toFixed(6), s.toFixed(6), e.toFixed(6), n.toFixed(6));
+    }
+    return;
+  }
+
   // osmium으로 잘라 둔 지역별 GeoJSON 폴더 (GitHub Actions 기본 경로)
   const geoIdx = args.indexOf("--geojson-dir");
   if (geoIdx >= 0) {
@@ -410,6 +545,13 @@ async function main() {
         ok++;
       } catch (e) {
         console.error(`  ✗ ${area.id}: ${e.message}`);
+      }
+      // 지도 바깥 둘레 (있을 때만)
+      try {
+        const text = await readFile(join(dir, `ring-${area.id}.geojsonseq`), "utf8");
+        await writeRing(area, convertRing(area, featuresToOsm(text.split("\n"))));
+      } catch (e) {
+        console.error(`  ✗ ring ${area.id}: ${e.message}`);
       }
     }
     if (!ok) throw new Error("변환된 지역이 없음");
@@ -439,6 +581,13 @@ async function main() {
     await new Promise((r) => setTimeout(r, 5000)); // 공개 서버 예의상 간격
   }
   if (!ok) throw new Error("모든 지역 다운로드 실패");
+}
+
+async function writeRing(area, data) {
+  await mkdir(join(OUT, "ring"), { recursive: true });
+  const json = JSON.stringify(data);
+  await writeFile(join(OUT, "ring", `${area.id}.json`), json);
+  console.log(`  ✓ ring ${area.id}: 건물 ${data.b.length / 6}, 도로 ${data.r.length}, 물 ${data.w.length}, 녹지 ${data.g.length} → ${(json.length / 1024).toFixed(0)} KB`);
 }
 
 async function write(area, data) {

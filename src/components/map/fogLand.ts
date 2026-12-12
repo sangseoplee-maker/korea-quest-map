@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 /**
  * 지도 영역 바깥 '안개 낀 땅' — 게임의 아직 가 보지 않은 땅처럼.
- * - 바깥으로 이어지는 옅은 회색 땅 + 아주 옅은 길 격자 (도시가 더 있다는 느낌만, 건물 데이터는 없음)
+ * - 바깥으로 이어지는 옅은 회색 땅 (이웃 지역의 실제 건물·길은 outerCity.ts가 회색으로 얹음)
  * - 경계 바로 바깥은 지도 땅색에서 회색으로 서서히 바래고, 멀어지면 장면 안개(fog)에 묻힘
  * - 경계를 따라 낮은 안개 벽: 칼로 자른 듯한 가장자리(잘린 건물 단면)를 부드럽게 가림
  * - 경계 안쪽 땅도 가장자리 몇십 m는 살짝 회색으로 (바깥과 이어지게)
@@ -26,29 +26,19 @@ const VERT = /* glsl */ `
   }
 `;
 
-// 바깥 땅: 경계에서 거리 d로 땅색 → 회색, 길 격자는 경계 근처에서만 옅게
+// 바깥 땅: 경계에서 거리 d로 땅색 → 회색 (그 위에 이웃 지역 지도를 회색으로 그림: outerCity.ts)
 const OUTER_FRAG = /* glsl */ `
   uniform vec2 uHalf;
   uniform vec3 uEdge;
   uniform vec3 uFar;
-  uniform vec3 uLine;
   uniform float uFade;
   varying vec2 vXZ;
   #include <fog_pars_fragment>
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   void main() {
     vec2 o = max(abs(vXZ) - uHalf, 0.0);
     float d = length(o);
     float t = smoothstep(0.0, uFade, d);
     vec3 col = mix(uEdge, uFar, t);
-    // 블록마다 살짝 다른 밝기 (도시 구획 느낌)
-    vec2 cell = floor(vXZ / 150.0);
-    col *= 0.975 + 0.05 * hash(cell);
-    // 길 격자: 블록 경계 = 길
-    vec2 f = abs(fract(vXZ / 150.0) - 0.5) * 150.0;
-    float road = 1.0 - smoothstep(66.0, 71.0, max(f.x, f.y));
-    float near = 1.0 - smoothstep(600.0, 2600.0, d);
-    col = mix(col, uLine, road * 0.4 * near);
     gl_FragColor = vec4(col, 1.0);
     #include <fog_fragment>
   }
@@ -112,7 +102,6 @@ export function buildFogLand(hw: number, hd: number): FogLand {
       uHalf: { value: half },
       uEdge: { value: new THREE.Color("#cfd3d6") },
       uFar: { value: far },
-      uLine: { value: new THREE.Color("#c3c8ce") },
       uFade: { value: 260 },
     },
   });
@@ -167,7 +156,6 @@ export function buildFogLand(hw: number, hd: number): FogLand {
     setColors(edge, farC, lit) {
       outerMat.uniforms.uEdge.value.copy(edge);
       far.copy(farC);
-      outerMat.uniforms.uLine.value.copy(farC).lerp(edge, 0.12).multiplyScalar(1.05);
       // 밤엔 안개를 옅게 (어두운 회색이 지도를 덮어 보이지 않게)
       rimMat.uniforms.uK.value = 0.25 + 0.2 * lit;
       wallMat.uniforms.uK.value = 0.35 + 0.3 * lit;

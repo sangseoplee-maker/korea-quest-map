@@ -1,6 +1,6 @@
 # 서울 관광지역 지도 데이터를 만든다.
 # Geofabrik의 한국 OpenStreetMap 파일을 한 번 받아 osmium으로 지역별로 잘라
-# public/areas/*.json(건물·도로·물·녹지)으로 변환해 커밋한다. 공개 API 대기 없이 안정적으로 동작.
+# public/areas/*.json(건물·도로·물·녹지)과 지도 바깥 둘레 public/areas/ring/*.json으로 변환해 커밋한다. 공개 API 대기 없이 안정적으로 동작.
 name: Build area maps
 
 on:
@@ -66,6 +66,13 @@ jobs:
             osmium extract -s smart -b "$w,$s,$e,$n" filtered.osm.pbf -o "geo/$id.osm.pbf" --overwrite
             osmium export "geo/$id.osm.pbf" -f geojsonseq -o "geo/$id.geojsonseq" --overwrite
             ls -lh "geo/$id.geojsonseq"
+          done
+      - name: Cut ring around each area (지도 바깥 회색 도시용)
+        run: |
+          node scripts/build-areas.mjs --ring-bboxes | \
+          while read id w s e n; do
+            osmium extract -s smart -b "$w,$s,$e,$n" filtered.osm.pbf -o "geo/ring-$id.osm.pbf" --overwrite
+            osmium export "geo/ring-$id.osm.pbf" -f geojsonseq -o "geo/ring-$id.geojsonseq" --overwrite
           done
       - name: Convert to app map data
         run: node scripts/build-areas.mjs --geojson-dir geo

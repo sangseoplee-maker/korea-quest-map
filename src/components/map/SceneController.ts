@@ -1,5 +1,6 @@
 import { buildFestivalFx, type FestFxSpec } from "./festivalFx";
 import { buildFogLand, type FogLand } from "./fogLand";
+import { buildOuterCity, type OuterCity, type OuterPart } from "./outerCity";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -276,6 +277,8 @@ export class SceneController {
   private world = new THREE.Group();
   private ground?: THREE.Mesh;
   private fogLand?: FogLand;
+  private outerParts: OuterPart[] = [];
+  private outerCity?: OuterCity;
   private edgeTags: { id: string; lat: number; lon: number }[] = [];
   private buildingsGroup = new THREE.Group();
   private landmarksGroup = new THREE.Group();
@@ -431,6 +434,7 @@ export class SceneController {
     this.data = data;
     this.places = places;
     this.routeW = 0;
+    this.outerParts = [];
     this.extent = areaExtent(meta);
     const o = areaOrigin(meta);
     this.hills = meta.hills.map((h) => {
@@ -439,6 +443,25 @@ export class SceneController {
     });
     this.rebuild();
     this.resetCamera(true);
+  }
+
+  /** 지도 바깥에 이웃 지역 지도를 회색으로 (지역 데이터를 늦게 받아 옴) */
+  setOuter(parts: OuterPart[]) {
+    this.outerParts = parts;
+    if (!this.meta) return;
+    this.buildOuter();
+    this.applyEnv();
+  }
+  private buildOuter() {
+    if (this.outerCity) {
+      this.world.remove(this.outerCity.group);
+      this.outerCity.dispose();
+      this.outerCity = undefined;
+    }
+    if (!this.outerParts.length) return;
+    const { hw, hd } = this.extent;
+    this.outerCity = buildOuterCity(this.outerParts, hw, hd);
+    this.world.add(this.outerCity.group);
   }
 
   setView(v: ViewMode) {
@@ -1045,6 +1068,7 @@ export class SceneController {
     this.fogLand?.dispose();
     this.fogLand = buildFogLand(hw, hd);
     this.world.add(this.fogLand.group);
+    this.buildOuter();
 
     this.mats.hill = new THREE.MeshStandardMaterial({ color: P.hill, flatShading: true, roughness: 0.95 });
     for (const h of this.hills) {
@@ -1094,7 +1118,7 @@ export class SceneController {
     this.addTrees(data.g, data.w);
     this.addAnimLayer(data.r);
     if (this.toon) {
-      for (const c of this.world.children) if (c !== this.landmarksGroup) toonify(c, this.toonPairs, "world");
+      for (const c of this.world.children) if (c !== this.landmarksGroup && c !== this.outerCity?.group) toonify(c, this.toonPairs, "world");
     }
     this.buildAvatarModel();
     for (const p of this.others.values()) {
@@ -2182,6 +2206,10 @@ export class SceneController {
       const far = C(P.ground).lerp(C("#868d95"), 0.82).lerp(C("#d9dde2"), snow * 0.4).multiplyScalar(0.4 + 0.5 * L.lit);
       this.fogLand.setColors(edge, far, L.lit);
       this.fogLand.group.visible = !mini;
+      if (this.outerCity) {
+        this.outerCity.setColors(far);
+        this.outerCity.group.visible = !mini;
+      }
     }
     if (m.roads) {
       m.roads.color.setScalar(1 - wet * 0.3);
