@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AREAS, areaOrigin } from "@/lib/areas";
+import { HAN_PTS, SEOUL_H as H, SEOUL_PTS, SEOUL_W as W, seoulPx as px } from "@/lib/seoulShape";
 import type { Locale } from "@/lib/i18n";
 import s from "./QuestMap.module.css";
 
@@ -10,26 +11,6 @@ import s from "./QuestMap.module.css";
  * 약 2초, 화면을 누르면 바로 건너뜀. '동작 줄이기'를 켠 사람에겐 짧게 사라지기만.
  * (3D 카메라도 같은 때 하늘에서 내려옴: SceneController.dive)
  */
-
-// 서울 그림 범위 (위도·경도) — 서울시 경계를 둥글게 줄인 모양
-const LAT0 = 37.415, LAT1 = 37.715, LON0 = 126.755, LON1 = 127.195;
-const W = 440;
-const H = Math.round((W * ((LAT1 - LAT0) * 110540)) / ((LON1 - LON0) * 88300));
-const px = (lat: number, lon: number): [number, number] => [((lon - LON0) / (LON1 - LON0)) * W, ((LAT1 - lat) / (LAT1 - LAT0)) * H];
-
-const SEOUL: [number, number][] = [
-  [37.701, 127.03], [37.694, 127.09], [37.655, 127.115], [37.618, 127.113], [37.583, 127.117], [37.556, 127.18], [37.52, 127.165],
-  [37.483, 127.142], [37.462, 127.126], [37.443, 127.083], [37.433, 127.041], [37.459, 126.993], [37.443, 126.952], [37.462, 126.903],
-  [37.481, 126.873], [37.478, 126.827], [37.52, 126.797], [37.553, 126.769], [37.584, 126.804], [37.603, 126.861], [37.634, 126.902],
-  [37.661, 126.933], [37.689, 126.97], [37.703, 127.006],
-];
-const HAN: [number, number][] = [
-  [37.571, 126.798], [37.567, 126.83], [37.56, 126.87], [37.553, 126.9], [37.545, 126.922], [37.536, 126.945], [37.524, 126.97],
-  [37.515, 126.995], [37.522, 127.02], [37.532, 127.045], [37.535, 127.07], [37.525, 127.095], [37.528, 127.115], [37.545, 127.14], [37.553, 127.172],
-];
-const pts = (l: [number, number][]) => l.map(([la, lo]) => px(la, lo).map((v) => v.toFixed(1)).join(",")).join(" ");
-const SEOUL_PTS = pts(SEOUL);
-const HAN_PTS = pts(HAN);
 
 const TX: Record<Locale, { seoul: string; skip: string }> = {
   ko: { seoul: "서울", skip: "누르면 건너뛰기" },

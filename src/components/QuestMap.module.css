@@ -3994,3 +3994,60 @@
 @keyframes flyNameOut {
   to { opacity: 0; }
 }
+
+/* 작은 서울 위치 지도: 메뉴 아래 오른쪽 끝, 지금 지역이 반짝임 (누르면 지역 고르기) */
+.locator {
+  position: relative;
+  margin-left: auto;
+  flex: none;
+  pointer-events: auto;
+  width: 104px;
+  padding: 5px;
+  border: 0;
+  border-radius: 14px;
+  cursor: pointer;
+  line-height: 0;
+}
+.locator svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.locLand {
+  fill: rgba(120, 150, 210, 0.22);
+  stroke: rgba(170, 200, 255, 0.75);
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+.locRiver {
+  fill: none;
+  stroke: #5fb6ff;
+  stroke-width: 13;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.8;
+}
+.locRect {
+  fill: rgba(255, 224, 102, 0.55);
+  stroke: #ffe066;
+  stroke-width: 7;
+}
+.locPulse {
+  fill: #ffe066;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: locPulse 2.2s ease-out infinite;
+}
+@keyframes locPulse {
+  0% { opacity: 0.55; transform: scale(0.3); }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+@media (max-width: 520px) {
+  .locator {
+    width: 84px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .locPulse { animation: none; opacity: 0.25; }
+}

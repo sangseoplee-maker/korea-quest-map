@@ -33,6 +33,7 @@ import PlaceInfo from "./PlaceInfo";
 import GoogleRating from "./GoogleRating";
 import CatchTableLink from "./CatchTableLink";
 import AreaFlyIn from "./AreaFlyIn";
+import SeoulLocator from "./SeoulLocator";
 import GoogleTopFood from "./GoogleTopFood";
 import PlaceBuzz from "./PlaceBuzz";
 import HotPanel from "./HotPanel";
@@ -2297,6 +2298,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             </button>
           );
         })()}
+        {/* 오른쪽 끝: 작은 서울 위치 지도 (누르면 지역 고르기) */}
+        <SeoulLocator area={area} locale={L} onOpen={() => setPanel(panel === "areas" ? "none" : "areas")} />
         </div>
       </div>
 
