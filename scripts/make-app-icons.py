@@ -119,14 +119,14 @@ def splash(w, h, mark_frac=0.36):
 
 
 def stat_icon(size):
-    """알림 작은 아이콘: 흰색 실루엣(지붕+핀), i 는 비움."""
+    """알림 작은 아이콘: 흰색 실루엣(지붕+핀), i 는 구멍(evenodd)."""
     (dx, dy, dr), body = info_i_d(512, 610, 0.72)
-    sil = (f'<mask id="m"><rect width="1024" height="1024" fill="#fff"/>'
-           f'<circle cx="{dx}" cy="{dy}" r="{dr}" fill="#000"/><path d="{body}" fill="#000"/></mask>')
+    dot = f"M{dx - dr} {dy} A{dr} {dr} 0 1 0 {dx + dr} {dy} A{dr} {dr} 0 1 0 {dx - dr} {dy}Z"
     roof_w = (f'<g transform="translate(512 468) scale(0.82) translate(-512 -470)" fill="#fff">'
-              f'<path d="{ROOF}"/><rect x="352" y="300" width="320" height="40" rx="10"/></g>')
-    inner = f'<g mask="url(#m)"><path d="{pin_d(512, 560, 215)}" fill="#fff"/>{roof_w}</g>'
-    return png(svg(fit(inner, 1024 * 0.92, center=(512, 620)), sil), size)
+              f'<path d="{ROOF}"/><rect x="352" y="300" width="320" height="40" rx="10"/>'
+              f'<path d="M346 300 V258 Q368 248 380 272 V300Z M678 300 V258 Q656 248 644 272 V300Z"/></g>')
+    inner = f'<path d="{pin_d(512, 560, 215)} {dot} {body}" fill="#fff" fill-rule="evenodd"/>{roof_w}'
+    return png(svg(fit(inner, 1024 * 0.92, center=(512, 620))), size)
 
 
 def main():
