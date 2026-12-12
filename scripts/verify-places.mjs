@@ -34,14 +34,14 @@ const ALIAS = {
   "the-bay-101": ["더베이101", "더베이 101", "The Bay 101"],
   nurimaru: ["누리마루"],
   "millak-fish-market": ["민락어민활어직판장", "민락회센터", "활어직판장"],
-  "bupyeong-market": ["부평깡통시장", "부평시장", "깡통시장"],
+  "bupyeong-market": ["부평깡통시장", "부평시장", "깡통", "부평 "],
   "bosu-book-alley": ["보수동책방골목", "보수동 책방골목", "책방골목"],
   "busan-modern-history": ["부산근현대역사관"],
   "gwangbok-ro": ["광복로"],
   "forty-steps": ["40계단"],
   "biseok-village": ["비석문화마을", "비석마을"],
   "cheonmasan-park": ["천마산", "조각공원"],
-  "kkangkkangi-village": ["깡깡이"],
+  "kkangkkangi-village": ["깡깡이", "대평동"],
   bongnaesan: ["봉래산"],
   "busan-citizens-park": ["부산시민공원"],
   "seomyeon-1st-street": ["젊음의거리", "서면1번가", "서면 1번가"],
@@ -96,25 +96,37 @@ const dist = (a, b) => {
 const esc = (s) => s.replace(/[\\"]/g, "\\$&").replace(/[.*+?^${}()|[\]]/g, "\\$&");
 
 const report = { city: CITY, at: new Date().toISOString(), places: [] };
-for (const p of places) {
-  const re = names(p).map(esc).join("|");
-  const q = `[out:json][timeout:60];nwr["name"~"${re}"](around:4000,${p.lat},${p.lon});out center tags;`;
-  let found = [];
+const shape = (e, p) => {
+  const c = e.center ?? e;
+  return { name: e.tags?.name, kind: Object.entries(e.tags ?? {}).filter(([k]) => /^(tourism|amenity|natural|leisure|place|historic|shop|highway|man_made|building)$/.test(k)).map(([k, v]) => `${k}=${v}`).join(","), lat: +c.lat.toFixed(5), lon: +c.lon.toFixed(5), d: dist(p, c) };
+};
+// 장소가 많아 한 곳씩 물으면 20분 안에 못 끝나므로, 구역마다 한 번에 묻는다 (구역 범위 + 약 3km)
+const byArea = new Map();
+for (const p of places) byArea.set(p.area, [...(byArea.get(p.area) ?? []), p]);
+for (const [areaId, list] of byArea) {
+  const [S, W, N, E] = AREAS.find((a) => a.id === areaId).bbox;
+  const M = 0.03;
+  const re = [...new Set(list.flatMap(names))].map(esc).join("|");
+  const q = `[out:json][timeout:90];nwr["name"~"${re}"](${S - M},${W - M},${N + M},${E + M});out center tags;`;
+  let els;
   try {
-    found = (await overpass(q)).map((e) => {
-      const c = e.center ?? e;
-      return { name: e.tags?.name, kind: Object.entries(e.tags ?? {}).filter(([k]) => /^(tourism|amenity|natural|leisure|place|historic|shop|highway|man_made|building)$/.test(k)).map(([k, v]) => `${k}=${v}`).join(","), lat: +c.lat.toFixed(5), lon: +c.lon.toFixed(5), d: dist(p, c) };
-    });
+    els = await overpass(q);
   } catch (e) {
-    report.places.push({ ...p, error: String(e) });
-    console.log("✗", p.id, e.message);
+    for (const p of list) {
+      report.places.push({ ...p, error: String(e) });
+      console.log("✗", p.id, e.message);
+    }
     continue;
   }
-  found.sort((a, b) => a.d - b.d);
-  const best = found[0];
-  const verdict = !best ? "없음" : best.d <= 80 ? "맞음" : best.d <= 200 ? "가까움" : "어긋남";
-  report.places.push({ ...p, verdict, best, others: found.slice(1, 4) });
-  console.log(verdict, p.id, best ? `${best.d}m ${best.name} (${best.lat}, ${best.lon}) ${best.kind}` : "");
+  for (const p of list) {
+    const want = new RegExp(names(p).map(esc).join("|"));
+    const found = els.filter((e) => want.test(e.tags?.name ?? "")).map((e) => shape(e, p)).filter((f) => f.d <= 4000);
+    found.sort((a, b) => a.d - b.d);
+    const best = found[0];
+    const verdict = !best ? "없음" : best.d <= 80 ? "맞음" : best.d <= 200 ? "가까움" : "어긋남";
+    report.places.push({ ...p, verdict, best, others: found.slice(1, 4) });
+    console.log(verdict, p.id, best ? `${best.d}m ${best.name} (${best.lat}, ${best.lon}) ${best.kind}` : "");
+  }
   await new Promise((r) => setTimeout(r, 1500));
 }
 

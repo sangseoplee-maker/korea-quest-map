@@ -1708,7 +1708,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "millak-fish-market", area: "gwangalli", cat: "food", tier: 2, lat: 35.1548, lon: 129.1328,
+    id: "millak-fish-market", area: "gwangalli", cat: "food", tier: 2, lat: 35.1542, lon: 129.1279,
     name: { ko: "민락어민활어직판장", en: "Millak Fishermen’s Market", zh: "民乐渔民活鱼直销场", ja: "民楽漁民活魚直売場" },
     desc: {
       ko: "어민들이 직접 잡은 활어를 고르면 바로 회를 떠 주는 곳. 회를 들고 민락수변공원에서 먹기도 해요.",
