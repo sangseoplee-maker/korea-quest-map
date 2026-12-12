@@ -1,3 +1,4 @@
+import { dataFetch } from "@/lib/offline";
 import type { Locale } from "./i18n";
 
 /**
@@ -29,11 +30,10 @@ export interface HgPark {
   cvs: HgStore[];
 }
 
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
 let once: Promise<HgPark[]> | null = null;
 export function loadHangang(): Promise<HgPark[]> {
-  return (once ??= fetch(`${BASE}/hangang.json?v=${VER}`)
+  return (once ??= dataFetch(`/hangang.json?v=${VER}`)
     .then((r) => (r.ok ? r.json() : { parks: [] }))
     .then((j: { parks?: HgPark[] }) => j.parks ?? [])
     .catch(() => []));

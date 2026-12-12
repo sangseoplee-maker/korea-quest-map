@@ -5,6 +5,7 @@
  * - public/souvenirs.json: scripts/build-souvenirs.mjs가 OpenStreetMap에서 매주 모은 기념품 가게
  * 근거: 국립박물관문화재단(뮷즈·상품관), 국가유산진흥원(K-헤리티지 스토어), 서울시 미디어허브 기사
  */
+import { dataFetch } from "@/lib/offline";
 import type { L10n, Locale } from "./i18n";
 
 export interface Goods {
@@ -134,11 +135,10 @@ export interface SouvenirShop {
   how?: string;
 }
 
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
 let once: Promise<SouvenirShop[]> | null = null;
 export function loadSouvenirs(): Promise<SouvenirShop[]> {
-  return (once ??= fetch(`${BASE}/souvenirs.json?v=${VER}`)
+  return (once ??= dataFetch(`/souvenirs.json?v=${VER}`)
     .then((r) => (r.ok ? r.json() : { shops: [] }))
     .then((j: { shops?: SouvenirShop[] }) => (j.shops ?? []).filter((v) => Number.isFinite(v.lat) && Number.isFinite(v.lon)))
     .catch(() => []));
