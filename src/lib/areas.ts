@@ -1,5 +1,20 @@
 import areasJson from "@/data/areas.json";
+import citiesJson from "@/data/cities.json";
 import type { L10n } from "./i18n";
+
+export type CityId = "seoul" | "busan";
+export interface CityMeta {
+  name: L10n;
+  ldong: number; // 법정동 시도 코드 (서울 11, 부산 26)
+  areaCode: number; // TourAPI 옛 지역 코드 (서울 1, 부산 6)
+  sido: string;
+  kma: [number, number]; // 기상청 격자
+  air: string; // 에어코리아 예보 권역 이름
+  center: [number, number];
+  box: [number, number, number, number]; // 도시 전체 검색 범위 [남, 서, 북, 동]
+}
+export const CITIES = citiesJson as unknown as Record<CityId, CityMeta>;
+export const CITY_IDS = Object.keys(CITIES) as CityId[];
 
 export interface Hill {
   lat: number;
@@ -13,12 +28,17 @@ export interface AreaMeta {
   bbox: [number, number, number, number]; // [남, 서, 북, 동]
   hills: Hill[];
   name: L10n;
-  sigungu?: number[]; // TourAPI 서울 시군구 코드 (외국어 관광지 수집용)
-  ldong?: number[]; // 법정동 시군구 코드 (국문 관광지 수집용)
+  sigungu?: number[]; // TourAPI 시군구 코드 (외국어 관광지 수집용, city의 areaCode 아래)
+  ldong?: number[]; // 법정동 시군구 코드 (국문 관광지 수집용, city의 ldong 아래)
+  city?: CityId; // 없으면 서울
 }
 
 export const AREAS = areasJson as unknown as AreaMeta[];
 export const DEFAULT_AREA = "gyeongbok";
+
+/** 지역이 속한 도시 (없으면 서울) */
+export const cityOf = (a: Pick<AreaMeta, "city"> | null | undefined): CityId => a?.city ?? "seoul";
+export const areasOf = (city: CityId) => AREAS.filter((a) => cityOf(a) === city);
 
 export function getArea(id: string | null | undefined): AreaMeta {
   return AREAS.find((a) => a.id === id) ?? AREAS.find((a) => a.id === DEFAULT_AREA)!;

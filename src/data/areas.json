@@ -599,5 +599,195 @@
     "ldong": [
       500
     ]
+  },
+  {
+    "id": "haeundae",
+    "city": "busan",
+    "bbox": [
+      35.1495,
+      129.138,
+      35.1685,
+      129.1735
+    ],
+    "hills": [],
+    "name": {
+      "ko": "해운대·동백섬·마린시티",
+      "en": "Haeundae · Dongbaekseom · Marine City",
+      "zh": "海云台·冬柏岛·海洋城",
+      "ja": "海雲台・冬柏島・マリンシティ"
+    },
+    "sigungu": [
+      16
+    ],
+    "ldong": [
+      350
+    ]
+  },
+  {
+    "id": "gwangalli",
+    "city": "busan",
+    "bbox": [
+      35.1425,
+      129.106,
+      35.1625,
+      129.1375
+    ],
+    "hills": [],
+    "name": {
+      "ko": "광안리·민락수변공원",
+      "en": "Gwangalli · Millak Waterfront Park",
+      "zh": "广安里·民乐水边公园",
+      "ja": "広安里・民楽水辺公園"
+    },
+    "sigungu": [
+      12,
+      4
+    ],
+    "ldong": [
+      500,
+      290
+    ]
+  },
+  {
+    "id": "nampo",
+    "city": "busan",
+    "bbox": [
+      35.0905,
+      129.0185,
+      35.1095,
+      129.0425
+    ],
+    "hills": [
+      {
+        "lat": 35.1008,
+        "lon": 129.0326,
+        "r": 220,
+        "h": 45
+      }
+    ],
+    "name": {
+      "ko": "남포·자갈치·국제시장·부산타워",
+      "en": "Nampo · Jagalchi · Gukje Market · Busan Tower",
+      "zh": "南浦·札嘎其·国际市场·釜山塔",
+      "ja": "南浦・チャガルチ・国際市場・釜山タワー"
+    },
+    "sigungu": [
+      15,
+      11
+    ],
+    "ldong": [
+      110,
+      140
+    ]
+  },
+  {
+    "id": "gamcheon",
+    "city": "busan",
+    "bbox": [
+      35.0875,
+      128.999,
+      35.1045,
+      129.0195
+    ],
+    "hills": [
+      {
+        "lat": 35.0915,
+        "lon": 129.0045,
+        "r": 700,
+        "h": 150
+      }
+    ],
+    "name": {
+      "ko": "감천문화마을",
+      "en": "Gamcheon Culture Village",
+      "zh": "甘川文化村",
+      "ja": "甘川文化村"
+    },
+    "sigungu": [
+      10,
+      11
+    ],
+    "ldong": [
+      380,
+      140
+    ]
+  },
+  {
+    "id": "yeongdo",
+    "city": "busan",
+    "bbox": [
+      35.0715,
+      129.031,
+      35.0975,
+      129.0585
+    ],
+    "hills": [
+      {
+        "lat": 35.0805,
+        "lon": 129.0525,
+        "r": 900,
+        "h": 190
+      }
+    ],
+    "name": {
+      "ko": "영도·흰여울문화마을",
+      "en": "Yeongdo · Huinnyeoul Culture Village",
+      "zh": "影岛·白浅滩文化村",
+      "ja": "影島・ヒンヨウル文化村"
+    },
+    "sigungu": [
+      14,
+      15
+    ],
+    "ldong": [
+      200,
+      110
+    ]
+  },
+  {
+    "id": "seomyeon",
+    "city": "busan",
+    "bbox": [
+      35.1475,
+      129.0495,
+      35.1655,
+      129.0715
+    ],
+    "hills": [],
+    "name": {
+      "ko": "서면·전포카페거리",
+      "en": "Seomyeon · Jeonpo Café Street",
+      "zh": "西面·田浦咖啡街",
+      "ja": "西面・田浦カフェ通り"
+    },
+    "sigungu": [
+      7
+    ],
+    "ldong": [
+      230
+    ]
+  },
+  {
+    "id": "haedong",
+    "city": "busan",
+    "bbox": [
+      35.1795,
+      129.2035,
+      35.2005,
+      129.2295
+    ],
+    "hills": [],
+    "name": {
+      "ko": "해동용궁사·오시리아",
+      "en": "Haedong Yonggungsa · Osiria",
+      "zh": "海东龙宫寺·奥西利亚",
+      "ja": "海東龍宮寺・オシリア"
+    },
+    "sigungu": [
+      3
+    ],
+    "ldong": [
+      710
+    ]
   }
 ]
