@@ -4029,12 +4029,12 @@
   opacity: 0.8;
 }
 .locRect {
-  fill: rgba(255, 224, 102, 0.55);
-  stroke: #ffe066;
+  fill: rgba(240, 62, 62, 0.6);
+  stroke: #f03e3e;
   stroke-width: 7;
 }
 .locPulse {
-  fill: #ffe066;
+  fill: #fa5252;
   transform-box: fill-box;
   transform-origin: center;
   animation: locPulse 2.2s ease-out infinite;
