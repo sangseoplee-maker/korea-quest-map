@@ -1,5 +1,5 @@
 {
- "at": "2026-12-11T23:57:34.888Z",
+ "at": "2026-12-12T10:07:51.566Z",
  "budget": 700,
  "places": 3072,
  "langs": {
@@ -18,19 +18,19 @@
    "stopped": ""
   },
   "zh": {
-   "waiting": 1,
-   "called": 1,
-   "withText": 1,
+   "waiting": 0,
+   "called": 0,
+   "withText": 0,
    "errors": 0,
    "stopped": ""
   },
   "ja": {
-   "waiting": 1,
-   "called": 1,
-   "withText": 1,
+   "waiting": 0,
+   "called": 0,
+   "withText": 0,
    "errors": 0,
    "stopped": ""
   }
  },
- "written": 1
+ "written": 0
 }
