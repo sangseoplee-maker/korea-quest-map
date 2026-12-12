@@ -1,6 +1,6 @@
 /* 앱 프로토타입 셸 — 디자인 시안(지도·커뮤니티·관광정보·내 정보)과 같은 톤 */
 .shell {
-  --tabh: calc(64px + env(safe-area-inset-bottom, 0px));
+  --tabh: calc(50px + env(safe-area-inset-bottom, 0px));
   --bg: #f2f7fb;
   --ink: #2a2f45;
   --mu: #6b7187;
@@ -47,15 +47,15 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 1px;
   width: 25%;
   border: 0;
   background: none;
   color: #8a90a3;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  padding: 6px 0;
+  padding: 4px 0;
 }
 .tabbar .tabOn {
   color: var(--ac);

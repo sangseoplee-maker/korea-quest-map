@@ -112,7 +112,7 @@ export default function AppShell({ locale }: { locale: Locale }) {
               setTab(k);
             }}
           >
-            <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               {ICONS[k]}
             </svg>
             {LABEL[k]}

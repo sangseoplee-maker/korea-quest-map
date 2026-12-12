@@ -2,7 +2,7 @@
 
 import { FX_DEFAULT, FX_KEYS, type FxOpts } from "./map/fx";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AREAS, DEFAULT_AREA, getArea, areaOrigin, areaExtent, toLocal, fromLocal, cityOf } from "@/lib/areas";
 import { DICT, LOCALES, LOCALE_LABEL, type DictKey, type Locale } from "@/lib/i18n";
@@ -130,6 +130,12 @@ const BIZ_TO_CAT: Record<BizCat, Category> = {
   bar: "food", salon: "shop", photo: "fun", rental: "fun",
 };
 const GUIDE_LABEL: Record<Locale, string> = { ko: "사용법·범례", en: "Guide & legend", zh: "使用方法·图例", ja: "使い方・凡例" };
+const FOLD_LABEL: Record<Locale, [string, string]> = {
+  ko: ["위 메뉴 접기", "위 메뉴 펼치기"],
+  en: ["Hide top menus", "Show top menus"],
+  zh: ["收起上方菜单", "展开上方菜单"],
+  ja: ["上のメニューをたたむ", "上のメニューを開く"],
+};
 
 /** 지도 위 핀 하나 (큐레이션 관광지 또는 TourAPI 장소) */
 interface Pin {
@@ -265,6 +271,8 @@ function save(key: string, v: unknown) {
 export default function QuestMap({ locale }: { locale: Locale }) {
   const t = useCallback((k: DictKey) => DICT[locale][k], [locale]);
   const router = useRouter();
+  // 탭 앱(/{locale}/app/) 안에서 언어를 바꿔도 탭 앱에 머물게
+  const appSeg = (usePathname() ?? "").includes("/app") ? "app/" : "";
   const hostRef = useRef<HTMLDivElement>(null);
   const ctrlRef = useRef<SceneController | null>(null);
   const compassRef = useRef<HTMLDivElement>(null);
@@ -353,6 +361,15 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [cityOn, setCityOn] = useState(true);
   // 오른쪽 메뉴 막대 펼침 (브라우저에 기억)
   const [ctlOpen, setCtlOpen] = useState(true);
+  // 위쪽 메뉴 접기 (지도만 크게 보기, 브라우저에 기억)
+  const [topFold, setTopFold] = useState(false);
+  const toggleTopFold = () => {
+    const v = !topFold;
+    setTopFold(v);
+    try {
+      localStorage.setItem("kqm-topfold", v ? "1" : "0");
+    } catch {}
+  };
   // 사용 안내·범례 (처음 한 번 자동으로)
   const [guide, setGuide] = useState<GuideTab | null>(null);
   const closeGuide = () => {
@@ -735,6 +752,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     try {
       if (localStorage.getItem("kqm-citylive") === "0") setCityOn(false);
       if (localStorage.getItem("kqm-ctl") === "0") setCtlOpen(false);
+      if (localStorage.getItem("kqm-topfold") === "1") setTopFold(true);
       if (!localStorage.getItem("kqm-guide-v1")) setGuide("how");
     } catch {}
     const prog = load<{ ids: string[]; foods: string[] }>("kqm-progress", { ids: [], foods: [] });
@@ -2296,7 +2314,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       </div>
 
       {/* 좌상단: 지역·언어, 그 아래 카테고리 (세로로 쌓여 겹치지 않음) */}
-      <div className={s.leftCol} style={panel === "search" ? { visibility: "hidden" } : undefined}>
+      <div className={`${s.leftCol} ${topFold ? s.topFolded : ""}`} style={panel === "search" ? { visibility: "hidden" } : undefined}>
         {/* 1줄: 동네·검색·언어 | 레벨·XP */}
         <div className={s.hudRow}>
         <header className={`${s.hud} ${s.top}`}>
@@ -2309,7 +2327,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           </button>
           <nav className={s.langs} aria-label="language">
             {LOCALES.map((l) => (
-              <Link key={l} href={`/${l}/?area=${area.id}`} className={l === locale ? s.on : ""} prefetch={false}>
+              <Link key={l} href={`/${l}/${appSeg}?area=${area.id}`} className={l === locale ? s.on : ""} prefetch={false}>
                 {LOCALE_LABEL[l]}
               </Link>
             ))}
@@ -2320,7 +2338,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             <select
               aria-label="language"
               value={locale}
-              onChange={(e) => router.push(`/${e.target.value}/?area=${area.id}`)}
+              onChange={(e) => router.push(`/${e.target.value}/${appSeg}?area=${area.id}`)}
             >
               {LOCALES.map((l) => (
                 <option key={l} value={l}>
@@ -2329,6 +2347,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               ))}
             </select>
           </label>
+          <button className={s.foldBtn} onClick={toggleTopFold} aria-expanded={!topFold} aria-label={FOLD_LABEL[L][topFold ? 1 : 0]} title={FOLD_LABEL[L][topFold ? 1 : 0]}>
+            {topFold ? "▾" : "▴"}
+          </button>
         </header>
         <div className={`${s.hud} ${s.xpPill}`} role="button" tabIndex={0} title={t("account")} onClick={() => setPanel(panel === "account" || panel === "avatar" ? "none" : "account")}>
           <span className={s.xpAv}>{email ? flag(profile?.country ?? "") || "👤" : "🧑‍🎨"}</span>

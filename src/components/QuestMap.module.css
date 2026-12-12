@@ -4070,3 +4070,117 @@
 @media (prefers-reduced-motion: reduce) {
   .locPulse { animation: none; opacity: 0.25; }
 }
+
+/* ───────── 위쪽 메뉴 슬림하게 (지도 넓게, 글자 크기는 그대로 두고 여백·높이만 줄임) */
+.leftCol {
+  top: calc(6px + env(safe-area-inset-top, 0px));
+  left: 6px;
+  right: 6px;
+  gap: 4px;
+}
+.hudRow {
+  gap: 4px;
+}
+.hudRow > .hud {
+  min-height: 34px;
+}
+.top {
+  gap: 4px;
+  padding: 2px 4px;
+}
+.areaBtn {
+  padding: 2px 3px;
+  font-size: 14px;
+}
+.searchBtn {
+  font-size: var(--fs-base);
+  padding: 2px 3px;
+}
+.chips {
+  gap: 4px;
+  padding: 4px;
+}
+.langs a,
+.chips button {
+  padding: 3px 7px;
+}
+.subChips,
+.courseChips,
+.hudRow > .courseChips {
+  padding: 3px 4px;
+}
+.xpPill {
+  gap: 5px;
+  padding: 2px 8px 2px 3px;
+}
+.xpAv {
+  width: 24px;
+  height: 24px;
+  font-size: var(--fs-base);
+}
+.xpTxt {
+  gap: 2px;
+}
+.wxPill {
+  gap: 4px;
+  padding: 2px 7px 2px 5px;
+}
+.wxIco {
+  font-size: 15px;
+}
+.toolRow {
+  gap: 6px;
+}
+.sideTools {
+  gap: 4px;
+}
+.sideTools > .compass,
+.sideTools > .helpBtn,
+.helpBtn {
+  width: 32px;
+  height: 32px;
+}
+.helpBtn {
+  font-size: 14px !important;
+}
+.festChip {
+  padding: 5px 10px 5px 8px;
+}
+.locator {
+  width: 84px;
+  padding: 4px;
+}
+@media (max-width: 520px) {
+  .hudRow > .hud {
+    min-height: 32px;
+  }
+  .locator {
+    width: 70px;
+  }
+}
+
+/* 위 메뉴 접기 버튼 · 접었을 때는 동네 이름·검색·펼치기만 남김 (지도만 보기) */
+.foldBtn {
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--mu);
+  font-size: var(--fs-base);
+  line-height: 1;
+  padding: 4px 6px;
+  margin-left: auto;
+  cursor: pointer;
+}
+.topFolded > :not(:first-child),
+.topFolded > :first-child > :not(.top),
+.topFolded .langs,
+.topFolded .langSel {
+  display: none !important;
+}
+.topFolded .hudRow > .top {
+  flex: none;
+}
+.topFolded .foldBtn {
+  margin-left: 0;
+  color: var(--tx);
+}
