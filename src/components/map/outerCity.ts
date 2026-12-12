@@ -1,3 +1,4 @@
+import { dataFetch } from "@/lib/offline";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { areaOrigin, type AreaMeta } from "@/lib/areas";
@@ -41,7 +42,6 @@ export interface OuterCity {
 
 const M_PER_DEG_LAT = 110540;
 const M_PER_DEG_LON_EQ = 111320;
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
 const cache = new Map<string, Promise<AreaData | null>>();
 const ringCache = new Map<string, Promise<RingData | null>>();
@@ -49,7 +49,7 @@ const ringCache = new Map<string, Promise<RingData | null>>();
 function fetchRing(id: string): Promise<RingData | null> {
   let p = ringCache.get(id);
   if (!p) {
-    p = fetch(`${BASE}/areas/ring/${id}.json?v=${VER}`)
+    p = dataFetch(`/areas/ring/${id}.json?v=${VER}`)
       .then((r) => (r.ok ? (r.json() as Promise<RingData>) : null))
       .catch(() => null);
     ringCache.set(id, p);
@@ -60,7 +60,7 @@ function fetchRing(id: string): Promise<RingData | null> {
 function fetchArea(id: string): Promise<AreaData | null> {
   let p = cache.get(id);
   if (!p) {
-    p = fetch(`${BASE}/areas/${id}.json?v=${VER}`)
+    p = dataFetch(`/areas/${id}.json?v=${VER}`)
       .then((r) => (r.ok ? (r.json() as Promise<AreaData>) : null))
       .catch(() => null);
     cache.set(id, p);

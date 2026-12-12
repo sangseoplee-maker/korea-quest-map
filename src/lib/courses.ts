@@ -1,3 +1,4 @@
+import { dataFetch } from "@/lib/offline";
 import { VENUES } from "./events";
 import type { L10n } from "./i18n";
 import { PLACES } from "./places";
@@ -198,11 +199,10 @@ interface KtoCourse {
   time?: string;
   stops: { id: string; n: string; t?: Partial<L10n>; lat: number; lon: number }[];
 }
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
 let ktoOnce: Promise<AnyCourse[]> | null = null;
 export function loadKtoCourses(): Promise<AnyCourse[]> {
-  ktoOnce ??= fetch(`${BASE}/courses.json?v=${VER}`)
+  ktoOnce ??= dataFetch(`/courses.json?v=${VER}`)
     .then((r) => (r.ok ? (r.json() as Promise<{ courses?: KtoCourse[] }>) : { courses: [] }))
     .then((d) =>
       (d.courses ?? []).map((c) => ({

@@ -1,3 +1,4 @@
+import { dataFetch } from "@/lib/offline";
 import type { Weather } from "@/components/map/environment";
 
 /** scripts/build-weather.mjs가 매일 만든 서울 예보 (기상청 단기예보 + 에어코리아 대기질 예보) */
@@ -7,12 +8,11 @@ export interface WeatherData {
   dust: Record<string, number>; // 날짜별 미세먼지 등급 0~3
 }
 
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
 
 export async function loadWeather(): Promise<WeatherData | null> {
   try {
-    const res = await fetch(`${BASE}/weather.json?v=${VER}`);
+    const res = await dataFetch(`/weather.json?v=${VER}`);
     if (!res.ok) return null;
     return (await res.json()) as WeatherData;
   } catch {

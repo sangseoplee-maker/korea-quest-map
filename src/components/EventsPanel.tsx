@@ -23,8 +23,15 @@ export interface EventLabels {
   ended: string; // 종료
 }
 
+/** 행사 알림 버튼 (앱에서만: 그날 아침 기기 알림 예약) */
+export interface EventRemind {
+  on: boolean;
+  label: string;
+  onClick: () => void;
+}
+
 /** 행사 한 줄 (패널·상세에서 같이 씀) */
-export function EventRow({ e, locale, labels, onMap }: { e: CultureEvent; locale: Locale; labels: EventLabels; onMap?: () => void }) {
+export function EventRow({ e, locale, labels, onMap, remind }: { e: CultureEvent; locale: Locale; labels: EventLabels; onMap?: () => void; remind?: EventRemind }) {
   const venue = VENUES.find((v) => v.id === e.venue);
   const ended = e.e < todayKST();
   return (
@@ -48,6 +55,11 @@ export function EventRow({ e, locale, labels, onMap }: { e: CultureEvent; locale
               📍 {labels.showOnMap}
             </button>
           )}
+          {remind && (
+            <button onClick={remind.onClick} aria-pressed={remind.on}>
+              {remind.label}
+            </button>
+          )}
           {e.url && (
             <a href={e.url} target="_blank" rel="noreferrer">
               🎟️ {labels.more}
@@ -65,12 +77,14 @@ export default function EventsPanel({
   labels,
   onGo,
   onClose,
+  remindFor,
 }: {
   locale: Locale;
   events: CultureEvent[];
   labels: EventLabels;
   onGo: (e: CultureEvent) => void;
   onClose: () => void;
+  remindFor?: (e: CultureEvent) => EventRemind | undefined;
 }) {
   const today = todayKST();
   const [tab, setTab] = useState<"now" | "soon" | "past">("now");
@@ -129,6 +143,7 @@ export default function EventsPanel({
                   ? () => onGo(e)
                   : undefined
               }
+              remind={remindFor?.(e)}
             />
           ))}
         </ul>

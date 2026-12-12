@@ -1,3 +1,4 @@
+import { dataFetch } from "@/lib/offline";
 import type { Locale } from "./i18n";
 
 /**
@@ -18,11 +19,10 @@ export interface MichelinData {
   items: MichelinSpot[];
 }
 
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
 let once: Promise<MichelinData> | null = null;
 export function loadMichelin(): Promise<MichelinData> {
-  return (once ??= fetch(`${BASE}/michelin.json?v=${VER}`)
+  return (once ??= dataFetch(`/michelin.json?v=${VER}`)
     .then((r) => (r.ok ? r.json() : { edition: "", items: [] }))
     .then((j: MichelinData) => ({ edition: j.edition ?? "", items: (j.items ?? []).filter((v) => Number.isFinite(v.lat) && Number.isFinite(v.lon)) }))
     .catch(() => ({ edition: "", items: [] })));
