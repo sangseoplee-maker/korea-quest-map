@@ -37,7 +37,7 @@ export const LANDMARK_SCALE: Record<LandmarkKind, number> = {
   btower: 1.35,
   temple: 1.5,
   village: 1.5,
-  whitevillage: 1.5,
+  whitevillage: 1.4,
   parasols: 1.6,
   seagull: 1.4,
   lighthouse: 1.6,
@@ -1119,10 +1119,10 @@ function temple(night: boolean): LandmarkModel {
   return { group: g, height: top + 20, clear: 35 };
 }
 
-/** 산비탈 마을: 계단처럼 층층이 쌓인 작은 집들 (감천은 알록달록, 흰여울은 흰색) */
+/** 산비탈 마을: 계단처럼 층층이 쌓인 작은 집들 (감천문화마을) */
 function hillVillage(night: boolean, palette: string[]): LandmarkModel {
   const g = new THREE.Group();
-  const roofs = palette.length > 2 ? ["#3b5bdb", "#f08c00", "#2f9e44", "#e03131", "#1098ad"] : ["#4dabf7", "#74c0fc"];
+  const roofs = ["#3b5bdb", "#f08c00", "#2f9e44", "#e03131", "#1098ad"];
   let k = 0;
   for (let row = 0; row < 5; row++) {
     const y = row * 4.5;
@@ -1137,6 +1137,92 @@ function hillVillage(night: boolean, palette: string[]): LandmarkModel {
     }
   }
   return { group: g, height: 30, clear: 50 };
+}
+
+/**
+ * 흰여울문화마을: 바닷가 절벽 위 계단식 언덕에 하얀 집과 파란 돔 (산토리니풍으로 꾸밈).
+ * 바다 = +z(남쪽). 모형은 원점에서 북쪽(-z)으로만 뻗어, 집이 바다 위로 나가지 않는다.
+ */
+function santorini(night: boolean): LandmarkModel {
+  const g = new THREE.Group();
+  const rock = mat("#cdb896");
+  const rockDark = mat("#a8936f");
+  const white = mat("#fbfaf6", { roughness: 0.9 });
+  const blue = mat("#1c5fb8", { roughness: 0.6 });
+  const pink = mat("#e64980");
+  const winM = night ? mat("#ffe7a3", { emissive: "#ffc94d", emissiveIntensity: 1.1 }) : blue;
+  const W = 84; // 마을 너비 (동서)
+  const ROWS = 4;
+  const STEP = 13; // 단 깊이
+  const RISE = 5.5; // 단 높이
+  // 절벽과 계단식 단 (아래로 조금 묻어 경사진 땅에서도 틈이 안 보이게)
+  for (let r = 0; r < ROWS; r++) {
+    const top = 4 + r * RISE;
+    const z0 = -r * STEP;
+    g.add(box(W - r * 4, top + 4, STEP, r === 0 ? rockDark : rock, -4, 0, z0 - STEP / 2));
+  }
+  // 절벽 아래 바위 (바다 쪽으로는 2m만)
+  for (const [x, rr] of [[-30, 5], [-12, 6], [8, 5], [26, 6]] as const) {
+    const rk = mesh(new THREE.DodecahedronGeometry(rr, 0), rockDark);
+    rk.scale.set(1.3, 0.6, 0.5);
+    rk.position.set(x, 1.5, -1);
+    g.add(rk);
+  }
+  // 집들
+  let k = 0;
+  for (let r = 0; r < ROWS; r++) {
+    const top = 4 + r * RISE;
+    const zc = -r * STEP - STEP * 0.55;
+    const half = (W - r * 4) / 2 - 5;
+    for (let x = -half + ((r * 5) % 7); x <= half; x += 9.5) {
+      k++;
+      const w = 6 + (k % 3);
+      const h = 3.8 + ((k * 5) % 3) * 0.9;
+      const d = 6.5;
+      g.add(box(w, h, d, white, top, x, zc));
+      g.add(box(w + 0.6, 0.4, d + 0.6, white, top + h, x, zc)); // 평지붕 처마
+      // 문과 창 (바다 쪽 면)
+      g.add(box(1.3, 2.2, 0.3, blue, top, x - w / 4, zc + d / 2));
+      g.add(box(1.1, 1.1, 0.3, winM, top + h - 1.9, x + w / 4, zc + d / 2));
+      if (k % 4 === 0) {
+        // 파란 돔
+        const dome = mesh(new THREE.SphereGeometry(Math.min(w, d) * 0.38, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), blue);
+        dome.position.set(x, top + h + 0.4, zc);
+        g.add(dome);
+      } else if (k % 3 === 0) {
+        // 부겐빌레아 꽃 덩굴
+        g.add(box(w * 0.6, 1.2, 0.5, pink, top + h - 1.4, x - w * 0.1, zc + d / 2 + 0.2));
+      }
+    }
+    // 단을 잇는 하얀 계단
+    if (r > 0) {
+      const sx = r % 2 ? 18 : -22;
+      for (let i = 0; i < 6; i++) g.add(box(3, 0.9, 2.2, white, top - RISE + i * (RISE / 6), sx, -r * STEP + 1.5 - i * 2.2));
+    }
+  }
+  // 맨 위 단: 파란 돔 성당과 종탑
+  const ct = 4 + (ROWS - 1) * RISE;
+  const cz = -(ROWS - 1) * STEP - STEP * 0.5;
+  g.add(box(9, 7, 9, white, ct, 6, cz));
+  const bigDome = mesh(new THREE.SphereGeometry(4.2, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), blue);
+  bigDome.position.set(6, ct + 7, cz);
+  g.add(bigDome);
+  const cross = box(0.4, 2.2, 0.4, white, ct + 11, 6, cz);
+  g.add(cross);
+  g.add(box(3.6, 10, 3.6, white, ct, -2, cz + 2));
+  g.add(box(4.2, 0.5, 4.2, blue, ct + 10, -2, cz + 2));
+  g.add(box(1.4, 1.6, 3.8, night ? winM : mat("#c99a2e", { metalness: 0.4 }), ct + 7.2, -2, cz + 2)); // 종
+  // 바닷가 난간 (절벽 끝, 흰여울 해안산책로 느낌)
+  for (let x = -W / 2 + 2; x <= W / 2 - 2; x += 4) g.add(box(0.3, 1.2, 0.3, white, 4, x, -0.6));
+  g.add(box(W - 4, 0.25, 0.3, white, 5.2, 0, -0.6));
+  if (night) {
+    for (let i = 0; i < 14; i++) {
+      const b = mesh(new THREE.SphereGeometry(0.45, 6, 4), mat("#fff3bf", { emissive: "#ffd43b", emissiveIntensity: 1.5 }));
+      b.position.set(-W / 2 + 4 + i * ((W - 8) / 13), 6.2 + Math.sin(i * 0.9) * 0.3, -0.6);
+      g.add(b);
+    }
+  }
+  return { group: g, height: ct + 14, clear: 55 };
 }
 
 /** 해수욕장: 모래사장 위 줄지어 선 파라솔 */
@@ -1362,7 +1448,7 @@ export function buildLandmark(kind: LandmarkKind, night: boolean): LandmarkModel
     case "village":
       return hillVillage(night, ["#ffd8a8", "#a5d8ff", "#ffc9c9", "#b2f2bb", "#ffec99", "#d0bfff"]);
     case "whitevillage":
-      return hillVillage(night, ["#f8f9fa", "#e9ecef"]);
+      return santorini(night);
     case "parasols":
       return parasols(night);
     case "seagull":

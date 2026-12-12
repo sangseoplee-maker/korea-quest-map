@@ -1648,7 +1648,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "huinnyeoul", area: "yeongdo", cat: "culture", tier: 1, lat: 35.0775, lon: 129.0456, landmark: "whitevillage",
+    id: "huinnyeoul", area: "yeongdo", cat: "culture", tier: 1, lat: 35.0775, lon: 129.0456, landmark: "whitevillage", heading: 45, lmAt: [35.07768, 129.04582],
     name: { ko: "흰여울문화마을", en: "Huinnyeoul Culture Village", zh: "白浅滩文化村", ja: "フィンヨウル文化村" },
     desc: {
       ko: "영도 바닷가 절벽 위 골목 마을. 바다를 끼고 걷는 해안 산책로와 작은 카페들이 있어요.",
