@@ -587,6 +587,78 @@ export const GUIDES: Record<string, Guide> = {
     },
     wiki: { ko: "흰여울문화마을", en: "Huinnyeoul Culture Village" },
   },
+  "momos-oncheonjang": {
+    story: {
+      ko: "모모스커피는 2007년 온천장역 앞, 부모님 식당 한쪽의 네 평 남짓한 공간에서 시작했어요. 커피 산지를 직접 찾아다니며 생두를 고르는 쪽으로 키워 왔고, 2019년 전주연 바리스타(지금 공동대표)가 한국인 처음으로 월드 바리스타 챔피언십에서 우승하면서 전국에서 찾아오는 곳이 됐어요. 서울에 지점을 내지 않고 부산에만 매장을 두어 '커피 마시러 부산 간다'는 말을 만든 브랜드예요. 본점은 주변 옛집 여러 채를 사들여 1960~90년대 건물을 살린 채 한 울타리로 묶었고, 가운데 대나무 정원은 부산시 민간정원으로 등록돼 주민에게도 열려 있어요. 2026년에는 세계 100대 커피숍 목록에도 이름을 올렸어요.",
+      en: "Momos Coffee began in 2007 in a roughly 13 m² corner of the founder's parents' restaurant by Oncheonjang Station. It grew by sourcing beans directly from farms, and when barista Jeon Ju-yeon (now co-CEO) became the first Korean to win the World Barista Championship in 2019, people started coming from all over the country. With no branches outside Busan, it made 'going to Busan for coffee' a thing. The main store joins several neighboring houses from the 1960s to the 1990s inside one wall, and its central bamboo garden is registered as a Busan private garden open to neighbors. In 2026 it also made the list of the world's 100 best coffee shops.",
+      zh: "MOMOS咖啡2007年起步于温泉场站前、创始人父母餐馆一角约4坪的小空间。它坚持亲赴产地挑选生豆，2019年咖啡师田周妍（现任联合代表）成为首位夺得世界咖啡师大赛冠军的韩国人后，全国各地的人纷纷前来。它不在首尔开店、只在釜山经营，让“为喝咖啡去釜山”成为一句流行话。本店买下周边几栋老房子，保留1960至90年代的建筑并围成一体，中央竹林庭院登记为釜山市民间庭园，也向居民开放。2026年还入选世界百大咖啡馆名单。",
+      ja: "モモスコーヒーは2007年、温泉場駅前の両親の食堂の片隅、4坪ほどの空間で始まりました。産地を自ら訪ねて生豆を選ぶやり方で育ち、2019年にバリスタのチョン・ジュヨン（現共同代表）が韓国人で初めてワールド・バリスタ・チャンピオンシップで優勝すると、全国から人が訪れるようになりました。ソウルに支店を出さず釜山だけに店を置き「コーヒーを飲みに釜山へ」という言葉を生んだブランドです。本店は周りの古い家を何軒も買い取り、1960〜90年代の建物を生かしたままひとつの塀でつなぎ、中央の竹の庭は釜山市の民間庭園に登録され住民にも開かれています。2026年には世界のベストコーヒーショップ100にも選ばれました。",
+    },
+    see: [
+      { ko: "옛집 사이 가운데 대나무 정원", en: "The bamboo garden between the old houses", zh: "老房子之间的中央竹林庭院", ja: "古い家々の間にある竹の庭" },
+      { ko: "산지와 가공 방식을 골라 마시는 핸드드립", en: "Pour-overs chosen by origin and processing", zh: "可按产地与处理法挑选的手冲", ja: "産地や精製方法で選べるハンドドリップ" },
+      { ko: "바 자리에서 보는 바리스타의 추출", en: "Watching the baristas brew from the bar seats", zh: "坐吧台看咖啡师萃取", ja: "バー席から見るバリスタの抽出" },
+    ],
+    tip: {
+      ko: "주말 낮엔 줄이 길어요. 문 여는 아침이나 평일이 한결 여유로워요. 지하철 1호선 온천장역에서 걸어서 몇 분이라 동래온천 족욕탕·금강공원과 함께 돌기 좋아요.",
+      en: "Weekend afternoons get long lines; mornings right after opening or weekdays are calmer. It's a few minutes' walk from Oncheonjang Station (Line 1), easy to pair with the hot spring footbath and Geumgang Park.",
+      zh: "周末下午排队很长，开门的早上或平日会从容许多。从地铁1号线温泉场站步行几分钟，可与东莱温泉足浴池、金刚公园一起逛。",
+      ja: "週末の昼は行列が長め。開店直後の朝か平日がゆったり。地下鉄1号線温泉場駅から歩いて数分なので、東莱温泉の足湯や金剛公園と一緒に回れます。",
+    },
+  },
+  "momos-yeongdo": {
+    story: {
+      ko: "2021년 영도 봉래동 물양장, 배에서 짐을 부리던 부두 앞 옛 창고를 고쳐 연 로스터리 겸 커피 바예요. 모모스의 원두를 볶는 곳이라 큰 로스터가 돌아가는 모습을 유리 너머로 볼 수 있고, 높은 천장과 거친 벽을 그대로 살려 항구 도시 부산의 옛 분위기가 남아 있어요. 크루즈 승객이 내리는 곳과도 가까워 여행 가방을 든 손님이 많아요.",
+      en: "Opened in 2021 in an old warehouse facing the cargo wharf of Bongnae-dong on Yeongdo, this is where Momos roasts its beans. You can watch the big roasters through the glass, and the high ceiling and raw walls keep the old port-city feel. It's close to where cruise passengers come ashore, so many guests arrive with suitcases.",
+      zh: "2021年在影岛蓬莱洞物扬场码头前的旧仓库改建而成，是MOMOS烘焙咖啡豆的地方。隔着玻璃能看到大型烘豆机运转，高挑的屋顶和粗糙的墙面保留了港口城市的旧日气息。这里离邮轮游客上岸处很近，常见拖着行李箱的客人。",
+      ja: "2021年、影島・蓬莱洞の物揚場（荷揚げ埠頭）前の古い倉庫を改装して開いたロースタリー兼コーヒーバー。モモスの豆を焙煎する場所で、ガラス越しに大きな焙煎機が動く様子が見え、高い天井と荒い壁が港町釜山の昔の雰囲気を残しています。クルーズ客が降りる場所にも近く、スーツケースを持った客が多いです。",
+    },
+    see: [
+      { ko: "유리 너머로 보이는 로스팅 기계", en: "The roasting machines behind the glass", zh: "玻璃后面的烘豆机", ja: "ガラス越しの焙煎機" },
+      { ko: "창밖 부두와 남항 풍경", en: "The wharf and harbor outside the windows", zh: "窗外的码头与南港风景", ja: "窓の外の埠頭と南港の眺め" },
+    ],
+    tip: {
+      ko: "흰여울문화마을·깡깡이마을과 같은 영도 북쪽 바닷가에 있어 함께 돌기 좋아요. 원두를 사 가려면 여기서 고르는 게 종류가 많아요.",
+      en: "It's on Yeongdo's north shore with Huinnyeoul and Kkangkkangi villages, so they pair well. It's the best spot to pick up beans to take home.",
+      zh: "与白浅滩文化村、敲敲村同在影岛北岸，适合一起逛。想买咖啡豆的话，这里种类最多。",
+      ja: "ヒンヨウル文化村やカンカンイ村と同じ影島北側の海辺にあるので一緒に回りやすいです。豆を買うならここが種類豊富。",
+    },
+  },
+  "momos-marinecity": {
+    story: {
+      ko: "2024년 해운대 마린시티 아파트 단지 안 공용 공간에 연 매장이에요. 직선을 살린 실내와 바다 쪽으로 낸 정원이 특징이고, 정원은 호주 식물을 중심으로 꾸며 '바다 앞 정원'이라 불러요. 정원과 겉모습을 바꾸려고 주민 동의를 일일이 받아 문을 열었다고 해요.",
+      en: "Opened in 2024 in a shared space within a Marine City apartment complex. It's known for its clean-lined interior and a garden facing the sea, planted mainly with Australian plants and called the 'garden by the sea'. The team gathered residents' consent to change the garden and facade before opening.",
+      zh: "2024年开在海云台海洋城公寓小区内的公共空间。以线条利落的室内和面向大海的庭院为特色，庭院以澳洲植物为主，被称为“海边花园”。据说为改造庭院与外观，开店前逐一征得了居民同意。",
+      ja: "2024年、海雲台マリンシティのマンション団地内の共用スペースに開いた店舗。直線を生かした店内と海側の庭が特徴で、庭はオーストラリアの植物を中心にした「海の前の庭」。庭と外観を変えるため住民の同意を一つずつ得て開店したそうです。",
+    },
+    see: [
+      { ko: "바다 쪽 정원 자리", en: "Seats in the seaside garden", zh: "海边庭院的座位", ja: "海側の庭の席" },
+      { ko: "광안대교와 동백섬이 보이는 해안 산책로", en: "The seawall walk with views of Gwangan Bridge and Dongbaekseom", zh: "可望见广安大桥和冬柏岛的海岸步道", ja: "広安大橋と冬柏島が見える海沿いの遊歩道" },
+    ],
+    tip: {
+      ko: "다른 매장보다 저녁 늦게까지 열어 해운대 야경 산책 전후로 들르기 좋아요.",
+      en: "It stays open later than the other stores, handy before or after an evening walk in Haeundae.",
+      zh: "营业到比其他门店更晚，适合在海云台夜景散步前后顺路一坐。",
+      ja: "他の店舗より夜遅くまで開いているので、海雲台の夜景散歩の前後に寄りやすいです。",
+    },
+  },
+  "momos-domoheon": {
+    story: {
+      ko: "도모헌은 대통령이 머물던 숙소였고 오랫동안 부산시장 관사로 쓰이다가 시민에게 열린 공간이에요. 모모스커피는 이곳 안에 매장을 내어, 넓은 잔디 정원과 옛 건물을 둘러본 뒤 커피를 마시며 쉬어 갈 수 있게 했어요.",
+      en: "Domoheon once served as lodging for the president and long as the Busan mayor's official residence before opening to the public. Momos runs a café inside, so you can tour the lawns and old buildings and then rest over coffee.",
+      zh: "道谋轩曾是总统下榻处，长期作为釜山市长官邸，后来向市民开放。MOMOS咖啡在其中开店，参观完宽阔草坪与老建筑后可以喝杯咖啡歇歇。",
+      ja: "道謀軒はかつて大統領の宿舎で、長く釜山市長の公館として使われたのち市民に開放された場所です。モモスコーヒーはその中に店を出し、広い芝生の庭や古い建物を見て回ったあとコーヒーで休めるようにしました。",
+    },
+    see: [
+      { ko: "도모헌 잔디 정원과 옛 관사 건물", en: "Domoheon's lawn garden and the old residence", zh: "道谋轩草坪庭院与旧官邸建筑", ja: "道謀軒の芝生の庭と旧公館の建物" },
+    ],
+    tip: {
+      ko: "도모헌은 쉬는 날과 운영 시간이 따로 있어요. 가기 전에 부산시 도모헌 안내를 확인해요. 광안리 바다까지 걸어서 갈 수 있어요.",
+      en: "Domoheon has its own hours and closing days, so check Busan city's Domoheon page first. Gwangalli Beach is within walking distance.",
+      zh: "道谋轩有单独的开放时间和休息日，出发前请查看釜山市道谋轩介绍。可步行到广安里海边。",
+      ja: "道謀軒には独自の開館時間と休館日があるので、事前に釜山市の案内を確認を。広安里の海まで歩けます。",
+    },
+  },
 };
 
 /** 위키백과: 정확한 문서 이름이면 바로 문서로, 아니면 검색 결과로 */

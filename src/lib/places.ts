@@ -49,6 +49,8 @@ export interface Place {
   lmAt?: [number, number];
   /** 1 = ⭐ 꼭 가볼 곳, 2 = 추천 (근거: docs/must-see.md) */
   tier?: 1 | 2;
+  /** 현지인 맛집: 공공·언론의 맛집 안내 두 곳 이상이 함께 꼽은 곳 (근거: docs/must-see.md) */
+  local?: true;
 }
 
 export const CAT_ICON: Record<Category, string> = {
@@ -2155,6 +2157,186 @@ export const PLACES: Place[] = [
       en: "A boardwalk over the wetlands beside the beach, through reeds and migratory birds toward the sunset.",
       zh: "架在海滩旁湿地上的木栈道，可边看芦苇与候鸟边走向晚霞。",
       ja: "ビーチ横の湿地に架けられた木道。葦や渡り鳥を見ながら夕日まで歩けます。",
+    },
+  },
+  {
+    id: "momos-oncheonjang", area: "dongnae", cat: "cafe", tier: 1, lat: 35.2208, lon: 129.0874,
+    name: { ko: "모모스커피 온천장 본점", en: "Momos Coffee Oncheonjang (main store)", zh: "MOMOS咖啡 温泉场本店", ja: "モモスコーヒー 温泉場本店" },
+    desc: {
+      ko: "2007년 온천장역 앞 작은 가게에서 시작한 부산 대표 스페셜티 커피. 옛집 여러 채와 대나무 정원을 이어 만든 넓은 본점이에요.",
+      en: "Busan's signature specialty coffee, born in a tiny shop by Oncheonjang Station in 2007. The main store links several old houses around a bamboo garden.",
+      zh: "2007年从温泉场站前小店起步的釜山代表性精品咖啡。本店由几栋老房子和竹林庭院连成，空间宽敞。",
+      ja: "2007年に温泉場駅前の小さな店から始まった釜山を代表するスペシャルティコーヒー。古い家々と竹の庭をつないだ広い本店です。",
+    },
+  },
+  {
+    id: "momos-yeongdo", area: "yeongdo", cat: "cafe", tier: 2, lat: 35.0932, lon: 129.0422,
+    name: { ko: "모모스커피 영도 로스터리&커피바", en: "Momos Coffee Yeongdo Roastery & Coffee Bar", zh: "MOMOS咖啡 影岛烘焙工坊", ja: "モモスコーヒー 影島ロースタリー＆コーヒーバー" },
+    desc: {
+      ko: "영도 바닷가 옛 창고를 고쳐 만든 로스팅 공장 겸 커피 바. 원두 볶는 모습과 부두 풍경을 함께 봐요.",
+      en: "A roastery and coffee bar in a converted harbor warehouse on Yeongdo. Watch the roasting with the docks outside.",
+      zh: "由影岛海边旧仓库改造的烘焙工坊兼咖啡吧，可边看烘豆边看码头风景。",
+      ja: "影島の海辺の古い倉庫を改装した焙煎所兼コーヒーバー。焙煎の様子と埠頭の景色を一緒に。",
+    },
+  },
+  {
+    id: "momos-marinecity", area: "haeundae", cat: "cafe", tier: 2, lat: 35.156, lon: 129.1452,
+    name: { ko: "모모스커피 마린시티점", en: "Momos Coffee Marine City", zh: "MOMOS咖啡 海洋城店", ja: "モモスコーヒー マリンシティ店" },
+    desc: {
+      ko: "해운대 바다 앞 정원이 있는 매장. 고층 빌딩 사이에서 바다를 보며 커피를 마셔요.",
+      en: "A Haeundae branch with a seaside garden, for coffee facing the sea among the towers.",
+      zh: "海云台海边带庭院的门店，在高楼之间看海喝咖啡。",
+      ja: "海雲台の海の前に庭がある店舗。高層ビルの間で海を見ながらコーヒーを。",
+    },
+  },
+  {
+    id: "momos-domoheon", area: "gwangalli", cat: "cafe", tier: 2, lat: 35.1438, lon: 129.1048,
+    name: { ko: "모모스커피 도모헌점", en: "Momos Coffee Domoheon", zh: "MOMOS咖啡 道谋轩店", ja: "モモスコーヒー 道謀軒店" },
+    desc: {
+      ko: "옛 부산시장 관사를 시민 공간으로 바꾼 도모헌 안의 카페. 넓은 정원을 산책하고 쉬어 가기 좋아요.",
+      en: "A café inside Domoheon, the former Busan mayor's residence now open to the public, with wide gardens to stroll.",
+      zh: "位于由旧釜山市长官邸改为市民空间的道谋轩内，可在宽阔庭院散步小憩。",
+      ja: "旧釜山市長公館を市民空間にした道謀軒の中のカフェ。広い庭を散歩してひと休み。",
+    },
+  },
+  {
+    id: "dongnae-eupseong", area: "dongnae", cat: "culture", tier: 2, lat: 35.2093, lon: 129.0872,
+    name: { ko: "동래읍성", en: "Dongnae Eupseong Fortress", zh: "东莱邑城", ja: "東莱邑城" },
+    desc: {
+      ko: "임진왜란 첫 격전지였던 동래성의 성곽길. 언덕 위 북문에서 동래 시내가 내려다보여요.",
+      en: "Walls of the town fortress where one of the first battles of the 1592 invasion was fought; the north gate overlooks Dongnae.",
+      zh: "壬辰倭乱最早的激战地之一东莱城的城墙路，山上北门可俯瞰东莱市区。",
+      ja: "壬辰倭乱の最初の激戦地だった東莱城の城壁道。丘の上の北門から東莱の街を見下ろせます。",
+    },
+  },
+  {
+    id: "bokcheon-museum", area: "dongnae", cat: "culture", tier: 2, lat: 35.2063, lon: 129.0846,
+    name: { ko: "복천박물관·복천동 고분군", en: "Bokcheon Museum & Ancient Tombs", zh: "福泉博物馆·福泉洞古坟群", ja: "福泉博物館・福泉洞古墳群" },
+    desc: {
+      ko: "가야 시대 무덤에서 나온 철갑옷과 토기를 보는 무료 박물관. 언덕 위 고분 사이로 산책길이 나 있어요.",
+      en: "A free museum of iron armor and pottery from Gaya-era tombs, with a walk among the burial mounds on the hill.",
+      zh: "展出伽倻时代古墓出土铁甲和陶器的免费博物馆，山丘古坟间有散步道。",
+      ja: "伽耶時代の古墳から出た鉄の鎧や土器を見る無料の博物館。丘の古墳の間に散歩道があります。",
+    },
+  },
+  {
+    id: "geumgang-park", area: "dongnae", cat: "nature", tier: 2, lat: 35.2175, lon: 129.0762,
+    name: { ko: "금강공원", en: "Geumgang Park", zh: "金刚公园", ja: "金剛公園" },
+    desc: {
+      ko: "금정산 자락의 숲 공원. 금정산성으로 오르는 케이블카가 여기서 출발해요.",
+      en: "A wooded park at the foot of Geumjeongsan, where the cable car up toward the mountain fortress starts.",
+      zh: "金井山脚下的森林公园，上金井山城的缆车从这里出发。",
+      ja: "金井山のふもとの森の公園。金井山城へ上るロープウェイがここから出ます。",
+    },
+  },
+  {
+    id: "dongnae-footbath", area: "dongnae", cat: "fun", tier: 2, lat: 35.2196, lon: 129.0848,
+    name: { ko: "동래온천 노천족욕탕", en: "Dongnae Hot Spring Footbath", zh: "东莱温泉露天足浴池", ja: "東莱温泉 露天足湯" },
+    desc: {
+      ko: "신라 때부터 알려진 동래온천 물에 발을 담그는 무료 족욕탕. 온천장 거리 산책 중에 쉬어 가요.",
+      en: "A free outdoor footbath of Dongnae hot spring water, known since the Silla era; a rest stop on the Oncheonjang walk.",
+      zh: "用新罗时期就闻名的东莱温泉水泡脚的免费足浴池，逛温泉场时歇歇脚。",
+      ja: "新羅時代から知られる東莱温泉の湯に足をひたす無料の足湯。温泉場散策の途中にひと休み。",
+    },
+  },
+  {
+    id: "dongnae-halmae-pajeon", area: "dongnae", cat: "food", tier: 2, lat: 35.2047, lon: 129.0868, local: true,
+    name: { ko: "동래할매파전", en: "Dongnae Halmae Pajeon", zh: "东莱奶奶葱饼", ja: "東莱ハルメパジョン" },
+    desc: {
+      ko: "쪽파와 해물을 듬뿍 올려 반죽을 적게 쓰는 동래파전의 오래된 집. 부드럽게 익혀 초장에 찍어 먹어요.",
+      en: "A long-running home of Dongnae pajeon, piled with green onion and seafood over little batter; dip it in chojang.",
+      zh: "老字号东莱葱饼，葱和海鲜多、面糊少，煎得软嫩，蘸辣醋酱吃。",
+      ja: "ねぎと海鮮をたっぷりのせ生地を控えた東莱パジョンの老舗。柔らかく焼いてチョジャンにつけて。",
+    },
+  },
+  {
+    id: "seongiljip", area: "nampo", cat: "food", tier: 2, lat: 35.0966, lon: 129.03, local: true,
+    name: { ko: "성일집 (곰장어)", en: "Seongiljip (grilled hagfish)", zh: "成一家（盲鳗）", ja: "ソンイルチプ（コムジャンオ）" },
+    desc: {
+      ko: "자갈치 곰장어 골목의 오래된 집. 연탄불에 구운 곰장어를 소금구이나 양념구이로 먹어요.",
+      en: "An old hagfish (gomjangeo) house in the Jagalchi alley, grilled over coal with salt or spicy sauce.",
+      zh: "札嘎其盲鳗巷的老店，炭火烤盲鳗，可选盐烤或酱烤。",
+      ja: "チャガルチのコムジャンオ横丁の老舗。練炭で焼き、塩焼きか味付け焼きで。",
+    },
+  },
+  {
+    id: "mulkkong-sikdang", area: "nampo", cat: "food", tier: 2, lat: 35.0978, lon: 129.0322, local: true,
+    name: { ko: "물꽁식당 (아귀찜)", en: "Mulkkong Sikdang (braised monkfish)", zh: "水鮟鱇食堂（炖鮟鱇）", ja: "ムルコン食堂（アグチム）" },
+    desc: {
+      ko: "부산 사람들이 아귀를 부르는 말 '물꽁'을 이름에 단 남포동 아귀찜집. 콩나물과 함께 매콤하게 쪄 내요.",
+      en: "Named after 'mulkkong', the Busan word for monkfish, this Nampo spot braises it spicy with bean sprouts.",
+      zh: "店名取自釜山人对鮟鱇的叫法“水鮟鱇”，南浦洞的炖鮟鱇店，配豆芽辣炖。",
+      ja: "釜山の人がアンコウを呼ぶ「ムルコン」を店名にした南浦洞の店。豆もやしと辛く蒸し煮に。",
+    },
+  },
+  {
+    id: "busan-myeongmul-hoetjip", area: "nampo", cat: "food", tier: 2, lat: 35.097, lon: 129.0335, local: true,
+    name: { ko: "부산명물횟집", en: "Busan Myeongmul Hoetjip", zh: "釜山名物生鱼片店", ja: "釜山名物刺身店" },
+    desc: {
+      ko: "자갈치 근처에서 오래 장사해 온 횟집. 회백반과 부산식 아나고회(붕장어회)가 이름났어요.",
+      en: "A long-standing raw fish house near Jagalchi, known for its sashimi set meal and Busan-style anago (conger eel) slices.",
+      zh: "札嘎其附近的老牌生鱼片店，以生鱼片套餐和釜山式星鳗刺身闻名。",
+      ja: "チャガルチ近くで長く続く刺身店。刺身定食と釜山式アナゴ刺身が有名。",
+    },
+  },
+  {
+    id: "chowon-bokguk", area: "unpark", cat: "food", tier: 2, lat: 35.1335, lon: 129.0975, local: true,
+    name: { ko: "초원복국 대연본점", en: "Chowon Bokguk (Daeyeon)", zh: "草原河豚汤 大渊本店", ja: "チョウォンポックク 大淵本店" },
+    desc: {
+      ko: "맑게 끓인 복국으로 오래 이름난 집. 해장으로 찾는 부산 사람이 많아요.",
+      en: "A long-famous pufferfish soup house serving a clear broth; many locals come for a morning-after bowl.",
+      zh: "以清汤河豚汤久负盛名，不少釜山人来这里解酒。",
+      ja: "澄んだフグ汁で長く知られる店。二日酔いの朝に訪れる釜山の人が多い。",
+    },
+  },
+  {
+    id: "geumsu-bokguk", area: "haeundae", cat: "food", tier: 2, lat: 35.1623, lon: 129.1637, local: true,
+    name: { ko: "금수복국 해운대본점", en: "Kumsu Bokguk (Haeundae)", zh: "锦水河豚汤 海云台本店", ja: "クムスポックク 海雲台本店" },
+    desc: {
+      ko: "해운대에서 오래된 복국 전문점. 시원한 복지리와 복불고기를 내요. 미쉐린 가이드 부산 선정 식당이기도 해요.",
+      en: "A veteran Haeundae pufferfish house serving clear bok-jiri soup and bok bulgogi; also a MICHELIN Guide Busan selected restaurant.",
+      zh: "海云台的老牌河豚汤专门店，供应清汤河豚和河豚烤肉，也是米其林指南釜山入选餐厅。",
+      ja: "海雲台の老舗フグ専門店。すっきりしたフグちりとフグプルコギ。ミシュランガイド釜山の掲載店でもあります。",
+    },
+  },
+  {
+    id: "pyeongsanok", area: "choryang", cat: "food", tier: 2, lat: 35.11429, lon: 129.0371, local: true,
+    name: { ko: "평산옥", en: "Pyeongsanok", zh: "平山屋", ja: "平山屋" },
+    desc: {
+      ko: "부산역 근처에서 대를 이어 온 수육·국수집. 돼지수육과 멸치 육수 국수 두어 가지뿐인 단출한 차림이에요.",
+      en: "A family-run spot near Busan Station serving little more than boiled pork and anchovy-broth noodles.",
+      zh: "釜山站附近代代相传的白切肉和面条店，菜单只有猪肉片和鳀鱼汤面等寥寥几样。",
+      ja: "釜山駅近くで代々続くスユク（ゆで豚）と麺の店。ゆで豚といりこだしの麺だけの簡素な品書き。",
+    },
+  },
+  {
+    id: "naeho-naengmyeon", area: "unpark", cat: "food", tier: 2, lat: 35.1218, lon: 129.0768, local: true,
+    name: { ko: "내호냉면", en: "Naeho Naengmyeon", zh: "内湖冷面", ja: "内湖冷麺" },
+    desc: {
+      ko: "1919년 흥남에서 시작해 피란 뒤 우암동에 자리 잡은 집. 부산 밀면이 처음 생겨난 곳으로 알려져 있어요.",
+      en: "Founded in Heungnam in 1919 and resettled in Uam-dong after the war, it is known as the birthplace of Busan milmyeon.",
+      zh: "1919年创于兴南，战后迁至牛岩洞，被认为是釜山小麦冷面的发源地。",
+      ja: "1919年に興南で始まり、避難後に牛岩洞に落ち着いた店。釜山ミルミョン発祥の店として知られます。",
+    },
+  },
+  {
+    id: "chunhachudong-milmyeon", area: "seomyeon", cat: "food", tier: 2, lat: 35.1553, lon: 129.0587, local: true,
+    name: { ko: "춘하추동 밀면", en: "Chunhachudong Milmyeon", zh: "春夏秋冬小麦冷面", ja: "春夏秋冬ミルミョン" },
+    desc: {
+      ko: "서면 시장 골목의 밀면집. 시원한 물밀면과 비빔밀면에 만두를 곁들여 먹어요.",
+      en: "A milmyeon shop in a Seomyeon market lane; cold broth or spicy mixed wheat noodles with dumplings on the side.",
+      zh: "西面市场巷的小麦冷面店，水冷面、拌冷面配饺子。",
+      ja: "西面の市場路地のミルミョン店。冷たい水ミルミョンやピビムミルミョンに餃子を添えて。",
+    },
+  },
+  {
+    id: "sinbalwon", area: "choryang", cat: "food", tier: 2, lat: 35.1156, lon: 129.0393, local: true,
+    name: { ko: "신발원", en: "Sinbalwon", zh: "新发园", ja: "新発園" },
+    desc: {
+      ko: "초량 차이나타운의 오래된 만두집. 군만두와 고기만두, 중국식 꽈배기·두유가 인기예요.",
+      en: "A veteran dumpling house in Choryang's Chinatown, loved for pan-fried and pork dumplings plus Chinese crullers with soy milk.",
+      zh: "草梁唐人街的老饺子馆，煎饺、肉包和油条配豆浆很受欢迎。",
+      ja: "草梁チャイナタウンの老舗餃子店。焼き餃子と肉まん、中華揚げパンと豆乳が人気。",
     },
   },
 ];

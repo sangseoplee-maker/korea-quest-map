@@ -197,6 +197,12 @@ export const COURSES: Course[] = [
     stops: [S("bujeon-market", 40), S("busan-citizens-park", 60), S("seomyeon-1st-street", 50)],
   },
   {
+    id: "dongnae-oncheon", area: "dongnae", emoji: "♨️",
+    name: { ko: "동래온천과 모모스 본점", en: "Dongnae hot springs & Momos main store", zh: "东莱温泉与MOMOS本店", ja: "東莱温泉とモモス本店" },
+    tip: { ko: "복천박물관에서 시작해 동래읍성을 지나 온천장으로 내려오면 대부분 내리막이에요. 마지막에 족욕으로 다리를 쉬어요.", en: "Start at Bokcheon Museum and walk past the fortress down to Oncheonjang; it's mostly downhill. Rest your legs in the footbath at the end.", zh: "从福泉博物馆出发，经东莱邑城走到温泉场，大多是下坡，最后泡泡脚休息。", ja: "福泉博物館から東莱邑城を通って温泉場へ下ると、ほぼ下り坂。最後は足湯で足を休めて。" },
+    stops: [S("bokcheon-museum", 40), S("dongnae-eupseong", 40), S("dongnae-halmae-pajeon", 50), S("momos-oncheonjang", 50), S("dongnae-footbath", 20)],
+  },
+  {
     id: "nampo-history", area: "nampo", emoji: "📚",
     name: { ko: "피란수도의 골목", en: "Lanes of the wartime capital", zh: "战时首都的小巷", ja: "避難首都の路地" },
     tip: { ko: "근현대역사관에서 부산의 옛 모습을 먼저 보고 걸으면 골목 이야기가 더 잘 보여요. 저녁엔 깡통시장 야시장으로 마무리해요.", en: "See the Museum of Modern History first so the lanes make more sense, then end at the Kkangtong night market.", zh: "先在近现代历史馆了解釜山旧貌再走巷子，更能读懂故事，晚上以罐头市场夜市收尾。", ja: "近現代歴史館で昔の釜山を見てから歩くと路地の物語がよく分かります。夜はカントン市場の夜市で締めくくり。" },

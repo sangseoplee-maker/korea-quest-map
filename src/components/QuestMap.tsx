@@ -103,18 +103,19 @@ type CatFilter = "all" | "must" | "market" | Category;
 // 시장·음식거리(재래시장 + 먹자골목·음식문화거리)는 먹거리·쇼핑에 걸쳐 있어 따로 한 칸 (이름으로 판별)
 const CATS: CatFilter[] = ["must", "all", "culture", "food", "cafe", "shop", "fun", "market", "view", "show", "nature", "outdoor", "souvenir", "service"];
 // 세부 분류: 쇼핑·먹거리를 고르면 한 줄 더 나옴. 이름으로 판별 (TourAPI·가맹점 공통)
-type Sub = "market" | "mart" | "live" | "club" | "stage" | "mich";
+type Sub = "market" | "mart" | "live" | "club" | "stage" | "mich" | "local";
 const SUBS: Record<Sub, { icon: string; test: RegExp }> = {
   market: { icon: "🧺", test: /시장|market|市场|市場/i },
   mich: { icon: "🎖️", test: /$^/ }, // 이름으로는 고르지 않음 (미쉐린 명단에 든 곳만)
+  local: { icon: "🏠", test: /$^/ }, // 현지인 맛집 (places.ts의 local 표시가 있는 곳만)
   mart: { icon: "🛒", test: /(?<!스)마트|슈퍼|수퍼|이마트|홈플러스|편의점|GS25|CU |세븐일레븐|이마트24|supermarket|mart\b|超市|スーパー|コンビニ/i },
   // 공연·전시 세부: 이름이 아니라 데이터 종류로 정함
   live: { icon: "🎸", test: /$^/ },
   club: { icon: "🪩", test: /$^/ },
   stage: { icon: "🎭", test: /$^/ },
 };
-const SUB_OF: Partial<Record<CatFilter, Sub[]>> = { shop: ["mart"], food: ["mich", "mart"], show: ["live", "club", "stage"] };
-const SUB_LABEL: Record<Sub, DictKey> = { mich: "subMich", market: "subMarket", mart: "subMart", live: "subLive", club: "subClub", stage: "subStage" };
+const SUB_OF: Partial<Record<CatFilter, Sub[]>> = { shop: ["mart"], food: ["mich", "local", "mart"], show: ["live", "club", "stage"] };
+const SUB_LABEL: Record<Sub, DictKey> = { mich: "subMich", local: "subLocal", market: "subMarket", mart: "subMart", live: "subLive", club: "subClub", stage: "subStage" };
 const liveSub = (k: LiveVenue["k"]): Sub => (k === "club" ? "club" : k === "theater" ? "stage" : "live");
 // 시장 안의 가게·지점(○○시장점, ○○시장약국, ○○상가)은 시장으로 치지 않음
 const NOT_MARKET = /시장\s*\S*(점|약국|매장|상가|지점)$|시장점\b|branch/i;
@@ -171,6 +172,7 @@ interface Pin {
   ended?: boolean; // 끝난 행사 (흐리게)
   goods?: Goods; // 안에 있는 굿즈샵 (박물관·공연장·궁)
   osmShop?: boolean; // OpenStreetMap에서 모은 기념품 가게·카페
+  local?: boolean; // 현지인 맛집
   mich?: { g: number; line: string; own: boolean }; // 미쉐린 스타·빕 구르망 (own = 미쉐린 명단으로 새로 만든 핀)
   crowd?: { code: string; park: string }; // 한강공원 모이는 곳: 공원의 실시간 붐빔(서울시 도시데이터 코드)
   cvs?: { hours?: string; park: string }; // 한강공원 안 편의점
@@ -513,7 +515,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         near.find((x) => x.c === p.cat && nk(x).includes(key)) ??
         near.find((x) => nearM(p, x) < 60 && x.c === p.cat);
       return {
-        id: p.id, cat: p.cat, lat: p.lat, lon: p.lon, name: p.name[L], nameKo: p.name.ko, desc: p.desc[L], curated: true, landmark: p.landmark, heading: p.heading, lmAt: p.lmAt, tier: p.tier,
+        id: p.id, cat: p.cat, lat: p.lat, lon: p.lon, name: p.name[L], nameKo: p.name.ko, desc: p.desc[L], curated: true, landmark: p.landmark, heading: p.heading, lmAt: p.lmAt, tier: p.tier, local: p.local,
         tourId: t?.id, enCid: t?.f?.en,
       };
     });
@@ -729,7 +731,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     const v = pins.filter(
       (p) =>
         stepOf.has(p.id) ||
-        (sub ? (sub === "mich" ? !!p.mich : p.sub === sub) : cat === "all" || (cat === "must" ? p.tier === 1 : cat === "market" ? p.sub === "market" || !!p.street : p.cat === cat || !!p.also?.includes(cat))),
+        (sub ? (sub === "mich" ? !!p.mich : sub === "local" ? !!p.local : p.sub === sub) : cat === "all" || (cat === "must" ? p.tier === 1 : cat === "market" ? p.sub === "market" || !!p.street : p.cat === cat || !!p.also?.includes(cat))),
     );
     // 겹칠 때 남길 순서: 큐레이션 → 사진 있는 곳 → 나머지
     return v.sort((a, b) => Number(stepOf.has(b.id)) - Number(stepOf.has(a.id)) || (hotRank.get(a.id) ?? hotRank.get(a.hall?.id ?? "") ?? 9) - (hotRank.get(b.id) ?? hotRank.get(b.hall?.id ?? "") ?? 9) || (a.tier ?? 9) - (b.tier ?? 9) || Number(b.curated) - Number(a.curated) || Number(!!b.street) - Number(!!a.street) || Number(!!b.img) - Number(!!a.img));
@@ -2174,6 +2176,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                   !stepOf.has(p.id) && p.fresh && <span className={s.pinHot}>🆕</span>
                 )}
                 {p.mich && <span className={`${s.pinMich} ${p.mich.g ? "" : s.pinBib}`}>{michBadge(p.mich.g)}</span>}
+                {p.local && !p.mich && <span className={s.pinLocal}>{t("localBadge")}</span>}
                 {p.crowd && cityOn && (() => {
                   const lv = cgLevel(crowdLv.get(p.crowd.code)?.cg);
                   return lv >= 0 ? <span className={s.pinCrowd} style={{ background: CG_COLOR[lv] }} title={cgText(crowdLv.get(p.crowd.code)?.cg, L)} /> : null;
@@ -2395,7 +2398,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         </div>
         {SUB_OF[cat] && (
           <div className={`${s.hud} ${s.chips} ${s.subChips}`}>
-            {SUB_OF[cat]!.map((k) => (
+            {SUB_OF[cat]!.filter((k) => k !== "local" || pins.some((p) => p.local)).map((k) => (
               <button key={k} className={sub === k ? s.on : ""} onClick={() => setSub(sub === k ? null : k)}>
                 {SUBS[k].icon} {t(SUB_LABEL[k])}
               </button>
@@ -2819,6 +2822,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           </h3>
           {!sel.street && !sel.biz && <GoogleRating name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} fallbackUrl={mapLinks(sel).google} />}
           {sel.cat === "food" && !sel.street && !sel.event && <CatchTableLink name={sel.nameKo} locale={L} />}
+          {sel.local && <p className={s.localLine}>🏠 {t("localLine")}</p>}
           {sel.mich && (
             <p className={s.michLine}>
               <span className={`${s.michTag} ${sel.mich.g ? "" : s.pinBib}`}>{michBadge(sel.mich.g)}</span> {sel.mich.line}

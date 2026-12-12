@@ -147,6 +147,7 @@ export default function SearchPanel({
   const michList = useMemo(() => {
     if (!isMich || !cm) return [];
     const rest = cm.rest.toLowerCase().replace(/\s/g, "");
+    const here = AREAS.find((a) => a.id === area)?.city ?? "seoul"; // 지금 도시 식당을 먼저
     const areaOf = (m: MichelinSpot) => AREAS.find((a) => m.lat >= a.bbox[0] && m.lat <= a.bbox[2] && m.lon >= a.bbox[1] && m.lon <= a.bbox[3]);
     return mich.items
       .filter((m) => cm.cmd.id !== "bib" || m.g === 0)
@@ -156,7 +157,7 @@ export default function SearchPanel({
         const hay = [m.n.ko, m.n.en, ...m.cu, ...(a ? Object.values(a.name) : [])].join(" ").toLowerCase().replace(/\s/g, "");
         return hay.includes(rest);
       })
-      .sort((x, y) => y.m.g - x.m.g || (y.a?.id === area ? 1 : 0) - (x.a?.id === area ? 1 : 0));
+      .sort((x, y) => Number((y.m.c ?? "seoul") === here) - Number((x.m.c ?? "seoul") === here) || y.m.g - x.m.g || (y.a?.id === area ? 1 : 0) - (x.a?.id === area ? 1 : 0));
   }, [isMich, cm, mich, area]);
   const goMich = (m: MichelinSpot, a: (typeof AREAS)[number] | undefined) => {
     saveRecent(q.trim());
