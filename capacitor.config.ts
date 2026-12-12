@@ -8,7 +8,9 @@ const config: CapacitorConfig = {
   webDir: "out",
   plugins: {
     LocalNotifications: {
-      iconColor: "#1e88e5",
+      // 알림 작은 아이콘(흰색 실루엣): android/app/src/main/res/drawable-*/ic_stat_icon.png
+      smallIcon: "ic_stat_icon",
+      iconColor: "#1c7ed6",
     },
   },
 };
