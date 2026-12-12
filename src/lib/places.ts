@@ -1522,7 +1522,7 @@ export const PLACES: Place[] = [
       ja: "1976年に開かれた韓国初のモスク。坂の下の路地にはハラール料理店や食料品店が集まる。訪問時は控えめな服装で。",
     },
   },
-  // ── 부산 (좌표·등급은 출시 전 현장 지도와 대조 필요: docs/must-see.md 부산 절)
+  // ── 부산 (좌표는 scripts/verify-places.mjs로 OSM과 대조함. 등급은 임시: docs/must-see.md 부산 절)
   {
     id: "haeundae-beach", area: "haeundae", cat: "nature", tier: 1, lat: 35.1587, lon: 129.1604, landmark: "parasols",
     name: { ko: "해운대해수욕장", en: "Haeundae Beach", zh: "海云台海水浴场", ja: "海雲台海水浴場" },
@@ -1534,7 +1534,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "dongbaekseom", area: "haeundae", cat: "nature", tier: 2, lat: 35.153, lon: 129.1525,
+    id: "dongbaekseom", area: "haeundae", cat: "nature", tier: 2, lat: 35.1541, lon: 129.1521,
     name: { ko: "동백섬", en: "Dongbaekseom Island", zh: "冬柏岛", ja: "冬柏島" },
     desc: {
       ko: "해운대 끝의 작은 섬. 바닷가 산책로를 따라 한 바퀴 돌면 광안대교와 누리마루가 보여요.",
@@ -1594,7 +1594,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "yeongdo-bridge", area: "nampo", cat: "view", tier: 2, lat: 35.0958, lon: 129.0352,
+    id: "yeongdo-bridge", area: "nampo", cat: "view", tier: 2, lat: 35.0956, lon: 129.0364,
     name: { ko: "영도대교", en: "Yeongdodaegyo Bridge", zh: "影岛大桥", ja: "影島大橋" },
     desc: {
       ko: "남포동과 영도를 잇는 도개교. 매일 오후 2시에 다리 한쪽이 들어 올려져요.",
@@ -1644,7 +1644,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "huinnyeoul", area: "yeongdo", cat: "culture", tier: 1, lat: 35.0784, lon: 129.0447, landmark: "whitevillage",
+    id: "huinnyeoul", area: "yeongdo", cat: "culture", tier: 1, lat: 35.0775, lon: 129.0456, landmark: "whitevillage",
     name: { ko: "흰여울문화마을", en: "Huinnyeoul Culture Village", zh: "白浅滩文化村", ja: "フィンヨウル文化村" },
     desc: {
       ko: "영도 바닷가 절벽 위 골목 마을. 바다를 끼고 걷는 해안 산책로와 작은 카페들이 있어요.",
@@ -1664,7 +1664,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "seomyeon-food-alley", area: "seomyeon", cat: "food", tier: 2, lat: 35.1567, lon: 129.059,
+    id: "seomyeon-food-alley", area: "seomyeon", cat: "food", tier: 2, lat: 35.1557, lon: 129.0584,
     name: { ko: "서면 돼지국밥골목", en: "Seomyeon Pork Soup Alley", zh: "西面猪肉汤饭胡同", ja: "西面テジクッパ通り" },
     desc: {
       ko: "부산 대표 음식인 돼지국밥집이 모여 있는 골목.",
