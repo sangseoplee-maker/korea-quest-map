@@ -4331,3 +4331,11 @@
   width: 100%;
   height: 100%;
 }
+
+/* 오른쪽 아래 삼선(☰) 메뉴 버튼: 밤에도 낮과 같은 흰 바탕·짙은 글자 (밤 패널색이면 까맣게만 보였음) */
+.ctlToggle,
+.night .ctlToggle {
+  background: rgba(255, 255, 255, 0.93);
+  border-color: rgba(0, 0, 0, 0.09);
+  color: #2b2d42;
+}
