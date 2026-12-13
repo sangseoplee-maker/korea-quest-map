@@ -1513,4 +1513,392 @@ export const PLACES: Place[] = [
       ja: "1976年に開かれた韓国初のモスク。坂の下の路地にはハラール料理店や食料品店が集まる。訪問時は控えめな服装で。",
     },
   },
+  // ══════════════ 부산 ══════════════ (좌표: 한국관광공사 TourAPI 공공데이터)
+  // ── 해운대
+  {
+    id: "haeundae-beach", area: "haeundae", cat: "nature", tier: 1, lat: 35.159084, lon: 129.160279,
+    name: { ko: "해운대해수욕장", en: "Haeundae Beach", zh: "海云台海水浴场", ja: "海雲台海水浴場" },
+    desc: {
+      ko: "부산을 대표하는 1.5km 모래사장. 여름 파라솔 바다와 겨울 빛축제가 유명해요.",
+      en: "Busan’s iconic 1.5 km sandy beach — umbrellas in summer, light festival in winter.",
+      zh: "釜山代表性的1.5公里沙滩，夏天遮阳伞海洋，冬天灯光节。",
+      ja: "釜山を代表する1.5kmの砂浜。夏のパラソルと冬の光祭りが有名。",
+    },
+  },
+  {
+    id: "dongbaekseom", area: "haeundae", cat: "outdoor", tier: 2, lat: 35.153951, lon: 129.152152,
+    name: { ko: "동백섬·누리마루", en: "Dongbaekseom & Nurimaru", zh: "冬柏岛·Nurimaru", ja: "冬柏島・ヌリマル" },
+    desc: {
+      ko: "해운대 끝 동백섬 둘레 산책길. 누리마루 APEC하우스와 등대에서 광안대교가 보여요.",
+      en: "A coastal loop at the end of Haeundae, with Nurimaru APEC House and views of Gwangan Bridge.",
+      zh: "海云台尽头的冬柏岛环岛步道，可见APEC世峰楼与广安大桥。",
+      ja: "海雲台の端にある冬柏島の周回路。ヌリマルAPECハウスと広安大橋の眺め。",
+    },
+  },
+  {
+    id: "the-bay-101", area: "haeundae", cat: "view", tier: 2, lat: 35.156584, lon: 129.152069,
+    name: { ko: "더베이101", en: "The Bay 101", zh: "The Bay 101", ja: "ザ・ベイ101" },
+    desc: {
+      ko: "마린시티 고층 빌딩 불빛이 물에 비치는 야경 명소. 요트 투어가 여기서 떠나요.",
+      en: "Night-view spot where Marine City’s towers reflect on the water; yacht tours depart here.",
+      zh: "玛丽娜城高楼灯光倒映水面的夜景地，游艇游从这里出发。",
+      ja: "マリンシティの高層ビルの光が水面に映る夜景スポット。ヨットツアー出発地。",
+    },
+  },
+  {
+    id: "haeundae-market", area: "haeundae", cat: "food", tier: 2, lat: 35.161475, lon: 129.162711,
+    name: { ko: "해운대시장", en: "Haeundae Market", zh: "海云台市场", ja: "海雲台市場" },
+    desc: {
+      ko: "떡볶이·튀김·곰장어·꼼장어 등 길거리 음식이 모인 바닷가 시장.",
+      en: "A seaside market of street food — tteokbokki, fritters and grilled hagfish.",
+      zh: "汇集炒年糕、炸物、烤盲鳗等街头小吃的海边市场。",
+      ja: "トッポッキ、天ぷら、コムジャンオなど屋台グルメの集まる市場。",
+    },
+  },
+  // ── 달맞이·청사포
+  {
+    id: "blueline-park", area: "dalmaji", cat: "fun", tier: 1, lat: 35.158158, lon: 129.172823,
+    name: { ko: "해운대 블루라인파크", en: "Haeundae Blueline Park", zh: "海云台蓝线公园", ja: "海雲台ブルーラインパーク" },
+    desc: {
+      ko: "미포~청사포~송정 옛 철길을 달리는 해변열차와 하늘을 나는 알록달록 스카이캡슐.",
+      en: "A beach train and colorful sky capsules along the old coastal railway from Mipo to Songjeong.",
+      zh: "沿米浦—青沙浦—松亭旧铁路运行的海边列车与彩色天空胶囊。",
+      ja: "尾浦〜青沙浦〜松亭の旧線路を走る海辺列車とカラフルなスカイカプセル。",
+    },
+  },
+  {
+    id: "cheongsapo", area: "dalmaji", cat: "view", tier: 2, lat: 35.160404, lon: 129.192189,
+    name: { ko: "청사포", en: "Cheongsapo", zh: "青沙浦", ja: "青沙浦" },
+    desc: {
+      ko: "빨강·하얀 쌍둥이 등대와 다릿돌전망대가 있는 작은 포구. 조개구이로 유명해요.",
+      en: "A small port with twin red-and-white lighthouses and a skywalk, known for grilled shellfish.",
+      zh: "有红白双灯塔和天空步道的小渔港，以烤贝类闻名。",
+      ja: "赤白の双子灯台と展望台がある小さな港。焼き貝が名物。",
+    },
+  },
+  // ── 송정
+  {
+    id: "songjeong-beach", area: "songjeong", cat: "nature", tier: 2, lat: 35.178728, lon: 129.199722,
+    name: { ko: "송정해수욕장", en: "Songjeong Beach", zh: "松亭海水浴场", ja: "松亭海水浴場" },
+    desc: {
+      ko: "물결이 고른 서핑 해변. 죽도공원 정자에서 바다가 시원하게 보여요.",
+      en: "A calm surfing beach; the pavilion on Jukdo Park islet looks out to sea.",
+      zh: "浪型平缓的冲浪海滩，竹岛公园凉亭可远眺大海。",
+      ja: "波が穏やかなサーフィンの浜。竹島公園の東屋から海を一望。",
+    },
+  },
+  // ── 광안리
+  {
+    id: "gwangalli-beach", area: "gwangalli", cat: "nature", tier: 1, lat: 35.153773, lon: 129.11852,
+    name: { ko: "광안리해수욕장", en: "Gwangalli Beach", zh: "广安里海水浴场", ja: "広安里海水浴場" },
+    desc: {
+      ko: "광안대교가 정면으로 보이는 해변. 주말 밤 드론 라이트쇼가 열려요.",
+      en: "A beach facing Gwangan Bridge, with weekend-night drone light shows.",
+      zh: "正对广安大桥的海滩，周末夜晚有无人机灯光秀。",
+      ja: "広安大橋を正面に望む浜。週末の夜はドローンショー。",
+    },
+  },
+  {
+    id: "gwangan-bridge", area: "gwangalli", cat: "view", tier: 1, lat: 35.144995, lon: 129.127008,
+    name: { ko: "광안대교", en: "Gwangan Bridge", zh: "广安大桥", ja: "広安大橋" },
+    desc: {
+      ko: "수영만을 가로지르는 2층 현수교. 밤마다 색이 바뀌는 불빛이 부산 야경의 상징이에요.",
+      en: "A double-deck suspension bridge across Suyeong Bay — its changing lights define Busan at night.",
+      zh: "横跨水营湾的双层悬索桥，夜晚变幻的灯光是釜山夜景的象征。",
+      ja: "水営湾を渡る2層の吊り橋。夜ごとに色が変わる光が釜山夜景の象徴。",
+    },
+  },
+  {
+    id: "millak-park", area: "gwangalli", cat: "view", tier: 2, lat: 35.1545, lon: 129.133,
+    name: { ko: "민락수변공원", en: "Millak Waterside Park", zh: "民乐水边公园", ja: "民楽水辺公園" },
+    desc: {
+      ko: "바닷가 계단에 앉아 광안대교 야경을 보는 곳. 근처 회센터가 유명해요.",
+      en: "Sit on seaside steps facing Gwangan Bridge at night; the raw-fish center nearby is famous.",
+      zh: "坐在海边台阶上看广安大桥夜景，附近生鱼片中心很有名。",
+      ja: "海辺の階段に座って広安大橋の夜景を見る場所。近くの刺身センターも有名。",
+    },
+  },
+  // ── 센텀시티
+  {
+    id: "shinsegae-centum", area: "centum", cat: "shop", tier: 2, lat: 35.168818, lon: 129.129523,
+    name: { ko: "신세계 센텀시티", en: "Shinsegae Centum City", zh: "新世界Centum City", ja: "新世界センタムシティ" },
+    desc: {
+      ko: "세계에서 가장 큰 백화점으로 기네스에 오른 곳. 찜질방·아이스링크도 있어요.",
+      en: "Listed by Guinness as the world’s largest department store, with a spa and ice rink.",
+      zh: "被吉尼斯认证为世界最大百货商店，内有汗蒸房和溜冰场。",
+      ja: "ギネス認定の世界最大級の百貨店。チムジルバンやスケートリンクも。",
+    },
+  },
+  {
+    id: "busan-cinema-center", area: "centum", cat: "show", tier: 2, lat: 35.170963, lon: 129.127042,
+    name: { ko: "영화의전당", en: "Busan Cinema Center", zh: "电影殿堂", ja: "映画の殿堂" },
+    desc: {
+      ko: "부산국제영화제의 주무대. 거대한 빛 지붕이 밤마다 화려하게 빛나요.",
+      en: "Home of the Busan International Film Festival, under a huge roof of LED lights.",
+      zh: "釜山国际电影节主会场，巨大的LED屋顶夜晚璀璨夺目。",
+      ja: "釜山国際映画祭のメイン会場。巨大なLED屋根が夜に輝く。",
+    },
+  },
+  // ── 이기대·오륙도
+  {
+    id: "oryukdo-skywalk", area: "igidae", cat: "view", tier: 1, lat: 35.1006, lon: 129.1244,
+    name: { ko: "오륙도 스카이워크", en: "Oryukdo Skywalk", zh: "五六岛天空步道", ja: "五六島スカイウォーク" },
+    desc: {
+      ko: "35m 절벽 위 유리 다리. 발아래 바다와 다섯·여섯 개로 보이는 오륙도가 펼쳐져요.",
+      en: "A glass walkway on a 35 m cliff above the sea, facing the Oryukdo islets.",
+      zh: "35米悬崖上的玻璃步道，脚下是大海与五六岛。",
+      ja: "35mの断崖に突き出たガラスの橋。足元の海と五六島を一望。",
+    },
+  },
+  {
+    id: "igidae", area: "igidae", cat: "outdoor", tier: 2, lat: 35.1182, lon: 129.1278,
+    name: { ko: "이기대 해안산책로", en: "Igidae Coastal Trail", zh: "二妓台海岸步道", ja: "二妓台海岸散策路" },
+    desc: {
+      ko: "오륙도에서 광안리까지 이어지는 바위 해안길. 광안대교와 해운대가 한눈에 보여요.",
+      en: "A rocky coastal trail from Oryukdo toward Gwangalli with views of the bridge and Haeundae.",
+      zh: "从五六岛到广安里的岩石海岸步道，可一览广安大桥和海云台。",
+      ja: "五六島から広安里へ続く岩場の海岸道。広安大橋と海雲台を一望。",
+    },
+  },
+  // ── 남포·자갈치
+  {
+    id: "jagalchi", area: "nampo", cat: "food", tier: 1, lat: 35.096611, lon: 129.030576,
+    name: { ko: "자갈치시장", en: "Jagalchi Fish Market", zh: "札嘎其市场", ja: "チャガルチ市場" },
+    desc: {
+      ko: "한국 최대 수산시장. 1층에서 고른 생선을 2층 식당에서 회로 먹어요.",
+      en: "Korea’s largest fish market — pick seafood downstairs and eat it upstairs.",
+      zh: "韩国最大的水产市场，楼下挑海鲜，楼上吃生鱼片。",
+      ja: "韓国最大の水産市場。1階で選んだ魚を2階で刺身に。",
+    },
+  },
+  {
+    id: "gukje-market", area: "nampo", cat: "shop", tier: 1, lat: 35.101091, lon: 129.028051,
+    name: { ko: "국제시장", en: "Gukje Market", zh: "国际市场", ja: "国際市場" },
+    desc: {
+      ko: "피란 시절 생긴 골목 시장. 먹자골목의 비빔당면·유부주머니가 별미예요.",
+      en: "A war-era alley market; try bibim dangmyeon and stuffed tofu pouches in the food alley.",
+      zh: "战争避难时期形成的胡同市场，美食街的拌粉丝和福袋很有名。",
+      ja: "避難時代に生まれた路地市場。屋台のビビン春雨と油揚げ巾着が名物。",
+    },
+  },
+  {
+    id: "biff-square", area: "nampo", cat: "food", tier: 2, lat: 35.097793, lon: 129.027143,
+    name: { ko: "BIFF광장", en: "BIFF Square", zh: "BIFF广场", ja: "BIFF広場" },
+    desc: {
+      ko: "영화인 손도장 거리와 씨앗호떡 노점. 남포동 극장가의 중심이에요.",
+      en: "Film-star handprints and seed-filled hotteok stalls at the heart of Nampo’s cinema street.",
+      zh: "电影人手印街与坚果糖饼小摊，南浦洞影院街的中心。",
+      ja: "映画人の手形とシアホットクの屋台。南浦洞映画街の中心。",
+    },
+  },
+  {
+    id: "busan-tower", area: "nampo", cat: "view", tier: 1, lat: 35.101154, lon: 129.032335,
+    name: { ko: "용두산공원·부산타워", en: "Yongdusan Park & Busan Tower", zh: "龙头山公园·釜山塔", ja: "龍頭山公園・釜山タワー" },
+    desc: {
+      ko: "남포동 언덕 위 공원과 120m 전망탑. 부산항과 영도가 내려다보여요.",
+      en: "A hilltop park in Nampo with a 120 m tower overlooking the port and Yeongdo.",
+      zh: "南浦洞山丘上的公园和120米观景塔，俯瞰釜山港与影岛。",
+      ja: "南浦洞の丘の公園と120mの展望塔。釜山港と影島を見下ろす。",
+    },
+  },
+  {
+    id: "bupyeong-market", area: "nampo", cat: "food", tier: 2, lat: 35.101559, lon: 129.026021,
+    name: { ko: "부평깡통시장", en: "Bupyeong Kkangtong Market", zh: "富平罐头市场", ja: "富平カントン市場" },
+    desc: {
+      ko: "밤이면 야시장 노점이 길게 늘어서는 시장. 어묵의 고향이에요.",
+      en: "A market that turns into a long night market; the birthplace of Busan fish cake.",
+      zh: "夜晚摆满夜市摊位的市场，釜山鱼糕的发源地。",
+      ja: "夜は屋台が並ぶ夜市になる市場。釜山オムクの発祥地。",
+    },
+  },
+  {
+    id: "bosu-books", area: "nampo", cat: "culture", tier: 2, lat: 35.103174, lon: 129.027284,
+    name: { ko: "보수동 책방골목", en: "Bosu-dong Book Street", zh: "宝水洞书店街", ja: "宝水洞古本屋通り" },
+    desc: {
+      ko: "헌책방이 빼곡한 골목. 피란 시절부터 이어진 책 냄새 나는 길이에요.",
+      en: "An alley packed with secondhand bookshops dating back to the war years.",
+      zh: "挤满旧书店的胡同，从战争避难时期延续至今。",
+      ja: "古本屋が並ぶ路地。避難時代から続く本の香りの道。",
+    },
+  },
+  // ── 부산역·초량
+  {
+    id: "choryang-ibagu", area: "busanstation", cat: "culture", tier: 2, lat: 35.117089, lon: 129.035336,
+    name: { ko: "초량 이바구길·168계단", en: "Choryang Ibagu-gil & 168 Stairs", zh: "草梁故事路·168台阶", ja: "草梁イバグキル・168階段" },
+    desc: {
+      ko: "부산역 뒤 산복도로 마을길. 168계단 모노레일 위에서 항구가 보여요.",
+      en: "A hillside village trail behind Busan Station; the 168 Stairs monorail overlooks the port.",
+      zh: "釜山站后山腹道路的村落小路，168台阶单轨可眺望港口。",
+      ja: "釜山駅裏の山腹道路の村道。168階段のモノレールから港が見える。",
+    },
+  },
+  {
+    id: "busan-chinatown", area: "busanstation", cat: "food", tier: 2, lat: 35.113391, lon: 129.038535,
+    name: { ko: "부산 차이나타운", en: "Busan Chinatown", zh: "釜山唐人街", ja: "釜山チャイナタウン" },
+    desc: {
+      ko: "부산역 맞은편 상해거리. 오래된 중국집의 만두와 짜장면이 유명해요.",
+      en: "Shanghai Street opposite Busan Station, known for old-school dumplings and jajangmyeon.",
+      zh: "釜山站对面的上海街，老字号中餐馆的饺子和炸酱面很有名。",
+      ja: "釜山駅向かいの上海通り。老舗の餃子とジャージャー麺が名物。",
+    },
+  },
+  // ── 감천
+  {
+    id: "gamcheon", area: "gamcheon", cat: "culture", tier: 1, lat: 35.096259, lon: 129.009426,
+    name: { ko: "감천문화마을", en: "Gamcheon Culture Village", zh: "甘川文化村", ja: "甘川文化村" },
+    desc: {
+      ko: "산비탈에 계단식으로 늘어선 알록달록한 집들. 어린왕자 조형물 앞 사진이 유명해요.",
+      en: "Pastel houses terraced up a hillside — the Little Prince statue is the classic photo spot.",
+      zh: "依山而建的彩色阶梯房屋，小王子雕塑前是经典拍照点。",
+      ja: "山の斜面に段々と並ぶカラフルな家々。星の王子さま像の前が定番の撮影地。",
+    },
+  },
+  // ── 송도
+  {
+    id: "songdo-beach", area: "songdo", cat: "nature", tier: 2, lat: 35.073886, lon: 129.01643,
+    name: { ko: "송도해수욕장", en: "Songdo Beach", zh: "松岛海水浴场", ja: "松島海水浴場" },
+    desc: {
+      ko: "한국 첫 공설 해수욕장. 바다 위 구름산책로를 걸을 수 있어요.",
+      en: "Korea’s first public beach, with a curving walkway out over the sea.",
+      zh: "韩国第一个公共海水浴场，可走海上云中步道。",
+      ja: "韓国初の公設海水浴場。海の上の雲の散策路を歩ける。",
+    },
+  },
+  {
+    id: "songdo-cablecar", area: "songdo", cat: "fun", tier: 1, lat: 35.076641, lon: 129.023396,
+    name: { ko: "송도해상케이블카", en: "Songdo Marine Cable Car", zh: "松岛海上缆车", ja: "松島海上ケーブルカー" },
+    desc: {
+      ko: "바다 위 86m 높이를 건너는 케이블카. 바닥이 유리인 크리스탈 캐빈도 있어요.",
+      en: "A cable car crossing 86 m above the sea, with glass-floored crystal cabins.",
+      zh: "横跨海面86米高的缆车，还有透明地板水晶车厢。",
+      ja: "海の上86mを渡るケーブルカー。床がガラスのクリスタルキャビンも。",
+    },
+  },
+  // ── 영도
+  {
+    id: "huinnyeoul", area: "yeongdo", cat: "culture", tier: 1, lat: 35.07989, lon: 129.04354,
+    name: { ko: "흰여울문화마을", en: "Huinnyeoul Culture Village", zh: "白浅滩文化村", ja: "ヒンヨウル文化村" },
+    desc: {
+      ko: "영도 절벽 위 하얀 집 골목. 해안 터널과 바다 위 배들이 영화처럼 펼쳐져요.",
+      en: "White houses on a Yeongdo cliff, with a seaside tunnel and ships anchored offshore.",
+      zh: "影岛悬崖上的白色房屋小巷，海岸隧道与海上船只如电影画面。",
+      ja: "影島の断崖の白い家並み。海辺のトンネルと沖の船が映画のよう。",
+    },
+  },
+  // ── 태종대
+  {
+    id: "taejongdae", area: "taejongdae", cat: "nature", tier: 1, lat: 35.058284, lon: 129.085081,
+    name: { ko: "태종대", en: "Taejongdae", zh: "太宗台", ja: "太宗台" },
+    desc: {
+      ko: "파도에 깎인 절벽과 등대, 신선바위가 있는 영도 끝 공원. 다누비 열차로 돌아봐요.",
+      en: "Wave-carved cliffs, a lighthouse and Sinseon Rock at Yeongdo’s tip — ride the Danubi train.",
+      zh: "影岛尽头的公园，有海浪雕刻的悬崖、灯塔和神仙岩，可乘Danubi小火车游览。",
+      ja: "波に削られた断崖と灯台、神仙岩のある影島の先の公園。ダヌビ列車で巡る。",
+    },
+  },
+  // ── 서면
+  {
+    id: "jeonpo-cafe", area: "seomyeon", cat: "cafe", tier: 2, lat: 35.15542, lon: 129.067338,
+    name: { ko: "전포카페거리", en: "Jeonpo Café Street", zh: "田浦咖啡街", ja: "田浦カフェ通り" },
+    desc: {
+      ko: "옛 공구상가 골목에 들어선 개성 있는 카페·빵집 거리.",
+      en: "Indie cafés and bakeries in a former tool-shop district.",
+      zh: "在旧五金商街开设的个性咖啡馆与面包店街。",
+      ja: "旧工具街に生まれた個性派カフェ・パン屋通り。",
+    },
+  },
+  {
+    id: "busan-citizens-park", area: "seomyeon", cat: "nature", tier: 2, lat: 35.165543, lon: 129.05584,
+    name: { ko: "부산시민공원", en: "Busan Citizens Park", zh: "釜山市民公园", ja: "釜山市民公園" },
+    desc: {
+      ko: "옛 미군 부대 자리에 만든 넓은 도심 공원. 물길과 잔디밭이 좋아요.",
+      en: "A large city park on a former US Army base, with streams and lawns.",
+      zh: "在原美军基地上建成的大型城市公园，有溪流和草坪。",
+      ja: "旧米軍基地跡に造られた広い都市公園。水路と芝生が心地よい。",
+    },
+  },
+  // ── 동래
+  {
+    id: "dongnae-oncheon", area: "dongnae", cat: "fun", tier: 2, lat: 35.219998, lon: 129.081445,
+    name: { ko: "동래온천", en: "Dongnae Hot Springs", zh: "东莱温泉", ja: "東萊温泉" },
+    desc: {
+      ko: "신라 때부터 내려온 온천 거리. 무료 족욕탕에서 발을 담가 봐요.",
+      en: "A hot-spring quarter since the Silla era — dip your feet in the free foot bath.",
+      zh: "自新罗时代流传的温泉街，可在免费足浴池泡脚。",
+      ja: "新羅時代から続く温泉街。無料の足湯で一休み。",
+    },
+  },
+  {
+    id: "geumgang-park", area: "dongnae", cat: "outdoor", tier: 2, lat: 35.219996, lon: 129.076191,
+    name: { ko: "금강공원", en: "Geumgang Park", zh: "金刚公园", ja: "金剛公園" },
+    desc: {
+      ko: "금정산 기슭 숲 공원. 금정산성 쪽으로 오르는 길이 시작돼요.",
+      en: "A forest park at the foot of Geumjeongsan, where trails head up to the fortress.",
+      zh: "金井山脚下的森林公园，登金井山城的步道由此开始。",
+      ja: "金井山のふもとの森の公園。金井山城へ登る道の起点。",
+    },
+  },
+  {
+    id: "dongnae-eupseong", area: "dongnae", cat: "culture", tier: 2, lat: 35.209522, lon: 129.089586,
+    name: { ko: "동래읍성", en: "Dongnae Eupseong Fortress", zh: "东莱邑城", ja: "東萊邑城" },
+    desc: {
+      ko: "임진왜란 첫 싸움터였던 읍성 터. 성벽길과 북문에서 동래가 내려다보여요.",
+      en: "Site of an early Imjin War battle; walk the walls and look over Dongnae from the north gate.",
+      zh: "壬辰倭乱初战的邑城遗址，可走城墙路，从北门俯瞰东莱。",
+      ja: "文禄の役の初戦の地となった邑城跡。城壁道と北門から東萊を一望。",
+    },
+  },
+  // ── 오시리아
+  {
+    id: "yonggungsa", area: "osiria", cat: "culture", tier: 1, lat: 35.188243, lon: 129.22353,
+    name: { ko: "해동용궁사", en: "Haedong Yonggungsa Temple", zh: "海东龙宫寺", ja: "海東龍宮寺" },
+    desc: {
+      ko: "바닷가 바위 위에 지은 절. 파도와 해돋이가 함께 보이는 드문 사찰이에요.",
+      en: "A temple built on seaside rocks — a rare place to see waves and sunrise together.",
+      zh: "建在海边岩石上的寺庙，能同时看到海浪与日出。",
+      ja: "海辺の岩の上に建つ寺。波と日の出を一緒に見られる珍しい寺院。",
+    },
+  },
+  {
+    id: "lotteworld-busan", area: "osiria", cat: "fun", tier: 2, lat: 35.196028, lon: 129.21297,
+    name: { ko: "롯데월드 어드벤처 부산", en: "Lotte World Adventure Busan", zh: "乐天世界冒险公园釜山", ja: "ロッテワールド・アドベンチャー釜山" },
+    desc: {
+      ko: "오시리아 바닷가의 야외 테마파크. 동화 속 성과 놀이기구가 있어요.",
+      en: "An outdoor theme park by the sea in Osiria, with a fairy-tale castle and rides.",
+      zh: "奥西利亚海边的户外主题乐园，有童话城堡和游乐设施。",
+      ja: "オシリアの海辺の屋外テーマパーク。おとぎの城とアトラクション。",
+    },
+  },
+  // ── 범어사
+  {
+    id: "beomeosa", area: "beomeosa", cat: "culture", tier: 1, lat: 35.28383, lon: 129.070247,
+    name: { ko: "범어사", en: "Beomeosa Temple", zh: "梵鱼寺", ja: "梵魚寺" },
+    desc: {
+      ko: "금정산 기슭의 천년 고찰. 일주문과 등나무 군락, 계곡길이 아름다워요.",
+      en: "A thousand-year-old temple on Geumjeongsan with a classic gate, wisteria grove and valley trail.",
+      zh: "金井山麓的千年古刹，一柱门、紫藤群落和溪谷步道很美。",
+      ja: "金井山のふもとの千年古刹。一柱門と藤の群落、渓谷道が美しい。",
+    },
+  },
+  // ── 다대포
+  {
+    id: "dadaepo-beach", area: "dadaepo", cat: "nature", tier: 2, lat: 35.046247, lon: 128.963151,
+    name: { ko: "다대포해수욕장", en: "Dadaepo Beach", zh: "多大浦海水浴场", ja: "多大浦海水浴場" },
+    desc: {
+      ko: "낙동강 하구의 넓은 갯벌 해변. 해 질 녘 노을과 꿈의 낙조분수가 유명해요.",
+      en: "A wide tidal beach at the Nakdong estuary, famous for sunsets and its fountain show.",
+      zh: "洛东江入海口的宽阔滩涂海滩，以晚霞和梦幻落日喷泉闻名。",
+      ja: "洛東江河口の広い干潟の浜。夕焼けと噴水ショーが有名。",
+    },
+  },
+  {
+    id: "molundae", area: "dadaepo", cat: "outdoor", tier: 2, lat: 35.0405, lon: 128.9701,
+    name: { ko: "몰운대", en: "Molundae", zh: "没云台", ja: "没雲台" },
+    desc: {
+      ko: "다대포 옆 소나무 숲 곶. 안개 속에 잠긴다는 이름처럼 바다 풍경이 그윽해요.",
+      en: "A pine-forested cape beside Dadaepo whose name means ‘sunk in clouds’.",
+      zh: "多大浦旁的松林海角，名字意为“隐没云中”，海景幽美。",
+      ja: "多大浦の隣の松林の岬。「雲に沈む」という名のとおり趣ある海景色。",
+    },
+  },
 ];

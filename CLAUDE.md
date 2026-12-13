@@ -2,7 +2,7 @@
 
 # 서울 퀘스트 맵 (korea-quest-map) — 작업 안내
 
-게임풍 3D 관광지도 웹앱. 배포: https://sangseoplee-maker.github.io/korea-quest-map/ (ko/en/zh/ja)
+게임풍 3D 관광지도 웹앱(서울·부산). 배포: https://sangseoplee-maker.github.io/korea-quest-map/ (ko/en/zh/ja)
 
 ## 사용자와 일하는 방식
 - 작업 설명·진행 상황·최종 보고는 **모두 한국어**로. 짧게 결과 위주.
@@ -19,6 +19,8 @@
 - 화풍 '동화 애니'(키 toon, 예전 만화풍 자리): 유럽 옛 시가지처럼 회벽·박공지붕·굴뚝(`addTaleHouses`), 깊은 하늘색·짙은 숲, 옅은 연필 선. 특정 작품 이름은 쓰지 않음
 - 나무 모델: Kenney Nature Kit(CC0)을 `public/models/nature.json`으로 바꿔 씀(`map/nature.ts`, 화풍별 종류는 `treeSet`). 화면 효과(설정 '화면 느낌': 기본·은은한 빛, 기본값 은은한 빛)는 블룸, 고품질 효과 켤 때만. 수채화 효과는 흐릿하다고 해서 뺌. '효과 더하기'(설정, 각각 켜고 끔): 또렷하게·건물 틈 그늘(GTAO)·구름 그림자·햇살 빛줄기·반짝이는 물결·미니어처·만화 셀 그림자 + 색감 필터 — `map/fx.ts`, `SceneController.setFx`
 - 큐레이션 데이터: `src/lib/places.ts`(장소), `foodStreets.ts`, `courses.ts`, 지역 경계 `src/data/areas.json`
+- 부산: areas.json에서 `city: "busan"`인 지역 17곳(해운대·광안리·남포·감천·태종대·범어사 등). 지역 고르기는 서울/부산 탭(`src/lib/cities.ts`), 위치 지도·날아들기는 도시 윤곽(부산 `src/lib/busanShape.ts` = OSM 육지 ∩ 부산시 경계). 관광공사 수집은 지역의 도시 코드(서울 법정동 11·지역 1, 부산 26·6), 날씨 `weather.json`의 `cities.busan`. 서울 전용(실시간 도시데이터 혼잡 토글·서울 축제 칩·한강)은 부산에서 숨김. 부산 큐레이션 장소 좌표는 관광공사 공공데이터
+- 바다: build-areas가 OSM 해안선(natural=coastline, 육지가 왼쪽)을 지역 네모로 잘라 둘레를 시계 방향으로 이어 바다 다각형(`w`)을 만들고, 네모 안 섬 고리는 `l`(바다 위 땅), 모래사장(natural=beach)은 `u` 종류 6
 - 지역 순서 = areas.json 순서(지역 고르기 목록). 스크립트의 `areaOf`는 첫 번째로 맞는 지역에 넣지만, 앱은 지역끼리 겹친 곳의 장소·카페·공연장·행사를 지도 네모(bbox) 안이면 양쪽 지도에 다 보여 줌(`inBbox`)
 - 생성 데이터(`public/*.json`, `public/areas`, `public/places`)는 GitHub Actions가 만듦 — 손으로 고치지 말 것
 

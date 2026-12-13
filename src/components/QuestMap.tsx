@@ -2226,7 +2226,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         {/* 3줄: 실시간 혼잡 토글 | 추천 코스 */}
         <div className={s.hudRow}>
         {/* 서울시 실시간 도시데이터라 부산 지역에선 숨김 */}
-        <div className={`${s.hud} ${cl.toggleRow}`} hidden={!!area.city}>
+        <div className={`${s.hud} ${cl.toggleRow}`} style={area.city ? { display: "none" } : undefined}>
           <button className={cl.toggle} role="switch" aria-checked={cityOn} onClick={toggleCity} aria-label={CL[L].toggle} title={CL[L].toggle}>
             <span className={cl.track} aria-hidden />
             🚦 <span className={cl.toggleTxt}>{CL[L].toggle}</span>
