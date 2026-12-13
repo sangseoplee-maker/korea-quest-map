@@ -1,4 +1,5 @@
 import type { L10n } from "./i18n";
+import { CHARS } from "./charas";
 
 /** 내 아바타 꾸미기 설정 (이 기기 localStorage에만 저장) */
 export interface AvatarLook {
@@ -13,6 +14,7 @@ export interface AvatarLook {
   acc: Acc;
   pet: Pet;
   flag?: string; // 나라 코드 (회원 정보에서) — 이름표에 국기로
+  char?: string; // 고른 캐릭터 (src/lib/charas.ts의 id). 없으면 이름 등으로 정해짐
 }
 
 export const SKINS = ["#ffe3cc", "#f6caa5", "#e2a97f", "#bd7d57", "#8a5538"];
@@ -78,6 +80,7 @@ export const DEFAULT_LOOK: AvatarLook = {
   hat: "none",
   acc: "camera",
   pet: "none",
+  char: "g-rain",
 };
 
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
@@ -94,6 +97,7 @@ export function randomLook(name = ""): AvatarLook {
     hat: pick(HATS),
     acc: pick(ACCS),
     pet: pick(PETS),
+    char: pick(CHARS).id,
   };
 }
 

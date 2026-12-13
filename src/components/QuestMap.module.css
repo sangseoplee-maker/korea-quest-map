@@ -986,6 +986,53 @@
   outline: 3px solid var(--ac);
   outline-offset: 1px;
 }
+/* 캐릭터 15종 고르기 */
+.avPickTitle {
+  margin: 10px 0 4px;
+  font-size: 13px;
+  opacity: 0.85;
+}
+.avGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+.avGroup > span {
+  flex: 0 0 40px;
+  font-size: 12px;
+  opacity: 0.7;
+}
+.avGrid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.avGrid button {
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: #fbf3e4;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+.avGrid button img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.avGrid button:active {
+  transform: scale(0.94);
+}
+.avGrid .avPickOn {
+  border-color: #ff8a5c;
+  background: #ffe9d6;
+  box-shadow: 0 0 0 2px rgba(255, 138, 92, 0.25);
+}
 .shareRow {
   display: flex;
   gap: 8px;

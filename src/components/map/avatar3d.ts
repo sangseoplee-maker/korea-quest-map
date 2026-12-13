@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { HAIR_COLORS, OUTFIT_COLORS, SKINS, type AvatarLook } from "@/lib/avatar";
+import { charFor } from "@/lib/charas";
+import { buildChara } from "./chara3d";
 
 /**
  * 2등신 캐릭터 아바타 (앞쪽 = +z, 키 약 2.2).
@@ -34,7 +36,22 @@ function limb(r: number, len: number, m: THREE.Material, x: number, y: number, z
 
 const BLACK = () => mat("#1d1a22", { roughness: 0.3 });
 
+/**
+ * 지도 위 내 캐릭터: 고른 캐릭터(15종)로 만듦.
+ * 동물은 사람보다 작아서 조금 키워서 보여 줌.
+ */
 export function buildAvatar(look: AvatarLook): AvatarModel {
+  const def = charFor(look);
+  const m = buildChara(def);
+  const k = def.group === "animal" ? 1.45 : 1;
+  const group = new THREE.Group();
+  m.group.scale.setScalar(k);
+  group.add(m.group);
+  return { group, height: m.height * k, update: m.update, hop: m.hop };
+}
+
+/** 예전 2등신 캐릭터 (가게 마스코트·반려동물에만 씀) */
+export function buildClassicAvatar(look: AvatarLook): AvatarModel {
   const root = new THREE.Group();
   const body = new THREE.Group(); // 통통 튀는 부분
   root.add(body);

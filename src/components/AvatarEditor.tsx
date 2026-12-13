@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import {
-  ACCS, EYES, HAIR_COLORS, HAIRS, HATS, OPTION_LABEL, OUTFIT_COLORS, OUTFITS, PETS, SKINS, randomLook,
-  type AvatarLook,
-} from "@/lib/avatar";
+import { randomLook, type AvatarLook } from "@/lib/avatar";
+import { CHARS, CHAR_GROUP_LABEL, charFor, charThumb, type CharGroup } from "@/lib/charas";
 import type { Locale } from "@/lib/i18n";
 import s from "./QuestMap.module.css";
 
@@ -14,7 +12,11 @@ export interface AvatarLabels {
   privacy: string; close: string; share: string; shareHint: string;
 }
 
-/** 아바타 꾸미기: 위에 빙글빙글 도는 미리보기, 아래에 고르기 */
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
+const PICK = { ko: "캐릭터 고르기", en: "Pick your character", zh: "选择角色", ja: "キャラクターを選ぶ" } as const;
+const GROUPS: CharGroup[] = ["girl", "boy", "animal"];
+
+/** 내 캐릭터 고르기: 위에 미리보기(가끔 걸어 보임), 아래에 여자·남자·동물 15종 */
 export default function AvatarEditor({
   look, locale, labels, onChange, onClose, onLocate, share, onShare,
 }: {
@@ -50,8 +52,8 @@ export default function AvatarEditor({
       sun.position.set(2, 4, 3);
       scene.add(sun);
       const cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 50);
-      cam.position.set(0, 1.6, 5.6);
-      cam.lookAt(0, 1.05, 0);
+      cam.position.set(0, 1.15, 4.3);
+      cam.lookAt(0, 0.68, 0);
       let model = buildAvatar(lookRef.current);
       scene.add(model.group);
       const dispose = (o: import("three").Object3D) =>
@@ -73,11 +75,15 @@ export default function AvatarEditor({
         },
         hop: () => model.hop(),
       };
+      let walk = 0;
       const tick = (now: number) => {
         raf = requestAnimationFrame(tick);
         const t = now / 1000;
-        model.group.rotation.y = Math.sin(t * 0.6) * 0.7;
-        model.update(t, 0);
+        // 8초마다 몇 걸음 걸어 보이고, 나머지는 서서 두리번
+        const walking = t % 8 > 5.5 ? 1 : 0;
+        walk += (walking - walk) * 0.08;
+        model.group.rotation.y = Math.sin(t * 0.5) * 0.6;
+        model.update(t, walk);
         renderer.render(scene, cam);
       };
       raf = requestAnimationFrame(tick);
@@ -102,36 +108,13 @@ export default function AvatarEditor({
     onChange(next);
   };
 
-  const L = (k: string) => OPTION_LABEL[k]?.[locale] ?? k;
-  const chips = <K extends keyof AvatarLook>(key: K, opts: readonly AvatarLook[K][]) => (
-    <div className={s.avChips}>
-      {opts.map((o) => (
-        <button key={String(o)} className={look[key] === o ? s.on : ""} onClick={() => set({ [key]: o } as Partial<AvatarLook>)}>
-          {L(String(o))}
-        </button>
-      ))}
-    </div>
-  );
-  const swatches = (key: "skin" | "hairColor" | "outfitColor", colors: string[]) => (
-    <div className={s.avSw}>
-      {colors.map((c, i) => (
-        <button
-          key={c}
-          aria-label={c}
-          className={look[key] === i ? s.swOn : ""}
-          style={{ background: c }}
-          onClick={() => set({ [key]: i } as Partial<AvatarLook>)}
-        />
-      ))}
-    </div>
-  );
-
+  const cur = charFor(look);
   return (
     <section className={`${s.hud} ${s.avatarPanel}`}>
       <button className={s.x} onClick={onClose} aria-label={labels.close}>
         ✕
       </button>
-      <h4>🧑‍🎨 {labels.title}</h4>
+      <h4>{labels.title}</h4>
       <div className={s.avTop}>
         <div ref={host} className={s.avPreview} onClick={() => api.current?.hop()} />
         <div className={s.avSide}>
@@ -147,17 +130,28 @@ export default function AvatarEditor({
           </button>
         </div>
       </div>
-      <div className={s.avRows}>
-        <div><span>{labels.skin}</span>{swatches("skin", SKINS)}</div>
-        <div><span>{labels.hair}</span>{chips("hair", HAIRS)}</div>
-        <div><span>{labels.hairColor}</span>{swatches("hairColor", HAIR_COLORS)}</div>
-        <div><span>{labels.eyes}</span>{chips("eyes", EYES)}</div>
-        <div><span>{labels.outfit}</span>{chips("outfit", OUTFITS)}</div>
-        <div><span>{labels.outfitColor}</span>{swatches("outfitColor", OUTFIT_COLORS)}</div>
-        <div><span>{labels.hat}</span>{chips("hat", HATS)}</div>
-        <div><span>{labels.acc}</span>{chips("acc", ACCS)}</div>
-        <div><span>{labels.pet}</span>{chips("pet", PETS)}</div>
+      <div className={s.avPickTitle}>
+        {PICK[locale] ?? PICK.ko} · <b>{cur.name[locale] ?? cur.name.ko}</b>
       </div>
+      {GROUPS.map((g) => (
+        <div key={g} className={s.avGroup}>
+          <span>{CHAR_GROUP_LABEL[g][locale] ?? CHAR_GROUP_LABEL[g].ko}</span>
+          <div className={s.avGrid}>
+            {CHARS.filter((c) => c.group === g).map((c) => (
+              <button
+                key={c.id}
+                className={cur.id === c.id ? s.avPickOn : ""}
+                aria-label={c.name[locale] ?? c.name.ko}
+                aria-pressed={cur.id === c.id}
+                onClick={() => set({ char: c.id })}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={charThumb(BASE, c.id)} alt="" width={64} height={64} loading="lazy" />
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
       {share !== undefined && (
         <label className={s.shareRow}>
           <input type="checkbox" checked={share} onChange={(e) => onShare(e.target.checked)} />
