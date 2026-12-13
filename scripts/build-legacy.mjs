@@ -122,6 +122,9 @@ async function geocode(addr) {
   const m = roadNo(clean);
   const hit = m && ADDR.get(`${m[1]}|${m[2]}`);
   if (hit) return { ...hit, how: "osm-addr" };
+  // 층·건물 이름이 붙으면 Nominatim이 못 찾음 → '서울 구 도로 번호'까지만, 안 되면 본번만
+  const gu = guOf(clean);
+  if (m) return (await nominatim(`서울 ${gu ? gu + " " : ""}${m[1]} ${m[2]}`)) ?? (m[2].includes("-") ? nominatim(`서울 ${gu ? gu + " " : ""}${m[1]} ${m[2].split("-")[0]}`) : null);
   return nominatim(clean.replace(/^서울(특별)?시?\s*/, "서울 ").split(",")[0]);
 }
 async function nominatim(q) {
