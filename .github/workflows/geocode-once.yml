@@ -1,0 +1,26 @@
+name: geocode-once
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: probe
+        run: |
+          set +e
+          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36"
+          for u in https://mediahub.seoul.go.kr/archives/2019580; do
+            echo "=== $u"
+            curl -sL -A "$UA" "$u" -o m.html -w "http %{http_code}\n" --max-time 60
+            python3 - <<'PY'
+          import re,html
+          s=open('m.html',encoding='utf-8',errors='ignore').read()
+          t=re.sub(r'<script.*?</script>|<style.*?</style>','',s,flags=re.S)
+          t=re.sub(r'<br\s*/?>|</p>|</li>|</tr>|</td>|</h\d>|</div>','\n',t)
+          t=html.unescape(re.sub(r'<[^>]+>',' ',t))
+          lines=[re.sub(r'\s+',' ',l).strip() for l in t.split('\n')]
+          lines=[l for l in lines if l]
+          i=next((k for k,l in enumerate(lines) if '미식' in l),0)
+          print('\n'.join(lines[i:i+260]))
+          print('LINKS:'); print('\n'.join(sorted(set(re.findall(r'href="([^"]+(?:hwp|pdf|xlsx|download|attach|file)[^"]*)"',s)))))
+          PY
+          done
