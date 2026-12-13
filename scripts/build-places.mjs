@@ -85,14 +85,17 @@ async function call(svc, op, params) {
  * 지역기반(areaCode=1 서울 + sigunguCode)으로 구 전체를 받고, 지도 범위 안의 것만 쓴다.
  */
 const districtCache = new Map();
-async function fetchDistrict(lang, code) {
-  const key = `${lang}-${code}`;
+// 도시별 관광공사 코드: 법정동 시도(국문) · 옛 지역코드(외국어)
+const CITY_CODE = { seoul: { regn: 11, area: 1 }, busan: { regn: 26, area: 6 } };
+async function fetchDistrict(lang, code, city = "seoul") {
+  const cc = CITY_CODE[city] || CITY_CODE.seoul;
+  const key = `${lang}-${city}-${code}`;
   if (districtCache.has(key)) return districtCache.get(key);
   const out = [];
   out.total = 0;
   for (let page = 1; page <= 30; page++) {
     // 국문은 2025 개편 후 법정동 코드(서울 11 + 시군구), 외국어는 기존 지역코드(서울 1 + 시군구)
-    const where = lang === "ko" ? { lDongRegnCd: 11, lDongSignguCd: code } : { areaCode: 1, sigunguCode: code };
+    const where = lang === "ko" ? { lDongRegnCd: cc.regn, lDongSignguCd: code } : { areaCode: cc.area, sigunguCode: code };
     const json = await call(LANGS[lang].svc, "areaBasedList", { ...where, arrange: "C", numOfRows: 200, pageNo: page });
     out.push(...asList(json));
     out.endpoint = json._endpoint;
@@ -108,7 +111,7 @@ async function fetchList(lang, _typeId, area) {
   const out = [];
   out.total = 0;
   for (const code of (lang === "ko" ? area.ldong : area.sigungu) || []) {
-    const list = await fetchDistrict(lang, code);
+    const list = await fetchDistrict(lang, code, area.city);
     out.push(...list);
     out.total += list.total;
     out.endpoint = list.endpoint;

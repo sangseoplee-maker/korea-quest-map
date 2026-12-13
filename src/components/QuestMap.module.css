@@ -304,6 +304,23 @@
 .night .worldLand {
   fill: #2f4b3e;
 }
+.worldSea {
+  fill: #a9d6f2;
+}
+.night .worldSea {
+  fill: #1d3550;
+}
+.cityTabs {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+.cityTabs button {
+  flex: 1;
+  padding: 6px 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-b);
+}
 .worldRiver {
   fill: none;
   stroke: #6fb8e6;

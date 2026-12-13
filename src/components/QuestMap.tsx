@@ -439,7 +439,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const crowdLv = useMemo(() => new Map(city.map((x) => [x.code, x] as const)), [city]);
   const night = dayF < 0.35;
   // 날씨·미세먼지: 설정이 '자동'이면 매일 받아 둔 예보에서 지금 시각 값을 씀
-  const fc = useMemo(() => currentWeather(wx, clock ? new Date(clock) : undefined), [wx, clock]);
+  const fc = useMemo(() => currentWeather(wx, clock ? new Date(clock) : undefined, area.city), [wx, clock, area.city]);
   const weatherNow: Weather = settings.weather === "auto" ? (fc?.weather ?? "clear") : settings.weather;
   const dustNow = settings.dust >= 0 ? settings.dust : (fc?.dust ?? 1);
   // 이 지역 장소 + 이웃 지역 장소라도 이 지도 네모 안이면 함께 (종로·을지로처럼 겹친 지역)
@@ -2225,7 +2225,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         )}
         {/* 3줄: 실시간 혼잡 토글 | 추천 코스 */}
         <div className={s.hudRow}>
-        <div className={`${s.hud} ${cl.toggleRow}`}>
+        {/* 서울시 실시간 도시데이터라 부산 지역에선 숨김 */}
+        <div className={`${s.hud} ${cl.toggleRow}`} hidden={!!area.city}>
           <button className={cl.toggle} role="switch" aria-checked={cityOn} onClick={toggleCity} aria-label={CL[L].toggle} title={CL[L].toggle}>
             <span className={cl.track} aria-hidden />
             🚦 <span className={cl.toggleTxt}>{CL[L].toggle}</span>
@@ -2324,7 +2325,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           </div>
         </button>
         </div>
-        {fest && festSpots.length > 0 && (() => {
+        {fest && festSpots.length > 0 && !area.city && (() => {
           const onN = festSpots.filter((x) => x.st.on.length).length;
           const dn = Math.round((Date.parse(fest.s) - Date.parse(festToday)) / 864e5);
           return (

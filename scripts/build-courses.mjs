@@ -86,6 +86,10 @@ async function main() {
       { op: "areaBasedList2", p: { lDongRegnCd: 11 } },
       { op: "areaBasedList2", p: { areaCode: 1 } },
       { op: "locationBasedList2", p: { mapX: 126.978, mapY: 37.5665, radius: 20000 } },
+      // 부산
+      { op: "areaBasedList2", p: { lDongRegnCd: 26 } },
+      { op: "areaBasedList2", p: { areaCode: 6 } },
+      { op: "locationBasedList2", p: { mapX: 129.075, mapY: 35.165, radius: 20000 } },
     ];
     report.ways = {};
     for (const w of ways) {

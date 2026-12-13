@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 서울 날씨·미세먼지 예보 — 하루 한 번 받아 public/weather.json 으로 저장
+ * 서울·부산 날씨·미세먼지 예보 — 하루 한 번 받아 public/weather.json 으로 저장
  *  - 기상청 단기예보 (VilageFcstInfoService_2.0/getVilageFcst): 하늘상태(SKY)·강수형태(PTY)·기온(TMP), 서울 중구 격자 60,127
  *  - 에어코리아 대기질 예보통보 (ArpltnInforInqireSvc/getMinuDustFrcstDspth): PM10·PM2.5 서울 등급
  * 앱은 지금 시각에 맞는 시간대 값을 골라 하늘·비·눈·연무 효과에 쓴다.
@@ -37,12 +37,12 @@ async function getJson(url) {
   throw last;
 }
 
-async function forecast(report) {
+async function forecast(report, nx = 60, ny = 127, tag = "kma") {
   // 02시 발표분: 오늘 03시 ~ 모레까지 1시간 단위
   const base = kst.getUTCHours() >= 3 ? "0200" : null;
   let baseDate = ymd;
   if (!base) baseDate = new Date(kst.getTime() - 864e5).toISOString().slice(0, 10).replace(/-/g, "");
-  const url = `https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getVilageFcst?serviceKey=${keyParam}&pageNo=1&numOfRows=1000&dataType=JSON&base_date=${baseDate}&base_time=${base || "2300"}&nx=60&ny=127`;
+  const url = `https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getVilageFcst?serviceKey=${keyParam}&pageNo=1&numOfRows=1000&dataType=JSON&base_date=${baseDate}&base_time=${base || "2300"}&nx=${nx}&ny=${ny}`;
   try {
     const j = await getJson(url);
     const code = j?.response?.header?.resultCode;
@@ -58,16 +58,17 @@ async function forecast(report) {
       if (it.category === "TMP") h.tmp = Math.round(Number(it.fcstValue));
       hours.set(t, h);
     }
-    report.kma = `${hours.size}시간`;
+    report[tag] = `${hours.size}시간`;
     return [...hours.values()].sort((a, b) => a.t.localeCompare(b.t));
   } catch (e) {
-    report.kma = `오류: ${hide(e.message)}`;
+    report[tag] = `오류: ${hide(e.message)}`;
     return [];
   }
 }
 
-async function dust(report) {
+async function dust(report, city = "서울") {
   const out = {};
+  const re = new RegExp(`${city}\\s*:\\s*([가-힣]+)`);
   for (const code of ["PM10", "PM25"]) {
     try {
       const url = `https://apis.data.go.kr/B552584/ArpltnInforInqireSvc/getMinuDustFrcstDspth?serviceKey=${keyParam}&returnType=json&numOfRows=100&pageNo=1&searchDate=${ymdDash}&InformCode=${code}`;
@@ -77,14 +78,14 @@ async function dust(report) {
       const items = j.response.body.items || [];
       let n = 0;
       for (const it of items) {
-        const m = String(it.informGrade || "").match(/서울\s*:\s*([가-힣]+)/);
+        const m = String(it.informGrade || "").match(re);
         if (!m || !(m[1] in GRADE) || !it.informData) continue;
         out[it.informData] = Math.max(out[it.informData] ?? 0, GRADE[m[1]]); // 둘 중 나쁜 쪽
         n++;
       }
-      report[code] = `${n}건`;
+      report[`${city}-${code}`] = `${n}건`;
     } catch (e) {
-      report[code] = `오류: ${hide(e.message)}`;
+      report[`${city}-${code}`] = `오류: ${hide(e.message)}`;
     }
   }
   return out;
@@ -95,10 +96,13 @@ async function main() {
   const report = {};
   const hours = await forecast(report);
   const d = await dust(report);
+  // 부산 (연제구 격자 98,76)
+  const bHours = await forecast(report, 98, 76, "kma-busan");
+  const bDust = await dust(report, "부산");
   console.log(JSON.stringify(report));
   await writeFile(join(ROOT, "scripts", "weather-report.json"), JSON.stringify({ at: new Date().toISOString(), report }, null, 1));
   if (!hours.length && !Object.keys(d).length) return console.warn("받은 날씨가 없어 기존 파일을 유지합니다.");
-  await writeFile(join(ROOT, "public", "weather.json"), JSON.stringify({ updated: ymdDash, hours, dust: d }));
+  await writeFile(join(ROOT, "public", "weather.json"), JSON.stringify({ updated: ymdDash, hours, dust: d, cities: { busan: { hours: bHours, dust: bDust } } }));
 }
 
 main().catch((e) => {

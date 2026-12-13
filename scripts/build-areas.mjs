@@ -198,6 +198,109 @@ function stitch(ways) {
   return rings;
 }
 
+// ───────── 바다 (해안선 → 바다 다각형)
+// OSM 해안선은 육지를 왼쪽에 두고 그린다. 네모 안으로 잘라 이은 해안선 조각마다
+// 끝점에서 네모 둘레를 시계 방향(바다가 오른쪽)으로 따라가 다음 조각 시작점으로 이어 바다 다각형을 만든다.
+// 네모 안에 통째로 들어온 섬(닫힌 고리)은 바다 위 땅으로 따로 돌려준다.
+
+function joinDirected(lines) {
+  const key = (p) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`;
+  const segs = lines.filter((l) => l.length > 1).map((l) => l.slice());
+  let merged = true;
+  while (merged) {
+    merged = false;
+    const byStart = new Map(segs.map((s, i) => [key(s[0]), i]));
+    for (let i = 0; i < segs.length; i++) {
+      const s = segs[i];
+      if (key(s[0]) === key(s[s.length - 1])) continue;
+      const j = byStart.get(key(s[s.length - 1]));
+      if (j === undefined || j === i) continue;
+      segs[i] = s.concat(segs[j].slice(1));
+      segs.splice(j, 1);
+      merged = true;
+      break;
+    }
+  }
+  return segs;
+}
+
+export function seaPolygons(lines, b) {
+  const per = 2 * (b.x1 - b.x0) + 2 * (b.z1 - b.z0);
+  const eps = 0.6;
+  // 둘레 위치 (화면 기준 시계 방향: 위(z0) 왼→오 · 오른쪽 위→아래 · 아래 오→왼 · 왼쪽 아래→위)
+  // x=동, z=남이라 위에서 보면 북쪽이 z0. 바다를 오른쪽에 두는 방향 = 위에서 볼 때 시계 방향.
+  const W = b.x1 - b.x0, H = b.z1 - b.z0;
+  const pos = (p) => {
+    if (Math.abs(p[1] - b.z0) < eps) return p[0] - b.x0;
+    if (Math.abs(p[0] - b.x1) < eps) return W + (p[1] - b.z0);
+    if (Math.abs(p[1] - b.z1) < eps) return W + H + (b.x1 - p[0]);
+    if (Math.abs(p[0] - b.x0) < eps) return 2 * W + H + (b.z1 - p[1]);
+    return -1;
+  };
+  const corners = [[W, [b.x1, b.z0]], [W + H, [b.x1, b.z1]], [2 * W + H, [b.x0, b.z1]], [per, [b.x0, b.z0]]];
+  const runs = [], islands = [];
+  const inBox = (p) => p[0] > b.x0 && p[0] < b.x1 && p[1] > b.z0 && p[1] < b.z1;
+  for (let line of joinDirected(lines)) {
+    const closed = Math.hypot(line[0][0] - line[line.length - 1][0], line[0][1] - line[line.length - 1][1]) < 0.01;
+    if (closed && line.every(inBox)) {
+      islands.push(line.slice(0, -1));
+      continue;
+    }
+    if (closed) {
+      // 섬 고리: 육지가 안쪽(지도에서 반시계)이 되게 맞추고, 네모 밖 점에서 시작하게 돌림
+      const r = line.slice(0, -1);
+      let sa = 0;
+      for (let i = 0; i < r.length; i++) {
+        const [x1, z1] = r[i], [x2, z2] = r[(i + 1) % r.length];
+        sa += x1 * -z2 - x2 * -z1;
+      }
+      if (sa < 0) r.reverse();
+      const k = r.findIndex((p) => !inBox(p));
+      if (k < 0) continue;
+      line = r.slice(k).concat(r.slice(0, k + 1));
+    }
+    for (const r of clipLine(line, b)) {
+      const a = pos(r[0]), e = pos(r[r.length - 1]);
+      if (a < 0 || e < 0) return null; // 해안선이 네모 안에서 끊김: 믿을 수 없으니 바다 없음
+      runs.push({ pts: r, a, e, used: false });
+    }
+  }
+  const out = [];
+  if (!runs.length) return { sea: islands.length ? [[[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1]]] : [], islands };
+  for (const start of runs) {
+    if (start.used) continue;
+    const poly = [];
+    let cur = start;
+    for (let guard = 0; guard < runs.length + 1; guard++) {
+      cur.used = true;
+      poly.push(...cur.pts);
+      // 끝점에서 시계 방향으로 가장 가까운 조각 시작점
+      const d = (t) => (t - cur.e + per) % per;
+      let next = null;
+      for (const r of runs) if ((!r.used || r === start) && (!next || d(r.a) < d(next.a))) next = r;
+      if (!next) break;
+      const from = cur.e, dist = d(next.a) || (next === cur ? per : 0);
+      const cs = corners.map(([t, c]) => [(t - from + per) % per || per, c]).filter(([dt]) => dt > 1e-6 && dt < dist).sort((p, q) => p[0] - q[0]);
+      for (const [, c] of cs) poly.push(c);
+      if (next === start) break;
+      cur = next;
+    }
+    out.push(poly);
+  }
+  return { sea: out, islands };
+}
+
+function addSea(coast, box, sea, land, label) {
+  if (!coast.length) return;
+  const r = seaPolygons(coast, box);
+  if (!r) {
+    console.warn(`  ! ${label}: 해안선이 끊겨 바다를 못 만듦`);
+    return;
+  }
+  r.sea.forEach(sea);
+  r.islands.forEach(land);
+}
+
 // ───────── 분류
 
 function heightOf(tags, id) {
@@ -239,6 +342,7 @@ function zoneOf(tags) {
   if (lu === "industrial" || lu === "railway") return 3;
   if (lu === "education" || ["school", "university", "college"].includes(tags.amenity)) return 4;
   if (lu === "construction") return 5;
+  if (tags.natural === "beach" || tags.natural === "sand") return 6;
   return null;
 }
 
@@ -303,9 +407,10 @@ async function fetchOverpass(area) {
 
 export function convert(area, osm) {
   const { to, box } = projector(area);
-  const out = { v: 1, id: area.id, b: [], r: [], w: [], g: [], c: [], k: [], u: [], p: [], q: [] };
+  const out = { v: 1, id: area.id, b: [], r: [], w: [], g: [], c: [], k: [], u: [], p: [], q: [], l: [] };
   const TRAIL = new Set(["path", "track", "steps", "bridleway"]);
   const ring = (geom) => geom.map((p) => to(p.lat, p.lon));
+  const coast = [];
 
   const addPoly = (pts, kind, tags, id) => {
     if (pts.length > 1) {
@@ -326,6 +431,10 @@ export function convert(area, osm) {
   for (const el of osm.elements || []) {
     const tags = el.tags || {};
     if (el.type === "way" && el.geometry) {
+      if (tags.natural === "coastline") {
+        coast.push(ring(el.geometry));
+        continue;
+      }
       const z = tags.building ? null : zoneOf(tags);
       if (tags.building) addPoly(ring(el.geometry), "b", tags, el.id);
       else if (z === "p" || z === "q") addPoly(ring(el.geometry), z, tags, el.id);
@@ -359,6 +468,7 @@ export function convert(area, osm) {
       for (const r of stitch(outers)) addPoly(ring(r), kind, tags, el.id);
     }
   }
+  addSea(coast, box, (p) => addPoly(p, "w", {}, 0), (p) => addPoly(p, "l", {}, 0), area.id);
   // 큰 녹지·물을 먼저(아래에) 그리도록 정렬
   out.g.sort((a, b) => b.length - a.length);
   out.w.sort((a, b) => b.length - a.length);
@@ -390,6 +500,7 @@ export function convertRing(area, osm) {
   const distOut = (x, z) => Math.hypot(Math.max(0, inner.x0 - x, x - inner.x1), Math.max(0, inner.z0 - z, z - inner.z1));
   const ring = (geom) => geom.map((p) => to(p.lat, p.lon));
   const seen = new Set();
+  const coast = [];
 
   const addBuilding = (pts, tags, id) => {
     if (pts.length < 3 || pts.some(isIn)) return;
@@ -470,7 +581,8 @@ export function convertRing(area, osm) {
   for (const el of osm.elements || []) {
     const tags = el.tags || {};
     if (el.type === "way" && el.geometry) {
-      if (tags.building) addBuilding(ring(el.geometry), tags, el.id);
+      if (tags.natural === "coastline") coast.push(ring(el.geometry));
+      else if (tags.building) addBuilding(ring(el.geometry), tags, el.id);
       else if (tags.highway) {
         const w = ROAD_WIDTH[tags.highway];
         if (!w || w < 5 || tags.area === "yes") continue;
@@ -487,6 +599,7 @@ export function convertRing(area, osm) {
       }
     }
   }
+  addSea(coast, outer, (p) => addPoly(p, "w"), () => {}, "ring " + area.id);
   out.g.sort((a, b) => b.length - a.length);
   out.w.sort((a, b) => b.length - a.length);
   return out;

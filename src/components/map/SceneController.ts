@@ -195,7 +195,7 @@ function groundTexture(kind: "p" | "q") {
 }
 
 /** 토지 용도별 바닥 물빛 (1 주거 · 2 상업 · 3 공업·철도 · 4 학교 · 5 공사장) */
-const ZONE_TINT: Record<number, string> = { 1: "#f3e1c4", 2: "#f2d2cc", 3: "#c9cfd6", 4: "#f5e49c", 5: "#dcc39a" };
+const ZONE_TINT: Record<number, string> = { 1: "#f3e1c4", 2: "#f2d2cc", 3: "#c9cfd6", 4: "#f5e49c", 5: "#dcc39a", 6: "#f1dfae" };
 
 function clean(geo: THREE.BufferGeometry) {
   const g = geo.index ? geo.toNonIndexed() : geo;
@@ -1091,6 +1091,8 @@ export class SceneController {
     this.addGroundZones(data, P);
     this.addFlat(data.g, this.mats.green, 0.3);
     this.addFlat(data.w, this.mats.water, 0.45);
+    // 바다 위 작은 섬 (해안선 고리)
+    if (data.l?.length) this.addFlat(data.l, new THREE.MeshStandardMaterial({ color: P.green, roughness: 0.95 }), 0.48);
     // 반짝이는 물결 (화면 효과)
     this.sparkleMesh = null;
     const spk = this.addFlat(data.w, sparkleMaterial(this.fxTime, this.sparkleK), 0.5);
@@ -1396,6 +1398,9 @@ export class SceneController {
       const polys = byType.get(t);
       if (polys) this.addFlat(polys, mat(C(P.ground).lerp(C(ZONE_TINT[t]), real ? 0.22 : 0.42)), 0.06 + t * 0.02);
     }
+    // 모래사장 (해운대·광안리 등): 녹지보다 위, 바다보다 아래
+    const beach = byType.get(6);
+    if (beach) this.addFlat(beach, mat(C(ZONE_TINT[6]).lerp(C(P.ground), real ? 0.25 : 0.12)), 0.34);
     if (data.p?.length) {
       const c = real ? C(P.ground).lerp(C("#d4d6d8"), 0.5) : C(P.road).lerp(C("#b4b9bf"), 0.3);
       this.addFlat(data.p, mat(c, groundTexture("p")), 0.2, [10, 20]);

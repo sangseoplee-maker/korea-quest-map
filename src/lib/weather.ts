@@ -5,6 +5,7 @@ export interface WeatherData {
   updated: string;
   hours: { t: string; sky: number; pty: number; tmp?: number }[]; // t = "YYYY-MM-DDTHH:00" (KST)
   dust: Record<string, number>; // 날짜별 미세먼지 등급 0~3
+  cities?: Record<string, { hours: WeatherData["hours"]; dust: WeatherData["dust"] }>; // 서울 밖 도시 (부산)
 }
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -21,8 +22,13 @@ export async function loadWeather(): Promise<WeatherData | null> {
 }
 
 /** 지금(KST) 시각에 해당하는 예보 */
-export function currentWeather(d: WeatherData | null, now = new Date()): { weather: Weather; dust: number; tmp?: number } | null {
+export function currentWeather(d: WeatherData | null, now = new Date(), city?: string): { weather: Weather; dust: number; tmp?: number } | null {
   if (!d) return null;
+  const c = city && city !== "seoul" ? d.cities?.[city] : null;
+  if (city && city !== "seoul") {
+    if (!c?.hours.length) return null;
+    d = { ...d, ...c };
+  }
   const kst = new Date(now.getTime() + 9 * 3600e3).toISOString();
   const hourKey = kst.slice(0, 13) + ":00";
   const day = kst.slice(0, 10);
