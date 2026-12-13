@@ -1,31 +1,31 @@
 {
- "at": "2026-12-13T07:59:28.654Z",
+ "at": "2026-12-13T13:56:30.730Z",
  "report": {
   "culture-A": "339/339",
   "culture-B": "7/7",
-  "tour-ko": 128,
-  "tour-en": 67,
-  "tour-zh": 56,
-  "tour-ja": 58,
+  "tour-ko": 168,
+  "tour-en": 84,
+  "tour-zh": 67,
+  "tour-ja": 73,
   "seoul": 1714,
-  "keptPast": 18,
+  "keptPast": 23,
   "translate": {
    "engine": "없음(저장된 번역만)",
    "en": {
-    "waiting": 1512,
+    "waiting": 1509,
     "done": 0
    },
    "zh": {
-    "waiting": 1765,
+    "waiting": 1763,
     "done": 0
    },
    "ja": {
-    "waiting": 1765,
+    "waiting": 1763,
     "done": 0
    }
   },
   "events": 1100,
-  "withVenue": 180,
-  "inArea": 594
+  "withVenue": 181,
+  "inArea": 597
  }
 }

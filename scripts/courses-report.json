@@ -1,27 +1,27 @@
 {
- "at": "2026-12-13T07:59:33.257Z",
- "listed": 77,
- "fetched": 0,
- "kept": 36,
+ "at": "2026-12-13T13:56:38.081Z",
+ "listed": 106,
+ "fetched": 29,
+ "kept": 49,
  "stopped": "",
  "ways": {
-  "areaBasedList2 lDongRegnCd": 0,
+  "areaBasedList2 lDongRegnCd": 1,
   "areaBasedList2 areaCode": 0,
-  "locationBasedList2 mapX": 77
+  "locationBasedList2 mapX": 28
  },
  "translate": {
   "en": {
-   "waiting": 111,
+   "waiting": 157,
    "done": 0
   },
   "zh": {
-   "waiting": 112,
+   "waiting": 158,
    "done": 0
   },
   "ja": {
-   "waiting": 112,
+   "waiting": 158,
    "done": 0
   }
  },
- "calls": 3
+ "calls": 97
 }
