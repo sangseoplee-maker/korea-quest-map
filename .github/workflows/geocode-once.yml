@@ -8,19 +8,16 @@ jobs:
         run: |
           set +e
           UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36"
-          for u in https://mediahub.seoul.go.kr/archives/2019580; do
-            echo "=== $u"
-            curl -sL -A "$UA" "$u" -o m.html -w "http %{http_code}\n" --max-time 60
-            python3 - <<'PY'
+          curl -sL -A "$UA" https://mediahub.seoul.go.kr/archives/2019580 -o m.html --max-time 60
+          echo "=== hrefs"
+          grep -oE 'href="[^"]+"' m.html | grep -viE 'mediahub|facebook|twitter|kakao|javascript|\.css|seoul\.go\.kr/(main|seoul)|#' | sort -u | head -40
+          grep -oE '<a [^>]*href="[^"]+"[^>]*>[^<]*(오래가게)[^<]*' m.html | head
+          for u in $(grep -oE 'href="https?://[^"]*(taste|gourmet|food|misik|tasteofseoul)[^"]*"' m.html | cut -d'"' -f2 | sort -u | head -3); do
+            echo "=== $u"; curl -sL -A "$UA" "$u" -o t.html -w "http %{http_code} %{url_effective}\n" --max-time 60
+            grep -oE 'href="[^"]+"' t.html | sort -u | head -60
+            python3 -c "
           import re,html
-          s=open('m.html',encoding='utf-8',errors='ignore').read()
-          t=re.sub(r'<script.*?</script>|<style.*?</style>','',s,flags=re.S)
-          t=re.sub(r'<br\s*/?>|</p>|</li>|</tr>|</td>|</h\d>|</div>','\n',t)
-          t=html.unescape(re.sub(r'<[^>]+>',' ',t))
-          lines=[re.sub(r'\s+',' ',l).strip() for l in t.split('\n')]
-          lines=[l for l in lines if l]
-          i=next((k for k,l in enumerate(lines) if '미식' in l),0)
-          print('\n'.join(lines[i:i+260]))
-          print('LINKS:'); print('\n'.join(sorted(set(re.findall(r'href="([^"]+(?:hwp|pdf|xlsx|download|attach|file)[^"]*)"',s)))))
-          PY
+          s=open('t.html',encoding='utf-8',errors='ignore').read()
+          t=html.unescape(re.sub(r'<[^>]+>',' ',re.sub(r'<script.*?</script>|<style.*?</style>','',s,flags=re.S)))
+          print(re.sub(r'\s+',' ',t)[:3000])"
           done
