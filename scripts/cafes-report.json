@@ -1,8 +1,8 @@
 {
- "at": "2026-12-11T07:41:40.094Z",
- "osm": "1992개 받음",
+ "at": "2026-12-13T13:54:22.623Z",
+ "osm": "2243개 받음",
  "translator": "없음 (저장된 번역만)",
- "kept": 626,
+ "kept": 776,
  "byArea": {
   "gyeongbok": 45,
   "jongno": 45,
@@ -27,10 +27,27 @@
   "gwangnaru": 3,
   "yanghwa": 7,
   "nanji": 1,
-  "gangseo": 1
+  "gangseo": 1,
+  "haeundae": 18,
+  "dalmaji": 8,
+  "songjeong": 6,
+  "osiria": 1,
+  "gwangalli": 13,
+  "centum": 10,
+  "igidae": 3,
+  "seomyeon": 29,
+  "busanstation": 13,
+  "nampo": 29,
+  "gamcheon": 6,
+  "songdo": 0,
+  "yeongdo": 2,
+  "taejongdae": 1,
+  "dongnae": 7,
+  "beomeosa": 1,
+  "dadaepo": 3
  },
  "dropped": {
-  "chain": 597,
+  "chain": 698,
   "notCafe": 37,
   "closed": 1,
   "dup": 2,
@@ -38,15 +55,15 @@
  },
  "translate": {
   "en": {
-   "waiting": 41,
+   "waiting": 122,
    "done": 0
   },
   "zh": {
-   "waiting": 41,
+   "waiting": 122,
    "done": 0
   },
   "ja": {
-   "waiting": 41,
+   "waiting": 122,
    "done": 0
   }
  },
@@ -351,6 +368,158 @@
   ],
   "gangseo": [
    "Ministop / Ministop"
+  ],
+  "haeundae": [
+   "오설록 / Osulloc",
+   "OPS 해운대점 / OPS",
+   "플라잉스콘 / Flying Scones",
+   "아월스커피 / Awolseu Coffee",
+   "모루씨 해리단길 / Morussi Haeridangil",
+   "OPS / Pâtisserie OPS Boulangerie",
+   "Coffee Smith / Coffee Smith",
+   "EZ Coffee / EZ Coffee",
+   "Cafe Creamà / Cafe Creamà",
+   "Homestead Coffee / Homestead Coffee",
+   "하겐다즈 마린시티점 / Hagendajeu",
+   "Baekmidang / Baekmidang",
+   "MIX / MIX",
+   "Coffee 1001 / Coffee 1001",
+   "Duplit / Duplit"
+  ],
+  "dalmaji": [
+   "Tide Coffee Roasters / Tide Coffee Roasters",
+   "디아트커피 / Diart Coffee",
+   "Cafe Woomoo / Cafe Woomoo",
+   "Cafe Milo / Cafe Milo",
+   "The Barn / The Barn",
+   "추리문학관 / Churimunhakgwan",
+   "Cafe Mignon / Cafe Mignon",
+   "Who's who Mumu / Who's who Mumu"
+  ],
+  "songjeong": [
+   "더레스트마린 / The Rest Marine",
+   "시랑이랑 / Sirangirang",
+   "Moon Toast / Moon Toast",
+   "Oldmug / Oldmug",
+   "Morning Blue / Morning Blue",
+   "코랄라니 / Korallani"
+  ],
+  "osiria": [
+   "Kind Uncle / Kind Uncle"
+  ],
+  "gwangalli": [
+   "까사 부사노 / Casa Busano",
+   "유람선 / Cruise Ship",
+   "프리젠트 카페 / Present Coffee & Book Store",
+   "고래당 / Goraedang",
+   "라프광안리점 / Rapeugwanganrijeom",
+   "La feuille / La feuille",
+   "Modeca / Modeca",
+   "Tenebre / Tenebre",
+   "mochi plaisir / mochi plaisir",
+   "러브얼스 / Reobeueolseu",
+   "Kim Mochi / Kim Mochi",
+   "One Way Bread / One Way Bread",
+   "Swiss Backery / Swiss Backery"
+  ],
+  "centum": [
+   "띵크커피부산센텀점 / Think Coffee",
+   "Grotto Caffé / Grotto Caffé",
+   "분홍 / Bunhong",
+   "Doppio Coffee / Doppio Coffee",
+   "티쉑 / Tiswek",
+   "블루보틀 / Beulluboteul",
+   "051 / 051",
+   "도도 앤 갤러리 / Dodo Aen Gaelleori",
+   "빵빵빵 / Ppangppangppang",
+   "Gontran Cherrier / Gontran Cherrier"
+  ],
+  "igidae": [
+   "Haeparang Cafe / Haeparang Cafe",
+   "Haeparang Cafe / Haeparang Cafe",
+   "뚜레주르 용호점 / Tturejureu"
+  ],
+  "seomyeon": [
+   "빈티지38 / VINTAGE38",
+   "유달리 서면점 / U:DALLY",
+   "아뜰리에마카롱 / Atelier Macaron'",
+   "몰레 / MOLLE",
+   "FM커피하우스 1호점 / fm coffee",
+   "고유커피 / Goyu Coffee",
+   "패럿 / parrot",
+   "온나드로잉카페 / Onnadeuroing Cafe",
+   "카페드에떼 / Cafe Deuette",
+   "OHH! Good Thing / OHH! Good Thing",
+   "다전 / Dajeon",
+   "연운당 전포카페거리점 / Yeonundang",
+   "Blackup Coffee / Blackup Coffee",
+   "달달한놀이터 / Dessert shop",
+   "타르타르 부산서면점 / Tareutareu"
+  ],
+  "busanstation": [
+   "Hawaiin Paradise Coffee / Hawaiin Paradise Coffee",
+   "브라운핸즈 / Brown Hands",
+   "빅토리아 베이커리 가든 / Victoria Bakery Garden",
+   "딥커피스트릿 / Deep Coffee Street",
+   "영커피 / Young Coffee",
+   "올선데이 / All Sunday",
+   "온즈베이크 / Onz Bake",
+   "까꼬막카페 / Kkakkomak Cafe",
+   "Cafe Ritto / Cafe Ritto",
+   "ETF 베이커리 / ETF",
+   "스팅프리 커피웍스 / Seutingpeuri Coffee Wokseu",
+   "카페투톤 / Cafe Tuton",
+   "빵의나라 / Ppanguinara"
+  ],
+  "nampo": [
+   "오설록티하우스 광복점 / Osirictok Tea House",
+   "와키와키커피 / Wakey Wakey Coffee",
+   "바우노바 카페 / baunova coffee",
+   "Caffeinated / Caffeinated",
+   "쌍떼드순쌀빵 / JJ in Ssangttede Bakery & Cafe",
+   "클라우드밤 / cafe cloud bam",
+   "티앤북스 남포점 / Tiaenbukseu",
+   "쁘띠갸또 / Le Petit Gateau",
+   "양다방 / Yang Tabang",
+   "Goni's Coffee / Goni's Coffee",
+   "Good ol' days / Good ol' days",
+   "반달 고기 / Half Moon Meat",
+   "Ground27 / Ground27",
+   "정원이 있는 카페 / Jeongwoni Itneun Cafe",
+   "서정다방 / Seojeong Dabang"
+  ],
+  "gamcheon": [
+   "계단 위 푸른집 / Blue House on the Stairs",
+   "우인 / Café Wooin",
+   "풍천 / Pung Chun Cafe",
+   "Green House / Green House",
+   "Gamcheon Bakery / Gamcheon Bakery",
+   "Blue house on the stairs / Blue house on the stairs"
+  ],
+  "songdo": [],
+  "yeongdo": [
+   "커피미미 / coffeemimi",
+   "타르틀레트 / Tareuteulleteu"
+  ],
+  "taejongdae": [
+   "씨엘카페 / CL COFFEE"
+  ],
+  "dongnae": [
+   "모모스 / Momos Coffee",
+   "카페 티아모 / Cafe Tiamo",
+   "리즈커피클럽 / Rijeu Coffee Keulleop",
+   "쿠루미과자점 / Kurumigwajajeom",
+   "씨트론 / Ssiteuron",
+   "꼬마대통령 / Kkomadaetongryeong",
+   "모레아 / Morea"
+  ],
+  "beomeosa": [
+   "숲카페 / Sup Cafe"
+  ],
+  "dadaepo": [
+   "카페 포옹 / Cafe Poong",
+   "빵끗빵끗 / Ppangkkeutppangkkeut",
+   "E.G.YO / E.G.YO"
   ]
  },
  "romanized": [
@@ -394,6 +563,49 @@
   "애플블러썸",
   "효오커피",
   "우드스탁",
-  "별똥별궁"
+  "별똥별궁",
+  "아월스커피",
+  "모루씨 해리단길",
+  "하겐다즈 마린시티점",
+  "추리문학관",
+  "시랑이랑",
+  "코랄라니",
+  "고래당",
+  "라프광안리점",
+  "러브얼스",
+  "분홍",
+  "티쉑",
+  "블루보틀",
+  "도도 앤 갤러리",
+  "빵빵빵",
+  "뚜레주르 용호점",
+  "온나드로잉카페",
+  "카페드에떼",
+  "연운당 전포카페거리점",
+  "타르타르 부산서면점",
+  "집사의 하루 전포점",
+  "명가떡집",
+  "쇼코디저트",
+  "카페숨은",
+  "라운지커피",
+  "꼬까자",
+  "까꼬막카페",
+  "ETF 베이커리",
+  "스팅프리 커피웍스",
+  "카페투톤",
+  "빵의나라",
+  "티앤북스 남포점",
+  "정원이 있는 카페",
+  "서정다방",
+  "콩밭",
+  "타르틀레트",
+  "리즈커피클럽",
+  "쿠루미과자점",
+  "씨트론",
+  "꼬마대통령",
+  "모레아",
+  "숲카페",
+  "카페 포옹",
+  "빵끗빵끗"
  ]
 }
