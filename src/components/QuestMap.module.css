@@ -4252,3 +4252,37 @@
   margin-left: 0;
   color: var(--tx);
 }
+
+/* 맨 위 줄: 지역 이름이 남는 자리를 모두 쓰고(긴 이름은 …), 검색·언어·접기 버튼은 줄어들지 않게.
+   이전에는 줄이 빠듯하면 지역 이름 칸만 0까지 줄어 사라졌음 */
+.hudRow > .top > .areaBtn {
+  flex: 1 1 0;
+  min-width: 2.5em;
+  overflow: hidden;
+}
+.hudRow > .top > .areaBtn b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hudRow > .top > .areaBtn > span:last-child {
+  flex: none;
+}
+.hudRow > .top > .searchBtn,
+.hudRow > .top > .langSel,
+.hudRow > .top > .foldBtn {
+  flex: none;
+}
+.hudRow > .top > .foldBtn {
+  margin-left: 0;
+}
+.langSel select {
+  max-width: 4.5em;
+}
+.topFolded .hudRow > .top {
+  max-width: 100%;
+}
+.topFolded .hudRow > .top > .areaBtn {
+  flex: 0 1 auto;
+}
