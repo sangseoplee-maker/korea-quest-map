@@ -168,7 +168,8 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
+          # Maven 중앙 저장소가 가끔 일시적으로 응답을 못 해서 실패함 → 최대 3번 다시 시도
+          for n in 1 2 3; do ./gradlew --no-daemon assembleDebug && break; [ $n = 3 ] && exit 1; echo "다시 시도 $n"; sleep 30; done
       - name: Rename APK
         run: |
           short=$(echo "$GITHUB_SHA" | cut -c1-7)
@@ -213,7 +214,8 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
+          # Maven 중앙 저장소가 가끔 일시적으로 응답을 못 해서 실패함 → 최대 3번 다시 시도
+          for n in 1 2 3; do ./gradlew --no-daemon assembleDebug && break; [ $n = 3 ] && exit 1; echo "다시 시도 $n"; sleep 30; done
       - name: Rename APK
         run: |
           short=$(echo "$GITHUB_SHA" | cut -c1-7)
