@@ -14,22 +14,10 @@ jobs:
           from PIL import Image
           UA = {"User-Agent": "kqm-reference-fetch/1.0 (one-off modeling reference)"}
           Q = {
-            "lotte": ["Lotte World Tower", "Lotte World Tower top"],
-            "sixtythree": ["63 Building Seoul", "63 Square Yeouido"],
-            "cathedral": ["Myeongdong Cathedral", "Myeong-dong Cathedral facade"],
-            "deoksugung": ["Seokjojeon Deoksugung", "Junghwajeon Deoksugung"],
-            "jongmyo": ["Jongmyo Jeongjeon", "Jongmyo shrine main hall"],
-            "cheongwadae": ["Cheong Wa Dae main building", "Blue House Seoul main hall"],
-            "peacegate": ["World Peace Gate Olympic Park", "Pyeonghwa-ui mun Seoul"],
-            "ddp": ["Dongdaemun Design Plaza", "DDP Seoul aerial"],
-            "bongeunsa": ["Bongeunsa Maitreya Buddha", "Bongeunsa temple"],
-            "jabeolle": ["Ttukseom J-bug", "Ttukseom Hangang Park Jabeolle"],
-            "rainbow": ["Banpo Bridge fountain", "Moonlight Rainbow Fountain"],
-            "seouldal": ["Seoul Dal balloon Yeouido", "Yeouido park balloon"],
-            "magicisland": ["Lotte World Magic Island", "Magic Castle Lotte World"],
-            "inwangsan": ["Inwangsan fortress wall", "Inwangsan"],
-            "bukchon": ["Bukchon Hanok Village", "Bukchon alley hanok"],
-            "namsangol": ["Namsangol Hanok Village", "Namsangol hanok"],
+            "ntower": ["Namsan Seoul Tower 2019", "N Seoul Tower closeup", "YTN Seoul Tower"],
+            "peace2": ["World Peace Gate Seoul", "Peace Gate Olympic Park Seoul night"],
+            "ddp2": ["Dongdaemun Design Plaza aerial", "Dongdaemun Design Plaza Zaha Hadid"],
+            "lotte2": ["Lotte World Tower from Seokchon Lake", "Lotte World Tower base mall"],
           }
           def get(req):
             for a in range(6):
