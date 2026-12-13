@@ -31,7 +31,7 @@ export const SEARCH_CMDS: SearchCmd[] = [
   },
   {
     id: "mich", icon: "🎖️", words: W("미쉐린|미슐랭|미슐렝|michelin|米其林|ミシュラン|스타\\s?맛집"),
-    label: { ko: "미쉐린", en: "Michelin", zh: "米其林", ja: "ミシュラン" },
+    label: { ko: "미슐랭", en: "Michelin", zh: "米其林", ja: "ミシュラン" },
     act: { ko: "미쉐린 식당만 지도에 보기", en: "Show only MICHELIN spots on the map", zh: "地图上只看米其林餐厅", ja: "ミシュランの店だけ地図に表示" },
     go: { cat: "food", sub: "mich" },
   },

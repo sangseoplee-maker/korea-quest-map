@@ -223,7 +223,7 @@ const ko = {
   subT100: "서울미식 100선", subD50: "디저트 50선", subA50: "아시아 50 베스트",
   subH100: "백년가게", subHeri: "서울미래유산",
   subWorth: "방문할 가치", legacySrc: "공식 발표 명단(백년가게·서울미래유산·서울미식 100선·카페·디저트 50선·아시아 50 베스트) · 위치: OpenStreetMap 기여자 · 영업은 방문 전 확인",
-  subMich: "미쉐린", michSrc: "미쉐린 가이드 공식 발표 명단 · 위치: OpenStreetMap 기여자 · 영업·예약은 방문 전 확인",
+  subMich: "미슐랭", michSrc: "미쉐린 가이드 공식 발표 명단 · 위치: OpenStreetMap 기여자 · 영업·예약은 방문 전 확인",
   gTop: "구글 평점 맛집", gTopTitle: "구글 평점 4.3 이상 · 리뷰 100개 이상 식당", gTopNote: "평점·리뷰 수는 Google이 지금 보내 준 값이에요 (저장하지 않음). 이름을 누르면 Google 지도로 열려요.", gTopEmpty: "조건에 맞는 식당을 찾지 못했어요", gTopNoKey: "Google 지도 키가 없어 평점을 불러올 수 없어요", gTopMore: "더 찾기", gTopReviews: "리뷰 {n}",
   partner: "제휴 가맹점",
   medicalNote: "병원·약국은 위치와 연락처만 안내해요",

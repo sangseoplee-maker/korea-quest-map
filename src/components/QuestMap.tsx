@@ -113,7 +113,7 @@ const SUBS: Record<Sub, { icon: string; test: RegExp }> = {
   club: { icon: "🪩", test: /$^/ },
   stage: { icon: "🎭", test: /$^/ },
 };
-const SUB_OF: Partial<Record<CatFilter, Sub[]>> = { shop: ["mart"], food: ["worth", "mich", "a50", "t100", "heri", "h100", "mart"], cafe: ["worth", "d50", "heri", "h100"], show: ["live", "club", "stage"] };
+const SUB_OF: Partial<Record<CatFilter, Sub[]>> = { shop: ["mart"], food: ["mich", "a50", "t100", "heri", "h100"], cafe: ["worth", "d50", "heri", "h100"], show: ["live", "club", "stage"] };
 const SUB_LABEL: Record<Sub, DictKey> = { worth: "subWorth", h100: "subH100", heri: "subHeri", t100: "subT100", d50: "subD50", a50: "subA50", mich: "subMich", market: "subMarket", mart: "subMart", live: "subLive", club: "subClub", stage: "subStage" };
 const liveSub = (k: LiveVenue["k"]): Sub => (k === "club" ? "club" : k === "theater" ? "stage" : "live");
 // 시장 안의 가게·지점(○○시장점, ○○시장약국, ○○상가)은 시장으로 치지 않음
