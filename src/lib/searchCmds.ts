@@ -36,10 +36,40 @@ export const SEARCH_CMDS: SearchCmd[] = [
     go: { cat: "food", sub: "mich" },
   },
   {
-    id: "worth", icon: "🏅", words: W("방문할\\s?가치|백년\\s?가게|미래\\s?유산|노포|오래된\\s?(맛집|식당|가게)|worth|centennial|heritage|老字号|百年|老舗"),
+    id: "worth", icon: "🏅", words: W("방문할\\s?가치|가볼\\s?만한\\s?(맛집|식당)|오래된\\s?(맛집|식당|가게)|worth|老字号|老舗"),
     label: { ko: "방문할 가치", en: "Worth a visit", zh: "值得一去", ja: "行く価値あり" },
     act: { ko: "미쉐린·백년가게·서울미래유산만 지도에 보기", en: "Show MICHELIN, Centennial Store & Seoul Future Heritage spots", zh: "地图上只看米其林·百年老店·首尔未来遗产", ja: "ミシュラン・百年店舗・ソウル未来遺産だけ表示" },
     go: { cat: "food", sub: "worth" },
+  },
+  {
+    id: "h100", icon: "💯", words: W("백년\\s?가게|centennial|百年"),
+    label: { ko: "백년가게", en: "Centennial stores", zh: "百年老店", ja: "百年店舗" },
+    act: { ko: "백년가게만 지도에 보기", en: "Show only Centennial Stores on the map", zh: "地图上只看百年老店", ja: "百年店舗だけ地図に表示" },
+    go: { cat: "food", sub: "h100" },
+  },
+  {
+    id: "heri", icon: "🏛️", words: W("서울\\s?미래\\s?유산|미래\\s?유산|노포|heritage|未来遗产|未来遺産"),
+    label: { ko: "서울미래유산", en: "Seoul Future Heritage", zh: "首尔未来遗产", ja: "ソウル未来遺産" },
+    act: { ko: "서울미래유산 노포만 지도에 보기", en: "Show only Seoul Future Heritage eateries", zh: "地图上只看首尔未来遗产老店", ja: "ソウル未来遺産の老舗だけ表示" },
+    go: { cat: "food", sub: "heri" },
+  },
+  {
+    id: "t100", icon: "🍽️", words: W("서울\\s?미식|미식\\s?100|taste\\s?of\\s?seoul|美食100|美食100選"),
+    label: { ko: "서울미식 100선", en: "Taste of Seoul 100", zh: "首尔美食100选", ja: "ソウル美食100選" },
+    act: { ko: "서울미식 100선만 지도에 보기", en: "Show only Taste of Seoul 100 spots", zh: "地图上只看首尔美食100选", ja: "ソウル美食100選だけ表示" },
+    go: { cat: "food", sub: "t100" },
+  },
+  {
+    id: "d50", icon: "🍰", words: W("디저트\\s?50|카페\\s?50|dessert\\s?50|甜品50|デザート50"),
+    label: { ko: "디저트 50선", en: "Café & Dessert 50", zh: "咖啡甜品50选", ja: "デザート50選" },
+    act: { ko: "서울 카페·디저트 50선만 지도에 보기", en: "Show only Seoul Café & Dessert 50", zh: "地图上只看首尔咖啡·甜品50选", ja: "ソウル カフェ・デザート50選だけ表示" },
+    go: { cat: "cafe", sub: "d50" },
+  },
+  {
+    id: "a50", icon: "🏆", words: W("아시아\\s?50|50\\s?베스트|asia'?s?\\s?50|50\\s?best|亚洲50|アジアのベスト"),
+    label: { ko: "아시아 50 베스트", en: "Asia's 50 Best", zh: "亚洲50最佳", ja: "アジアのベスト50" },
+    act: { ko: "아시아 50 베스트 레스토랑만 지도에 보기", en: "Show only Asia's 50 Best Restaurants", zh: "地图上只看亚洲50最佳餐厅", ja: "アジアのベストレストラン50だけ表示" },
+    go: { cat: "food", sub: "a50" },
   },
   {
     id: "google", icon: "⭐", words: W("구글|google|谷歌|グーグル|평점\\s?맛집|별점|rating"),

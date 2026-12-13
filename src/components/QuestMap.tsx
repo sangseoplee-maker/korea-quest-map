@@ -48,7 +48,7 @@ import { indiegoUrl, LIVE_ICON, loadLiveVenues, type LiveVenue } from "@/lib/liv
 import { loadHangang, type HgPark } from "@/lib/hangang";
 import { goodsFor, loadSouvenirs, SOUVENIR_NAME, type Goods, type SouvenirShop } from "@/lib/goods";
 import { loadMichelin, michBadge, michLine, type MichelinData } from "@/lib/michelin";
-import { loadLegacy, legacyLine, LEGACY_ICON, LEGACY_NAME, type LegacyKind, type LegacySpot } from "@/lib/legacy";
+import { loadLegacy, legacyLine, LEGACY_ICON, LEGACY_NAME, LEGACY_ORDER, type LegacyData, type LegacyKind } from "@/lib/legacy";
 import { loadCafes, type OsmCafe } from "@/lib/cafes";
 import { loadRestaurants, type OsmRestaurant } from "@/lib/restaurants";
 import type { SearchAct } from "@/lib/searchCmds";
@@ -97,19 +97,24 @@ type CatFilter = "all" | "must" | "market" | Category;
 // 시장·음식거리(재래시장 + 먹자골목·음식문화거리)는 먹거리·쇼핑에 걸쳐 있어 따로 한 칸 (이름으로 판별)
 const CATS: CatFilter[] = ["must", "all", "culture", "food", "cafe", "shop", "fun", "market", "view", "show", "nature", "outdoor", "souvenir", "service"];
 // 세부 분류: 쇼핑·먹거리를 고르면 한 줄 더 나옴. 이름으로 판별 (TourAPI·가맹점 공통)
-type Sub = "market" | "mart" | "live" | "club" | "stage" | "mich" | "worth";
+type Sub = "market" | "mart" | "live" | "club" | "stage" | "mich" | "worth" | "h100" | "heri" | "t100" | "d50" | "a50";
 const SUBS: Record<Sub, { icon: string; test: RegExp }> = {
   market: { icon: "🧺", test: /시장|market|市场|市場/i },
   mich: { icon: "🎖️", test: /$^/ }, // 이름으로는 고르지 않음 (미쉐린 명단에 든 곳만)
   worth: { icon: "🏅", test: /$^/ }, // 방문할 가치: 미쉐린·백년가게·서울미래유산 (지정 명단에 든 곳만)
+  h100: { icon: "💯", test: /$^/ },
+  heri: { icon: "🏛️", test: /$^/ },
+  t100: { icon: "🍽️", test: /$^/ },
+  d50: { icon: "🍰", test: /$^/ },
+  a50: { icon: "🏆", test: /$^/ },
   mart: { icon: "🛒", test: /(?<!스)마트|슈퍼|수퍼|이마트|홈플러스|편의점|GS25|CU |세븐일레븐|이마트24|supermarket|mart\b|超市|スーパー|コンビニ/i },
   // 공연·전시 세부: 이름이 아니라 데이터 종류로 정함
   live: { icon: "🎸", test: /$^/ },
   club: { icon: "🪩", test: /$^/ },
   stage: { icon: "🎭", test: /$^/ },
 };
-const SUB_OF: Partial<Record<CatFilter, Sub[]>> = { shop: ["mart"], food: ["worth", "mich", "mart"], cafe: ["worth"], show: ["live", "club", "stage"] };
-const SUB_LABEL: Record<Sub, DictKey> = { worth: "subWorth", mich: "subMich", market: "subMarket", mart: "subMart", live: "subLive", club: "subClub", stage: "subStage" };
+const SUB_OF: Partial<Record<CatFilter, Sub[]>> = { shop: ["mart"], food: ["worth", "mich", "a50", "t100", "heri", "h100", "mart"], cafe: ["worth", "d50", "heri", "h100"], show: ["live", "club", "stage"] };
+const SUB_LABEL: Record<Sub, DictKey> = { worth: "subWorth", h100: "subH100", heri: "subHeri", t100: "subT100", d50: "subD50", a50: "subA50", mich: "subMich", market: "subMarket", mart: "subMart", live: "subLive", club: "subClub", stage: "subStage" };
 const liveSub = (k: LiveVenue["k"]): Sub => (k === "club" ? "club" : k === "theater" ? "stage" : "live");
 // 시장 안의 가게·지점(○○시장점, ○○시장약국, ○○상가)은 시장으로 치지 않음
 const NOT_MARKET = /시장\s*\S*(점|약국|매장|상가|지점)$|시장점\b|branch/i;
@@ -159,7 +164,7 @@ interface Pin {
   goods?: Goods; // 안에 있는 굿즈샵 (박물관·공연장·궁)
   osmShop?: boolean; // OpenStreetMap에서 모은 기념품 가게·카페
   mich?: { g: number; line: string; own: boolean }; // 미쉐린 스타·빕 구르망 (own = 미쉐린 명단으로 새로 만든 핀)
-  legacy?: { k: LegacyKind[]; y?: number; cu?: [string, string]; own: boolean }; // 백년가게·서울미래유산 (own = 그 명단으로 새로 만든 핀)
+  legacy?: { k: LegacyKind[]; y?: number; cu?: [string, string]; d?: Partial<Record<LegacyKind, [string, string]>>; own: boolean }; // 백년가게·서울미래유산 (own = 그 명단으로 새로 만든 핀)
   crowd?: { code: string; park: string }; // 한강공원 모이는 곳: 공원의 실시간 붐빔(서울시 도시데이터 코드)
   cvs?: { hours?: string; park: string }; // 한강공원 안 편의점
 }
@@ -285,7 +290,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [liveV, setLiveV] = useState<LiveVenue[]>([]);
   const [souv, setSouv] = useState<SouvenirShop[]>([]);
   const [mich, setMich] = useState<MichelinData>({ edition: "", items: [] });
-  const [legs, setLegs] = useState<LegacySpot[]>([]);
+  const [legs, setLegs] = useState<LegacyData>({ ed: {}, items: [] });
   const [cafes, setCafes] = useState<OsmCafe[]>([]);
   const [rests, setRests] = useState<OsmRestaurant[]>([]);
   const [hg, setHg] = useState<HgPark[]>([]);
@@ -562,8 +567,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     }
     // 백년가게·서울미래유산 — 이미 있는 핀이면 배지만 더하고, 없으면 새 핀
     const legPins: Pin[] = [];
-    for (const m of legs.filter((x) => x.lat >= bs && x.lat <= bn && x.lon >= bw && x.lon <= be)) {
-      const info = { k: m.k, y: m.y, cu: m.cu };
+    for (const m of legs.items.filter((x) => x.lat >= bs && x.lat <= bn && x.lon >= bw && x.lon <= be)) {
+      const info = { k: LEGACY_ORDER.filter((k) => m.k.includes(k)), y: m.y, cu: m.cu, d: m.d };
       const twin = [...cur, ...extra, ...halls, ...michs].find((p) => nearM(p, m) < 80 && (sameName(p.nameKo, m.n.ko) || sameName(p.name, m.n.en)));
       if (twin) {
         twin.legacy = { ...info, own: false };
@@ -705,7 +710,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     const v = pins.filter(
       (p) =>
         stepOf.has(p.id) ||
-        (sub ? (sub === "mich" ? !!p.mich : sub === "worth" ? !!(p.mich || p.legacy) && (cat !== "cafe" || p.cat === "cafe") : p.sub === sub) : cat === "all" || (cat === "must" ? p.tier === 1 : cat === "market" ? p.sub === "market" || !!p.street : p.cat === cat || !!p.also?.includes(cat))),
+        (sub ? (sub === "mich" ? !!p.mich : sub === "worth" ? !!(p.mich || p.legacy) && (cat !== "cafe" || p.cat === "cafe") : sub === "h100" || sub === "heri" || sub === "t100" || sub === "d50" || sub === "a50" ? !!p.legacy?.k.includes(sub) && (cat !== "cafe" || p.cat === "cafe") : p.sub === sub) : cat === "all" || (cat === "must" ? p.tier === 1 : cat === "market" ? p.sub === "market" || !!p.street : p.cat === cat || !!p.also?.includes(cat))),
     );
     // 겹칠 때 남길 순서: 큐레이션 → 사진 있는 곳 → 나머지
     return v.sort((a, b) => Number(stepOf.has(b.id)) - Number(stepOf.has(a.id)) || (hotRank.get(a.id) ?? hotRank.get(a.hall?.id ?? "") ?? 9) - (hotRank.get(b.id) ?? hotRank.get(b.hall?.id ?? "") ?? 9) || (a.tier ?? 9) - (b.tier ?? 9) || Number(b.curated) - Number(a.curated) || Number(!!b.street) - Number(!!a.street) || Number(!!b.img) - Number(!!a.img));
@@ -1056,7 +1061,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         ...mi.items.filter((v) => v.lat >= area.bbox[0] && v.lat <= area.bbox[2] && v.lon >= area.bbox[1] && v.lon <= area.bbox[3]).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
         ...cf.filter(here).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
         ...rs.filter(here).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
-        ...lg.filter(here).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
+        ...lg.items.filter(here).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
         ...hgp.flatMap((k) => [...k.hot, ...k.cvs]).filter(here).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
       ];
       ctrlRef.current.setArea(area, data, pts);
@@ -1983,7 +1988,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                   !stepOf.has(p.id) && p.fresh && <span className={s.pinHot}>🆕</span>
                 )}
                 {p.mich && <span className={`${s.pinMich} ${p.mich.g ? "" : s.pinBib}`}>{michBadge(p.mich.g)}</span>}
-                {p.legacy && <span className={s.pinLegacy}>{p.legacy.k.map((k) => LEGACY_ICON[k]).join("")}</span>}
+                {p.legacy && <span className={s.pinLegacy}>{p.legacy.k.slice(0, 2).map((k) => LEGACY_ICON[k]).join("")}</span>}
                 {p.crowd && cityOn && (() => {
                   const lv = cgLevel(crowdLv.get(p.crowd.code)?.cg);
                   return lv >= 0 ? <span className={s.pinCrowd} style={{ background: CG_COLOR[lv] }} title={cgText(crowdLv.get(p.crowd.code)?.cg, L)} /> : null;
@@ -2615,7 +2620,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           )}
           {sel.legacy?.k.map((k) => (
             <p key={k} className={s.legacyLine}>
-              <span className={s.legacyTag}>{LEGACY_ICON[k]} {LEGACY_NAME[k][L]}</span> {legacyLine(k, sel.legacy!, L).split(" · ").slice(1).join(" · ")}
+              <span className={s.legacyTag}>{LEGACY_ICON[k]} {LEGACY_NAME[k][L]}</span> {legacyLine(k, sel.legacy!, L, legs.ed[k])}
             </p>
           ))}
           {sel.goods && (

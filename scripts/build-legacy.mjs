@@ -15,6 +15,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { HERITAGE_FOOD, HERITAGE_EDITION, CUISINE_EN } from "../src/data/heritageFood.mjs";
+import { TASTE100, DESSERT50, ASIA50, TASTE_EDITION, ASIA50_EDITION, GROUP_EN } from "../src/data/gourmetLists.mjs";
 import { romanize } from "./romanize.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -82,33 +83,59 @@ async function overpass(q) {
   throw last;
 }
 
-/** 도로명 주소 → 좌표: OSM 주소(도로명+건물번호) → Nominatim (초당 1회 규칙) */
+const cleanAddr = (addr) => addr.replace(/\(.*?\)/g, "").replace(/충구/, "중구").replace(/\s+/g, " ").trim();
+const roadNo = (clean) => clean.match(/([가-힣0-9]+(?:로|길))\s?(\d+(?:-\d+)?)/);
+
+// OSM 주소 점(도로명+건물번호): 필요한 도로 이름을 모아 한 번에 받아 둠 (주소마다 묻으면 너무 느림)
+const ADDR = new Map(); // "도로|번호" → {lat, lon}
+const ASKED = new Set(); // 이미 받아 본 도로
+async function prefetchAddrs(addrs) {
+  if (OFFLINE) return;
+  const streets = [...new Set(addrs.filter(Boolean).map((a) => roadNo(cleanAddr(a))?.[1]).filter((x) => x && !ASKED.has(x)))];
+  const [s, w, n, e] = SEOUL;
+  for (let i = 0; i < streets.length; i += 60) {
+    const part = streets.slice(i, i + 60);
+    try {
+      const els = await overpass(`[out:json][timeout:180];nwr["addr:street"~"^(${part.join("|")})$"]["addr:housenumber"](${s},${w},${n},${e});out center tags;`);
+      for (const x of els) {
+        const lat = x.lat ?? x.center?.lat, lon = x.lon ?? x.center?.lon;
+        const key = `${x.tags["addr:street"]}|${x.tags["addr:housenumber"]}`;
+        if (lat && lon && !ADDR.has(key)) ADDR.set(key, { lat, lon });
+      }
+      part.forEach((x) => ASKED.add(x));
+      console.log(`주소 점: 도로 ${Math.min(i + 60, streets.length)}/${streets.length}, 점 ${ADDR.size}`);
+    } catch (err) {
+      console.error(`! 주소 점 받기 실패 (${err.message}) → Nominatim으로`);
+    }
+    await sleep(2000);
+  }
+}
+
+// Nominatim 결과는 저장해 두고 다음 달에 다시 묻지 않음 (OSM 자료, 초당 1회 규칙)
+const CACHE_F = join(ROOT, "scripts", "legacy-geocache.json");
+const CACHE = JSON.parse(await readFile(CACHE_F, "utf8").catch(() => "{}"));
+
+/** 도로명 주소 → 좌표: OSM 주소 점 → Nominatim */
 async function geocode(addr) {
   if (OFFLINE || !addr) return null;
-  const clean = addr.replace(/\(.*?\)/g, "").replace(/충구/, "중구").replace(/\s+/g, " ").trim();
-  const m = clean.match(/([가-힣0-9]+(?:로|길))\s?(\d+(?:-\d+)?)/);
-  if (m) {
-    try {
-      const [s, w, n, e] = SEOUL;
-      const els = await overpass(`[out:json][timeout:60];nwr["addr:street"="${m[1]}"]["addr:housenumber"="${m[2]}"](${s},${w},${n},${e});out center 1;`);
-      await sleep(700); // 공개 서버 예의상 간격
-      const p = els[0] && { lat: els[0].lat ?? els[0].center?.lat, lon: els[0].lon ?? els[0].center?.lon };
-      if (p?.lat && p?.lon) return { ...p, how: "osm-addr" };
-    } catch {
-      /* 다음 방법 */
-    }
-  }
+  const clean = cleanAddr(addr);
+  const m = roadNo(clean);
+  const hit = m && ADDR.get(`${m[1]}|${m[2]}`);
+  if (hit) return { ...hit, how: "osm-addr" };
   return nominatim(clean.replace(/^서울(특별)?시?\s*/, "서울 ").split(",")[0]);
 }
 async function nominatim(q) {
   if (OFFLINE) return null;
+  if (q in CACHE) return CACHE[q] && { ...CACHE[q], how: "nominatim" };
   try {
     const u = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=kr&accept-language=ko&q=${encodeURIComponent(q)}`;
     const list = await (await fetch(u, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(30000) })).json();
     await sleep(1100);
     const p = list[0] && { lat: Number(list[0].lat), lon: Number(list[0].lon) };
     const [s, w, n, e] = SEOUL;
-    if (p && p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e) return { ...p, how: "nominatim" };
+    const ok = p && p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e;
+    CACHE[q] = ok ? { lat: r6(p.lat), lon: r6(p.lon) } : null;
+    if (ok) return { ...p, how: "nominatim" };
   } catch {
     /* 못 찾음 */
   }
@@ -177,7 +204,9 @@ async function main() {
       );
   const pois = els.map((x) => ({ id: `${x.type}/${x.id}`, lat: x.lat ?? x.center?.lat, lon: x.lon ?? x.center?.lon, t: x.tags || {} })).filter((p) => p.lat && p.lon);
   const prev = JSON.parse(await readFile(OUT, "utf8").catch(() => "{}"));
-  const report = { at: new Date().toISOString(), osmFood: pois.length, h100: { file: "", seoul: 0, kept: 0, dropped: [], missing: [] }, heritage: { list: HERITAGE_FOOD.length, kept: 0, ambiguous: [], missing: [] }, picked: [] };
+  const report = { at: new Date().toISOString(), osmFood: pois.length, h100: { file: "", seoul: 0, kept: 0, dropped: [], missing: [] }, heritage: { list: HERITAGE_FOOD.length, kept: 0, ambiguous: [], missing: [] }, lists: { t100: { list: TASTE100.length, kept: 0, missing: [] }, d50: { list: DESSERT50.length, kept: 0, missing: [] }, a50: { list: ASIA50.length, kept: 0, missing: [] } }, picked: [] };
+
+  await prefetchAddrs([...HERITAGE_FOOD.map((h) => h.addr), ...TASTE100.map((t) => t.addr), ...DESSERT50.map((t) => t.addr)]);
 
   const hitsFor = (keys) => {
     const scored = pois.map((p) => ({ p, sc: Math.max(...["name", "name:ko", "alt_name", "official_name", "old_name", "brand"].map((k) => same(p.t[k], keys))) })).filter((x) => x.sc > 0);
@@ -193,9 +222,12 @@ async function main() {
       if (!twin.k.includes(k)) twin.k.push(k);
       if (it.y && !twin.y) twin.y = it.y;
       if (it.cu && !twin.cu) twin.cu = it.cu;
+      if (it.d) twin.d = { ...twin.d, ...it.d };
+      if (it.enOk) twin.n.en = it.n.en; // 공식 영어 이름이 로마자보다 우선
       return;
     }
     items.push({ ...it, k: [k] });
+    delete items[items.length - 1].enOk;
     report.picked.push(`${k} ${it.n.ko} → ${areaOf(it) ?? "지역 밖"} (${how})`);
   };
 
@@ -243,6 +275,7 @@ async function main() {
     for (const it of prev.items ?? []) if (it.k?.includes("h100")) add({ ...it, k: undefined }, "h100", "지난 결과");
   }
   report.h100.seoul = rows.length;
+  await prefetchAddrs(rows.map((r) => r.addr));
   for (const r of rows) {
     const ko = r.ko.replace(/\s*\(.*?\)\s*/g, "").trim();
     const keys = [norm(ko)].filter((k) => k.length >= 2);
@@ -268,6 +301,62 @@ async function main() {
     add({ id: `lg-${slug(romanize(ko)) || slug(ko)}`, n: { ko, en: romanize(ko) }, lat: r6(at.lat), lon: r6(at.lon), cat: isCafe(ko, poi) ? "cafe" : "food", ...(poi ? { osm: poi.id } : {}) }, "h100", how);
   }
 
+  // 3) 서울미식 100선·서울 카페·디저트 50선 (주소가 있음): 주소 근처의 같은 이름 OSM 점, 없으면 주소 점
+  const variants = (ko, alt = []) => {
+    const base = ko.replace(/\s+(본점|[가-힣A-Za-z0-9]+점)$/, "");
+    const first = ko.split(/\s+/)[0];
+    const generic = /^(카페|레스토랑|바|더|스타벅스|하우스오브신세계|오설록|리스토란테|파티세리)$/.test(first);
+    return [...new Set([ko, base, ...(first.length >= 2 && first !== ko && !generic ? [first] : []), ...alt].map(norm).filter((k) => k.length >= 2))];
+  };
+  const byAddr = async (e) => {
+    const ref = await geocode(e.addr);
+    const gu = guOf(e.addr ?? "");
+    const center = ref ?? (gu ? { lat: GU[gu][0], lon: GU[gu][1] } : null);
+    if (!center) return null;
+    const hits = hitsFor(variants(e.ko, e.alt)).filter((p) => distM(p, center) < (ref ? 300 : 2500));
+    const poi = hits.sort((a, b) => distM(a, center) - distM(b, center))[0];
+    if (poi && (ref || hits.length === 1)) return { at: poi, poi, how: poi.id };
+    return ref ? { at: ref, poi: null, how: ref.how } : null;
+  };
+  for (const e of TASTE100) {
+    const r = await byAddr(e);
+    if (!r) {
+      report.lists.t100.missing.push(`${e.ko} · ${e.addr}`);
+      continue;
+    }
+    report.lists.t100.kept++;
+    const cafe = e.c === "카페·디저트" || isCafe(e.ko, r.poi);
+    add({ id: `lg-${slug(romanize(e.ko)) || slug(e.ko)}`, n: { ko: e.ko, en: romanize(e.ko) }, lat: r6(r.at.lat), lon: r6(r.at.lon), cat: cafe ? "cafe" : "food", d: { t100: [e.c, GROUP_EN[e.c] ?? e.c] }, ...(r.poi ? { osm: r.poi.id } : {}) }, "t100", r.how);
+  }
+  for (const e of DESSERT50) {
+    const r = await byAddr(e);
+    if (!r) {
+      report.lists.d50.missing.push(`${e.ko} · ${e.addr}`);
+      continue;
+    }
+    report.lists.d50.kept++;
+    add({ id: `lg-${slug(romanize(e.ko)) || slug(e.ko)}`, n: { ko: e.ko, en: romanize(e.ko) }, lat: r6(r.at.lat), lon: r6(r.at.lon), cat: "cafe", d: { d50: [e.m, GROUP_EN[e.g] ?? e.g] }, ...(r.poi ? { osm: r.poi.id } : {}) }, "d50", r.how);
+  }
+  // 4) 아시아 50 베스트: 주소가 없어서 위 명단에 이미 있는 곳이면 배지만, 아니면 서울 전체에서 이름이 하나뿐인 OSM 점
+  for (const e of ASIA50) {
+    const keys = variants(e.ko, [...(e.alt ?? []), e.en]);
+    const known = items.find((x) => same(x.n.ko, keys) === 2 || keys.includes(norm(x.n.ko)));
+    const d = { a50: [String(e.r), String(e.r)] };
+    if (known) {
+      add({ ...known, d, n: { ko: known.n.ko, en: e.en }, enOk: true }, "a50", "명단");
+      report.lists.a50.kept++;
+      continue;
+    }
+    const hits = hitsFor(keys);
+    const spread = hits.length ? Math.max(...hits.map((x) => distM(x, hits[0]))) : 0;
+    if (!hits.length || spread > 300) {
+      report.lists.a50.missing.push(`${e.r}. ${e.ko} (${e.en})${hits.length ? ` 같은 이름 ${hits.length}곳` : ""}`);
+      continue;
+    }
+    report.lists.a50.kept++;
+    add({ id: `lg-${slug(e.en)}`, n: { ko: e.ko, en: e.en }, enOk: true, lat: r6(hits[0].lat), lon: r6(hits[0].lon), cat: "food", d, osm: hits[0].id }, "a50", hits[0].id);
+  }
+
   // 같은 id가 겹치지 않게
   const ids = new Set();
   for (const it of items) {
@@ -275,10 +364,11 @@ async function main() {
     while (ids.has(id)) id = `${it.id}-${i++}`;
     ids.add((it.id = id));
   }
-  const out = { updated: new Date().toISOString().slice(0, 10), heritage: HERITAGE_EDITION, items };
+  const out = { updated: new Date().toISOString().slice(0, 10), ed: { heri: HERITAGE_EDITION, t100: TASTE_EDITION, d50: TASTE_EDITION, a50: ASIA50_EDITION }, items };
   await writeFile(OUT, JSON.stringify(out) + "\n");
   await writeFile(REPORT, JSON.stringify(report, null, 1) + "\n");
-  console.log(`미래유산 ${report.heritage.kept}/${HERITAGE_FOOD.length}, 백년가게 ${report.h100.kept}/${rows.length} → 핀 ${items.length}곳 (지역 안 ${items.filter((x) => areaOf(x)).length})`);
+  if (!OFFLINE) await writeFile(CACHE_F, "{\n" + Object.entries(CACHE).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n") + "\n}\n");
+  console.log(`미래유산 ${report.heritage.kept}/${HERITAGE_FOOD.length}, 백년가게 ${report.h100.kept}/${rows.length}, 미식100 ${report.lists.t100.kept}, 디저트50 ${report.lists.d50.kept}, 아시아50 ${report.lists.a50.kept} → 핀 ${items.length}곳 (지역 안 ${items.filter((x) => areaOf(x)).length})`);
   console.log(JSON.stringify(report, null, 1));
 }
 
