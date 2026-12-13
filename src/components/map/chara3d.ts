@@ -60,24 +60,6 @@ function teardrop(wid: number, len: number, depth: number) {
   return g.clone();
 }
 const surfZ = (x: number, y: number, r: number) => Math.sqrt(Math.max(0, r * r - x * x - y * y));
-/**
- * 갸름한 얼굴: 공 모양 얼굴의 아래쪽을 점점 좁히고 턱을 살짝 내려 턱선을 만듦.
- * amount 0 = 동그란 얼굴, 0.45 정도면 V자에 가까운 턱.
- */
-function slimFace(g: THREE.BufferGeometry, r: number, amount: number) {
-  const p = g.getAttribute("position");
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const yn = y / r;
-    if (yn >= -0.05) continue;
-    const t = Math.min(1, (-0.05 - yn) / 0.95);
-    const k = 1 - amount * Math.pow(t, 1.3);
-    const front = z > 0 ? 1 : 0.6; // 뒤통수는 덜 좁힘
-    p.setXYZ(i, x * k, y * (1 + amount * 0.12 * t), z * (1 - amount * 0.25 * front * Math.pow(t, 1.7)));
-  }
-  g.computeVertexNormals();
-  return g;
-}
 const smooth = (cur: number, goal: number, k: number) => cur + (goal - cur) * Math.min(1, k);
 const shadowBlob = (r: number) => {
   const b = new THREE.Mesh(
@@ -310,13 +292,11 @@ function buildPerson(p: PersonSpec): CharaModel {
   head.position.y = 0.03;
   neck.add(head);
   const R = 0.235, HC = 0.235; // 얼굴 반지름, 얼굴 가운데 높이
-  const slim = Math.max(0.3, Math.min(0.5, 0.38 + (1 - (p.face.chin ?? 1)) * 1.0));
-  const face = mesh(slimFace(sph(R, 36, 28), R, slim), skin, 0, HC, 0);
-  const fw = (p.face.faceW ?? 1) * 0.95;
-  face.scale.set(0.97 * fw, 1.0, 0.96);
+  // 동그란 얼굴: 공 모양 그대로, 캐릭터마다 볼 폭만 조금 다름
+  const face = mesh(sph(R, 36, 28), skin, 0, HC, 0);
+  const fw = p.face.faceW ?? 1;
+  face.scale.set(fw, 0.98, 0.96);
   head.add(face);
-  // 턱: 아래로 갈수록 갸름하게 (애니풍 얼굴선)
-  for (const sx of [-1, 1]) head.add(blob(skin, 0.026, 0.04, 0.02, sx * R * 0.95 * fw, HC - 0.025, -0.01));
 
   // 얼굴 그림 (눈·눈썹·코·입·홍조): 텍스처로 그려 얼굴 앞에 붙임
   const faceOpts = { eye: p.eyes ?? "#6b3f2a", brow: p.hair, skin: p.skin, girl: p.girl ?? false, style: p.face };
@@ -327,7 +307,7 @@ function buildPerson(p: PersonSpec): CharaModel {
     polygonOffset: true,
     polygonOffsetFactor: -2,
   });
-  const decal = new THREE.Mesh(slimFace(faceShell(R * 1.004, 0.207), R * 1.004, slim), faceMat);
+  const decal = new THREE.Mesh(faceShell(R * 1.004, 0.207), faceMat);
   decal.renderOrder = 2;
   face.add(decal);
   const EYE_Y = HC - 0.021, EYE_X = 0.085;
