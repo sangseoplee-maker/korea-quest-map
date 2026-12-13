@@ -1,3 +1,4 @@
+import { dataFetch } from "@/lib/offline";
 import type { Locale } from "./i18n";
 
 /**
@@ -9,7 +10,6 @@ export interface PlaceDetail {
   h?: string;
 }
 
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
 const cache = new Map<string, Promise<PlaceDetail | null>>();
 
@@ -17,7 +17,7 @@ export function loadDetail(tourId: string): Promise<PlaceDetail | null> {
   if (!/^t[a-z]{0,2}\d+$/.test(tourId)) return Promise.resolve(null);
   let p = cache.get(tourId);
   if (!p) {
-    p = fetch(`${BASE}/details/${tourId}.json?v=${VER}`)
+    p = dataFetch(`/details/${tourId}.json?v=${VER}`)
       .then((r) => (r.ok ? (r.json() as Promise<PlaceDetail>) : null))
       .then((d) => (d && d.o && Object.values(d.o).some(Boolean) ? d : d?.h ? { o: {}, h: d.h } : null))
       .catch(() => null);

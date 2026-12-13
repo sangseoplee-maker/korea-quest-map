@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "supabase/**",
     "public/sw.js",
+    // 앱 포장(Capacitor)이 만든 네이티브 프로젝트와 그 안에 복사된 웹 빌드
+    "android/**",
+    "ios/**",
   ]),
 ]);
 

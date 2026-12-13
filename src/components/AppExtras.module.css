@@ -1,0 +1,138 @@
+/* 앱 기능(도착 체크인·오프라인 지도·알림)용 작은 스타일. 변수는 QuestMap .root 것을 씀 */
+
+.offRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  padding: 8px;
+  border-radius: var(--r-sm);
+  background: rgba(77, 171, 247, 0.1);
+  font-size: var(--fs-sm);
+}
+.offRow > span {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--fw-b);
+}
+.offRow small {
+  display: block;
+  font-weight: 400;
+  color: var(--mu);
+  margin-top: 2px;
+}
+.offRow button {
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: var(--fs-sm);
+  border: 1px solid var(--bd);
+  background: var(--panel-solid);
+  color: var(--tx);
+  border-radius: var(--r-pill);
+  padding: 5px 10px;
+  cursor: pointer;
+}
+.offRow button.offGet {
+  background: var(--ac);
+  border-color: transparent;
+  color: #fff;
+  font-weight: var(--fw-b);
+}
+.offRow button:disabled {
+  opacity: 0.6;
+}
+.offBar {
+  display: block;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: var(--r-pill);
+  background: var(--bd);
+  overflow: hidden;
+}
+.offBar i {
+  display: block;
+  height: 100%;
+  background: var(--ac);
+  transition: width 0.2s;
+}
+.offList {
+  max-height: 260px;
+  overflow: auto;
+}
+
+/* 권한을 묻기 전 안내 (접근 권한 고지) */
+.sheetBack {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 10px calc(14px + env(safe-area-inset-bottom, 0px));
+}
+.sheet {
+  width: min(420px, 100%);
+  background: var(--panel-solid);
+  color: var(--tx);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow);
+  padding: 16px;
+  animation: sheetIn 0.25s ease-out;
+}
+.sheet h3 {
+  margin: 0 0 6px;
+  font-size: var(--fs-lg);
+}
+.sheet p {
+  margin: 0 0 12px;
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  color: var(--mu);
+}
+.sheetBtns {
+  display: flex;
+  gap: 8px;
+}
+@keyframes sheetIn {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+}
+
+/* 인터넷이 끊겼을 때 위쪽 띠 */
+.offline {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(56px + env(safe-area-inset-top, 0px));
+  z-index: 5;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  background: #2b2d42;
+  color: #fff;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-b);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* 장소 카드의 체크인 안내 한 줄 */
+.ciNote {
+  margin: 4px 0 0;
+  font-size: var(--fs-xs);
+  color: var(--mu);
+}
+.questProg {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-b);
+}
+.questProg .offBar {
+  flex: 1;
+  margin: 0;
+}
