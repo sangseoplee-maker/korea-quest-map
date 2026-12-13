@@ -42,6 +42,7 @@ export interface TourPlace {
   s?: 1; // 먹자골목·음식문화거리
   since?: string; // 우리 지도에 처음 들어온 날 (YYYY-MM-DD, 60일까지만)
   cr?: string; // 관광공사 등록일 (YYYYMMDD, 90일 안일 때만)
+  vb?: "spot" | "food" | "walk"; // 비짓부산(부산광역시) 명소·맛집·도보여행 (scripts/build-busan.mjs)
 }
 
 /** 🆕 새로 생긴 곳: 우리 지도에 들어온 지 14일, 또는 관광공사 등록 30일 안 */
@@ -55,15 +56,26 @@ export function newSince(t: Pick<TourPlace, "since" | "cr">, now = Date.now()): 
   return null;
 }
 
-export async function loadTourPlaces(area: AreaMeta): Promise<TourPlace[]> {
+async function tourFile(path: string): Promise<TourPlace[]> {
   try {
-    const res = await dataFetch(`/places/${area.id}.json?v=${VER}`);
+    const res = await dataFetch(`${path}?v=${VER}`);
     if (!res.ok) return [];
     const data = (await res.json()) as { places?: TourPlace[] };
     return data.places ?? [];
   } catch {
     return [];
   }
+}
+
+const squash = (s?: string) => (s ?? "").replace(/\s|\(.*?\)/g, "");
+const near = (a: TourPlace, b: TourPlace) => Math.abs(a.lat - b.lat) < 0.0006 && Math.abs(a.lon - b.lon) < 0.0007; // 60m 안팎
+
+/** 관광공사 장소 + (부산이면) 비짓부산 명소·맛집·도보여행. 같은 곳(가까운 같은 이름)은 관광공사 쪽만 남김 */
+export async function loadTourPlaces(area: AreaMeta): Promise<TourPlace[]> {
+  const [tour, vb] = await Promise.all([tourFile(`/places/${area.id}.json`), area.city === "busan" ? tourFile(`/visitbusan/${area.id}.json`) : Promise.resolve([])]);
+  if (!vb.length) return tour;
+  const extra = vb.filter((v) => !tour.some((t) => near(t, v) && (squash(t.n.ko) === squash(v.n.ko) || squash(t.n.ko).includes(squash(v.n.ko)) || squash(v.n.ko).includes(squash(t.n.ko)))));
+  return [...tour, ...extra];
 }
 
 export async function loadAreaData(area: AreaMeta, places: Place[]): Promise<AreaData> {

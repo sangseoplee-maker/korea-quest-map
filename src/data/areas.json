@@ -599,5 +599,453 @@
     "ldong": [
       500
     ]
+  },
+  {
+    "id": "haeundae",
+    "city": "busan",
+    "bbox": [
+      35.1495,
+      129.138,
+      35.1685,
+      129.1735
+    ],
+    "hills": [],
+    "name": {
+      "ko": "해운대·동백섬·마린시티",
+      "en": "Haeundae · Dongbaekseom · Marine City",
+      "zh": "海云台·冬柏岛·海洋城",
+      "ja": "海雲台・冬柏島・マリンシティ"
+    },
+    "sigungu": [
+      16
+    ],
+    "ldong": [
+      350
+    ]
+  },
+  {
+    "id": "gwangalli",
+    "city": "busan",
+    "bbox": [
+      35.1425,
+      129.1,
+      35.1625,
+      129.1375
+    ],
+    "hills": [],
+    "name": {
+      "ko": "광안리·민락수변공원",
+      "en": "Gwangalli · Millak Waterfront Park",
+      "zh": "广安里·民乐水边公园",
+      "ja": "広安里・民楽水辺公園"
+    },
+    "sigungu": [
+      12,
+      4
+    ],
+    "ldong": [
+      500,
+      290
+    ]
+  },
+  {
+    "id": "nampo",
+    "city": "busan",
+    "bbox": [
+      35.0905,
+      129.0185,
+      35.1095,
+      129.0425
+    ],
+    "hills": [
+      {
+        "lat": 35.1008,
+        "lon": 129.0326,
+        "r": 220,
+        "h": 45
+      }
+    ],
+    "name": {
+      "ko": "남포·자갈치·국제시장·부산타워",
+      "en": "Nampo · Jagalchi · Gukje Market · Busan Tower",
+      "zh": "南浦·札嘎其·国际市场·釜山塔",
+      "ja": "南浦・チャガルチ・国際市場・釜山タワー"
+    },
+    "sigungu": [
+      15,
+      11
+    ],
+    "ldong": [
+      110,
+      140
+    ]
+  },
+  {
+    "id": "gamcheon",
+    "city": "busan",
+    "bbox": [
+      35.0875,
+      128.999,
+      35.1045,
+      129.0195
+    ],
+    "hills": [
+      {
+        "lat": 35.0915,
+        "lon": 129.0045,
+        "r": 700,
+        "h": 150
+      }
+    ],
+    "name": {
+      "ko": "감천문화마을",
+      "en": "Gamcheon Culture Village",
+      "zh": "甘川文化村",
+      "ja": "甘川文化村"
+    },
+    "sigungu": [
+      10,
+      11
+    ],
+    "ldong": [
+      380,
+      140
+    ]
+  },
+  {
+    "id": "yeongdo",
+    "city": "busan",
+    "bbox": [
+      35.0715,
+      129.031,
+      35.0975,
+      129.0585
+    ],
+    "hills": [
+      {
+        "lat": 35.0805,
+        "lon": 129.0525,
+        "r": 900,
+        "h": 190
+      }
+    ],
+    "name": {
+      "ko": "영도·흰여울문화마을",
+      "en": "Yeongdo · Huinnyeoul Culture Village",
+      "zh": "影岛·白浅滩文化村",
+      "ja": "影島・ヒンヨウル文化村"
+    },
+    "sigungu": [
+      14,
+      15
+    ],
+    "ldong": [
+      200,
+      110
+    ]
+  },
+  {
+    "id": "seomyeon",
+    "city": "busan",
+    "bbox": [
+      35.144,
+      129.0495,
+      35.172,
+      129.0715
+    ],
+    "hills": [],
+    "name": {
+      "ko": "서면·전포카페거리",
+      "en": "Seomyeon · Jeonpo Café Street",
+      "zh": "西面·田浦咖啡街",
+      "ja": "西面・田浦カフェ通り"
+    },
+    "sigungu": [
+      7
+    ],
+    "ldong": [
+      230
+    ]
+  },
+  {
+    "id": "haedong",
+    "city": "busan",
+    "bbox": [
+      35.1795,
+      129.2035,
+      35.2005,
+      129.2295
+    ],
+    "hills": [],
+    "name": {
+      "ko": "해동용궁사·오시리아",
+      "en": "Haedong Yonggungsa · Osiria",
+      "zh": "海东龙宫寺·奥西利亚",
+      "ja": "海東龍宮寺・オシリア"
+    },
+    "sigungu": [
+      3
+    ],
+    "ldong": [
+      710
+    ]
+  },
+  {
+    "id": "centum",
+    "city": "busan",
+    "bbox": [
+      35.161,
+      129.118,
+      35.177,
+      129.1378
+    ],
+    "hills": [],
+    "name": {
+      "ko": "센텀시티·영화의전당·벡스코",
+      "en": "Centum City · Cinema Center · BEXCO",
+      "zh": "Centum City·电影殿堂·BEXCO",
+      "ja": "センタムシティ・映画の殿堂・BEXCO"
+    },
+    "sigungu": [
+      16
+    ],
+    "ldong": [
+      350
+    ]
+  },
+  {
+    "id": "choryang",
+    "city": "busan",
+    "bbox": [
+      35.11,
+      129.03,
+      35.126,
+      129.047
+    ],
+    "hills": [
+      {
+        "lat": 35.123,
+        "lon": 129.033,
+        "r": 500,
+        "h": 120
+      }
+    ],
+    "name": {
+      "ko": "부산역·초량이바구길·차이나타운",
+      "en": "Busan Station · Choryang Ibagu-gil · Chinatown",
+      "zh": "釜山站·草梁故事路·唐人街",
+      "ja": "釜山駅・草梁イバグキル・チャイナタウン"
+    },
+    "sigungu": [
+      5
+    ],
+    "ldong": [
+      170
+    ]
+  },
+  {
+    "id": "songdo",
+    "city": "busan",
+    "bbox": [
+      35.062,
+      129.006,
+      35.082,
+      129.03
+    ],
+    "hills": [
+      {
+        "lat": 35.065,
+        "lon": 129.014,
+        "r": 500,
+        "h": 110
+      }
+    ],
+    "name": {
+      "ko": "송도해수욕장·해상케이블카",
+      "en": "Songdo Beach · Marine Cable Car",
+      "zh": "松岛海水浴场·海上缆车",
+      "ja": "松島海水浴場・海上ケーブルカー"
+    },
+    "sigungu": [
+      11
+    ],
+    "ldong": [
+      140
+    ]
+  },
+  {
+    "id": "taejongdae",
+    "city": "busan",
+    "bbox": [
+      35.044,
+      129.072,
+      35.064,
+      129.096
+    ],
+    "hills": [
+      {
+        "lat": 35.054,
+        "lon": 129.085,
+        "r": 900,
+        "h": 230
+      }
+    ],
+    "name": {
+      "ko": "태종대",
+      "en": "Taejongdae",
+      "zh": "太宗台",
+      "ja": "太宗台"
+    },
+    "sigungu": [
+      14
+    ],
+    "ldong": [
+      200
+    ]
+  },
+  {
+    "id": "oryukdo",
+    "city": "busan",
+    "bbox": [
+      35.097,
+      129.108,
+      35.118,
+      129.133
+    ],
+    "hills": [
+      {
+        "lat": 35.11,
+        "lon": 129.12,
+        "r": 700,
+        "h": 150
+      }
+    ],
+    "name": {
+      "ko": "이기대·오륙도 스카이워크",
+      "en": "Igidae · Oryukdo Skywalk",
+      "zh": "二妓台·五六岛天空步道",
+      "ja": "二妓台・五六島スカイウォーク"
+    },
+    "sigungu": [
+      4
+    ],
+    "ldong": [
+      290
+    ]
+  },
+  {
+    "id": "cheongsapo",
+    "city": "busan",
+    "bbox": [
+      35.154,
+      129.18,
+      35.184,
+      129.206
+    ],
+    "hills": [
+      {
+        "lat": 35.168,
+        "lon": 129.188,
+        "r": 700,
+        "h": 150
+      }
+    ],
+    "name": {
+      "ko": "청사포·송정해수욕장",
+      "en": "Cheongsapo · Songjeong Beach",
+      "zh": "青沙浦·松亭海水浴场",
+      "ja": "青沙浦・松亭海水浴場"
+    },
+    "sigungu": [
+      16
+    ],
+    "ldong": [
+      350
+    ]
+  },
+  {
+    "id": "dadaepo",
+    "city": "busan",
+    "bbox": [
+      35.036,
+      128.956,
+      35.056,
+      128.98
+    ],
+    "hills": [
+      {
+        "lat": 35.04,
+        "lon": 128.974,
+        "r": 400,
+        "h": 70
+      }
+    ],
+    "name": {
+      "ko": "다대포해수욕장·몰운대",
+      "en": "Dadaepo Beach · Molundae",
+      "zh": "多大浦海水浴场·没云台",
+      "ja": "多大浦海水浴場・没雲台"
+    },
+    "sigungu": [
+      10
+    ],
+    "ldong": [
+      380
+    ]
+  },
+  {
+    "id": "unpark",
+    "city": "busan",
+    "bbox": [
+      35.117,
+      129.069,
+      35.139,
+      129.107
+    ],
+    "hills": [],
+    "name": {
+      "ko": "UN기념공원·부산박물관",
+      "en": "UN Memorial Cemetery · Busan Museum",
+      "zh": "联合国纪念公园·釜山博物馆",
+      "ja": "国連記念公園・釜山博物館"
+    },
+    "sigungu": [
+      4
+    ],
+    "ldong": [
+      290
+    ]
+  },
+  {
+    "id": "dongnae",
+    "city": "busan",
+    "bbox": [
+      35.198,
+      129.072,
+      35.228,
+      129.097
+    ],
+    "hills": [
+      {
+        "lat": 35.219,
+        "lon": 129.073,
+        "r": 600,
+        "h": 110
+      }
+    ],
+    "name": {
+      "ko": "동래온천·동래읍성·온천장",
+      "en": "Dongnae Hot Springs · Dongnae Fortress · Oncheonjang",
+      "zh": "东莱温泉·东莱邑城·温泉场",
+      "ja": "東莱温泉・東莱邑城・温泉場"
+    },
+    "sigungu": [
+      6,
+      2
+    ],
+    "ldong": [
+      260,
+      410
+    ]
   }
 ]

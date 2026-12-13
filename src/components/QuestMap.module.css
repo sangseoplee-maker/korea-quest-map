@@ -304,6 +304,25 @@
 .night .worldLand {
   fill: #2f4b3e;
 }
+/* 바다 (부산 같은 바닷가 도시 그림 바탕) */
+.worldSea {
+  fill: #bfe3f5;
+}
+.night .worldSea {
+  fill: #1f3a52;
+}
+/* 지역 고르기의 도시 탭 (서울 · 부산) */
+.cityTabs {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+.cityTabs button {
+  flex: 1;
+  padding: 6px 10px;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-b);
+}
 .worldRiver {
   fill: none;
   stroke: #6fb8e6;
@@ -966,6 +985,53 @@
 .avSw .swOn {
   outline: 3px solid var(--ac);
   outline-offset: 1px;
+}
+/* 캐릭터 15종 고르기 */
+.avPickTitle {
+  margin: 10px 0 4px;
+  font-size: 13px;
+  opacity: 0.85;
+}
+.avGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+.avGroup > span {
+  flex: 0 0 40px;
+  font-size: 12px;
+  opacity: 0.7;
+}
+.avGrid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.avGrid button {
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: #fbf3e4;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+.avGrid button img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.avGrid button:active {
+  transform: scale(0.94);
+}
+.avGrid .avPickOn {
+  border-color: #ff8a5c;
+  background: #ffe9d6;
+  box-shadow: 0 0 0 2px rgba(255, 138, 92, 0.25);
 }
 .shareRow {
   display: flex;
@@ -2874,6 +2940,27 @@
   color: #b3261e;
   border: 1px solid #b3261e;
 }
+.pinLocal {
+  position: absolute;
+  top: -9px;
+  right: -12px;
+  padding: 1px 4px;
+  border-radius: var(--r-pill);
+  background: #1f6f4a;
+  color: #fff;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-x);
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.localLine {
+  margin: 6px 0 2px;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-b);
+  color: #1f6f4a;
+}
 .michLine {
   margin: 6px 0 2px;
   font-size: var(--fs-sm);
@@ -4050,4 +4137,205 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .locPulse { animation: none; opacity: 0.25; }
+}
+
+/* ───────── 위쪽 메뉴 슬림하게 (지도 넓게, 글자 크기는 그대로 두고 여백·높이만 줄임) */
+.leftCol {
+  top: calc(6px + env(safe-area-inset-top, 0px));
+  left: 6px;
+  right: 6px;
+  gap: 4px;
+}
+.hudRow {
+  gap: 4px;
+}
+.hudRow > .hud {
+  min-height: 34px;
+}
+.top {
+  gap: 4px;
+  padding: 2px 4px;
+}
+.areaBtn {
+  padding: 2px 3px;
+  font-size: 14px;
+}
+.searchBtn {
+  font-size: var(--fs-base);
+  padding: 2px 3px;
+}
+.chips {
+  gap: 4px;
+  padding: 4px;
+}
+.langs a,
+.chips button {
+  padding: 3px 7px;
+}
+.subChips,
+.courseChips,
+.hudRow > .courseChips {
+  padding: 3px 4px;
+}
+.xpPill {
+  gap: 5px;
+  padding: 2px 8px 2px 3px;
+}
+.xpAv {
+  width: 24px;
+  height: 24px;
+  font-size: var(--fs-base);
+}
+.xpTxt {
+  gap: 2px;
+}
+.wxPill {
+  gap: 4px;
+  padding: 2px 7px 2px 5px;
+}
+.wxIco {
+  font-size: 15px;
+}
+.toolRow {
+  gap: 6px;
+}
+.sideTools {
+  gap: 4px;
+}
+.sideTools > .compass,
+.sideTools > .helpBtn,
+.helpBtn {
+  width: 32px;
+  height: 32px;
+}
+.helpBtn {
+  font-size: 14px !important;
+}
+.festChip {
+  padding: 5px 10px 5px 8px;
+}
+.locator {
+  width: 84px;
+  padding: 4px;
+}
+@media (max-width: 520px) {
+  .hudRow > .hud {
+    min-height: 32px;
+  }
+  .locator {
+    width: 70px;
+  }
+}
+
+/* 위 메뉴 접기 버튼 · 접었을 때는 동네 이름·검색·펼치기만 남김 (지도만 보기) */
+.topFoldBtn {
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--mu);
+  font-size: 17px;
+  min-width: 28px;
+  min-height: 28px;
+  line-height: 1;
+  padding: 4px 6px;
+  margin-left: auto;
+  cursor: pointer;
+}
+.topFolded > :not(:first-child),
+.topFolded > :first-child > :not(.top),
+.topFolded .langs,
+.topFolded .langSel {
+  display: none !important;
+}
+.topFolded .hudRow > .top {
+  flex: none;
+}
+.topFolded .topFoldBtn {
+  margin-left: 0;
+  color: var(--tx);
+}
+
+/* 맨 위 줄: 지역 이름이 남는 자리를 모두 쓰고(긴 이름은 …), 검색·언어·접기 버튼은 줄어들지 않게.
+   이전에는 줄이 빠듯하면 지역 이름 칸만 0까지 줄어 사라졌음 */
+.hudRow > .top > .areaBtn {
+  flex: 1 1 0;
+  min-width: 2.5em;
+  overflow: hidden;
+}
+.hudRow > .top > .areaBtn b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hudRow > .top > .areaBtn > span:last-child {
+  flex: none;
+}
+.hudRow > .top > .searchBtn,
+.hudRow > .top > .langSel,
+.hudRow > .top > .topFoldBtn {
+  flex: none;
+}
+.hudRow > .top > .topFoldBtn {
+  margin-left: 0;
+}
+.langSel select {
+  max-width: 4.5em;
+}
+.topFolded .hudRow > .top {
+  max-width: 100%;
+}
+.topFolded .hudRow > .top > .areaBtn {
+  flex: 0 1 auto;
+}
+/* 백년가게 💯·서울미래유산 🏛️: 핀 오른쪽 아래 작은 배지 (미쉐린 리본은 오른쪽 위) */
+.pinLegacy {
+  position: absolute;
+  right: -11px;
+  bottom: -5px;
+  padding: 0 3px;
+  border-radius: var(--r-pill);
+  background: #fff8e6;
+  border: 1px solid #c9922e;
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+  letter-spacing: -1px;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+}
+.legacyLine {
+  margin: 6px 0 2px;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-b);
+  color: #7a5212;
+}
+.legacyTag {
+  display: inline-block;
+  padding: 0 7px;
+  border-radius: var(--r-pill);
+  background: #fff3d6;
+  border: 1px solid #c9922e;
+  color: #6b4510;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-x);
+}
+
+/* 나침반: 그림(SVG) 하나로 그림 (예전 삼각 바늘 두 개는 안 씀) */
+.compass .rose {
+  inset: 1px;
+  border: 0;
+}
+.compass .rose svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 오른쪽 아래 삼선(☰) 메뉴 버튼: 밤에도 낮과 같은 흰 바탕·짙은 글자 (밤 패널색이면 까맣게만 보였음) */
+.ctlToggle,
+.night .ctlToggle {
+  background: rgba(255, 255, 255, 0.93);
+  border-color: rgba(0, 0, 0, 0.09);
+  color: #2b2d42;
 }

@@ -198,6 +198,110 @@ function stitch(ways) {
   return rings;
 }
 
+// ───────── 바다 (해안선 → 바다 다각형)
+// OSM에서 바다는 다각형이 없고 해안선(natural=coastline) 선만 있다. 해안선은 땅이 왼쪽, 바다가 오른쪽이 되게 그려져 있으므로
+// 네모 안으로 자른 해안선 조각마다 '끝점 → 네모 둘레를 시계 방향으로 → 다음 조각 시작점'으로 이어 바다 다각형을 만든다.
+// 네모 안에 완전히 들어온 닫힌 해안선(작은 섬)은 무시 (바다로 칠해짐).
+
+export function coastLines(osm) {
+  const lines = [];
+  for (const el of osm.elements || []) if (el.type === "way" && el.geometry && el.tags?.natural === "coastline") lines.push(el.geometry);
+  return lines;
+}
+
+/** 해안선 way들을 방향 그대로 이어 붙임 (뒤집지 않음: 방향이 땅·바다를 정함) */
+function joinCoast(ways) {
+  const key = (p) => `${p.lat.toFixed(7)},${p.lon.toFixed(7)}`;
+  const chains = ways.map((w) => w.slice()).filter((w) => w.length > 1);
+  let merged = true;
+  while (merged) {
+    merged = false;
+    const byStart = new Map(chains.map((c, i) => [key(c[0]), i]));
+    for (let i = 0; i < chains.length; i++) {
+      const c = chains[i];
+      if (key(c[0]) === key(c[c.length - 1])) continue; // 이미 닫힘
+      const j = byStart.get(key(c[c.length - 1]));
+      if (j === undefined || j === i) continue;
+      chains[i] = c.concat(chains[j].slice(1));
+      chains.splice(j, 1);
+      merged = true;
+      break;
+    }
+  }
+  return chains;
+}
+
+/** 바다 다각형들 (지역 좌표). box = { x0, x1, z0, z1 }, z는 남쪽이 + */
+export function seaPolygons(lines, to, box, report) {
+  const W = box.x1 - box.x0, H = box.z1 - box.z0, P = 2 * (W + H);
+  const EPS = 0.6;
+  // 둘레 위치 t: 북쪽 변(서→동) → 동쪽 변(북→남) → 남쪽 변(동→서) → 서쪽 변(남→북) = 지도에서 시계 방향
+  const tOf = ([x, z]) => {
+    if (Math.abs(z - box.z0) < EPS) return x - box.x0;
+    if (Math.abs(x - box.x1) < EPS) return W + (z - box.z0);
+    if (Math.abs(z - box.z1) < EPS) return W + H + (box.x1 - x);
+    if (Math.abs(x - box.x0) < EPS) return 2 * W + H + (box.z1 - z);
+    return null;
+  };
+  const corners = [
+    [W, [box.x1, box.z0]],
+    [W + H, [box.x1, box.z1]],
+    [2 * W + H, [box.x0, box.z1]],
+    [P, [box.x0, box.z0]],
+  ];
+  const open = [];
+  let skipped = 0;
+  for (const c of joinCoast(lines)) {
+    const pts = c.map((p) => to(p.lat, p.lon));
+    for (const run of clipLine(pts, box)) {
+      const ts = tOf(run[0]), te = tOf(run[run.length - 1]);
+      if (ts === null || te === null) {
+        // 네모 안에서 끝나는 조각: 닫힌 섬이면 무시, 아니면 데이터가 끊긴 것
+        const a = run[0], z = run[run.length - 1];
+        if (Math.hypot(a[0] - z[0], a[1] - z[1]) > 1) skipped++;
+        continue;
+      }
+      open.push({ pts: run, ts, te });
+    }
+  }
+  if (report) report.coast = { pieces: open.length, skipped };
+  const polys = [];
+  const used = new Set();
+  for (let i = 0; i < open.length; i++) {
+    if (used.has(i)) continue;
+    const poly = [];
+    let cur = i;
+    for (let guard = 0; guard <= open.length; guard++) {
+      used.add(cur);
+      poly.push(...open[cur].pts);
+      const te = open[cur].te;
+      // 시계 방향으로 가장 먼저 만나는 조각 시작점
+      let next = -1, best = Infinity;
+      for (let j = 0; j < open.length; j++) {
+        let d = open[j].ts - te;
+        if (d < 0) d += P;
+        if (d < best) {
+          best = d;
+          next = j;
+        }
+      }
+      // 그 사이에 지나는 네모 모서리 (시계 방향 순서)
+      const gap = [];
+      for (const [ct, cp] of corners) {
+        let d = ct - te;
+        if (d <= 0) d += P;
+        if (d < best) gap.push([d, cp]);
+      }
+      gap.sort((a, b) => a[0] - b[0]);
+      for (const [, cp] of gap) poly.push(cp);
+      if (next === i || next < 0 || used.has(next)) break;
+      cur = next;
+    }
+    if (poly.length >= 3) polys.push(poly);
+  }
+  return polys;
+}
+
 // ───────── 분류
 
 function heightOf(tags, id) {
@@ -359,6 +463,11 @@ export function convert(area, osm) {
       for (const r of stitch(outers)) addPoly(ring(r), kind, tags, el.id);
     }
   }
+  // 바다 (해안선이 지나는 지역만: 부산 등)
+  for (const p of seaPolygons(coastLines(osm), to, box)) {
+    const sp = simplifyRing(p, 1.5);
+    if (sp.length >= 3 && area2(sp) > 400) out.w.push(flat(sp));
+  }
   // 큰 녹지·물을 먼저(아래에) 그리도록 정렬
   out.g.sort((a, b) => b.length - a.length);
   out.w.sort((a, b) => b.length - a.length);
@@ -486,6 +595,11 @@ export function convertRing(area, osm) {
         else addPoly(ring(r), kind);
       }
     }
+  }
+  // 바다: 바깥 네모 전체로 만든 뒤 안쪽은 지도 본체가 덮음
+  for (const p of seaPolygons(coastLines(osm), to, outer)) {
+    const sp = simplifyRing(p, 2.5);
+    if (sp.length >= 3 && area2(sp) > 400 && !sp.every(isIn)) out.w.push(flatI(sp));
   }
   out.g.sort((a, b) => b.length - a.length);
   out.w.sort((a, b) => b.length - a.length);

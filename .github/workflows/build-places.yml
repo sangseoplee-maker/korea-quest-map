@@ -13,6 +13,8 @@ on:
       - scripts/build-events.mjs
       - scripts/build-weather.mjs
       - scripts/build-details.mjs
+      - scripts/build-busan.mjs
+      - scripts/visitbusan.mjs
       - scripts/translate.mjs
       - scripts/build-courses.mjs
       - src/data/venues.json
@@ -64,6 +66,14 @@ jobs:
           # 서울 열린데이터광장 인증키 (서울시 문화행사 정보). 없으면 이 출처만 건너뜀
           SEOUL_KEY: ${{ secrets.SEOUL_KEY }}
         run: node scripts/build-events.mjs
+      - name: Fetch Visit Busan spots, restaurants and walking tours
+        # 부산광역시 비짓부산 API (공공데이터포털 활용신청 필요: 15063481 명소 · 15063472 맛집 · 15063454 도보여행 · 15063500 축제)
+        # 승인 전이거나 실패하면 기존 파일을 두고 넘어감
+        if: ${{ !github.event.inputs.areas }}
+        continue-on-error: true
+        env:
+          TOURAPI_KEY: ${{ secrets.TOURAPI_KEY }}
+        run: node scripts/build-busan.mjs
       - name: Fetch Seoul weather and fine-dust forecast
         if: ${{ !github.event.inputs.areas }}
         env:
@@ -86,6 +96,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/places public/details 2>/dev/null || git add public/places
+          if [ -d public/visitbusan ]; then git add public/visitbusan; fi
           for f in public/foods.json public/events.json public/weather.json public/courses.json scripts/*-report.json scripts/translations.json; do if [ -e "$f" ]; then git add "$f"; fi; done
           if git diff --cached --quiet; then
             echo "변경된 관광 정보 없음"

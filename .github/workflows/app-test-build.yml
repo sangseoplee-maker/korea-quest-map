@@ -1,0 +1,274 @@
+# 휴대폰 시험용 앱 빌드 (안드로이드 디버그 APK + 아이폰 시뮬레이터 빌드 확인)
+# - 기능 브랜치(feat/...)에 푸시하면 자동, 또는 Actions 탭 > "App test build" > Run workflow
+# - main 병합 전이라 배포 사이트에 없는 지역(예: 부산) 지도·장소 데이터는 여기서 만들어 앱 안에 넣음
+#   (저장소에 커밋하지 않음, 하루에 한 번만 새로 만들고 나머지는 캐시를 씀 → 관광공사 하루 한도 아낌)
+# - 시험용 앱은 앱 안에 묶인 데이터만 씀(NEXT_PUBLIC_DATA_ORIGIN 비움). 스토어용 빌드는 배포 사이트에서 최신을 받음
+# - 결과: 실행 화면 아래 Artifacts 의 kqm-android-debug-apk (앱 안 사본), kqm-android-webtest-apk (배포 사이트를 띄우는 본인 시험용)
+name: App test build
+
+on:
+  push:
+    branches: ["feat/**"]
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-test-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  data:
+    name: 빠진 지역 데이터 만들기
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Which areas lack map/places data
+        id: missing
+        run: |
+          ids=$(node -e "const fs=require('fs');console.log(require('./src/data/areas.json').filter(a=>!fs.existsSync('public/areas/'+a.id+'.json')||!fs.existsSync('public/places/'+a.id+'.json')).map(a=>a.id).join(' '))")
+          echo "빠진 지역: ${ids:-없음}"
+          echo "ids=$ids" >> "$GITHUB_OUTPUT"
+          echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+          echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+          echo "hash=$(echo "$ids" | sha1sum | cut -c1-10)" >> "$GITHUB_OUTPUT"
+      - name: Cached generated data (daily)
+        if: steps.missing.outputs.ids != ''
+        id: datacache
+        uses: actions/cache@v4
+        with:
+          path: gen
+          key: app-test-data-v2-${{ steps.missing.outputs.hash }}-${{ steps.missing.outputs.day }}
+      - name: Install osmium
+        if: steps.missing.outputs.ids != '' && steps.datacache.outputs.cache-hit != 'true'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - name: Cache OSM extract (monthly, build-areas 와 같이 씀)
+        if: steps.missing.outputs.ids != '' && steps.datacache.outputs.cache-hit != 'true'
+        id: osmcache
+        uses: actions/cache@v4
+        with:
+          path: kr.osm.pbf
+          key: osm-korea-${{ steps.missing.outputs.month }}
+      - name: Download OSM extract (Geofabrik Korea)
+        if: steps.missing.outputs.ids != '' && steps.datacache.outputs.cache-hit != 'true' && steps.osmcache.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 2 --max-time 1500 -o kr.osm.pbf https://download.geofabrik.de/asia/south-korea-latest.osm.pbf
+          ls -lh kr.osm.pbf
+      - name: Build map data for missing areas (OpenStreetMap)
+        if: steps.missing.outputs.ids != '' && steps.datacache.outputs.cache-hit != 'true'
+        env:
+          IDS: ${{ steps.missing.outputs.ids }}
+        run: |
+          osmium tags-filter kr.osm.pbf \
+            nwr/building \
+            w/highway=motorway,trunk,primary,secondary,tertiary,unclassified,residential,living_street,pedestrian,service,footway,cycleway,path,track,steps \
+            nwr/natural=water,wood,scrub,grassland,heath \
+            w/natural=coastline \
+            nwr/waterway=riverbank \
+            nwr/landuse=reservoir,basin,grass,forest,recreation_ground,meadow,village_green,cemetery \
+            nwr/leisure=park,garden,pitch,playground,golf_course nwr/landuse=residential,commercial,retail,industrial,railway,education,construction nwr/amenity=parking,school,university,college nwr/place=square w/highway=pedestrian w/area:highway=pedestrian \
+            -o filtered.osm.pbf --overwrite
+          mkdir -p geo
+          want=" $IDS "
+          node -e "for (const a of require('./src/data/areas.json')) { const [s,w,n,e]=a.bbox; console.log(a.id, w, s, e, n) }" | \
+          while read id w s e n; do
+            case "$want" in *" $id "*) ;; *) continue ;; esac
+            osmium extract -s smart -b "$w,$s,$e,$n" filtered.osm.pbf -o "geo/$id.osm.pbf" --overwrite
+            osmium export "geo/$id.osm.pbf" -f geojsonseq -o "geo/$id.geojsonseq" --overwrite
+          done
+          node scripts/build-areas.mjs --ring-bboxes | \
+          while read id w s e n; do
+            case "$want" in *" $id "*) ;; *) continue ;; esac
+            osmium extract -s smart -b "$w,$s,$e,$n" filtered.osm.pbf -o "geo/ring-$id.osm.pbf" --overwrite
+            osmium export "geo/ring-$id.osm.pbf" -f geojsonseq -o "geo/ring-$id.geojsonseq" --overwrite
+          done
+          node scripts/build-areas.mjs --geojson-dir geo 2>&1 | grep -v "ENOENT" || true
+      - name: Fetch TourAPI places for missing areas
+        if: steps.missing.outputs.ids != '' && steps.datacache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        env:
+          TOURAPI_KEY: ${{ secrets.TOURAPI_KEY }}
+        run: node scripts/build-places.mjs ${{ steps.missing.outputs.ids }}
+      - name: Fetch weather for every city
+        if: steps.missing.outputs.ids != '' && steps.datacache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        env:
+          TOURAPI_KEY: ${{ secrets.TOURAPI_KEY }}
+        run: node scripts/build-weather.mjs
+      - name: Fetch Visit Busan data (활용신청 승인 전이면 건너뜀)
+        if: steps.missing.outputs.ids != '' && steps.datacache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        env:
+          TOURAPI_KEY: ${{ secrets.TOURAPI_KEY }}
+        run: node scripts/build-busan.mjs
+      - name: Collect generated files
+        if: steps.missing.outputs.ids != '' && steps.datacache.outputs.cache-hit != 'true'
+        env:
+          IDS: ${{ steps.missing.outputs.ids }}
+        run: |
+          mkdir -p gen/areas/ring gen/places
+          for id in $IDS; do
+            for f in "areas/$id.json" "areas/ring/$id.json" "places/$id.json"; do
+              if [ -e "public/$f" ]; then cp "public/$f" "gen/$f"; else echo "::warning::$f 를 만들지 못함 (앱에서 이 지역은 비어 보일 수 있음)"; fi
+            done
+          done
+          cp public/weather.json gen/weather.json
+          if [ -d public/visitbusan ]; then cp -r public/visitbusan gen/visitbusan; fi
+          find gen -type f | sort
+      - name: Nothing missing
+        if: steps.missing.outputs.ids == ''
+        run: mkdir -p gen && echo "모든 지역 데이터가 저장소에 있음" > gen/README.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-test-data
+          path: gen
+          retention-days: 3
+
+  android:
+    name: 안드로이드 디버그 APK
+    needs: data
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-test-data
+          path: gen
+      - name: Put generated data into the app
+        run: |
+          rm -f gen/README.txt
+          cp -r gen/. public/
+      - run: npm ci
+      - name: Build web app for the device (데이터는 앱 안 사본만)
+        run: npm run app:build
+        env:
+          NEXT_PUBLIC_DATA_ORIGIN: ""
+          NEXT_PUBLIC_BUILD_ID: ${{ github.sha }}
+          NEXT_PUBLIC_KAKAO_JS_KEY: ${{ secrets.KAKAO_JS_KEY }}
+          NEXT_PUBLIC_GOOGLE_MAPS_KEY: ${{ secrets.GOOGLE_MAPS_KEY }}
+      - run: npx cap sync android
+      - name: Gradle assembleDebug
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          # Maven 중앙 저장소가 가끔 일시적으로 응답을 못 해서 실패함 → 최대 3번 다시 시도
+          for n in 1 2 3; do ./gradlew --no-daemon assembleDebug && break; [ $n = 3 ] && exit 1; echo "다시 시도 $n"; sleep 30; done
+      - name: Rename APK
+        run: |
+          short=$(echo "$GITHUB_SHA" | cut -c1-7)
+          mkdir -p apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk "apk/korea-quest-map-test-$short.apk"
+          ls -lh apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kqm-android-debug-apk
+          path: apk/*.apk
+          retention-days: 14
+
+  android-web:
+    name: 안드로이드 웹 불러오기 APK (본인 시험용)
+    # 앱 안 사본 대신 배포 사이트(main)의 탭 화면을 띄움 → main 에 반영된 웹 수정이 다시 설치하지 않아도 앱에 보임
+    # 패키지 이름을 .webtest 로 바꿔 위 APK 와 따로 깔림. 스토어 제출용 아님
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CAP_SERVER_URL: https://sangseoplee-maker.github.io/korea-quest-map/ko/app/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - name: Build web app (cap sync 에 필요한 out/, 사이트를 못 열 때만 쓰임)
+        run: npm run app:build
+      - run: npx cap sync android
+      - name: Separate package and name for the web test app
+        run: |
+          sed -i 's/applicationId "com.seoulquestmap.app"/applicationId "com.seoulquestmap.app.webtest"/' android/app/build.gradle
+          sed -i 's#<string name="app_name">[^<]*</string>#<string name="app_name">퀘스트맵 웹시험</string>#; s#<string name="title_activity_main">[^<]*</string>#<string name="title_activity_main">퀘스트맵 웹시험</string>#' android/app/src/main/res/values/strings.xml
+          grep -n "applicationId" android/app/build.gradle
+          grep -n "server" android/app/src/main/assets/capacitor.config.json
+      - name: Gradle assembleDebug
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          # Maven 중앙 저장소가 가끔 일시적으로 응답을 못 해서 실패함 → 최대 3번 다시 시도
+          for n in 1 2 3; do ./gradlew --no-daemon assembleDebug && break; [ $n = 3 ] && exit 1; echo "다시 시도 $n"; sleep 30; done
+      - name: Rename APK
+        run: |
+          short=$(echo "$GITHUB_SHA" | cut -c1-7)
+          mkdir -p apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk "apk/korea-quest-map-webtest-$short.apk"
+          ls -lh apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kqm-android-webtest-apk
+          path: apk/*.apk
+          retention-days: 14
+
+  ios:
+    name: 아이폰 시뮬레이터 빌드 확인 (서명 없음)
+    needs: data
+    runs-on: macos-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-test-data
+          path: gen
+      - name: Put generated data into the app
+        run: |
+          rm -f gen/README.txt
+          cp -R gen/. public/
+      - run: npm ci
+      - name: Build web app for the device
+        run: npm run app:build
+        env:
+          NEXT_PUBLIC_DATA_ORIGIN: ""
+          NEXT_PUBLIC_BUILD_ID: ${{ github.sha }}
+      - run: npx cap sync ios
+      - name: xcodebuild (simulator, no signing)
+        run: |
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Zip simulator app
+        run: |
+          cd build/Build/Products/Debug-iphonesimulator
+          ditto -c -k --keepParent App.app "$GITHUB_WORKSPACE/kqm-ios-simulator.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kqm-ios-simulator-app
+          path: kqm-ios-simulator.zip
+          retention-days: 7

@@ -24,6 +24,10 @@ export interface FestLight {
 }
 export interface Festival {
   id: string;
+  /** 서울 밖 도시 축제 (예: "busan"). 없으면 서울 */
+  city?: string;
+  /** 일정 출처 문구 (없으면 "서울시 발표") */
+  src?: L10n;
   emoji: string;
   name: L10n;
   s: string;
@@ -105,13 +109,34 @@ export const FESTIVALS: Festival[] = [
       { kind: "tree", lat: 37.5298, lon: 127.0695, ev: "swf26-xmas-hangang" },
     ],
   },
+  {
+    id: "hlf26",
+    city: "busan",
+    emoji: "✨",
+    name: { ko: "해운대 빛축제", en: "Haeundae Light Festival", zh: "海云台灯光节", ja: "海雲台光祭り" },
+    s: "2026-11-28",
+    e: "2027-01-10",
+    url: "https://www.haeundae.go.kr",
+    src: { ko: "일정: 부산시 발표 · 날씨·현장 사정으로 바뀔 수 있어요", en: "Schedule: Busan Metropolitan City · may change with weather", zh: "日程：釜山市公布 · 可能因天气调整", ja: "日程：釜山市発表・天候などで変更あり" },
+    spots: [
+      {
+        id: "haeundae", area: "haeundae", icon: "✨", lat: 35.1587, lon: 129.1604, pin: "haeundae-beach",
+        name: { ko: "해운대해수욕장·구남로 해운대광장", en: "Haeundae Beach & Gunam-ro Square", zh: "海云台海水浴场·九南路广场", ja: "海雲台海水浴場・九南路広場" },
+        events: ["hlf26"],
+      },
+    ],
+    lights: [
+      { kind: "media", lat: 35.1587, lon: 129.1604, ev: "hlf26" },
+      { kind: "tree", lat: 35.1598, lon: 129.1606, ev: "hlf26" },
+    ],
+  },
 ];
 
 const day = (d: string, n: number) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
 
 /** 오늘 보여 줄 축제: 시작 2주 전부터 끝날 때까지 */
-export function festivalNow(today: string): Festival | null {
-  return FESTIVALS.find((f) => day(f.s, -14) <= today && today <= f.e) ?? null;
+export function festivalNow(today: string, city = "seoul"): Festival | null {
+  return FESTIVALS.find((f) => (f.city ?? "seoul") === city && day(f.s, -14) <= today && today <= f.e) ?? null;
 }
 
 export const festEvent = (id: string) => FEST_EVENTS.find((e) => e.id === id);

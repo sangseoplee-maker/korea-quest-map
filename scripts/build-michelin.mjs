@@ -12,7 +12,9 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { MICHELIN, MICHELIN_EDITION } from "../src/data/michelin.mjs";
+import { MICHELIN as SEOUL_LIST, MICHELIN_BUSAN, MICHELIN_EDITION } from "../src/data/michelin.mjs";
+
+const MICHELIN = [...SEOUL_LIST, ...MICHELIN_BUSAN];
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "public", "michelin.json");
@@ -20,7 +22,8 @@ const REPORT = join(ROOT, "scripts", "michelin-report.json");
 const AREAS = JSON.parse(await readFile(join(ROOT, "src", "data", "areas.json"), "utf8"));
 const UA = "KoreaQuestMap/1.0 (+https://sangseoplee-maker.github.io/korea-quest-map/)";
 const INPUT = process.argv.includes("--input") ? process.argv[process.argv.indexOf("--input") + 1] : null;
-const SEOUL = [37.413, 126.734, 37.716, 127.27];
+const BOXES = { seoul: [37.413, 126.734, 37.716, 127.27], busan: [35.0, 128.85, 35.33, 129.3] };
+const inBox = (p, [s, w, n, e]) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e;
 const r6 = (v) => +Number(v).toFixed(6);
 const distM = (a, b) => Math.hypot((a.lon - b.lon) * 88300, (a.lat - b.lat) * 110540);
 const areaOf = (p) => AREAS.find(({ bbox: [s, w, n, e] }) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e)?.id;
@@ -64,11 +67,11 @@ function same(osmName, keys) {
 }
 
 /** 도로명 주소 → 좌표: OSM 주소(도로명+건물번호) → Nominatim (초당 1회 규칙) */
-async function geocode(addr) {
+async function geocode(addr, city = "seoul") {
   const m = addr.match(/([가-힣0-9]+(?:로|길))\s?(\d+(?:-\d+)?)/);
   if (m && !INPUT) {
     try {
-      const [s, w, n, e] = SEOUL;
+      const [s, w, n, e] = BOXES[city];
       const els = await overpass(`[out:json][timeout:60];nwr["addr:street"="${m[1]}"]["addr:housenumber"="${m[2]}"](${s},${w},${n},${e});out center 1;`);
       const p = els[0] && { lat: els[0].lat ?? els[0].center?.lat, lon: els[0].lon ?? els[0].center?.lon };
       if (p?.lat && p?.lon) return { ...p, how: "osm-addr" };
@@ -89,10 +92,8 @@ async function geocode(addr) {
 }
 
 async function main() {
-  const [s, w, n, e] = SEOUL;
-  const els = INPUT
-    ? JSON.parse(await readFile(INPUT, "utf8")).elements ?? []
-    : await overpass(`[out:json][timeout:180];nwr["amenity"~"^(restaurant|cafe|fast_food|bar|pub|food_court)$"]["name"](${s},${w},${n},${e});out center tags;`);
+  const food = ([s, w, n, e]) => overpass(`[out:json][timeout:180];nwr["amenity"~"^(restaurant|cafe|fast_food|bar|pub|food_court)$"]["name"](${s},${w},${n},${e});out center tags;`);
+  const els = INPUT ? JSON.parse(await readFile(INPUT, "utf8")).elements ?? [] : [...(await food(BOXES.seoul)), ...(await food(BOXES.busan))];
   const pois = els
     .map((x) => ({ id: `${x.type}/${x.id}`, lat: x.lat ?? x.center?.lat, lon: x.lon ?? x.center?.lon, t: x.tags || {} }))
     .filter((p) => p.lat && p.lon);
@@ -100,7 +101,8 @@ async function main() {
   const items = [];
   for (const m of MICHELIN) {
     const keys = [norm(m.ko), norm(m.en), norm(m.ko).replace(/^레스토랑/, "")].filter((k) => k.length >= 2);
-    const scored = pois.map((p) => ({ p, sc: Math.max(...["name", "name:ko", "name:en", "alt_name", "official_name", "brand"].map((k) => same(p.t[k], keys))) })).filter((x) => x.sc > 0);
+    const city = m.city ?? "seoul";
+    const scored = pois.filter((p) => inBox(p, BOXES[city])).map((p) => ({ p, sc: Math.max(...["name", "name:ko", "name:en", "alt_name", "official_name", "brand"].map((k) => same(p.t[k], keys))) })).filter((x) => x.sc > 0);
     // 이름이 똑같은 곳이 있으면 그것만 (지점·비슷한 이름은 버림)
     const top = Math.max(0, ...scored.map((x) => x.sc));
     const hits = scored.filter((x) => x.sc === top).map((x) => x.p);
@@ -109,7 +111,7 @@ async function main() {
     if (m.at) {
       at = { lat: m.at[0], lon: m.at[1] };
       how = "at";
-    } else if (!hits.length && m.addr && (at = await geocode(m.addr))) {
+    } else if (!hits.length && m.addr && (at = await geocode(m.addr, city))) {
       how = at.how;
     } else if (hits.length) {
       const ref = m.near ? { lat: m.near[0], lon: m.near[1] } : null;
@@ -118,10 +120,15 @@ async function main() {
       if (ref ? distM(sorted[0], ref) < 1500 : spread < 300) {
         at = sorted[0];
         how = sorted[0].id;
+      } else if (m.addr && (at = await geocode(m.addr, city))) {
+        // 같은 이름이 여럿이면 주소 좌표에서 가까운 OSM 식당 점을 고름 (없으면 주소 좌표 그대로)
+        const pick = [...hits].sort((a, b) => distM(a, at) - distM(b, at))[0];
+        if (pick && distM(pick, at) < 150) [at, how] = [pick, pick.id];
+        else how = at.how;
       } else report.ambiguous.push({ ko: m.ko, en: m.en, hits: hits.map((h) => `${h.t.name} ${r6(h.lat)},${r6(h.lon)} ${areaOf(h) ?? "-"}`) });
     } else report.missing.push(`${m.ko} (${m.en})`);
     if (!at) continue;
-    items.push({ id: `mi-${slug(m.en) || slug(m.ko)}`, g: m.g, n: { ko: m.ko, en: m.en }, cu: m.cu, lat: r6(at.lat), lon: r6(at.lon), ...(how !== "at" ? { osm: how } : {}) });
+    items.push({ id: `mi-${city === "seoul" ? "" : `${city}-`}${slug(m.en) || slug(m.ko)}`, g: m.g, n: { ko: m.ko, en: m.en }, cu: m.cu, ...(city !== "seoul" ? { c: city } : {}), lat: r6(at.lat), lon: r6(at.lon), ...(how !== "at" ? { osm: how } : {}) });
     report.picked.push(`${m.g ? `${m.g}★` : "Bib"} ${m.ko} → ${areaOf(at) ?? "지역 밖"} (${how})`);
   }
   report.found = items.length;

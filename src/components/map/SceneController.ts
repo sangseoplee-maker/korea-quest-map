@@ -38,6 +38,7 @@ export interface MapPoint {
   lon: number;
   landmark?: LandmarkKind;
   heading?: number; // 북쪽 기준 시계방향 도
+  lmAt?: [number, number]; // 모형을 핀과 다른 곳에 세울 때 [위도, 경도]
   shop?: ShopDeco; // 가맹점 꾸미기 모형
 }
 
@@ -701,7 +702,7 @@ export class SceneController {
 
   private updateOthers(t: number) {
     if (!this.others.size) return;
-    const sc = Math.min(46, Math.max(8, this.viewH * 0.034));
+    const sc = Math.min(24, Math.max(4, this.viewH * 0.022));
     for (const [id, p] of this.others) {
       // 집 주변을 천천히 어슬렁: 걷다 멈췄다
       const ph = t * 0.12 + p.seed;
@@ -965,17 +966,21 @@ export class SceneController {
   private updateAvatar(t: number, dt: number) {
     if (!this.avatar || !this.avatarRoot.visible) return;
     const d = Math.hypot(this.meGoal.x - this.mePos.x, this.meGoal.z - this.mePos.z);
+    // 확대·축소해도 화면에서 비슷한 크기로 (작고 귀엽게: 화면 높이의 4% 안팎)
+    const sc = Math.min(30, Math.max(5, this.viewH * 0.027));
     let movingNow = 0;
     if (d > 0.5) {
-      // 먼 곳은 빨리, 가까운 곳은 천천히 걸어감
-      const sp = Math.min(Math.max(d * 1.3, 30), 420) * dt;
+      // 가까운 곳은 보폭에 맞춰 천천히 걷고, 먼 곳은 종종걸음으로 빨리 (발이 미끄러져 보이지 않게)
+      const natural = sc * 0.95;
+      const speed = Math.min(Math.max(d * 1.3, natural), 420);
+      movingNow = Math.min(2.4, speed / natural);
+      const sp = speed * dt;
       const k = Math.min(1, sp / d);
       const dx = this.meGoal.x - this.mePos.x, dz = this.meGoal.z - this.mePos.z;
       this.mePos.x += dx * k;
       this.mePos.z += dz * k;
       this.mePos.y = this.heightAt(this.mePos.x, this.mePos.z);
       this.meFace = Math.atan2(dx, dz);
-      movingNow = 1;
     } else {
       // 가만히 있으면 카메라 쪽을 봄
       const c = this.camera.position;
@@ -985,9 +990,7 @@ export class SceneController {
     const g = this.avatar.group;
     let dr = this.meFace - g.rotation.y;
     dr = Math.atan2(Math.sin(dr), Math.cos(dr));
-    g.rotation.y += dr * Math.min(1, dt * 8);
-    // 확대·축소해도 화면에서 비슷한 크기로 (명소처럼 과장)
-    const sc = Math.min(60, Math.max(10, this.viewH * 0.045));
+    g.rotation.y += dr * Math.min(1, dt * (this.meMoving > 0.3 ? 8 : 3)); // 서서 돌아볼 땐 천천히
     g.scale.setScalar(sc);
     g.position.copy(this.mePos);
     this.avatar.update(t, this.meMoving);
@@ -1205,11 +1208,15 @@ export class SceneController {
         const lm = buildLandmark(p.landmark, night);
         const k = LANDMARK_SCALE[p.landmark] * (this.toon ? 1.3 : 1); // 만화풍은 명소를 더 크게
         lm.group.scale.setScalar(k);
-        lm.group.position.set(x, base, z);
+        if (p.lmAt) {
+          // 모형은 따로 세우고 핀은 원래 자리(사람이 갈 수 있는 곳)에 둔다
+          const [mx, mz] = toLocal(p.lmAt[0], p.lmAt[1], o);
+          lm.group.position.set(mx, Math.max(0, this.heightAt(mx, mz)), mz);
+        } else lm.group.position.set(x, base, z);
         if (p.heading) lm.group.rotation.y = (-p.heading * Math.PI) / 180;
         this.landmarksGroup.add(lm.group);
-        this.landmarkClears.push({ x, z, r: lm.clear * k });
-        this.anchors.set(p.id, new THREE.Vector3(x, base + lm.height * k, z));
+        this.landmarkClears.push({ x: lm.group.position.x, z: lm.group.position.z, r: lm.clear * k });
+        this.anchors.set(p.id, new THREE.Vector3(x, base + (p.lmAt ? 12 : lm.height * k), z));
         if (lm.update) this.animators.push((t) => lm.update!(t));
         this.addHalo(x, base, z, Math.max(30, lm.clear * k * 0.9));
       } else {
@@ -1860,6 +1867,19 @@ export class SceneController {
       const tint = isGlass ? glassC[Math.floor(hash(i) * glassC.length)] : walls[Math.floor(hash(i) * walls.length)];
       paint(c, tint, real ? tint.clone().lerp(roofGray, 0.55) : tint.clone().lerp(roofGray, 0.45));
       (isGlass ? glass : normal).push(c);
+      // 초고층(120m 이상): 꼭대기를 한 번 좁혀 올린 기계실·왕관 층 — 상자 모양만 줄지어 서지 않게
+      if (h >= 120) {
+        const cs = shapeFrom(b, 2, 0.84, cx, cz);
+        if (cs) {
+          const cg = new THREE.ExtrudeGeometry(cs, { depth: Math.min(14, h * 0.05), bevelEnabled: false });
+          cg.rotateX(-Math.PI / 2);
+          cg.translate(0, base + h, 0);
+          const cc = clean(cg);
+          const light = tint.clone().lerp(new THREE.Color("#ffffff"), 0.35);
+          paint(cc, light, light);
+          (isGlass ? glass : normal).push(cc);
+        }
+      }
     });
 
     const addMerged = (geos: THREE.BufferGeometry[], m: THREE.MeshStandardMaterial) => {

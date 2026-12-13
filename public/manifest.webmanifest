@@ -1,7 +1,7 @@
 {
   "name": "Seoul Quest Map",
   "short_name": "Seoul Quest",
-  "description": "Explore Seoul like a game — tourist map in Korean, English, Chinese and Japanese.",
+  "description": "Explore Seoul and Busan like a game — tourist map in Korean, English, Chinese and Japanese.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

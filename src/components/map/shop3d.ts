@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { DECO_COLORS, type ShopDeco } from "@/lib/shopDeco";
-import { buildAvatar } from "./avatar3d";
+import { buildClassicAvatar } from "./avatar3d";
 
 /**
  * 가맹점 꾸미기 모형 (앞 = +z). 크기는 실제보다 약간 크게 (폭 ~12m).
@@ -193,7 +193,7 @@ export function buildShop(d: ShopDeco): ShopModel {
 
   // ── 마스코트
   if (d.mascot !== "none") {
-    const a = buildAvatar({
+    const a = buildClassicAvatar({
       name: "", skin: 1, hair: "short", hairColor: 0, eyes: "happy",
       outfit: d.mascot === "staff" ? "tee" : "tee", outfitColor: d.staffColor, hat: d.mascot === "staff" ? "cap" : "none",
       acc: "none", pet: d.mascot === "staff" ? "none" : d.mascot,

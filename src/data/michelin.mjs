@@ -102,3 +102,34 @@ export const MICHELIN = [
   { g: 0, ko: "황금콩밭", en: "Hwanggeum Kongbat", cu: ["두부", "Dubu"], near: [37.5509, 126.9567] },
   { g: 0, ko: "황생가 칼국수", en: "Hwangsaengga Kalguksu", cu: ["칼국수", "Kal-guksu"], near: [37.5801, 126.9807] },
 ];
+
+/**
+ * 미쉐린 가이드 서울 & 부산 2026의 부산 스타·빕 구르망 (2026년 2~3월 공식 발표, guide.michelin.com 부산 목록에서 확인).
+ * city: "busan"이면 build-michelin.mjs가 부산 범위에서 OSM 이름·주소로 좌표를 찾음.
+ */
+export const MICHELIN_BUSAN = [
+  { g: 1, ko: "모리", en: "Mori", cu: ["일식", "Japanese"], addr: "부산 해운대구 구남로 21" },
+  { g: 1, ko: "팔레트", en: "Palate", cu: ["컨템퍼러리", "Contemporary"], addr: "부산 해운대구 달맞이길65번길 154" },
+  { g: 1, ko: "피오또", en: "Fiotto", cu: ["이탈리안 컨템퍼러리", "Italian Contemporary"], addr: "부산 해운대구 마린시티3로 37" },
+  { g: 1, ko: "르도헤", en: "Le DORER", cu: ["코리안 컨템퍼러리", "Korean Contemporary"], addr: "부산 수영구 민락수변로 239" },
+  { g: 0, ko: "뫼밀집", en: "Moemiljip", cu: ["메밀국수", "Memil-guksu"], addr: "부산 해운대구 마린시티3로 23" },
+  { g: 0, ko: "해목", en: "Haemok", cu: ["일식", "Japanese"], addr: "부산 해운대구 구남로24번길 8" },
+  { g: 0, ko: "나가하마만게츠", en: "Nagahama Mangetsu", cu: ["라멘", "Ramen"], addr: "부산 해운대구 우동1로 57" },
+  { g: 0, ko: "부다면옥", en: "Buda Myeonoak", cu: ["냉면", "Naengmyeon"], addr: "부산 해운대구 중동1로 36" },
+  { g: 0, ko: "송헌집", en: "Songheonjip", cu: ["한식", "Korean"], addr: "부산 수영구 민락로19번길 18" },
+  { g: 0, ko: "안목", en: "Anmok", cu: ["돼지국밥", "Dwaeji-gukbap"], addr: "부산 수영구 광남로 22" },
+  { g: 0, ko: "동경밥상", en: "Tokyo Babsang", cu: ["장어", "Unagi"], addr: "부산 수영구 남천바다로 34-6" },
+  { g: 0, ko: "백일평냉", en: "100.1.Pyeongnaeng", cu: ["냉면", "Naengmyeon"], addr: "부산 수영구 남천바다로10번길 29" },
+  { g: 0, ko: "피리피리", en: "PILI PILI", cu: ["태국", "Thai"], addr: "부산 수영구 무학로33번길 54" },
+  { g: 0, ko: "뉴러우멘관즈", en: "Niurou mian guan zi", cu: ["대만", "Taiwanese"], addr: "부산 수영구 수영로388번길 25-4" },
+  { g: 0, ko: "한월관", en: "Hanwolgwan", cu: ["곰탕", "Gomtang"], addr: "부산 수영구 광안로62번길 10" },
+  { g: 0, ko: "비비재", en: "Bibijae", cu: ["비빔밥", "Bibimbap"], addr: "부산 수영구 남천바다로10번길 45" },
+  { g: 0, ko: "합천국밥집", en: "Hapcheon Gukbapjip", cu: ["돼지국밥", "Dwaeji-gukbap"], addr: "부산 남구 용호로 235" },
+  { g: 0, ko: "평양집", en: "Pyeongyangjip", cu: ["만두", "Mandu"], addr: "부산 북구 금곡대로20번길 21" },
+  { g: 0, ko: "슌사이쿠보", en: "Shunsai Kubo", cu: ["장어", "Unagi"], addr: "부산 북구 양달로4번길 17" },
+  { g: 0, ko: "바오하우스", en: "Bao Haus", cu: ["대만", "Taiwanese"], addr: "부산 부산진구 서전로38번길 62" },
+  { g: 0, ko: "야키토리 온정", en: "Yakitori Onjung", cu: ["야키토리", "Yakitori"], addr: "부산 부산진구 동천로108번길 9-7" },
+  { g: 0, ko: "코르 파스타 바", en: "Cor Pasta bar", cu: ["이탈리안", "Italian"], addr: "부산 부산진구 동성로25번길 13" },
+  { g: 0, ko: "정짓간", en: "Jeongjitgan", cu: ["돼지국밥", "Dwaeji-gukbap"], addr: "부산 동구 중앙대로209번길 11" },
+  { g: 0, ko: "아르프", en: "ARP", cu: ["비건", "Vegan"], addr: "부산 영도구 태종로99번길 35" },
+].map((m) => ({ ...m, city: "busan" }));

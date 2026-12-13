@@ -247,6 +247,20 @@ export async function downloadArea(id: string, onProgress?: (p: DlProgress) => v
   } catch {
     /* 관광지 없이도 지도는 됨 */
   }
+  // 부산 지역: 비짓부산 명소·맛집·도보여행 (서울 지역은 파일이 없어 404 → 건너뜀)
+  try {
+    const res = await netFetch(dataUrl(`/visitbusan/${id}.json?v=${VER}`));
+    if (res.ok) {
+      const t = await res.text();
+      await putFile(`/visitbusan/${id}.json`, t);
+      bytes += new Blob([t]).size;
+      files++;
+      const d = JSON.parse(t) as { places?: { id: string }[] };
+      detailIds.push(...(d.places ?? []).map((p) => p.id).filter((x) => /^vb\d+$/.test(x)));
+    }
+  } catch {
+    /* 없어도 됨 */
+  }
   const rest = [`/areas/ring/${id}.json`, ...detailIds.map((x) => `/details/${x}.json`)];
   const shared = man.shared ? [] : SHARED_FILES;
   const all = [...rest, ...shared];
@@ -301,7 +315,7 @@ export async function removeArea(id: string): Promise<void> {
       /* 무시 */
     }
   }
-  const drop = [`/areas/${id}.json`, `/areas/ring/${id}.json`, `/places/${id}.json`, ...mine.filter((k) => !keep.has(k))];
+  const drop = [`/areas/${id}.json`, `/areas/ring/${id}.json`, `/places/${id}.json`, `/visitbusan/${id}.json`, ...mine.filter((k) => !keep.has(k))];
   if (!Object.keys(m.areas).length) {
     drop.push(...SHARED_FILES);
     delete m.shared;

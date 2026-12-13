@@ -1,0 +1,30 @@
+# 큐레이션 장소 좌표를 OpenStreetMap과 대조한다(읽기만, 커밋하지 않음).
+# places.ts가 바뀐 PR에서 자동, 또는 Actions 탭 > Run workflow
+name: Verify place coordinates
+
+on:
+  pull_request:
+    paths:
+      - src/lib/places.ts
+      - scripts/verify-places.mjs
+      - .github/workflows/verify-places.yml
+  workflow_dispatch:
+    inputs:
+      city:
+        description: "도시 id (busan, seoul)"
+        required: false
+        default: "busan"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/verify-places.mjs ${{ inputs.city || 'busan' }}

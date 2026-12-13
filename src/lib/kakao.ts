@@ -101,7 +101,7 @@ function toCat(d: KakaoDoc): Category {
   if (/전통시장|쇼핑|시장/.test(c)) return "shop";
   if (/공연장|극장|콘서트/.test(c)) return "show";
   if (/고궁|궁|문화유적|사찰|성당|교회|박물관|미술관|기념관|한옥|유적/.test(c) || d.category_group_code === "CT1") return "culture";
-  if (/공원|산|숲|하천|호수|정원|수목원/.test(c)) return "nature";
+  if (/공원|산|숲|하천|호수|정원|수목원|해수욕장|해변/.test(c)) return "nature";
   if (/전망대|타워/.test(c)) return "view";
   return "fun";
 }
@@ -162,8 +162,37 @@ export async function kakaoKeyword(q: string, bbox?: number[], pages = 1): Promi
   return out;
 }
 
-/** 지도 칩별로 무엇을 찾을지 (호출 수를 아끼려고 칩을 고를 때만) */
-export function kakaoQueriesFor(cat: string): { code?: string; q?: string; pages: number; only?: Category }[] {
+/** 카카오 검색은 한 검색어에 15곳씩 3쪽(45곳)까지 줌 */
+const MAX = 3;
+type KQuery = { code?: string; q?: string; pages: number; only?: Category };
+
+/** 부산 지역에서만 더 찾는 검색어 (해수욕장·부산 대표 먹거리) */
+function busanQueries(cat: string): KQuery[] {
+  const beach: KQuery = { q: "해수욕장", pages: MAX, only: "nature" };
+  const food: KQuery[] = ["횟집", "돼지국밥", "밀면"].map((q) => ({ q, pages: MAX, only: "food" as Category }));
+  switch (cat) {
+    case "all":
+    case "must":
+      return [beach, ...food];
+    case "food":
+    case "market":
+      return food;
+    case "view":
+    case "fun":
+    case "nature":
+    case "outdoor":
+      return [beach];
+    default:
+      return [];
+  }
+}
+
+/** 지도 칩별로 무엇을 찾을지 (호출 수를 아끼려고 칩을 고를 때만). 결과는 저장하지 않고 화면에 띄우는 동안만 씀 */
+export function kakaoQueriesFor(cat: string, city: string = "seoul"): KQuery[] {
+  return [...baseQueries(cat), ...(city === "busan" ? busanQueries(cat) : [])].map((q) => ({ ...q, pages: MAX }));
+}
+
+function baseQueries(cat: string): KQuery[] {
   switch (cat) {
     case "all":
     case "must":

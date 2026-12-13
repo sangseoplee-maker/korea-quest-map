@@ -21,7 +21,7 @@ export interface Venue {
 /** 공연·전시·축제 (scripts/build-events.mjs가 매일 만든 public/events.json) */
 export interface CultureEvent {
   id: string;
-  src: "culture" | "tour" | "seoul";
+  src: "culture" | "tour" | "seoul" | "vb"; // vb: 비짓부산(부산광역시) 축제
   type: "show" | "festival";
   t: Partial<L10n>;
   s: string; // 시작일 YYYY-MM-DD
@@ -36,6 +36,7 @@ export interface CultureEvent {
   price?: string;
   venue?: string;
   area?: string;
+  city?: string; // 서울 밖 도시 행사 (예: "busan"). 없으면 서울
 }
 
 export const VENUES = venuesJson as Venue[];
