@@ -10,22 +10,22 @@ jobs:
         run: |
           set +e
           UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36"
-          for id in 15132695 15102255; do
-            echo "=== data.go.kr $id"
-            curl -sL -A "$UA" "https://www.data.go.kr/data/$id/fileData.do" -o p$id.html -w "http %{http_code} size %{size_download}\n" --max-time 60; echo "curl exit $?"
-            grep -o 'atchFileId[^"&]*["&][^ ]*' p$id.html | head -5
-            grep -oE "fn_fileDataDown\([^)]*\)|fileDownload[^\"']*" p$id.html | head -5
-            grep -oE '<title>[^<]*' p$id.html
-            grep -oE '(파일명|최종 수정일|수정일|확장자|등록일)[^<]{0,10}</th>\s*<td[^>]*>[^<]*' p$id.html | head
-            grep -oE 'publicDataDetailPk[^,]*|"publicDataPk"[^,]*' p$id.html | head -3
+          echo "=== 백년가게 download"
+          curl -sL -A "$UA" "https://www.data.go.kr/tcs/dss/selectFileDataDownload.do?publicDataPk=15132695&fileDetailSn=1&publicDataDetailPk=uddi:706576c0-3d19-4e32-96be-d446b2b76bab" -o b.bin -D h.txt --max-time 90
+          grep -i "content-type\|content-disposition\|^HTTP" h.txt
+          file b.bin; ls -l b.bin
+          (iconv -f cp949 -t utf-8 b.bin 2>/dev/null || cat b.bin) > b.csv
+          head -3 b.csv
+          echo "rows $(wc -l < b.csv) seoul $(grep -c '서울' b.csv) seoulfood $(grep '서울' b.csv | grep -c '음식\|외식\|식당\|요리')"
+          grep '서울' b.csv | head -8
+          for oa in OA-22709 OA-1173 OA-2303 OA-9909; do
+            echo "=== $oa"
+            curl -sL -A "$UA" "https://data.seoul.go.kr/dataList/$oa/S/1/datasetView.do" -o d.html --max-time 60
+            grep -oE '<title>[^<]*' d.html
+            grep -oE '8088/[^/]*/[a-z]+/[A-Za-z0-9_]+' d.html | sort -u | head
+            grep -oE "(service|SERVICE|svcNm|infId)[\"' :=]+[A-Za-z0-9_]{4,}" d.html | sort -u | head
           done
-          echo "=== catalog json"
-          curl -sL -A "$UA" "https://www.data.go.kr/catalog/15132695/fileData.json" | head -c 1500; echo
-          echo "=== seoul search 오래가게"
-          curl -sL -A "$UA" "https://data.seoul.go.kr/dataList/datasetList.do?searchValue=%EC%98%A4%EB%9E%98%EA%B0%80%EA%B2%8C&searchKey=all" -o s.html -w "http %{http_code} size %{size_download}\n" --max-time 60; echo "curl exit $?"
-          grep -oE 'datasetView\.do[^"]*|OA-[0-9]+|<dt[^>]*>[^<]*오래가게[^<]*' s.html | sort -u | head -20
-          grep -oE '[^<>]{0,60}오래가게[^<>]{0,60}' s.html | sort -u | head -20
-          echo "=== seoul openapi guesses"
-          for svc in oraegageInfo SeoulOldStore OldStoreInfo TbOldStore; do
-            echo "-- $svc"; curl -s "http://openapi.seoul.go.kr:8088/$SEOUL_KEY/json/$svc/1/2/" | head -c 300; echo
+          echo "=== seoul api tries"
+          for svc in ListPriceModelStoreService CrtfcUpsoInfo; do
+            echo "-- $svc"; curl -s "http://openapi.seoul.go.kr:8088/$SEOUL_KEY/json/$svc/1/2/" | head -c 600; echo
           done
