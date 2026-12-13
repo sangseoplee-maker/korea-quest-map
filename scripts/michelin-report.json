@@ -1,8 +1,8 @@
 {
- "at": "2026-12-13T14:49:34.995Z",
+ "at": "2026-12-13T14:59:48.764Z",
  "edition": "2026",
  "osmFood": 54720,
- "found": 56,
+ "found": 63,
  "picked": [
   "3★ 밍글스 → cheongdam (node/13946798248)",
   "2★ 소수헌 → 지역 밖 (node/13851762095)",
@@ -58,8 +58,15 @@
   "Bib 할매집 → gwangnaru (node/13851764156)",
   "Bib 황금콩밭 → 지역 밖 (node/10555271579)",
   "Bib 황생가 칼국수 → gyeongbok (way/313919898)",
+  "1★ 모리 → haeundae (osm-addr)",
+  "1★ 팔레트 → dalmaji (nominatim)",
+  "1★ 피오또 → dalmaji (nominatim)",
   "1★ 르도헤 → haeundae (node/14361141834)",
-  "Bib 나가하마 만게츠 → haeundae (node/6761119587)"
+  "Bib 뫼밀집 → haeundae (osm-addr)",
+  "Bib 송헌집 → gwangalli (nominatim)",
+  "Bib 평양집 → 지역 밖 (nominatim)",
+  "Bib 나가하마 만게츠 → haeundae (node/6761119587)",
+  "Bib 뉴러우멘관즈 → gwangalli (nominatim)"
  ],
  "ambiguous": [
   {
@@ -116,13 +123,6 @@
   "진진 (Jin Jin)",
   "합정옥 (Hapjeongok)",
   "호라파 (HORAPA)",
-  "화해당 (Hwa Hae Dang)",
-  "모리 (Mori)",
-  "팔레트 (Palette)",
-  "피오또 (Fiotto)",
-  "뫼밀집 (Moemiljip)",
-  "송헌집 (Songheonjip)",
-  "평양집 (Pyeongyangjip)",
-  "뉴러우멘관즈 (Niurou mian guan zi)"
+  "화해당 (Hwa Hae Dang)"
  ]
 }
