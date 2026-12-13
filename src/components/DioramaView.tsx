@@ -161,11 +161,20 @@ function buildScene(placeId: string, night: boolean, name: string, sub: string, 
   const mR = R * 0.86, rf = foot * 1.15, mH = hill ? R * 0.42 : 0;
   /** 받침 위 땅 높이 (언덕이면 꼭대기 평지 → 코사인 비탈) */
   const ground = (x: number, z: number) => {
+    if (lm.ground) return lm.ground(x, z);
     if (!hill) return 0;
     const r = Math.hypot(x, z);
     return r <= rf ? mH : r >= mR ? 0 : (mH * (Math.cos((Math.PI * (r - rf)) / (mR - rf)) + 1)) / 2;
   };
   const H = H0 + mH;
+  if (lm.clip) {
+    const c = R * 0.965;
+    const planes = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), c), new THREE.Plane(new THREE.Vector3(1, 0, 0), c), new THREE.Plane(new THREE.Vector3(0, 0, -1), c), new THREE.Plane(new THREE.Vector3(0, 0, 1), c)];
+    lm.group.traverse((o) => {
+      const mm = (o as THREE.Mesh).material;
+      if (mm) for (const x of Array.isArray(mm) ? mm : [mm]) x.clippingPlanes = planes;
+    });
+  }
   const W = R * 2;
   const top = 0;
   const rnd = rng(placeId.length * 977 + Math.round(foot));
@@ -240,13 +249,13 @@ function buildScene(placeId: string, night: boolean, name: string, sub: string, 
   root.add(sh);
 
   // 나무: 모형 둘레 밖 (가장자리는 촘촘히)
-  const inYard = (x: number, z: number) => (hill ? Math.hypot(x, z) < rf * 1.05 : Math.abs(x) < kx + 2 && Math.abs(z) < kz + 2);
+  const inYard = (x: number, z: number) => (lm.forest ? false : hill ? Math.hypot(x, z) < rf * 1.05 : Math.abs(x) < kx + 2 && Math.abs(z) < kz + 2);
   const onPath = (x: number, z: number) => pw > 0 && !hill && Math.abs(x) < pw / 2 + 2 && z > 0;
   const spots: [number, number, number][] = [];
-  const tN = hill ? 70 : Math.round(30 + (R * R) / 90);
+  const tN = lm.forest ? Math.round((R * R) / 30) : hill ? 70 : Math.round(30 + (R * R) / 90);
   for (let i = 0; i < 1500 && spots.length < tN; i++) {
     const x = (rnd() * 2 - 1) * R * 0.92, z = (rnd() * 2 - 1) * R * 0.92;
-    if (inYard(x, z) || onPath(x, z) || spots.some(([a, b]) => Math.hypot(a - x, b - z) < 5.5)) continue;
+    if (inYard(x, z) || onPath(x, z) || lm.noTree?.(x, z) || spots.some(([a, b]) => Math.hypot(a - x, b - z) < 5.5)) continue;
     spots.push([x, z, 7 + rnd() * 5]);
   }
   const leafMat = new THREE.MeshStandardMaterial({ color: night ? "#3f6b48" : "#5f9e4f", roughness: 0.9, flatShading: true });
@@ -342,7 +351,7 @@ function buildScene(placeId: string, night: boolean, name: string, sub: string, 
       const back = d > w.len;
       const f = back ? 2 - d / w.len : d / w.len;
       const x = w.x0 + (w.x1 - w.x0) * f, z = w.z0 + (w.z1 - w.z0) * f;
-      tmp.position.set(x, top + mH + w.y + Math.abs(Math.sin(t * 6 + w.bob)) * 0.06, z);
+      tmp.position.set(x, top + (lm.ground ? lm.ground(x, z) : mH) + w.y + Math.abs(Math.sin(t * 6 + w.bob)) * 0.06, z);
       tmp.rotation.set(0, Math.atan2(w.x1 - w.x0, w.z1 - w.z0) + (back ? Math.PI : 0), 0);
       tmp.updateMatrix();
       body.setMatrixAt(i, tmp.matrix);
@@ -389,6 +398,7 @@ export default function DioramaView({ placeId, name, nameKo, locale, initialNigh
     let alive = true;
     let raf = 0;
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.localClippingEnabled = true;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;

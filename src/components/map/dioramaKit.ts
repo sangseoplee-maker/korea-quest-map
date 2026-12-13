@@ -151,6 +151,9 @@ export interface RoofOpt {
   tile?: "gray" | "blue";
   /** 합각 벽 색 */
   gable?: THREE.Material;
+  /** 민가: 단청 없는 나무 서까래 */
+  soffit?: THREE.Material;
+  rim?: THREE.Material;
 }
 
 export function makeKit(night: boolean) {
@@ -466,7 +469,7 @@ export function roof(kit: Kit, b: Batch, o: RoofOpt, at: V3) {
         }, (i, j) => [(ss(i) * F.uL) / 1.2, vsS(j) * 3]),
         down,
       ),
-      m.soffit,
+      o.soffit ?? m.soffit,
     );
     // 처마 끝 띠
     b.add(
@@ -477,7 +480,7 @@ export function roof(kit: Kit, b: Batch, o: RoofOpt, at: V3) {
         }, (i, j) => [(ss(i) * F.uL) / 2, 1 - j]),
         out,
       ),
-      m.rim,
+      o.rim ?? m.rim,
     );
   }
   const P = (p: V3) => new THREE.Vector3(...p);
