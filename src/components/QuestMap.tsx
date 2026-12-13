@@ -117,6 +117,7 @@ const SUBS: Record<Sub, { icon: string; test: RegExp }> = {
   stage: { icon: "🎭", test: /$^/ },
 };
 const SUB_OF: Partial<Record<CatFilter, Sub[]>> = { shop: ["mart"], food: ["worth", "mich", "a50", "t100", "heri", "h100"], cafe: ["worth", "d50", "heri", "h100"], show: ["live", "club", "stage"] };
+const SEOUL_ONLY_SUB = new Set<Sub>(["a50", "t100", "d50", "heri"]); // 서울 명단(아시아 50·서울미식·디저트 50·서울미래유산)은 부산에서 숨김
 const SUB_LABEL: Record<Sub, DictKey> = { worth: "subWorth", h100: "subH100", heri: "subHeri", t100: "subT100", d50: "subD50", a50: "subA50", mich: "subMich", market: "subMarket", mart: "subMart", live: "subLive", club: "subClub", stage: "subStage" };
 const liveSub = (k: LiveVenue["k"]): Sub => (k === "club" ? "club" : k === "theater" ? "stage" : "live");
 // 시장 안의 가게·지점(○○시장점, ○○시장약국, ○○상가)은 시장으로 치지 않음
@@ -2211,7 +2212,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         </div>
         {SUB_OF[cat] && (
           <div className={`${s.hud} ${s.chips} ${s.subChips}`}>
-            {SUB_OF[cat]!.map((k) => (
+            {SUB_OF[cat]!.filter((k) => !area.city || !SEOUL_ONLY_SUB.has(k)).map((k) => (
               <button key={k} className={sub === k ? s.on : ""} onClick={() => setSub(sub === k ? null : k)}>
                 {SUBS[k].icon} {t(SUB_LABEL[k])}
               </button>
