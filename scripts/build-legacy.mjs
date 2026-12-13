@@ -239,7 +239,9 @@ async function main() {
   const items = [];
   const add = (it, k, how) => {
     // 백년가게이면서 미래유산인 곳은 한 핀에 배지 둘
-    const twin = items.find((x) => (it.osm && x.osm === it.osm) || (distM(x, it) < 80 && (same(x.n.ko, [norm(it.n.ko)]) || same(it.n.ko, [norm(x.n.ko)]))));
+    // 같은 OSM 점, 80m 안 같은 이름, 또는 500m 안 긴 이름(5자↑)이 겹치는 같은 가게 (주소 점이 길 가운데로 잡혀 조금 어긋난 경우)
+    const nm = (x) => same(x.n.ko, [norm(it.n.ko)]) || same(it.n.ko, [norm(x.n.ko)]);
+    const twin = items.find((x) => (it.osm && x.osm === it.osm) || (distM(x, it) < 80 && nm(x)) || (distM(x, it) < 500 && Math.min(norm(x.n.ko).length, norm(it.n.ko).length) >= 5 && nm(x)));
     if (twin) {
       if (!twin.k.includes(k)) twin.k.push(k);
       if (it.y && !twin.y) twin.y = it.y;
