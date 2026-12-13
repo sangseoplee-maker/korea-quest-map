@@ -32,6 +32,9 @@ import CommunityPanel, { type CommunityOpen } from "./CommunityPanel";
 import PlaceInfo from "./PlaceInfo";
 import GoogleRating from "./GoogleRating";
 import CatchTableLink from "./CatchTableLink";
+import dynamic from "next/dynamic";
+import { DIORAMA_PLACES } from "@/lib/diorama";
+const DioramaView = dynamic(() => import("./DioramaView"), { ssr: false }); // 랜드마크 디오라마 (열 때만 받음)
 import AreaFlyIn from "./AreaFlyIn";
 import { loadOuterParts } from "./map/outerCity";
 import SeoulLocator from "./SeoulLocator";
@@ -284,6 +287,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [cat, setCat] = useState<CatFilter>("all");
   const [sub, setSub] = useState<Sub | null>(null);
   const [sel, setSel] = useState<Pin | null>(null);
+  const [dio, setDio] = useState<{ id: string; name: string; nameKo: string; night: boolean } | null>(null);
   const [tour, setTour] = useState<TourPlace[]>([]);
   const [shops, setShops] = useState<{ list: PublicMerchant[]; coupons: Coupon[] }>({ list: [], coupons: [] });
   const [events, setEvents] = useState<CultureEvent[]>([]);
@@ -2598,6 +2602,20 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         />
       )}
 
+      {dio && (
+        <DioramaView
+          placeId={dio.id}
+          name={dio.name}
+          nameKo={dio.nameKo}
+          locale={L}
+          initialNight={dio.night}
+          onClose={() => {
+            setDio(null);
+            ctrlRef.current?.setPaused(false);
+          }}
+        />
+      )}
+
       {sel && (
         <section className={`${s.hud} ${s.detail}`}>
           <button className={s.x} onClick={() => setSel(null)} aria-label={t("close")}>
@@ -2611,6 +2629,17 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             <Ico i={sel.icon ?? CAT_ICON[sel.cat]} /> {sel.name}
             <DirectionsChip name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} />
           </h3>
+          {DIORAMA_PLACES.has(sel.id) && (
+            <button
+              className={s.dioBtn}
+              onClick={() => {
+                ctrlRef.current?.setPaused(true); // 디오라마 보는 동안 지도는 멈춤
+                setDio({ id: sel.id, name: sel.name, nameKo: sel.nameKo, night });
+              }}
+            >
+              🏝️ {t("dioOpen")}
+            </button>
+          )}
           {!sel.street && !sel.biz && <GoogleRating name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} fallbackUrl={mapLinks(sel).google} />}
           {sel.cat === "food" && !sel.street && !sel.event && <CatchTableLink name={sel.nameKo} locale={L} />}
           {sel.mich && (

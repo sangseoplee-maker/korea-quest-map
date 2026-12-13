@@ -4083,3 +4083,26 @@
   font-size: var(--fs-xs);
   font-weight: var(--fw-x);
 }
+
+/* 랜드마크 카드: 디오라마로 보기 */
+.dioBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 8px;
+  padding: 7px 14px;
+  border: 1px solid #d7b77a;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff8e8, #f6e6c2);
+  color: #6b4a16;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(120, 90, 30, 0.15);
+}
+.detail .dioBtn {
+  color: #6b4a16;
+}
+.dioBtn:hover {
+  background: linear-gradient(180deg, #fffaf0, #f3dfb2);
+}
