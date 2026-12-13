@@ -1,0 +1,62 @@
+name: refphotos-once
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - run: pip install -q pillow
+      - name: Commons reference photos (logs only)
+        shell: python
+        run: |
+          import json, urllib.request, urllib.parse, io, base64, time
+          from PIL import Image
+          UA = {"User-Agent": "kqm-reference-fetch/1.0 (one-off modeling reference)"}
+          Q = {
+            "gyeongbokgung": ["Geunjeongjeon", "Gyeongbokgung Geunjeongjeon courtyard aerial"],
+            "gwanghwamun": ["Gwanghwamun gate 2013", "Gwanghwamun front view"],
+            "sungnyemun": ["Sungnyemun 2013", "Sungnyemun restored"],
+            "heunginjimun": ["Heunginjimun", "Heunginjimun ongseong"],
+            "nseoultower": ["N Seoul Tower", "Namsan tower close"],
+            "lotte": ["Lotte World Tower", "Lotte World Tower top"],
+            "sixtythree": ["63 Building Seoul", "63 Square Yeouido"],
+            "cathedral": ["Myeongdong Cathedral", "Myeong-dong Cathedral facade"],
+            "deoksugung": ["Seokjojeon Deoksugung", "Junghwajeon Deoksugung"],
+            "jongmyo": ["Jongmyo Jeongjeon", "Jongmyo shrine main hall"],
+            "cheongwadae": ["Cheong Wa Dae main building", "Blue House Seoul main hall"],
+            "peacegate": ["World Peace Gate Olympic Park", "Pyeonghwa-ui mun Seoul"],
+            "ddp": ["Dongdaemun Design Plaza", "DDP Seoul aerial"],
+            "bongeunsa": ["Bongeunsa Maitreya Buddha", "Bongeunsa temple"],
+            "jabeolle": ["Ttukseom J-bug", "Ttukseom Hangang Park Jabeolle"],
+            "rainbow": ["Banpo Bridge fountain", "Moonlight Rainbow Fountain"],
+            "seouldal": ["Seoul Dal balloon Yeouido", "Yeouido park balloon"],
+            "magicisland": ["Lotte World Magic Island", "Magic Castle Lotte World"],
+            "inwangsan": ["Inwangsan fortress wall", "Inwangsan"],
+            "bukchon": ["Bukchon Hanok Village", "Bukchon alley hanok"],
+            "namsangol": ["Namsangol Hanok Village", "Namsangol hanok"],
+          }
+          def api(q):
+            u = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode({
+              "action":"query","generator":"search","gsrsearch":q,"gsrnamespace":6,"gsrlimit":8,
+              "prop":"imageinfo","iiprop":"url|mime","iiurlwidth":900,"format":"json"})
+            d = json.load(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=30))
+            ps = sorted(d.get("query",{}).get("pages",{}).values(), key=lambda p: p.get("index",99))
+            return [(p["title"], p["imageinfo"][0]["thumburl"]) for p in ps if p.get("imageinfo") and p["imageinfo"][0].get("mime")=="image/jpeg"]
+          for key, qs in Q.items():
+            got, seen = 0, set()
+            for q in qs:
+              try: res = api(q)
+              except Exception as e: print("ERR", key, q, e); continue
+              for title, url in res[:3]:
+                if title in seen or got >= 5: continue
+                seen.add(title)
+                try:
+                  raw = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30).read()
+                  im = Image.open(io.BytesIO(raw)).convert("RGB"); im.thumbnail((640, 640))
+                  b = io.BytesIO(); im.save(b, "JPEG", quality=70)
+                  print(f"@@IMG {key} {got} {title}", flush=True)
+                  print("@@B64 " + base64.b64encode(b.getvalue()).decode(), flush=True)
+                  got += 1
+                except Exception as e: print("ERR", key, title, e)
+                time.sleep(0.5)
