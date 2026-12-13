@@ -36,6 +36,12 @@ export const SEARCH_CMDS: SearchCmd[] = [
     go: { cat: "food", sub: "mich" },
   },
   {
+    id: "worth", icon: "🏅", words: W("방문할\\s?가치|백년\\s?가게|미래\\s?유산|노포|오래된\\s?(맛집|식당|가게)|worth|centennial|heritage|老字号|百年|老舗"),
+    label: { ko: "방문할 가치", en: "Worth a visit", zh: "值得一去", ja: "行く価値あり" },
+    act: { ko: "미쉐린·백년가게·서울미래유산만 지도에 보기", en: "Show MICHELIN, Centennial Store & Seoul Future Heritage spots", zh: "地图上只看米其林·百年老店·首尔未来遗产", ja: "ミシュラン・百年店舗・ソウル未来遺産だけ表示" },
+    go: { cat: "food", sub: "worth" },
+  },
+  {
     id: "google", icon: "⭐", words: W("구글|google|谷歌|グーグル|평점\\s?맛집|별점|rating"),
     label: { ko: "구글 맛집", en: "Google top-rated", zh: "谷歌高分餐厅", ja: "Google高評価" },
     act: { ko: "구글 평점 맛집 보기 (4.3↑·리뷰 100↑)", en: "Google top-rated (4.3+ · 100+ reviews)", zh: "谷歌高分餐厅 (4.3↑·100条↑)", ja: "Google高評価の店 (4.3↑・100件↑)" },
