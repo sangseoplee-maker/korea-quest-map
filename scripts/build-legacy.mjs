@@ -1,0 +1,288 @@
+#!/usr/bin/env node
+/**
+ * '방문할 가치' 식당·카페 — 공공 기관이 지정한 곳만 → public/legacy.json
+ *
+ *  - 백년가게 (중소벤처기업부·소상공인시장진흥공단 지정, 공공데이터포털 파일 15132695, 이용 제한 없음)
+ *      매번 최신 CSV를 받아 서울 업체만. 업종 칸이 없어 OSM 음식점 점과 맞거나 이름이 음식점다운 곳만 남김
+ *  - 서울미래유산 식당 (src/data/heritageFood.mjs, 서울시 공개 명단을 옮겨 적음)
+ * 좌표는 OpenStreetMap 식당·카페 점과 이름으로 맞춤(ODbL, 앱에 출처 표시). 못 찾으면 도로명 주소 → OSM 주소·Nominatim.
+ * 구글·카카오·네이버 정보는 쓰지 않음. 결과·못 찾은 곳은 scripts/legacy-report.json.
+ *
+ *   node scripts/build-legacy.mjs
+ *   node scripts/build-legacy.mjs --input osm.json --csv h100.csv   # 오프라인 시험 (주소 변환 없이)
+ */
+import { readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { HERITAGE_FOOD, HERITAGE_EDITION, CUISINE_EN } from "../src/data/heritageFood.mjs";
+import { romanize } from "./romanize.mjs";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const OUT = join(ROOT, "public", "legacy.json");
+const REPORT = join(ROOT, "scripts", "legacy-report.json");
+const AREAS = JSON.parse(await readFile(join(ROOT, "src", "data", "areas.json"), "utf8"));
+const UA = "KoreaQuestMap/1.0 (+https://sangseoplee-maker.github.io/korea-quest-map/)";
+const BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36";
+const arg = (k) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : null);
+const INPUT = arg("--input");
+const CSV_IN = arg("--csv");
+const OFFLINE = !!INPUT;
+const SEOUL = [37.413, 126.734, 37.716, 127.27];
+const H100_PK = "15132695";
+const r6 = (v) => +Number(v).toFixed(6);
+const distM = (a, b) => Math.hypot((a.lon - b.lon) * 88300, (a.lat - b.lat) * 110540);
+const areaOf = (p) => AREAS.find(({ bbox: [s, w, n, e] }) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e)?.id;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// 자치구 대략 가운데 (같은 이름 가게가 여럿일 때 고르는 기준)
+const GU = {
+  종로구: [37.573, 126.9794], 중구: [37.5641, 126.9979], 용산구: [37.5326, 126.9905], 성동구: [37.5634, 127.0369], 광진구: [37.5385, 127.0823],
+  동대문구: [37.5744, 127.0396], 중랑구: [37.6066, 127.0927], 성북구: [37.5894, 127.0167], 강북구: [37.6396, 127.0257], 도봉구: [37.6688, 127.0471],
+  노원구: [37.6542, 127.0568], 은평구: [37.6027, 126.9291], 서대문구: [37.5791, 126.9368], 마포구: [37.5663, 126.9019], 양천구: [37.517, 126.8664],
+  강서구: [37.5509, 126.8495], 구로구: [37.4954, 126.8874], 금천구: [37.4569, 126.8955], 영등포구: [37.5264, 126.8962], 동작구: [37.5124, 126.9393],
+  관악구: [37.4784, 126.9516], 서초구: [37.4837, 127.0324], 강남구: [37.5172, 127.0473], 송파구: [37.5145, 127.1059], 강동구: [37.5301, 127.1238],
+};
+const guOf = (addr) => Object.keys(GU).find((g) => addr.includes(g)) ?? (/충구/.test(addr) ? "중구" : undefined);
+
+const norm = (s) =>
+  String(s || "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/\(.*?\)/g, "")
+    .replace(/restaurant|레스토랑|주식회사|\(주\)|㈜/g, "")
+    .replace(/[\s·・.,'’&\-_/]/g, "");
+const slug = (s) => norm(s).replace(/[^a-z0-9]/g, "").slice(0, 24);
+
+/** OSM 이름이 명단 이름과 같은 곳인지: 2 = 똑같음, 1 = 뒤에 'OO점'·'본점'만 붙었거나 긴 이름을 품음 */
+function same(osmName, keys) {
+  const n = norm(osmName);
+  if (!n) return 0;
+  if (keys.some((k) => k && n === k)) return 2;
+  return keys.some((k) => k && ((n.startsWith(k) && /^(본점|[가-힣a-z0-9]{1,8}점)$/.test(n.slice(k.length))) || (k.length >= 4 && (n.includes(k) || (n.length >= 4 && k.includes(n)))))) ? 1 : 0;
+}
+
+// 음식점·카페다운 이름 (백년가게는 도소매·수선 가게도 섞여 있어서)
+const FOODY = /식당|회관|면옥|냉면|국수|칼국수|막국수|만두|떡볶이|분식|김밥|순대|국밥|설렁탕|설농탕|곰탕|해장국|추어|삼계탕|감자탕|갈비|불고기|고기|숯불|구이|족발|보쌈|곱창|막창|치킨|통닭|횟집|수산|복집|아구|낙지|생선|찜|탕|찌개|두부|비빔|한정식|백반|밥상|반점|중화|짜장|짬뽕|양꼬치|돈까스|돈가스|스시|초밥|우동|라멘|빈대떡|부침|전집|주점|호프|막걸리|포차|다방|커피|카페|제과|베이커리|빵|과자|떡집|방앗간|한과|옥$|집$|관$/;
+const CAFEY = /다방|커피|카페|cafe|coffee|제과|베이커리|bakery|빵|과자/i;
+
+const MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
+async function overpass(q) {
+  let last;
+  for (const url of MIRRORS) {
+    try {
+      const res = await fetch(url, { method: "POST", body: new URLSearchParams({ data: q }), headers: { "User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded" }, signal: AbortSignal.timeout(200000) });
+      if (!res.ok) throw new Error(`${res.status} ${url}`);
+      return (await res.json()).elements ?? [];
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last;
+}
+
+/** 도로명 주소 → 좌표: OSM 주소(도로명+건물번호) → Nominatim (초당 1회 규칙) */
+async function geocode(addr) {
+  if (OFFLINE || !addr) return null;
+  const clean = addr.replace(/\(.*?\)/g, "").replace(/충구/, "중구").replace(/\s+/g, " ").trim();
+  const m = clean.match(/([가-힣0-9]+(?:로|길))\s?(\d+(?:-\d+)?)/);
+  if (m) {
+    try {
+      const [s, w, n, e] = SEOUL;
+      const els = await overpass(`[out:json][timeout:60];nwr["addr:street"="${m[1]}"]["addr:housenumber"="${m[2]}"](${s},${w},${n},${e});out center 1;`);
+      await sleep(700); // 공개 서버 예의상 간격
+      const p = els[0] && { lat: els[0].lat ?? els[0].center?.lat, lon: els[0].lon ?? els[0].center?.lon };
+      if (p?.lat && p?.lon) return { ...p, how: "osm-addr" };
+    } catch {
+      /* 다음 방법 */
+    }
+  }
+  return nominatim(clean.replace(/^서울(특별)?시?\s*/, "서울 ").split(",")[0]);
+}
+async function nominatim(q) {
+  if (OFFLINE) return null;
+  try {
+    const u = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=kr&accept-language=ko&q=${encodeURIComponent(q)}`;
+    const list = await (await fetch(u, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(30000) })).json();
+    await sleep(1100);
+    const p = list[0] && { lat: Number(list[0].lat), lon: Number(list[0].lon) };
+    const [s, w, n, e] = SEOUL;
+    if (p && p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e) return { ...p, how: "nominatim" };
+  } catch {
+    /* 못 찾음 */
+  }
+  return null;
+}
+
+// ───────── 백년가게 CSV (공공데이터포털 파일데이터)
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"' && text[i + 1] === '"') (cell += '"'), i++;
+      else if (c === '"') q = false;
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") row.push(cell), (cell = "");
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell), rows.push(row), (row = []), (cell = "");
+    } else cell += c;
+  }
+  if (cell || row.length) row.push(cell), rows.push(row);
+  return rows.filter((r) => r.some((x) => x.trim()));
+}
+
+async function downloadH100() {
+  const page = await (await fetch(`https://www.data.go.kr/data/${H100_PK}/fileData.do`, { headers: { "User-Agent": BROWSER_UA }, signal: AbortSignal.timeout(60000) })).text();
+  const uddi = page.match(/fn_fileDataDown\('\d+',\s*'(uddi:[^']+)'/)?.[1];
+  if (!uddi) throw new Error("백년가게 파일 id를 못 찾음");
+  const info = await (await fetch(`https://www.data.go.kr/tcs/dss/selectFileDataDownload.do?publicDataPk=${H100_PK}&fileDetailSn=1&publicDataDetailPk=${uddi}`, { headers: { "User-Agent": BROWSER_UA }, signal: AbortSignal.timeout(60000) })).json();
+  const v = info.fileDataRegistVO ?? info.dataSetFileDetailInfo ?? info;
+  const atch = v.atchFileId ?? JSON.stringify(info).match(/"atchFileId":"([^"]+)"/)?.[1];
+  const sn = v.fileDetailSn ?? 1;
+  if (!atch) throw new Error("백년가게 첨부 파일 id를 못 찾음");
+  const res = await fetch(`https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=${atch}&fileDetailSn=${sn}&insertDataPrcus=N`, { headers: { "User-Agent": BROWSER_UA }, signal: AbortSignal.timeout(90000) });
+  if (!res.ok) throw new Error(`백년가게 파일 ${res.status}`);
+  const buf = new Uint8Array(await res.arrayBuffer());
+  let text = new TextDecoder("utf-8", { fatal: false }).decode(buf);
+  if (!/업체명/.test(text)) text = new TextDecoder("euc-kr").decode(buf);
+  return { text, file: v.orginlFileNm ?? v.dataNm ?? "" };
+}
+
+function h100Rows(text) {
+  const rows = parseCsv(text.replace(/^﻿/, ""));
+  const head = rows[0].map((h) => h.trim());
+  const iName = head.findIndex((h) => /업체명|상호/.test(h));
+  const iAddr = head.findIndex((h) => /주소/.test(h));
+  if (iName < 0 || iAddr < 0) throw new Error(`백년가게 CSV 칸 이름이 바뀜: ${head.join(",")}`);
+  return rows
+    .slice(1)
+    .map((r) => ({ ko: (r[iName] || "").trim(), addr: (r[iAddr] || "").trim() }))
+    .filter((r) => r.ko && /^서울/.test(r.addr));
+}
+
+// ───────── 맞추기
+
+async function main() {
+  const [s, w, n, e] = SEOUL;
+  const els = INPUT
+    ? JSON.parse(await readFile(INPUT, "utf8")).elements ?? []
+    : await overpass(
+        `[out:json][timeout:180];(nwr["amenity"~"^(restaurant|cafe|fast_food|bar|pub|food_court|ice_cream)$"]["name"](${s},${w},${n},${e});nwr["shop"~"^(bakery|confectionery|pastry)$"]["name"](${s},${w},${n},${e}););out center tags;`,
+      );
+  const pois = els.map((x) => ({ id: `${x.type}/${x.id}`, lat: x.lat ?? x.center?.lat, lon: x.lon ?? x.center?.lon, t: x.tags || {} })).filter((p) => p.lat && p.lon);
+  const prev = JSON.parse(await readFile(OUT, "utf8").catch(() => "{}"));
+  const report = { at: new Date().toISOString(), osmFood: pois.length, h100: { file: "", seoul: 0, kept: 0, dropped: [], missing: [] }, heritage: { list: HERITAGE_FOOD.length, kept: 0, ambiguous: [], missing: [] }, picked: [] };
+
+  const hitsFor = (keys) => {
+    const scored = pois.map((p) => ({ p, sc: Math.max(...["name", "name:ko", "alt_name", "official_name", "old_name", "brand"].map((k) => same(p.t[k], keys))) })).filter((x) => x.sc > 0);
+    const top = Math.max(0, ...scored.map((x) => x.sc));
+    return scored.filter((x) => x.sc === top).map((x) => x.p);
+  };
+  const isCafe = (name, p) => CAFEY.test(name) || (p && (p.t.amenity === "cafe" || /bakery|confectionery|pastry/.test(p.t.shop ?? "")));
+  const items = [];
+  const add = (it, k, how) => {
+    // 백년가게이면서 미래유산인 곳은 한 핀에 배지 둘
+    const twin = items.find((x) => (it.osm && x.osm === it.osm) || (distM(x, it) < 80 && (same(x.n.ko, [norm(it.n.ko)]) || same(it.n.ko, [norm(x.n.ko)]))));
+    if (twin) {
+      if (!twin.k.includes(k)) twin.k.push(k);
+      if (it.y && !twin.y) twin.y = it.y;
+      if (it.cu && !twin.cu) twin.cu = it.cu;
+      return;
+    }
+    items.push({ ...it, k: [k] });
+    report.picked.push(`${k} ${it.n.ko} → ${areaOf(it) ?? "지역 밖"} (${how})`);
+  };
+
+  // 1) 서울미래유산 식당
+  for (const h of HERITAGE_FOOD) {
+    const keys = [h.ko, ...(h.alt ?? [])].map(norm).filter((k) => k.length >= 2);
+    const center = h.near ? { lat: h.near[0], lon: h.near[1] } : GU[h.gu] ? { lat: GU[h.gu][0], lon: GU[h.gu][1] } : null;
+    let at = null, how = "", poi = null;
+    if (h.at) (at = { lat: h.at[0], lon: h.at[1] }), (how = "at");
+    else {
+      const hits = hitsFor(keys).filter((p) => !center || distM(p, center) < (h.near ? 1500 : 6000));
+      const sorted = center ? [...hits].sort((a, b) => distM(a, center) - distM(b, center)) : hits;
+      const spread = hits.length ? Math.max(...hits.map((x) => distM(x, sorted[0]))) : 0;
+      if (hits.length && (spread < 300 || h.near)) (poi = sorted[0]), (at = poi), (how = poi.id);
+      else if (hits.length > 1) report.heritage.ambiguous.push({ ko: h.ko, gu: h.gu, hits: hits.map((x) => `${x.t.name} ${r6(x.lat)},${r6(x.lon)}`) });
+      else if ((at = h.addr ? await geocode(h.addr) : await nominatim(`${h.ko} ${h.gu}`))) how = at.how;
+      if (at && center && !h.near && !h.at && distM(at, center) > 6000) (at = null), report.heritage.missing.push(`${h.ko} (${h.gu}) 구에서 너무 멂`);
+    }
+    if (!at) {
+      if (!report.heritage.ambiguous.some((x) => x.ko === h.ko) && !report.heritage.missing.some((x) => x.startsWith(h.ko))) report.heritage.missing.push(`${h.ko} (${h.gu})`);
+      continue;
+    }
+    report.heritage.kept++;
+    add(
+      {
+        id: `lg-${slug(h.en || romanize(h.ko)) || slug(h.ko)}`,
+        n: { ko: h.ko, en: h.en || romanize(h.ko) },
+        lat: r6(at.lat), lon: r6(at.lon), cat: isCafe(h.ko, poi) ? "cafe" : "food", y: h.y,
+        cu: [h.cu, CUISINE_EN[h.cu] ?? romanize(h.cu)], ...(poi ? { osm: poi.id } : {}),
+      },
+      "heri",
+      how,
+    );
+  }
+
+  // 2) 백년가게
+  let rows = [];
+  try {
+    const { text, file } = CSV_IN ? { text: await readFile(CSV_IN, "utf8"), file: CSV_IN } : await downloadH100();
+    rows = h100Rows(text);
+    report.h100.file = file;
+  } catch (e) {
+    console.error(`! 백년가게 파일 실패: ${e.message} → 지난 결과 유지`);
+    report.h100.file = `실패: ${e.message}`;
+    for (const it of prev.items ?? []) if (it.k?.includes("h100")) add({ ...it, k: undefined }, "h100", "지난 결과");
+  }
+  report.h100.seoul = rows.length;
+  for (const r of rows) {
+    const ko = r.ko.replace(/\s*\(.*?\)\s*/g, "").trim();
+    const keys = [norm(ko)].filter((k) => k.length >= 2);
+    if (!keys.length) continue;
+    const gu = guOf(r.addr);
+    const ref = await geocode(r.addr);
+    const center = ref ?? (gu ? { lat: GU[gu][0], lon: GU[gu][1] } : null);
+    const hits = hitsFor(keys).filter((p) => center && distM(p, center) < (ref ? 400 : 3000));
+    let at = null, how = "", poi = null;
+    if (hits.length) {
+      poi = [...hits].sort((a, b) => distM(a, center) - distM(b, center))[0];
+      at = poi;
+      how = poi.id;
+    } else if (ref && FOODY.test(ko)) {
+      at = ref;
+      how = ref.how;
+    }
+    if (!at) {
+      (ref || !FOODY.test(ko) ? report.h100.dropped : report.h100.missing).push(`${ko} · ${r.addr}${ref ? "" : " (주소 못 찾음)"}`);
+      continue;
+    }
+    report.h100.kept++;
+    add({ id: `lg-${slug(romanize(ko)) || slug(ko)}`, n: { ko, en: romanize(ko) }, lat: r6(at.lat), lon: r6(at.lon), cat: isCafe(ko, poi) ? "cafe" : "food", ...(poi ? { osm: poi.id } : {}) }, "h100", how);
+  }
+
+  // 같은 id가 겹치지 않게
+  const ids = new Set();
+  for (const it of items) {
+    let id = it.id, i = 2;
+    while (ids.has(id)) id = `${it.id}-${i++}`;
+    ids.add((it.id = id));
+  }
+  const out = { updated: new Date().toISOString().slice(0, 10), heritage: HERITAGE_EDITION, items };
+  await writeFile(OUT, JSON.stringify(out) + "\n");
+  await writeFile(REPORT, JSON.stringify(report, null, 1) + "\n");
+  console.log(`미래유산 ${report.heritage.kept}/${HERITAGE_FOOD.length}, 백년가게 ${report.h100.kept}/${rows.length} → 핀 ${items.length}곳 (지역 안 ${items.filter((x) => areaOf(x)).length})`);
+  console.log(JSON.stringify(report, null, 1));
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
