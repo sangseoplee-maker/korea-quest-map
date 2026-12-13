@@ -2530,8 +2530,19 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         </button>
         <button className={`${s.hud} ${s.compass}`} onClick={() => ctrlRef.current?.faceNorth()} title={t("north")}>
           <div ref={compassRef} className={s.rose}>
-            <span className={s.needleN} />
-            <span className={s.needleS} />
+            {/* 일반적인 나침반: 빨간 N 바늘 + 흰 S 바늘, 위에 N 글자 (지도와 함께 돌아감) */}
+            <svg viewBox="0 0 40 40" aria-hidden>
+              <circle cx="20" cy="20" r="18.5" fill="#fff" stroke="#c4c8cf" strokeWidth="1.2" />
+              <g stroke="#9aa0a6" strokeWidth="1.2" strokeLinecap="round">
+                <line x1="20" y1="34.2" x2="20" y2="36.4" />
+                <line x1="3.6" y1="20" x2="5.8" y2="20" />
+                <line x1="34.2" y1="20" x2="36.4" y2="20" />
+              </g>
+              <text x="20" y="9.6" textAnchor="middle" fontSize="8" fontWeight="800" fill="#d32f2f" fontFamily="system-ui, sans-serif">N</text>
+              <polygon points="20,11 16,20 24,20" fill="#e53935" />
+              <polygon points="20,33 16,20 24,20" fill="#eceff1" stroke="#9aa0a6" strokeWidth="0.7" strokeLinejoin="round" />
+              <circle cx="20" cy="20" r="1.9" fill="#37474f" />
+            </svg>
           </div>
         </button>
         </div>
