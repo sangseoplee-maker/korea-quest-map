@@ -122,10 +122,11 @@ async function geocode(addr) {
   if (OFFLINE || !addr) return null;
   const clean = cleanAddr(addr);
   const m = roadNo(clean);
-  const hit = m && ADDR.get(`${m[1]}|${m[2]}`);
-  if (hit) return { ...hit, how: "osm-addr" };
-  // 층·건물 이름이 붙으면 Nominatim이 못 찾음 → '서울 구 도로 번호'까지만, 안 되면 본번만
   const gu = guOf(clean);
+  const hit = m && ADDR.get(`${m[1]}|${m[2]}`);
+  // OSM 주소 점도 구가 안 맞으면 버림 (같은 길 이름·번호가 다른 구에 잘못 붙은 경우)
+  if (hit && (!gu || !GU[gu] || distM(hit, { lat: GU[gu][0], lon: GU[gu][1] }) < 6000)) return { ...hit, how: "osm-addr" };
+  // 층·건물 이름이 붙으면 Nominatim이 못 찾음 → '서울 구 도로 번호'까지만, 안 되면 본번만
   // 건물 번호를 못 찾고 길 전체가 나오면(hw) 길이 짧을 때만 씀 — 긴 길은 가운데 점이 엉뚱한 곳이라
   // (림스치킨 대학로 143이 종로5가에 찍혔음). 짧은 골목 '…길'은 마지막 수단으로 길 가운데 점
   const inGu = (r) => !r || !gu || !GU[gu] || distM(r, { lat: GU[gu][0], lon: GU[gu][1] }) < 6000; // 다른 구의 비슷한 길을 잡은 결과는 버림
