@@ -210,7 +210,7 @@ async function main() {
   const prev = JSON.parse(await readFile(OUT, "utf8").catch(() => "{}"));
   const report = { at: new Date().toISOString(), osmFood: pois.length, h100: { file: "", seoul: 0, kept: 0, dropped: [], missing: [] }, heritage: { list: HERITAGE_FOOD.length, kept: 0, ambiguous: [], missing: [] }, lists: { t100: { list: TASTE100.length, kept: 0, missing: [] }, d50: { list: DESSERT50.length, kept: 0, missing: [] }, a50: { list: ASIA50.length, kept: 0, missing: [] } }, picked: [] };
 
-  await prefetchAddrs([...HERITAGE_FOOD.map((h) => h.addr), ...TASTE100.map((t) => t.addr), ...DESSERT50.map((t) => t.addr)]);
+  await prefetchAddrs([...HERITAGE_FOOD.map((h) => h.addr), ...TASTE100.map((t) => t.addr), ...DESSERT50.map((t) => t.addr), ...ASIA50.map((t) => t.addr)]);
 
   const hitsFor = (keys) => {
     const scored = pois.map((p) => ({ p, sc: Math.max(...["name", "name:ko", "alt_name", "official_name", "old_name", "brand"].map((k) => same(p.t[k], keys))) })).filter((x) => x.sc > 0);
@@ -344,12 +344,21 @@ async function main() {
   // 4) 아시아 50 베스트: 주소가 없어서 위 명단에 이미 있는 곳이면 배지만, 아니면 서울 전체에서 이름이 하나뿐인 OSM 점
   for (const e of ASIA50) {
     const keys = variants(e.ko, [...(e.alt ?? []), e.en]);
-    const known = items.find((x) => same(x.n.ko, keys) === 2 || keys.includes(norm(x.n.ko)));
+    const known = items.find((x) => x.n.ko === e.ko || same(x.n.ko, keys) === 2 || keys.includes(norm(x.n.ko)));
     const d = { a50: [String(e.r), String(e.r)] };
     if (known) {
       add({ ...known, d, n: { ko: known.n.ko, en: e.en }, enOk: true }, "a50", "명단");
       report.lists.a50.kept++;
       continue;
+    }
+    if (e.addr) {
+      // 주소가 있으면 주소 근처 OSM 점 → 없으면 주소 점
+      const r = await byAddr({ ...e, alt: [...(e.alt ?? []), e.en] });
+      if (r) {
+        report.lists.a50.kept++;
+        add({ id: `lg-${slug(e.en)}`, n: { ko: e.ko, en: e.en }, enOk: true, lat: r6(r.at.lat), lon: r6(r.at.lon), cat: "food", d, ...(r.poi ? { osm: r.poi.id } : {}) }, "a50", r.how);
+        continue;
+      }
     }
     const hits = hitsFor(keys);
     const spread = hits.length ? Math.max(...hits.map((x) => distM(x, hits[0]))) : 0;
