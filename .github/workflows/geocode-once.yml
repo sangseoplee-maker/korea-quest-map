@@ -13,12 +13,18 @@ jobs:
           echo "=== 백년가게 download"
           curl -sL -A "$UA" "https://www.data.go.kr/tcs/dss/selectFileDataDownload.do?publicDataPk=15132695&fileDetailSn=1&publicDataDetailPk=uddi:706576c0-3d19-4e32-96be-d446b2b76bab" -o b.bin -D h.txt --max-time 90
           grep -i "content-type\|content-disposition\|^HTTP" h.txt
-          file b.bin; ls -l b.bin
-          (iconv -f cp949 -t utf-8 b.bin 2>/dev/null || cat b.bin) > b.csv
+          python3 -c "
+          import json;d=json.load(open('b.bin'));print({k:v for k,v in d.get('fileDataRegistVO',d).items() if v not in ('',None,[])} if isinstance(d,dict) else d)" | head -c 3000; echo
+          ATCH=$(grep -oE '"atchFileId":"[^"]+"' b.bin | head -1 | cut -d'"' -f4); SN=$(grep -oE '"fileDetailSn":"?[0-9]+' b.bin | head -1 | grep -oE '[0-9]+$')
+          echo "atch=$ATCH sn=$SN"
+          curl -sL -A "$UA" "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=$ATCH&fileDetailSn=${SN:-1}&insertDataPrcus=N" -o c.bin -D h2.txt --max-time 90
+          grep -i "content-type\|content-disposition" h2.txt; file c.bin; ls -l c.bin
+          (iconv -f cp949 -t utf-8 c.bin 2>/dev/null || cat c.bin) > b.csv
           head -3 b.csv
-          echo "rows $(wc -l < b.csv) seoul $(grep -c '서울' b.csv) seoulfood $(grep '서울' b.csv | grep -c '음식\|외식\|식당\|요리')"
-          grep '서울' b.csv | head -8
-          for oa in OA-22709 OA-1173 OA-2303 OA-9909; do
+          echo "rows $(wc -l < b.csv) seoul $(grep -c '서울' b.csv)"
+          grep '서울' b.csv | head -12
+          for oa in OA-22709 OA-1173; do
+            sleep 5
             echo "=== $oa"
             curl -sL -A "$UA" "https://data.seoul.go.kr/dataList/$oa/S/1/datasetView.do" -o d.html --max-time 60
             grep -oE '<title>[^<]*' d.html
@@ -26,6 +32,6 @@ jobs:
             grep -oE "(service|SERVICE|svcNm|infId)[\"' :=]+[A-Za-z0-9_]{4,}" d.html | sort -u | head
           done
           echo "=== seoul api tries"
-          for svc in ListPriceModelStoreService CrtfcUpsoInfo; do
+          for svc in SearchSTNBySubwayLineInfo ListPriceModelStoreService; do
             echo "-- $svc"; curl -s "http://openapi.seoul.go.kr:8088/$SEOUL_KEY/json/$svc/1/2/" | head -c 600; echo
           done
