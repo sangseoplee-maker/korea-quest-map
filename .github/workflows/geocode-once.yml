@@ -8,16 +8,20 @@ jobs:
         run: |
           set +e
           UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36"
-          curl -sL -A "$UA" https://mediahub.seoul.go.kr/archives/2019580 -o m.html --max-time 60
-          echo "=== hrefs"
-          grep -oE 'href="[^"]+"' m.html | grep -viE 'mediahub|facebook|twitter|kakao|javascript|\.css|seoul\.go\.kr/(main|seoul)|#' | sort -u | head -40
-          grep -oE '<a [^>]*href="[^"]+"[^>]*>[^<]*(오래가게)[^<]*' m.html | head
-          for u in $(grep -oE 'href="https?://[^"]*(taste|gourmet|food|misik|tasteofseoul)[^"]*"' m.html | cut -d'"' -f2 | sort -u | head -3); do
-            echo "=== $u"; curl -sL -A "$UA" "$u" -o t.html -w "http %{http_code} %{url_effective}\n" --max-time 60
-            grep -oE 'href="[^"]+"' t.html | sort -u | head -60
-            python3 -c "
-          import re,html
-          s=open('t.html',encoding='utf-8',errors='ignore').read()
-          t=html.unescape(re.sub(r'<[^>]+>',' ',re.sub(r'<script.*?</script>|<style.*?</style>','',s,flags=re.S)))
-          print(re.sub(r'\s+',' ',t)[:3000])"
+          cat > t.py <<'PY'
+          import re,html,sys
+          s=open(sys.argv[1],encoding='utf-8',errors='ignore').read()
+          m=re.search(r'id="article-view-content-div"(.*?)</article>',s,re.S)
+          body=m.group(1) if m else s
+          t=re.sub(r'<script.*?</script>|<style.*?</style>','',body,flags=re.S)
+          t=re.sub(r'<br\s*/?>|</p>|</li>|</tr>|</td>|</h\d>|</div>','\n',t)
+          t=html.unescape(re.sub(r'<[^>]+>',' ',t))
+          lines=[re.sub(r'\s+',' ',l).strip() for l in t.split('\n')]
+          print('\n'.join(l for l in lines if l)[:int(sys.argv[2])])
+          PY
+          for u in "https://www.econovill.com/news/articleView.html?idxno=752867" "https://www.econovill.com/news/articleView.html?idxno=752866"; do
+            echo "=== $u"; curl -sL -A "$UA" "$u" -o p.html -w "http %{http_code}\n" --max-time 60; python3 t.py p.html 30000
+          done
+          for u in "https://www.theworlds50best.com/stories/News/asias-50-best-restaurants-2026-1-50-list.html" "https://www.theworlds50best.com/stories/News/asias-50-best-restaurants-2026-the-51-100-list.html"; do
+            echo "=== $u"; curl -sL -A "$UA" "$u" -o w.html -w "http %{http_code}\n" --max-time 60; python3 t.py w.html 200000 | grep -iE "seoul|^No\.? ?[0-9]+|^[0-9]{1,3}[.)] " | head -40
           done
