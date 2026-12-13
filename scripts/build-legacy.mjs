@@ -128,14 +128,15 @@ async function geocode(addr) {
   const gu = guOf(clean);
   // 건물 번호를 못 찾고 길 전체가 나오면(hw) 길이 짧을 때만 씀 — 긴 길은 가운데 점이 엉뚱한 곳이라
   // (림스치킨 대학로 143이 종로5가에 찍혔음). 짧은 골목 '…길'은 마지막 수단으로 길 가운데 점
-  const house = (r) => (r && (!r.hw || r.hw < 450) ? r : null);
+  const inGu = (r) => !r || !gu || !GU[gu] || distM(r, { lat: GU[gu][0], lon: GU[gu][1] }) < 6000; // 다른 구의 비슷한 길을 잡은 결과는 버림
+  const house = (r) => (r && (!r.hw || r.hw < 450) && inGu(r) ? r : null);
   if (m) {
     const pre = `서울 ${gu ? gu + " " : ""}${m[1]}`;
     const r = house(await nominatim(`${pre} ${m[2]}`)) ?? (m[2].includes("-") ? house(await nominatim(`${pre} ${m[2].split("-")[0]}`)) : null);
     if (r) return r;
     if (/길$/.test(m[1])) {
       const road = await nominatim(pre);
-      if (road && (!road.hw || road.hw < 700)) return { ...road, how: "road" };
+      if (road && (!road.hw || road.hw < 700) && inGu(road)) return { ...road, how: "road" };
     }
     return null;
   }
@@ -307,6 +308,16 @@ async function main() {
     if (!keys.length) continue;
     const gu = guOf(r.addr);
     const ref = await geocode(r.addr);
+    if (!ref && gu) {
+      // 주소를 못 찾았어도 같은 구에 이미 올린 같은 이름 가게(미래유산 등)가 있으면 그 핀에 배지만 더함
+      const g = { lat: GU[gu][0], lon: GU[gu][1] };
+      const twin = items.find((x) => (same(ko, [norm(x.n.ko)]) || same(x.n.ko, keys)) && distM(x, g) < 6000);
+      if (twin) {
+        add({ ...twin, k: undefined }, "h100", "같은 이름");
+        report.h100.kept++;
+        continue;
+      }
+    }
     const center = ref ?? (gu ? { lat: GU[gu][0], lon: GU[gu][1] } : null);
     const hits = hitsFor(keys).filter((p) => center && distM(p, center) < (ref ? 400 : 3000));
     let at = null, how = "", poi = null;
