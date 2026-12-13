@@ -42,13 +42,15 @@ const slug = (s) => norm(s).replace(/[^a-z0-9]/g, "").slice(0, 24);
 const MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
 async function overpass(q) {
   let last;
-  for (const url of MIRRORS) {
+  for (const [i, url] of [...MIRRORS, ...MIRRORS, ...MIRRORS].entries()) {
+    if (i && i % MIRRORS.length === 0) await new Promise((r) => setTimeout(r, 60000 * (i / MIRRORS.length))); // 모두 바쁘면 1분·2분 쉬고 다시
     try {
       const res = await fetch(url, { method: "POST", body: new URLSearchParams({ data: q }), headers: { "User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded" }, signal: AbortSignal.timeout(200000) });
       if (!res.ok) throw new Error(`${res.status} ${url}`);
       return (await res.json()).elements ?? [];
     } catch (e) {
       last = e;
+      console.warn(String(e));
     }
   }
   throw last;
@@ -96,7 +98,7 @@ async function main() {
   const q = ([s, w, n, e]) => `nwr["amenity"~"^(restaurant|cafe|fast_food|bar|pub|food_court)$"]["name"](${s},${w},${n},${e});`;
   const els = INPUT
     ? JSON.parse(await readFile(INPUT, "utf8")).elements ?? []
-    : await overpass(`[out:json][timeout:240];(${q(SEOUL)}${q(BUSAN)});out center tags;`);
+    : [...(await overpass(`[out:json][timeout:180];(${q(SEOUL)});out center tags;`)), ...(await overpass(`[out:json][timeout:180];(${q(BUSAN)});out center tags;`))];
   const pois = els
     .map((x) => ({ id: `${x.type}/${x.id}`, lat: x.lat ?? x.center?.lat, lon: x.lon ?? x.center?.lon, t: x.tags || {} }))
     .filter((p) => p.lat && p.lon);

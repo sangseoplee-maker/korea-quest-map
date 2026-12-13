@@ -87,14 +87,15 @@ const CAFEY = /다방|커피|카페|cafe|coffee|제과|베이커리|bakery|빵|�
 const MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
 async function overpass(q) {
   let last;
-  for (const [i, url] of [...MIRRORS, ...MIRRORS].entries()) {
-    if (i === MIRRORS.length) await sleep(60000); // 모두 바쁘면 1분 쉬고 한 바퀴 더
+  for (const [i, url] of [...MIRRORS, ...MIRRORS, ...MIRRORS].entries()) {
+    if (i && i % MIRRORS.length === 0) await sleep(60000 * (i / MIRRORS.length)); // 모두 바쁘면 1분·2분 쉬고 다시
     try {
       const res = await fetch(url, { method: "POST", body: new URLSearchParams({ data: q }), headers: { "User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded" }, signal: AbortSignal.timeout(200000) });
       if (!res.ok) throw new Error(`${res.status} ${url}`);
       return (await res.json()).elements ?? [];
     } catch (e) {
       last = e;
+      console.warn(String(e));
     }
   }
   throw last;
@@ -236,7 +237,7 @@ function h100Rows(text) {
 async function main() {
   // 서울·부산 음식점·카페 점
   const q = ([s, w, n, e]) => `nwr["amenity"~"^(restaurant|cafe|fast_food|bar|pub|food_court|ice_cream)$"]["name"](${s},${w},${n},${e});nwr["shop"~"^(bakery|confectionery|pastry)$"]["name"](${s},${w},${n},${e});`;
-  const els = INPUT ? JSON.parse(await readFile(INPUT, "utf8")).elements ?? [] : await overpass(`[out:json][timeout:240];(${q(SEOUL)}${q(BUSAN)});out center tags;`);
+  const els = INPUT ? JSON.parse(await readFile(INPUT, "utf8")).elements ?? [] : [...(await overpass(`[out:json][timeout:180];(${q(SEOUL)});out center tags;`)), ...(await overpass(`[out:json][timeout:180];(${q(BUSAN)});out center tags;`))];
   const pois = els.map((x) => ({ id: `${x.type}/${x.id}`, lat: x.lat ?? x.center?.lat, lon: x.lon ?? x.center?.lon, t: x.tags || {} })).filter((p) => p.lat && p.lon);
   const prev = JSON.parse(await readFile(OUT, "utf8").catch(() => "{}"));
   const report = { at: new Date().toISOString(), osmFood: pois.length, h100: { file: "", seoul: 0, busan: 0, kept: 0, dropped: [], missing: [] }, heritage: { list: HERITAGE_FOOD.length, kept: 0, ambiguous: [], missing: [] }, lists: { t100: { list: TASTE100.length, kept: 0, missing: [] }, d50: { list: DESSERT50.length, kept: 0, missing: [] }, a50: { list: ASIA50.length, kept: 0, missing: [] } }, picked: [] };
