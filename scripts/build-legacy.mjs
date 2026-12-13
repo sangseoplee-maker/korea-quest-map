@@ -241,7 +241,12 @@ async function main() {
     const center = h.near ? { lat: h.near[0], lon: h.near[1] } : GU[h.gu] ? { lat: GU[h.gu][0], lon: GU[h.gu][1] } : null;
     let at = null, how = "", poi = null;
     if (h.at) (at = { lat: h.at[0], lon: h.at[1] }), (how = "at");
-    else {
+    else if (h.addr && (at = await geocode(h.addr))) {
+      // 주소가 있으면 주소 300m 안의 같은 이름 OSM 점 → 없으면 주소 점 (체인·같은 이름 가게와 헷갈리지 않게)
+      const near = hitsFor(keys).filter((p) => distM(p, at) < 300).sort((a, b) => distM(a, at) - distM(b, at))[0];
+      if (near) (poi = near), (at = near), (how = near.id);
+      else how = at.how;
+    } else {
       const hits = hitsFor(keys).filter((p) => !center || distM(p, center) < (h.near ? 1500 : 6000));
       const sorted = center ? [...hits].sort((a, b) => distM(a, center) - distM(b, center)) : hits;
       const spread = hits.length ? Math.max(...hits.map((x) => distM(x, sorted[0]))) : 0;
