@@ -2204,7 +2204,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "momos-oncheonjang", area: "dongnae", cat: "cafe", tier: 1, lat: 35.2208, lon: 129.0874,
+    id: "momos-oncheonjang", area: "dongnae", cat: "cafe", tier: 1, lat: 35.21934, lon: 129.08638,
     name: { ko: "모모스커피 온천장 본점", en: "Momos Coffee Oncheonjang (main store)", zh: "MOMOS咖啡 温泉场本店", ja: "モモスコーヒー 温泉場本店" },
     desc: {
       ko: "2007년 온천장역 앞 작은 가게에서 시작한 부산 대표 스페셜티 커피. 옛집 여러 채와 대나무 정원을 이어 만든 넓은 본점이에요.",
@@ -2214,7 +2214,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "momos-yeongdo", area: "yeongdo", cat: "cafe", tier: 2, lat: 35.0932, lon: 129.0422,
+    id: "momos-yeongdo", area: "yeongdo", cat: "cafe", tier: 2, lat: 35.09619, lon: 129.04235,
     name: { ko: "모모스커피 영도 로스터리&커피바", en: "Momos Coffee Yeongdo Roastery & Coffee Bar", zh: "MOMOS咖啡 影岛烘焙工坊", ja: "モモスコーヒー 影島ロースタリー＆コーヒーバー" },
     desc: {
       ko: "영도 바닷가 옛 창고를 고쳐 만든 로스팅 공장 겸 커피 바. 원두 볶는 모습과 부두 풍경을 함께 봐요.",
@@ -2254,7 +2254,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "bokcheon-museum", area: "dongnae", cat: "culture", tier: 2, lat: 35.2063, lon: 129.0846,
+    id: "bokcheon-museum", area: "dongnae", cat: "culture", tier: 2, lat: 35.20596, lon: 129.08978,
     name: { ko: "복천박물관·복천동 고분군", en: "Bokcheon Museum & Ancient Tombs", zh: "福泉博物馆·福泉洞古坟群", ja: "福泉博物館・福泉洞古墳群" },
     desc: {
       ko: "가야 시대 무덤에서 나온 철갑옷과 토기를 보는 무료 박물관. 언덕 위 고분 사이로 산책길이 나 있어요.",
@@ -2284,7 +2284,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "dongnae-halmae-pajeon", area: "dongnae", cat: "food", tier: 2, lat: 35.2047, lon: 129.0868, local: true,
+    id: "dongnae-halmae-pajeon", area: "dongnae", cat: "food", tier: 2, lat: 35.20465, lon: 129.08384, local: true,
     name: { ko: "동래할매파전", en: "Dongnae Halmae Pajeon", zh: "东莱奶奶葱饼", ja: "東莱ハルメパジョン" },
     desc: {
       ko: "쪽파와 해물을 듬뿍 올려 반죽을 적게 쓰는 동래파전의 오래된 집. 부드럽게 익혀 초장에 찍어 먹어요.",
@@ -2324,7 +2324,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "chowon-bokguk", area: "unpark", cat: "food", tier: 2, lat: 35.1335, lon: 129.0975, local: true,
+    id: "chowon-bokguk", area: "unpark", cat: "food", tier: 2, lat: 35.13777, lon: 129.10593, local: true,
     name: { ko: "초원복국 대연본점", en: "Chowon Bokguk (Daeyeon)", zh: "草原河豚汤 大渊本店", ja: "チョウォンポックク 大淵本店" },
     desc: {
       ko: "맑게 끓인 복국으로 오래 이름난 집. 해장으로 찾는 부산 사람이 많아요.",
@@ -2354,7 +2354,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "naeho-naengmyeon", area: "unpark", cat: "food", tier: 2, lat: 35.1218, lon: 129.0768, local: true,
+    id: "naeho-naengmyeon", area: "unpark", cat: "food", tier: 2, lat: 35.12651, lon: 129.07086, local: true,
     name: { ko: "내호냉면", en: "Naeho Naengmyeon", zh: "内湖冷面", ja: "内湖冷麺" },
     desc: {
       ko: "1919년 흥남에서 시작해 피란 뒤 우암동에 자리 잡은 집. 부산 밀면이 처음 생겨난 곳으로 알려져 있어요.",
@@ -2374,7 +2374,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "sinbalwon", area: "choryang", cat: "food", tier: 2, lat: 35.1156, lon: 129.0393, local: true,
+    id: "sinbalwon", area: "choryang", cat: "food", tier: 2, lat: 35.11482, lon: 129.03872, local: true,
     name: { ko: "신발원", en: "Sinbalwon", zh: "新发园", ja: "新発園" },
     desc: {
       ko: "초량 차이나타운의 오래된 만두집. 군만두와 고기만두, 중국식 꽈배기·두유가 인기예요.",
