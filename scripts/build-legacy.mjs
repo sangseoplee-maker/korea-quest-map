@@ -114,8 +114,8 @@ async function prefetchAddrs(addrs) {
 
 // Nominatim 결과는 저장해 두고 다음 달에 다시 묻지 않음 (OSM 자료, 초당 1회 규칙)
 const CACHE_F = join(ROOT, "scripts", "legacy-geocache.json");
-// v2: 길 이름만 맞은 결과(hw)를 따로 표시 — 예전 판(표시 없음)은 버리고 다시 물음
-const CACHE = Object.fromEntries(Object.entries(JSON.parse(await readFile(CACHE_F, "utf8").catch(() => "{}"))).filter(([k]) => k.startsWith("v2|")));
+// v3: 길 이름만 맞은 결과는 hw = 그 길 네모의 대각선 길이(m) — 예전 판은 버리고 다시 물음
+const CACHE = Object.fromEntries(Object.entries(JSON.parse(await readFile(CACHE_F, "utf8").catch(() => "{}"))).filter(([k]) => k.startsWith("v3|")));
 
 /** 도로명 주소 → 좌표: OSM 주소 점 → Nominatim */
 async function geocode(addr) {
@@ -126,16 +126,16 @@ async function geocode(addr) {
   if (hit) return { ...hit, how: "osm-addr" };
   // 층·건물 이름이 붙으면 Nominatim이 못 찾음 → '서울 구 도로 번호'까지만, 안 되면 본번만
   const gu = guOf(clean);
-  // 건물 번호를 못 찾고 길 전체가 나오면(hw) 버림 — 긴 '…로'는 길 한가운데가 엉뚱한 곳이라.
-  // 짧은 골목 '…길'은 마지막 수단으로 길 가운데 점을 씀 (몇십 m 안)
-  const house = (r) => (r && !r.hw ? r : null);
+  // 건물 번호를 못 찾고 길 전체가 나오면(hw) 길이 짧을 때만 씀 — 긴 길은 가운데 점이 엉뚱한 곳이라
+  // (림스치킨 대학로 143이 종로5가에 찍혔음). 짧은 골목 '…길'은 마지막 수단으로 길 가운데 점
+  const house = (r) => (r && (!r.hw || r.hw < 450) ? r : null);
   if (m) {
     const pre = `서울 ${gu ? gu + " " : ""}${m[1]}`;
     const r = house(await nominatim(`${pre} ${m[2]}`)) ?? (m[2].includes("-") ? house(await nominatim(`${pre} ${m[2].split("-")[0]}`)) : null);
     if (r) return r;
     if (/길$/.test(m[1])) {
       const road = await nominatim(pre);
-      if (road) return { ...road, how: "road" };
+      if (road && (!road.hw || road.hw < 700)) return { ...road, how: "road" };
     }
     return null;
   }
@@ -143,7 +143,7 @@ async function geocode(addr) {
 }
 async function nominatim(q) {
   if (OFFLINE) return null;
-  const key = `v2|${q}`;
+  const key = `v3|${q}`;
   if (key in CACHE) return CACHE[key] && { ...CACHE[key], how: "nominatim" };
   try {
     const u = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=kr&accept-language=ko&q=${encodeURIComponent(q)}`;
@@ -152,7 +152,9 @@ async function nominatim(q) {
     const p = list[0] && { lat: Number(list[0].lat), lon: Number(list[0].lon) };
     const [s, w, n, e] = SEOUL;
     const ok = p && p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e;
-    CACHE[key] = ok ? { lat: r6(p.lat), lon: r6(p.lon), ...(list[0].class === "highway" ? { hw: 1 } : {}) } : null;
+    const bb = (list[0]?.boundingbox ?? []).map(Number); // [남, 북, 서, 동]
+    const diag = bb.length === 4 ? Math.round(Math.hypot((bb[3] - bb[2]) * 88300, (bb[1] - bb[0]) * 110540)) : 9999;
+    CACHE[key] = ok ? { lat: r6(p.lat), lon: r6(p.lon), ...(list[0].class === "highway" ? { hw: Math.max(1, diag) } : {}) } : null;
     if (ok) return { ...CACHE[key], how: "nominatim" };
   } catch {
     /* 못 찾음 */
