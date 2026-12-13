@@ -1,5 +1,5 @@
 {
- "at": "2026-12-13T03:17:47.725Z",
+ "at": "2026-12-13T05:02:30.135Z",
  "osmFood": 52592,
  "h100": {
   "file": "소상공인시장진흥공단_전국 백년가게 지정 리스트 현황 정보(260820).csv",
@@ -127,11 +127,8 @@
   },
   "a50": {
    "list": 13,
-   "kept": 11,
-   "missing": [
-    "49. 세븐스도어 (7th Door)",
-    "54. 레스토랑 산 (San)"
-   ]
+   "kept": 13,
+   "missing": []
   }
  },
  "picked": [
@@ -403,6 +400,7 @@
   "d50 누데이크 하우스 노웨어 도산 → cheongdam (nominatim)",
   "d50 삐아프 → cheongdam (nominatim)",
   "d50 당옥 → cheongdam (node/12074579521)",
-  "d50 부빙 → inwangsan (nominatim)"
+  "d50 부빙 → inwangsan (nominatim)",
+  "a50 세븐스도어 → cheongdam (osm-addr)"
  ]
 }
