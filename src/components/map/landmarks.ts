@@ -1409,17 +1409,18 @@ function towerFacade(kind: "fin" | "band" | "grid", lit: boolean, seed0 = 7) {
     x.fillStyle = kind === "fin" ? "#f7f9fb" : "#aeb6bf";
     for (let k = 0; k < 4; k++) x.fillRect(k * 32, 0, kind === "fin" ? 5 : 2, 128); // 멀리언 (fin = 흰 세로 핀)
   } else {
-    x.fillStyle = "#0d1522";
+    // 밤: 창 셋 중 하나쯤만 켜지고, 빛도 은은하게 — 화면 번짐(블룸) 문턱을 넘는 창은 드물게
+    x.fillStyle = "#070b12";
     x.fillRect(0, 0, 128, 128);
     for (let k = 0; k < 4; k++)
       for (let r = 0; r < 4; r++) {
         const v = rnd();
-        if (v < 0.45) continue;
-        x.fillStyle = v > 0.9 ? "#fff6dc" : v > 0.7 ? "#ffd99a" : "#9fc4ff";
-        x.fillRect(k * 32 + 4, r * 32 + 6, 24, 22);
+        if (v < 0.62) continue;
+        x.fillStyle = v > 0.95 ? "#d9c7a0" : v > 0.8 ? "#a8875a" : "#4f6a8c";
+        x.fillRect(k * 32 + 7, r * 32 + 9, 18, 16);
       }
-    x.fillStyle = "#1c2636";
-    for (let r = 0; r < 4; r++) x.fillRect(0, r * 32, 128, kind === "band" ? 7 : 3);
+    x.fillStyle = "#03050a";
+    for (let r = 0; r < 4; r++) x.fillRect(0, r * 32, 128, kind === "band" ? 7 : 4);
   }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -1432,12 +1433,12 @@ function towerFacade(kind: "fin" | "band" | "grid", lit: boolean, seed0 = 7) {
 /** 초고층 유리 재질 (낮: 하늘빛 반사 / 밤: 켜진 창) */
 function towerGlass(color: string, kind: "fin" | "band" | "grid", night: boolean, seed = 7) {
   return new THREE.MeshStandardMaterial({
-    color: night ? new THREE.Color(color).multiplyScalar(0.45) : color,
+    color: night ? new THREE.Color(color).multiplyScalar(0.22) : color,
     map: towerFacade(kind, false, seed),
     metalness: 0.55,
     roughness: 0.16,
-    envMapIntensity: 1.3,
-    ...(night ? { emissive: "#ffffff", emissiveMap: towerFacade(kind, true, seed), emissiveIntensity: 0.85 } : {}),
+    envMapIntensity: night ? 0.5 : 1.3,
+    ...(night ? { emissive: "#ffe6c0", emissiveMap: towerFacade(kind, true, seed), emissiveIntensity: 0.6 } : {}),
   });
 }
 
@@ -1564,7 +1565,7 @@ function lct(night: boolean): LandmarkModel {
   const g = new THREE.Group();
   const glass = towerGlass("#bcd3e6", "fin", night, 11);
   const glass2 = towerGlass("#c4d6e4", "fin", night, 23);
-  const rim = mat(night ? "#e8f2ff" : "#f5f7f9", night ? { emissive: "#cfe6ff", emissiveIntensity: 0.9 } : { metalness: 0.3 });
+  const rim = mat(night ? "#8a96a6" : "#f5f7f9", night ? { emissive: "#cfe6ff", emissiveIntensity: 0.35 } : { metalness: 0.3 });
   const podium = mat("#dfe3e6", { roughness: 0.6 });
   g.add(box(170, 16, 80, podium, 0, 0, 0));
   g.add(box(120, 6, 50, mat("#cfd8de", { metalness: 0.3, roughness: 0.3 }), 16, 0, 10));
@@ -1578,7 +1579,7 @@ function lct(night: boolean): LandmarkModel {
   g.add(spire);
   if (!night) return { group: g, height: L.top + 14, clear: 115 };
   const blink = beacons(g, [[20, L.top + 14, 22], [-55, A.top, -24], [55, B.top, -30]]);
-  return { group: g, height: L.top + 14, clear: 115, update: (t) => { blink(t); rim.emissiveIntensity = 0.7 + 0.3 * Math.sin(t * 1.2); } };
+  return { group: g, height: L.top + 14, clear: 115, update: (t) => { blink(t); rim.emissiveIntensity = 0.3 + 0.1 * Math.sin(t * 1.2); } };
 }
 
 /**
@@ -1588,7 +1589,7 @@ function lct(night: boolean): LandmarkModel {
 function zenith(night: boolean): LandmarkModel {
   const g = new THREE.Group();
   const glass = towerGlass("#9fb8cc", "band", night, 31);
-  const rim = mat(night ? "#e9f1ff" : "#ffffff", night ? { emissive: "#d6e8ff", emissiveIntensity: 0.8 } : {});
+  const rim = mat(night ? "#8a96a6" : "#ffffff", night ? { emissive: "#d6e8ff", emissiveIntensity: 0.35 } : {});
   g.add(box(150, 12, 120, mat("#d9dcd8", { roughness: 0.7 }), 0, 0, 0));
   const spec: [number, number, number, number][] = [[301, -38, 24, 0.2], [282, 40, 16, 1.1], [256, 0, -40, 2.1]];
   const tops: [number, number, number][] = [];
@@ -1615,7 +1616,7 @@ function zenith(night: boolean): LandmarkModel {
 function ipark(night: boolean): LandmarkModel {
   const g = new THREE.Group();
   const glass = towerGlass("#a8c4dc", "grid", night, 41);
-  const rim = mat(night ? "#e6f0ff" : "#f2f4f6", night ? { emissive: "#bcdcff", emissiveIntensity: 0.9 } : { metalness: 0.3 });
+  const rim = mat(night ? "#8a96a6" : "#f2f4f6", night ? { emissive: "#bcdcff", emissiveIntensity: 0.35 } : { metalness: 0.3 });
   g.add(box(190, 10, 70, mat("#d6dade", { roughness: 0.7 }), 0, 0, 0));
   const spec: [number, number, number][] = [[292, -60, 0], [272, 8, 6], [190, 70, 2]];
   const tops: [number, number, number][] = [];
@@ -1633,12 +1634,12 @@ function ipark(night: boolean): LandmarkModel {
 function bifc(night: boolean): LandmarkModel {
   const g = new THREE.Group();
   const glass = towerGlass("#9db3c6", "grid", night, 53);
-  const rim = mat(night ? "#e4eeff" : "#eef1f4", night ? { emissive: "#b6d4ff", emissiveIntensity: 0.9 } : { metalness: 0.3 });
+  const rim = mat(night ? "#8a96a6" : "#eef1f4", night ? { emissive: "#b6d4ff", emissiveIntensity: 0.35 } : { metalness: 0.3 });
   g.add(box(110, 14, 80, mat("#d4d8dc", { roughness: 0.6 }), 0, 0, 10));
   const T = towerBody(rrectPlan(64, 36, 9), 289, glass, rim, { taper: 0.04, slant: 26, dir: [0, 1], steps: 12 });
   g.add(T.group);
   // 가운데 세로 홈 (짙은 유리 띠)
-  const groove = mat(night ? "#2b3a4f" : "#5d7386", night ? { emissive: "#7fb0ff", emissiveIntensity: 0.5 } : { metalness: 0.5, roughness: 0.2 });
+  const groove = mat(night ? "#2b3a4f" : "#5d7386", night ? { emissive: "#7fb0ff", emissiveIntensity: 0.25 } : { metalness: 0.5, roughness: 0.2 });
   for (const s of [1, -1]) g.add(box(4, 262, 1.2, groove, 0, 0, s * 18.3));
   if (!night) return { group: g, height: 292, clear: 55 };
   const blink = beacons(g, [[0, T.top, 0]]);
