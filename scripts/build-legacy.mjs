@@ -81,7 +81,9 @@ function same(osmName, keys) {
 }
 
 // 음식점·카페다운 이름 (백년가게는 도소매·수선 가게도 섞여 있어서)
-const FOODY = /식당|회관|면옥|냉면|국수|칼국수|막국수|만두|떡볶이|분식|김밥|순대|국밥|설렁탕|설농탕|곰탕|해장국|추어|삼계탕|감자탕|갈비|불고기|고기|숯불|구이|족발|보쌈|곱창|막창|치킨|통닭|횟집|수산|복집|아구|낙지|생선|찜|탕|찌개|두부|비빔|한정식|백반|밥상|반점|중화|짜장|짬뽕|양꼬치|돈까스|돈가스|스시|초밥|우동|라멘|빈대떡|부침|전집|주점|호프|막걸리|포차|다방|커피|카페|제과|베이커리|빵|과자|떡집|방앗간|한과|옥$|집$|관$/;
+const FOODY = /식당|장어|밀면|육개장|게장|물회|보리밥|삼계|감자국|파전|빙수|단팥죽|촌$|회관|면옥|냉면|국수|칼국수|막국수|만두|떡볶이|분식|김밥|순대|국밥|설렁탕|설농탕|곰탕|해장국|추어|삼계탕|감자탕|갈비|불고기|고기|숯불|구이|족발|보쌈|곱창|막창|치킨|통닭|횟집|수산|복집|아구|낙지|생선|찜|탕|찌개|두부|비빔|한정식|백반|밥상|반점|중화|짜장|짬뽕|양꼬치|돈까스|돈가스|스시|초밥|우동|라멘|빈대떡|부침|전집|주점|호프|막걸리|포차|다방|커피|카페|제과|베이커리|빵|과자|떡집|방앗간|한과|옥$|집$|관$/;
+const NOT_FOOD = /목욕|사우나|미용|안경|양복|테일러|한복|세탁|화원|서점|악기/;
+const foody = (ko) => FOODY.test(ko.replace(/\s*본점$/, "")) && !NOT_FOOD.test(ko);
 const CAFEY = /다방|커피|카페|cafe|coffee|제과|베이커리|bakery|빵|과자/i;
 
 const MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
@@ -346,12 +348,12 @@ async function main() {
       poi = [...hits].sort((a, b) => distM(a, center) - distM(b, center))[0];
       at = poi;
       how = poi.id;
-    } else if (ref && FOODY.test(ko)) {
+    } else if (ref && foody(ko)) {
       at = ref;
       how = ref.how;
     }
     if (!at) {
-      (ref || !FOODY.test(ko) ? report.h100.dropped : report.h100.missing).push(`${ko} · ${r.addr}${ref ? "" : " (주소 못 찾음)"}`);
+      (ref || !foody(ko) ? report.h100.dropped : report.h100.missing).push(`${ko} · ${r.addr}${ref ? "" : " (주소 못 찾음)"}`);
       continue;
     }
     report.h100.kept++;
