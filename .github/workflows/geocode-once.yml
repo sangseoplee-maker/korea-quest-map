@@ -1,0 +1,39 @@
+name: geocode-once
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Seoul LOCALDATA lookup (영등포 일반음식점)
+        env:
+          SEOUL_KEY: ${{ secrets.SEOUL_KEY }}
+        run: |
+          set +e
+          npm i -s proj4@2 >/dev/null 2>&1
+          cat > q.mjs <<'JS'
+          import proj4 from "proj4";
+          proj4.defs("EPSG:5174", "+proj=tmerc +lat_0=38 +lon_0=127.0028902777778 +k=1 +x_0=200000 +y_0=500000 +ellps=bessel +units=m +no_defs +towgs84=-115.80,474.99,674.11,1.16,-2.31,-1.63,6.43");
+          const K = process.env.SEOUL_KEY;
+          for (const svc of ["LOCALDATA_072404_YD"]) {
+            let total = 1, found = 0;
+            for (let s = 1; s <= total; s += 1000) {
+              const u = `http://openapi.seoul.go.kr:8088/${K}/json/${svc}/${s}/${s + 999}/`;
+              let j;
+              try { j = await (await fetch(u)).json(); } catch (e) { console.log("fetch fail", s, e.message); continue; }
+              const root = j[svc];
+              if (!root) { console.log("no root", JSON.stringify(j).slice(0, 300)); break; }
+              total = root.list_total_count;
+              for (const r of root.row) {
+                if (/먼지막/.test(r.BPLCNM) || /시흥대로185길 11/.test(r.RDNWHLADDR || "")) {
+                  found++;
+                  const [lon, lat] = r.X && r.Y ? proj4("EPSG:5174", "WGS84", [Number(r.X), Number(r.Y)]) : [];
+                  console.log(JSON.stringify({ n: r.BPLCNM, st: r.TRDSTATENM, dt: r.DTLSTATENM, road: r.RDNWHLADDR, jibun: r.SITEWHLADDR, x: r.X, y: r.Y, lat, lon }));
+                }
+              }
+            }
+            console.log(svc, "total", total, "found", found);
+          }
+          JS
+          node q.mjs
