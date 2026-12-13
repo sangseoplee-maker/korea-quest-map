@@ -22,8 +22,6 @@ export const DIORAMA_PLACES = new Set([
   "seoul-dal",
   "magic-island",
   "myeongdong-street",
-  "tongin-market",
-  "gwangjang",
   "hongdae-street",
   "seongsu-cafe",
 ]);
