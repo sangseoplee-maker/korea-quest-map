@@ -4288,3 +4288,35 @@
 .topFolded .hudRow > .top > .areaBtn {
   flex: 0 1 auto;
 }
+/* 백년가게 💯·서울미래유산 🏛️: 핀 오른쪽 아래 작은 배지 (미쉐린 리본은 오른쪽 위) */
+.pinLegacy {
+  position: absolute;
+  right: -11px;
+  bottom: -5px;
+  padding: 0 3px;
+  border-radius: var(--r-pill);
+  background: #fff8e6;
+  border: 1px solid #c9922e;
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+  letter-spacing: -1px;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+}
+.legacyLine {
+  margin: 6px 0 2px;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-b);
+  color: #7a5212;
+}
+.legacyTag {
+  display: inline-block;
+  padding: 0 7px;
+  border-radius: var(--r-pill);
+  background: #fff3d6;
+  border: 1px solid #c9922e;
+  color: #6b4510;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-x);
+}
