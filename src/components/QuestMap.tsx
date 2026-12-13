@@ -2350,7 +2350,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               ))}
             </select>
           </label>
-          <button className={s.foldBtn} onClick={toggleTopFold} aria-expanded={!topFold} aria-label={FOLD_LABEL[L][topFold ? 1 : 0]} title={FOLD_LABEL[L][topFold ? 1 : 0]}>
+          <button className={s.topFoldBtn} onClick={toggleTopFold} aria-expanded={!topFold} aria-label={FOLD_LABEL[L][topFold ? 1 : 0]} title={FOLD_LABEL[L][topFold ? 1 : 0]}>
             {topFold ? "▾" : "▴"}
           </button>
         </header>

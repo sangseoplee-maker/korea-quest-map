@@ -4228,12 +4228,14 @@
 }
 
 /* 위 메뉴 접기 버튼 · 접었을 때는 동네 이름·검색·펼치기만 남김 (지도만 보기) */
-.foldBtn {
+.topFoldBtn {
   flex: none;
   border: 0;
   background: transparent;
   color: var(--mu);
-  font-size: var(--fs-base);
+  font-size: 17px;
+  min-width: 28px;
+  min-height: 28px;
   line-height: 1;
   padding: 4px 6px;
   margin-left: auto;
@@ -4248,7 +4250,7 @@
 .topFolded .hudRow > .top {
   flex: none;
 }
-.topFolded .foldBtn {
+.topFolded .topFoldBtn {
   margin-left: 0;
   color: var(--tx);
 }
@@ -4271,10 +4273,10 @@
 }
 .hudRow > .top > .searchBtn,
 .hudRow > .top > .langSel,
-.hudRow > .top > .foldBtn {
+.hudRow > .top > .topFoldBtn {
   flex: none;
 }
-.hudRow > .top > .foldBtn {
+.hudRow > .top > .topFoldBtn {
   margin-left: 0;
 }
 .langSel select {
