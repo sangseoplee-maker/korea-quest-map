@@ -1,0 +1,89 @@
+# 한 번만 쓰는 부산 자료 확인 작업 (결과는 로그로만 보고 지움)
+name: geocode-once
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - run: pip install -q shapely pyshp pyproj
+      - name: busan
+        env:
+          TOURAPI_KEY: ${{ secrets.TOURAPI_KEY }}
+        run: |
+          cat > a.py <<'PY'
+          import json, urllib.request, urllib.parse, time, os, zipfile, io
+          UA={"User-Agent":"kqm-geocode-once/1.0"}
+          def op(q):
+              for u in ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]:
+                  try:
+                      r=urllib.request.urlopen(urllib.request.Request(u,data=("data="+urllib.parse.quote(q)).encode(),headers=UA),timeout=200)
+                      return json.load(r)
+                  except Exception as e: print("ERR",u,e)
+              return {"elements":[]}
+          BB="34.95,128.80,35.40,129.32"
+          names=["해운대해수욕장","동백섬","누리마루 APEC하우스","더베이101","광안리해수욕장","광안대교","민락수변공원","신세계 센텀시티","벡스코","영화의전당","오륙도 스카이워크","이기대","자갈치시장","국제시장","BIFF광장","용두산공원","부산타워","영도대교","부산역","168계단","초량이바구길","감천문화마을","송도해수욕장","송도해상케이블카","송도구름산책로","흰여울문화마을","태종대","영도등대","국립해양박물관","전포카페거리","부산시민공원","금강공원","동래읍성","해동용궁사","롯데월드 어드벤처 부산","범어사","다대포해수욕장","몰운대","송정해수욕장","죽도공원","청사포","미포","엘시티","해운대시장","부평깡통시장","보수동책방골목","부산근현대역사관","황령산","부산현대미술관","해운대 블루라인파크","동래온천","서면","광복로","깡깡이예술마을","아난티 코브","국립부산과학관","오시리아"]
+          for n in names:
+              j=op(f'[out:json][timeout:60];nwr["name"~"^{n}"]({BB});out center tags 4;')
+              for e in j["elements"][:4]:
+                  c=e.get("center") or {"lat":e.get("lat"),"lon":e.get("lon")}
+                  t=e.get("tags",{})
+                  kind=next((f"{k}={t[k]}" for k in ["tourism","leisure","amenity","natural","historic","man_made","shop","place","railway","bridge","highway","building"] if k in t),"")
+                  print("@@G",n,"|",t.get("name"),"|",t.get("name:en",""),"|",t.get("name:zh",""),"|",t.get("name:ja",""),"|",e["type"],round(c["lat"],5),round(c["lon"],5),kind)
+              time.sleep(2)
+          # 부산 경계
+          j=op('[out:json][timeout:120];relation["name"="부산광역시"]["admin_level"="4"];out geom;')
+          from shapely.geometry import Polygon, LineString, MultiPolygon, box, shape
+          from shapely.ops import polygonize, unary_union, linemerge
+          lines=[]
+          for r in j["elements"]:
+              for m in r.get("members",[]):
+                  if m["type"]=="way" and m.get("role")=="outer" and m.get("geometry"):
+                      lines.append(LineString([(p["lon"],p["lat"]) for p in m["geometry"]]))
+          bd=unary_union(list(polygonize(unary_union(lines))))
+          print("@@BOUNDS",bd.bounds, bd.area)
+          # 육지 (단순화 육지 다각형)
+          z=zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(urllib.request.Request("https://osmdata.openstreetmap.de/download/simplified-land-polygons-complete-3857.zip",headers=UA),timeout=600).read()))
+          os.makedirs("land",exist_ok=True); z.extractall("land")
+          import shapefile, glob
+          from pyproj import Transformer
+          T=Transformer.from_crs(3857,4326,always_xy=True)
+          shp=glob.glob("land/**/*.shp",recursive=True)[0]
+          sf=shapefile.Reader(shp)
+          B=box(*bd.bounds).buffer(0.02)
+          import shapely.ops
+          tb=shapely.ops.transform(lambda x,y:Transformer.from_crs(4326,3857,always_xy=True).transform(x,y),B)
+          land=[]
+          for s in sf.iterShapes():
+              bb=s.bbox
+              if bb[2]<tb.bounds[0] or bb[0]>tb.bounds[2] or bb[3]<tb.bounds[1] or bb[1]>tb.bounds[3]: continue
+              g=shapely.ops.transform(lambda x,y:T.transform(x,y),shape(s.__geo_interface__))
+              land.append(g)
+          L=unary_union(land).intersection(bd)
+          for tol in [0.004,0.003,0.002]:
+              S=L.simplify(tol)
+              polys=[S] if S.geom_type=="Polygon" else list(S.geoms)
+              polys=[p for p in polys if p.area>2e-5]
+              print("@@LAND",tol,json.dumps([[ [round(y,4),round(x,4)] for x,y in p.exterior.coords] for p in polys]))
+          # 나라 바깥 육지(김해 등)도 조금: 부산 둘레 육지 (경계 밖)
+          O=unary_union(land).intersection(box(128.75,34.95,129.35,35.42)).difference(bd).simplify(0.006)
+          polys=[O] if O.geom_type=="Polygon" else list(O.geoms)
+          print("@@OUT",json.dumps([[ [round(y,4),round(x,4)] for x,y in p.exterior.coords] for p in polys if p.area>1e-4]))
+          # 해운대 시험 지역 해안선·해변
+          for bb in ["35.150,129.140,35.168,129.168","35.058,129.005,35.082,129.030"]:
+              j=op(f'[out:json][timeout:90];(way["natural"="coastline"]({bb});way["natural"="beach"]({bb});relation["natural"="beach"]({bb}););out geom;')
+              print("@@COAST",bb,json.dumps([{"t":e.get("tags",{}).get("natural"),"g":[[round(p["lat"],6),round(p["lon"],6)] for p in e.get("geometry",[])]} for e in j["elements"] if e["type"]=="way"]))
+          # 관광공사 코드
+          K=os.environ.get("TOURAPI_KEY","")
+          def tour(op_,**p):
+              q=urllib.parse.urlencode(dict(MobileOS="ETC",MobileApp="KQM",_type="json",numOfRows=50,pageNo=1,**p))
+              u=f"https://apis.data.go.kr/B551011/KorService2/{op_}?serviceKey={K}&{q}"
+              try: return json.load(urllib.request.urlopen(u,timeout=60))
+              except Exception as e: return {"err":str(e)[:100]}
+          r=tour("areaCode2",areaCode=6); print("@@AREA6",json.dumps(r,ensure_ascii=False)[:2500])
+          r=tour("ldongCode2",lDongRegnCd=26); print("@@LDONG26",json.dumps(r,ensure_ascii=False)[:3000])
+          r=tour("areaBasedList2",lDongRegnCd=26,lDongSignguCd=350,numOfRows=1); print("@@CNT",json.dumps(r,ensure_ascii=False)[:600])
+          PY
+          python3 a.py
