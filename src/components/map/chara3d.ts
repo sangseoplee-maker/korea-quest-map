@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { AnimalSpec, CharDef, PersonSpec } from "@/lib/charas";
-import { faceShell, faceTexture } from "./facePaint";
+import { animalEyeTexture, faceShell, faceTexture } from "./facePaint";
 
 /**
  * 지도 위 작은 캐릭터 (사람 약 3등신, 키 약 1.45 / 동물 키 약 0.8).
@@ -71,6 +71,54 @@ const shadowBlob = (r: number) => {
   return b;
 };
 
+/** 복슬복슬한 털: 부드러운 윤기(sheen)가 도는 재질 */
+const furMat = (color: string) =>
+  new THREE.MeshPhysicalMaterial({ color, roughness: 0.92, sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color(color).lerp(new THREE.Color("#ffffff"), 0.55) });
+
+/** 털 뭉치: 끝이 뾰족한 다발 n개를 부채꼴로 (각도 a0~a1, z축 회전) */
+function tufts(parent: THREE.Object3D, m: THREE.Material, n: number, x: number, y: number, z: number, a0: number, a1: number, len: number, wid: number, ry = 0) {
+  for (let i = 0; i < n; i++) {
+    const k = n === 1 ? 0.5 : i / (n - 1);
+    const d = mesh(teardrop(wid, len * (0.85 + 0.3 * Math.sin(k * Math.PI)), wid * 0.7), m, x, y, z);
+    d.rotation.set(0, ry, a0 + (a1 - a0) * k, "YXZ");
+    d.castShadow = false;
+    parent.add(d);
+  }
+}
+
+/** 큰 동그란 눈 (그림 원판). 머리 가운데(c)에서 바깥을 보게 붙임. 깜빡일 땐 세로로 납작하게. */
+function eyeDisc(iris: string, r: number, pos: THREE.Vector3, center: THREE.Vector3, ring?: string) {
+  const g = new THREE.Group();
+  g.position.copy(pos);
+  g.lookAt(pos.clone().sub(center).add(pos));
+  if (ring) {
+    // 털이 까만 동물은 눈가를 밝게 둘러 눈이 또렷하게
+    const rg = new THREE.Mesh(new THREE.CircleGeometry(r * 1.2, 28), new THREE.MeshBasicMaterial({ color: ring, polygonOffset: true, polygonOffsetFactor: -1 }));
+    rg.position.z = -0.001;
+    g.add(rg);
+  }
+  const disc = new THREE.Mesh(
+    new THREE.CircleGeometry(r, 28),
+    new THREE.MeshBasicMaterial({ map: animalEyeTexture(iris), transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }),
+  );
+  g.add(disc);
+  return g;
+}
+
+/** ω 모양 입 (작은 반원 두 개) */
+function omegaMouth(m: THREE.Material, w: number, x: number, y: number, z: number, ry = 0) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  g.rotation.y = ry;
+  for (const sx of [-1, 1]) {
+    const a = mesh(new THREE.TorusGeometry(w, w * 0.24, 6, 14, Math.PI), m, sx * w, 0, 0);
+    a.rotation.z = Math.PI;
+    a.castShadow = false;
+    g.add(a);
+  }
+  return g;
+}
+
 /** 두리번두리번: 몇 초마다 새로 볼 곳을 정함 */
 function makeLooker(walkYaw: number, idleYaw: number) {
   let next = 0;
@@ -107,7 +155,8 @@ function buildPerson(p: PersonSpec): CharaModel {
   const body = new THREE.Group(); // 위아래로 통통
   root.add(body, shadowBlob(0.3));
 
-  const skin = mat(p.skin, { roughness: 0.7 });
+  // 피부: 살짝 스스로 빛나게 해 그늘진 쪽도 따뜻하고 말랑해 보이게 (나무 인형 느낌 줄임)
+  const skin = mat(p.skin, { roughness: 0.62, emissive: new THREE.Color(p.skin).multiplyScalar(0.16) });
   const hairM = mat(p.hair, { roughness: 0.6 });
   const topM = mat(p.topColor);
   const top2 = mat(p.top2 ?? "#ffffff");
@@ -244,15 +293,16 @@ function buildPerson(p: PersonSpec): CharaModel {
   neck.add(head);
   const R = 0.235, HC = 0.235; // 얼굴 반지름, 얼굴 가운데 높이
   const face = mesh(sph(R, 32, 24), skin, 0, HC, 0);
-  face.scale.set(0.97, 1.0, 0.96);
+  const fw = p.face.faceW ?? 1, chin = p.face.chin ?? 1;
+  face.scale.set(0.97 * fw, 1.0, 0.96);
   head.add(face);
   // 턱: 아래로 갈수록 갸름하게 (애니풍 얼굴선)
-  const jaw = blob(skin, 0.15, 0.1, 0.14, 0, HC - 0.1, 0.035);
+  const jaw = blob(skin, 0.15 * fw * chin, 0.1 * (0.92 + chin * 0.08), 0.14, 0, HC - 0.1, 0.035);
   head.add(jaw);
-  for (const sx of [-1, 1]) head.add(blob(skin, 0.026, 0.04, 0.02, sx * R * 0.95, HC - 0.025, -0.01));
+  for (const sx of [-1, 1]) head.add(blob(skin, 0.026, 0.04, 0.02, sx * R * 0.95 * fw, HC - 0.025, -0.01));
 
   // 얼굴 그림 (눈·눈썹·코·입·홍조): 텍스처로 그려 얼굴 앞에 붙임
-  const faceOpts = { eye: p.eyes ?? "#6b3f2a", brow: p.hair, skin: p.skin, girl: p.girl ?? false };
+  const faceOpts = { eye: p.eyes ?? "#6b3f2a", brow: p.hair, skin: p.skin, girl: p.girl ?? false, style: p.face };
   const faceMat = new THREE.MeshBasicMaterial({
     map: faceTexture("open", faceOpts),
     transparent: true,
@@ -518,6 +568,7 @@ function buildPerson(p: PersonSpec): CharaModel {
   const look = makeLooker(0.55, 0.75);
   let yaw = 0, pitch = 0, tilt = 0;
   let faceMode = "open";
+  let smileAt = 3 + Math.random() * 4; // 가끔 혼자 배시시 웃음 (골목 구경이 즐거워서)
   return {
     group: root,
     height: 1.55,
@@ -568,7 +619,9 @@ function buildPerson(p: PersonSpec): CharaModel {
       torso.rotation.y += yaw * 0.15;
       // 얼굴: 깜빡, 올려다볼 땐 "오?" 하는 궁금한 얼굴
       if (t > blinkAt) blinkAt = t + 2.2 + Math.random() * 3;
-      const mode = blinkAt - t < 0.12 ? "blink" : pitch < -0.18 || hopK > 0.2 ? "curious" : "open";
+      if (t > smileAt) smileAt = t + 5 + Math.random() * 7;
+      const smiling = smileAt - t > 5 - 1.4 && smileAt - t < 5; // 웃음이 1.4초쯤 이어짐
+      const mode = hopK > 0.2 ? "happy" : blinkAt - t < 0.12 ? "blink" : pitch < -0.18 ? "curious" : smiling ? "happy" : "open";
       if (mode !== faceMode) {
         faceMode = mode;
         faceMat.map = faceTexture(mode, faceOpts);
@@ -593,11 +646,9 @@ function buildQuad(a: AnimalSpec): CharaModel {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body, shadowBlob(0.32));
-  const fur = mat(a.fur, { roughness: 0.9 });
-  const belly = mat(a.belly, { roughness: 0.9 });
-  const darkM = mat(a.dark, { roughness: 0.9 });
-  const ink = mat("#1d1a1a", { roughness: 0.35 });
-  const white = new THREE.MeshBasicMaterial({ color: "#ffffff" });
+  const fur = furMat(a.fur);
+  const belly = furMat(a.belly);
+  const darkM = furMat(a.dark);
 
   const bear = a.kind === "bear", cat = a.kind === "cat", tanuki = a.kind === "tanuki", dog = a.kind === "jindo";
   const legLen = bear ? 0.12 : cat ? 0.12 : tanuki ? 0.11 : 0.13;
@@ -638,74 +689,108 @@ function buildQuad(a: AnimalSpec): CharaModel {
     return lp;
   });
 
-  // 머리
+  // 머리: 아기 동물처럼 크고 동그랗게, 주둥이는 짧고 볼록하게
   const neck = new THREE.Group();
-  neck.position.set(0, bodyR * 0.55, bodyL / 2 + bodyR * 0.55);
+  neck.position.set(0, bodyR * 0.55, bodyL / 2 + bodyR * 0.5);
   trunk.add(neck);
   const head = new THREE.Group();
   neck.add(head);
-  const hr = bear ? 0.18 : cat ? 0.165 : 0.17;
-  head.add(mesh(sph(hr, 24, 18), fur, 0, hr * 0.55, hr * 0.25));
-  const HZ = hr * 0.25, HY = hr * 0.55;
-  // 주둥이
-  const snoutL = dog ? 0.1 : tanuki ? 0.08 : bear ? 0.08 : 0.05;
-  head.add(blob(belly, hr * 0.55, hr * 0.42, snoutL, 0, HY - hr * 0.3, HZ + hr * 0.82));
-  head.add(blob(ink, 0.025, 0.018, 0.018, 0, HY - hr * 0.18, HZ + hr * 0.82 + snoutL * 0.95));
-  if (dog || cat) head.add(blob(belly, hr * 0.7, hr * 0.55, hr * 0.6, 0, HY - hr * 0.2, HZ + hr * 0.35)); // 얼굴 밝은 부분
+  const hr = (bear ? 0.18 : cat ? 0.165 : 0.17) * 1.18;
+  const HZ = hr * 0.2, HY = hr * 0.55;
+  const SX = 1.06, SY = 0.96, SZ = 0.95; // 살짝 넓적한 둥근 얼굴
+  const skull = mesh(sph(hr, 28, 20), fur, 0, HY, HZ);
+  skull.scale.set(SX, SY, SZ);
+  head.add(skull);
+  /** 머리 겉면 위 점 (x,y는 머리 가운데 기준) */
+  const onHead = (x: number, y: number, lift = 0) => new THREE.Vector3(x, HY + y, HZ + surfZ(x / SX, y / SY, hr) * SZ + lift);
+  const C = new THREE.Vector3(0, HY, HZ);
+  const k = (hr / 0.2) * (dog || cat ? 1.35 : 1.1); // 큰 귀가 더 아기 같음
+
+  // 얼굴 아래쪽 밝은 털 (진돗개·고양이) / 너구리 눈가 가면
+  if (dog || cat) {
+    const lf = blob(belly, hr * 0.78, hr * 0.58, hr * 0.62, 0, HY - hr * 0.26, HZ + hr * 0.3);
+    head.add(lf);
+  }
   if (tanuki) {
-    // 너구리: 눈가를 가로지르는 까만 가면 무늬 + 하얀 볼털
     for (const sx of [-1, 1]) {
-      const x = sx * hr * 0.42, y = hr * 0.06;
-      const m = blob(darkM, 0.065, 0.045, 0.03, x, HY + y, HZ + surfZ(x, y, hr) - 0.012);
-      m.rotation.z = sx * 0.35;
-      head.add(m, blob(belly, 0.045, 0.04, 0.04, sx * hr * 0.8, HY - hr * 0.22, HZ + hr * 0.45));
-      head.add(blob(belly, 0.03, 0.018, 0.02, sx * hr * 0.35, HY + hr * 0.42, HZ + hr * 0.82));
+      const p = onHead(sx * hr * 0.44, hr * 0.0, -0.004);
+      const m = blob(darkM, hr * 0.34, hr * 0.26, hr * 0.05, p.x, p.y, p.z);
+      m.lookAt(p.clone().sub(C).add(p));
+      m.rotateZ(sx * 0.3);
+      head.add(m);
+      const e = onHead(sx * hr * 0.3, hr * 0.42, -0.004);
+      head.add(blob(belly, hr * 0.14, hr * 0.08, hr * 0.06, e.x, e.y, e.z)); // 하얀 눈썹 털
     }
   }
-  // 눈
+  // 주둥이: 볼록한 두 볼(수염 자리) + 가운데 턱
+  const muzzleY = HY - hr * 0.3;
+  const muzzleZ = HZ + hr * (bear ? 0.72 : tanuki ? 0.74 : 0.78);
+  const mW = bear ? 0.2 : tanuki ? 0.18 : dog ? 0.19 : 0.16;
+  const mD = bear || dog ? hr * 0.26 : hr * 0.2;
+  const muzzleM = bear ? belly : tanuki ? belly : belly;
+  for (const sx of [-1, 1]) head.add(blob(muzzleM, hr * mW, hr * 0.16, mD, sx * hr * mW * 0.72, muzzleY, muzzleZ));
+  head.add(blob(muzzleM, hr * mW * 0.8, hr * 0.1, mD * 0.8, 0, muzzleY - hr * 0.1, muzzleZ - mD * 0.1));
+  const front = muzzleZ + mD;
+  // 코: 고양이는 작은 분홍 코, 나머지는 반질반질 까만 코
+  const noseM = mat(cat ? "#f0909a" : "#2a2020", { roughness: cat ? 0.5 : 0.25 });
+  const nose = blob(noseM, hr * (cat ? 0.075 : 0.11), hr * (cat ? 0.05 : 0.075), hr * 0.06, 0, muzzleY + hr * 0.1, front - hr * 0.02);
+  head.add(nose);
+  // ω 입
+  head.add(omegaMouth(mat("#5a3a36"), hr * 0.055, 0, muzzleY - hr * 0.035, front - hr * 0.035));
+
+  // 눈: 크고 동그란 눈동자에 반짝임
   const eyes: THREE.Group[] = [];
+  const eyeR = hr * (cat ? 0.25 : bear ? 0.2 : 0.22);
   for (const sx of [-1, 1]) {
-    const e = new THREE.Group();
-    const x = sx * hr * 0.42, y = hr * 0.1;
-    e.position.set(x, HY + y, HZ + surfZ(x, y, hr) + 0.006);
-    e.add(blob(ink, 0.022, 0.027, 0.014), mesh(sph(0.007, 8, 6), white, 0.007, 0.01, 0.01));
+    const e = eyeDisc(a.eye, eyeR, onHead(sx * hr * 0.4, hr * 0.06, tanuki ? 0.014 : 0.004), C, bear ? "#5a4a45" : undefined);
     head.add(e);
     eyes.push(e);
   }
+  // 볼 홍조
+  const blushM = new THREE.MeshBasicMaterial({ color: "#ff9a8f", transparent: true, opacity: 0.4, depthWrite: false });
+  for (const sx of [-1, 1]) {
+    const bp = onHead(sx * hr * 0.6, -hr * 0.2, 0.002);
+    const b = blob(blushM, hr * 0.14, hr * 0.08, 0.01, bp.x, bp.y, bp.z);
+    b.rotation.y = sx * 0.75;
+    b.castShadow = false;
+    head.add(b);
+  }
+  // 복슬복슬: 볼 옆 털, 정수리 털, 가슴 털
+  const cheekM = dog || cat ? belly : tanuki ? belly : fur;
+  for (const sx of [-1, 1]) tufts(head, cheekM, 4, sx * hr * 0.84, HY - hr * 0.18, HZ + hr * 0.2, sx * 0.3, sx * 1.0, hr * 0.3, hr * 0.12);
+  tufts(head, fur, 3, 0, HY + hr * 0.84, HZ + hr * 0.22, Math.PI - 0.4, Math.PI + 0.4, hr * 0.2, hr * 0.07);
+  tufts(trunk, bear ? fur : belly, 5, 0, bodyR * 0.25, bodyL / 2 + bodyR * 0.72, -0.55, 0.55, bodyR * 0.62, bodyR * 0.24);
+
   // 귀
   const ears: THREE.Object3D[] = [];
   for (const sx of [-1, 1]) {
     const ear = new THREE.Group();
-    ear.position.set(sx * hr * 0.55, HY + hr * 0.72, HZ - 0.01);
+    ear.position.set(sx * hr * 0.58, HY + hr * 0.66, HZ - 0.01);
     if (dog || cat) {
-      const cone = mesh(new THREE.ConeGeometry(dog ? 0.06 : 0.055, dog ? 0.12 : 0.11, 4), fur, 0, 0.05, 0);
+      const cone = mesh(new THREE.ConeGeometry((dog ? 0.06 : 0.058) * k, (dog ? 0.12 : 0.11) * k, 4), fur, 0, 0.05 * k, 0);
       cone.rotation.y = Math.PI / 4;
       cone.scale.z = 0.55;
-      ear.add(cone, mesh(new THREE.ConeGeometry(0.03, 0.07, 3), mat(cat ? "#f2a7a7" : a.dark), 0, 0.04, 0.02));
+      ear.add(cone, mesh(new THREE.ConeGeometry(0.03 * k, 0.07 * k, 3), mat(cat ? "#f4b0b0" : "#f0c9b8"), 0, 0.04 * k, 0.02 * k));
       if (cat && sx > 0) cone.material = darkM;
-      ear.rotation.z = -sx * 0.2;
+      ear.rotation.z = -sx * 0.28;
     } else {
       if (tanuki) {
-        const c = mesh(new THREE.ConeGeometry(0.05, 0.07, 3), darkM, 0, 0.03, 0);
+        const c = mesh(new THREE.ConeGeometry(0.05 * k, 0.07 * k, 3), darkM, 0, 0.03 * k, 0);
         c.scale.z = 0.5;
-        ear.add(c, mesh(new THREE.ConeGeometry(0.03, 0.045, 3), belly, 0, 0.025, 0.012));
-      } else ear.add(mesh(sph(0.055, 12, 10), darkM, 0, 0.01, 0));
-      ear.position.y = HY + hr * 0.78;
+        ear.add(c, mesh(new THREE.ConeGeometry(0.03 * k, 0.045 * k, 3), belly, 0, 0.025 * k, 0.012 * k));
+      } else {
+        ear.add(mesh(sph(0.055 * k, 12, 10), darkM, 0, 0.01, 0), blob(mat("#6a5a55"), 0.03 * k, 0.03 * k, 0.01, 0, 0.01, 0.045 * k));
+      }
+      ear.position.y = HY + hr * 0.74;
     }
     head.add(ear);
     ears.push(ear);
   }
-  if (cat) for (const sx of [-1, 1]) for (const dy of [0, -0.02]) {
-    const wh = mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.09, 4), mat("#c9bfb4"), sx * 0.09, HY - hr * 0.28 + dy, HZ + hr * 0.85);
+  if (cat) for (const sx of [-1, 1]) for (const dy of [0, -0.018]) {
+    const wh = mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.1, 4), mat("#d8d0c6"), sx * (hr * 0.3 + 0.05), muzzleY + dy, front - hr * 0.08);
     wh.rotation.z = Math.PI / 2 + sx * dy * 8;
+    wh.castShadow = false;
     head.add(wh);
-  }
-  const blushM = new THREE.MeshBasicMaterial({ color: "#ff9a8f", transparent: true, opacity: 0.45, depthWrite: false });
-  for (const sx of [-1, 1]) {
-    const b = blob(blushM, 0.03, 0.017, 0.01, sx * hr * 0.62, HY - hr * 0.2, HZ + hr * 0.72);
-    b.rotation.y = sx * 0.7;
-    b.castShadow = false;
-    head.add(b);
   }
 
   // 꼬리
@@ -813,8 +898,6 @@ function buildBird(a: AnimalSpec): CharaModel {
   const black = mat(a.fur, { roughness: 0.45 });
   const whiteM = mat(a.belly, { roughness: 0.8 });
   const sheen = mat(a.dark, { roughness: 0.3, metalness: 0.25 });
-  const ink = mat("#111111", { roughness: 0.3 });
-  const hi = new THREE.MeshBasicMaterial({ color: "#ffffff" });
 
   const trunk = new THREE.Group();
   trunk.position.y = 0.24;
@@ -840,17 +923,18 @@ function buildBird(a: AnimalSpec): CharaModel {
   const neck = new THREE.Group();
   neck.position.set(0, 0.08, 0.12);
   trunk.add(neck);
-  const hr = 0.098;
-  neck.add(mesh(sph(hr, 20, 16), black, 0, hr * 0.7, 0.04));
-  const beak = mesh(new THREE.ConeGeometry(0.024, 0.08, 8), mat("#3a3a40"), 0, hr * 0.6, 0.04 + hr + 0.025);
+  const hr = 0.112;
+  neck.add(mesh(sph(hr, 22, 16), black, 0, hr * 0.7, 0.04));
+  const beak = mesh(new THREE.ConeGeometry(0.022, 0.06, 8), mat("#3a3a40"), 0, hr * 0.55, 0.04 + hr + 0.018);
   beak.rotation.x = Math.PI / 2;
   neck.add(beak);
+  // 볼 흰 깃털 살짝
+  for (const sx of [-1, 1]) neck.add(blob(whiteM, hr * 0.06, hr * 0.05, hr * 0.03, sx * hr * 0.55, hr * 0.42, 0.04 + hr * 0.78));
   const eyes: THREE.Group[] = [];
+  const BC = new THREE.Vector3(0, hr * 0.7, 0.04);
   for (const sx of [-1, 1]) {
-    const e = new THREE.Group();
-    e.position.set(sx * hr * 0.6, hr * 0.8, 0.04 + hr * 0.75);
-    e.rotation.y = sx * 0.6;
-    e.add(blob(ink, 0.021, 0.025, 0.012), mesh(sph(0.009, 8, 6), hi, 0.006, 0.009, 0.01));
+    const x = sx * hr * 0.46, y = hr * 0.02;
+    const e = eyeDisc(a.eye, hr * 0.3, new THREE.Vector3(x, BC.y + y, BC.z + surfZ(x, y, hr) + 0.003), BC, "#e9eef2");
     neck.add(e);
     eyes.push(e);
   }
