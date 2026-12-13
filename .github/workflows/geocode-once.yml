@@ -19,9 +19,6 @@ jobs:
           lines=[re.sub(r'\s+',' ',l).strip() for l in t.split('\n')]
           print('\n'.join(l for l in lines if l)[:int(sys.argv[2])])
           PY
-          for u in "https://www.econovill.com/news/articleView.html?idxno=752867" "https://www.econovill.com/news/articleView.html?idxno=752866"; do
-            echo "=== $u"; curl -sL -A "$UA" "$u" -o p.html -w "http %{http_code}\n" --max-time 60; python3 t.py p.html 30000
-          done
-          for u in "https://www.theworlds50best.com/stories/News/asias-50-best-restaurants-2026-1-50-list.html" "https://www.theworlds50best.com/stories/News/asias-50-best-restaurants-2026-the-51-100-list.html"; do
-            echo "=== $u"; curl -sL -A "$UA" "$u" -o w.html -w "http %{http_code}\n" --max-time 60; python3 t.py w.html 200000 | grep -iE "seoul|^No\.? ?[0-9]+|^[0-9]{1,3}[.)] " | head -40
+          for u in "https://www.theworlds50best.com/stories/News/asias-50-best-restaurants-2026-1-50-list.html" "https://www.theworlds50best.com/stories/News/asias-50-best-restaurants-2026-the-51-100-list.html" "https://www.theworlds50best.com/stories/News/asias-50-best-bars-2026-list.html" "https://www.theworlds50best.com/stories/News/asias-50-best-bars-2026-51-100-list.html"; do
+            echo "=== $u"; curl -sL -A "$UA" "$u" -o w.html -w "http %{http_code}\n" --max-time 60; python3 t.py w.html 400000 | grep -B1 -E "^Seoul$" | grep -E "^No\."
           done
