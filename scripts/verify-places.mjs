@@ -52,7 +52,7 @@ const ALIAS = {
   "the-bay-101": ["더베이101", "더베이 101", "The Bay 101"],
   "busan-x-the-sky": ["엘시티", "LCT", "엘시티 랜드마크타워", "부산엑스더스카이", "BUSAN X the SKY"],
   "doosan-zenith": ["해운대두산위브더제니스", "해운대 두산위브더제니스", "We've the Zenith"],
-  "haeundae-ipark": ["해운대 아이파크", "해운대아이파크", "Haeundae I'Park"],
+  "haeundae-ipark": ["해운대아이파크아파트", "해운대 아이파크", "해운대아이파크", "Haeundae I'Park"],
   "bifc": ["부산국제금융센터", "BIFC", "부산국제금융센터 BIFC"],
   nurimaru: ["누리마루"],
   "millak-fish-market": ["민락어민활어직판장", "민락회센터", "활어직판장"],

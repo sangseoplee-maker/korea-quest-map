@@ -1714,7 +1714,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "doosan-zenith", area: "haeundae", cat: "view", tier: 2, lat: 35.1564, lon: 129.1444, landmark: "zenith",
+    id: "doosan-zenith", area: "haeundae", cat: "view", tier: 2, lat: 35.1567, lon: 129.1462, landmark: "zenith",
     name: { ko: "두산위브더제니스", en: "Doosan We've the Zenith", zh: "斗山Weve the Zenith", ja: "斗山ウィーブ・ザ・ゼニス" },
     desc: {
       ko: "마린시티 스카이라인의 주인공. 301m를 비롯한 세 동이 물결치는 흰 발코니 띠를 두르고 서 있어, 동백섬이나 광안리에서 보면 더 멋져요.",
@@ -1724,7 +1724,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "haeundae-ipark", area: "haeundae", cat: "view", tier: 2, lat: 35.1556, lon: 129.1486, landmark: "ipark",
+    id: "haeundae-ipark", area: "haeundae", cat: "view", tier: 2, lat: 35.15624, lon: 129.14257, landmark: "ipark",
     name: { ko: "해운대 아이파크", en: "Haeundae I’Park", zh: "海云台I’Park", ja: "海雲台アイパーク" },
     desc: {
       ko: "바다를 향해 돛을 부풀린 듯한 유리 탑들. 건축가 다니엘 리베스킨트가 설계했고, 더베이101 테라스에서 보면 물에 비친 모습까지 한눈에 들어와요.",
