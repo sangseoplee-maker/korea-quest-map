@@ -71,7 +71,8 @@ const CAFEY = /다방|커피|카페|cafe|coffee|제과|베이커리|bakery|빵|�
 const MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
 async function overpass(q) {
   let last;
-  for (const url of MIRRORS) {
+  for (const [i, url] of [...MIRRORS, ...MIRRORS].entries()) {
+    if (i === MIRRORS.length) await sleep(60000); // 모두 바쁘면 1분 쉬고 한 바퀴 더
     try {
       const res = await fetch(url, { method: "POST", body: new URLSearchParams({ data: q }), headers: { "User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded" }, signal: AbortSignal.timeout(200000) });
       if (!res.ok) throw new Error(`${res.status} ${url}`);
