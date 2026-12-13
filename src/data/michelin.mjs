@@ -4,6 +4,8 @@
  * 좌표는 scripts/build-michelin.mjs가 OpenStreetMap 식당 점과 이름으로 맞춰 public/michelin.json에 넣음.
  * OSM에 이름이 없으면 addr(도로명 주소 → OSM 주소·Nominatim으로 좌표), 겹치면 near, 그래도 안 되면 at: [위도, 경도] (OSM 건물·지도에서 사람이 확인한 점)나 near: [위도, 경도](같은 이름이 여럿일 때 고를 기준)를 적음.
  * 미쉐린 로고·별 그림은 쓰지 않고 글자로만 표시 (상표).
+ * city: "busan" = 부산 편 (부산 OSM 식당 점과 맞춤). 부산은 여러 발표 기사가 같은 곳만 옮겨 적음 —
+ * 빕 구르망 20곳 중 나머지는 공식 명단을 확인하면 보충.
  */
 export const MICHELIN_EDITION = "2026";
 
@@ -101,4 +103,14 @@ export const MICHELIN = [
   { g: 0, ko: "화해당", en: "Hwa Hae Dang", cu: ["게장", "Gejang"] },
   { g: 0, ko: "황금콩밭", en: "Hwanggeum Kongbat", cu: ["두부", "Dubu"], near: [37.5509, 126.9567] },
   { g: 0, ko: "황생가 칼국수", en: "Hwangsaengga Kalguksu", cu: ["칼국수", "Kal-guksu"], near: [37.5801, 126.9807] },
+  // ── 부산 2026 (1스타 4곳: 모리·팔레트·피오또 유지, 르도헤 신규 / 빕 구르망: 2026 발표 기사에서 확인된 곳)
+  { g: 1, ko: "모리", en: "Mori", cu: ["일식", "Japanese"], city: "busan" },
+  { g: 1, ko: "팔레트", en: "Palette", cu: ["컨템퍼러리", "Contemporary"], city: "busan" },
+  { g: 1, ko: "피오또", en: "Fiotto", cu: ["이탈리안", "Italian"], city: "busan" },
+  { g: 1, ko: "르도헤", en: "Le DORER", cu: ["컨템퍼러리", "Contemporary"], city: "busan" },
+  { g: 0, ko: "뫼밀집", en: "Moemiljip", cu: ["메밀국수", "Memil-guksu"], city: "busan", near: [35.157, 129.145] },
+  { g: 0, ko: "송헌집", en: "Songheonjip", cu: ["한식", "Korean"], city: "busan", near: [35.155, 129.13] },
+  { g: 0, ko: "평양집", en: "Pyeongyangjip", cu: ["만두", "Mandu"], city: "busan", near: [35.21, 129.005] },
+  { g: 0, ko: "나가하마 만게츠", en: "Nagahama Mangetsu", cu: ["라멘", "Ramen"], city: "busan", near: [35.1665, 129.159] },
+  { g: 0, ko: "뉴러우멘관즈", en: "Niurou mian guan zi", cu: ["대만", "Taiwanese"], city: "busan" },
 ];
