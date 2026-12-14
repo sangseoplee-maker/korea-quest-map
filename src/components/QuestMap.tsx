@@ -32,6 +32,8 @@ import CommunityPanel, { type CommunityOpen } from "./CommunityPanel";
 import PlaceInfo from "./PlaceInfo";
 import GoogleRating from "./GoogleRating";
 import CatchTableLink from "./CatchTableLink";
+import AskAI from "./AskAI";
+import { cityOf, cityShape } from "@/lib/cities";
 import dynamic from "next/dynamic";
 import { DIORAMA_PLACES } from "@/lib/diorama";
 const DioramaView = dynamic(() => import("./DioramaView"), { ssr: false }); // 랜드마크 디오라마 (열 때만 받음)
@@ -2644,6 +2646,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           )}
           {!sel.street && !sel.biz && <GoogleRating name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} fallbackUrl={mapLinks(sel).google} />}
           {sel.cat === "food" && !sel.street && !sel.event && <CatchTableLink name={sel.nameKo} locale={L} />}
+          {!sel.biz && <AskAI name={sel.name} nameKo={sel.nameKo} area={area.name[L]} city={cityShape(cityOf(area)).name[L]} lat={sel.lat} lon={sel.lon} locale={L} />}
           {sel.mich && (
             <p className={s.michLine}>
               <span className={`${s.michTag} ${sel.mich.g ? "" : s.pinBib}`}>{michBadge(sel.mich.g)}</span> {sel.mich.line}

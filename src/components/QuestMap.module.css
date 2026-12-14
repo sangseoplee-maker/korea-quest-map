@@ -4123,3 +4123,15 @@
 .dioBtn:hover {
   background: linear-gradient(180deg, #fffaf0, #f3dfb2);
 }
+
+/* 장소 카드: 내 AI에게 물어보기 (질문을 채워 사용자의 AI를 엶) */
+.askAi { margin: 4px 0 8px; padding: 8px 10px; border: 1px solid #d9d2ff; border-radius: 12px; background: linear-gradient(180deg, #f7f5ff, #fff); color: #2b2540; }
+.askHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: var(--fs-md); }
+.askModes { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-pill); background: #ece8ff; }
+.askModes button { border: 0; background: transparent; padding: 3px 9px; border-radius: var(--r-pill); font-size: var(--fs-sm); color: #5b4fa0; cursor: pointer; }
+.askModes button.on { background: #6c5ce7; color: #fff; }
+.askBtns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.askBtn { display: inline-flex; align-items: center; gap: 4px; padding: 5px 11px; border: 1px solid #d9d2ff; border-radius: var(--r-pill); background: #fff; color: #2b2540; font-size: var(--fs-md); cursor: pointer; }
+.askBtn:hover { background: #f1eeff; }
+.askCopy { color: #5b4fa0; }
+.askNote { margin: 6px 0 0; font-size: var(--fs-xs, 11px); color: #7a7396; }
