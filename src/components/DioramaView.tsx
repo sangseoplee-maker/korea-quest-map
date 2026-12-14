@@ -8,7 +8,7 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import type { Locale } from "@/lib/i18n";
-import { buildDiorama } from "./map/dioramaModels";
+import { buildDioramaAny as buildDiorama } from "./map/dioramaModels2";
 import { loadNature, treeSet, type TreeModel } from "./map/nature";
 import s from "./DioramaView.module.css";
 
@@ -299,7 +299,7 @@ function buildScene(placeId: string, night: boolean, name: string, sub: string, 
   const bulbMat = new THREE.MeshStandardMaterial({ color: "#fff3c4", emissive: night ? "#ffcf6e" : "#000000", emissiveIntensity: night ? 2.2 : 0 });
   const lampAt: [number, number][] = [];
   if (pw > 0 && !hill) for (const sgn of [-1, 1]) for (let k = 0; k < 3; k++) lampAt.push([sgn * (pw / 2 + 1.2), kz + 3 + (k * (R - kz - 3)) / 3]);
-  for (const [cx, cz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) lampAt.push([cx * (kx + 2.5), cz * (kz + 2.5)]);
+  for (const [cx, cz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) if (!lm.noTree?.(cx * (kx + 2.5), cz * (kz + 2.5))) lampAt.push([cx * (kx + 2.5), cz * (kz + 2.5)]);
   const poles = new THREE.InstancedMesh(poleGeo, poleMat, lampAt.length);
   const bulbs = new THREE.InstancedMesh(bulbGeo, bulbMat, lampAt.length);
   lampAt.forEach(([x, z], i) => {

@@ -28,7 +28,7 @@ function rng(seed: number) {
 }
 
 /** 육각정: 돌 기단 → 마루 → 기둥 6 → 난간 → 오목한 육모 지붕 + 절병통 */
-function hexPavilion(kit: Kit, b: Batch, R: number, floorY: number, colH: number, roofH: number, over = 1.3) {
+export function hexPavilion(kit: Kit, b: Batch, R: number, floorY: number, colH: number, roofH: number, over = 1.3) {
   const { m } = kit;
   b.add(new THREE.CylinderGeometry(R + 0.8, R + 1.0, floorY + 3, 6).translate(0, (floorY - 3) / 2, 0), m.ashlar);
   b.add(new THREE.CylinderGeometry(R + 0.45, R + 0.45, 0.25, 6).translate(0, floorY + 0.12, 0), m.wood);
@@ -57,7 +57,7 @@ function hexPavilion(kit: Kit, b: Batch, R: number, floorY: number, colH: number
 }
 
 /** 팔작지붕 누각·정자: 돌기둥(누하주) 위 마루 + 난간 + 열린 칸 */
-function rectPavilion(kit: Kit, b: Batch, o: { xw: number[]; zw: number[]; floorY: number; colH: number; roofH: number; over: number; ridge?: number }) {
+export function rectPavilion(kit: Kit, b: Batch, o: { xw: number[]; zw: number[]; floorY: number; colH: number; roofH: number; over: number; ridge?: number }) {
   const { m } = kit;
   const xs = centered(o.xw), zs = centered(o.zw);
   const W = xs[xs.length - 1], D = zs[zs.length - 1];
@@ -72,7 +72,7 @@ function rectPavilion(kit: Kit, b: Batch, o: { xw: number[]; zw: number[]; floor
 }
 
 /** 앉은 청동 불상 (통일대불: 높이 14.6m, 대좌 4.3m) */
-function seatedBuddha(b: Batch, mat: THREE.Material, stone: THREE.Material) {
+export function seatedBuddha(b: Batch, mat: THREE.Material, stone: THREE.Material) {
   b.add(new THREE.CylinderGeometry(9, 10, 1.4, 8).translate(0, 0.7, 0), stone); // 팔각 기단
   b.add(lathe([[1.4, 7.2], [2.0, 7.6], [2.6, 7.4], [3.2, 6.2], [3.6, 6.8], [4.3, 7.4], [4.5, 6.6]], 40), mat); // 연꽃 대좌
   const y = 4.5;
@@ -104,7 +104,7 @@ function seatedBuddha(b: Batch, mat: THREE.Material, stone: THREE.Material) {
 }
 
 /** 선 관음상 (해수관음: 화강암 16m, 기단 포함) — 앞(+z)이 바다 쪽 */
-function standingGuanyin(b: Batch, mat: THREE.Material, stone: THREE.Material) {
+export function standingGuanyin(b: Batch, mat: THREE.Material, stone: THREE.Material) {
   b.add(new THREE.CylinderGeometry(4.8, 5.4, 1.2, 8).translate(0, 0.6, 0), stone);
   b.add(lathe([[1.2, 3.4], [1.8, 3.7], [2.6, 3.3], [3.0, 2.4]], 32), stone); // 연꽃 대좌
   const y = 3.0;
@@ -130,7 +130,7 @@ function standingGuanyin(b: Batch, mat: THREE.Material, stone: THREE.Material) {
 }
 
 /** 소나무 (바위 위 외로운 소나무) */
-function pine(b: Batch, trunk: THREE.Material, leaf: THREE.Material, h: number, lean: number, y0 = 0) {
+export function pine(b: Batch, trunk: THREE.Material, leaf: THREE.Material, h: number, lean: number, y0 = 0) {
   const t = new THREE.CylinderGeometry(0.22, 0.42, h, 7);
   t.translate(0, h / 2, 0);
   t.rotateZ(lean);

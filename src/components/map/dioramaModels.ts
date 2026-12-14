@@ -26,9 +26,9 @@ export interface DioModel {
   clip?: boolean;
 }
 
-const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-const cum = (start: number, ws: number[]) => ws.reduce<number[]>((a, w) => [...a, a[a.length - 1] + w], [start]);
-const centered = (ws: number[]) => cum(-ws.reduce((a, b) => a + b, 0) / 2, ws);
+export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+export const cum = (start: number, ws: number[]) => ws.reduce<number[]>((a, w) => [...a, a[a.length - 1] + w], [start]);
+export const centered = (ws: number[]) => cum(-ws.reduce((a, b) => a + b, 0) / 2, ws);
 
 function signTexture(text: string, vertical: boolean) {
   const c = document.createElement("canvas");
@@ -54,7 +54,7 @@ function signTexture(text: string, vertical: boolean) {
   return t;
 }
 
-function sign(g: THREE.Group, text: string, vertical: boolean, w: number, x: number, y: number, z: number) {
+export function sign(g: THREE.Group, text: string, vertical: boolean, w: number, x: number, y: number, z: number) {
   const h = vertical ? w * 3 : w / 3;
   const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.25), [
     ...Array(4).fill(new THREE.MeshStandardMaterial({ color: "#1c2b3a" })),
@@ -66,7 +66,7 @@ function sign(g: THREE.Group, text: string, vertical: boolean, w: number, x: num
 }
 
 /** 중층 문루: 아래층 기둥 → 아래 지붕(위가 뚫림) → 위층 → 우진각 지붕 */
-function pavilion(kit: Kit, b: Batch, o: { xs: number[]; zs: number[]; y: number; lowH: number; upH: number; up: number; upz: number; over: number; lowRoofH: number; upRoofH: number; ridge: number; lift: number; japsang: number; lowFill?: "open" | "plank"; type?: RoofOpt["type"] }) {
+export function pavilion(kit: Kit, b: Batch, o: { xs: number[]; zs: number[]; y: number; lowH: number; upH: number; up: number; upz: number; over: number; lowRoofH: number; upRoofH: number; ridge: number; lift: number; japsang: number; lowFill?: "open" | "plank"; type?: RoofOpt["type"] }) {
   const { xs, zs, y } = o;
   const wx = xs[xs.length - 1], wz = zs[zs.length - 1];
   // 아래층: 바닥 마루 + 기둥 + 공포
@@ -91,7 +91,7 @@ function pavilion(kit: Kit, b: Batch, o: { xs: number[]; zs: number[]; y: number
   return { top: uy + o.upRoofH, signY: upBase + o.upH * 0.62, signZ: uwz + 0.3 };
 }
 
-function addLights(g: THREE.Group, night: boolean, spots: [number, number, number, number, number, number][], color = "#ffc27a", power = 1) {
+export function addLights(g: THREE.Group, night: boolean, spots: [number, number, number, number, number, number][], color = "#ffc27a", power = 1) {
   if (!night) return;
   for (const [x, y, z, tx, ty, tz] of spots) {
     const l = new THREE.SpotLight(color, 260 * power, 70, 1.0, 1, 1.4);
@@ -311,7 +311,7 @@ function gyeongbokgung(night: boolean): DioModel {
 
 
 /** 용마루가 z 방향인 지붕 (옆 건물·회랑) */
-function roofZ(kit: Kit, g: THREE.Group, o: RoofOpt, x: number, y: number, z: number) {
+export function roofZ(kit: Kit, g: THREE.Group, o: RoofOpt, x: number, y: number, z: number) {
   const b = new Batch();
   roof(kit, b, o, [0, 0, 0]);
   const t = new THREE.Group();
@@ -321,7 +321,7 @@ function roofZ(kit: Kit, g: THREE.Group, o: RoofOpt, x: number, y: number, z: nu
   g.add(t);
 }
 
-function water(night: boolean) {
+export function water(night: boolean) {
   return new THREE.MeshStandardMaterial({ color: night ? "#1d4b6b" : "#3fa7c9", roughness: 0.15, metalness: 0.2, emissive: night ? new THREE.Color("#0d3550") : new THREE.Color(0), emissiveIntensity: 0.6 });
 }
 
@@ -905,7 +905,7 @@ function ddp(night: boolean): DioModel {
 
 // ═════════════════ 민가·거리·한강 (2차) ═════════════════
 
-function ctex(w: number, h: number, draw: (x: CanvasRenderingContext2D, w: number, h: number) => void, repeat = true) {
+export function ctex(w: number, h: number, draw: (x: CanvasRenderingContext2D, w: number, h: number) => void, repeat = true) {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
@@ -918,7 +918,7 @@ function ctex(w: number, h: number, draw: (x: CanvasRenderingContext2D, w: numbe
 }
 
 /** b에 그린 것을 (x, y, z)·ry 자리에 */
-function placed(g: THREE.Group, fn: (b: Batch) => void, x: number, y: number, z: number, ry = 0) {
+export function placed(g: THREE.Group, fn: (b: Batch) => void, x: number, y: number, z: number, ry = 0) {
   const b = new Batch();
   fn(b);
   const t = new THREE.Group();
@@ -930,7 +930,7 @@ function placed(g: THREE.Group, fn: (b: Batch) => void, x: number, y: number, z:
 }
 
 /** 민가 재질: 회벽·나무 기둥·창호지 창, 단청 없는 서까래 */
-function houseMats(kit: Kit, night: boolean) {
+export function houseMats(kit: Kit, night: boolean) {
   const wallT = windowTex({ bg: "#efe8da", frame: "#6b4a2e", win: "#e9dcbd", lit: night ? "#ffcf8a" : undefined, cols: 2, rows: 1, ww: 0.4, wh: 0.46, seed: 8 });
   return {
     wall: kit.M("#ffffff", wallT, night ? { emissive: new THREE.Color("#ffffff"), emissiveMap: wallT, emissiveIntensity: 0.35 } : {}),
@@ -977,10 +977,10 @@ function houseMats(kit: Kit, night: boolean) {
     })),
   };
 }
-type HM = ReturnType<typeof houseMats>;
+export type HM = ReturnType<typeof houseMats>;
 
 /** 한옥 한 채 (가운데 원점, 앞 = +z): 기단 · 회벽 몸채 · 나무 기둥 · 툇마루 · 기와지붕 */
-function hanokHouse(kit: Kit, hm: HM, b: Batch, w: number, d: number, h = 2.7, type: RoofOpt["type"] = "hipgable", x = 0, z = 0, y = 0) {
+export function hanokHouse(kit: Kit, hm: HM, b: Batch, w: number, d: number, h = 2.7, type: RoofOpt["type"] = "hipgable", x = 0, z = 0, y = 0) {
   b.box(w + 1.2, 0.55, d + 1.2, kit.m.granite, x, y, z, 0, [w / 3, 0.4]);
   b.box(w, h, d, hm.wall, x, y + 0.55, z, 0, [Math.max(1, Math.round(w / 2.6)), 1]);
   const n = Math.max(2, Math.round(w / 2.4));
@@ -991,7 +991,7 @@ function hanokHouse(kit: Kit, hm: HM, b: Batch, w: number, d: number, h = 2.7, t
 }
 
 /** ㄱ자 한옥 (몸채 + 꺾인 날개) */
-function hanokL(kit: Kit, hm: HM, g: THREE.Group, x: number, y: number, z: number, ry: number, w = 11, d = 5) {
+export function hanokL(kit: Kit, hm: HM, g: THREE.Group, x: number, y: number, z: number, ry: number, w = 11, d = 5) {
   placed(g, (b) => {
     hanokHouse(kit, hm, b, w, d, 2.7, "hipgable", 0, 0);
   }, x, y, z, ry);
@@ -999,7 +999,7 @@ function hanokL(kit: Kit, hm: HM, g: THREE.Group, x: number, y: number, z: numbe
   placed(g, (b) => hanokHouse(kit, hm, b, 7, d, 2.6, "gable", 0, 0), wx + Math.sin(ry) * 5.6, y, wz + Math.cos(ry) * 5.6, ry + Math.PI / 2);
 }
 
-function jars(kit: Kit, b: Batch, x: number, z: number, n: number, y = 0) {
+export function jars(kit: Kit, b: Batch, x: number, z: number, n: number, y = 0) {
   const m = kit.M("#4b2c1c", undefined, { roughness: 0.35 });
   const r = rng(Math.round(x * 13 + z * 7));
   b.box(Math.sqrt(n) * 1.3 + 0.8, 0.45, Math.sqrt(n) * 1.3 + 0.8, kit.m.granite, x, y, z);
@@ -1693,7 +1693,7 @@ function seongsu(night: boolean): DioModel {
   };
 }
 
-const BUILD: Record<string, (night: boolean) => DioModel> = {
+export const BUILD: Record<string, (night: boolean) => DioModel> = {
   sungnyemun,
   heunginjimun,
   gwanghwamun,
