@@ -354,7 +354,7 @@ function buildScene(placeId: string, night: boolean, name: string, sub: string, 
       const back = d > w.len;
       const f = back ? 2 - d / w.len : d / w.len;
       const x = w.x0 + (w.x1 - w.x0) * f, z = w.z0 + (w.z1 - w.z0) * f;
-      tmp.position.set(x, top + (lm.ground ? lm.ground(x, z) : mH) + w.y + Math.abs(Math.sin(t * 6 + w.bob)) * 0.06, z);
+      tmp.position.set(x, top + (lm.ground ? w.y || lm.ground(x, z) : mH + w.y) + Math.abs(Math.sin(t * 6 + w.bob)) * 0.06, z);
       tmp.rotation.set(0, Math.atan2(w.x1 - w.x0, w.z1 - w.z0) + (back ? Math.PI : 0), 0);
       tmp.updateMatrix();
       body.setMatrixAt(i, tmp.matrix);

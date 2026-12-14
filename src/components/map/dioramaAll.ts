@@ -1,9 +1,10 @@
 import { BUILD, type DioModel } from "./dioramaModels";
 import { BUILD2 } from "./dioramaModels2";
 import { BUILD3 } from "./dioramaModels3";
+import { BUILD4 } from "./dioramaModels4";
 
-/** 디오라마 모형 찾기 (1·2차 dioramaModels, 3차 dioramaModels2, 4차 dioramaModels3) */
+/** 디오라마 모형 찾기 (1·2차 dioramaModels, 3차 dioramaModels2, 4차 dioramaModels3, 5차 dioramaModels4) */
 export function buildDioramaAny(id: string, night: boolean): DioModel | null {
-  const f = BUILD[id] ?? BUILD2[id] ?? BUILD3[id];
+  const f = BUILD[id] ?? BUILD2[id] ?? BUILD3[id] ?? BUILD4[id];
   return f ? f(night) : null;
 }
