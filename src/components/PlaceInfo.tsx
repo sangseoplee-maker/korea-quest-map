@@ -12,21 +12,25 @@ import s from "./QuestMap.module.css";
  */
 const TX = {
   ko: {
+    iT: "이용 시간", iR: "쉬는 날", iF: "요금", iP: "주차", iM: "대표 메뉴", iSrc: "관광공사 소개정보 · 방문 전 확인",
     reviews: "리뷰·질문", first: "첫 리뷰 남기기", guide: "가이드 해설", see: "꼭 볼 것", tip: "관람 팁", more: "자세히 보기", less: "접기",
     about: "관광공사 소개", koOnly: "한국어 설명만 있어요", translate: "번역해서 보기", home: "홈페이지", learn: "더 알아보기",
     wiki: "위키백과", visit: "VisitKorea", ency: "민족문화대백과", audio: "오디오 가이드 (오디 앱)", src: "설명 출처: 한국관광공사",
   },
   en: {
+    iT: "Hours", iR: "Closed", iF: "Fees", iP: "Parking", iM: "Signature dish", iSrc: "Korea Tourism Org. info (in Korean) · check before you go",
     reviews: "Reviews & Q&A", first: "Write the first review", guide: "Guide's story", see: "Don't miss", tip: "Visitor tip", more: "Read more", less: "Show less",
     about: "About (Korea Tourism Org.)", koOnly: "Description available in Korean only", translate: "Translate", home: "Website", learn: "Learn more",
     wiki: "Wikipedia", visit: "VisitKorea", ency: "Encyclopedia of Korean Culture", audio: "Audio guide (Odii app)", src: "Description: Korea Tourism Organization",
   },
   zh: {
+    iT: "开放时间", iR: "休息日", iF: "费用", iP: "停车", iM: "招牌菜", iSrc: "韩国观光公社信息（韩文）· 出发前请确认",
     reviews: "点评·提问", first: "写下第一条点评", guide: "导游讲解", see: "必看", tip: "参观提示", more: "展开详情", less: "收起",
     about: "韩国观光公社介绍", koOnly: "仅有韩文介绍", translate: "翻译查看", home: "官网", learn: "了解更多",
     wiki: "维基百科", visit: "VisitKorea", ency: "韩国民族文化大百科", audio: "语音导览（Odii应用）", src: "介绍来源：韩国观光公社",
   },
   ja: {
+    iT: "利用時間", iR: "休業日", iF: "料金", iP: "駐車", iM: "代表メニュー", iSrc: "韓国観光公社の情報（韓国語）・訪問前にご確認を",
     reviews: "レビュー・質問", first: "最初のレビューを書く", guide: "ガイド解説", see: "見どころ", tip: "観覧のヒント", more: "詳しく見る", less: "閉じる",
     about: "韓国観光公社の紹介", koOnly: "韓国語の説明のみです", translate: "翻訳して見る", home: "公式サイト", learn: "もっと知る",
     wiki: "ウィキペディア", visit: "VisitKorea", ency: "韓国民族文化大百科", audio: "オーディオガイド（Odiiアプリ）", src: "説明出典：韓国観光公社",
@@ -122,6 +126,21 @@ export default function PlaceInfo({ locale, pin, tick, onBoard }: { locale: Loca
           {fallback && <small className={s.meta}>🌐 {T.koOnly} · <a href={translateUrl(fallback, locale)} target="_blank" rel="noopener noreferrer">{T.translate}</a></small>}
           <p className={s.fold}>{openD ? overview : short}</p>
           {openD && <small className={s.src}>{T.src}</small>}
+        </div>
+      )}
+
+      {detail?.i && Object.keys(detail.i).length > 0 && (
+        <div className={s.guideBox}>
+          <ul className={s.introList}>
+            {(["t", "r", "f", "m", "p"] as const).map((k) =>
+              detail.i?.[k] ? (
+                <li key={k}>
+                  <b>{{ t: "🕘", r: "🚫", f: "🎟️", m: "🍲", p: "🅿️" }[k]} {T[`i${k.toUpperCase()}` as "iT"]}</b> {detail.i[k]}
+                </li>
+              ) : null,
+            )}
+          </ul>
+          <small className={s.src}>{T.iSrc}</small>
         </div>
       )}
 

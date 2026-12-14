@@ -180,6 +180,7 @@ async function buildArea(area, loader) {
   const places = raw.ko.map((r) => ({
     id: `t${r.it.contentid}`,
     c: r.cat,
+    ct: Number(r.it.contenttypeid) || undefined, // 관광공사 콘텐츠 종류 (소개정보 detailIntro2에 필요)
     lat: +r.lat.toFixed(6),
     lon: +r.lon.toFixed(6),
     n: { ko: r.it.title },

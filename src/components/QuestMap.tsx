@@ -2243,6 +2243,17 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                 ⭐ {t("gTop")}
               </button>
             )}
+            {cat === "food" && (
+              <>
+                {/* 네이버·카카오 맛집은 저장하지 않고 그 지도 앱 검색을 바로 엶 (약관) */}
+                <a className={s.extLink} href={`https://map.naver.com/p/search/${encodeURIComponent(`${area.name.ko.split(/[·(]/)[0].trim()} 맛집`)}`} target="_blank" rel="noopener noreferrer">
+                  N {t("naverFood")} ↗
+                </a>
+                <a className={s.extLink} href={`https://map.kakao.com/?q=${encodeURIComponent(`${area.name.ko.split(/[·(]/)[0].trim()} 맛집`)}`} target="_blank" rel="noopener noreferrer">
+                  K {t("kakaoFood")} ↗
+                </a>
+              </>
+            )}
           </div>
         )}
         {/* 3줄: 실시간 혼잡 토글 | 추천 코스 */}

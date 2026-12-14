@@ -1188,8 +1188,18 @@
 .subChips {
   padding: 4px 6px;
 }
-.subChips button {
+.subChips button,
+.subChips a.extLink {
   font-size: var(--fs-xs);
+}
+.subChips a.extLink {
+  border: 1px dashed var(--bd);
+  color: var(--tx);
+  border-radius: var(--r-sm);
+  padding: 4px 8px;
+  text-decoration: none;
+  white-space: nowrap;
+  opacity: 0.85;
 }
 
 /* ───────── 지도에 떨어진 쿠폰 (게임 아이템) */
@@ -4179,4 +4189,16 @@
   font-size: var(--fs-xs);
   font-weight: var(--fw-b);
   color: #1d4f7d;
+}
+/* 관광공사 소개정보(이용 시간·쉬는 날·요금·주차·대표 메뉴) */
+.introList {
+  margin: 0 0 2px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+.introList b {
+  margin-right: 4px;
+  white-space: nowrap;
 }

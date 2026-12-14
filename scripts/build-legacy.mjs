@@ -3,7 +3,7 @@
  * '방문할 가치' 식당·카페 — 공공 기관이 지정한 곳만 → public/legacy.json
  *
  *  - 백년가게 (중소벤처기업부·소상공인시장진흥공단 지정, 공공데이터포털 파일 15132695, 이용 제한 없음)
- *      매번 최신 CSV를 받아 서울·부산 업체만. 업종 칸이 없어 OSM 음식점 점과 맞거나 이름이 음식점다운 곳만 남김
+ *      매번 최신 CSV를 받아 서울·부산·강원 동해안(강릉·속초·양양·고성) 업체만. 업종 칸이 없어 OSM 음식점 점과 맞거나 이름이 음식점다운 곳만 남김
  *  - 서울미래유산 식당 (src/data/heritageFood.mjs, 서울시 공개 명단을 옮겨 적음)
  * 좌표는 OpenStreetMap 식당·카페 점과 이름으로 맞춤(ODbL, 앱에 출처 표시). 못 찾으면 도로명 주소 → OSM 주소·Nominatim.
  * 구글·카카오·네이버 정보는 쓰지 않음. 결과·못 찾은 곳은 scripts/legacy-report.json.
@@ -30,8 +30,10 @@ const CSV_IN = arg("--csv");
 const OFFLINE = !!INPUT;
 const SEOUL = [37.413, 126.734, 37.716, 127.27];
 const BUSAN = [34.88, 128.76, 35.4, 129.32];
+const GANGWON = [37.483, 128.199, 38.632, 129.195]; // 강원 동해안 (고성·속초·양양·강릉)
+const BOX = { seoul: SEOUL, busan: BUSAN, gangwon: GANGWON };
 const inBox = (p, [s, w, n, e]) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e;
-const cityOfAddr = (addr) => (/^\s*부산/.test(addr || "") ? "busan" : "seoul");
+const cityOfAddr = (addr) => (/^\s*부산/.test(addr || "") ? "busan" : /^\s*강원/.test(addr || "") ? "gangwon" : "seoul");
 const H100_PK = "15132695";
 const r6 = (v) => +Number(v).toFixed(6);
 const distM = (a, b) => Math.hypot((a.lon - b.lon) * 88300, (a.lat - b.lat) * 110540);
@@ -53,12 +55,19 @@ const BUSAN_GU = {
   금정구: [35.2429, 129.0922], 강서구: [35.2122, 128.9806], 연제구: [35.1762, 129.0799], 수영구: [35.1455, 129.1132], 사상구: [35.1526, 128.9911], 기장군: [35.2445, 129.2222],
 };
 for (const [g, c] of Object.entries(BUSAN_GU)) GU[`부산 ${g}`] = c;
+// 강원 동해안 시·군 (지도에 있는 곳만)
+const GANGWON_GU = { 강릉시: [37.7519, 128.8761], 속초시: [38.207, 128.5918], 양양군: [38.0754, 128.619], 고성군: [38.3806, 128.4679] };
+for (const [g, c] of Object.entries(GANGWON_GU)) GU[`강원 ${g}`] = c;
 const guOf = (addr) => {
+  if (cityOfAddr(addr) === "gangwon") {
+    const g = Object.keys(GANGWON_GU).find((x) => addr.includes(x));
+    return g ? `강원 ${g}` : undefined;
+  }
   if (cityOfAddr(addr) === "busan") {
     const g = Object.keys(BUSAN_GU).sort((a, b) => b.length - a.length).find((x) => addr.includes(x));
     return g ? `부산 ${g}` : undefined;
   }
-  return Object.keys(GU).find((g) => !g.startsWith("부산") && addr.includes(g)) ?? (/충구/.test(addr) ? "중구" : undefined);
+  return Object.keys(GU).find((g) => !g.startsWith("부산") && !g.startsWith("강원") && addr.includes(g)) ?? (/충구/.test(addr) ? "중구" : undefined);
 };
 
 const norm = (s) =>
@@ -112,7 +121,7 @@ const ASKED = new Set(); // 이미 받아 본 도로
 async function prefetchAddrs(addrs, city = "seoul") {
   if (OFFLINE) return;
   const streets = [...new Set(addrs.filter((a) => a && cityOfAddr(a) === city).map((a) => roadNo(cleanAddr(a))?.[1]).filter((x) => x && !ASKED.has(`${city}|${x}`)))];
-  const [s, w, n, e] = city === "busan" ? BUSAN : SEOUL;
+  const [s, w, n, e] = BOX[city] ?? SEOUL;
   for (let i = 0; i < streets.length; i += 60) {
     const part = streets.slice(i, i + 60);
     try {
@@ -152,7 +161,7 @@ async function geocode(addr) {
   const inGu = (r) => !r || !gu || !GU[gu] || distM(r, { lat: GU[gu][0], lon: GU[gu][1] }) < 6000; // 다른 구의 비슷한 길을 잡은 결과는 버림
   const house = (r) => (r && (!r.hw || r.hw < 450) && inGu(r) ? r : null);
   if (m) {
-    const pre = city === "busan" ? `${gu ?? "부산"} ${m[1]}` : `서울 ${gu ? gu + " " : ""}${m[1]}`;
+    const pre = city === "busan" ? `${gu ?? "부산"} ${m[1]}` : city === "gangwon" ? `${gu ? gu.replace(/^강원 /, "") : "강원특별자치도"} ${m[1]}` : `서울 ${gu ? gu + " " : ""}${m[1]}`;
     const r = house(await nominatim(`${pre} ${m[2]}`)) ?? (m[2].includes("-") ? house(await nominatim(`${pre} ${m[2].split("-")[0]}`)) : null);
     if (r) return r;
     if (/길$/.test(m[1])) {
@@ -161,7 +170,7 @@ async function geocode(addr) {
     }
     return null;
   }
-  return house(await nominatim(clean.replace(/^서울(특별)?시?\s*/, "서울 ").replace(/^부산(광역)?시?\s*/, "부산 ").split(",")[0]));
+  return house(await nominatim(clean.replace(/^서울(특별)?시?\s*/, "서울 ").replace(/^부산(광역)?시?\s*/, "부산 ").replace(/^강원(특별자치)?도?\s*/, "강원특별자치도 ").split(",")[0]));
 }
 async function nominatim(q) {
   if (OFFLINE) return null;
@@ -172,7 +181,7 @@ async function nominatim(q) {
     const list = await (await fetch(u, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(30000) })).json();
     await sleep(1100);
     const p = list[0] && { lat: Number(list[0].lat), lon: Number(list[0].lon) };
-    const ok = p && (inBox(p, SEOUL) || inBox(p, BUSAN));
+    const ok = p && (inBox(p, SEOUL) || inBox(p, BUSAN) || inBox(p, GANGWON));
     const bb = (list[0]?.boundingbox ?? []).map(Number); // [남, 북, 서, 동]
     const diag = bb.length === 4 ? Math.round(Math.hypot((bb[3] - bb[2]) * 88300, (bb[1] - bb[0]) * 110540)) : 9999;
     CACHE[key] = ok ? { lat: r6(p.lat), lon: r6(p.lon), ...(list[0].class === "highway" ? { hw: Math.max(1, diag) } : {}) } : null;
@@ -231,7 +240,7 @@ function h100Rows(text) {
   return rows
     .slice(1)
     .map((r) => ({ ko: (r[iName] || "").trim(), addr: (r[iAddr] || "").trim() }))
-    .filter((r) => r.ko && /^\s*(서울|부산)/.test(r.addr));
+    .filter((r) => r.ko && (/^\s*(서울|부산)/.test(r.addr) || (/^\s*강원/.test(r.addr) && /강릉시|속초시|양양군|고성군/.test(r.addr))));
 }
 
 // ───────── 맞추기
@@ -239,16 +248,16 @@ function h100Rows(text) {
 async function main() {
   // 서울·부산 음식점·카페 점
   const q = ([s, w, n, e]) => `nwr["amenity"~"^(restaurant|cafe|fast_food|bar|pub|food_court|ice_cream)$"]["name"](${s},${w},${n},${e});nwr["shop"~"^(bakery|confectionery|pastry)$"]["name"](${s},${w},${n},${e});`;
-  const els = INPUT ? JSON.parse(await readFile(INPUT, "utf8")).elements ?? [] : [...(await overpass(`[out:json][timeout:180];(${q(SEOUL)});out center tags;`)), ...(await overpass(`[out:json][timeout:180];(${q(BUSAN)});out center tags;`))];
+  const els = INPUT ? JSON.parse(await readFile(INPUT, "utf8")).elements ?? [] : [...(await overpass(`[out:json][timeout:180];(${q(SEOUL)});out center tags;`)), ...(await overpass(`[out:json][timeout:180];(${q(BUSAN)});out center tags;`)), ...(await overpass(`[out:json][timeout:180];(${q(GANGWON)});out center tags;`))];
   const pois = els.map((x) => ({ id: `${x.type}/${x.id}`, lat: x.lat ?? x.center?.lat, lon: x.lon ?? x.center?.lon, t: x.tags || {} })).filter((p) => p.lat && p.lon);
   const prev = JSON.parse(await readFile(OUT, "utf8").catch(() => "{}"));
-  const report = { at: new Date().toISOString(), osmFood: pois.length, h100: { file: "", seoul: 0, busan: 0, kept: 0, dropped: [], missing: [] }, heritage: { list: HERITAGE_FOOD.length, kept: 0, ambiguous: [], missing: [] }, lists: { t100: { list: TASTE100.length, kept: 0, missing: [] }, d50: { list: DESSERT50.length, kept: 0, missing: [] }, a50: { list: ASIA50.length, kept: 0, missing: [] } }, picked: [] };
+  const report = { at: new Date().toISOString(), osmFood: pois.length, h100: { file: "", seoul: 0, busan: 0, gangwon: 0, kept: 0, dropped: [], missing: [] }, heritage: { list: HERITAGE_FOOD.length, kept: 0, ambiguous: [], missing: [] }, lists: { t100: { list: TASTE100.length, kept: 0, missing: [] }, d50: { list: DESSERT50.length, kept: 0, missing: [] }, a50: { list: ASIA50.length, kept: 0, missing: [] } }, picked: [] };
 
   await prefetchAddrs([...HERITAGE_FOOD.map((h) => h.addr), ...TASTE100.map((t) => t.addr), ...DESSERT50.map((t) => t.addr), ...ASIA50.map((t) => t.addr)]);
 
   // 같은 이름은 그 도시 안에서만 찾음 (서울 명단은 서울, 부산 백년가게는 부산)
   const hitsFor = (keys, city = "seoul") => {
-    const box = city === "busan" ? BUSAN : SEOUL;
+    const box = BOX[city] ?? SEOUL;
     const scored = pois.filter((p) => inBox(p, box)).map((p) => ({ p, sc: Math.max(...["name", "name:ko", "alt_name", "official_name", "old_name", "brand"].map((k) => same(p.t[k], keys))) })).filter((x) => x.sc > 0);
     const top = Math.max(0, ...scored.map((x) => x.sc));
     return scored.filter((x) => x.sc === top).map((x) => x.p);
@@ -323,8 +332,10 @@ async function main() {
   }
   report.h100.seoul = rows.filter((r) => cityOfAddr(r.addr) === "seoul").length;
   report.h100.busan = rows.filter((r) => cityOfAddr(r.addr) === "busan").length;
+  report.h100.gangwon = rows.filter((r) => cityOfAddr(r.addr) === "gangwon").length;
   await prefetchAddrs(rows.map((r) => r.addr), "seoul");
   await prefetchAddrs(rows.map((r) => r.addr), "busan");
+  await prefetchAddrs(rows.map((r) => r.addr), "gangwon");
   for (const r of rows) {
     const ko = r.ko.replace(/\s*\(.*?\)\s*/g, "").trim();
     const keys = [norm(ko)].filter((k) => k.length >= 2);

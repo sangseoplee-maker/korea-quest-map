@@ -10,6 +10,8 @@
  *
  * 하루 한도가 있어서 매일 조금씩 채운다: 역사·문화 → 자연 → 놀거리 → 쇼핑 → 음식 순서,
  * 이미 받은 장소는 건너뛰고 120일이 지나면 다시 받는다.
+ * 남은 국문 한도로는 소개정보(detailIntro2: 이용 시간·쉬는 날·요금·주차·대표 메뉴)도 받아 `i`에 넣는다
+ * (강원 동해안 지역 먼저). 장소 파일의 ct(콘텐츠 종류)가 있어야 부를 수 있음.
  * 관광정보 출처: 한국관광공사 TourAPI (공공누리 제1유형).
  */
 import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
@@ -91,6 +93,36 @@ async function getOne(lang, cid) {
   throw last;
 }
 
+/** 소개정보: 종류별 칸 이름 → { t: 이용·영업 시간, r: 쉬는 날, f: 요금, p: 주차, m: 대표 메뉴 } */
+const INTRO = {
+  12: { t: "usetime", r: "restdate", p: "parking" },
+  14: { t: "usetimeculture", r: "restdateculture", f: "usefee", p: "parkingculture" },
+  15: { t: "playtime", f: "usetimefestival" },
+  28: { t: "usetimeleports", r: "restdateleports", f: "usefeeleports", p: "parkingleports" },
+  38: { t: "opentime", r: "restdateshopping", p: "parkingshopping" },
+  39: { t: "opentimefood", r: "restdatefood", p: "parkingfood", m: "firstmenu" },
+};
+const short = (v) => {
+  const t = clean(v).replace(/\n+/g, " / ").trim();
+  return !t || /^(없음|-|x|해당\s?없음|null)$/i.test(t) ? "" : t.length > 160 ? t.slice(0, 157) + "…" : t;
+};
+async function getIntro(cid, ct) {
+  const url = `${BASE}/KorService2/detailIntro2?serviceKey=${keyParam}&MobileOS=ETC&MobileApp=KoreaQuestMap&_type=json&contentId=${cid}&contentTypeId=${ct}`;
+  const res = await fetch(url, { headers: { accept: "application/json" } });
+  const text = await res.text();
+  if (/LIMITED_NUMBER_OF_SERVICE_REQUESTS|"resultCode"\s*:\s*"22"|<returnReasonCode>22</.test(text) || res.status === 429) throw new Quota("ko 하루 한도 도달");
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (text.trim().startsWith("<")) throw new Error(`XML ${text.slice(0, 120).replace(/\s+/g, " ")}`);
+  const it = JSON.parse(text)?.response?.body?.items?.item;
+  const item = Array.isArray(it) ? it[0] : it;
+  const out = {};
+  for (const [k, f] of Object.entries(INTRO[ct] ?? {})) {
+    const v = short(item?.[f]);
+    if (v) out[k] = v;
+  }
+  return out;
+}
+
 async function main() {
   if (!KEY) {
     console.log("TOURAPI_KEY가 없어 상세 설명 수집을 건너뜁니다.");
@@ -98,10 +130,12 @@ async function main() {
   }
   await mkdir(OUT, { recursive: true });
   const files = (await readdir(PLACES)).filter((f) => f.endsWith(".json"));
+  const areas = JSON.parse(await readFile(join(ROOT, "src", "data", "areas.json"), "utf8"));
+  const gangwon = new Set(areas.filter((a) => a.city === "gangwon").map((a) => a.id));
   const all = [];
   for (const f of files) {
     const data = JSON.parse(await readFile(join(PLACES, f), "utf8"));
-    for (const p of data.places ?? []) all.push(p);
+    for (const p of data.places ?? []) all.push({ ...p, gw: gangwon.has(f.replace(/\.json$/, "")) });
   }
   // 우선순위: 종류 → 외국어 이름 수 → 사진
   const score = (p) => (ORDER[p.c] ?? 5) * 100 - Object.keys(p.n || {}).length * 10 - (p.img ? 5 : 0);
@@ -164,11 +198,44 @@ async function main() {
     }),
   );
 
+  // 소개정보: 국문 한도에서 남은 만큼 (강원 동해안 먼저, 그다음 우선순위 순서)
+  const left = report.langs.ko.stopped ? 0 : Math.max(0, BUDGET - report.langs.ko.called);
+  const introJobs = all
+    .filter((p) => /^t\d+$/.test(p.id) && INTRO[p.ct] && !(existing.get(p.id)?.done || []).includes("i"))
+    .sort((a, b) => Number(b.gw) - Number(a.gw));
+  const ri = (report.intro = { waiting: introJobs.length, called: 0, withInfo: 0, errors: 0, stopped: "" });
+  for (const p of introJobs.slice(0, left)) {
+    try {
+      const i = await getIntro(p.id.slice(1), p.ct);
+      ri.called++;
+      const d = existing.get(p.id);
+      if (Object.keys(i).length) {
+        d.i = i;
+        ri.withInfo++;
+      }
+      d.done = [...new Set([...(d.done || []), "i"])];
+      touched.add(p.id);
+    } catch (e) {
+      if (e instanceof Quota) {
+        ri.stopped = e.message;
+        break;
+      }
+      ri.errors++;
+      if (ri.errors <= 3) console.warn(`  ! intro ${p.id}: ${redact(e.message)}`);
+      if (ri.errors >= 25 && ri.withInfo === 0) {
+        ri.stopped = `오류가 계속돼 멈춤: ${redact(e.message).slice(0, 160)}`;
+        break;
+      }
+    }
+    await sleep(120);
+  }
+  console.log(`  · 소개정보: ${ri.called}/${ri.waiting} 호출, 정보 ${ri.withInfo}곳${ri.stopped ? ` (${ri.stopped})` : ""}`);
+
   const stamp = new Date().toISOString().slice(0, 10);
   for (const id of touched) {
     const d = existing.get(id);
     d.at ??= stamp;
-    await writeFile(join(OUT, `${id}.json`), JSON.stringify({ o: d.o, ...(d.h ? { h: d.h } : {}), done: d.done, at: d.at }));
+    await writeFile(join(OUT, `${id}.json`), JSON.stringify({ o: d.o, ...(d.h ? { h: d.h } : {}), ...(d.i ? { i: d.i } : {}), done: d.done, at: d.at }));
   }
   report.written = touched.size;
   await writeFile(join(ROOT, "scripts", "details-report.json"), JSON.stringify(report, null, 1));
