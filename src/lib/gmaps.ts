@@ -87,6 +87,60 @@ export async function googleRating(name: string, lat: number, lon: number, lang:
   };
 }
 
+/* ───────── 외국인 리뷰: 영어로 받은 Google 리뷰 (누를 때만, 저장 안 함, 작성자·Google 표시와 함께) */
+export interface GReview {
+  rating?: number;
+  text: string;
+  lang?: string; // 보여 주는 글의 언어
+  origLang?: string; // 원문 언어
+  author: string;
+  authorUri?: string;
+  when?: string;
+}
+interface GRev {
+  rating?: number | null;
+  text?: string | null;
+  textLanguageCode?: string | null;
+  originalText?: string | null;
+  originalTextLanguageCode?: string | null;
+  relativePublishTimeDescription?: string | null;
+  authorAttribution?: { displayName?: string | null; uri?: string | null } | null;
+}
+export async function googleReviews(name: string, lat: number, lon: number, lang = "en"): Promise<{ url?: string; reviews: GReview[] } | null> {
+  const g = await loadGmaps(lang);
+  const { Place } = (await g.importLibrary("places")) as {
+    Place: { searchByText: (req: object) => Promise<{ places: (GPlace & { reviews?: GRev[] | null })[] }> };
+  };
+  const { places } = await Place.searchByText({
+    textQuery: name,
+    fields: ["displayName", "location", "googleMapsURI", "reviews"],
+    locationBias: { center: { lat, lng: lon }, radius: 300 },
+    maxResultCount: 3,
+    language: lang,
+    region: "kr",
+  });
+  const best = places
+    .filter((p) => p.location)
+    .map((p) => ({ p, d: dist({ lat, lon }, { lat: p.location!.lat(), lon: p.location!.lng() }) }))
+    .filter((x) => x.d < 400)
+    .sort((a, b) => a.d - b.d)[0]?.p;
+  if (!best) return null;
+  const reviews = (best.reviews ?? [])
+    .filter((r) => r.text || r.originalText)
+    .map((r) => ({
+      rating: r.rating ?? undefined,
+      text: (r.text || r.originalText || "").trim(),
+      lang: r.textLanguageCode ?? undefined,
+      origLang: r.originalTextLanguageCode ?? r.textLanguageCode ?? undefined,
+      author: r.authorAttribution?.displayName || "Google user",
+      authorUri: r.authorAttribution?.uri ?? undefined,
+      when: r.relativePublishTimeDescription ?? undefined,
+    }))
+    // 한국어가 원문이 아닌 리뷰(외국인)를 먼저
+    .sort((a, b) => Number(a.origLang?.startsWith("ko") ?? false) - Number(b.origLang?.startsWith("ko") ?? false));
+  return { url: best.googleMapsURI ?? undefined, reviews };
+}
+
 /** 카드 안 작은 Google 지도 (평점과 함께 보이게) */
 export async function miniMap(el: HTMLElement, lat: number, lon: number, lang: string) {
   const g = await loadGmaps(lang);

@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
   workflow_run:
-    workflows: ["Build area maps", "Build places (TourAPI)", "Build live venues", "Build events", "Build buzz", "Build souvenirs", "Build michelin", "Build cafes", "Build restaurants", "Build hangang", "Build legacy restaurants", "Build local picks"]
+    workflows: ["Build area maps", "Build places (TourAPI)", "Build live venues", "Build events", "Build buzz", "Build souvenirs", "Build michelin", "Build cafes", "Build restaurants", "Build hangang", "Build legacy restaurants", "Build local picks", "Build wikivoyage"]
     types: [completed]
   workflow_dispatch:
 

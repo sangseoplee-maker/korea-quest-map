@@ -1,0 +1,46 @@
+# 외국인 여행자 시각의 장소 소개: 영어 위키보야주(CC BY-SA 4.0) 장소 목록 → public/wikivoyage.json. 키 없음.
+# 주 1회, 또는 스크립트가 바뀌어 푸시되면 자동.
+name: Build wikivoyage
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/build-wikivoyage.mjs
+      - .github/workflows/build-wikivoyage.yml
+  schedule:
+    - cron: "17 21 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-wikivoyage
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Collect wikivoyage
+        run: node scripts/build-wikivoyage.mjs
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A public/wikivoyage.json 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "변경 없음"
+          else
+            git commit -m "위키보야주 여행 가이드 갱신"
+            for i in 1 2 3 4 5; do
+              (git pull --rebase -X theirs origin main || git rebase --abort) && git push && break
+              sleep $((i * 10))
+            done
+          fi

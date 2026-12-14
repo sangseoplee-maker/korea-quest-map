@@ -4202,3 +4202,53 @@
   margin-right: 4px;
   white-space: nowrap;
 }
+/* 외국인 여행자 시각 (위키보야주·Google 영어 리뷰) */
+.travBox {
+  margin: 8px 0 4px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: #f2f7fb;
+  border: 1px solid #d3e3f0;
+  color: #23384a;
+}
+.travBox a {
+  color: #1d5f99;
+}
+.travBox h6 {
+  margin: 0 0 4px;
+  font-size: var(--fs-sm);
+  color: #1d4f7d;
+}
+.travWv p,
+.travRev p {
+  margin: 2px 0;
+}
+.travText {
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+.travMeta {
+  font-size: var(--fs-xs);
+  color: #5a6b7a;
+}
+.travOne {
+  padding: 4px 0;
+  border-top: 1px dashed #d3e3f0;
+}
+.travLang {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: #e6f2fd;
+  color: #1d4f7d;
+}
+.travBtn {
+  margin-top: 4px;
+  border: 1px solid #3f86c7;
+  background: #fff;
+  color: #1d4f7d;
+  border-radius: var(--r-sm);
+  padding: 4px 10px;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}

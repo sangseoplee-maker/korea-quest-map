@@ -42,6 +42,7 @@ import { loadOuterParts } from "./map/outerCity";
 import SeoulLocator from "./SeoulLocator";
 import GoogleTopFood from "./GoogleTopFood";
 import PlaceBuzz from "./PlaceBuzz";
+import TravelerView from "./TravelerView";
 import HotPanel from "./HotPanel";
 import { hotPlaces, likePlace, myPlaceLikes, placeLikeCount } from "@/lib/trending";
 import { AREA_LIVE_MS, everyVisible, fetchAreaLive } from "@/lib/areaLive";
@@ -2753,6 +2754,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             </p>
           )}
           {!sel.biz && <PlaceBuzz id={sel.id} locale={L} />}
+          {!sel.biz && !sel.event && <TravelerView name={sel.name} nameKo={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} google={!sel.street && !sel.cvs} />}
           {sel.hall && (
             <div className={s.hallBox}>
               {sel.hall.g && <p className={s.meta}>🎶 {t("liveGenre")}: {sel.hall.g}</p>}
