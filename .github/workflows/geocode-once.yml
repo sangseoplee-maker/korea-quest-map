@@ -6,7 +6,7 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 25
     steps:
       - run: pip install -q shapely pyshp pyproj
       - name: gangwon
@@ -17,22 +17,13 @@ jobs:
           import json, urllib.request, urllib.parse, time, os, zipfile, io, glob
           UA={"User-Agent":"kqm-geocode-once/1.0"}
           def op(q):
-              for u in ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter"]*2:
+              for u in ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter"]:
                   try:
-                      r=urllib.request.urlopen(urllib.request.Request(u,data=("data="+urllib.parse.quote(q)).encode(),headers=UA),timeout=200)
+                      r=urllib.request.urlopen(urllib.request.Request(u,data=("data="+urllib.parse.quote(q)).encode(),headers=UA),timeout=150)
                       return json.load(r)
                   except Exception as e: print("ERR",u,e); time.sleep(5)
               return {"elements":[]}
           BB="37.62,128.30,38.62,129.12"
-          names=["화진포","김일성 별장","화진포의 성","이승만","이기붕","통일전망대","송지호","왕곡마을","청간정","천학정","아야진","봉포","삼포해수욕장","영금정","동명항","속초관광수산시장","속초중앙시장","아바이마을","갯배","속초등대","속초해수욕장","속초해변","청초호","속초아이","대포항","외옹치","설악산","신흥사","권금성","울산바위","비룡폭포","토왕성","설악케이블카","소공원","흔들바위","오색","주전골","낙산사","의상대","홍련암","낙산해수욕장","낙산해변","하조대","서피비치","죽도","인구해변","인구해수욕장","휴휴암","남애항","양양전통시장","주문진","향호","소돌","경포대","경포해수욕장","경포해변","경포호","오죽헌","선교장","참소리","허균","안목","강릉항","커피거리","강릉중앙시장","월화거리","대도호부","강릉역","명주","강문","초당","정동진","썬크루즈","모래시계","하슬라","강릉올림픽파크","강릉아레나","솔향수목원"]
-          for n in names:
-              j=op(f'[out:json][timeout:60];nwr["name"~"^{n}"]({BB});out center tags 5;')
-              for e in j["elements"][:5]:
-                  c=e.get("center") or {"lat":e.get("lat"),"lon":e.get("lon")}
-                  t=e.get("tags",{})
-                  kind=next((f"{k}={t[k]}" for k in ["tourism","leisure","amenity","natural","historic","man_made","shop","place","railway","bridge","highway","building","boundary"] if k in t),"")
-                  print("@@G",n,"|",t.get("name"),"|",t.get("name:en",""),"|",t.get("name:zh",""),"|",t.get("name:ja",""),"|",e["type"],round(c["lat"],5),round(c["lon"],5),kind)
-              time.sleep(2)
           from shapely.geometry import LineString, box, shape
           from shapely.ops import polygonize, unary_union
           import shapely.ops
@@ -74,4 +65,4 @@ jobs:
           for sg in (150,210,820,830):
               r=tour("areaBasedList2",lDongRegnCd=51,lDongSignguCd=sg,numOfRows=1); print("@@CNT",sg,json.dumps(r,ensure_ascii=False)[:400])
           PY
-          python3 a.py
+          python3 -u a.py
