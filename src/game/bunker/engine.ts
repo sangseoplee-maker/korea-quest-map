@@ -226,7 +226,7 @@ export function resolveDay(g: G): Episode[] {
   return eps;
 }
 
-function simpleAct(g: G, id: CharId, a: Plan): Panel[] {
+export function simpleAct(g: G, id: CharId, a: Plan): Panel[] {
   const out: Panel[] = [];
   const p = g.people[id];
   switch (a.kind) {
@@ -358,7 +358,7 @@ export function meet(g: G, c: CharId): Panel[] {
 }
 
 /* ---------- 무전 ---------- */
-function radio(g: G, id: CharId, target?: CharId): Panel[] {
+export function radio(g: G, id: CharId, target?: CharId): Panel[] {
   const far: CharId[] = ["miran", "malsun", "marco"].filter((c) => c !== g.player) as CharId[];
   if (!target || !g.people[target]?.met) {
     const c = far.find((x) => !g.people[x].met);
@@ -406,7 +406,7 @@ export function tradeOdds(g: G, who: CharId, target: CharId, give: [ResKey, numb
   return giveV / (getV * greed);
 }
 
-function visit(g: G, who: CharId, a: Plan): Episode {
+export function visit(g: G, who: CharId, a: Plan): Episode {
   const t = a.target as CharId;
   const p = g.people[t];
   const c = CHARS[t];
@@ -667,6 +667,14 @@ function explore(g: G, who: CharId, z: ZoneId): Episode {
       panels.push(SC("storage", `먼지 쌓인 『${BOOK_NAME[sk] || SKILL_LABEL[sk]}』을 찾았다.`), ST([`📘 ${first(who)}: ${SKILL_LABEL[sk]} 초급 카드 획득`], "good"));
     }
   }
+  panels.push(...zoneStory(g, who, z));
+  log(g, `${first(who)}, ${zd.name} 탐사.`);
+  return { key: "ex", title: `${zd.name} 탐사`, tag: first(who), panels };
+}
+
+/** 구역에서 만나는 사람·이어지는 이야기 */
+export function zoneStory(g: G, who: CharId, z: ZoneId): Panel[] {
+  const panels: Panel[] = [];
   // 이 구역에서 만나는 사람
   if (z === "farm" && g.player !== "malsun" && !g.people.malsun.met) panels.push(...meet(g, "malsun"));
   if (z === "downtown" && g.day >= 3 && g.player !== "miran" && !g.people.miran.met && chance(g, 0.6)) panels.push(...meet(g, "miran"));
@@ -686,8 +694,7 @@ function explore(g: G, who: CharId, z: ZoneId): Episode {
     log(g, "준이 부모가 항구 화물선으로 피난했다는 쪽지를 찾았다.");
   }
   if (g.day > 30 && z === "bio") panels.push(N("포자가 짙다. 오래 있을 곳이 못 된다.", "spore"));
-  log(g, `${first(who)}, ${zd.name} 탐사.`);
-  return { key: "ex", title: `${zd.name} 탐사`, tag: first(who), panels };
+  return panels;
 }
 
 /* ---------- 밤 ---------- */

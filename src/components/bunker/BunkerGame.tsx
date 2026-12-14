@@ -1,124 +1,84 @@
 "use client";
-// 벙커 연대기 — 게임 화면 (3D 벙커 + 웹툰 컷 + 하루 단계 패널)
-import { useEffect, useMemo, useRef, useState } from "react";
+// 벙커 연대기 — 캐주얼 퍼즐판: 낮엔 퍼즐로 탐사, 저녁엔 웹툰 사건, 밤엔 보초·문
+import { useMemo, useState } from "react";
 import "./bunker.css";
 import Comic, { Portrait } from "./Comic";
-import { BunkerScene, type SceneMode } from "@/game/bunker/scene";
+import BunkerArt from "./BunkerArt";
+import Puzzle, { skillLine } from "./Puzzle";
 import {
   CHARS, LEVEL_LABEL, PLAYABLE, RECIPES, RES_ICON, RES_LABEL, SKILL_LABEL, ZONES,
   type CharId, type ResKey, type SkillId, type ZoneId,
 } from "@/game/bunker/data";
+import { newGame, nightPower, playStyle, recipeCost, recipeOk, resolveNight, tradeOdds } from "@/game/bunker/engine";
 import {
-  costOf, finishMorning, newGame, nightPower, playStyle, rationNeed, recipeCost, recipeOk, resolveDay, resolveNight, slotsOf, tradeOdds, usedSlots,
-} from "@/game/bunker/engine";
+  applyExplore, autoMorning, craftNow, evening, exploredToday, puzzleSetup, radioNow, radioedToday, restDay, visitNow, visitedToday, type PuzzleOut,
+} from "@/game/bunker/casual";
+import { KINDS, RATE } from "@/game/bunker/puzzle";
 import {
   STAGE_LABEL, first, fmtN, members, zoneOpen,
-  type Choice, type Episode, type G, type Panel, type Plan, type VisitSub,
+  type Choice, type Episode, type G, type Panel, type VisitSub,
 } from "@/game/bunker/state";
 
-const SAVE = "kqm-bunker-v1";
+const SAVE = "kqm-bunker-v2";
 const clone = (g: G): G => structuredClone(g);
 function loadSave(): G | null {
   try { const s = localStorage.getItem(SAVE); return s ? (JSON.parse(s) as G) : null; } catch { return null; }
 }
 function writeSave(g: G) { try { if (g.phase === "over") localStorage.removeItem(SAVE); else localStorage.setItem(SAVE, JSON.stringify(g)); } catch { /* 저장 실패 무시 */ } }
 
-const ACT_LABEL: Record<Plan["kind"], { ico: string; name: string }> = {
-  explore: { ico: "🎒", name: "탐사" }, craft: { ico: "🔧", name: "제작" }, tend: { ico: "🌱", name: "돌보기" }, visit: { ico: "🚪", name: "이웃 방문" },
-  teach: { ico: "📖", name: "가르치기" }, fortify: { ico: "🧱", name: "방어 보강" }, rest: { ico: "🛏️", name: "휴식" }, watch: { ico: "👁️", name: "감시" },
-  radio: { ico: "📻", name: "무전" }, scout: { ico: "🔦", name: "단지 둘러보기" },
-};
 const SUB_LABEL: Record<VisitSub, { ico: string; name: string; desc: string }> = {
   talk: { ico: "💬", name: "대화", desc: "호감이 오르고 원하는 것을 알아냄" },
   trade: { ico: "⚖️", name: "거래", desc: "물자를 맞바꿈 — 속을 수도 있음" },
   share: { ico: "🎁", name: "나눔", desc: "호감·신뢰가 크게 오름" },
   info: { ico: "🗂️", name: "정보 교환", desc: "숨은 창고·비밀 (신뢰 10↑)" },
   pact: { ico: "🤝", name: "동맹 맺기", desc: "습격 때 서로 지원 (신뢰 25·호감 30↑)" },
-  recruit: { ico: "🏠", name: "함께 살자고 하기", desc: "공동체 구성원으로" },
+  recruit: { ico: "🏠", name: "함께 살자고 하기", desc: "벙커 식구로 — 퍼즐 기술이 하나 늘어요" },
   threaten: { ico: "😠", name: "위협", desc: "물자를 빼앗음 — 원한·평판 하락" },
   betray: { ico: "🗡️", name: "배신", desc: "동맹의 창고를 털어감 — 평판이 무너짐" },
 };
-
-function planLabel(p: Plan): string {
-  const a = ACT_LABEL[p.kind];
-  if (p.kind === "explore" && p.zone) return `${a.ico} ${ZONES[p.zone].name}`;
-  if (p.kind === "craft" && p.recipe) return `${a.ico} ${RECIPES.find((r) => r.id === p.recipe)?.name}`;
-  if (p.kind === "visit" && p.target) return `${SUB_LABEL[p.sub || "talk"].ico} ${first(p.target)} ${SUB_LABEL[p.sub || "talk"].name}`;
-  if (p.kind === "teach" && p.target && p.skill) return `${a.ico} ${first(p.target)}에게 ${SKILL_LABEL[p.skill]}`;
-  if (p.kind === "watch" && p.target) return `${a.ico} ${first(p.target)} 감시`;
-  if (p.kind === "radio") return `${a.ico} ${p.target ? first(p.target) + " 무전" : "주파수 탐색"}`;
-  return `${a.ico} ${a.name}`;
-}
 
 const Face = ({ id, ex, sm }: { id: CharId; ex?: Parameters<typeof Portrait>[0]["ex"]; sm?: boolean }) => (
   <div className={`bk-face ${sm ? "sm" : ""}`}><Portrait id={id} ex={ex} /></div>
 );
 
+type Modal = { k: "people" | "map" | "craft" | "ledger" | "help" | "zones" | "visit" | "radio" } | { k: "person"; id: CharId };
+
 /* ================= 루트 ================= */
 export default function BunkerGame() {
-  const stageRef = useRef<HTMLDivElement>(null);
-  const sceneRef = useRef<BunkerScene | null>(null);
   const [save, setSave] = useState<G | null>(() => loadSave());
   const [screen, setScreen] = useState<"title" | "select" | "game">("title");
   const [g, setG] = useState<G | null>(null);
   const [queue, setQueue] = useState<Episode[]>([]);
   const [qi, setQi] = useState(0);
-  const [modal, setModal] = useState<null | { k: "people" | "map" | "craft" | "ledger" | "help" } | { k: "person"; id: CharId }>(null);
-  const [pick, setPick] = useState<CharId | null>(null);
-  const [acting, setActing] = useState(false);
-  const [nightShow, setNightShow] = useState(false);
-  const [floor, setFloor] = useState<"all" | 1 | 2 | 3>("all");
-
-  // 3D 장면
-  useEffect(() => {
-    if (!stageRef.current) return;
-    const sc = new BunkerScene(stageRef.current);
-    sceneRef.current = sc;
-    return () => { sc.dispose(); sceneRef.current = null; };
-  }, []);
-  useEffect(() => {
-    const sc = sceneRef.current;
-    if (!sc) return;
-    sc.onPick = (id) => setModal({ k: "person", id });
-  }, []);
-  const mode: SceneMode = screen !== "game" || !g ? "title" : acting ? "acting" : nightShow ? "night" : g.phase === "morning" ? "morning" : g.phase === "day" ? "day" : g.phase === "night" ? (queue.length ? "evening" : "night") : "evening";
+  const [modal, setModal] = useState<Modal | null>(null);
+  const [zone, setZone] = useState<ZoneId | null>(null);
+  const [banner, setBanner] = useState<string[] | null>(null);
   const demo = useMemo(() => newGame("taesan", 7), []);
-  useEffect(() => { sceneRef.current?.update(g || demo, mode); }, [g, mode, demo]);
-  useEffect(() => { sceneRef.current?.focus(floor); }, [floor]);
-  // 패널에 가리지 않게 3D 화면 중심 이동
-  const panelOpen = screen === "game" && !!g && g.phase !== "over";
-  useEffect(() => {
-    const sc = sceneRef.current;
-    if (!sc) return;
-    const fit = () => {
-      const w = window.innerWidth, h = window.innerHeight;
-      const hud = (document.querySelector(".bk-hud") as HTMLElement | null)?.offsetHeight || 0;
-      if (!panelOpen) sc.setInset(0, 0, hud);
-      else if (w <= 720) sc.setInset(0, Math.round(h * 0.52), hud);
-      else sc.setInset(Math.min(430, w * 0.4), 0);
-    };
-    fit();
-    window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
-  }, [panelOpen]);
 
+  /** 아침은 자동으로 지나가고, 결과만 띠로 보여 줌 */
+  const morning = (n: G) => {
+    if (n.phase !== "morning") return;
+    const lines = autoMorning(n);
+    setBanner(lines.length ? lines : ["모두 배불리 먹고 하루를 시작했다."]);
+    writeSave(n);
+  };
   const start = (id: CharId) => {
     const ng = newGame(id);
     setG(ng);
     writeSave(ng);
     setScreen("game");
+    setBanner(null);
     setQueue([prologue(ng)]);
     setQi(0);
   };
-  const resume = () => { if (save) { setG(save); setScreen("game"); } };
+  const resume = () => { if (save) { const n = clone(save); morning(n); setG(n); setScreen("game"); } };
 
   const pushEps = (eps: Episode[]) => { if (eps.length) { setQueue(eps); setQi(0); } };
   const nextEp = () => {
     if (qi + 1 < queue.length) { setQi(qi + 1); return; }
     setQueue([]);
     setQi(0);
-    setNightShow(false);
-    if (g && g.phase === "morning") writeSave(g);
+    if (g && g.phase === "morning") { const n = clone(g); morning(n); setG(n); }
   };
   const choose = (c: Choice): Panel[] => {
     if (!g) return [];
@@ -127,78 +87,75 @@ export default function BunkerGame() {
     setG(n);
     return res;
   };
-
-  const doMorning = () => {
+  const act = (f: (n: G) => Episode[]) => {
     if (!g) return;
     const n = clone(g);
-    const panels = finishMorning(n);
+    const eps = f(n);
     setG(n);
-    if (panels.length) pushEps([{ key: "m", title: `${n.day}일째 아침 회의`, tag: "배급", panels }]);
-    for (const id of members(n)) if (n.people[id].starve > 0) sceneRef.current?.emote(id, "배고파…");
+    setBanner(null);
+    pushEps(eps);
   };
-  const doDay = () => {
-    if (!g) return;
-    setActing(true);
-    for (const id of members(g)) { const p = (g.plan[id] || [])[0]; if (p) sceneRef.current?.emote(id, ACT_LABEL[p.kind].ico + " " + ACT_LABEL[p.kind].name, 2000); }
-    window.setTimeout(() => {
-      setActing(false);
-      setG((cur) => {
-        if (!cur) return cur;
-        const n = clone(cur);
-        const eps = resolveDay(n);
-        pushEps(eps);
-        return n;
-      });
-    }, 2300);
+  const finishPuzzle = (o: PuzzleOut) => {
+    const z = zone;
+    setZone(null);
+    if (!z) return;
+    act((n) => { const ex = applyExplore(n, z, o); return n.phase === "over" ? [ex] : [ex, ...evening(n)]; });
   };
+  const doRest = () => act((n) => [restDay(n), ...evening(n)]);
   const doNight = () => {
     if (!g) return;
-    const n = clone(g);
-    const eps = resolveNight(n);
-    setG(n);
-    setNightShow(true);
-    pushEps(eps.map((e) => ({ ...e, title: e.title.startsWith("EP.") ? e.title : `EP.${g.day} ${e.title.replace(/^\d+일째 /, "")}` })));
+    act((n) => resolveNight(n).map((e) => ({ ...e, title: e.title.startsWith("EP.") ? e.title : `EP.${g.day} ${e.title.replace(/^\d+일째 /, "")}` })));
   };
-  const setPlan = (id: CharId, plans: Plan[]) => { if (!g) return; const n = clone(g); n.plan[id] = plans; setG(n); };
   const patch = (f: (n: G) => void) => { if (!g) return; const n = clone(g); f(n); setG(n); };
 
   const showComic = screen === "game" && g && queue.length > 0 && qi < queue.length;
   const over = screen === "game" && g && g.phase === "over" && !showComic;
+  const nightNow = !!g && g.phase === "night" && !showComic;
 
   return (
     <div className="bk">
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=East+Sea+Dokdo&family=Gowun+Dodum&family=Nanum+Pen+Script&display=swap" precedence="default" />
-      <div className="bk-stage" ref={stageRef} />
+      <div className="bk-stage">
+        <BunkerArt g={screen === "game" && g ? g : demo} night={screen !== "game" || nightNow} onPerson={screen === "game" && g ? (id) => setModal({ k: "person", id }) : undefined} />
+      </div>
       {screen === "title" && <Title hasSave={!!save} onNew={() => setScreen("select")} onResume={resume} onHelp={() => setModal({ k: "help" })} />}
       {screen === "select" && <Select onBack={() => setScreen("title")} onStart={start} />}
       {screen === "game" && g && (
         <>
-          <Hud g={g} onMenu={(k) => setModal({ k })} onTitle={() => { writeSave(g); setSave(loadSave()); setScreen("title"); setG(null); }} />
-          {!showComic && !over && !acting && (
-            <div className="bk-side">
-              {g.phase === "morning" && <Morning g={g} patch={patch} onDone={doMorning} />}
-              {g.phase === "day" && <DayPlan g={g} setPlan={setPlan} onPick={setPick} onDone={doDay} onPerson={(id) => setModal({ k: "person", id })} />}
-              {g.phase === "night" && <Night g={g} patch={patch} onDone={doNight} />}
+          <Hud g={g} onMenu={(k) => setModal({ k })} onTitle={() => { writeSave(g); setSave(loadSave()); setScreen("title"); setG(null); setQueue([]); }} />
+          {banner && g.phase === "day" && !showComic && (
+            <div className="bk-banner" onClick={() => setBanner(null)}>
+              <b className="heavy">☀️ {g.day}일째 아침</b>
+              {banner.slice(0, 5).map((l, i) => <div key={i}>{l}</div>)}
+              <small>눌러서 닫기</small>
             </div>
           )}
-          {acting && <div className="bk-side" style={{ pointerEvents: "none" }}><div className="bk-box"><div className="bk-ph"><h2>낮 — 각자 맡은 일을 하러 간다</h2><p>탐사 나간 사람은 해 질 녘에 돌아온다…</p></div></div></div>}
-          <div className="bk-floors">
-            {(["all", 1, 2, 3] as const).map((f) => <button key={f} className={floor === f ? "on" : ""} onClick={() => setFloor(f)}>{f === "all" ? "전체" : `B${f}`}</button>)}
-            <button onClick={() => sceneRef.current?.zoom(-1)}>＋</button>
-            <button onClick={() => sceneRef.current?.zoom(1)}>－</button>
-          </div>
-          {pick && g.phase === "day" && <ActionPicker g={g} id={pick} onClose={() => setPick(null)} onAdd={(p) => { setPlan(pick, [...(g.plan[pick] || []), p]); sceneRef.current?.emote(pick, ACT_LABEL[p.kind].ico, 1500); setPick(null); }} />}
+          {g.phase === "day" && !showComic && !zone && (
+            <Dock
+              g={g}
+              onExplore={() => setModal({ k: "zones" })}
+              onRest={doRest}
+              onCraft={() => setModal({ k: "craft" })}
+              onVisit={() => setModal({ k: "visit" })}
+              onRadio={() => setModal({ k: "radio" })}
+            />
+          )}
+          {nightNow && !over && <div className="bk-sheet"><Night g={g} patch={patch} onDone={doNight} /></div>}
+          {zone && <Puzzle key={g.day + zone} g={g} zone={zone} onDone={finishPuzzle} />}
           {showComic && <Comic key={qi + ":" + queue[qi].key + queue.length} g={g} ep={queue[qi]} idx={qi} total={queue.length} onChoose={choose} onNext={nextEp} />}
-          {over && <Ending g={g} onNew={() => { localStorage.removeItem(SAVE); setSave(null); setG(null); setScreen("select"); }} onContinue={() => { const n = clone(g); n.over = undefined; n.endless = true; n.phase = "morning"; for (const id of members(n)) n.ration[id] = 1; setG(n); writeSave(n); }} />}
+          {over && <Ending g={g} onNew={() => { localStorage.removeItem(SAVE); setSave(null); setG(null); setScreen("select"); }} onContinue={() => { const n = clone(g); n.over = undefined; n.endless = true; n.phase = "morning"; for (const id of members(n)) n.ration[id] = 1; morning(n); setG(n); }} />}
         </>
       )}
       {modal && modal.k === "help" && <Help onClose={() => setModal(null)} />}
       {modal && g && screen === "game" && modal.k === "people" && <People g={g} onClose={() => setModal(null)} onOpen={(id) => setModal({ k: "person", id })} />}
       {modal && g && screen === "game" && modal.k === "person" && <Person g={g} id={modal.id} onClose={() => setModal(null)} />}
       {modal && g && screen === "game" && modal.k === "map" && <CityMap g={g} onClose={() => setModal(null)} />}
-      {modal && g && screen === "game" && modal.k === "craft" && <Craft g={g} onClose={() => setModal(null)} />}
+      {modal && g && screen === "game" && modal.k === "craft" && <Craft g={g} onClose={() => setModal(null)} onMake={(rid) => { setModal(null); act((n) => { const p = craftNow(n, rid); return p.length ? [{ key: "craft", title: "제작", tag: "작업실", panels: p }] : []; }); }} />}
       {modal && g && screen === "game" && modal.k === "ledger" && <Ledger g={g} onClose={() => setModal(null)} />}
+      {modal && g && screen === "game" && modal.k === "zones" && <ZoneModal g={g} onClose={() => setModal(null)} onPick={(z) => { setModal(null); setBanner(null); setZone(z); }} />}
+      {modal && g && screen === "game" && modal.k === "visit" && <Visit g={g} onClose={() => setModal(null)} onGo={(p) => { setModal(null); act((n) => [visitNow(n, p)]); }} />}
+      {modal && g && screen === "game" && modal.k === "radio" && <Radio g={g} onClose={() => setModal(null)} onGo={(t) => { setModal(null); act((n) => [radioNow(n, t)]); }} />}
     </div>
   );
 }
@@ -213,11 +170,154 @@ function prologue(g: G): Episode {
       { k: "scene", scene: "horde", text: "물리면 사흘 안에 '공허체'가 된다. 소리와 빛을 따라 몰려든다." },
       { k: "scene", scene: "spore", text: "밤이면 회색 포자가 퍼진다. 해가 지면 문을 닫아야 한다." },
       { k: "talk", who: me, ex: "shock", text: CHARS[me].quote, bg: "dark" },
-      { k: "scene", scene: "door", text: "딥홈 B단지 지하 벙커 '홈'. 기본 물자: 식량과 물 7일치, 연료 30일치, 필터 2개." },
-      { k: "talk", who: me, ex: "neutral", text: "식량은… 7일. 그 뒤엔 누군가와 손을 잡거나, 누군가를 의심해야 한다.", think: true, bg: "white" },
-      { k: "stat", lines: ["🎯 목표: 하루라도 더 살아남기 (이번 시즌: 30일)", "☀️ 아침 회의 → 🗓️ 낮 행동(사람마다 2칸) → 📖 저녁 사건 → 🌙 밤", "💡 인물을 누르면 관계·단서를 볼 수 있어요"], tone: "info" },
+      { k: "scene", scene: "door", text: "딥홈 B단지 지하 벙커 '홈'. 기본 물자: 식량과 물 7일치, 연료 30일치." },
+      { k: "talk", who: me, ex: "neutral", text: "식량은… 7일. 밖으로 나가서 구해 와야 한다.", think: true, bg: "white" },
+      { k: "stat", lines: ["🎯 목표: 30일 버티기", "🎒 낮: 구역을 골라 퍼즐로 탐사 — 같은 물자 3개를 이으면 주워 온다", "👾 공허체는 옆에서 터뜨려 쓰러뜨리기 — 남기면 돌아오다 다침", "📖 저녁엔 웹툰처럼 사건을 읽고 고르고, 🌙 밤엔 보초·문만 정하면 끝"], tone: "info" },
     ],
   };
+}
+
+/* ================= 낮: 할 일 ================= */
+function Dock({ g, onExplore, onRest, onCraft, onVisit, onRadio }: { g: G; onExplore: () => void; onRest: () => void; onCraft: () => void; onVisit: () => void; onRadio: () => void }) {
+  const ms = members(g);
+  const neighbors = (Object.keys(g.people) as CharId[]).filter((c) => c !== g.player && g.people[c].met && !["member", "dead", "gone", "unknown"].includes(g.people[c].stage) && CHARS[c].arch !== "villain");
+  const craftable = RECIPES.filter((r) => !r.locked && !(r.once && g.built[r.id]) && recipeOk(g, r).ok).length;
+  const n = ms.length;
+  const warn: string[] = [];
+  if (g.res.food < n * 2) warn.push("🥫 식량이 이틀치도 안 남았다");
+  if (g.res.water < n * 2) warn.push("💧 물이 모자라다");
+  const me = g.people[g.player];
+  if (me.hp < 40) warn.push("🩸 몸이 많이 상했다 — 오늘은 쉬는 게 어때?");
+  return (
+    <div className="bk-dock">
+      {warn.length > 0 && <div className="bk-warn">{warn.join(" · ")}</div>}
+      <div className="bk-dockrow">
+        <button className="bk-btn pri big bk-go" onClick={onExplore} disabled={exploredToday(g)}>
+          🎒 탐사 나가기<small>구역을 골라 퍼즐 한 판</small>
+        </button>
+        <button className="bk-btn big bk-rest" onClick={onRest} disabled={exploredToday(g)}>🛏️ 쉬기<small>체력 +15</small></button>
+      </div>
+      <div className="bk-dockrow sm">
+        <button className="bk-btn" onClick={onCraft}>🔧 제작{craftable > 0 && <i className="dot">{craftable}</i>}</button>
+        <button className="bk-btn" onClick={onVisit} disabled={!neighbors.length || visitedToday(g)}>🚪 이웃{visitedToday(g) ? " (다녀옴)" : ""}</button>
+        {g.built.radio ? <button className="bk-btn" onClick={onRadio} disabled={radioedToday(g)}>📻 무전</button> : null}
+      </div>
+    </div>
+  );
+}
+
+function ZoneModal({ g, onClose, onPick }: { g: G; onClose: () => void; onPick: (z: ZoneId) => void }) {
+  return (
+    <div className="bk-modal wide" onClick={onClose}>
+      <div className="bk-box" onClick={(e) => e.stopPropagation()}>
+        <button className="bk-x" onClick={onClose}>✕</button>
+        <div className="bk-ph"><h2>🎒 어디로 갈까?</h2><p>구역마다 많이 나오는 물자와 공허체 수가 달라요. 날이 갈수록 공허체가 늘어요.</p></div>
+        <div style={{ overflow: "auto" }}>
+          <MapSvg g={g} onPick={onPick} />
+          <div className="bk-pb bk-list">
+            {(Object.keys(ZONES) as ZoneId[]).map((z) => {
+              const zd = ZONES[z];
+              const open = zoneOpen(g, z);
+              const s = puzzleSetup(g, z);
+              const top = KINDS.filter((k) => zd.loot[k as ResKey]).map((k) => RES_ICON[k]).join("");
+              return (
+                <button key={z} className="bk-opt" disabled={!open} onClick={() => onPick(z)}>
+                  <span className="ico" style={{ width: 14, height: 14, borderRadius: 4, background: zd.color, border: "2px solid #171515" }} />
+                  <span>
+                    <b>{zd.name}</b>
+                    <small>{open ? `많이 나옴 ${top || "🎲"} · 👾 ${s.voids}마리${s.armored ? ` (단단한 놈 ${s.armored})` : ""} · ${s.moves}수${zd.spore > 0.1 ? " · ☁️ 포자 (마스크 필요)" : ""}` : "🔒 무전으로 항구 선장과 신뢰를 쌓으면 열림"}</small>
+                  </span>
+                  {g.flags["stash_" + z] ? <span className="cost">숨은 창고</span> : null}
+                </button>
+              );
+            })}
+            <div className="bk-note">함께 가는 기술: {members(g).map((id) => skillLine(id)).join(" / ")}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Visit({ g, onClose, onGo }: { g: G; onClose: () => void; onGo: (p: { kind: "visit"; target: CharId; sub: VisitSub; give?: [ResKey, number]; get?: [ResKey, number] }) => void }) {
+  const [target, setTarget] = useState<CharId | null>(null);
+  const [step, setStep] = useState<"who" | "sub" | "trade" | "share">("who");
+  const [tg, setTg] = useState<{ give: ResKey; gn: number; get: ResKey; nn: number }>({ give: "parts", gn: 2, get: "food", nn: 1 });
+  const neighbors = (Object.keys(g.people) as CharId[]).filter((c) => c !== g.player && g.people[c].met && !["member", "dead", "gone", "unknown"].includes(g.people[c].stage) && CHARS[c].arch !== "villain");
+  let body: React.ReactNode = null;
+  if (step === "who" || !target) {
+    body = (
+      <div className="bk-list">
+        {neighbors.map((c) => (
+          <button key={c} className="bk-opt" onClick={() => { setTarget(c); setStep("sub"); }}>
+            <Face id={c} sm />
+            <span><b>{CHARS[c].name}</b><small>{STAGE_LABEL[g.people[c].stage]} · {CHARS[c].far ? ZONES[CHARS[c].far as ZoneId].name : "딥홈 B단지"}</small></span>
+          </button>
+        ))}
+      </div>
+    );
+  } else if (step === "sub") {
+    const p = g.people[target];
+    const subs: VisitSub[] = ["talk", "trade", "share", "info", "pact", "recruit", "threaten"];
+    if (p.stage === "ally" || p.stage === "trader") subs.push("betray");
+    body = (
+      <div className="bk-list">
+        <div className="bk-note">{CHARS[target].name} · {STAGE_LABEL[p.stage]}{p.wants ? ` · 원하는 것: ${RES_LABEL[p.wants]}` : ""}</div>
+        <RelBars p={p} />
+        {subs.map((s) => {
+          const L = SUB_LABEL[s];
+          const go = () => (s === "trade" ? setStep("trade") : s === "share" ? setStep("share") : onGo({ kind: "visit", target, sub: s }));
+          return <button key={s} className="bk-opt" onClick={go}><span className="ico">{L.ico}</span><span><b>{L.name}</b><small>{L.desc}</small></span></button>;
+        })}
+      </div>
+    );
+  } else if (step === "trade") {
+    const odds = tradeOdds(g, g.player, target, [tg.give, tg.gn], [tg.get, tg.nn]);
+    const p = g.people[target];
+    const amt = (v: number) => (v >= 10 ? "많음" : v >= 4 ? "꽤" : v > 0 ? "조금" : "없음");
+    const keys: ResKey[] = ["food", "water", "fuel", "meds", "parts", "ammo", "filter", "gold"];
+    body = (
+      <div>
+        <div className="bk-note">{first(target)}이(가) 가진 것(어림): {(["food", "water", "meds", "parts", "fuel"] as ResKey[]).map((k) => `${RES_ICON[k]}${amt(p.stock[k])}`).join(" · ")}</div>
+        <TradeRow label="내가 줄 것" keys={keys} k={tg.give} n={tg.gn} max={g.res[tg.give]} onK={(k) => setTg({ ...tg, give: k })} onN={(n) => setTg({ ...tg, gn: n })} />
+        <TradeRow label="받을 것" keys={keys} k={tg.get} n={tg.nn} max={9} onK={(k) => setTg({ ...tg, get: k })} onN={(n) => setTg({ ...tg, nn: n })} />
+        <div className={`bk-note ${odds < 1 ? "bad" : ""}`}>상대 반응 예상: <b>{odds >= 1.15 ? "흔쾌히 받아들일 것 같다" : odds >= 1 ? "받아들일 것 같다" : odds >= 0.75 ? "애매하다 — 조금 더 얹어야 할 듯" : "어림없다"}</b></div>
+        <button className="bk-btn pri" disabled={g.res[tg.give] < tg.gn} onClick={() => onGo({ kind: "visit", target, sub: "trade", give: [tg.give, tg.gn], get: [tg.get, tg.nn] })}>이 조건으로 제안</button>
+      </div>
+    );
+  } else {
+    body = (
+      <div>
+        <TradeRow label="나눌 것" keys={["food", "water", "meds", "parts", "fuel"]} k={tg.give} n={tg.gn} max={g.res[tg.give]} onK={(k) => setTg({ ...tg, give: k })} onN={(n) => setTg({ ...tg, gn: n })} />
+        <button className="bk-btn pri" disabled={g.res[tg.give] < tg.gn || tg.gn < 1} onClick={() => onGo({ kind: "visit", target, sub: "share", give: [tg.give, tg.gn] })}>나눠 준다</button>
+      </div>
+    );
+  }
+  return (
+    <div className="bk-modal" onClick={onClose}>
+      <div className="bk-box" onClick={(e) => e.stopPropagation()}>
+        <button className="bk-x" onClick={onClose}>✕</button>
+        <div className="bk-ph"><h2>🚪 이웃 찾아가기</h2><p>하루 한 번.{step !== "who" && <> <a style={{ textDecoration: "underline", cursor: "pointer" }} onClick={() => setStep(step === "sub" ? "who" : "sub")}>← 뒤로</a></>}</p></div>
+        <div className="bk-pb">{body}</div>
+      </div>
+    </div>
+  );
+}
+
+function Radio({ g, onClose, onGo }: { g: G; onClose: () => void; onGo: (t?: CharId) => void }) {
+  const leaders = (["miran", "malsun", "marco"] as CharId[]).filter((c) => c !== g.player && g.people[c].met);
+  return (
+    <div className="bk-modal" onClick={onClose}>
+      <div className="bk-box" onClick={(e) => e.stopPropagation()}>
+        <button className="bk-x" onClick={onClose}>✕</button>
+        <div className="bk-ph"><h2>📻 무전</h2><p>하루 한 번. 다른 구역 리더와 연락해요.</p></div>
+        <div className="bk-pb bk-list">
+          <button className="bk-opt" onClick={() => onGo()}><span className="ico">📡</span><span><b>주파수 탐색</b><small>새 리더와 연결</small></span></button>
+          {leaders.map((c) => <button key={c} className="bk-opt" onClick={() => onGo(c)}><Face id={c} sm /><span><b>{CHARS[c].name}에게 무전</b><small>신뢰·호감 + · 리더마다 도움</small></span></button>)}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /* ================= 타이틀 ================= */
@@ -233,7 +333,7 @@ function Title({ hasSave, onNew, onResume, onHelp }: { hasSave: boolean; onNew: 
           <div key={id} className="cv" style={{ background: `linear-gradient(160deg, ${CHARS[id].cover[1]}, ${CHARS[id].cover[0]})` }}><Portrait id={id} ex={id === "eunbi" ? "sly" : id === "sera" ? "smile" : "neutral"} /></div>
         ))}
       </div>
-      <p className="bk-tagline">싸움보다 사람이 더 무섭고, 총보다 지식이 더 귀하다.<br />누구와 손잡고, 누구를 의심할 것인가.</p>
+      <p className="bk-tagline">낮엔 퍼즐로 폐허를 뒤지고, 밤엔 사람을 의심한다.<br />식량이 7일 남은 지하 벙커에서 30일 버티기.</p>
       <div className="bk-tbtns">
         <button className="bk-btn pri big" onClick={onNew}>새로 시작</button>
         {hasSave && <button className="bk-btn yel big" onClick={onResume}>이어 하기</button>}
@@ -293,7 +393,7 @@ function Select({ onBack, onStart }: { onBack: () => void; onStart: (id: CharId)
             <button className="bk-x" onClick={() => setSel(null)}>✕</button>
             <CharSheet id={sel} />
             <div className="bk-pf">
-              <div className="grow">{CHARS[sel].playable ? `시작 물자: 기본 + ${CHARS[sel].items}` : "이 인물은 이야기 속에서 만나게 됩니다."}</div>
+              <div className="grow">{CHARS[sel].playable ? <>시작 물자: 기본 + {CHARS[sel].items}<br />퍼즐 기술: {skillLine(sel)}</> : "이 인물은 이야기 속에서 만나게 됩니다."}</div>
               {CHARS[sel].playable && <button className="bk-btn pri big" onClick={() => onStart(sel)}>이 사람으로 시작</button>}
             </div>
           </div>
@@ -334,7 +434,7 @@ function FragmentRow({ label, v }: { label: string; v: number }) {
 }
 
 /* ================= HUD ================= */
-function Hud({ g, onMenu, onTitle }: { g: G; onMenu: (k: "people" | "map" | "craft" | "ledger" | "help") => void; onTitle: () => void }) {
+function Hud({ g, onMenu, onTitle }: { g: G; onMenu: (k: "people" | "map" | "ledger" | "help") => void; onTitle: () => void }) {
   const n = members(g).length;
   const phase = { morning: "아침", day: "낮", night: "밤", over: "끝" }[g.phase];
   const R = (k: ResKey, low: boolean, extra?: string) => (
@@ -342,7 +442,7 @@ function Hud({ g, onMenu, onTitle }: { g: G; onMenu: (k: "people" | "map" | "cra
   );
   return (
     <div className="bk-hud">
-      <div className="bk-day"><b>{g.day}일째</b><span>{phase} · {g.day <= 7 ? "1장" : g.day <= 30 ? "2장" : "3장"}</span></div>
+      <div className="bk-day"><b>{g.day}일째</b><span>{phase} · D-{Math.max(0, 31 - g.day)}</span></div>
       <div className="bk-res">
         {R("food", g.res.food < n * 2, `${n}명`)}
         {R("water", g.res.water < n * 2)}
@@ -358,7 +458,6 @@ function Hud({ g, onMenu, onTitle }: { g: G; onMenu: (k: "people" | "map" | "cra
       <div className="bk-menu">
         <button className="bk-btn" onClick={() => onMenu("people")}>👥<span className="lb"> 사람들</span></button>
         <button className="bk-btn" onClick={() => onMenu("map")}>🗺️<span className="lb"> 지도</span></button>
-        <button className="bk-btn" onClick={() => onMenu("craft")}>🔧<span className="lb"> 제작</span></button>
         <button className="bk-btn" onClick={() => onMenu("ledger")}>📒<span className="lb"> 장부</span></button>
         <button className="bk-btn" onClick={() => onMenu("help")}>?</button>
         <button className="bk-btn dark" onClick={onTitle}>💾<span className="lb"> 저장·나가기</span></button>
@@ -366,6 +465,7 @@ function Hud({ g, onMenu, onTitle }: { g: G; onMenu: (k: "people" | "map" | "cra
     </div>
   );
 }
+
 
 function MemStatus({ g, id }: { g: G; id: CharId }) {
   const p = g.people[id];
@@ -376,233 +476,6 @@ function MemStatus({ g, id }: { g: G; id: CharId }) {
       {p.infected >= 0 && <span className="bk-chip bad">☣️ 감염 {p.infected + 1}/4일째</span>}
       {p.injured > 0 && <span className="bk-chip bad">🩸 부상</span>}
       {id !== g.player && p.debt >= 1 && <span className="bk-chip">😒 불만</span>}
-    </div>
-  );
-}
-
-/* ================= 아침 회의 ================= */
-function Morning({ g, patch, onDone }: { g: G; patch: (f: (n: G) => void) => void; onDone: () => void }) {
-  const ms = members(g);
-  const need = rationNeed(g);
-  const today = g.log.filter((l) => l.d === g.day - 1 && l.t.startsWith("🔍"));
-  const RATIONS: [number, string][] = [[0, "굶김"], [0.5, "절반"], [1, "정량"], [1.5, "넉넉히"]];
-  return (
-    <div className="bk-box">
-      <div className="bk-ph"><h2>☀️ 아침 회의</h2><p>남은 물자를 확인하고 식량을 나눈다. 물은 1씩 자동 배급.</p><span className="tag">{g.day}일째</span></div>
-      <div className="bk-pb">
-        {g.day === 1 && <div className="bk-note">첫날이에요. 모두 정량을 먹고 시작해요. 식량이 바닥나기 전에 바깥과 이웃에 눈을 돌려야 합니다.</div>}
-        {today.map((l, i) => <div key={i} className="bk-note bad">{l.t}</div>)}
-        {ms.map((id) => {
-          const p = g.people[id];
-          const r = g.ration[id] ?? 1;
-          return (
-            <div key={id} className="bk-mem">
-              <Face id={id} ex={p.starve > 0 || p.hp < 40 ? "sad" : "neutral"} />
-              <div>
-                <div className="bk-nm">{CHARS[id].name}{id === g.player && <span className="bk-chip">나</span>}<em>체력 {p.hp}</em></div>
-                <div className="bk-bar hp"><i style={{ width: `${p.hp}%` }} /></div>
-                <MemStatus g={g} id={id} />
-                <div className="bk-seg">
-                  {RATIONS.map(([v, l]) => <button key={v} className={r === v ? "on" : ""} onClick={() => patch((n) => { n.ration[id] = v; })}>{l}</button>)}
-                </div>
-                {(p.infected >= 0 || p.injured > 0) && (
-                  <label className="bk-tog"><input type="checkbox" checked={g.treat.includes(id)} disabled={g.res.meds < 1 && !g.treat.includes(id)} onChange={(e) => patch((n) => { n.treat = e.target.checked ? [...n.treat, id] : n.treat.filter((x) => x !== id); })} />💊 치료한다 (의약품 1)</label>
-                )}
-              </div>
-            </div>
-          );
-        })}
-        {ms.length > 1 && (
-          <label className="bk-tog"><input type="checkbox" checked={g.sneak} onChange={(e) => patch((n) => { n.sneak = e.target.checked; })} />🤫 몰래 내 몫을 하나 더 챙긴다 <span style={{ opacity: 0.6, fontWeight: 600 }}>(들키면 신뢰 폭락)</span></label>
-        )}
-        <div className={`bk-note ${need > g.res.food ? "bad" : ""}`}>필요한 식량 {fmtN(need)} / 창고 {fmtN(g.res.food)}{need > g.res.food ? " — 모자라요! 누군가는 굶게 됩니다." : ""}</div>
-      </div>
-      <div className="bk-pf"><div className="grow">공평하게 나누면 사기가 오르고, 차별하면 불만이 쌓여요.</div><button className="bk-btn pri big" onClick={onDone}>회의 끝</button></div>
-    </div>
-  );
-}
-
-/* ================= 낮 계획 ================= */
-function DayPlan({ g, setPlan, onPick, onDone, onPerson }: { g: G; setPlan: (id: CharId, p: Plan[]) => void; onPick: (id: CharId) => void; onDone: () => void; onPerson: (id: CharId) => void }) {
-  const ms = members(g);
-  const empty = ms.filter((id) => usedSlots(g, id) < slotsOf(g, id)).length;
-  return (
-    <div className="bk-box">
-      <div className="bk-ph"><h2>🗓️ 낮 행동</h2><p>사람마다 행동 2칸. 탐사·가르치기·먼 방문은 2칸을 씁니다.</p><span className="tag">{g.day}일째</span></div>
-      <div className="bk-pb">
-        {ms.map((id) => {
-          const plans = g.plan[id] || [];
-          const slots = slotsOf(g, id);
-          const used = usedSlots(g, id);
-          const p = g.people[id];
-          return (
-            <div key={id} className="bk-mem">
-              <button style={{ border: 0, padding: 0, background: "none" }} onClick={() => onPerson(id)}><Face id={id} /></button>
-              <div>
-                <div className="bk-nm">{CHARS[id].name}<em>{CHARS[id].job} · 체력 {p.hp}</em></div>
-                <MemStatus g={g} id={id} />
-                <div className="bk-slots">
-                  {plans.map((pl, i) => (
-                    <button key={i} className={`bk-slot on ${costOf(g, pl) === 2 ? "wide" : ""}`} title="눌러서 취소" onClick={() => setPlan(id, plans.filter((_, k) => k !== i))}>{planLabel(pl)}<small>눌러서 취소</small></button>
-                  ))}
-                  {used < slots && <button className="bk-slot" onClick={() => onPick(id)}>＋ 행동 고르기<small>{slots - used}칸 남음</small></button>}
-                  {slots < 2 && <span className="bk-chip bad" style={{ alignSelf: "center" }}>몸이 안 좋아 1칸</span>}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <div className="bk-pf"><div className="grow">{empty ? `빈칸이 있는 사람 ${empty}명 — 빈칸은 쉬는 시간이 돼요.` : "모두 할 일이 정해졌다."}</div><button className="bk-btn pri big" onClick={onDone}>하루 시작</button></div>
-    </div>
-  );
-}
-
-function ActionPicker({ g, id, onClose, onAdd }: { g: G; id: CharId; onClose: () => void; onAdd: (p: Plan) => void }) {
-  const [step, setStep] = useState<"root" | "explore" | "craft" | "visit" | "sub" | "trade" | "share" | "teach" | "watch" | "radio">("root");
-  const [target, setTarget] = useState<CharId | null>(null);
-  const [tg, setTg] = useState<{ give: ResKey; gn: number; get: ResKey; nn: number }>({ give: "parts", gn: 2, get: "food", nn: 1 });
-  const left = slotsOf(g, id) - usedSlots(g, id);
-  const ms = members(g);
-  const planned = (k: Plan["kind"]) => ms.some((m) => (g.plan[m] || []).some((p) => p.kind === k));
-  const neighbors = (Object.keys(g.people) as CharId[]).filter((c) => c !== g.player && g.people[c].met && !["member", "dead", "gone", "unknown"].includes(g.people[c].stage) && CHARS[c].arch !== "villain");
-  const opt = (ico: string, name: string, desc: string, cost: number, onClick: () => void, off?: string) => (
-    <button className="bk-opt" disabled={!!off || cost > left} onClick={onClick}>
-      <span className="ico">{ico}</span>
-      <span><b>{name}</b><small>{off || (cost > left ? "칸이 모자라요" : desc)}</small></span>
-      <span className="cost">{cost}칸</span>
-    </button>
-  );
-  let body: React.ReactNode = null;
-  if (step === "root") {
-    body = (
-      <div className="bk-list">
-        {opt("🎒", "탐사", "청림시 구역에서 물자를 구해 옴 · 위험", 2, () => setStep("explore"), id === "jun" && g.player !== "jun" ? undefined : undefined)}
-        {opt("🔧", "제작", "지식을 합쳐 물건을 만듦", 1, () => setStep("craft"))}
-        {opt("🚪", "이웃 방문", "대화·거래·나눔·동맹·위협…", 1, () => setStep("visit"), neighbors.length ? undefined : "아는 이웃이 없음 — '단지 둘러보기'로 찾아보세요")}
-        {opt("🔦", "단지 둘러보기", "새 이웃을 찾거나 빈 벙커를 뒤짐", 1, () => onAdd({ kind: "scout" }))}
-        {opt("🌱", "돌보기·청소", g.built.hydro || g.built.purifier ? "재배실·정화기에서 식량/물 추가" : "벙커 정리 (사기 +1)", 1, () => onAdd({ kind: "tend" }))}
-        {opt("🧱", "방어 보강", "부품 1 → 방어 +1~2", 1, () => onAdd({ kind: "fortify" }), g.res.parts < 1 ? "부품이 없음" : undefined)}
-        {opt("🛏️", "휴식", "체력 +15, 부상 회복", 1, () => onAdd({ kind: "rest" }))}
-        {ms.length > 1 && opt("📖", "가르치기", "지식 카드를 한 단계 낮게 전수", 2, () => setStep("teach"))}
-        {ms.length > 1 && opt("👁️", "감시", "구성원의 속마음을 살핌", 1, () => setStep("watch"))}
-        {g.built.radio ? opt("📻", "무전", "다른 구역 리더와 연락", 1, () => setStep("radio"), planned("radio") ? "오늘 무전은 이미 함" : undefined) : null}
-      </div>
-    );
-  } else if (step === "explore") {
-    body = <ZonePicker g={g} onPick={(z) => onAdd({ kind: "explore", zone: z })} who={id} />;
-  } else if (step === "craft") {
-    body = (
-      <div className="bk-list">
-        {RECIPES.filter((r) => !r.locked).map((r) => {
-          const ok = recipeOk(g, r);
-          const c = recipeCost(g, r);
-          return opt(["", "🩹", "💧", "📡", "🧬"][r.tier], r.name, `${r.desc} · ${Object.entries(c).map(([k, v]) => `${RES_ICON[k as ResKey]}${v}`).join(" ")}`, 1, () => onAdd({ kind: "craft", recipe: r.id }), ok.ok ? undefined : ok.why);
-        })}
-      </div>
-    );
-  } else if (step === "visit") {
-    body = (
-      <div className="bk-list">
-        {neighbors.map((c) => {
-          const far = !!CHARS[c].far;
-          return (
-            <button key={c} className="bk-opt" disabled={(far ? 2 : 1) > left} onClick={() => { setTarget(c); setStep("sub"); }}>
-              <Face id={c} sm />
-              <span><b>{CHARS[c].name}</b><small>{STAGE_LABEL[g.people[c].stage]} · {far ? ZONES[CHARS[c].far as ZoneId].name : "딥홈 B단지"}</small></span>
-              <span className="cost">{far ? 2 : 1}칸</span>
-            </button>
-          );
-        })}
-      </div>
-    );
-  } else if (step === "sub" && target) {
-    const p = g.people[target];
-    const subs: VisitSub[] = ["talk", "trade", "share", "info", "pact", "recruit", "threaten"];
-    if (p.stage === "ally" || p.stage === "trader") subs.push("betray");
-    body = (
-      <div className="bk-list">
-        <div className="bk-note">{CHARS[target].name} · {STAGE_LABEL[p.stage]} · 신뢰 {p.trust} · 호감 {p.affection} · 두려움 {p.fear}{p.wants ? ` · 원하는 것: ${RES_LABEL[p.wants]}` : ""}</div>
-        {subs.map((s) => {
-          const L = SUB_LABEL[s];
-          const go = () => {
-            if (s === "trade") setStep("trade");
-            else if (s === "share") setStep("share");
-            else onAdd({ kind: "visit", target, sub: s });
-          };
-          return (
-            <button key={s} className="bk-opt" onClick={go}>
-              <span className="ico">{L.ico}</span><span><b>{L.name}</b><small>{L.desc}</small></span>
-            </button>
-          );
-        })}
-      </div>
-    );
-  } else if (step === "trade" && target) {
-    const odds = tradeOdds(g, id, target, [tg.give, tg.gn], [tg.get, tg.nn]);
-    const p = g.people[target];
-    const amt = (v: number) => (v >= 10 ? "많음" : v >= 4 ? "꽤" : v > 0 ? "조금" : "없음");
-    const keys: ResKey[] = ["food", "water", "fuel", "meds", "parts", "ammo", "filter", "gold"];
-    body = (
-      <div>
-        <div className="bk-note">{first(target)}이(가) 가진 것(어림): {(["food", "water", "meds", "parts", "fuel"] as ResKey[]).map((k) => `${RES_ICON[k]}${amt(p.stock[k])}`).join(" · ")}</div>
-        <TradeRow label="내가 줄 것" keys={keys} k={tg.give} n={tg.gn} max={g.res[tg.give]} onK={(k) => setTg({ ...tg, give: k })} onN={(n) => setTg({ ...tg, gn: n })} />
-        <TradeRow label="받을 것" keys={keys} k={tg.get} n={tg.nn} max={9} onK={(k) => setTg({ ...tg, get: k })} onN={(n) => setTg({ ...tg, nn: n })} />
-        <div className={`bk-note ${odds < 1 ? "bad" : ""}`}>상대 반응 예상: <b>{odds >= 1.15 ? "흔쾌히 받아들일 것 같다" : odds >= 1 ? "받아들일 것 같다" : odds >= 0.75 ? "애매하다 — 조금 더 얹어야 할 듯" : "어림없다"}</b></div>
-        <button className="bk-btn pri" disabled={g.res[tg.give] < tg.gn} onClick={() => onAdd({ kind: "visit", target, sub: "trade", give: [tg.give, tg.gn], get: [tg.get, tg.nn] })}>이 조건으로 제안</button>
-      </div>
-    );
-  } else if (step === "share" && target) {
-    body = (
-      <div>
-        <TradeRow label="나눌 것" keys={["food", "water", "meds", "parts", "fuel"]} k={tg.give} n={tg.gn} max={g.res[tg.give]} onK={(k) => setTg({ ...tg, give: k })} onN={(n) => setTg({ ...tg, gn: n })} />
-        <button className="bk-btn pri" disabled={g.res[tg.give] < tg.gn || tg.gn < 1} onClick={() => onAdd({ kind: "visit", target, sub: "share", give: [tg.give, tg.gn] })}>나눠 준다</button>
-      </div>
-    );
-  } else if (step === "teach") {
-    const pairs: { s: CharId; sk: SkillId; lv: number }[] = [];
-    for (const s of ms) if (s !== id) for (const sk of Object.keys(g.people[id].skills) as SkillId[]) {
-      const L = g.people[id].skills[sk] || 0;
-      if (L >= 2 && (g.people[s].skills[sk] || 0) < L - 1) pairs.push({ s, sk, lv: L - 1 });
-    }
-    body = (
-      <div className="bk-list">
-        {!pairs.length && <div className="bk-note">가르칠 수 있는 게 없어요. (숙련 이상 카드만 한 단계 낮게 전수)</div>}
-        {pairs.map((x, i) => (
-          <button key={i} className="bk-opt" onClick={() => onAdd({ kind: "teach", target: x.s, skill: x.sk })}>
-            <Face id={x.s} sm /><span><b>{first(x.s)}에게 {SKILL_LABEL[x.sk]}</b><small>{LEVEL_LABEL[x.lv]} 카드 · 가르치면 공동체는 강해지지만, 나만의 쓸모는 줄어든다</small></span>
-          </button>
-        ))}
-      </div>
-    );
-  } else if (step === "watch") {
-    body = (
-      <div className="bk-list">
-        {ms.filter((m) => m !== id && m !== g.player).map((m) => (
-          <button key={m} className="bk-opt" onClick={() => onAdd({ kind: "watch", target: m })}><Face id={m} sm /><span><b>{first(m)} 감시</b><small>틀리면 결백한 사람의 신뢰를 잃는다</small></span></button>
-        ))}
-        {ms.length <= 2 && ms.every((m) => m === id || m === g.player) && <div className="bk-note">감시할 구성원이 없어요.</div>}
-      </div>
-    );
-  } else if (step === "radio") {
-    const leaders = (["miran", "malsun", "marco"] as CharId[]).filter((c) => c !== g.player && g.people[c].met);
-    body = (
-      <div className="bk-list">
-        <button className="bk-opt" onClick={() => onAdd({ kind: "radio" })}><span className="ico">📡</span><span><b>주파수 탐색</b><small>새 리더와 연결</small></span></button>
-        {leaders.map((c) => <button key={c} className="bk-opt" onClick={() => onAdd({ kind: "radio", target: c })}><Face id={c} sm /><span><b>{CHARS[c].name}에게 무전</b><small>신뢰·호감 + · 리더마다 도움</small></span></button>)}
-      </div>
-    );
-  }
-  return (
-    <div className="bk-modal" onClick={onClose}>
-      <div className="bk-box" onClick={(e) => e.stopPropagation()}>
-        <button className="bk-x" onClick={onClose}>✕</button>
-        <div className="bk-ph" style={{ display: "flex", gap: 10, alignItems: "center" }}>
-          <Face id={id} sm />
-          <div><h2 style={{ fontSize: 20 }}>{CHARS[id].name}의 행동</h2><p>{left}칸 남음{step !== "root" && <> · <a style={{ textDecoration: "underline", cursor: "pointer" }} onClick={() => setStep("root")}>← 처음으로</a></>}</p></div>
-        </div>
-        <div className="bk-pb">{body}</div>
-      </div>
     </div>
   );
 }
@@ -749,28 +622,6 @@ function Person({ g, id, onClose }: { g: G; id: CharId; onClose: () => void }) {
 }
 
 /* ================= 지도 ================= */
-function ZonePicker({ g, onPick, who }: { g: G; onPick: (z: ZoneId) => void; who: CharId }) {
-  return (
-    <div>
-      <MapSvg g={g} onPick={onPick} />
-      <div className="bk-list" style={{ marginTop: 10 }}>
-        {(Object.keys(ZONES) as ZoneId[]).map((z) => {
-          const zd = ZONES[z];
-          const open = zoneOpen(g, z);
-          const danger = Math.round(zd.enc * 100);
-          return (
-            <button key={z} className="bk-opt" disabled={!open} onClick={() => onPick(z)}>
-              <span className="ico" style={{ width: 14, height: 14, borderRadius: 4, background: zd.color, border: "2px solid #171515" }} />
-              <span><b>{zd.name}</b><small>{open ? `${Object.keys(zd.loot).map((k) => RES_ICON[k as ResKey]).join("")} · 조우 ${danger}% · 포자 ${Math.round(zd.spore * 100)}% · ${zd.hazard}` : "🔒 무전으로 항구 선장과 신뢰를 쌓으면 열림"}</small></span>
-              {g.flags["stash_" + z] ? <span className="cost">숨은 창고?</span> : null}
-            </button>
-          );
-        })}
-      </div>
-      <div className="bk-note">{first(who)} 힘 {CHARS[who].str} · 무기 {g.weapon} · 탄약 {g.res.ammo} · 마스크 {g.masks} · 연막탄 {g.smoke}</div>
-    </div>
-  );
-}
 function MapSvg({ g, onPick }: { g: G; onPick?: (z: ZoneId) => void }) {
   const shapes: Record<ZoneId, string> = {
     industry: "M40 30 L300 20 L330 160 L200 200 L60 180 Z",
@@ -803,7 +654,7 @@ function MapSvg({ g, onPick }: { g: G; onPick?: (z: ZoneId) => void }) {
           <circle cx="470" cy="280" r="16" fill="#ff3d6e" stroke="#171515" strokeWidth="4" />
           <text x="470" y="320" textAnchor="middle" fontSize="16" fontWeight="900" fill="#171515">딥홈 B단지 (우리 벙커)</text>
         </g>
-        {g.flags.mapKnown ? null : <text x="450" y="40" textAnchor="middle" fontSize="15" fill="#171515" opacity=".6">라디오로 구역 정보를 들으면 더 자세해진다</text>}
+        
       </svg>
     </div>
   );
@@ -826,13 +677,13 @@ function CityMap({ g, onClose }: { g: G; onClose: () => void }) {
 }
 
 /* ================= 제작 ================= */
-function Craft({ g, onClose }: { g: G; onClose: () => void }) {
+function Craft({ g, onClose, onMake }: { g: G; onClose: () => void; onMake: (rid: string) => void }) {
   const tiers = ["", "1. 응급", "2. 자급", "3. 연결", "4. 재건"];
   return (
     <div className="bk-modal wide" onClick={onClose}>
       <div className="bk-box" onClick={(e) => e.stopPropagation()}>
         <button className="bk-x" onClick={onClose}>✕</button>
-        <div className="bk-ph"><h2>🔧 제작 — 지식을 합쳐야 열린다</h2><p>벙커 사람들의 지식 카드를 모두 합쳐서 봅니다. 혼자서는 기술 단계가 막혀요.</p></div>
+        <div className="bk-ph"><h2>🔧 제작 — 지식을 합쳐야 열린다</h2><p>벙커 식구들의 지식 카드를 합쳐서 봅니다. 만들기는 바로 끝나요(시간이 들지 않음).</p></div>
         <div className="bk-pb">
           <div className="bk-cards">
             {(Object.keys(SKILL_LABEL) as SkillId[]).map((sk) => {
@@ -846,33 +697,17 @@ function Craft({ g, onClose }: { g: G; onClose: () => void }) {
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 8 }}>
                 {RECIPES.filter((r) => r.tier === t).map((r) => {
                   const ok = recipeOk(g, r);
+                  const done = !!(r.once && g.built[r.id]);
                   return (
-                    <div key={r.id} className="bk-opt" style={{ opacity: ok.ok ? 1 : 0.6, cursor: "default" }}>
-                      <span><b>{g.built[r.id] ? "✅ " : ""}{r.name}</b><small>{r.desc}</small><small>필요: {r.need.map((b) => Object.entries(b).map(([k, v]) => `${SKILL_LABEL[k as SkillId]} ${v}`).join("/")).join(" + ")} · {Object.entries(recipeCost(g, r)).map(([k, v]) => `${RES_ICON[k as ResKey]}${v}`).join(" ")}</small>{!ok.ok && <small style={{ color: "#c22" }}>🔒 {ok.why}</small>}</span>
+                    <div key={r.id} className="bk-opt" style={{ opacity: ok.ok || done ? 1 : 0.6, cursor: "default", alignItems: "flex-start" }}>
+                      <span style={{ flex: 1 }}><b>{g.built[r.id] ? "✅ " : ""}{r.name}</b><small>{r.desc}</small><small>필요: {r.need.map((b) => Object.entries(b).map(([k, v]) => `${SKILL_LABEL[k as SkillId]} ${v}`).join("/")).join(" + ")} · {Object.entries(recipeCost(g, r)).map(([k, v]) => `${RES_ICON[k as ResKey]}${v}`).join(" ")}</small>{!ok.ok && !done && <small style={{ color: "#c22" }}>🔒 {ok.why}</small>}</span>
+                      {ok.ok && !done && <button className="bk-btn pri" style={{ padding: "4px 10px" }} onClick={() => onMake(r.id)}>만들기</button>}
                     </div>
                   );
                 })}
               </div>
             </div>
           ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ================= 장부 ================= */
-function Ledger({ g, onClose }: { g: G; onClose: () => void }) {
-  return (
-    <div className="bk-modal" onClick={onClose}>
-      <div className="bk-box" onClick={(e) => e.stopPropagation()}>
-        <button className="bk-x" onClick={onClose}>✕</button>
-        <div className="bk-ph"><h2>📒 장부 · 생존 일지</h2><p>약속은 장부에 남는다. 평판 {g.rep > 0 ? "+" : ""}{g.rep}</p></div>
-        <div className="bk-pb">
-          <div style={{ fontWeight: 900 }}>약속</div>
-          {g.ledger.length ? g.ledger.map((l, i) => <div key={i} className="bk-note" style={{ opacity: l.done ? 0.55 : 1 }}>{l.d}일 · {l.t}{l.due ? ` (기한 ${l.due}일)` : ""}{l.done ? " ✔" : ""}</div>) : <div style={{ opacity: 0.6, fontSize: 13 }}>아직 없음</div>}
-          <div style={{ fontWeight: 900, marginTop: 10 }}>일지</div>
-          <div className="bk-clues" style={{ maxHeight: 300 }}>{[...g.log].reverse().map((l, i) => <div key={i}>{l.d}일 · {l.t}</div>)}</div>
         </div>
       </div>
     </div>
@@ -887,16 +722,37 @@ function Help({ onClose }: { onClose: () => void }) {
         <button className="bk-x" onClick={onClose}>✕</button>
         <div className="bk-ph"><h2>어떻게 하나요?</h2></div>
         <div className="bk-pb bk-help">
-          <h4>하루 = 한 턴</h4>
-          ☀️ <b>아침 회의</b>에서 식량을 나누고 → 🗓️ <b>낮</b>에 사람마다 행동 2칸을 정하고 → 📖 <b>저녁</b>에 웹툰처럼 사건을 읽으며 선택하고 → 🌙 <b>밤</b>에 보초·문·내 행동을 정합니다.
-          <h4>버티는 법</h4>
-          식량은 7일 만에 바닥나도록 되어 있어요. 탐사, 이웃과의 거래·나눔, 수경재배로 식량을 늘리세요. 물이 2일, 식량이 3일 끊기면 죽습니다. 연료가 떨어지면 환기가 멈추고, 필터가 다 되면 밤마다 포자 감염 위험이 생겨요. 감염되면 사흘 안에 아침 회의에서 약으로 치료하세요.
+          <h4>하루 = 퍼즐 한 판 + 웹툰 한 화</h4>
+          ☀️ 아침 배급은 자동 → 🎒 <b>낮</b>엔 구역을 골라 퍼즐로 탐사(또는 쉬기) → 📖 <b>저녁</b>엔 웹툰처럼 사건을 읽고 고르기 → 🌙 <b>밤</b>엔 보초·문만 정하면 끝. 30일을 버티면 2장 완결.
+          <h4>퍼즐</h4>
+          같은 물자 3개를 가로·세로로 이으면 주워 와요. 4개를 이으면 한 줄을 지우는 타일, 5개나 ㄱ자로 이으면 폭탄이 생겨요. 물자 1개 = {KINDS.map((k) => `${RES_ICON[k]}${RATE[k]}칸`).join(" · ")}. 📦 상자는 옆에서 터뜨리면 열려요(책이 나오면 지식 카드).
+          <h4>공허체 👾</h4>
+          공허체는 움직일 수 없고, 바로 옆에서 물자를 터뜨려야 쓰러져요. 몇 수마다 옆 칸으로 번져요. 판에 남기고 돌아오면 쫓겨 다치고 감염될 수 있어요. 마스크는 감염을, 연막탄은 추격을 막아요.
+          <h4>식구 = 기술</h4>
+          벙커 식구마다 퍼즐 기술이 하나씩(한 판에 한 번). 태산 도끼질, 도윤 회로 폭탄, 준 환기구 지름길… 식구가 늘면 기술도 늘지만 먹는 입도 늘어요. 탄약이 있으면 🎯 사격으로 공허체를 바로 쓰러뜨려요.
           <h4>사람이 더 무섭다</h4>
-          모든 인물은 신뢰·호감·두려움을 기억하고, 숨은 동기와 배신 임계치가 있어요. 숫자는 보이지 않으니 단서(말투, 사라진 물자…)를 보고 눈치채세요. 감시로 속을 떠볼 수 있지만 틀리면 결백한 사람을 잃습니다.
-          <h4>지식이 곧 무기</h4>
-          지식 카드는 직업에서 오고, 책을 줍거나 가르쳐서 늘어납니다. 여러 지식을 합쳐야 정화기·수경재배·무전기 같은 물건을 만들 수 있어요. 무전기를 만들면 다른 구역 리더와 연결됩니다.
-          <h4>조작</h4>
-          마우스 휠·＋/－로 확대, 오른쪽 아래 층 버튼(B1~B3)으로 층 보기. 벙커 안 인물을 누르면 인물 카드가 열립니다. 진행은 아침마다 자동 저장돼요.
+          모든 인물은 신뢰·호감·두려움을 기억하고, 숨은 동기와 배신 임계치가 있어요. 사람들 화면의 단서를 보고 눈치채세요. 이웃은 하루 한 번 찾아가 대화·거래·나눔·동맹·영입을 할 수 있어요.
+          <h4>버티는 법</h4>
+          물이 2일, 식량이 3일 끊기면 위험해요. 연료가 떨어지면 정전, 필터가 다 되면 밤마다 포자 감염 위험. 감염되면 아침에 약이 자동으로 쓰여요 — 약을 아껴 두세요. 진행은 아침마다 자동 저장.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+/* ================= 장부 ================= */
+function Ledger({ g, onClose }: { g: G; onClose: () => void }) {
+  return (
+    <div className="bk-modal" onClick={onClose}>
+      <div className="bk-box" onClick={(e) => e.stopPropagation()}>
+        <button className="bk-x" onClick={onClose}>✕</button>
+        <div className="bk-ph"><h2>📒 장부 · 생존 일지</h2><p>약속은 장부에 남는다. 평판 {g.rep > 0 ? "+" : ""}{g.rep}</p></div>
+        <div className="bk-pb">
+          <div style={{ fontWeight: 900 }}>약속</div>
+          {g.ledger.length ? g.ledger.map((l, i) => <div key={i} className="bk-note" style={{ opacity: l.done ? 0.55 : 1 }}>{l.d}일 · {l.t}{l.due ? ` (기한 ${l.due}일)` : ""}{l.done ? " ✔" : ""}</div>) : <div style={{ opacity: 0.6, fontSize: 13 }}>아직 없음</div>}
+          <div style={{ fontWeight: 900, marginTop: 10 }}>일지</div>
+          <div className="bk-clues" style={{ maxHeight: 300 }}>{[...g.log].reverse().map((l, i) => <div key={i}>{l.d}일 · {l.t}</div>)}</div>
         </div>
       </div>
     </div>
@@ -944,3 +800,4 @@ function Ending({ g, onNew, onContinue }: { g: G; onNew: () => void; onContinue:
     </div>
   );
 }
+
