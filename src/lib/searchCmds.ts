@@ -36,6 +36,12 @@ export const SEARCH_CMDS: SearchCmd[] = [
     go: { cat: "food", sub: "mich" },
   },
   {
+    id: "local", icon: "🗣️", words: W("현지인\\s?(추천|맛집)?|찐\\s?맛집|로컬\\s?맛집|동네\\s?맛집|숨은\\s?맛집|커뮤니티\\s?맛집|locals?'?\\s?picks?|本地人|地元"),
+    label: { ko: "현지인 찐맛집", en: "Locals' picks", zh: "本地人推荐", ja: "地元民おすすめ" },
+    act: { ko: "커뮤니티·카페 글에서 현지인이 추천한 곳만 보기", en: "Show places locals recommend in community posts", zh: "只看社区帖子里本地人推荐的店", ja: "コミュニティ投稿で地元民が推す店だけ表示" },
+    go: { cat: "food", sub: "local" },
+  },
+  {
     id: "worth", icon: "🏅", words: W("방문할\\s?가치|가볼\\s?만한\\s?(맛집|식당)|오래된\\s?(맛집|식당|가게)|worth|老字号|老舗"),
     label: { ko: "방문할 가치", en: "Worth a visit", zh: "值得一去", ja: "行く価値あり" },
     act: { ko: "미쉐린·백년가게·서울미래유산만 지도에 보기", en: "Show MICHELIN, Centennial Store & Seoul Future Heritage spots", zh: "地图上只看米其林·百年老店·首尔未来遗产", ja: "ミシュラン・百年店舗・ソウル未来遺産だけ表示" },
