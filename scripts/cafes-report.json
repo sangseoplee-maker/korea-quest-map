@@ -1,8 +1,8 @@
 {
- "at": "2026-12-14T06:43:27.741Z",
- "osm": "2319개 받음",
+ "at": "2026-12-14T07:07:25.829Z",
+ "osm": "2320개 받음",
  "translator": "없음 (저장된 번역만)",
- "kept": 827,
+ "kept": 828,
  "byArea": {
   "gyeongbok": 45,
   "jongno": 45,
@@ -52,7 +52,7 @@
   "sokcho": 10,
   "ulsanbawi": 0,
   "seorak": 5,
-  "osaek": 0,
+  "osaek": 1,
   "naksan": 2,
   "hajodae": 0,
   "jukdo": 1,
@@ -71,15 +71,15 @@
  },
  "translate": {
   "en": {
-   "waiting": 158,
+   "waiting": 159,
    "done": 0
   },
   "zh": {
-   "waiting": 158,
+   "waiting": 159,
    "done": 0
   },
   "ja": {
-   "waiting": 158,
+   "waiting": 159,
    "done": 0
   }
  },
@@ -576,7 +576,9 @@
    "다향 / Dahyang",
    "커피 방하착 / Coffee Banghachak"
   ],
-  "osaek": [],
+  "osaek": [
+   "오색카페 / Osaek Cafe"
+  ],
   "naksan": [
    "메타비치 양양 / METABEACH Yangyang",
    "Water Front Coffee / Water Front Coffee"
@@ -710,6 +712,7 @@
   "설향",
   "다향",
   "커피 방하착",
+  "오색카페",
   "줄리스AL커피",
   "미어지게",
   "카페칠공공",
