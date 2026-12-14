@@ -73,7 +73,7 @@ export async function loadAreaData(area: AreaMeta, places: Place[]): Promise<Are
     const res = await fetch(`${BASE}/areas/${area.id}.json?v=${VER}`);
     if (!res.ok) throw new Error(String(res.status));
     const data = (await res.json()) as AreaData;
-    if (!data.b?.length) throw new Error("empty");
+    if (!data.b?.length && !data.e) throw new Error("empty"); // 산 지역은 건물이 없어도 지형(e)이 있으면 실제 지도
     return data;
   } catch {
     return sampleArea(area, places);

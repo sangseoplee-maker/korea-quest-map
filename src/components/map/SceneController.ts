@@ -3,6 +3,7 @@ import { buildFogLand, type FogLand } from "./fogLand";
 import { buildOuterCity, type OuterCity, type OuterPart } from "./outerCity";
 import * as THREE from "three";
 import { buildShore } from "./shore";
+import { buildGranite } from "./granite";
 import { buildTerrain, demHeight, demSlope, makeDem, type Dem } from "./terrain";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -358,7 +359,8 @@ export class SceneController {
   private places: MapPoint[] = [];
   private anchors = new Map<string, THREE.Vector3>();
   private hills: { x: number; z: number; r: number; h: number }[] = [];
-  private dem?: Dem; // 실제 지형 높이 격자 (산·바위 지역)
+  private dem?: Dem;
+  private rockCovers?: (x: number, z: number) => boolean; // 바위가 덮은 곳 (나무 안 심음) // 실제 지형 높이 격자 (산·바위 지역)
 
   private pointers = new Map<number, { x: number; y: number }>();
   private input: { down: (e: PointerEvent) => void; move: (e: PointerEvent) => void; up: (e: PointerEvent) => void } | null = null;
@@ -1115,7 +1117,13 @@ export class SceneController {
     if (this.dem) {
       // 실제 지형: 녹지·모래·시가지·물을 땅 그림으로 칠한 지형 메시 (납작한 바닥 무늬는 산에 묻혀서 대신함)
       this.world.add(buildTerrain(this.dem, data, P, this.env.style === "real").group);
+      // 화강암: 울산바위 봉우리 줄 + 가파른 산비탈 바위 무더기
+      const meta = this.meta;
+      const rock = meta ? buildGranite(this.dem, (la, lo) => toLocal(la, lo, areaOrigin(meta))) : null;
+      if (rock) this.world.add(rock.group);
+      this.rockCovers = rock?.covers;
     } else {
+      this.rockCovers = undefined;
       this.addGroundZones(data, P);
       this.addFlat(data.g, this.mats.green, 0.3);
     }
@@ -1948,7 +1956,7 @@ export class SceneController {
     });
     const onWater = (x: number, z: number) => wbox.some((w) => x > w.x0 - 3 && x < w.x1 + 3 && z > w.z0 - 3 && z < w.z1 + 3 && inPoly(x, z, w.f));
     // 지도 판 밖으로 삐져나온 나무는 빼기
-    const spots = treeSpots(green, this.hills, (x, z) => this.heightAt(x, z) + 0.3).filter((t) => Math.abs(t.x) < hw - 2 && Math.abs(t.z) < hd - 2 && !onWater(t.x, t.z) && (!this.dem || demSlope(this.dem, t.x, t.z) < 0.7));
+    const spots = treeSpots(green, this.hills, (x, z) => this.heightAt(x, z) + 0.3).filter((t) => Math.abs(t.x) < hw - 2 && Math.abs(t.z) < hd - 2 && !onWater(t.x, t.z) && (!this.dem || demSlope(this.dem, t.x, t.z) < 0.7) && !this.rockCovers?.(t.x, t.z));
     if (!spots.length) return;
     const s = season();
     const n = spots.length;

@@ -133,10 +133,18 @@ function paint(d: Dem, data: AreaData, P: Pal, real: boolean): THREE.CanvasTextu
   const a = img.data;
   const n1 = noiseField(W, H, 48 * k + 6, 7), n2 = noiseField(W, H, 10 * k + 2, 11), n3 = noiseField(W, H, 3, 13);
   // 높은 산 바위(설악산 울산바위·권금성 같은 화강암)는 밝은 회백색, 바닷가 절벽은 갈색빛
-  const granite = C(real ? "#d3cfc6" : "#e2ddd2"), coastRock = C(real ? "#a3937d" : "#b9a98f"), rockDark = C("#7f7a71");
+  // 캔버스 화소는 sRGB라 색도 sRGB 값으로 섞음 (THREE.Color 기본값은 선형이라 어둡고 탁해짐)
+  const S = (c: string | THREE.Color) => {
+    const o = { r: 0, g: 0, b: 0 };
+    (typeof c === "string" ? C(c) : c).getRGB(o, THREE.SRGBColorSpace);
+    return new THREE.Color(o.r, o.g, o.b);
+  };
+  const granite = S(real ? "#d6d2c9" : "#e4dfd5"), coastRock = S(real ? "#a3937d" : "#b9a98f"), rockDark = S("#7f7a71");
+  // 숲 밖 맨땅도 산 위로 올라가면 숲빛 (설악산·동해안 산은 거의 숲)
+  const wildS = S(wild), forestS = S(forest), wild255 = [wildS.r * 255, wildS.g * 255, wildS.b * 255];
   const rock = new THREE.Color();
   const sx = (2 * hw) / W, sz = (2 * hd) / H;
-  const wr = C(P.water);
+  const wr = S(P.water);
   const isWater = (i: number) => Math.abs(a[i] - wr.r * 255) < 3 && Math.abs(a[i + 1] - wr.g * 255) < 3 && Math.abs(a[i + 2] - wr.b * 255) < 3;
   const step = Math.max((2 * hw) / (d.cols - 1), (2 * hd) / (d.rows - 1));
   for (let y = 0; y < H; y++) {
@@ -155,6 +163,12 @@ function paint(d: Dem, data: AreaData, P: Pal, real: boolean): THREE.CanvasTextu
       const curv = Math.max(-1, Math.min(1, (ring - h) / 12)); // + 골짜기
       const v = n1(x, y) * 0.55 + n2(x, y) * 0.3 + n3(x, y) * 0.15;
       let r = a[i] / 255, g = a[i + 1] / 255, b = a[i + 2] / 255;
+      if (h > 40 && Math.abs(a[i] - wild255[0]) < 2 && Math.abs(a[i + 1] - wild255[1]) < 2 && Math.abs(a[i + 2] - wild255[2]) < 2) {
+        const f = smooth(40, 160, h + (v - 0.5) * 60) * 0.92;
+        r += (forestS.r - r) * f;
+        g += (forestS.g - g) * f;
+        b += (forestS.b - b) * f;
+      }
       // 가파른 곳 → 화강암 (잔무늬로 경계를 들쭉날쭉하게)
       const rk = smooth(0.55, 0.95, slope + (v - 0.5) * 0.35);
       if (rk > 0) {

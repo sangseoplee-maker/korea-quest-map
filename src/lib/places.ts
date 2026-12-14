@@ -1901,4 +1901,351 @@ export const PLACES: Place[] = [
       ja: "多大浦の隣の松林の岬。「雲に沈む」という名のとおり趣ある海景色。",
     },
   },
+  // ══════════════ 강원 동해안 ══════════════ (좌표: 한국관광공사 TourAPI 공공데이터)
+  // ── 화진포
+  {
+    id: "hwajinpo-beach", area: "hwajinpo", cat: "nature", tier: 2, lat: 38.478385, lon: 128.439384,
+    name: { ko: "화진포해수욕장", en: "Hwajinpo Beach", zh: "花津浦海水浴场", ja: "花津浦海水浴場" },
+    desc: {
+      ko: "호수와 바다 사이 고운 모래사장. 물이 맑고 한적해 최북단 바다를 느끼기 좋아요.",
+      en: "A fine-sand beach between a lagoon and the sea — clear, quiet water near Korea's northern tip.",
+      zh: "湖与海之间的细沙海滩，海水清澈安静，可感受最北端的大海。",
+      ja: "湖と海の間の細かな砂浜。水が澄んで静かで、最北端の海を感じられる。",
+    },
+  },
+  {
+    id: "hwajinpo-castle", area: "hwajinpo", cat: "culture", tier: 2, lat: 38.472481, lon: 128.443143,
+    name: { ko: "화진포의 성", en: "Hwajinpo Castle", zh: "花津浦之城", ja: "花津浦の城" },
+    desc: {
+      ko: "바닷가 솔숲 언덕 위 돌집. 분단 이전 북한 지도자의 별장으로 쓰여 '김일성 별장'으로도 불려요.",
+      en: "A stone villa on a pine-clad seaside hill, once a holiday house used by North Korea's leader before the war.",
+      zh: "海边松林山丘上的石屋，战前曾作为北方领导人的别墅，又称“金日成别墅”。",
+      ja: "海辺の松林の丘に建つ石造りの館。分断前に北の指導者の別荘として使われた。",
+    },
+  },
+  // ── 송지호
+  {
+    id: "wanggok", area: "songjiho", cat: "culture", tier: 2, lat: 38.34054, lon: 128.499556,
+    name: { ko: "고성 왕곡마을", en: "Wanggok Village", zh: "旺谷村", ja: "旺谷村" },
+    desc: {
+      ko: "산에 둘러싸인 전통 한옥 마을. 북방식 'ㄱ'자 집과 굴뚝이 그대로 남아 있어요.",
+      en: "A traditional hanok village ringed by hills, with northern-style L-shaped houses and clay chimneys.",
+      zh: "群山环抱的传统韩屋村，保留着北方式“ㄱ”字形房屋和烟囱。",
+      ja: "山に囲まれた伝統韓屋の村。北方式のL字形の家と煙突が残る。",
+    },
+  },
+  {
+    id: "songjiho-beach", area: "songjiho", cat: "nature", tier: 2, lat: 38.330677, lon: 128.527933,
+    name: { ko: "송지호해수욕장", en: "Songjiho Beach", zh: "松池湖海水浴场", ja: "松池湖海水浴場" },
+    desc: {
+      ko: "호수와 솔숲, 바다 위 죽도 바위섬이 어우러진 한적한 해변이에요.",
+      en: "A quiet beach where a lagoon, pine woods and a rocky islet meet.",
+      zh: "湖泊、松林与海上岩岛交织的宁静海滩。",
+      ja: "湖と松林、海に浮かぶ岩の小島が調和する静かな浜辺。",
+    },
+  },
+  // ── 청간정
+  {
+    id: "cheonggan-jeong", area: "cheonggan", cat: "culture", tier: 1, lat: 38.264408, lon: 128.558366,
+    name: { ko: "청간정", en: "Cheongganjeong Pavilion", zh: "清涧亭", ja: "清澗亭" },
+    desc: {
+      ko: "관동팔경의 하나. 바닷가 언덕 위 정자에서 설악산과 동해가 한눈에 보여요.",
+      en: "One of the Eight Scenic Views of Gwandong — a hilltop pavilion overlooking the East Sea and Seoraksan.",
+      zh: "关东八景之一，海边山丘上的亭子可同时眺望雪岳山与东海。",
+      ja: "関東八景の一つ。海辺の丘の楼亭から雪岳山と東海が一望できる。",
+    },
+  },
+  // ── 아바이마을
+  {
+    id: "abai-village", area: "abai", cat: "culture", tier: 1, lat: 38.200683, lon: 128.594889,
+    name: { ko: "아바이마을·갯배", en: "Abai Village & Gaetbae Ferry", zh: "阿爸村·渡船", ja: "アバイ村・ケッペ渡し船" },
+    desc: {
+      ko: "피란민이 일군 바닷가 마을. 줄을 당겨 건너는 갯배와 아바이순대·오징어순대가 유명해요.",
+      en: "A seaside village built by war refugees — ride the hand-pulled Gaetbae ferry and try squid sundae.",
+      zh: "战争难民建起的海边村，可乘手拉渡船，品尝鱿鱼米肠。",
+      ja: "避難民が築いた海辺の村。綱を引いて渡るケッペ船とイカスンデが名物。",
+    },
+  },
+  {
+    id: "sokcho-market", area: "abai", cat: "food", tier: 1, lat: 38.20399, lon: 128.590551,
+    name: { ko: "속초관광수산시장", en: "Sokcho Tourist & Fishery Market", zh: "束草观光水产市场", ja: "束草観光水産市場" },
+    desc: {
+      ko: "닭강정·생선구이·오징어순대가 가득한 속초 대표 시장이에요.",
+      en: "Sokcho's main market, packed with sweet-crispy fried chicken, grilled fish and squid sundae.",
+      zh: "束草代表性市场，炸鸡块、烤鱼、鱿鱼米肠应有尽有。",
+      ja: "タッカンジョンや焼き魚、イカスンデが並ぶ束草の代表的な市場。",
+    },
+  },
+  {
+    id: "yeonggeumjeong", area: "abai", cat: "view", tier: 2, lat: 38.21307, lon: 128.601134,
+    name: { ko: "영금정", en: "Yeonggeumjeong Pavilion", zh: "灵琴亭", ja: "霊琴亭" },
+    desc: {
+      ko: "파도가 바위에 부딪히는 소리가 거문고 같다는 곳. 바다 위 정자까지 다리가 놓여 있어요.",
+      en: "Waves striking the rocks here are said to sound like a zither; a bridge leads to a sea pavilion.",
+      zh: "据说浪打岩石声如玄琴，有桥通往海上的亭子。",
+      ja: "波が岩を打つ音が琴のようだという場所。海上の楼亭まで橋が架かる。",
+    },
+  },
+  // ── 속초
+  {
+    id: "sokcho-beach", area: "sokcho", cat: "nature", tier: 1, lat: 38.190549, lon: 128.601933,
+    name: { ko: "속초해수욕장", en: "Sokcho Beach", zh: "束草海水浴场", ja: "束草海水浴場" },
+    desc: {
+      ko: "시내에서 걸어가는 넓은 해변. 바닷가 대관람차에서 설악산과 바다가 같이 보여요.",
+      en: "A wide beach a walk from downtown; the seaside Ferris wheel shows sea and Seoraksan together.",
+      zh: "从市区步行可达的宽阔海滩，海边摩天轮可同时看到大海和雪岳山。",
+      ja: "市内から歩ける広い浜。海辺の観覧車から海と雪岳山が一緒に見える。",
+    },
+  },
+  {
+    id: "daepo-port", area: "sokcho", cat: "food", tier: 2, lat: 38.174895, lon: 128.607433,
+    name: { ko: "대포항", en: "Daepo Port", zh: "大浦港", ja: "大浦港" },
+    desc: {
+      ko: "회센터와 튀김 골목이 늘어선 작은 항구. 갓 잡은 해산물을 맛볼 수 있어요.",
+      en: "A small harbour lined with raw-fish halls and fried-seafood stalls.",
+      zh: "生鱼片中心与炸物小巷林立的小港口，可品尝新鲜海鲜。",
+      ja: "刺身センターと揚げ物横丁が並ぶ小さな港。",
+    },
+  },
+  // ── 울산바위
+  {
+    id: "ulsanbawi", area: "ulsanbawi", cat: "outdoor", tier: 1, lat: 38.194264, lon: 128.474536,
+    name: { ko: "울산바위", en: "Ulsanbawi Rock", zh: "蔚山岩", ja: "蔚山岩" },
+    desc: {
+      ko: "둘레 4km, 높이 873m의 거대한 화강암 봉우리 줄. 808계단을 오르면 동해와 속초가 발아래 펼쳐져요.",
+      en: "A colossal granite ridge (873 m, 4 km around). Climb the 808 steps for views over Sokcho and the East Sea.",
+      zh: "周长4公里、海拔873米的巨大花岗岩峰群，登上808级台阶可俯瞰束草与东海。",
+      ja: "周囲4km、標高873mの巨大な花崗岩の峰の連なり。808段の階段を登ると束草と東海が足元に。",
+    },
+  },
+  {
+    id: "heundeulbawi", area: "ulsanbawi", cat: "outdoor", tier: 2, lat: 38.189762, lon: 128.474995,
+    name: { ko: "흔들바위·계조암", en: "Heundeulbawi Rocking Stone", zh: "摇摆岩·继祖庵", ja: "揺れ岩・継祖庵" },
+    desc: {
+      ko: "한 사람이 밀어도 흔들린다는 둥근 바위와 바위굴 암자. 울산바위 가는 길 중간이에요.",
+      en: "A round boulder said to rock when one person pushes, beside a cave hermitage — halfway to Ulsanbawi.",
+      zh: "据说一个人推就会晃动的圆岩，旁边是岩洞庵，在去蔚山岩的半路上。",
+      ja: "一人で押しても揺れるという丸い岩と岩窟の庵。蔚山岩への道の途中。",
+    },
+  },
+  // ── 설악산
+  {
+    id: "sinheungsa", area: "seorak", cat: "culture", tier: 1, lat: 38.176067, lon: 128.484754,
+    name: { ko: "신흥사·통일대불", en: "Sinheungsa Temple", zh: "新兴寺", ja: "新興寺" },
+    desc: {
+      ko: "설악산 소공원 안 천년 고찰. 높이 14.6m 청동 통일대불이 맞아 줘요.",
+      en: "An ancient temple in Seoraksan park, greeted by a 14.6 m bronze Buddha of unification.",
+      zh: "雪岳山小公园内的千年古刹，有14.6米高的青铜统一大佛。",
+      ja: "雪岳山小公園内の千年古刹。高さ14.6mの青銅の統一大仏が迎える。",
+    },
+  },
+  {
+    id: "gwongeumseong", area: "seorak", cat: "view", tier: 1, lat: 38.164092, lon: 128.488156,
+    name: { ko: "권금성·설악 케이블카", en: "Gwongeumseong & Seorak Cable Car", zh: "权金城·雪岳缆车", ja: "権金城・雪岳ケーブルカー" },
+    desc: {
+      ko: "케이블카로 오르는 화강암 봉우리. 바위 위에서 외설악 봉우리들과 울산바위가 펼쳐져요.",
+      en: "A granite summit reached by cable car, with outer Seorak's peaks and Ulsanbawi all around.",
+      zh: "乘缆车登上的花岗岩山顶，外雪岳群峰与蔚山岩尽收眼底。",
+      ja: "ケーブルカーで登る花崗岩の峰。外雪岳の峰々と蔚山岩が広がる。",
+    },
+  },
+  {
+    id: "biseondae", area: "seorak", cat: "outdoor", tier: 2, lat: 38.163629, lon: 128.466914,
+    name: { ko: "비선대", en: "Biseondae", zh: "飞仙台", ja: "飛仙台" },
+    desc: {
+      ko: "너른 바위 위로 맑은 계곡물이 흐르는 곳. 소공원에서 평탄한 길로 걸어갈 수 있어요.",
+      en: "Clear stream water gliding over broad granite slabs, an easy walk from the park entrance.",
+      zh: "清澈溪水流过宽阔岩石，从小公园沿平坦步道即可到达。",
+      ja: "広い岩の上を清らかな渓流が流れる所。小公園から平坦な道で歩ける。",
+    },
+  },
+  // ── 오색
+  {
+    id: "osaek-spring", area: "osaek", cat: "nature", tier: 2, lat: 38.077822, lon: 128.446109,
+    name: { ko: "오색약수", en: "Osaek Mineral Spring", zh: "五色药水", ja: "五色薬水" },
+    desc: {
+      ko: "바위틈에서 솟는 탄산 약수. 남설악 산행의 출발점이에요.",
+      en: "A carbonated mineral spring bubbling from the rocks — the gateway to southern Seorak.",
+      zh: "从岩缝涌出的碳酸泉水，是南雪岳登山的起点。",
+      ja: "岩の割れ目から湧く炭酸の薬水。南雪岳登山の起点。",
+    },
+  },
+  // ── 낙산
+  {
+    id: "naksansa", area: "naksan", cat: "culture", tier: 1, lat: 38.124799, lon: 128.627327,
+    name: { ko: "낙산사·의상대", en: "Naksansa Temple & Uisangdae", zh: "洛山寺·义湘台", ja: "洛山寺・義湘台" },
+    desc: {
+      ko: "바다를 굽어보는 절벽 위 사찰. 해수관음상과 의상대·홍련암의 해돋이가 유명해요.",
+      en: "A clifftop temple above the sea, famed for its seaside Guanyin statue and sunrise at Uisangdae.",
+      zh: "俯瞰大海的悬崖寺庙，海水观音像和义湘台、红莲庵的日出很有名。",
+      ja: "海を見下ろす崖の上の寺。海水観音像と義湘台・紅蓮庵の日の出が有名。",
+    },
+  },
+  {
+    id: "naksan-beach", area: "naksan", cat: "nature", tier: 2, lat: 38.115871, lon: 128.635756,
+    name: { ko: "낙산해수욕장", en: "Naksan Beach", zh: "洛山海水浴场", ja: "洛山海水浴場" },
+    desc: {
+      ko: "4km 가까이 이어진 넓은 백사장과 솔숲. 낙산사 바로 아래예요.",
+      en: "Nearly 4 km of white sand and pine woods, just below Naksansa.",
+      zh: "绵延近4公里的白沙滩与松林，就在洛山寺下方。",
+      ja: "4km近く続く白い砂浜と松林。洛山寺のすぐ下。",
+    },
+  },
+  // ── 하조대
+  {
+    id: "hajodae", area: "hajodae", cat: "view", tier: 1, lat: 38.021109, lon: 128.734876,
+    name: { ko: "하조대", en: "Hajodae", zh: "河赵台", ja: "河趙台" },
+    desc: {
+      ko: "바다로 튀어나온 바위 언덕 위 정자와 등대. 소나무 한 그루가 바위에 서 있는 풍경이 그림 같아요.",
+      en: "A pavilion and lighthouse on a rocky headland, with a lone pine clinging to the rocks.",
+      zh: "伸入大海的岩石山丘上有亭子和灯塔，岩上孤松如画。",
+      ja: "海に突き出た岩の丘の上の楼亭と灯台。岩に立つ一本松が絵のよう。",
+    },
+  },
+  {
+    id: "hajodae-beach", area: "hajodae", cat: "nature", tier: 2, lat: 38.022933, lon: 128.724238,
+    name: { ko: "하조대해수욕장", en: "Hajodae Beach", zh: "河赵台海水浴场", ja: "河趙台海水浴場" },
+    desc: {
+      ko: "물이 맑고 파도가 잔잔한 해변. 서핑을 처음 배우기 좋아요.",
+      en: "Clear water and gentle waves — a good place for a first surf lesson.",
+      zh: "海水清澈、浪花平缓，适合初学冲浪。",
+      ja: "水が澄み波穏やかな浜。サーフィン入門に向く。",
+    },
+  },
+  // ── 죽도
+  {
+    id: "jukdo-beach", area: "jukdo", cat: "outdoor", tier: 1, lat: 37.972295, lon: 128.759558,
+    name: { ko: "죽도해변 서핑", en: "Jukdo Beach (Surfing)", zh: "竹岛海滩冲浪", ja: "竹島ビーチ（サーフィン）" },
+    desc: {
+      ko: "사계절 서퍼가 모이는 양양 서핑의 중심. 바닷가 서핑숍과 카페가 줄지어 있어요.",
+      en: "The heart of Yangyang's surf scene year-round, lined with surf shops and cafés.",
+      zh: "襄阳冲浪的中心，四季都有冲浪者聚集，海边冲浪店与咖啡馆林立。",
+      ja: "一年中サーファーが集まる襄陽サーフィンの中心。サーフショップとカフェが並ぶ。",
+    },
+  },
+  {
+    id: "jukdojeong", area: "jukdo", cat: "view", tier: 2, lat: 37.971615, lon: 128.763508,
+    name: { ko: "죽도정·전망대", en: "Jukdojeong & Observatory", zh: "竹岛亭·展望台", ja: "竹島亭・展望台" },
+    desc: {
+      ko: "대나무 숲 언덕 위 정자와 전망대. 서핑 해변과 동해가 내려다보여요.",
+      en: "A pavilion and observatory on a bamboo-covered hill above the surf beaches.",
+      zh: "竹林山丘上的亭子与展望台，可俯瞰冲浪海滩和东海。",
+      ja: "竹林の丘の楼亭と展望台。サーフビーチと東海を見下ろす。",
+    },
+  },
+  // ── 주문진
+  {
+    id: "jumunjin-market", area: "jumunjin", cat: "food", tier: 1, lat: 37.89137, lon: 128.827945,
+    name: { ko: "주문진수산시장", en: "Jumunjin Fish Market", zh: "注文津水产市场", ja: "注文津水産市場" },
+    desc: {
+      ko: "오징어·대게·도루묵이 쌓인 동해안 최대급 수산시장이에요.",
+      en: "One of the east coast's biggest fish markets — squid, snow crab and sandfish piled high.",
+      zh: "东海岸最大级水产市场，鱿鱼、帝王蟹、银鱼堆积如山。",
+      ja: "イカ・ズワイガニ・ハタハタが並ぶ東海岸最大級の水産市場。",
+    },
+  },
+  {
+    id: "sodol", area: "jumunjin", cat: "view", tier: 2, lat: 37.9057, lon: 128.8302,
+    name: { ko: "소돌아들바위공원", en: "Sodol Adeulbawi Park", zh: "小乭儿子岩公园", ja: "ソドル・アドゥル岩公園" },
+    desc: {
+      ko: "파도에 깎인 기묘한 바위들이 늘어선 바닷가 공원이에요.",
+      en: "A seaside park of strange, wave-carved rocks.",
+      zh: "海浪雕琢出奇形岩石的海边公园。",
+      ja: "波に削られた奇岩が並ぶ海辺の公園。",
+    },
+  },
+  // ── 경포
+  {
+    id: "gyeongpo-beach", area: "gyeongpo", cat: "nature", tier: 1, lat: 37.803406, lon: 128.91021,
+    name: { ko: "경포해변", en: "Gyeongpo Beach", zh: "镜浦海滩", ja: "鏡浦ビーチ" },
+    desc: {
+      ko: "강릉을 대표하는 1.8km 백사장. 뒤로 솔숲과 경포호가 이어져요.",
+      en: "Gangneung's signature 1.8 km beach, backed by pine woods and Gyeongpo Lake.",
+      zh: "江陵代表性的1.8公里白沙滩，后方连着松林与镜浦湖。",
+      ja: "江陵を代表する1.8kmの白砂浜。後ろに松林と鏡浦湖が続く。",
+    },
+  },
+  {
+    id: "gyeongpodae", area: "gyeongpo", cat: "culture", tier: 1, lat: 37.795514, lon: 128.896484,
+    name: { ko: "경포대", en: "Gyeongpodae Pavilion", zh: "镜浦台", ja: "鏡浦台" },
+    desc: {
+      ko: "관동팔경 제일로 꼽히는 누각. 달이 다섯 개 뜬다는 경포호를 내려다봐요.",
+      en: "Ranked first of the Eight Views of Gwandong — a pavilion over the lake said to reflect five moons.",
+      zh: "被誉为关东八景之首的楼阁，俯瞰据说能映出五个月亮的镜浦湖。",
+      ja: "関東八景随一とされる楼閣。月が五つ浮かぶという鏡浦湖を見下ろす。",
+    },
+  },
+  {
+    id: "ojukheon", area: "gyeongpo", cat: "culture", tier: 1, lat: 37.779139, lon: 128.879662,
+    name: { ko: "오죽헌", en: "Ojukheon House", zh: "乌竹轩", ja: "烏竹軒" },
+    desc: {
+      ko: "검은 대나무로 둘러싸인 조선 시대 집. 신사임당과 율곡 이이가 태어난 곳이에요.",
+      en: "A Joseon-era house ringed by black bamboo, birthplace of Shin Saimdang and Yulgok Yi I.",
+      zh: "被乌竹环绕的朝鲜时代宅邸，申师任堂与栗谷李珥的出生地。",
+      ja: "黒竹に囲まれた朝鮮時代の家。申師任堂と栗谷李珥が生まれた所。",
+    },
+  },
+  {
+    id: "seongyojang", area: "gyeongpo", cat: "culture", tier: 2, lat: 37.787305, lon: 128.88453,
+    name: { ko: "선교장", en: "Seongyojang House", zh: "船桥庄", ja: "船橋荘" },
+    desc: {
+      ko: "연못 위 정자가 아름다운 300년 넘은 사대부가 큰 한옥이에요.",
+      en: "A grand 300-year-old aristocratic hanok with a lovely lotus-pond pavilion.",
+      zh: "有着美丽莲池亭子、300多年历史的士大夫大韩屋。",
+      ja: "蓮池の楼亭が美しい300年以上続く両班の大きな韓屋。",
+    },
+  },
+  // ── 안목
+  {
+    id: "anmok-coffee", area: "anmok", cat: "cafe", tier: 1, lat: 37.772262, lon: 128.948275,
+    name: { ko: "안목해변 커피거리", en: "Anmok Beach Coffee Street", zh: "安木海滩咖啡街", ja: "安木ビーチ・コーヒー通り" },
+    desc: {
+      ko: "바다를 마주한 카페들이 줄지어 선 강릉 커피의 거리예요.",
+      en: "Gangneung's coffee street — a row of cafés facing the sea.",
+      zh: "面朝大海的咖啡馆林立的江陵咖啡街。",
+      ja: "海に面したカフェが並ぶ江陵のコーヒー通り。",
+    },
+  },
+  // ── 강릉 시내
+  {
+    id: "gangneung-market", area: "gangneung", cat: "food", tier: 1, lat: 37.753997, lon: 128.898632,
+    name: { ko: "강릉중앙시장", en: "Gangneung Jungang Market", zh: "江陵中央市场", ja: "江陵中央市場" },
+    desc: {
+      ko: "닭강정·감자전·장칼국수를 맛보는 강릉 시내 대표 시장이에요.",
+      en: "Downtown Gangneung's market for fried chicken, potato pancakes and spicy noodle soup.",
+      zh: "江陵市区代表性市场，可品尝炸鸡块、土豆饼和酱刀削面。",
+      ja: "タッカンジョンやジャガイモチヂミ、チャンカルグクスを味わう江陵の市場。",
+    },
+  },
+  {
+    id: "imyeonggwan", area: "gangneung", cat: "culture", tier: 2, lat: 37.753083, lon: 128.891741,
+    name: { ko: "임영관 삼문·대도호부 관아", en: "Imyeonggwan Gate & Government Office", zh: "临瀛馆三门", ja: "臨瀛館三門" },
+    desc: {
+      ko: "고려 때 세운 국보 객사문과 옛 관아. 월화거리와 이어져요.",
+      en: "A Goryeo-era guesthouse gate (National Treasure) and old government office, next to Wolhwa Street.",
+      zh: "高丽时期修建的国宝客舍门与旧官衙，与月花街相连。",
+      ja: "高麗時代の国宝の客舎門と旧官衙。月花通りにつながる。",
+    },
+  },
+  // ── 정동진
+  {
+    id: "jeongdongjin-station", area: "jeongdongjin", cat: "view", tier: 1, lat: 37.69136, lon: 129.032575,
+    name: { ko: "정동진역·해변", en: "Jeongdongjin Station & Beach", zh: "正东津站·海滩", ja: "正東津駅・海辺" },
+    desc: {
+      ko: "바다와 가장 가까운 기차역. 해돋이 열차를 타고 와서 해맞이를 해요.",
+      en: "A train station right on the beach — take the sunrise train and greet the dawn here.",
+      zh: "离大海最近的火车站，乘日出列车来迎接日出。",
+      ja: "海に最も近い駅。日の出列車で来て初日の出を迎える。",
+    },
+  },
+  {
+    id: "badabuchae", area: "jeongdongjin", cat: "outdoor", tier: 1, lat: 37.685094, lon: 129.0452,
+    name: { ko: "정동심곡 바다부채길", en: "Jeongdong-Simgok Sea Trail", zh: "正东深谷海扇路", ja: "正東深谷・海の扇の道" },
+    desc: {
+      ko: "천연기념물 해안단구 절벽을 따라 바다 위로 놓인 2.9km 산책길이에요.",
+      en: "A 2.9 km boardwalk hugging protected coastal-terrace cliffs right above the waves.",
+      zh: "沿着天然纪念物海岸阶地悬崖架在海上的2.9公里步道。",
+      ja: "天然記念物の海岸段丘の崖に沿って海の上を行く2.9kmの遊歩道。",
+    },
+  },
 ];

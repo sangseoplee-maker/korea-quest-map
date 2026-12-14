@@ -3020,6 +3020,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         </div>
         <footer className={s.attr}>
           {t("osm")}
+          {area.dem && ` · ${t("demSrc")}`}
           {tour.length > 0 && ` · ${t("tourSrc")}`}
           {cityShown.length > 0 && ` · ${CL[L].src.replace(/^[^:：]*[:：]\s*/, "")}`}
         </footer>
