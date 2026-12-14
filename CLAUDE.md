@@ -24,6 +24,7 @@
 - 바다: build-areas가 OSM 해안선(natural=coastline, 육지가 왼쪽)을 지역 네모로 잘라 둘레를 시계 방향으로 이어 바다 다각형(`w`)을 만들고, 네모 안 섬 고리는 `l`(바다 위 땅), 모래사장(natural=beach)은 `u` 종류 6
 - 강원 동해안: areas.json에서 `city: "gangwon"`인 지역 16곳(화진포·송지호·청간정·아바이마을·속초·울산바위·설악동·오색·낙산·하조대·죽도·주문진·경포·안목·강릉 시내·정동진). 도시 탭 '강원 동해안', 윤곽 `src/lib/gangwonShape.ts`(OSM 시군 경계), 관광공사 코드 법정동 51(강릉 150·속초 210·고성 820·양양 830)·지역 32, 날씨 `cities.gangwon`(강릉 격자·영동 미세먼지)
 - 실제 지형(DEM): areas.json의 `dem: true` 지역은 build-areas가 AWS Terrain Tiles(terrarium z14)로 높이 격자 `e = [열, 행, ...미터]`(북→남, 서→동)를 넣음(`scripts/lib/dem.mjs`). 앱은 `map/terrain.ts`로 지형 메시 + 땅 그림(숲·모래·물, 가파른 곳 화강암, 산 위 기본 숲빛), 길·나무는 지형 위로. 울산바위 봉우리 줄·산비탈 바위 무더기는 `map/granite.ts`. 건물이 없어도 `e`가 있으면 실제 지도(샘플 지도로 안 바꿈). 출처 표기 '지형: Mapzen·AWS Terrain Tiles'
+- 강원 명소 실물 크기 모형(`map/sights.ts`, DEM 지역만): 청간정·경포대·죽도정(팔작 누각, dioramaKit 지붕·기둥), 의상대·하조대·영금정(육각정), 신흥사 통일대불(청동 좌불)·낙산사 해수관음(입상, 바다 쪽), 흔들바위·비선대 너럭바위, 주전골·천불동 입구 비탈 바위벽, 하조대 바위섬 소나무. 근처 OSM 건물 상자는 지우고(`sightClears`) 핀은 모형 위로. 권금성·공룡능선·울산바위 봉우리는 `map/granite.ts`. 실제 지형 지역은 카메라가 바라보는 점을 땅 높이에 맞춤(`updateCamera`). 시험: `?debug3d`면 `window.__kqmCtrl`(focusAt·viewHGoal)
 - 해수욕장 물가: 모래사장(u 6)이 물과 닿는 곳에 밀려오는 파도 거품 띠·젖은 모래(`map/shore.ts`)
 - 장소 카드 'AI에게 물어보기'(`AskAI.tsx`): ChatGPT·Claude·Perplexity 링크에 장소 정보·맞춤 일정 질문을 실어 보냄(우리 서버로 AI 호출 없음), 복사 버튼
 - 지역 순서 = areas.json 순서(지역 고르기 목록). 스크립트의 `areaOf`는 첫 번째로 맞는 지역에 넣지만, 앱은 지역끼리 겹친 곳의 장소·카페·공연장·행사를 지도 네모(bbox) 안이면 양쪽 지도에 다 보여 줌(`inBbox`)

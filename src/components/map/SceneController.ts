@@ -4,6 +4,7 @@ import { buildOuterCity, type OuterCity, type OuterPart } from "./outerCity";
 import * as THREE from "three";
 import { buildShore } from "./shore";
 import { buildGranite } from "./granite";
+import { buildSights } from "./sights";
 import { buildTerrain, demHeight, demSlope, makeDem, type Dem } from "./terrain";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -360,6 +361,8 @@ export class SceneController {
   private anchors = new Map<string, THREE.Vector3>();
   private hills: { x: number; z: number; r: number; h: number }[] = [];
   private dem?: Dem;
+  private sightClears: { x: number; z: number; r: number }[] = []; // 강원 명소 모형 자리 (OSM 건물 상자 지움)
+  private sightTops = new Map<string, THREE.Vector3>(); // 명소 핀을 모형 꼭대기 위로
   private rockCovers?: (x: number, z: number) => boolean; // 바위가 덮은 곳 (나무 안 심음) // 실제 지형 높이 격자 (산·바위 지역)
 
   private pointers = new Map<number, { x: number; y: number }>();
@@ -1121,8 +1124,15 @@ export class SceneController {
       const meta = this.meta;
       const rock = meta ? buildGranite(this.dem, (la, lo) => toLocal(la, lo, areaOrigin(meta))) : null;
       if (rock) this.world.add(rock.group);
-      this.rockCovers = rock?.covers;
+      // 정자·불상·흔들바위·계곡 절벽 (실물 크기)
+      const sg = meta ? buildSights(this.dem, (la, lo) => toLocal(la, lo, areaOrigin(meta))) : null;
+      if (sg) this.world.add(sg.group);
+      this.sightClears = sg?.clears ?? [];
+      this.sightTops = sg?.tops ?? new Map();
+      this.rockCovers = rock || sg ? (x: number, z: number) => !!rock?.covers(x, z) || !!sg?.covers(x, z) : undefined;
     } else {
+      this.sightClears = [];
+      this.sightTops = new Map();
       this.rockCovers = undefined;
       this.addGroundZones(data, P);
       this.addFlat(data.g, this.mats.green, 0.3);
@@ -1225,7 +1235,7 @@ export class SceneController {
     const o = areaOrigin(this.meta);
     const night = this.look.dayF < 0.4;
     this.litLandmarks = night;
-    this.landmarkClears = [];
+    this.landmarkClears = [...this.sightClears];
     const at = new Map<string, THREE.Vector3>();
     for (const p of this.places) {
       const [x, z] = toLocal(p.lat, p.lon, o);
@@ -1255,7 +1265,8 @@ export class SceneController {
         if (lm.update) this.animators.push((t) => lm.update!(t));
         this.addHalo(x, base, z, Math.max(30, lm.clear * k * 0.9));
       } else {
-        this.anchors.set(p.id, new THREE.Vector3(x, base + 6, z));
+        const top = this.sightTops.get(p.id);
+        this.anchors.set(p.id, top && Math.hypot(top.x - x, top.z - z) < 60 ? top.clone() : new THREE.Vector3(x, base + 6, z));
       }
     }
     // 남산 케이블카: 명동 쪽 탑승장 ↔ 남산 정상(타워 옆)
@@ -2326,6 +2337,11 @@ export class SceneController {
     if (this.view === "anim") this.azGoal += dt * 0.07 * this.opts.speed;
     this.az += (this.azGoal - this.az) * k;
     this.viewH += (this.viewHGoal - this.viewH) * k;
+    // 실제 지형: 바라보는 점을 땅 높이에 (산 위를 확대하면 해발 0m를 보느라 땅속으로 들어가던 것) — 둘레 평균으로 부드럽게
+    if (this.dem) {
+      const g = this.targetGoal, r = this.viewHGoal * 0.12;
+      g.y = (this.heightAt(g.x, g.z) * 2 + this.heightAt(g.x + r, g.z) + this.heightAt(g.x - r, g.z) + this.heightAt(g.x, g.z + r) + this.heightAt(g.x, g.z - r)) / 6;
+    }
     this.target.lerp(this.targetGoal, k);
     this.elev += (VIEWS[this.view].elev - this.elev) * k;
 

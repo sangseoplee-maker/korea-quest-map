@@ -972,6 +972,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       ctrlRef.current = c;
       if (pinsLayerRef.current) c.attachOverlay(pinsLayerRef.current);
       if ((window as Window & { __kqmPaused?: boolean }).__kqmPaused) c.setPaused(true);
+      if (window.location.search.includes("debug3d")) (window as Window & { __kqmCtrl?: unknown }).__kqmCtrl = c; // 시험용 (카메라 직접 옮기기)
       setReady(true);
     });
     return () => {

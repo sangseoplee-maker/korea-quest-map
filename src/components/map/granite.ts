@@ -112,7 +112,7 @@ function rng(seed: number) {
 }
 
 /** 화강암 결: 밝은 회백색 + 잔 점무늬 + 세로 물때 줄·절리 틈 */
-function graniteTexture(streaks: boolean) {
+export function graniteTexture(streaks: boolean) {
   const W = 256, H = 512;
   const c = document.createElement("canvas");
   c.width = W;
