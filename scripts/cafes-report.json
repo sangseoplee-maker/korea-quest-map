@@ -1,5 +1,5 @@
 {
- "at": "2026-12-14T07:07:25.829Z",
+ "at": "2026-12-14T08:33:55.097Z",
  "osm": "2320개 받음",
  "translator": "없음 (저장된 번역만)",
  "kept": 828,
@@ -52,6 +52,7 @@
   "sokcho": 10,
   "ulsanbawi": 0,
   "seorak": 5,
+  "gongryong": 0,
   "osaek": 1,
   "naksan": 2,
   "hajodae": 0,
@@ -576,6 +577,7 @@
    "다향 / Dahyang",
    "커피 방하착 / Coffee Banghachak"
   ],
+  "gongryong": [],
   "osaek": [
    "오색카페 / Osaek Cafe"
   ],
