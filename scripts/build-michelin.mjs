@@ -82,13 +82,18 @@ async function geocode(addr, city = "seoul") {
     }
   }
   if (INPUT) return null;
-  try {
-    const u = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=kr&accept-language=ko&q=${encodeURIComponent(addr)}`;
-    const list = await (await fetch(u, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(30000) })).json();
-    await new Promise((r) => setTimeout(r, 1100));
-    if (list[0] && inBox({ lat: Number(list[0].lat), lon: Number(list[0].lon) }, BOX[city])) return { lat: Number(list[0].lat), lon: Number(list[0].lon), how: "nominatim" };
-  } catch {
-    /* 못 찾음 */
+  // 건물 번호까지 못 찾으면 '구 + 길 이름'으로 그 길 가운데라도 (번길은 짧아 100m 안팎)
+  const gu = addr.match(/[가-힣]+구/)?.[0];
+  const tries = [[addr, "nominatim"], ...(m && gu ? [[`${city === "busan" ? "부산" : "서울"} ${gu} ${m[1]}`, "nominatim-street"]] : [])];
+  for (const [q, how] of tries) {
+    try {
+      const u = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=kr&accept-language=ko&q=${encodeURIComponent(q)}`;
+      const list = await (await fetch(u, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(30000) })).json();
+      await new Promise((r) => setTimeout(r, 1100));
+      if (list[0] && inBox({ lat: Number(list[0].lat), lon: Number(list[0].lon) }, BOX[city])) return { lat: Number(list[0].lat), lon: Number(list[0].lon), how };
+    } catch {
+      /* 다음 방법 */
+    }
   }
   return null;
 }
@@ -117,8 +122,11 @@ async function main() {
     if (m.at) {
       at = { lat: m.at[0], lon: m.at[1] };
       how = "at";
-    } else if (!hits.length && m.addr && (at = await geocode(m.addr, city))) {
-      how = at.how;
+    } else if (m.addr && (at = await geocode(m.addr, city))) {
+      // 주소가 있으면 주소 400m 안의 같은 이름 OSM 점 → 없으면 주소 점 (같은 이름 다른 가게·지점과 헷갈리지 않게)
+      const near = hits.filter((h) => distM(h, at) < 400).sort((x, y) => distM(x, at) - distM(y, at))[0];
+      if (near) (at = near), (how = near.id);
+      else how = at.how;
     } else if (hits.length) {
       const ref = m.near ? { lat: m.near[0], lon: m.near[1] } : null;
       const sorted = ref ? [...hits].sort((a, b) => distM(a, ref) - distM(b, ref)) : hits;
