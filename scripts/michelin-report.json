@@ -1,8 +1,8 @@
 {
- "at": "2026-12-14T01:04:47.853Z",
+ "at": "2026-12-14T01:23:34.879Z",
  "edition": "2026",
  "osmFood": 54720,
- "found": 76,
+ "found": 77,
  "picked": [
   "3★ 밍글스 → cheongdam (node/13946798248)",
   "2★ 소수헌 → 지역 밖 (node/13851762095)",
@@ -72,14 +72,15 @@
   "Bib 부다면옥 → haeundae (nominatim)",
   "Bib 슌사이 쿠보 → 지역 밖 (nominatim)",
   "Bib 아르프 → 지역 밖 (node/12960733869)",
-  "Bib 안목 → busanstation (node/14141483762)",
+  "Bib 안목 → gwangalli (nominatim)",
   "Bib 야키토리 온정 → seomyeon (nominatim)",
   "Bib 코르 파스타바 → seomyeon (nominatim)",
   "Bib 피리피리 → centum (nominatim)",
-  "Bib 합천국밥집 → 지역 밖 (nominatim)",
+  "Bib 합천국밥집 → igidae (nominatim)",
   "Bib 해목 → haeundae (nominatim)",
   "Bib 비비재 → gwangalli (nominatim)",
-  "Bib 백일평냉 → gwangalli (nominatim)"
+  "Bib 백일평냉 → gwangalli (nominatim)",
+  "Bib 정짓간 → 지역 밖 (node/14159896903)"
  ],
  "ambiguous": [
   {
@@ -96,14 +97,6 @@
    "hits": [
     "레스토랑 솔밤 37.521408,127.0317 cheongdam",
     "솔밤 37.515493,127.03419 -"
-   ]
-  },
-  {
-   "ko": "정짓간",
-   "en": "Jeongjitgan",
-   "hits": [
-    "정짓간 신평본점 35.095664,128.962475 -",
-    "정짓간 35.116072,129.039147 busanstation"
    ]
   }
  ],
