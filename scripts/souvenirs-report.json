@@ -1,16 +1,18 @@
 {
- "at": "2026-12-10T14:35:01.979Z",
- "osm": "61개 받음",
+ "at": "2026-12-14T08:11:12.315Z",
+ "osm": "오류: 504 https://maps.mail.ru/osm/tools/overpass/api/interpreter",
  "curated": {
-  "smss-tourplaza": "osm n11802625754",
-  "smss-cityhall": "osm n12234253836",
-  "smss-myeongdong": "osm n4416261498",
-  "kcdf-shop": "osm w468931596"
+  "smss-tourplaza": "osm",
+  "smss-cityhall": "osm",
+  "smss-myeongdong": "osm",
+  "kcdf-shop": "osm"
  },
  "kept": 41,
  "byArea": {
   "gyeongbok": 21,
-  "myeongdong": 6,
+  "jongno": 2,
+  "myeongdong": 4,
+  "dongdaemun": 1,
   "hongdae": 11,
   "seongsu": 0,
   "jamsil": 0,
@@ -22,9 +24,49 @@
   "banpo": 0,
   "ttukseom": 0,
   "mangwon": 1,
-  "dongdaemun": 1,
   "coex": 0,
-  "haebangchon": 0
+  "haebangchon": 0,
+  "cheongdam": 0,
+  "hannam": 0,
+  "jamwon": 0,
+  "gwangnaru": 0,
+  "yanghwa": 0,
+  "nanji": 0,
+  "gangseo": 0,
+  "haeundae": 0,
+  "dalmaji": 0,
+  "songjeong": 0,
+  "osiria": 0,
+  "gwangalli": 0,
+  "centum": 0,
+  "igidae": 0,
+  "seomyeon": 0,
+  "busanstation": 0,
+  "nampo": 0,
+  "gamcheon": 0,
+  "songdo": 0,
+  "yeongdo": 0,
+  "taejongdae": 0,
+  "dongnae": 0,
+  "beomeosa": 0,
+  "dadaepo": 0,
+  "hwajinpo": 0,
+  "songjiho": 0,
+  "cheonggan": 0,
+  "abai": 0,
+  "sokcho": 0,
+  "ulsanbawi": 0,
+  "seorak": 0,
+  "gongryong": 0,
+  "osaek": 0,
+  "naksan": 0,
+  "hajodae": 0,
+  "jukdo": 0,
+  "jumunjin": 0,
+  "gyeongpo": 0,
+  "anmok": 0,
+  "gangneung": 0,
+  "jeongdongjin": 0
  },
  "sample": {
   "gyeongbok": [
@@ -50,13 +92,18 @@
    "Moony Music Box",
    "Incense World"
   ],
-  "myeongdong": [
+  "jongno": [
    "서울마이소울샵 서울갤러리점",
-   "서울마이소울샵 명동관광정보센터점",
+   "서울마이소울샵 명동관광정보센터점"
+  ],
+  "myeongdong": [
    "Ari",
    "N서울타워 기프트샵",
    "라인프렌즈 명동",
    "Everything"
+  ],
+  "dongdaemun": [
+   "서울굿즈숍"
   ],
   "hongdae": [
    "ARTBOX",
@@ -85,10 +132,48 @@
   "mangwon": [
    "제로스페이스"
   ],
-  "dongdaemun": [
-   "서울굿즈숍"
-  ],
   "coex": [],
-  "haebangchon": []
+  "haebangchon": [],
+  "cheongdam": [],
+  "hannam": [],
+  "jamwon": [],
+  "gwangnaru": [],
+  "yanghwa": [],
+  "nanji": [],
+  "gangseo": [],
+  "haeundae": [],
+  "dalmaji": [],
+  "songjeong": [],
+  "osiria": [],
+  "gwangalli": [],
+  "centum": [],
+  "igidae": [],
+  "seomyeon": [],
+  "busanstation": [],
+  "nampo": [],
+  "gamcheon": [],
+  "songdo": [],
+  "yeongdo": [],
+  "taejongdae": [],
+  "dongnae": [],
+  "beomeosa": [],
+  "dadaepo": [],
+  "hwajinpo": [],
+  "songjiho": [],
+  "cheonggan": [],
+  "abai": [],
+  "sokcho": [],
+  "ulsanbawi": [],
+  "seorak": [],
+  "gongryong": [],
+  "osaek": [],
+  "naksan": [],
+  "hajodae": [],
+  "jukdo": [],
+  "jumunjin": [],
+  "gyeongpo": [],
+  "anmok": [],
+  "gangneung": [],
+  "jeongdongjin": []
  }
 }
