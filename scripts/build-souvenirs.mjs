@@ -26,8 +26,8 @@ const areaOf = (p) => AREAS.find((a) => inBox(p, a.bbox))?.id;
 const distM = (a, b) => Math.hypot((a.lon - b.lon) * 88300, (a.lat - b.lat) * 110540);
 const nk = (s) => String(s || "").replace(/\s|\(.*?\)|[·.,'’-]/g, "").toLowerCase();
 const r6 = (v) => +Number(v).toFixed(6);
-// 모든 지역을 감싸는 상자 (직접 고른 가게 이름 찾기용)
-const ALL = AREAS.reduce(([s, w, n, e], a) => [Math.min(s, a.bbox[0]), Math.min(w, a.bbox[1]), Math.max(n, a.bbox[2]), Math.max(e, a.bbox[3])], [90, 180, -90, -180]);
+// 직접 고른 가게(서울) 이름 찾기는 서울 지역 네모 안에서만 (부산·강원까지 합친 네모는 전국만 해서 Overpass가 시간 초과)
+const ALL = AREAS.filter((a) => !a.city || a.city === "seoul").reduce(([s, w, n, e], a) => [Math.min(s, a.bbox[0]), Math.min(w, a.bbox[1]), Math.max(n, a.bbox[2]), Math.max(e, a.bbox[3])], [90, 180, -90, -180]);
 
 // 이름으로 고르는 기념품 가게 / 기념품 가게로 보지 않을 것
 // 한지는 이름 끝이나 한지공예·한지마트처럼 (사람 이름 "한지현" 같은 건 빼려고)
