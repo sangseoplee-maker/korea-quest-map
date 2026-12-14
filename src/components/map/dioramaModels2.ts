@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Batch, balustrade, beam, eaveY, glassTex, hall, lathe, makeKit, rectPts, rng, roof, scaleUV, steps, tiledWall, windowTex, type Infill, type Kit, type RoofOpt } from "./dioramaKit";
-import { BUILD, V, addLights, centered, ctex, hanokHouse, hanokL, houseMats, jars, pavilion, placed, sign, water, type DioModel } from "./dioramaModels";
+import { V, addLights, centered, ctex, hanokHouse, hanokL, houseMats, jars, pavilion, placed, sign, water, type DioModel } from "./dioramaModels";
 import { hexPavilion, pine, rectPavilion, seatedBuddha, standingGuanyin } from "./sights";
 import { graniteTexture } from "./granite";
 
@@ -11,7 +11,7 @@ import { graniteTexture } from "./granite";
 
 // ───────────────── 공통 도구 ─────────────────
 
-function stoneMats(kit: Kit, night: boolean) {
+export function stoneMats(kit: Kit, night: boolean) {
   const t = graniteTexture(false);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return {
@@ -27,7 +27,7 @@ function stoneMats(kit: Kit, night: boolean) {
 }
 
 /** 찌그러진 공 바위 */
-function rock(b: Batch, mat: THREE.Material, x: number, y: number, z: number, sx: number, sy: number, sz: number, seed = 1) {
+export function rock(b: Batch, mat: THREE.Material, x: number, y: number, z: number, sx: number, sy: number, sz: number, seed = 1) {
   const geo = new THREE.IcosahedronGeometry(1, 2);
   const p = geo.getAttribute("position") as THREE.BufferAttribute;
   const r = rng(seed);
@@ -42,7 +42,7 @@ function rock(b: Batch, mat: THREE.Material, x: number, y: number, z: number, sx
 }
 
 /** 법당·전각: 기단 + 기둥·창호 + 지붕. 돌려 두려면 placed 대신 ry 그룹을 씀 */
-function templeHall(kit: Kit, b: Batch, o: { xw: number[]; zw: number[]; x?: number; z: number; y: number; colH: number; roofH: number; over: number; type: RoofOpt["type"]; plat?: number; bracket?: number; front?: Infill; sides?: Infill; ridge?: number; colR?: number }) {
+export function templeHall(kit: Kit, b: Batch, o: { xw: number[]; zw: number[]; x?: number; z: number; y: number; colH: number; roofH: number; over: number; type: RoofOpt["type"]; plat?: number; bracket?: number; front?: Infill; sides?: Infill; ridge?: number; colR?: number }) {
   const cx = o.x ?? 0;
   const xs = centered(o.xw).map((v) => v + cx), zs = centered(o.zw).map((v) => v + o.z);
   const W = (xs[xs.length - 1] - xs[0]) / 2, D = (zs[zs.length - 1] - zs[0]) / 2;
@@ -61,7 +61,7 @@ function templeHall(kit: Kit, b: Batch, o: { xw: number[]; zw: number[]; x?: num
 }
 
 /** 석탑 (층수, 아래 너비) */
-function stonePagoda(b: Batch, st: THREE.Material, x: number, z: number, floors: number, w0: number, y0 = 0) {
+export function stonePagoda(b: Batch, st: THREE.Material, x: number, z: number, floors: number, w0: number, y0 = 0) {
   b.box(w0 * 1.7, w0 * 0.5, w0 * 1.7, st, x, y0, z);
   b.box(w0 * 1.3, w0 * 0.65, w0 * 1.3, st, x, y0 + w0 * 0.5, z);
   let y = y0 + w0 * 1.15;
@@ -81,7 +81,7 @@ function stonePagoda(b: Batch, st: THREE.Material, x: number, z: number, floors:
 }
 
 /** 큰 활엽수 (회화나무·느티나무) */
-function bigTree(b: Batch, bark: THREE.Material, leaf: THREE.Material, x: number, z: number, h: number, spread: number, seed: number, y0 = 0) {
+export function bigTree(b: Batch, bark: THREE.Material, leaf: THREE.Material, x: number, z: number, h: number, spread: number, seed: number, y0 = 0) {
   const r = rng(seed);
   b.add(new THREE.CylinderGeometry(h * 0.05, h * 0.09, h * 0.55, 8).translate(x, y0 + h * 0.275, z), bark);
   for (let i = 0; i < 4; i++) {
@@ -99,7 +99,7 @@ function bigTree(b: Batch, bark: THREE.Material, leaf: THREE.Material, x: number
 }
 
 /** 연등 줄: (x0,z0)부터 nx×nz개, 밤엔 빛남 */
-function lanterns(g: THREE.Group, night: boolean, x0: number, z0: number, nx: number, nz: number, dx: number, dz: number, y: number, seed: number, sag = 0.5) {
+export function lanterns(g: THREE.Group, night: boolean, x0: number, z0: number, nx: number, nz: number, dx: number, dz: number, y: number, seed: number, sag = 0.5) {
   const cols = ["#e8505b", "#f9a826", "#ff7eb6", "#46b07a", "#3c8dde", "#fff1c9"];
   const mat = night ? new THREE.MeshBasicMaterial({ color: "#ffffff" }) : new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.6 });
   const m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.3, 8, 6), mat, nx * nz);
@@ -117,7 +117,7 @@ function lanterns(g: THREE.Group, night: boolean, x0: number, z0: number, nx: nu
 }
 
 /** 일주문: 기둥 넷 한 줄 + 큰 다포 + 맞배지붕. stone이면 아래가 돌기둥(범어사) */
-function iljumun(kit: Kit, b: Batch, x: number, z: number, o: { w: number; stone: boolean; y?: number }) {
+export function iljumun(kit: Kit, b: Batch, x: number, z: number, o: { w: number; stone: boolean; y?: number }) {
   const y = o.y ?? 0;
   const xs = [-o.w * 1.45, -o.w / 2, o.w / 2, o.w * 1.45].map((v) => v + x);
   const sh = o.stone ? 2.0 : 0;
@@ -137,7 +137,7 @@ function iljumun(kit: Kit, b: Batch, x: number, z: number, o: { w: number; stone
 }
 
 /** 회전목마 (돌아가는 그룹을 돌려줌) */
-function carousel(kit: Kit, g: THREE.Group, night: boolean, x: number, z: number, R = 7) {
+export function carousel(kit: Kit, g: THREE.Group, night: boolean, x: number, z: number, R = 7) {
   const b = new Batch();
   b.add(new THREE.CylinderGeometry(R + 0.6, R + 0.8, 0.8, 32).translate(x, 0.4, z), kit.M("#d8c08a"));
   const stripes = ctex(256, 64, (c, w, h) => {
@@ -182,7 +182,7 @@ function carousel(kit: Kit, g: THREE.Group, night: boolean, x: number, z: number
 }
 
 /** 동화 성 탑 (원기둥 + 원뿔 지붕) */
-function castleTower(b: Batch, wall: THREE.Material, cone: THREE.Material, tip: THREE.Material, x: number, z: number, r: number, h: number, ch: number, y0 = 0) {
+export function castleTower(b: Batch, wall: THREE.Material, cone: THREE.Material, tip: THREE.Material, x: number, z: number, r: number, h: number, ch: number, y0 = 0) {
   const cg = new THREE.CylinderGeometry(r, r * 1.05, h, 20);
   scaleUV(cg, Math.max(1, r), h / 6);
   b.add(cg.translate(x, y0 + h / 2, z), wall);
@@ -654,69 +654,206 @@ function busanTower(night: boolean): DioModel {
   };
 }
 
-// ───────────────── 광안대교: 주탑 하나와 양옆 현수교 구간 (복층) ─────────────────
+/**
+ * 부산불꽃축제처럼: 다리 위 하늘로 쏘아 올려 터지는 불꽃 + 다리 위층에서 바다로 쏟아지는 나이아가라 불꽃.
+ * 시간 t만으로 계산 (상태 없음). 좌표는 실제 m에 SC를 곱해 g에 그림.
+ */
+function bridgeFireworks(g: THREE.Group, SC: number, TX: number, Y2: number) {
+  const K = 10, P = 110, T = 5.2; // 동시에 도는 불꽃 수 · 불꽃당 알갱이 · 한 바퀴(초)
+  const C = 520; // 나이아가라 알갱이
+  const n = K * (P + 1) + C;
+  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  const mat = new THREE.PointsMaterial({ size: 3.4, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+  const pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false;
+  g.add(pts);
+  const glow = new THREE.PointLight("#ffd28a", 0, 400);
+  g.add(glow);
+  const hash = (a: number, b: number) => {
+    const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  const palette = [[1, 0.35, 0.35], [1, 0.8, 0.3], [0.4, 0.7, 1], [0.6, 1, 0.5], [1, 0.5, 0.9], [1, 1, 0.9]];
+  // 알갱이마다 정해진 방향 (구 위 고르게)
+  const dir = Array.from({ length: P }, (_, i) => {
+    const y = 1 - (2 * (i + 0.5)) / P, r = Math.sqrt(1 - y * y), a = i * 2.39996;
+    return [Math.cos(a) * r, y, Math.sin(a) * r];
+  });
+  const G = 9.8;
+  return (t: number) => {
+    let k = 0, flash = 0;
+    for (let i = 0; i < K; i++) {
+      const lt = t + (i * T) / K;
+      const cyc = Math.floor(lt / T), u = lt - cyc * T;
+      const x0 = (hash(i, cyc) * 2 - 1) * TX * 1.5, z0 = (hash(i + 50, cyc) * 2 - 1) * 80 - 60;
+      const hb = 190 + hash(i + 90, cyc) * 120;
+      const c = palette[Math.floor(hash(i + 7, cyc) * palette.length)];
+      const rise = 1.6, sp = 170 + hash(i + 3, cyc) * 90;
+      // 솟는 꼬리
+      const up = Math.min(1, u / rise);
+      pos.set([x0 * SC, (u < rise ? hb * up * (2 - up) : hb) * SC, z0 * SC], k * 3);
+      col.set(u < rise ? [1, 0.85, 0.6] : [0, 0, 0], k * 3);
+      k++;
+      const bt = u - rise, life = 2.8;
+      const on = bt > 0 && bt < life;
+      const fade = on ? Math.max(0, 1 - bt / life) ** 1.4 : 0;
+      if (on && bt < 0.3) flash += 1 - bt / 0.3;
+      for (let p = 0; p < P; p++) {
+        if (!on) {
+          pos.set([x0 * SC, hb * SC, z0 * SC], k * 3);
+          col.set([0, 0, 0], k * 3);
+        } else {
+          const [dx, dy, dz] = dir[p];
+          const s = sp * (1 - Math.exp(-bt * 2.2)) / 2.2; // 공기 저항으로 퍼짐이 느려짐
+          pos.set([(x0 + dx * s) * SC, (hb + dy * s - 0.5 * G * bt * bt * 2.2) * SC, (z0 + dz * s) * SC], k * 3);
+          const tw = p % 3 === 0 ? 0.6 + 0.4 * Math.sin(t * 30 + p) : 1;
+          col.set([c[0] * fade * tw, c[1] * fade * tw, c[2] * fade * tw], k * 3);
+        }
+        k++;
+      }
+    }
+    // 나이아가라: 주경간 위층 가장자리에서 금빛 불꽃이 바다로 떨어짐
+    for (let q = 0; q < C; q++) {
+      const x = -TX * 0.9 + (q / C) * TX * 1.8;
+      const ph = (t * 0.55 + hash(q, 1)) % 1;
+      const y = Y2 - ph * Y2;
+      const f = 1 - ph;
+      pos.set([x * SC, y * SC, (16 + hash(q, 2) * 2) * SC], k * 3);
+      col.set([1 * f, 0.78 * f, 0.35 * f], k * 3);
+      k++;
+    }
+    geo.attributes.position.needsUpdate = true;
+    geo.attributes.color.needsUpdate = true;
+    glow.intensity = 40 + flash * 260;
+    glow.position.set(0, 180 * SC, 0);
+  };
+}
+
+// ───────────────── 광안대교: 현수교 구간 전체(주경간 500m + 측경간 200m×2) · 주탑 둘 · 앵커리지 · 복층 트러스 · 접속 고가 ─────────────────
+// 실제 크기로 짓고 통째로 줄여(mini) 받침에 올림. 주탑 높이 약 116m, 위층(해운대 방향)·아래층(남천동 방향) 복층.
 function gwanganBridge(night: boolean): DioModel {
   const kit = makeKit(night);
+  const SC = 0.2; // 실제의 20%
   const g = new THREE.Group();
+  const m = new THREE.Group(); // 실제 크기(m) 좌표
+  m.scale.setScalar(SC);
+  g.add(m);
   const b = new Batch();
-  g.add(new THREE.Mesh(new THREE.PlaneGeometry(240, 240).rotateX(-Math.PI / 2).translate(0, 0.25, 0), water(night)));
-  const steel = kit.M("#e9ecef", undefined, { roughness: 0.45, metalness: 0.35 });
-  const deckM = kit.M("#b9bec4", undefined, { roughness: 0.7 });
+  const steel = kit.M("#eef0f2", undefined, { roughness: 0.4, metalness: 0.3 });
+  const trussM = kit.M("#d5dade", undefined, { roughness: 0.45, metalness: 0.35 });
   const asphalt = kit.M("#4a4d52", undefined, { roughness: 0.9 });
-  const cableM = new THREE.MeshStandardMaterial({ color: "#d9dde2", roughness: 0.4, metalness: 0.5, emissive: new THREE.Color(night ? "#ff3aa0" : "#000"), emissiveIntensity: night ? 1.2 : 0 });
-  const L = 160, Y1 = 26, Y2 = 35, Wd = 11; // 다리 길이 (받침 밖은 잘림)·아래층·위층·반너비
-  // 주탑: 두 다리 + 가로보 (높이 105m)
-  const TH = 105;
+  const conc = kit.M("#c9c6bf", undefined, { roughness: 0.9 });
+  const cableM = new THREE.MeshStandardMaterial({ color: "#e6e9ec", roughness: 0.35, metalness: 0.5, emissive: new THREE.Color(night ? "#ff3aa0" : "#000"), emissiveIntensity: night ? 1.4 : 0 });
+  const towerGlow = new THREE.MeshStandardMaterial({ color: "#eef0f2", roughness: 0.4, metalness: 0.3, emissive: new THREE.Color(night ? "#3a7bff" : "#000"), emissiveIntensity: night ? 0.7 : 0 });
+  const TX = 250, AX = 450, END = 580; // 주탑 · 앵커리지 · 접속 고가 끝 (x, m)
+  const Y1 = 30, Y2 = 41, W = 13; // 아래층 · 위층 높이, 반너비
+  const TH = 116, CZ = W + 1.5; // 주탑 높이 · 케이블 면
+  const deckY = (x: number) => (Math.abs(x) <= AX ? 0 : -Math.min(1, (Math.abs(x) - AX) / (END - AX)) * 14); // 접속 고가는 끝으로 갈수록 낮아짐
+  // 복층 상판 + 워런 트러스 (구간을 잘게 나눠 높이를 따라감)
+  const step = 20;
+  for (let x = -END; x < END; x += step) {
+    const xa = x, xb = x + step, xm = x + step / 2;
+    const ya = deckY(xa), yb = deckY(xb), dy = yb - ya, len = Math.hypot(step, dy), rz = Math.atan2(dy, step);
+    for (const [y0, top] of [[Y1, false], [Y2, true]] as const) {
+      const yy = y0 + (ya + yb) / 2;
+      const deck = new THREE.BoxGeometry(len, 1.2, W * 2);
+      deck.rotateZ(rz);
+      deck.translate(xm, yy - 0.6, 0);
+      b.add(deck, trussM);
+      const road = new THREE.BoxGeometry(len, 0.08, W * 2 - 1.6);
+      road.rotateZ(rz);
+      road.translate(xm, yy + 0.04, 0);
+      b.add(road, asphalt);
+      if (top) for (const sz of [-1, 1]) b.add(beam(V(xa, Y2 + ya + 0.9, sz * (W - 0.3)), V(xb, Y2 + yb + 0.9, sz * (W - 0.3)), 0.25, 0.25), steel); // 난간
+    }
+    for (const sz of [-1, 1]) {
+      const zz = sz * (W - 0.2);
+      b.add(beam(V(xa, Y1 + ya, zz), V(xm, Y2 + (ya + yb) / 2 - 1.2, zz), 0.6, 0.6), trussM);
+      b.add(beam(V(xm, Y2 + (ya + yb) / 2 - 1.2, zz), V(xb, Y1 + yb, zz), 0.6, 0.6), trussM);
+    }
+    // 접속 고가 교각 (40m 마다)
+    if (Math.abs(x) > AX + 10 && Math.round(x) % 40 === 0) for (const sz of [-1, 1]) b.box(4, Y1 + deckY(x) - 1.2, 4, conc, x, 0, sz * 8);
+  }
+  // 주탑 (두 다리 + 가로보 셋), 바다 속 기초
+  const tb = new Batch();
+  for (const tx of [-TX, TX]) {
+    for (const sz of [-1, 1]) {
+      const leg = new THREE.CylinderGeometry(2.6, 3.4, TH, 4, 1);
+      leg.rotateY(Math.PI / 4);
+      leg.scale(1.1, 1, 0.9);
+      leg.translate(tx, TH / 2, sz * CZ);
+      tb.add(leg, towerGlow);
+    }
+    for (const y of [Y1 - 3.5, 78, TH - 4]) tb.box(5, 4.5, CZ * 2 + 4, towerGlow, tx, y, 0);
+    b.add(new THREE.CylinderGeometry(15, 17, 6, 20).scale(1, 1, 1.6).translate(tx, 2, 0), conc);
+  }
+  // 앵커리지 (바다 위 큰 콘크리트 덩이)
+  for (const ax of [-AX, AX]) {
+    b.box(46, 30, 46, conc, ax + Math.sign(ax) * 18, 0, 0, 0, [4, 3]);
+  }
+  // 주케이블: 주경간 포물선(가운데 최저 = 위층 위 4m) · 측경간 (주탑 꼭대기 → 앵커리지)
+  const yMid = Y2 + 4;
+  const cy = (x: number) => {
+    const ax = Math.abs(x);
+    if (ax <= TX) return yMid + (TH - yMid) * (ax / TX) ** 2;
+    const t = (ax - TX) / (AX - TX); // 측경간: 약한 처짐
+    return TH + (Y2 + 6 - TH) * t - Math.sin(t * Math.PI) * 9;
+  };
   for (const sz of [-1, 1]) {
-    b.add(new THREE.BoxGeometry(5.5, TH, 5).translate(0, TH / 2, sz * (Wd + 2.5)), steel);
-    b.box(9, 3, 9, kit.m.granite, 0, 0, sz * (Wd + 2.5));
+    for (let x = -AX; x < AX; x += 5) b.add(beam(V(x, cy(x), sz * CZ), V(x + 5, cy(x + 5), sz * CZ), 1.1, 1.1), cableM);
+    for (let x = -AX + 10; x < AX - 5; x += 12) {
+      if (Math.abs(Math.abs(x) - TX) < 6) continue;
+      const top = cy(x), bot = Y2 + 1;
+      if (top - bot > 1) b.add(new THREE.BoxGeometry(0.35, top - bot, 0.35).translate(x, bot + (top - bot) / 2, sz * CZ), cableM);
+    }
   }
-  for (const y of [Y1 - 3, 70, TH - 3]) b.box(5, 4, Wd * 2 + 5, steel, 0, y, 0);
-  // 복층 상판 (트러스로 이음)
-  for (const [y, top] of [[Y1, false], [Y2, true]] as const) {
-    b.box(L, 1.4, Wd * 2, deckM, 0, y - 1.4, 0);
-    b.box(L, 0.1, Wd * 2 - 1.2, asphalt, 0, y, 0);
-    for (const sz of [-1, 1]) b.box(L, 1.1, 0.3, steel, 0, y, sz * (Wd - 0.3));
-    if (top) for (let x = -L / 2; x < L / 2; x += 6) for (const sz of [-1, 1]) b.add(beam(V(x, Y1, sz * (Wd - 0.2)), V(x + 6, Y2 - 1.4, sz * (Wd - 0.2)), 0.35, 0.35), steel);
-  }
-  // 교각 (먼 쪽)
-  for (const x of [-72, 72]) for (const sz of [-1, 1]) b.box(3, Y1 - 1.4, 3, kit.m.stoneLight, x, 0, sz * 7);
-  // 주케이블 (포물선) + 행어
-  const cy = (x: number) => 40 + (TH - 40) * Math.pow(1 - Math.min(1, Math.abs(x) / 250), 2);
-  for (const sz of [-1, 1]) {
-    for (let x = -L / 2; x < L / 2; x += 4) b.add(beam(V(x, cy(x), sz * (Wd + 2.5)), V(x + 4, cy(x + 4), sz * (Wd + 2.5)), 0.7, 0.7), cableM);
-    for (let x = -L / 2 + 6; x < L / 2; x += 8) if (Math.abs(x) > 4) b.add(new THREE.BoxGeometry(0.15, cy(x) - Y2, 0.15).translate(x, Y2 + (cy(x) - Y2) / 2, sz * (Wd + 2.5)), cableM);
-  }
-  b.box(240, 0.5, 18, kit.M("#e8dcc0", undefined, { roughness: 1 }), 0, 0, 52);
-  b.build(g);
-  // 달리는 차 (두 층, 양방향)
-  const carGeo = new THREE.BoxGeometry(4.2, 1.5, 1.9);
-  const cars = new THREE.InstancedMesh(carGeo, new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.4 }), 48);
+  b.build(m);
+  tb.build(m);
+  // 바다 + 앞 광안리 해변(모래·산책로) — 건물은 다리를 가려서 두지 않음
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2).translate(0, 0.25, 0), water(night));
+  g.add(sea);
+  const sb = new Batch();
+  const BZ = 62; // 해변 시작 z (줄인 좌표)
+  sb.box(400, 0.6, 60, kit.M("#e8dcc0", undefined, { roughness: 1 }), 0, 0, BZ + 30);
+  sb.box(400, 0.7, 8, kit.M("#cfc8bb", undefined, { roughness: 1 }), 0, 0, BZ + 26);
+  sb.build(g);
+  // 달리는 차 (위층·아래층, 실제 크기 좌표)
+  const L = END * 2;
+  const cars = new THREE.InstancedMesh(new THREE.BoxGeometry(4.4, 1.6, 2), new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.4, emissive: new THREE.Color(night ? "#ffe9b0" : "#000"), emissiveIntensity: night ? 0.4 : 0 }), 120);
   const cr = rng(3);
-  const carData = Array.from({ length: 48 }, (_, i) => ({ lane: i % 8, off: cr() * L, sp: 14 + cr() * 6 }));
+  const carData = Array.from({ length: 120 }, (_, i) => ({ lane: i % 8, off: cr() * L, sp: 18 + cr() * 8 }));
   const pal = ["#e74c3c", "#ecf0f1", "#2c3e50", "#3498db", "#95a5a6", "#f1c40f"];
   carData.forEach((_, i) => cars.setColorAt(i, new THREE.Color(pal[i % pal.length])));
-  g.add(cars);
+  m.add(cars);
   const o = new THREE.Object3D();
+  const fireworks = night ? bridgeFireworks(g, SC, TX, Y2) : null;
   return {
     group: g,
+    mini: SC,
+    cam: { yaw: 0.3, dist: 0.62, lift: 0.62 },
     clip: true,
-    keep: [46, 18],
+    keep: [END * SC, 24],
     path: 0,
-    noTree: (_x, z) => z < 46,
-    ground: (_x, z) => (z > 43 ? 0.5 : 0.25),
-    walk: [[-44, 45, 44, 52, 0.5]],
+    noTree: (_x, z) => z < BZ + 38,
+    ground: (_x, z) => (z > BZ ? 0.6 : 0.25),
+    walk: [[-150, BZ + 23, 150, BZ + 29, 0.7]],
     update: (t) => {
       carData.forEach((c, i) => {
-        const dir = c.lane % 2 ? 1 : -1;
-        const x = (((c.off + t * c.sp * dir) % L) + L) % L - L / 2;
-        const deck = c.lane < 4 ? Y2 : Y1;
-        o.position.set(x, deck + 0.85, (c.lane % 4 < 2 ? -1 : 1) * (2.5 + (c.lane % 2) * 3.5));
+        const up = c.lane < 4; // 위층은 해운대 쪽(+x), 아래층은 반대
+        const x = (((c.off + t * c.sp * (up ? 1 : -1)) % L) + L) % L - END;
+        o.position.set(x, (up ? Y2 : Y1) + deckY(x) + 0.9, -W + 2.5 + (c.lane % 4) * ((W * 2 - 5) / 3));
         o.updateMatrix();
         cars.setMatrixAt(i, o.matrix);
       });
       cars.instanceMatrix.needsUpdate = true;
-      if (night) cableM.emissive.setHSL((t * 0.04) % 1, 0.9, 0.5);
+      fireworks?.(t);
+      if (night) {
+        cableM.emissive.setHSL((t * 0.04) % 1, 0.9, 0.5);
+        towerGlow.emissive.setHSL((t * 0.04 + 0.5) % 1, 0.8, 0.35);
+      }
     },
   };
 }
@@ -935,7 +1072,7 @@ function sinheungsa(night: boolean): DioModel {
 }
 
 /** 오죽 숲: 가는 검은 대 + 잎 덩이 */
-function bamboo(g: THREE.Group, kit: Kit, spots: [number, number, number, number][], seed: number) {
+export function bamboo(g: THREE.Group, kit: Kit, spots: [number, number, number, number][], seed: number) {
   const r = rng(seed);
   const list: [number, number, number][] = [];
   for (const [x0, z0, x1, z1] of spots) {
@@ -1146,8 +1283,3 @@ export const BUILD2: Record<string, (night: boolean) => DioModel> = {
   hajodae,
   yeonggeumjeong,
 };
-
-export function buildDioramaAny(id: string, night: boolean): DioModel | null {
-  const f = BUILD[id] ?? BUILD2[id];
-  return f ? f(night) : null;
-}

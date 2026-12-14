@@ -8,7 +8,8 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import type { Locale } from "@/lib/i18n";
-import { buildDioramaAny as buildDiorama } from "./map/dioramaModels2";
+import { buildDioramaAny as buildDiorama } from "./map/dioramaAll";
+import type { DioModel } from "./map/dioramaModels";
 import { loadNature, treeSet, type TreeModel } from "./map/nature";
 import s from "./DioramaView.module.css";
 
@@ -137,6 +138,7 @@ interface Built {
   R: number;
   H: number;
   top: number;
+  cam?: DioModel["cam"];
   update: (t: number) => void;
 }
 
@@ -252,11 +254,12 @@ function buildScene(placeId: string, night: boolean, name: string, sub: string, 
   const inYard = (x: number, z: number) => (lm.forest ? false : hill ? Math.hypot(x, z) < rf * 1.05 : Math.abs(x) < kx + 2 && Math.abs(z) < kz + 2);
   const onPath = (x: number, z: number) => pw > 0 && !hill && Math.abs(x) < pw / 2 + 2 && z > 0;
   const spots: [number, number, number][] = [];
+  const ms = lm.mini ?? 1;
   const tN = lm.forest ? Math.round((R * R) / 30) : hill ? 70 : Math.round(30 + (R * R) / 90);
   for (let i = 0; i < 1500 && spots.length < tN; i++) {
     const x = (rnd() * 2 - 1) * R * 0.92, z = (rnd() * 2 - 1) * R * 0.92;
-    if (inYard(x, z) || onPath(x, z) || lm.noTree?.(x, z) || spots.some(([a, b]) => Math.hypot(a - x, b - z) < 5.5)) continue;
-    spots.push([x, z, 7 + rnd() * 5]);
+    if (inYard(x, z) || onPath(x, z) || lm.noTree?.(x, z) || spots.some(([a, b]) => Math.hypot(a - x, b - z) < 5.5 * ms)) continue;
+    spots.push([x, z, (7 + rnd() * 5) * ms]);
   }
   const leafMat = new THREE.MeshStandardMaterial({ color: night ? "#3f6b48" : "#5f9e4f", roughness: 0.9, flatShading: true });
   const pineMat = new THREE.MeshStandardMaterial({ color: night ? "#2f5640" : "#3f7d4c", roughness: 0.9, flatShading: true });
@@ -292,9 +295,9 @@ function buildScene(placeId: string, night: boolean, name: string, sub: string, 
   }
 
   // 가로등 (밤엔 불 켜짐) — 실제 크기 4.5m
-  const lampH = 4.5;
+  const lampH = 4.5 * ms;
   const poleGeo = new THREE.CylinderGeometry(0.08, 0.11, lampH, 6).translate(0, lampH / 2, 0);
-  const bulbGeo = new THREE.SphereGeometry(0.32, 10, 8).translate(0, lampH, 0);
+  const bulbGeo = new THREE.SphereGeometry(0.32 * ms, 10, 8).translate(0, lampH, 0);
   const poleMat = new THREE.MeshStandardMaterial({ color: "#3a3f46", roughness: 0.6 });
   const bulbMat = new THREE.MeshStandardMaterial({ color: "#fff3c4", emissive: night ? "#ffcf6e" : "#000000", emissiveIntensity: night ? 2.2 : 0 });
   const lampAt: [number, number][] = [];
@@ -316,7 +319,7 @@ function buildScene(placeId: string, night: boolean, name: string, sub: string, 
   }
 
   // 사람: 실제 크기(1.7m)로 마당·길을 오가는 작은 인형
-  const pH = 1.75;
+  const pH = 1.75 * ms;
   const bodyGeo = new THREE.CylinderGeometry(pH * 0.15, pH * 0.19, pH * 0.62, 6).translate(0, pH * 0.31, 0);
   const headGeo = new THREE.SphereGeometry(pH * 0.13, 8, 6).translate(0, pH * 0.76, 0);
   const areas = lm.walk?.length ? lm.walk : [[-kx, kz, kx, kz + 6, 0] as [number, number, number, number, number]];
@@ -339,7 +342,7 @@ function buildScene(placeId: string, night: boolean, name: string, sub: string, 
     const a = pick();
     const [x0, z0] = pt(a), [x1, z1] = pt(a);
     const len = Math.max(1, Math.hypot(x1 - x0, z1 - z0));
-    return { x0, z0, x1, z1, y: a[4], len, sp: 0.35 + rnd() * 0.2, ph: rnd() * len * 2, bob: rnd() * 6 };
+    return { x0, z0, x1, z1, y: a[4], len, sp: (0.35 + rnd() * 0.2) * ms, ph: rnd() * len * 2, bob: rnd() * 6 };
   });
   walkers.forEach((_, i) => body.setColorAt(i, new THREE.Color(palette[i % palette.length])));
   body.castShadow = head.castShadow = true;
@@ -366,6 +369,7 @@ function buildScene(placeId: string, night: boolean, name: string, sub: string, 
     R,
     H,
     top,
+    cam: lm.cam,
     update: (t) => {
       lm.update?.(t);
       placeWalkers(t);
@@ -465,7 +469,10 @@ export default function DioramaView({ placeId, name, nameKo, locale, initialNigh
       const dist = Math.max(R * 4.9, H * (tall ? 2.9 : 2.5), (R * (aspect < 1 ? 6.3 : 5.6)) / Math.min(aspect, 1.13)); // 마지막 항: 좁은 화면에서도 받침 양옆이 들어오게
       // 높은 탑은 또렷한 띠를 넓게 (꼭대기가 뭉개지지 않게)
       tiltH.uniforms.band.value = tiltV.uniforms.band.value = tall ? 0.3 : 0.14;
-      camera.position.set(dist * 0.62, tgtY + dist * 0.5, dist * 0.62);
+      // 모형이 정한 첫 시점 (긴 다리처럼 옆에서 봐야 하는 것): 방위각·거리·높이 비율
+      const cv = built.cam;
+      const yaw = cv?.yaw ?? Math.PI / 4, cd = dist * (cv?.dist ?? 1), hr = cd * 0.877;
+      camera.position.set(Math.sin(yaw) * hr, tgtY + cd * 0.5 * (cv?.lift ?? 1), Math.cos(yaw) * hr);
       controls.minDistance = dist * 0.35;
       controls.maxDistance = dist * 1.6;
       camera.near = dist * 0.01;

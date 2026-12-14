@@ -24,6 +24,10 @@ export interface DioModel {
   forest?: boolean;
   /** 강물·다리처럼 받침 밖으로 뻗는 것을 받침 가장자리에서 자름 */
   clip?: boolean;
+  /** 줄인 모형(예: 0.22 = 실제의 22%) — 나무·가로등·사람도 같은 비율로 작게 */
+  mini?: number;
+  /** 첫 시점: yaw(+z에서 +x쪽 각, 기본 π/4) · dist(기본 거리의 배수) · lift(높이 비율) */
+  cam?: { yaw?: number; dist?: number; lift?: number };
 }
 
 export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
