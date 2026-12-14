@@ -320,6 +320,12 @@
   padding: 6px 0;
   font-size: var(--fs-md);
   font-weight: var(--fw-b);
+  background: rgba(127, 135, 170, 0.16);
+  color: var(--tx);
+  border: 1px solid var(--bd);
+  border-radius: var(--r-sm);
+  -webkit-appearance: none;
+  appearance: none;
 }
 .worldRiver {
   fill: none;
