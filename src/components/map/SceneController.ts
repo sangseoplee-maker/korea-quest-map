@@ -2,6 +2,8 @@ import { buildFestivalFx, type FestFxSpec } from "./festivalFx";
 import { buildFogLand, type FogLand } from "./fogLand";
 import { buildOuterCity, type OuterCity, type OuterPart } from "./outerCity";
 import * as THREE from "three";
+import { buildShore } from "./shore";
+import { buildTerrain, demHeight, demSlope, makeDem, type Dem } from "./terrain";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -77,6 +79,17 @@ function hash(i: number) {
   let x = (i + 1) * 2654435761;
   x ^= x >>> 15;
   return (x >>> 0) / 4294967295;
+}
+
+/** [폭, x0, z0, x1, z1, …] 선을 maxLen(미터)보다 긴 마디마다 잘게 나눔 */
+function densify(l: number[], maxLen: number): number[] {
+  const out = [l[0], l[1], l[2]];
+  for (let i = 1; i + 3 < l.length; i += 2) {
+    const x1 = l[i], z1 = l[i + 1], x2 = l[i + 2], z2 = l[i + 3];
+    const n = Math.max(1, Math.ceil(Math.hypot(x2 - x1, z2 - z1) / maxLen));
+    for (let k = 1; k <= n; k++) out.push(x1 + ((x2 - x1) * k) / n, z1 + ((z2 - z1) * k) / n);
+  }
+  return out;
 }
 
 function shapeFrom(c: number[], start: number, scale = 1, cx = 0, cz = 0): THREE.Shape | null {
@@ -212,7 +225,10 @@ function disposeTree(o: THREE.Object3D) {
     if (m.geometry) m.geometry.dispose();
     const mat = m.material as THREE.Material | THREE.Material[] | undefined;
     if (Array.isArray(mat)) mat.forEach((x) => x.dispose());
-    else mat?.dispose();
+    else {
+      (mat as THREE.MeshStandardMaterial | undefined)?.map?.dispose(); // 지형 그림 등
+      mat?.dispose();
+    }
   });
 }
 
@@ -342,6 +358,7 @@ export class SceneController {
   private places: MapPoint[] = [];
   private anchors = new Map<string, THREE.Vector3>();
   private hills: { x: number; z: number; r: number; h: number }[] = [];
+  private dem?: Dem; // 실제 지형 높이 격자 (산·바위 지역)
 
   private pointers = new Map<number, { x: number; y: number }>();
   private input: { down: (e: PointerEvent) => void; move: (e: PointerEvent) => void; up: (e: PointerEvent) => void } | null = null;
@@ -444,6 +461,9 @@ export class SceneController {
       const [x, z] = toLocal(h.lat, h.lon, o);
       return { x, z, r: h.r, h: h.h };
     });
+    // 실제 지형 격자가 있으면 둥근 언덕 대신 그것으로
+    this.dem = makeDem(data.e, this.extent.hw, this.extent.hd);
+    if (this.dem) this.hills = [];
     this.rebuild();
     this.resetCamera(true);
   }
@@ -1018,6 +1038,7 @@ export class SceneController {
   // ───────────────────────── 지도 만들기
 
   private heightAt(x: number, z: number) {
+    if (this.dem) return demHeight(this.dem, x, z);
     let y = 0;
     for (const h of this.hills) {
       const d = Math.hypot(x - h.x, z - h.z) / h.r;
@@ -1091,8 +1112,13 @@ export class SceneController {
     if (this.toon) patchToonWater(this.mats.water);
     this.mats.green = new THREE.MeshStandardMaterial({ color: P.green, roughness: 0.95 });
     // 물을 녹지보다 위에: 공원 안의 호수(석촌호수 등)가 공원 녹지에 덮이지 않게
-    this.addGroundZones(data, P);
-    this.addFlat(data.g, this.mats.green, 0.3);
+    if (this.dem) {
+      // 실제 지형: 녹지·모래·시가지·물을 땅 그림으로 칠한 지형 메시 (납작한 바닥 무늬는 산에 묻혀서 대신함)
+      this.world.add(buildTerrain(this.dem, data, P, this.env.style === "real").group);
+    } else {
+      this.addGroundZones(data, P);
+      this.addFlat(data.g, this.mats.green, 0.3);
+    }
     this.addFlat(data.w, this.mats.water, 0.45);
     // 바다 위 작은 섬 (해안선 고리)
     if (data.l?.length) this.addFlat(data.l, new THREE.MeshStandardMaterial({ color: P.green, roughness: 0.95 }), 0.48);
@@ -1106,6 +1132,9 @@ export class SceneController {
       spk.visible = this.fx.sparkle;
       this.sparkleMesh = spk;
     }
+    // 해수욕장 물가: 밀려오는 파도 거품 + 젖은 모래 (실제 지형 지역은 젖은 모래를 땅 그림에 칠함)
+    const shore = buildShore(data, this.fxTime, { wetSand: !this.dem, y: 0.52 });
+    if (shore) this.world.add(shore);
     // 흘러가는 구름 그림자 (화면 효과)
     const cloud = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), cloudShadowMaterial(this.fxTime, this.cloudK));
     cloud.rotation.x = -Math.PI / 2;
@@ -1285,7 +1314,9 @@ export class SceneController {
   /** 자전거 도로·등산로를 색 띠로 (밤엔 은은하게 빛남) */
   private addRibbons(lines: number[][], color: string, w: number, lift: number, glow: string): THREE.Mesh | undefined {
     const pos: number[] = [];
-    for (const l of lines) {
+    const up = this.dem ? 0.9 : 0;
+    for (const l0 of lines) {
+      const l = this.dem ? densify([0, ...l0], 10).slice(1) : l0; // 실제 지형에선 땅을 따라가게 잘게
       for (let i = 0; i + 3 < l.length; i += 2) {
         let x1 = l[i], z1 = l[i + 1], x2 = l[i + 2], z2 = l[i + 3];
         const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
@@ -1294,7 +1325,7 @@ export class SceneController {
         x1 -= ux * w * 0.5; z1 -= uz * w * 0.5; x2 += ux * w * 0.5; z2 += uz * w * 0.5;
         const nx = -uz * w * 0.5, nz = ux * w * 0.5;
         for (const [qx, qz] of [[x1 + nx, z1 + nz], [x2 + nx, z2 + nz], [x2 - nx, z2 - nz], [x1 + nx, z1 + nz], [x2 - nx, z2 - nz], [x1 - nx, z1 - nz]]) {
-          pos.push(qx, lift + this.heightAt(qx, qz) + 0.2, qz);
+          pos.push(qx, lift + up + this.heightAt(qx, qz) + 0.2, qz);
         }
       }
     }
@@ -1489,11 +1520,13 @@ export class SceneController {
     const cMin = new THREE.Color(P.road);
     const cMaj = new THREE.Color(P.roadMajor);
     const { hw, hd } = this.extent;
-    for (const l of lines) {
+    for (const l0 of lines) {
+      // 실제 지형에선 길을 10m 마디로 잘게 나눠 땅을 따라 오르내리게
+      const l = this.dem ? densify(l0, 10) : l0;
       const w = l[0];
       const major = w >= 12;
       const c = major ? cMaj : cMin;
-      const y = major ? 0.62 : 0.55;
+      const y = (major ? 0.62 : 0.55) + (this.dem ? 0.9 : 0);
       for (let i = 1; i + 3 < l.length; i += 2) {
         let x1 = l[i], z1 = l[i + 1], x2 = l[i + 2], z2 = l[i + 3];
         const dx = x2 - x1, dz = z2 - z1;
@@ -1915,7 +1948,7 @@ export class SceneController {
     });
     const onWater = (x: number, z: number) => wbox.some((w) => x > w.x0 - 3 && x < w.x1 + 3 && z > w.z0 - 3 && z < w.z1 + 3 && inPoly(x, z, w.f));
     // 지도 판 밖으로 삐져나온 나무는 빼기
-    const spots = treeSpots(green, this.hills, (x, z) => this.heightAt(x, z) + 0.3).filter((t) => Math.abs(t.x) < hw - 2 && Math.abs(t.z) < hd - 2 && !onWater(t.x, t.z));
+    const spots = treeSpots(green, this.hills, (x, z) => this.heightAt(x, z) + 0.3).filter((t) => Math.abs(t.x) < hw - 2 && Math.abs(t.z) < hd - 2 && !onWater(t.x, t.z) && (!this.dem || demSlope(this.dem, t.x, t.z) < 0.7));
     if (!spots.length) return;
     const s = season();
     const n = spots.length;

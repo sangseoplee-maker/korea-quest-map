@@ -22,6 +22,7 @@ export interface AreaData {
   p?: number[][]; // 지상 주차장 다각형
   q?: number[][]; // 광장·보행 광장 다각형
   l?: number[][]; // 바다 위 섬 (해안선 고리)
+  e?: number[]; // 실제 지형 높이 격자 [열, 행, 높이(m)…] (scripts/lib/dem.mjs)
   sample?: boolean;
 }
 

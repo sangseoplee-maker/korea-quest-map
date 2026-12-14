@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 서울·부산 날씨·미세먼지 예보 — 하루 한 번 받아 public/weather.json 으로 저장
+ * 서울·부산·강원 동해안 날씨·미세먼지 예보 — 하루 한 번 받아 public/weather.json 으로 저장
  *  - 기상청 단기예보 (VilageFcstInfoService_2.0/getVilageFcst): 하늘상태(SKY)·강수형태(PTY)·기온(TMP), 서울 중구 격자 60,127
  *  - 에어코리아 대기질 예보통보 (ArpltnInforInqireSvc/getMinuDustFrcstDspth): PM10·PM2.5 서울 등급
  * 앱은 지금 시각에 맞는 시간대 값을 골라 하늘·비·눈·연무 효과에 쓴다.
@@ -99,10 +99,13 @@ async function main() {
   // 부산 (연제구 격자 98,76)
   const bHours = await forecast(report, 98, 76, "kma-busan");
   const bDust = await dust(report, "부산");
+  // 강원 동해안 (강릉 격자 92,131 · 미세먼지 예보 권역 '영동')
+  const gHours = await forecast(report, 92, 131, "kma-gangwon");
+  const gDust = await dust(report, "영동");
   console.log(JSON.stringify(report));
   await writeFile(join(ROOT, "scripts", "weather-report.json"), JSON.stringify({ at: new Date().toISOString(), report }, null, 1));
   if (!hours.length && !Object.keys(d).length) return console.warn("받은 날씨가 없어 기존 파일을 유지합니다.");
-  await writeFile(join(ROOT, "public", "weather.json"), JSON.stringify({ updated: ymdDash, hours, dust: d, cities: { busan: { hours: bHours, dust: bDust } } }));
+  await writeFile(join(ROOT, "public", "weather.json"), JSON.stringify({ updated: ymdDash, hours, dust: d, cities: { busan: { hours: bHours, dust: bDust }, gangwon: { hours: gHours, dust: gDust } } }));
 }
 
 main().catch((e) => {

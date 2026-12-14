@@ -12,10 +12,12 @@
  *   node scripts/build-areas.mjs --input raw.json --area myeongdong  # 저장된 Overpass 응답으로 (오프라인 테스트)
  *
  * 지도 데이터 © OpenStreetMap 기여자, ODbL 라이선스. 앱 화면에 출처를 표시한다.
+ * "dem": true 인 지역은 실제 지형 높이 격자(e)도 넣는다 (scripts/lib/dem.mjs, AWS Terrain Tiles).
  */
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { demGrid } from "./lib/dem.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "public", "areas");
@@ -704,6 +706,14 @@ async function writeRing(area, data) {
 }
 
 async function write(area, data) {
+  // 산·바위가 있는 지역: 실제 지형 높이 격자 (AWS Terrain Tiles)
+  if (area.dem) {
+    try {
+      data.e = await demGrid(area, data.w);
+    } catch (e) {
+      console.error(`  ✗ ${area.id} 지형 높이: ${e.message}`);
+    }
+  }
   const file = join(OUT, `${area.id}.json`);
   const json = JSON.stringify(data);
   await writeFile(file, json);
