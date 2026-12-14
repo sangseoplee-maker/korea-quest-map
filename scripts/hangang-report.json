@@ -1,15 +1,33 @@
 {
-  "at": "2026-12-13T13:54:34.345Z",
+  "at": "2026-12-14T06:43:28.793Z",
   "parks": {
     "yeouido": {
-      "park": "실패 504 https://maps.mail.ru/osm/tools/overpass/api/interpreter → 지난번 결과 유지",
-      "hot": {},
-      "cvs": 0
+      "park": "여의도한강공원 · 조각 3",
+      "hot": {
+        "물빛광장": "osm:물빛광장",
+        "너른들판": "못 찾음",
+        "여의도 유람선 선착장": "osm:여의도선착장",
+        "서울마리나": "osm:서울마리나"
+      },
+      "cvs": 13,
+      "rings": [
+        1.28,
+        0.01
+      ]
     },
     "banpo": {
-      "park": "실패 504 https://maps.mail.ru/osm/tools/overpass/api/interpreter → 지난번 결과 유지",
-      "hot": {},
-      "cvs": 0
+      "park": "반포한강공원, 반포한강공원 · 조각 2",
+      "hot": {
+        "달빛무지개분수": "osm:달빛무지개분수",
+        "세빛섬": "osm:세빛섬",
+        "서래섬": "osm:서래섬",
+        "잠수교": "osm:잠수교"
+      },
+      "cvs": 4,
+      "rings": [
+        0.38,
+        0.02
+      ]
     },
     "jamwon": {
       "park": "잠원한강공원 · 조각 1",
@@ -18,7 +36,7 @@
         "신사 나들목": "못 찾음",
         "잠원 수상레저": "못 찾음"
       },
-      "cvs": 2,
+      "cvs": 1,
       "rings": [
         0.49
       ]
@@ -37,19 +55,41 @@
       ]
     },
     "ttukseom": {
-      "park": "실패 504 https://maps.mail.ru/osm/tools/overpass/api/interpreter → 지난번 결과 유지",
-      "hot": {},
-      "cvs": 0
+      "park": "뚝섬한강공원 · 조각 1",
+      "hot": {
+        "자벌레 (뚝섬 전망문화콤플렉스)": "osm:자벌레",
+        "뚝섬 수영장": "osm:뚝섬수영장",
+        "뚝섬 음악분수": "osm:음악분수",
+        "뚝섬 수상레저": "못 찾음"
+      },
+      "cvs": 6,
+      "rings": [
+        0.33
+      ]
     },
     "jamsil": {
-      "park": "실패 504 https://maps.mail.ru/osm/tools/overpass/api/interpreter → 지난번 결과 유지",
-      "hot": {},
-      "cvs": 0
+      "park": "잠실 한강 공원 · 조각 1",
+      "hot": {
+        "잠실 선착장": "osm:이랜드크루즈 잠실선착장",
+        "잠실 수영장": "osm:잠실수영장",
+        "잠실 피크닉장": "못 찾음"
+      },
+      "cvs": 3,
+      "rings": [
+        0.44
+      ]
     },
     "gwangnaru": {
-      "park": "실패 504 https://maps.mail.ru/osm/tools/overpass/api/interpreter → 지난번 결과 유지",
-      "hot": {},
-      "cvs": 0
+      "park": "광나루한강공원 · 조각 1",
+      "hot": {
+        "광나루 자전거공원": "osm:광나루 자전거공원",
+        "암사생태공원": "osm:암사생태공원",
+        "광나루 수영장": "osm:광나루야외수영장"
+      },
+      "cvs": 2,
+      "rings": [
+        0.49
+      ]
     },
     "mangwon": {
       "park": "망원한강공원 · 조각 1",
