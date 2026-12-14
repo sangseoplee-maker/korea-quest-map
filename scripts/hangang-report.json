@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-14T07:07:25.122Z",
+  "at": "2026-12-14T08:01:35.530Z",
   "parks": {
     "yeouido": {
       "park": "여의도한강공원 · 조각 3",
@@ -93,24 +93,24 @@
     },
     "mangwon": {
       "park": "망원한강공원 · 조각 1",
-      "hot": {},
-      "cvs": 0,
+      "hot": {
+        "서울함공원": "osm:서울함",
+        "망원 수영장": "못 찾음",
+        "망원 나들목 잔디밭": "못 찾음"
+      },
+      "cvs": 2,
       "rings": [
         0.14
-      ],
-      "err": "504 https://maps.mail.ru/osm/tools/overpass/api/interpreter → 지난번 결과 유지"
+      ]
     },
     "yanghwa": {
       "park": "양화한강공원 · 조각 1",
-      "hot": {
-        "선유도공원": "osm:선유도공원",
-        "선유교": "못 찾음",
-        "양화 물놀이장": "못 찾음"
-      },
-      "cvs": 3,
+      "hot": {},
+      "cvs": 0,
       "rings": [
         0.24
-      ]
+      ],
+      "err": "504 https://maps.mail.ru/osm/tools/overpass/api/interpreter → 지난번 결과 유지"
     },
     "nanji": {
       "park": "난지한강공원 · 조각 1",
