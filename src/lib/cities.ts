@@ -3,8 +3,9 @@ import type { AreaMeta } from "./areas";
 import type { L10n } from "./i18n";
 import { HAN_PTS, SEOUL_H, SEOUL_PTS, SEOUL_W, seoulPx } from "./seoulShape";
 import { BUSAN_LAND, BUSAN_FRAME } from "./busanShape";
+import { GANGWON_LAND, GANGWON_FRAME } from "./gangwonShape";
 
-export type CityId = "seoul" | "busan";
+export type CityId = "seoul" | "busan" | "gangwon";
 
 export interface CityShape {
   id: CityId;
@@ -17,7 +18,7 @@ export interface CityShape {
   sea?: boolean; // 바다를 둘레에 그림 (부산)
 }
 
-export const cityOf = (a: Pick<AreaMeta, "city"> | null | undefined): CityId => (a?.city === "busan" ? "busan" : "seoul");
+export const cityOf = (a: Pick<AreaMeta, "city"> | null | undefined): CityId => a?.city ?? "seoul";
 
 function frame(lat0: number, lat1: number, lon0: number, lon1: number, W: number) {
   const H = Math.round((W * ((lat1 - lat0) * 110540)) / ((lon1 - lon0) * 111320 * Math.cos((((lat0 + lat1) / 2) * Math.PI) / 180)));
@@ -25,15 +26,18 @@ function frame(lat0: number, lat1: number, lon0: number, lon1: number, W: number
   return { W, H, px };
 }
 
-const busan = (() => {
-  const f = frame(BUSAN_FRAME[0], BUSAN_FRAME[1], BUSAN_FRAME[2], BUSAN_FRAME[3], 400);
-  const land = BUSAN_LAND.map((poly) => poly.map(([la, lo]) => f.px(la, lo).map((v) => v.toFixed(1)).join(",")).join(" "));
+function shape(fr: [number, number, number, number], polys: [number, number][][], W: number) {
+  const f = frame(fr[0], fr[1], fr[2], fr[3], W);
+  const land = polys.map((poly) => poly.map(([la, lo]) => f.px(la, lo).map((v) => v.toFixed(1)).join(",")).join(" "));
   return { ...f, land };
-})();
+}
+const busan = shape(BUSAN_FRAME, BUSAN_LAND, 400);
+const gangwon = shape(GANGWON_FRAME, GANGWON_LAND, 300);
 
 export const CITIES: CityShape[] = [
   { id: "seoul", name: { ko: "서울", en: "Seoul", zh: "首尔", ja: "ソウル" }, W: SEOUL_W, H: SEOUL_H, px: seoulPx, land: [SEOUL_PTS], river: HAN_PTS },
   { id: "busan", name: { ko: "부산", en: "Busan", zh: "釜山", ja: "釜山" }, W: busan.W, H: busan.H, px: busan.px, land: busan.land, sea: true },
+  { id: "gangwon", name: { ko: "강원 동해안", en: "Gangwon East Coast", zh: "江原东海岸", ja: "江原東海岸" }, W: gangwon.W, H: gangwon.H, px: gangwon.px, land: gangwon.land, sea: true },
 ];
 
 export const cityShape = (id: CityId): CityShape => CITIES.find((c) => c.id === id) ?? CITIES[0];

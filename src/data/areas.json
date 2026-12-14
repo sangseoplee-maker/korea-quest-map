@@ -1084,5 +1084,389 @@
       380
     ],
     "city": "busan"
+  },
+  {
+    "id": "hwajinpo",
+    "bbox": [
+      38.455,
+      128.415,
+      38.49,
+      128.455
+    ],
+    "hills": [],
+    "name": {
+      "ko": "화진포",
+      "en": "Hwajinpo",
+      "zh": "花津浦",
+      "ja": "花津浦"
+    },
+    "sigungu": [
+      2
+    ],
+    "ldong": [
+      820
+    ],
+    "city": "gangwon",
+    "dem": true
+  },
+  {
+    "id": "songjiho",
+    "bbox": [
+      38.32,
+      128.495,
+      38.35,
+      128.535
+    ],
+    "hills": [],
+    "name": {
+      "ko": "송지호·왕곡마을",
+      "en": "Songjiho · Wanggok Village",
+      "zh": "松池湖·旺谷村",
+      "ja": "松池湖・旺谷村"
+    },
+    "sigungu": [
+      2
+    ],
+    "ldong": [
+      820
+    ],
+    "city": "gangwon",
+    "dem": true
+  },
+  {
+    "id": "cheonggan",
+    "bbox": [
+      38.235,
+      128.54,
+      38.275,
+      128.575
+    ],
+    "hills": [],
+    "name": {
+      "ko": "청간정·아야진",
+      "en": "Cheongganjeong · Ayajin",
+      "zh": "清涧亭·阿也津",
+      "ja": "清澗亭・アヤジン"
+    },
+    "sigungu": [
+      2
+    ],
+    "ldong": [
+      820
+    ],
+    "city": "gangwon",
+    "dem": true
+  },
+  {
+    "id": "abai",
+    "bbox": [
+      38.193,
+      128.578,
+      38.218,
+      128.61
+    ],
+    "hills": [],
+    "name": {
+      "ko": "아바이마을·속초중앙시장",
+      "en": "Abai Village · Sokcho Market",
+      "zh": "阿爸村·束草中央市场",
+      "ja": "アバイ村・束草中央市場"
+    },
+    "sigungu": [
+      5
+    ],
+    "ldong": [
+      210
+    ],
+    "city": "gangwon",
+    "dem": true
+  },
+  {
+    "id": "sokcho",
+    "bbox": [
+      38.17,
+      128.588,
+      38.196,
+      128.616
+    ],
+    "hills": [],
+    "name": {
+      "ko": "속초해변·대포항",
+      "en": "Sokcho Beach · Daepo Port",
+      "zh": "束草海滩·大浦港",
+      "ja": "束草ビーチ・大浦港"
+    },
+    "sigungu": [
+      5
+    ],
+    "ldong": [
+      210
+    ],
+    "city": "gangwon",
+    "dem": true
+  },
+  {
+    "id": "ulsanbawi",
+    "bbox": [
+      38.18,
+      128.448,
+      38.215,
+      128.493
+    ],
+    "hills": [],
+    "name": {
+      "ko": "울산바위·흔들바위",
+      "en": "Ulsanbawi Rock · Heundeulbawi",
+      "zh": "蔚山岩·摇摆岩",
+      "ja": "蔚山岩・揺れ岩"
+    },
+    "sigungu": [
+      5
+    ],
+    "ldong": [
+      210
+    ],
+    "city": "gangwon",
+    "dem": true
+  },
+  {
+    "id": "seorak",
+    "bbox": [
+      38.148,
+      128.475,
+      38.186,
+      128.525
+    ],
+    "hills": [],
+    "name": {
+      "ko": "설악산 소공원·권금성",
+      "en": "Seoraksan · Gwongeumseong",
+      "zh": "雪岳山·权金城",
+      "ja": "雪岳山・権金城"
+    },
+    "sigungu": [
+      5
+    ],
+    "ldong": [
+      210
+    ],
+    "city": "gangwon",
+    "dem": true
+  },
+  {
+    "id": "osaek",
+    "bbox": [
+      38.062,
+      128.515,
+      38.092,
+      128.555
+    ],
+    "hills": [],
+    "name": {
+      "ko": "오색·주전골",
+      "en": "Osaek · Jujeongol Valley",
+      "zh": "五色·铸钱谷",
+      "ja": "五色・鋳銭谷"
+    },
+    "sigungu": [
+      7
+    ],
+    "ldong": [
+      830
+    ],
+    "city": "gangwon",
+    "dem": true
+  },
+  {
+    "id": "naksan",
+    "bbox": [
+      38.108,
+      128.612,
+      38.132,
+      128.642
+    ],
+    "hills": [],
+    "name": {
+      "ko": "낙산사·낙산해변",
+      "en": "Naksansa · Naksan Beach",
+      "zh": "洛山寺·洛山海滩",
+      "ja": "洛山寺・洛山ビーチ"
+    },
+    "sigungu": [
+      7
+    ],
+    "ldong": [
+      830
+    ],
+    "city": "gangwon",
+    "dem": true
+  },
+  {
+    "id": "hajodae",
+    "bbox": [
+      38.015,
+      128.7,
+      38.045,
+      128.735
+    ],
+    "hills": [],
+    "name": {
+      "ko": "하조대·서피비치",
+      "en": "Hajodae · Surfyy Beach",
+      "zh": "河赵台·冲浪海滩",
+      "ja": "河趙台・サーフィービーチ"
+    },
+    "sigungu": [
+      7
+    ],
+    "ldong": [
+      830
+    ],
+    "city": "gangwon",
+    "dem": true
+  },
+  {
+    "id": "jukdo",
+    "bbox": [
+      37.95,
+      128.745,
+      37.982,
+      128.785
+    ],
+    "hills": [],
+    "name": {
+      "ko": "죽도·인구해변",
+      "en": "Jukdo · Ingu Beach",
+      "zh": "竹岛·仁邱海滩",
+      "ja": "竹島・仁邱ビーチ"
+    },
+    "sigungu": [
+      7
+    ],
+    "ldong": [
+      830
+    ],
+    "city": "gangwon",
+    "dem": true
+  },
+  {
+    "id": "jumunjin",
+    "bbox": [
+      37.885,
+      128.805,
+      37.922,
+      128.84
+    ],
+    "hills": [],
+    "name": {
+      "ko": "주문진항",
+      "en": "Jumunjin Port",
+      "zh": "注文津港",
+      "ja": "注文津港"
+    },
+    "sigungu": [
+      1
+    ],
+    "ldong": [
+      150
+    ],
+    "city": "gangwon",
+    "dem": true
+  },
+  {
+    "id": "gyeongpo",
+    "bbox": [
+      37.775,
+      128.872,
+      37.812,
+      128.915
+    ],
+    "hills": [],
+    "name": {
+      "ko": "경포대·오죽헌",
+      "en": "Gyeongpodae · Ojukheon",
+      "zh": "镜浦台·乌竹轩",
+      "ja": "鏡浦台・烏竹軒"
+    },
+    "sigungu": [
+      1
+    ],
+    "ldong": [
+      150
+    ],
+    "city": "gangwon",
+    "dem": true
+  },
+  {
+    "id": "anmok",
+    "bbox": [
+      37.765,
+      128.915,
+      37.8,
+      128.958
+    ],
+    "hills": [],
+    "name": {
+      "ko": "안목 커피거리·강문해변",
+      "en": "Anmok Coffee Street · Gangmun Beach",
+      "zh": "安木咖啡街·江门海滩",
+      "ja": "安木コーヒー通り・江門ビーチ"
+    },
+    "sigungu": [
+      1
+    ],
+    "ldong": [
+      150
+    ],
+    "city": "gangwon",
+    "dem": true
+  },
+  {
+    "id": "gangneung",
+    "bbox": [
+      37.745,
+      128.882,
+      37.77,
+      128.912
+    ],
+    "hills": [],
+    "name": {
+      "ko": "강릉 중앙시장·월화거리",
+      "en": "Gangneung Market · Wolhwa Street",
+      "zh": "江陵中央市场·月花街",
+      "ja": "江陵中央市場・月花通り"
+    },
+    "sigungu": [
+      1
+    ],
+    "ldong": [
+      150
+    ],
+    "city": "gangwon",
+    "dem": true
+  },
+  {
+    "id": "jeongdongjin",
+    "bbox": [
+      37.678,
+      129.005,
+      37.712,
+      129.055
+    ],
+    "hills": [],
+    "name": {
+      "ko": "정동진",
+      "en": "Jeongdongjin",
+      "zh": "正东津",
+      "ja": "正東津"
+    },
+    "sigungu": [
+      1
+    ],
+    "ldong": [
+      150
+    ],
+    "city": "gangwon",
+    "dem": true
   }
 ]
