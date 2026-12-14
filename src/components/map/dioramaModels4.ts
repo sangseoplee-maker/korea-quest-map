@@ -10,10 +10,10 @@ import { rectPavilion } from "./sights";
  * 단위 m, 앞 = +z. mini가 있는 모형은 실제 크기로 짓고 그룹을 줄임(땅 높이·나무 자리 함수는 줄인 좌표).
  */
 
-const smooth = (x: number, a: number, b: number) => THREE.MathUtils.smoothstep(x, a, b);
+export const smooth = (x: number, a: number, b: number) => THREE.MathUtils.smoothstep(x, a, b);
 
 /** 높이 함수로 만든 땅 (윗면 + 네 옆면). 반너비 hx·hz, 칸 N */
-function terrain(b: Batch, top: THREE.Material, side: THREE.Material, hx: number, hz: number, N: number, h: (x: number, z: number) => number) {
+export function terrain(b: Batch, top: THREE.Material, side: THREE.Material, hx: number, hz: number, N: number, h: (x: number, z: number) => number) {
   const pos: number[] = [], idx: number[] = [];
   for (let i = 0; i <= N; i++)
     for (let j = 0; j <= N; j++) {
@@ -47,12 +47,12 @@ function terrain(b: Batch, top: THREE.Material, side: THREE.Material, hx: number
     b.add(sg, side);
   }
 }
-const soilSide = (kit: Kit) => kit.M("#8a6a4c", undefined, { side: THREE.DoubleSide, roughness: 1 });
+export const soilSide = (kit: Kit) => kit.M("#8a6a4c", undefined, { side: THREE.DoubleSide, roughness: 1 });
 /** 받침이 땅 끝(반너비 hx)에 맞도록 keep 값 (DioramaView: R = foot × 1.18) */
-const keepFor = (hx: number): [number, number] => [hx / 1.13, hx / 1.13];
+export const keepFor = (hx: number): [number, number] => [hx / 1.13, hx / 1.13];
 
 /** 띠 (길·물길): 점들을 따라 너비 w, 높이 y(x,z) */
-function ribbon(pts: [number, number][], w: number, y: (x: number, z: number) => number) {
+export function ribbon(pts: [number, number][], w: number, y: (x: number, z: number) => number) {
   const pos: number[] = [], idx: number[] = [];
   pts.forEach(([x, z], i) => {
     const [ax, az] = pts[Math.max(0, i - 1)], [bx, bz] = pts[Math.min(pts.length - 1, i + 1)];
@@ -77,7 +77,7 @@ function ribbon(pts: [number, number][], w: number, y: (x: number, z: number) =>
 }
 
 /** 줄 따라 오가는 케이블카 두 칸 (교행식): 줄 a→b, 처짐 sag */
-function cableCars(g: THREE.Group, kit: Kit, night: boolean, a: THREE.Vector3, c: THREE.Vector3, gap: number, sag: number, size: number, cols: string[]) {
+export function cableCars(g: THREE.Group, kit: Kit, night: boolean, a: THREE.Vector3, c: THREE.Vector3, gap: number, sag: number, size: number, cols: string[]) {
   const wire = kit.M("#3a3d42");
   const b = new Batch();
   const at = (s: number, side: number) => new THREE.Vector3(a.x + (c.x - a.x) * s + side, a.y + (c.y - a.y) * s - Math.sin(Math.PI * s) * sag, a.z + (c.z - a.z) * s);
@@ -105,7 +105,7 @@ function cableCars(g: THREE.Group, kit: Kit, night: boolean, a: THREE.Vector3, c
 }
 
 /** 벚나무·둥근 나무 묶음 (InstancedMesh) */
-function blossom(g: THREE.Group, pts: [number, number, number, number][], leaf: string, bark: string, night: boolean, seed: number) {
+export function blossom(g: THREE.Group, pts: [number, number, number, number][], leaf: string, bark: string, night: boolean, seed: number) {
   const r = rng(seed);
   const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: leaf, roughness: 0.9, flatShading: true, emissive: new THREE.Color(night ? leaf : "#000"), emissiveIntensity: night ? 0.18 : 0 }), pts.length * 2);
   const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.2, 1, 6).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: bark, roughness: 1 }), pts.length);
@@ -130,7 +130,7 @@ function blossom(g: THREE.Group, pts: [number, number, number, number][], leaf: 
 }
 
 /** 산 숲 (실제 크기 나무를 빽빽이, 줄인 모형용): 바늘잎 원뿔 + 둥근 활엽 섞음 */
-function forestTrees(g: THREE.Group, n: number, hx: number, h: (x: number, z: number) => number, skip: (x: number, z: number) => boolean, size: [number, number], seed: number) {
+export function forestTrees(g: THREE.Group, n: number, hx: number, h: (x: number, z: number) => number, skip: (x: number, z: number) => boolean, size: [number, number], seed: number) {
   const r = rng(seed);
   const pts: [number, number, number, number][] = [];
   for (let i = 0; i < n * 3 && pts.length < n; i++) {
@@ -158,10 +158,10 @@ function forestTrees(g: THREE.Group, n: number, hx: number, h: (x: number, z: nu
   g.add(cone, ball);
 }
 /** 도시 건물 한 채 (창문 무늬) */
-function tower(b: Batch, m: THREE.Material, x: number, y: number, z: number, w: number, h: number, d: number) {
+export function tower(b: Batch, m: THREE.Material, x: number, y: number, z: number, w: number, h: number, d: number) {
   b.box(w, h, d, m, x, y, z, 0, [w / 8, h / 8]);
 }
-function officeMats(kit: Kit, night: boolean) {
+export function officeMats(kit: Kit, night: boolean) {
   const wt = windowTex({ bg: "#e4e0d8", frame: "#c8c0b0", win: "#3d4a5c", lit: night ? "#ffd27a" : undefined, cols: 3, rows: 3, ww: 0.55, wh: 0.5, seed: 21 });
   return {
     plain: kit.M("#ffffff", wt, night ? { emissive: new THREE.Color("#ffffff"), emissiveMap: wt, emissiveIntensity: 0.5 } : {}),
@@ -415,7 +415,7 @@ function naksan(night: boolean): DioModel {
 }
 
 /** 팔각·다각 정자 (가운데 원점) — 중층이면 아래 지붕 하나 더 */
-function polyPavilion(kit: Kit, b: Batch, n: number, R: number, floorY: number, colH: number, roofH: number, double: boolean) {
+export function polyPavilion(kit: Kit, b: Batch, n: number, R: number, floorY: number, colH: number, roofH: number, double: boolean) {
   const { m } = kit;
   b.add(new THREE.CylinderGeometry(R + 1.2, R + 1.4, floorY, n).translate(0, floorY / 2, 0), m.ashlar);
   const P = (i: number, r = R) => [r * Math.sin((i * Math.PI * 2) / n), r * Math.cos((i * Math.PI * 2) / n)] as const;
