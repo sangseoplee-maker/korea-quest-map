@@ -1,0 +1,77 @@
+# 한 번만 쓰는 강원(고성·속초·설악산·양양·강릉) 자료 확인 작업 (결과는 로그로만 보고 지움)
+name: geocode-once
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - run: pip install -q shapely pyshp pyproj
+      - name: gangwon
+        env:
+          TOURAPI_KEY: ${{ secrets.TOURAPI_KEY }}
+        run: |
+          cat > a.py <<'PY'
+          import json, urllib.request, urllib.parse, time, os, zipfile, io, glob
+          UA={"User-Agent":"kqm-geocode-once/1.0"}
+          def op(q):
+              for u in ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter"]*2:
+                  try:
+                      r=urllib.request.urlopen(urllib.request.Request(u,data=("data="+urllib.parse.quote(q)).encode(),headers=UA),timeout=200)
+                      return json.load(r)
+                  except Exception as e: print("ERR",u,e); time.sleep(5)
+              return {"elements":[]}
+          BB="37.62,128.30,38.62,129.12"
+          names=["화진포","김일성 별장","화진포의 성","이승만","이기붕","통일전망대","송지호","왕곡마을","청간정","천학정","아야진","봉포","삼포해수욕장","영금정","동명항","속초관광수산시장","속초중앙시장","아바이마을","갯배","속초등대","속초해수욕장","속초해변","청초호","속초아이","대포항","외옹치","설악산","신흥사","권금성","울산바위","비룡폭포","토왕성","설악케이블카","소공원","흔들바위","오색","주전골","낙산사","의상대","홍련암","낙산해수욕장","낙산해변","하조대","서피비치","죽도","인구해변","인구해수욕장","휴휴암","남애항","양양전통시장","주문진","향호","소돌","경포대","경포해수욕장","경포해변","경포호","오죽헌","선교장","참소리","허균","안목","강릉항","커피거리","강릉중앙시장","월화거리","대도호부","강릉역","명주","강문","초당","정동진","썬크루즈","모래시계","하슬라","강릉올림픽파크","강릉아레나","솔향수목원"]
+          for n in names:
+              j=op(f'[out:json][timeout:60];nwr["name"~"^{n}"]({BB});out center tags 5;')
+              for e in j["elements"][:5]:
+                  c=e.get("center") or {"lat":e.get("lat"),"lon":e.get("lon")}
+                  t=e.get("tags",{})
+                  kind=next((f"{k}={t[k]}" for k in ["tourism","leisure","amenity","natural","historic","man_made","shop","place","railway","bridge","highway","building","boundary"] if k in t),"")
+                  print("@@G",n,"|",t.get("name"),"|",t.get("name:en",""),"|",t.get("name:zh",""),"|",t.get("name:ja",""),"|",e["type"],round(c["lat"],5),round(c["lon"],5),kind)
+              time.sleep(2)
+          from shapely.geometry import LineString, box, shape
+          from shapely.ops import polygonize, unary_union
+          import shapely.ops
+          j=op('[out:json][timeout:180];area["name"="강원특별자치도"]["admin_level"="4"]->.a;relation(area.a)["boundary"="administrative"]["name"~"^(고성군|속초시|양양군|강릉시)$"];out geom;')
+          parts=[]
+          for r in j["elements"]:
+              lines=[LineString([(p["lon"],p["lat"]) for p in m["geometry"]]) for m in r.get("members",[]) if m["type"]=="way" and m.get("role")=="outer" and m.get("geometry")]
+              g=unary_union(list(polygonize(unary_union(lines))))
+              print("@@REL",r["tags"].get("name"),r["tags"].get("admin_level"),g.bounds,round(g.area,4))
+              parts.append(g)
+          bd=unary_union(parts)
+          print("@@BOUNDS",bd.bounds)
+          z=zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(urllib.request.Request("https://osmdata.openstreetmap.de/download/simplified-land-polygons-complete-3857.zip",headers=UA),timeout=600).read()))
+          os.makedirs("land",exist_ok=True); z.extractall("land")
+          import shapefile
+          from pyproj import Transformer
+          T=Transformer.from_crs(3857,4326,always_xy=True); T2=Transformer.from_crs(4326,3857,always_xy=True)
+          sf=shapefile.Reader(glob.glob("land/**/*.shp",recursive=True)[0])
+          tb=shapely.ops.transform(lambda x,y:T2.transform(x,y),box(*bd.bounds).buffer(0.05))
+          land=[]
+          for s in sf.iterShapes():
+              bb=s.bbox
+              if bb[2]<tb.bounds[0] or bb[0]>tb.bounds[2] or bb[3]<tb.bounds[1] or bb[1]>tb.bounds[3]: continue
+              land.append(shapely.ops.transform(lambda x,y:T.transform(x,y),shape(s.__geo_interface__)))
+          L=unary_union(land).intersection(bd)
+          for tol in [0.008,0.006,0.004]:
+              S=L.simplify(tol)
+              polys=[S] if S.geom_type=="Polygon" else list(S.geoms)
+              polys=[p for p in polys if p.area>4e-5]
+              print("@@LAND",tol,sum(len(p.exterior.coords) for p in polys),json.dumps([[ [round(y,4),round(x,4)] for x,y in p.exterior.coords] for p in polys]))
+          K=os.environ.get("TOURAPI_KEY","")
+          def tour(op_,**p):
+              q=urllib.parse.urlencode(dict(MobileOS="ETC",MobileApp="KQM",_type="json",numOfRows=50,pageNo=1,**p))
+              try: return json.load(urllib.request.urlopen(f"https://apis.data.go.kr/B551011/KorService2/{op_}?serviceKey={K}&{q}",timeout=60))
+              except Exception as e: return {"err":str(e)[:100]}
+          print("@@AREA32",json.dumps(tour("areaCode2",areaCode=32),ensure_ascii=False)[:2500])
+          for rc in (51,42):
+              print("@@LDONG",rc,json.dumps(tour("ldongCode2",lDongRegnCd=rc),ensure_ascii=False)[:3000])
+          for sg in (150,210,820,830):
+              r=tour("areaBasedList2",lDongRegnCd=51,lDongSignguCd=sg,numOfRows=1); print("@@CNT",sg,json.dumps(r,ensure_ascii=False)[:400])
+          PY
+          python3 a.py
