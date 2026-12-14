@@ -1,8 +1,8 @@
 {
- "at": "2026-12-13T13:54:22.623Z",
- "osm": "2243개 받음",
+ "at": "2026-12-14T06:43:27.741Z",
+ "osm": "2319개 받음",
  "translator": "없음 (저장된 번역만)",
- "kept": 776,
+ "kept": 827,
  "byArea": {
   "gyeongbok": 45,
   "jongno": 45,
@@ -44,26 +44,42 @@
   "taejongdae": 1,
   "dongnae": 7,
   "beomeosa": 1,
-  "dadaepo": 3
+  "dadaepo": 3,
+  "hwajinpo": 0,
+  "songjiho": 0,
+  "cheonggan": 0,
+  "abai": 14,
+  "sokcho": 10,
+  "ulsanbawi": 0,
+  "seorak": 5,
+  "osaek": 0,
+  "naksan": 2,
+  "hajodae": 0,
+  "jukdo": 1,
+  "jumunjin": 0,
+  "gyeongpo": 5,
+  "anmok": 4,
+  "gangneung": 9,
+  "jeongdongjin": 1
  },
  "dropped": {
-  "chain": 698,
+  "chain": 722,
   "notCafe": 37,
   "closed": 1,
-  "dup": 2,
+  "dup": 3,
   "cap": 729
  },
  "translate": {
   "en": {
-   "waiting": 122,
+   "waiting": 158,
    "done": 0
   },
   "zh": {
-   "waiting": 122,
+   "waiting": 158,
    "done": 0
   },
   "ja": {
-   "waiting": 122,
+   "waiting": 158,
    "done": 0
   }
  },
@@ -520,6 +536,82 @@
    "카페 포옹 / Cafe Poong",
    "빵끗빵끗 / Ppangkkeutppangkkeut",
    "E.G.YO / E.G.YO"
+  ],
+  "hwajinpo": [],
+  "songjiho": [],
+  "cheonggan": [],
+  "abai": [
+   "칠성조선소 / Chilsung boatyard salon",
+   "뉴욕제과 / New York Bakery",
+   "Stage R. / Stage R.",
+   "커피해요 / Coffee Haeyo",
+   "Cinnabon / Cinnabon",
+   "빙담소 / Bingdamso",
+   "마캉마캉 속초점 / Makangmakang",
+   "커피플레이트 / Coffee Peulleiteu",
+   "5구도선장 / 5gudoseonjang",
+   "Aruna / Aruna",
+   "Shltr / Shltr",
+   "yukimochi cafe / yukimochi cafe",
+   "Soho cafe / Soho cafe",
+   "청초담 / Cheongchodam"
+  ],
+  "sokcho": [
+   "선사로길 Coffee Roasters / Sunsarogil Cafe",
+   "코코넛그루브 / Kokoneotgeurubeu",
+   "보사노바커피로스터스 속초 / Bossa Nova",
+   "스탠브루 / Stanbru",
+   "Café The Terra / Café The Terra",
+   "Merry Go Round / Merry Go Round",
+   "Red Avo / Red Avo",
+   "드레 속초 타르트 / Deure Sokcho Tareuteu",
+   "Whale Light / Whale Light",
+   "Repit / Repit"
+  ],
+  "ulsanbawi": [],
+  "seorak": [
+   "애비로드 / Abbey Road",
+   "설향 / Seolhyang",
+   "Feelings / Feelings",
+   "다향 / Dahyang",
+   "커피 방하착 / Coffee Banghachak"
+  ],
+  "osaek": [],
+  "naksan": [
+   "메타비치 양양 / METABEACH Yangyang",
+   "Water Front Coffee / Water Front Coffee"
+  ],
+  "hajodae": [],
+  "jukdo": [
+   "줄리스AL커피 / JulliseuAL Coffee"
+  ],
+  "jumunjin": [],
+  "gyeongpo": [
+   "청풍카페 / Cheong Pooong",
+   "미어지게 / Mieojige",
+   "카페칠공공 / Cafe Chilgonggong",
+   "카페 죽헌길 / Cafe Jukheongil",
+   "카페 리몽 / Cafe Rimong"
+  ],
+  "anmok": [
+   "덴켄 / Denken",
+   "346커피스토리 / 346 Coffee Story",
+   "순두부젤라또 / Sundubujellatto",
+   "디바빈 / Dibabin"
+  ],
+  "gangneung": [
+   "커피내리는 버스정류장 / Coffee Naerineun Beoseujeongryujang",
+   "아이,aie / aie",
+   "지음떡카페 / Jieumtteok Cafe",
+   "백금당강릉점 / Baekgeumdanggangreungjeom",
+   "orosina / orosina",
+   "Edya coffee / Edya coffee",
+   "까페 춘식이 / Cafe Chunsigi",
+   "다온커피 / Daon Coffee",
+   "에브리코코 / Ebeurikoko"
+  ],
+  "jeongdongjin": [
+   "썬카페 / Coffee Sun"
   ]
  },
  "romanized": [
@@ -606,6 +698,31 @@
   "모레아",
   "숲카페",
   "카페 포옹",
-  "빵끗빵끗"
+  "빵끗빵끗",
+  "커피해요",
+  "빙담소",
+  "마캉마캉 속초점",
+  "커피플레이트",
+  "5구도선장",
+  "청초담",
+  "코코넛그루브",
+  "드레 속초 타르트",
+  "설향",
+  "다향",
+  "커피 방하착",
+  "줄리스AL커피",
+  "미어지게",
+  "카페칠공공",
+  "카페 죽헌길",
+  "카페 리몽",
+  "순두부젤라또",
+  "디바빈",
+  "커피내리는 버스정류장",
+  "아이,aie",
+  "지음떡카페",
+  "백금당강릉점",
+  "까페 춘식이",
+  "다온커피",
+  "에브리코코"
  ]
 }
