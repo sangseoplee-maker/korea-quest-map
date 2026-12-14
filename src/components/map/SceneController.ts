@@ -57,6 +57,9 @@ interface ViewPreset {
   fov: number;
 }
 
+/** 조작이 없을 때 초당 그리는 장 수 */
+const IDLE_FPS = 12;
+const IDLE_FPS_PRECIP = 24; // 비·눈은 너무 끊겨 보이지 않게
 const VIEWS: Record<ViewMode, ViewPreset> = {
   iso: { elev: 35.264, persp: false, fov: 0 }, // 정통 아이소메트릭
   bird: { elev: 62, persp: false, fov: 0 }, // 위에서 내려다보는 조감도
@@ -2261,6 +2264,7 @@ export class SceneController {
   }
 
   private resize() {
+    this.wake();
     const r = this.container.getBoundingClientRect();
     this.w = Math.max(1, r.width);
     this.h = Math.max(1, r.height);
@@ -2340,14 +2344,42 @@ export class SceneController {
     this.raf = 0;
     if (!v) {
       this.last = performance.now();
+      this.wake();
       this.raf = requestAnimationFrame(this.loop);
+    }
+  }
+
+  // ── 쉬는 동안 덜 그리기: 만지거나 카메라가 움직이는 동안은 매 프레임(60장), 가만히 두면 초당 12장만
+  //    (차·물결·비 같은 배경 움직임은 이어지되 휴대폰 발열·배터리를 줄임)
+  private activeUntil = 0;
+  private lastDraw = 0;
+  private camSig = new Float64Array(8);
+  /** 지금부터 잠깐(기본 1.5초) 매 프레임 그림 — 입력·화면 크기 변화 때 */
+  wake(ms = 1500) {
+    this.activeUntil = Math.max(this.activeUntil, performance.now() + ms);
+  }
+  /** 매 프레임 그려야 매끄러운 움직임이 있는지 (자동 회전·아바타 걷기·불꽃놀이·선물 터짐·미끄러짐·손가락) */
+  private busy() {
+    return this.view === "anim" || this.meMoving > 0.02 || this.bursts.length > 0 || !!this.fireworks?.showing || !!(this.fling.vx || this.fling.vy) || this.pointers.size > 0;
+  }
+  /** 카메라가 지난 프레임과 달라졌으면 깨움 (부드럽게 따라가기·날아들기·focus 등 모든 카메라 이동) */
+  private watchCamera(now: number) {
+    const c = this.camera.position, q = this.camera.quaternion, s = this.camSig;
+    const eps = Math.max(0.01, this.viewH * 2e-5);
+    const moved = Math.abs(c.x - s[0]) + Math.abs(c.y - s[1]) + Math.abs(c.z - s[2]) > eps || Math.abs(q.x - s[3]) + Math.abs(q.y - s[4]) + Math.abs(q.z - s[5]) + Math.abs(q.w - s[6]) > 1e-6 || Math.abs(this.viewH - s[7]) > eps;
+    if (moved) {
+      s.set([c.x, c.y, c.z, q.x, q.y, q.z, q.w, this.viewH]);
+      this.activeUntil = Math.max(this.activeUntil, now + 600);
     }
   }
 
   private loop(now: number) {
     if (this.paused) return;
     this.raf = requestAnimationFrame(this.loop);
-    const dt = Math.min(0.05, (now - this.last) / 1000);
+    const idle = now > this.activeUntil && !this.busy();
+    if (idle && now - this.lastDraw < 1000 / (this.precip.falling ? IDLE_FPS_PRECIP : IDLE_FPS) - 4) return;
+    this.lastDraw = now;
+    const dt = Math.min(idle ? 0.12 : 0.05, (now - this.last) / 1000);
     this.last = now;
     if (now - this.lastEnv > 1000) {
       this.lastEnv = now;
@@ -2355,6 +2387,7 @@ export class SceneController {
     }
     this.updateFling(dt);
     this.updateCamera(dt);
+    this.watchCamera(now);
     if (this.view === "anim") this.updateAnim(dt);
     this.precip.update(dt, this.target);
     const t = now / 1000;
@@ -2556,6 +2589,7 @@ export class SceneController {
   private bindInput(cv: HTMLCanvasElement) {
     cv.addEventListener("contextmenu", (e) => e.preventDefault());
     const down = (e: PointerEvent) => {
+      this.wake();
       // 새 손짓의 첫 손가락이면, 놓친 손가락 기록(뗀 신호를 못 받은 것)을 비움 → 두 손가락 확대가 꼬이지 않게
       if (e.isPrimary) {
         this.pointers.clear();
@@ -2572,6 +2606,7 @@ export class SceneController {
       if (this.pointers.size >= 2) this.dragged = true; // 두 손가락이면 핀 누르기로 치지 않음
     };
     const move = (e: PointerEvent) => {
+      if (this.pointers.size) this.wake();
       const prev = this.pointers.get(e.pointerId);
       if (!prev) return;
       const cur = { x: e.clientX, y: e.clientY };
@@ -2595,6 +2630,7 @@ export class SceneController {
       this.vel = { vx: this.vel.vx * 0.6 + (dx / dt) * 0.4, vy: this.vel.vy * 0.6 + (dy / dt) * 0.4, t: now };
     };
     const up = (e: PointerEvent) => {
+      this.wake();
       if (!this.pointers.has(e.pointerId)) return;
       const was = this.pointers.size;
       this.pointers.delete(e.pointerId);
@@ -2630,6 +2666,7 @@ export class SceneController {
       "wheel",
       (e) => {
         e.preventDefault();
+        this.wake();
         if (e.shiftKey && Math.abs(e.deltaY) > 0) {
           this.rotateBy(e.deltaY > 0 ? 8 : -8);
           return;
@@ -2644,6 +2681,7 @@ export class SceneController {
     window.addEventListener("keydown", (e) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      if (/^[qQeEnN]$/.test(e.key)) this.wake();
       if (e.key === "q" || e.key === "Q") this.rotateBy(-15);
       else if (e.key === "e" || e.key === "E") this.rotateBy(15);
       else if (e.key === "n" || e.key === "N") this.faceNorth();

@@ -126,6 +126,10 @@ export class Precipitation {
   private rainPos: Float32Array;
   private snowPos: Float32Array;
   private kind: "none" | "rain" | "snow" = "none";
+  /** 비·눈이 내리는 중 */
+  get falling() {
+    return this.kind !== "none";
+  }
   private size = 1000;
   private readonly N_RAIN = 5000;
   private readonly N_SNOW = 4000;
@@ -273,6 +277,11 @@ export class Fireworks {
       this.base.set([cc.r, cc.g, cc.b], i * 3);
       this.life[i] = 1;
     }
+  }
+
+  /** 불꽃이 하늘에 보이는 중 (지도가 매 프레임 그려야 함) */
+  get showing() {
+    return this.points.visible;
   }
 
   update(dt: number, active: boolean) {
