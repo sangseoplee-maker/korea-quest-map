@@ -1,5 +1,5 @@
 {
- "at": "2026-12-14T06:43:28.219Z",
+ "at": "2026-12-14T08:01:35.881Z",
  "osm": "15519개 받음",
  "translator": "없음 (저장된 번역만)",
  "kept": 2017,
@@ -52,6 +52,7 @@
   "sokcho": 24,
   "ulsanbawi": 0,
   "seorak": 4,
+  "gongryong": 0,
   "osaek": 0,
   "naksan": 4,
   "hajodae": 4,
@@ -751,6 +752,7 @@
    "La Montagna / La Montagna",
    "비선대 만남의광장 / Biseondae Mannamuigwangjang"
   ],
+  "gongryong": [],
   "osaek": [],
   "naksan": [
    "낙산부산자갈치횟집 / Naksanbusanjagalchi Fish Restaurant",
