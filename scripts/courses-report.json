@@ -1,13 +1,13 @@
 {
- "at": "2026-12-13T22:18:29.614Z",
- "listed": 106,
- "fetched": 0,
+ "at": "2026-12-14T06:38:43.588Z",
+ "listed": 154,
+ "fetched": 30,
  "kept": 49,
- "stopped": "",
+ "stopped": "이번 실행 한도",
  "ways": {
-  "areaBasedList2 lDongRegnCd": 1,
+  "areaBasedList2 lDongRegnCd": 8,
   "areaBasedList2 areaCode": 0,
-  "locationBasedList2 mapX": 28
+  "locationBasedList2 mapX": 17
  },
  "translate": {
   "en": {
@@ -23,5 +23,5 @@
    "done": 0
   }
  },
- "calls": 6
+ "calls": 150
 }
