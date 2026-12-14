@@ -2050,7 +2050,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "biseondae", area: "seorak", cat: "outdoor", tier: 2, lat: 38.163629, lon: 128.466914,
+    id: "biseondae", area: "seorak", cat: "outdoor", tier: 2, lat: 38.164021, lon: 128.467036,
     name: { ko: "비선대", en: "Biseondae", zh: "飞仙台", ja: "飛仙台" },
     desc: {
       ko: "너른 바위 위로 맑은 계곡물이 흐르는 곳. 소공원에서 평탄한 길로 걸어갈 수 있어요.",
@@ -2061,13 +2061,23 @@ export const PLACES: Place[] = [
   },
   // ── 오색
   {
-    id: "osaek-spring", area: "osaek", cat: "nature", tier: 2, lat: 38.077822, lon: 128.446109,
+    id: "osaek-spring", area: "osaek", cat: "nature", tier: 2, lat: 38.077165, lon: 128.445524,
     name: { ko: "오색약수", en: "Osaek Mineral Spring", zh: "五色药水", ja: "五色薬水" },
     desc: {
       ko: "바위틈에서 솟는 탄산 약수. 남설악 산행의 출발점이에요.",
       en: "A carbonated mineral spring bubbling from the rocks — the gateway to southern Seorak.",
       zh: "从岩缝涌出的碳酸泉水，是南雪岳登山的起点。",
       ja: "岩の割れ目から湧く炭酸の薬水。南雪岳登山の起点。",
+    },
+  },
+  {
+    id: "jujeongol", area: "osaek", cat: "outdoor", tier: 1, lat: 38.078, lon: 128.4373,
+    name: { ko: "주전골", en: "Jujeongol Valley", zh: "铸钱谷", ja: "鋳銭谷" },
+    desc: {
+      ko: "기암절벽 사이로 옥빛 물이 흐르는 계곡길. 가을 단풍이 특히 아름다워요.",
+      en: "A valley trail of jade-green pools between towering rock walls, glorious in autumn.",
+      zh: "奇岩绝壁间流淌着玉色溪水的山谷步道，秋天红叶尤其美丽。",
+      ja: "奇岩絶壁の間を翡翠色の水が流れる渓谷道。秋の紅葉が特に美しい。",
     },
   },
   // ── 낙산
