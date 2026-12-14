@@ -1254,6 +1254,32 @@
     "dem": true
   },
   {
+    "id": "gongryong",
+    "bbox": [
+      38.133,
+      128.414,
+      38.181,
+      128.468
+    ],
+    "hills": [],
+    "name": {
+      "ko": "공룡능선·마등령",
+      "en": "Gongnyong Ridge · Madeungnyeong",
+      "zh": "恐龙棱线·马等岭",
+      "ja": "恐竜稜線・馬等嶺"
+    },
+    "sigungu": [
+      5,
+      10
+    ],
+    "ldong": [
+      210,
+      810
+    ],
+    "city": "gangwon",
+    "dem": true
+  },
+  {
     "id": "osaek",
     "bbox": [
       38.06,
