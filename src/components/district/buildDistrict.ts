@@ -52,7 +52,7 @@ const HERO_DEF: Record<string, { ext: [number, number, number, number]; label: {
   gwanghwamun: { ext: [-33, -10, 33, 58], label: { ko: "광화문", en: "Gwanghwamun" }, labelY: 28 },
   geunjeongjeon: { ext: [-48, -52, 48, 52], label: { ko: "근정전", en: "Geunjeongjeon" }, labelY: 32 },
   gyeonghoeru: { ext: [-90, -60, 46, 60], label: { ko: "경회루", en: "Gyeonghoeru" }, labelY: 26 },
-  hyangwonjeong: { ext: [-38, -34, 38, 34], label: { ko: "향원정", en: "Hyangwonjeong" }, labelY: 16 },
+  hyangwonjeong: { ext: [-12, -34, 12, 12], label: { ko: "향원정", en: "Hyangwonjeong" }, labelY: 16 },
   cheongwadae: { ext: [-40, -40, 40, 40], label: { ko: "청와대", en: "Cheong Wa Dae" }, labelY: 30 },
   sejong: { ext: [-6, -6, 6, 6], label: { ko: "세종대왕상", en: "King Sejong Statue" }, labelY: 16 },
   yisunsin: { ext: [-5, -5, 5, 12], label: { ko: "이순신 장군상", en: "Admiral Yi Sun-sin" }, labelY: 24 },
@@ -94,9 +94,20 @@ export function buildDistrict(D: DistrictData, trees: TreeModel[] | null, q: Qua
 
   // 주인공 자리는 평평하게 (모형 바닥이 땅에 딱 붙게)
   const heroes: (Hero & { y: number; c: number; s: number; ext: [number, number, number, number] })[] = [];
-  for (const h of D.hero) {
-    const def = HERO_DEF[h.id];
+  for (const h0 of D.hero) {
+    const def = HERO_DEF[h0.id];
     if (!def) continue;
+    let h = h0;
+    if (h.id === "hyangwonjeong") {
+      // 정자 섬은 지도 자료의 향원지 연못 한가운데로
+      let best: P2 | null = null, bd = 90;
+      for (const w of D.w) {
+        const [wx, wz] = centroid(pairs(w));
+        const d = Math.hypot(wx - h.x, wz - h.z);
+        if (d < bd) (bd = d), (best = [wx, wz]);
+      }
+      if (best) h = { ...h, x: best[0], z: best[1] };
+    }
     const y = ground(h.x, h.z);
     heroes.push({ ...h, y, c: Math.cos(h.rot), s: Math.sin(h.rot), ext: def.ext });
   }
@@ -403,7 +414,25 @@ export function buildDistrict(D: DistrictData, trees: TreeModel[] | null, q: Qua
   const PITCH_ROOF = ["#9c4a3a", "#a8573f", "#7d3f35", "#5e6f4c", "#3f5f7a", "#8a5c3f", "#6f6f6f", "#b06b45"];
   const WALL_TINT = ["#ffffff", "#f3eee6", "#e9e4dc", "#f4e9dc", "#e6e9ec", "#efe3d3"];
   const footprints: P2[][] = [];
-  const palaceBuildings: { o: ReturnType<typeof obb>; y: number; h: number }[] = [];
+  type PB = { t: "hall" | "museum" | "folk"; o: ReturnType<typeof obb>; y: number; h: number };
+  const palaceBuildings: PB[] = [];
+  const corridorSegs: { x0: number; z0: number; x1: number; z1: number }[] = [];
+  const seen = new Map<string, number[]>(); // 같은 건물이 두 번 들어온 것(건물·건물 부분) 걸러내기
+  const inPalace = (x: number, z: number) => !!palace && pip(palace, x, z);
+  /** 행각(회랑): 선분 하나를 따라 폭 6m 정도의 긴 기와 건물. 이미 같은 자리에 있으면 건너뜀 */
+  const addCorridor = (x0: number, z0: number, x1: number, z1: number) => {
+    const L = Math.hypot(x1 - x0, z1 - z0);
+    if (L < 7) return;
+    const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, ux = (x1 - x0) / L, uz = (z1 - z0) / L;
+    for (const q of corridorSegs) {
+      const qx = q.x1 - q.x0, qz = q.z1 - q.z0, qL = Math.hypot(qx, qz);
+      if (Math.abs((qx * ux + qz * uz) / qL) < 0.96) continue;
+      const t = Math.max(0, Math.min(1, ((mx - q.x0) * qx + (mz - q.z0) * qz) / (qL * qL)));
+      if (Math.hypot(q.x0 + qx * t - mx, q.z0 + qz * t - mz) < 3.5) return;
+    }
+    corridorSegs.push({ x0, z0, x1, z1 });
+    palaceBuildings.push({ t: "hall", o: { cx: mx, cz: mz, a: L / 2, b: 3, ang: -Math.atan2(uz, ux) } as ReturnType<typeof obb>, y: ground(mx, mz), h: 6 });
+  };
   let nb = 0;
 
   const wallsOf = (acc0: Acc, p: P2[], y0: number, y1: number, col: THREE.Color, bay: number, floor: number) => {
@@ -485,13 +514,42 @@ export function buildDistrict(D: DistrictData, trees: TreeModel[] | null, q: Qua
     if (p.length < 3) continue;
     const [cx, cz] = centroid(p);
     if (heroAt(cx, cz)) continue;
+    const ar = Math.abs(area2(p));
+    {
+      const key = `${Math.round(cx / 4)},${Math.round(cz / 4)}`;
+      const prev = seen.get(key);
+      if (prev && prev.some((a0) => ar / a0 > 0.7 && ar / a0 < 1.43)) continue;
+      seen.set(key, [...(prev ?? []), ar]);
+    }
+    const palaceIn = inPalace(cx, cz);
     let y0 = Infinity;
     for (const [x, z] of p) y0 = Math.min(y0, ground(x, z));
     y0 -= 0.4;
     footprints.push(p);
     nb++;
-    if (kind === 1) {
-      palaceBuildings.push({ o: obb(p), y: y0 + 0.4, h });
+    if (kind === 1 || palaceIn) {
+      // 궁 안은 모두 전통 건물로 (지도 자료에 일반 건물로 적힌 전각·행각이 많음)
+      const o = obb(p);
+      const fill = ar / (4 * o.a * o.b);
+      if (palaceIn && ar > 4000) palaceBuildings.push({ t: "museum", o, y: y0 + 0.4, h });
+      else if (o.b > 11 || (fill < 0.7 && ar > 120)) {
+        // 마당을 두른 행각(가운데가 빈 네모·ㄱ자): 테두리를 따라 회랑으로
+        const ccw = area2(p) > 0;
+        for (let i = 0; i < p.length; i++) {
+          const A = p[i], B = p[(i + 1) % p.length];
+          const L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+          if (L < 7) continue;
+          let nx = -(B[1] - A[1]) / L, nz = (B[0] - A[0]) / L;
+          if (!ccw) (nx = -nx), (nz = -nz);
+          const inset = Math.min(3, o.b);
+          // 안쪽 방향 확인 (점 하나 찍어 보기)
+          const mx = (A[0] + B[0]) / 2, mz = (A[1] + B[1]) / 2;
+          if (!pip(p, mx + nx * 0.8, mz + nz * 0.8)) (nx = -nx), (nz = -nz);
+          const cut = Math.min(2.5, L * 0.15);
+          const ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L;
+          addCorridor(A[0] + nx * inset + ux * cut, A[1] + nz * inset + uz * cut, B[0] + nx * inset - ux * cut, B[1] + nz * inset - uz * cut);
+        }
+      } else palaceBuildings.push({ t: "hall", o, y: y0 + 0.4, h });
       continue;
     }
     if (kind === 3) {
@@ -503,7 +561,7 @@ export function buildDistrict(D: DistrictData, trees: TreeModel[] | null, q: Qua
       pitched(acc.pitch, o, eave, Math.min(3.2, 1.2 + o.b * 0.55), tile, true, 0.9);
       continue;
     }
-    const a = Math.abs(area2(p));
+    const a = ar;
     if (kind === 2) {
       const o = obb(p);
       const eave = y0 + 0.4 + Math.max(2.8, h - 1.6);
@@ -546,9 +604,13 @@ export function buildDistrict(D: DistrictData, trees: TreeModel[] | null, q: Qua
     const g = new THREE.Group();
     const kit = makeKit(night);
     const b = new XBatch();
-    for (const { o, y } of palaceBuildings) {
+    const museums = palaceBuildings.filter((q) => q.t === "museum");
+    const folk = gate ? museums.filter((q) => toHero(gate, q.o.cx, q.o.cz)[1] < -350).sort((u, v) => v.o.a * v.o.b - u.o.a * u.o.b)[0] : undefined;
+    for (const q of palaceBuildings) {
+      const { o, y } = q;
       b.set(o.cx, 0, o.cz, o.ang);
-      tradBuilding(kit, b, o.a, o.b, y);
+      if (q.t === "museum") museumBuilding(kit, b, o.a, o.b, y, q === folk);
+      else tradBuilding(kit, b, o.a, o.b, y);
     }
     // 궁장 (돌 아랫단 + 회벽 + 기와 지붕)
     if (palace && gate) {
@@ -685,14 +747,15 @@ export function buildDistrict(D: DistrictData, trees: TreeModel[] | null, q: Qua
       if (r.w < 11) continue;
       for (const side of [-1, 1]) {
         const off = offsetLine(r.p, side * (r.w / 2 + 1.6));
-        walkLine(off, 9, (px2, pz2) => {
-          if (heroAt(px2, pz2, 2)) return;
+        walkLine(off, 12.5, (px2, pz2) => {
+          if (heroAt(px2, pz2, 2) || inPalace(px2, pz2)) return;
+          if (plazas.some((pq) => Math.abs(pq[0][0] - px2) < 400 && pip(pq, px2, pz2))) return;
           // 건물 안이면 빼기 (길·보도는 막힌 지도에서 이미 0이라 건물만 따로 확인)
           for (const fp of footprints) {
             if (Math.abs(fp[0][0] - px2) > 80 || Math.abs(fp[0][1] - pz2) > 80) continue;
             if (pip(fp, px2, pz2)) return;
           }
-          inst.push({ x: px2, y: ground(px2, pz2), z: pz2, s: 7 + R() * 2.5, sp: 2, r: R(), m: 0 });
+          inst.push({ x: px2, y: ground(px2, pz2), z: pz2, s: 6 + R() * 1.6, sp: 2, r: R(), m: 0 });
         });
       }
     }
@@ -1004,6 +1067,28 @@ function tradBuilding(kit: Kit, b: Batch, a: number, bb: number, y: number) {
   roof(kit, b, o, [0, eaveY(o, wz, top), 0]);
 }
 
+/** 궁 안 박물관(국립고궁박물관·국립민속박물관): 돌 벽 2층 + 낮은 기와지붕. 민속박물관은 5층 목탑 모양 탑을 얹음 */
+function museumBuilding(kit: Kit, b: Batch, a: number, bb: number, y: number, pagoda: boolean) {
+  const wx = a * 0.86, wz = bb * 0.86, H = 9;
+  b.box(2 * wx + 3, 0.8, 2 * wz + 3, kit.m.granite, 0, y - 0.3, 0, 0, [wx / 2, 0.5]);
+  b.box(2 * wx, H, 2 * wz, kit.m.stoneLight, 0, y + 0.5, 0, 0, [wx / 3, 2]);
+  b.box(2 * wx + 0.6, 0.5, 2 * wz + 0.6, kit.m.wood, 0, y + 0.5 + H, 0);
+  const o: RoofOpt = { A: wx + 2.2, B: wz + 2.2, L: Math.max(0.5, wx - wz * 0.9), H: Math.min(6, 2.4 + wz * 0.12), type: "hipgable", vg: 0.52, lift: 0.9, flare: 0.6, t: 0.5, rw: 0.5 };
+  roof(kit, b, o, [0, eaveY(o, wz, y + H + 1), 0]);
+  if (!pagoda) return;
+  // 법주사 팔상전을 본뜬 5층 탑 (국립민속박물관의 상징)
+  let yy = y + H + 1 + o.H * 0.6, w = 7.5;
+  for (let k = 0; k < 5; k++) {
+    const hh = k === 0 ? 4.2 : 3.2;
+    b.box(2 * w, hh, 2 * w, kit.m.column, 0, yy, 0, 0, [w, 1]);
+    const r: RoofOpt = { A: w + 2.2, B: w + 2.2, L: 0.2, H: 1.6, type: "hipgable", vg: 0.5, lift: 0.7, flare: 0.8, t: 0.4, rw: 0.4 };
+    roof(kit, b, r, [0, eaveY(r, w, yy + hh), 0]);
+    yy += hh + 1.2;
+    w *= 0.82;
+  }
+  b.add(new THREE.CylinderGeometry(0.25, 0.35, 5, 8).translate(0, yy + 2, 0), kit.m.ridge);
+}
+
 /** 주인공 모형 */
 function heroModel(id: string, night: boolean, kit: Kit): THREE.Group | null {
   if (id === "gwanghwamun") return BUILD.gwanghwamun(night).group;
@@ -1063,12 +1148,10 @@ function gyeonghoeru(kit: Kit) {
 function hyangwonjeong(kit: Kit) {
   const g = new THREE.Group();
   const b = new Batch();
-  const water = new THREE.MeshStandardMaterial({ color: "#4f8fae", roughness: 0.12, metalness: 0.3 });
-  const pond = new THREE.CylinderGeometry(34, 34, 0.3, 40).translate(0, -0.1, 0);
-  b.add(pond, water);
+  // 연못 물은 땅 그림(지도 자료의 향원지)으로
   const isl = new THREE.CylinderGeometry(7.5, 8.5, 1.6, 24).translate(0, 0.4, 0);
   b.add(isl, kit.m.granite);
-  b.box(2.4, 0.5, 26, kit.m.wood, 0, 0.9, 20);
+  b.box(2.4, 0.5, 26, kit.m.wood, 0, 0.9, -20); // 취향교 (북쪽, 2021년 제자리 복원)
   const r = 2.7;
   for (let k = 0; k < 6; k++) {
     const a = (k / 6) * Math.PI * 2;
