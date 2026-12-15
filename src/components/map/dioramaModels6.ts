@@ -11,31 +11,31 @@ import { pine, standingGuanyin } from "./sights";
  * 강원(대포항·주전골·경포해변·죽도 서핑·송지호 관망타워). 단위 m, 앞 = +z.
  */
 
-const litWall = (kit: Kit, night: boolean, bg: string, cols: number, rows: number, seed: number, frame = "#8c8c8c") => {
+export const litWall = (kit: Kit, night: boolean, bg: string, cols: number, rows: number, seed: number, frame = "#8c8c8c") => {
   const wt = windowTex({ bg, frame, win: "#3d4a5c", lit: night ? "#ffd27a" : undefined, cols, rows, ww: 0.5, wh: 0.48, seed });
   return kit.M("#ffffff", wt, night ? { emissive: new THREE.Color("#ffffff"), emissiveMap: wt, emissiveIntensity: 0.45 } : {});
 };
-const glowM = (kit: Kit, night: boolean, c: string, k = 0.9) => kit.M(c, undefined, night ? { emissive: new THREE.Color(c), emissiveIntensity: k } : {});
-const seaPlane = (g: THREE.Group, night: boolean, S = 400) => g.add(new THREE.Mesh(new THREE.PlaneGeometry(S, S).rotateX(-Math.PI / 2).translate(0, 0.25, 0), water(night)));
-const COLS = ["#e8505b", "#2f6fd6", "#f2a51a", "#1f9d6a", "#8e44ad", "#d9532c", "#0f8fa8", "#ff7eb6"];
+export const glowM = (kit: Kit, night: boolean, c: string, k = 0.9) => kit.M(c, undefined, night ? { emissive: new THREE.Color(c), emissiveIntensity: k } : {});
+export const seaPlane = (g: THREE.Group, night: boolean, S = 400) => g.add(new THREE.Mesh(new THREE.PlaneGeometry(S, S).rotateX(-Math.PI / 2).translate(0, 0.25, 0), water(night)));
+export const COLS = ["#e8505b", "#2f6fd6", "#f2a51a", "#1f9d6a", "#8e44ad", "#d9532c", "#0f8fa8", "#ff7eb6"];
 
 /** 길가 건물 줄: x 위치, z 범위, 길을 보는 쪽(face), 층수 범위 — 1층 간판·차양 */
-function shopRow(b: Batch, kit: Kit, night: boolean, x: number, z0: number, z1: number, face: 1 | -1, fl: [number, number], seed: number, walls = ["#e2dccf", "#cfc6b6", "#d9cbb0", "#c8cfd2", "#e8d9c2"], depth = 10) {
+export function shopRow(b: Batch, kit: Kit, night: boolean, x: number, z0: number, z1: number, face: 1 | -1, fl: [number, number], seed: number, walls = ["#e2dccf", "#cfc6b6", "#d9cbb0", "#c8cfd2", "#e8d9c2"], depth = 10, y0 = 0) {
   const r = rng(seed);
   for (let z = z0; z < z1 - 3; ) {
     const w = 6.5 + r() * 4, f = fl[0] + Math.floor(r() * (fl[1] - fl[0] + 1)), hh = f * 3.3;
     const cz = z + w / 2;
-    b.box(depth, hh, w - 0.2, litWall(kit, night, walls[Math.floor(r() * walls.length)], 2, f, seed * 31 + Math.round(z)), x - face * depth / 2, 0, cz, 0, [1, 1]);
+    b.box(depth, hh, w - 0.2, litWall(kit, night, walls[Math.floor(r() * walls.length)], 2, f, seed * 31 + Math.round(z)), x - face * depth / 2, y0, cz, 0, [1, 1]);
     const c = COLS[Math.floor(r() * COLS.length)];
-    b.box(0.3, 1.2, w * 0.8, glowM(kit, night, c, 1.0), x + face * 0.15, 3.6, cz);
-    b.box(1.8, 0.1, w - 0.6, kit.M(COLS[Math.floor(r() * COLS.length)]), x + face * 0.9, 2.8, cz);
-    if (f > 2 && r() < 0.5) b.box(0.25, 3.2, 1.0, glowM(kit, night, COLS[Math.floor(r() * COLS.length)], 1.1), x + face * 0.4, 5.5, cz - w / 2 + 1);
+    b.box(0.3, 1.2, w * 0.8, glowM(kit, night, c, 1.0), x + face * 0.15, y0 + 3.6, cz);
+    b.box(1.8, 0.1, w - 0.6, kit.M(COLS[Math.floor(r() * COLS.length)]), x + face * 0.9, y0 + 2.8, cz);
+    if (f > 2 && r() < 0.5) b.box(0.25, 3.2, 1.0, glowM(kit, night, COLS[Math.floor(r() * COLS.length)], 1.1), x + face * 0.4, y0 + 5.5, cz - w / 2 + 1);
     z += w;
   }
 }
 
 /** 노점 손수레 (색 천막 + 물건) */
-function stalls(b: Batch, kit: Kit, night: boolean, pts: [number, number][], seed: number, bulbs = false) {
+export function stalls(b: Batch, kit: Kit, night: boolean, pts: [number, number][], seed: number, bulbs = false) {
   const r = rng(seed);
   const bulb = kit.M("#fff3c4", undefined, night ? { emissive: new THREE.Color("#ffd98a"), emissiveIntensity: 2 } : {});
   for (const [x, z] of pts) {
@@ -48,7 +48,7 @@ function stalls(b: Batch, kit: Kit, night: boolean, pts: [number, number][], see
 }
 
 /** 모래사장 + 바다 + 파도 거품: 물가 z = shore(x) */
-function beach(g: THREE.Group, b: Batch, kit: Kit, night: boolean, shore: (x: number) => number, back: number, sand: THREE.Material) {
+export function beach(g: THREE.Group, b: Batch, kit: Kit, night: boolean, shore: (x: number) => number, back: number, sand: THREE.Material) {
   seaPlane(g, night);
   const sh = new THREE.Shape();
   sh.moveTo(-200, back);
@@ -63,14 +63,14 @@ function beach(g: THREE.Group, b: Batch, kit: Kit, night: boolean, shore: (x: nu
 }
 
 /** 등대 */
-function lighthouse(b: Batch, kit: Kit, night: boolean, x: number, y: number, z: number, h: number, r: number, body: string) {
+export function lighthouse(b: Batch, kit: Kit, night: boolean, x: number, y: number, z: number, h: number, r: number, body: string) {
   b.add(new THREE.CylinderGeometry(r * 0.75, r, h, 16).translate(x, y + h / 2, z), kit.M(body, undefined, { roughness: 0.6 }));
   b.add(new THREE.CylinderGeometry(r * 0.6, r * 0.6, r * 0.9, 12).translate(x, y + h + r * 0.45, z), new THREE.MeshStandardMaterial({ color: "#fff6c8", emissive: new THREE.Color(night ? "#ffe08a" : "#000"), emissiveIntensity: night ? 2 : 0 }));
   b.add(new THREE.ConeGeometry(r * 0.78, r * 0.7, 12).translate(x, y + h + r * 1.25, z), kit.M("#3a3d42"));
 }
 
 /** 서핑·수영하는 사람 (물결 따라 오르내림) */
-function surfers(g: THREE.Group, kit: Kit, n: number, x0: number, x1: number, z0: number, z1: number, seed: number) {
+export function surfers(g: THREE.Group, kit: Kit, n: number, x0: number, x1: number, z0: number, z1: number, seed: number) {
   const r = rng(seed);
   const list: THREE.Group[] = [];
   for (let i = 0; i < n; i++) {

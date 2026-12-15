@@ -35,9 +35,10 @@ export const cum = (start: number, ws: number[]) => ws.reduce<number[]>((a, w) =
 export const centered = (ws: number[]) => cum(-ws.reduce((a, b) => a + b, 0) / 2, ws);
 
 function signTexture(text: string, vertical: boolean) {
+  const n = Math.max(3, [...text].length);
   const c = document.createElement("canvas");
-  c.width = vertical ? 128 : 384;
-  c.height = vertical ? 384 : 128;
+  c.width = vertical ? 128 : n * 128;
+  c.height = vertical ? n * 128 : 128;
   const x = c.getContext("2d")!;
   x.fillStyle = "#1c2b3a";
   x.fillRect(0, 0, c.width, c.height);
@@ -50,7 +51,7 @@ function signTexture(text: string, vertical: boolean) {
   x.font = "700 86px 'Noto Serif KR', 'Noto Serif CJK KR', 'Batang', serif";
   const chars = [...text];
   chars.forEach((ch, i) => {
-    if (vertical) x.fillText(ch, 64, 64 + i * 118);
+    if (vertical) x.fillText(ch, 64, 64 + i * 128);
     else x.fillText(ch, 64 + i * 128, 66);
   });
   const t = new THREE.CanvasTexture(c);
@@ -59,7 +60,8 @@ function signTexture(text: string, vertical: boolean) {
 }
 
 export function sign(g: THREE.Group, text: string, vertical: boolean, w: number, x: number, y: number, z: number) {
-  const h = vertical ? w * 3 : w / 3;
+  const n = Math.max(3, [...text].length);
+  const h = vertical ? w * n : w / n;
   const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.25), [
     ...Array(4).fill(new THREE.MeshStandardMaterial({ color: "#1c2b3a" })),
     new THREE.MeshStandardMaterial({ map: signTexture(text, vertical), roughness: 0.6 }),
