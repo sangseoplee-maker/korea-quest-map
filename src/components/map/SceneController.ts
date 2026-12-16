@@ -3138,6 +3138,7 @@ export class SceneController {
   private downAt = { t: 0, x: 0, y: 0 };
   private mouseRotate = false;
   private gStart: { x: number; y: number }[] = [];
+  private gBase: { x: number; y: number }[] = [];
   private gestureRaf = 0;
   private ray = new THREE.Raycaster();
   private groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -3233,6 +3234,10 @@ export class SceneController {
     // 손가락 사이가 하늘이면(기울인 보기) 화면 가운데를 축으로
     const world = this.groundAt(mx, my) ?? this.target.clone();
     this.gesture = { world, dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), angle: Math.atan2(b.y - a.y, b.x - a.x), az: this.az, h: this.viewH, my, elev: this.tiltElev, mode };
+    this.gBase = [
+      { x: a.x, y: a.y },
+      { x: b.x, y: b.y },
+    ];
   }
 
   private moveGesture() {
@@ -3241,17 +3246,20 @@ export class SceneController {
     const [a, b] = [...this.pointers.values()];
     // 구글 지도처럼: 두 손가락을 나란히 같은 쪽 위아래로 밀면 기울이기, 벌리기·비틀기·같이 끌기는 확대·돌리기·옮기기
     if (g.mode === 0) {
+      // 손가락이 충분히 움직인 뒤(한 손가락이 먼저 움직이거나 간격이 조금 흔들려도) 전체 방향으로 판단
       const [sa, sb] = this.gStart;
       const ax = a.x - sa.x, ay = a.y - sa.y, bx = b.x - sb.x, by = b.y - sb.y;
       const d = Math.hypot(a.x - b.x, a.y - b.y);
       let da = Math.atan2(b.y - a.y, b.x - a.x) - g.angle;
       da = Math.atan2(Math.sin(da), Math.cos(da));
       const spread = Math.abs(d - g.dist);
-      const side = Math.abs(sa.x - sb.x) > Math.abs(sa.y - sb.y) * 0.6; // 손가락이 옆으로 나란히
-      const sameV = ay * by > 0 && Math.min(Math.abs(ay), Math.abs(by)) > 6 && Math.abs(ay - by) < Math.max(Math.abs(ay), Math.abs(by)) * 0.6;
-      const vert = Math.abs(ay + by) > Math.abs(ax + bx) * 1.3;
-      if (side && sameV && vert && spread < 30) this.baseGesture(2);
-      else if (spread > 8 || Math.abs(da) > 0.05 || Math.hypot(ax + bx, ay + by) / 2 > 10) this.baseGesture(1);
+      const moved = Math.max(Math.hypot(ax, ay), Math.hypot(bx, by));
+      if (moved < 14 && spread < 14 && Math.abs(da) < 0.09) return; // 아직 모름: 조금 더 기다림
+      const sy = ay + by, sx = ax + bx;
+      const both = ay * by > 0 && Math.min(Math.abs(ay), Math.abs(by)) > Math.max(Math.abs(ay), Math.abs(by)) * 0.35; // 두 손가락이 같은 쪽(위·아래)으로
+      const vert = Math.abs(sy) > Math.abs(sx) * 1.6; // 거의 세로로
+      const notPinch = spread < Math.abs(sy) * 0.45 + 6 && Math.abs(da) < 0.16; // 벌리거나 비튼 게 아님
+      this.baseGesture(both && vert && notPinch ? 2 : 1);
       return; // 기준을 새로 잡았으니 다음 움직임부터 (튀지 않게)
     }
     if (g.mode === 2) {
@@ -3264,8 +3272,20 @@ export class SceneController {
     const d = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
     let da = Math.atan2(b.y - a.y, b.x - a.x) - g.angle;
     da = Math.atan2(Math.sin(da), Math.cos(da));
+    // 확대로 잘못 읽었어도: 벌리거나 비틀지 않고 두 손가락을 같이 위아래로 계속 밀면 기울이기로 바꿈
+    {
+      const [ba, bb] = this.gBase;
+      const ay = a.y - ba.y, by = b.y - bb.y, sx = a.x - ba.x + (b.x - bb.x);
+      if (ay * by > 0 && Math.min(Math.abs(ay), Math.abs(by)) > 26 && Math.abs(ay + by) > Math.abs(sx) * 2 && Math.abs(d - g.dist) < 18 && Math.abs(da) < 0.1) {
+        this.az = g.az;
+        this.viewH = g.h;
+        this.syncCamera();
+        this.baseGesture(2);
+        return;
+      }
+    }
     // 조금 비튼 것은 무시 (확대만 하려다 돌아가는 것 막기), 넘으면 이어서 부드럽게
-    this.az = g.az + (Math.abs(da) < 0.07 ? 0 : da - Math.sign(da) * 0.07);
+    this.az = g.az + (Math.abs(da) < 0.04 ? 0 : da - Math.sign(da) * 0.04);
     this.viewH = this.clampH((g.h * g.dist) / d);
     this.syncCamera();
     const p = this.groundAt((a.x + b.x) / 2, (a.y + b.y) / 2);
