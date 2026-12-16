@@ -93,13 +93,14 @@ interface Settings {
 }
 
 const DEFAULTS: Settings = {
-  view: "iso", time: "auto", weather: "auto", dust: -1, style: "anime", quality: true, fx: "glow",
+  view: "dio", time: "auto", weather: "auto", dust: -1, style: "real", quality: true, fx: "glow",
   labels: true, buildings: true, landmarks: true, shadows: true, speed: 1, bike: true, trails: true, share: false, autoLoc: false,
 };
 const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️" };
 const WalkPad = dynamic(() => import("./WalkPad"), { ssr: false }); // 골목 걷기 조작판
 const WalkStart = dynamic(() => import("./WalkPad").then((m) => m.WalkStart), { ssr: false });
-const VIEW_ORDER: ViewMode[] = ["iso", "bird", "anim", "dio"]; // 미니어처는 디오라마로 대신함
+const WalkNext = dynamic(() => import("./WalkPad").then((m) => m.WalkNext), { ssr: false });
+const VIEW_ORDER: ViewMode[] = ["dio", "iso", "bird", "anim"]; // 디오라마가 기본(맨 앞), 미니어처는 디오라마로 대신함
 type CatFilter = "all" | "must" | "market" | Category;
 // 시장·음식거리(재래시장 + 먹자골목·음식문화거리)는 먹거리·쇼핑에 걸쳐 있어 따로 한 칸 (이름으로 판별)
 const CATS: CatFilter[] = ["must", "all", "culture", "food", "cafe", "shop", "fun", "market", "view", "show", "nature", "outdoor", "souvenir", "service"];
@@ -295,6 +296,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [sub, setSub] = useState<Sub | null>(null);
   const [sel, setSel] = useState<Pin | null>(null);
   const [walking, setWalking] = useState(false); // 디오라마 보기: 골목 걷기 (거리 높이 3인칭)
+  const [walkEdge, setWalkEdge] = useState<{ id: string; lat: number; lon: number; face: number } | null>(null); // 지도 끝 → 이웃 지역
+  const walkNext = useRef<{ lat: number; lon: number; face?: number } | null>(null); // 이어 걷기: 새 지역이 뜨면 이 자리에서 걷기 시작
   const [tour, setTour] = useState<TourPlace[]>([]);
   const [shops, setShops] = useState<{ list: PublicMerchant[]; coupons: Coupon[] }>({ list: [], coupons: [] });
   const [events, setEvents] = useState<CultureEvent[]>([]);
@@ -746,10 +749,10 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- 브라우저 저장소는 마운트 후에만 읽을 수 있음 */
     {
-      // 애니풍이 새 기본 스타일: 예전에 저장된 설정도 한 번은 애니풍으로 바꿔 보여 줌 (설정에서 되돌릴 수 있음)
-      const st = load<Settings & { styleV?: number }>("kqm-settings", DEFAULTS);
-      if (st.styleV !== 2) {
-        const next = { ...DEFAULTS, ...st, view: st.view === "mini" ? "dio" : st.view, style: "anime" as Style, styleV: 2 };
+      // 디오라마 보기(실사 화풍)가 새 기본: 예전에 저장된 설정도 한 번은 디오라마로 바꿔 보여 줌 (설정에서 되돌릴 수 있음)
+      const st = load<Settings & { styleV?: number; viewV?: number }>("kqm-settings", DEFAULTS);
+      if (st.viewV !== 1) {
+        const next = { ...DEFAULTS, ...st, view: "dio" as ViewMode, style: "real" as Style, styleV: 2, viewV: 1 };
         save("kqm-settings", next);
         setSettings(next);
       } else setSettings({ ...DEFAULTS, ...st, view: st.view === "mini" ? "dio" : st.view }); // 미니어처 보기는 없앰 → 디오라마
@@ -839,6 +842,10 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       if (disposed || !hostRef.current) return;
       const c = new SceneController(hostRef.current);
       c.onWalk = (on) => setWalking(on);
+      c.onWalkEdge = (p, cur) => {
+        const nb = p ? AREAS.find((a) => a.id !== cur && inBbox(p, a.bbox)) : undefined;
+        setWalkEdge(p && nb ? { id: nb.id, lat: p.lat, lon: p.lon, face: p.face } : null);
+      };
       c.onDaylight = (d) => setDayF((prev) => (Math.abs(prev - d) > 0.05 ? d : prev));
       c.onBearing = (deg) => {
         if (compassRef.current) compassRef.current.style.transform = `rotate(${deg}deg)`;
@@ -1092,6 +1099,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         ...hgp.flatMap((k) => [...k.hot, ...k.cvs]).filter(here).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
       ];
       ctrlRef.current.setArea(area, data, pts);
+      if (walkNext.current) {
+        // 걸어서 넘어온 지역: 날아들기 없이 맞닿은 자리에서 이어 걷기
+        ctrlRef.current.setWalk(true, walkNext.current);
+        walkNext.current = null;
+      }
       if (diveNext.current) {
         // 서울 그림이 확대되어 화면을 덮는 동안(약 1.5초) 카메라를 하늘로 올려 두었다가, 그림이 걷히면서 내려옴
         const wait = Math.max(0, diveNext.current + 1500 - Date.now());
@@ -1326,6 +1338,35 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       startTraveler(e.code === 1 ? `🔒 ${t("locDenied")}` : undefined);
     };
   });
+
+  /** 골목 걷기 시작: 내 실제 위치가 지도 안이면 거기서(다른 지역이면 그 지역으로 옮겨서), 아니면 화면 가운데서 */
+  const startWalkHere = () => {
+    const go = (g: { lat: number; lon: number } | null) => {
+      const c = ctrlRef.current;
+      if (!c) return;
+      const here = g && AREAS.find((a) => inBbox(g, a.bbox));
+      if (g && here && here.id === area.id) {
+        c.setWalk(true, { lat: g.lat, lon: g.lon });
+        flash(`📍 ${t("walkHere")}`, 2600);
+      } else if (g && here) {
+        walkNext.current = { lat: g.lat, lon: g.lon };
+        setAreaId(here.id);
+        flash(`📍 ${t("locHere")} ${here.name[L]}`, 3000);
+      } else {
+        c.setWalk(true);
+        flash(t(g ? "walkFar" : "walkCenter"), 3200);
+      }
+    };
+    const fix = gpsRef.current;
+    if (fix && meModeRef.current === "gps") return go(fix);
+    if (!("geolocation" in navigator)) return go(null);
+    flash(`📍 ${t("locating")}`, 6000);
+    navigator.geolocation.getCurrentPosition(
+      (p) => go({ lat: p.coords.latitude, lon: p.coords.longitude }),
+      () => go(null),
+      { enableHighAccuracy: true, maximumAge: 60000, timeout: 6000 },
+    );
+  };
 
   const locate = () => {
     ensureLook();
@@ -2647,7 +2688,18 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           locale={L}
           onStart={() => {
             setPanel("none");
-            ctrlRef.current?.setWalk(true);
+            startWalkHere();
+          }}
+        />
+      )}
+      {walking && walkEdge && (
+        <WalkNext
+          locale={L}
+          name={getArea(walkEdge.id).name[L]}
+          onGo={() => {
+            walkNext.current = { lat: walkEdge.lat, lon: walkEdge.lon, face: walkEdge.face };
+            setWalkEdge(null);
+            setAreaId(walkEdge.id);
           }}
         />
       )}

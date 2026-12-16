@@ -76,3 +76,14 @@
   box-shadow: 0 6px 18px rgba(247, 103, 7, 0.45);
   cursor: pointer;
 }
+.next {
+  bottom: calc(160px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, #4dabf7, #1c7ed6);
+  box-shadow: 0 6px 18px rgba(28, 126, 214, 0.45);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    transform: translateX(-50%) scale(1.06);
+  }
+}

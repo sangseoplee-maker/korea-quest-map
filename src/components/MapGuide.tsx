@@ -23,7 +23,7 @@ const T: Record<Locale, Tx> = {
   ko: {
     title: "서울 퀘스트 맵 사용법", how: "사용법", legend: "범례 (기호 설명)", next: "다음", prev: "이전", start: "지도 보러 가기", close: "닫기",
     steps: [
-      { icon: "🖐️", h: "지도 움직이기", p: ["한 손가락으로 끌면 이동, 두 손가락을 벌리거나 오므리면 확대·축소", "두 손가락으로 돌리면 회전 · PC는 끌기·마우스 휠·오른쪽 버튼으로 끌기", "나침반을 누르면 북쪽이 위로 와요"] },
+      { icon: "🖐️", h: "지도 움직이기", p: ["디오라마 보기(기본): 한 손가락으로 끌면 돌려 보기·기울이기, 두 손가락으로 끌면 옮기기, 벌리거나 오므리면 확대·축소", "PC: 왼쪽 끌기 돌리기 · 오른쪽 끌기 옮기기 · 휠 확대 (다른 보기에선 한 손가락 끌기가 이동)", "나침반을 누르면 북쪽이 위로 와요"] },
       { icon: "📍", h: "장소 핀 누르기", p: ["핀을 누르면 설명·가이드 해설·사진이 나와요", "장소 이름 옆 🧭 길찾기로 Google·네이버 지도 길안내", "⭐ 금색 테두리는 꼭 가볼 곳, 🔥는 요즘 인기, 🆕는 새로 생긴 곳"] },
       { icon: "🗂️", h: "위쪽 세 줄", p: ["1줄: 🗺️ 동네 바꾸기 · 🔍 검색 · 언어 · 내 레벨", "2줄: 카테고리로 보고 싶은 핀만 · 오늘 날씨·미세먼지", "3줄: 🚦 실시간 혼잡 켜고 끄기 · 🚶 추천 코스(누르면 순서 번호와 동선)"] },
       { icon: "☰", h: "오른쪽 메뉴", p: ["📣 지금 여기 제보 · 🔥 인기 · 👥 커뮤니티 · 🎒 쿠폰함", "📍 내 위치 · ⚙️ 설정 · 🎤 공연·축제 · 🍲 음식 도감 · 🎥 보는 각도", "» 를 누르면 메뉴가 숨겨지고 ☰ 로 다시 꺼내요"] },
@@ -41,7 +41,7 @@ const T: Record<Locale, Tx> = {
   en: {
     title: "How to use Seoul Quest Map", how: "How to use", legend: "Legend", next: "Next", prev: "Back", start: "Explore the map", close: "Close",
     steps: [
-      { icon: "🖐️", h: "Move the map", p: ["Drag with one finger to pan, pinch to zoom", "Twist with two fingers to rotate · On PC: drag, scroll, right-drag", "Tap the compass to face north"] },
+      { icon: "🖐️", h: "Move the map", p: ["Diorama view (default): drag with one finger to orbit and tilt, drag with two fingers to move, pinch to zoom", "PC: left-drag to orbit · right-drag to move · scroll to zoom (in other views one-finger drag moves)", "Tap the compass to face north"] },
       { icon: "📍", h: "Tap a pin", p: ["See the description, audio-guide text and photos", "🧭 Directions next to the name opens Google or NAVER Maps", "⭐ gold ring = must-see, 🔥 = trending, 🆕 = newly added"] },
       { icon: "🗂️", h: "Three rows on top", p: ["Row 1: 🗺️ change area · 🔍 search · language · your level", "Row 2: filter pins by category · today's weather & air", "Row 3: 🚦 live crowds on/off · 🚶 suggested routes (numbered stops)"] },
       { icon: "☰", h: "Right-side menu", p: ["📣 report what's happening · 🔥 trending · 👥 community · 🎒 coupons", "📍 my location · ⚙️ settings · 🎤 shows & festivals · 🍲 food dex · 🎥 view angle", "Tap » to hide the menu, ☰ to bring it back"] },
@@ -59,7 +59,7 @@ const T: Record<Locale, Tx> = {
   zh: {
     title: "首尔任务地图使用方法", how: "使用方法", legend: "图例", next: "下一步", prev: "上一步", start: "开始看地图", close: "关闭",
     steps: [
-      { icon: "🖐️", h: "移动地图", p: ["单指拖动平移，双指张合缩放", "双指旋转 · 电脑：拖动、滚轮、右键拖动", "点指南针让北方朝上"] },
+      { icon: "🖐️", h: "移动地图", p: ["实景模型视图(默认)：单指拖动旋转·倾斜，双指拖动移动，双指张合缩放", "电脑：左键拖动旋转 · 右键拖动移动 · 滚轮缩放（其他视图中单指拖动为移动）", "点指南针让北方朝上"] },
       { icon: "📍", h: "点击地点图钉", p: ["查看介绍、语音导览文字和照片", "名称旁的 🧭 路线 可用谷歌或 NAVER 地图导航", "⭐ 金边 = 必去，🔥 = 热门，🆕 = 新开"] },
       { icon: "🗂️", h: "顶部三行", p: ["第1行：🗺️ 切换区域 · 🔍 搜索 · 语言 · 等级", "第2行：按类别筛选 · 今日天气与空气", "第3行：🚦 实时人流开关 · 🚶 推荐路线（显示顺序号）"] },
       { icon: "☰", h: "右侧菜单", p: ["📣 现场报告 · 🔥 热门 · 👥 社区 · 🎒 优惠券", "📍 我的位置 · ⚙️ 设置 · 🎤 演出·庆典 · 🍲 美食图鉴 · 🎥 视角", "点 » 收起菜单，点 ☰ 再展开"] },
@@ -77,7 +77,7 @@ const T: Record<Locale, Tx> = {
   ja: {
     title: "ソウル・クエストマップの使い方", how: "使い方", legend: "凡例", next: "次へ", prev: "戻る", start: "地図を見る", close: "閉じる",
     steps: [
-      { icon: "🖐️", h: "地図を動かす", p: ["1本指でドラッグして移動、2本指で拡大・縮小", "2本指でひねると回転 · PCはドラッグ・ホイール・右ドラッグ", "コンパスを押すと北が上に"] },
+      { icon: "🖐️", h: "地図を動かす", p: ["ジオラマ表示(標準)：1本指ドラッグで回転・傾き、2本指ドラッグで移動、ピンチで拡大・縮小", "PC：左ドラッグで回転 · 右ドラッグで移動 · ホイールで拡大（他の表示では1本指ドラッグで移動）", "コンパスを押すと北が上に"] },
       { icon: "📍", h: "ピンを押す", p: ["説明・ガイド解説・写真が見られます", "名前の横の 🧭 行き方 でGoogle・NAVERマップの経路案内", "⭐ 金の縁は必見、🔥 は人気、🆕 は新しくできた場所"] },
       { icon: "🗂️", h: "上の3行", p: ["1行目：🗺️ エリア変更 · 🔍 検索 · 言語 · レベル", "2行目：カテゴリで絞り込み · 今日の天気・PM", "3行目：🚦 リアルタイム混雑のオン/オフ · 🚶 おすすめコース（番号と経路）"] },
       { icon: "☰", h: "右のメニュー", p: ["📣 いまここ投稿 · 🔥 人気 · 👥 コミュニティ · 🎒 クーポン", "📍 現在地 · ⚙️ 設定 · 🎤 公演・祭り · 🍲 グルメ図鑑 · 🎥 視点", "» でメニューを隠し、☰ で再表示"] },

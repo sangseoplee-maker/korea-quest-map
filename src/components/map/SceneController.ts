@@ -1374,17 +1374,24 @@ export class SceneController {
   private walkRoot = new THREE.Group();
   /** 골목 걷기를 켜고 끈 걸 화면(UI)에 알림 */
   onWalk?: (on: boolean) => void;
+  /** 걷다가 지도 끝에 닿으면 그 바깥 점(이웃 지역 찾기용)과 걷던 방향, 떨어지면 null */
+  onWalkEdge?: (p: { lat: number; lon: number; face: number } | null, areaId: string) => void;
+  private walkEdge = false;
 
   get walking() {
     return !!this.walk;
   }
 
   /** 골목 걷기 시작/끝. 시작 위치는 화면 가운데에서 가장 가까운 길 */
-  setWalk(on: boolean) {
+  setWalk(on: boolean, at?: { lat: number; lon: number; face?: number }) {
     if (on === !!this.walk) return;
     if (!on) {
       const w = this.walk!;
       this.walk = null;
+      if (this.walkEdge) {
+        this.walkEdge = false;
+        this.onWalkEdge?.(null, "");
+      }
       disposeTree(this.walkRoot);
       this.walkRoot.clear();
       this.targetGoal.set(w.pos.x, 0, w.pos.z);
@@ -1403,7 +1410,8 @@ export class SceneController {
     }
     if (!this.data || !this.meta) return;
     this.buildWalkGrid();
-    const start = this.nearestRoad(this.target.x, this.target.z);
+    const at0 = at ? toLocal(at.lat, at.lon, areaOrigin(this.meta)) : null;
+    const start = at0 ? this.nearestRoad(at0[0], at0[1]) : this.nearestRoad(this.target.x, this.target.z);
     const model = buildAvatar(this.avatarLook ?? DEFAULT_LOOK);
     model.group.scale.setScalar(1.75 / model.height);
     model.group.traverse((o) => {
@@ -1411,7 +1419,7 @@ export class SceneController {
     });
     this.walkRoot.add(model.group);
     if (!this.walkRoot.parent) this.scene.add(this.walkRoot);
-    const face = this.az + Math.PI; // 지금 보던 쪽으로
+    const face = at?.face ?? this.az + Math.PI; // 이어 걷기면 걷던 방향, 아니면 지금 보던 쪽으로
     this.walk = { pos: new THREE.Vector3(start[0], this.floorAt(start[0], start[1], this.heightAt(start[0], start[1])), start[1]), face, camYaw: face, pitch: 0.12, dist: 5, model, moving: 0 };
     this.walk.peds = this.buildPeds();
     this.buildStreetDress(start[0], start[1]);
@@ -1665,6 +1673,20 @@ export class SceneController {
       moving = run ? 1 : 0.75;
     }
     w.moving += (moving - w.moving) * Math.min(1, dt * 8);
+    // 지도 끝에 닿았나 (끝에서 8m 안) → 바깥쪽 40m 점을 알려 이웃 지역으로 이어 걷기
+    {
+      const { hw, hd } = this.extent;
+      const ex = w.pos.x > hw - 8 ? 1 : w.pos.x < -hw + 8 ? -1 : 0;
+      const ez = w.pos.z > hd - 8 ? 1 : w.pos.z < -hd + 8 ? -1 : 0;
+      const on = !!(ex || ez);
+      if (on !== this.walkEdge && this.meta) {
+        this.walkEdge = on;
+        if (on) {
+          const [lat, lon] = fromLocal(w.pos.x + ex * 40, w.pos.z + ez * 40, areaOrigin(this.meta));
+          this.onWalkEdge?.({ lat, lon, face: w.face }, this.meta.id);
+        } else this.onWalkEdge?.(null, this.meta.id);
+      }
+    }
     const g = w.model.group;
     g.position.copy(w.pos);
     g.rotation.y = w.face;
@@ -3188,7 +3210,7 @@ export class SceneController {
     let da = Math.atan2(b.y - a.y, b.x - a.x) - g.angle;
     da = Math.atan2(Math.sin(da), Math.cos(da));
     // 조금 비튼 것은 무시 (확대만 하려다 돌아가는 것 막기)
-    const rot = Math.abs(da) < 0.06 ? 0 : da - Math.sign(da) * 0.06;
+    const rot = this.view === "dio" || Math.abs(da) < 0.06 ? 0 : da - Math.sign(da) * 0.06; // 디오라마: 두 손가락은 옮기기·확대만 (돌리기는 한 손가락)
     this.az = g.az + rot;
     this.viewH = this.clampH((g.h * g.dist) / d);
     this.syncCamera();
@@ -3246,9 +3268,9 @@ export class SceneController {
         this.walk.pitch = Math.max(-0.12, Math.min(0.75, this.walk.pitch + dy * 0.003));
         return;
       }
-      // 디오라마 보기: 한 손가락·왼쪽 끌기 = 돌려 보기(좌우 회전 + 위아래 기울기), 오른쪽 끌기·Shift = 옮기기
+      // 디오라마 보기: 한 손가락·왼쪽 끌기 = 돌리기, 두 손가락·오른쪽 끌기 = 옮기기
       if (this.view === "dio" && !this.mouseRotate) {
-        this.az += dx * 0.006;
+        this.az -= dx * 0.006; // 끄는 쪽으로 모형이 돌아가게
         this.azGoal = this.az;
         this.dioElev = Math.max(6, Math.min(86, this.dioElev + dy * 0.22));
         this.elev = this.dioElev;
