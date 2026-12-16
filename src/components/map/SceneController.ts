@@ -21,7 +21,7 @@ import { VignetteShader } from "three/examples/jsm/shaders/VignetteShader.js";
 import { BrightnessContrastShader } from "three/examples/jsm/shaders/BrightnessContrastShader.js";
 import { areaExtent, areaOrigin, fromLocal, toLocal, type AreaMeta } from "@/lib/areas";
 import type { LandmarkKind } from "@/lib/places";
-import type { AreaData } from "./areaData";
+import { dropModernInHeritage, type AreaData } from "./areaData";
 import { buildLandmark, LANDMARK_SCALE } from "./landmarks";
 import { DEFAULT_ENV, envLook, palette, season, type EnvLook, type EnvState } from "./environment";
 import { FACADE, Fireworks, patchFacade, Precipitation, SkyBackground, treeSpots } from "./effects";
@@ -475,7 +475,7 @@ export class SceneController {
   setArea(meta: AreaMeta, data: AreaData, places: MapPoint[]) {
     if (this.walk && this.meta?.id !== meta.id) this.setWalk(false); // 다른 지역으로 가면 걷기 끝
     this.meta = meta;
-    this.data = data;
+    this.data = dropModernInHeritage(data); // 궁궐 안 현대식 상자 건물은 빼고
     this.places = places;
     this.routeW = 0;
     this.outerParts = [];

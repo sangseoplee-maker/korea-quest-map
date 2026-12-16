@@ -327,6 +327,11 @@ function isTraditional(tags) {
   );
 }
 
+/** 궁궐·종묘·왕릉 경내: 이 안의 전통건축 아닌 건물은 앱이 그리지 않음 (궁 안에 현대식 상자가 서 있던 것) */
+function isHeritageGround(tags) {
+  return !tags.building && (tags.historic === "palace" || tags.historic === "tomb" || tags.name === "종묘" || tags["name:ko"] === "종묘");
+}
+
 function isGreen(tags) {
   return Object.entries(GREEN).some(([k, vals]) => vals.includes(tags[k]));
 }
@@ -409,7 +414,7 @@ async function fetchOverpass(area) {
 
 export function convert(area, osm) {
   const { to, box } = projector(area);
-  const out = { v: 1, id: area.id, b: [], r: [], w: [], g: [], c: [], k: [], u: [], p: [], q: [], l: [] };
+  const out = { v: 1, id: area.id, b: [], r: [], w: [], g: [], c: [], k: [], u: [], p: [], q: [], l: [], h: [] };
   const TRAIL = new Set(["path", "track", "steps", "bridleway"]);
   const ring = (geom) => geom.map((p) => to(p.lat, p.lon));
   const coast = [];
@@ -437,6 +442,7 @@ export function convert(area, osm) {
         coast.push(ring(el.geometry));
         continue;
       }
+      if (isHeritageGround(tags)) addPoly(ring(el.geometry), "h", tags, el.id); // 궁궐·종묘·왕릉 경내 (앱이 안의 현대식 상자 건물을 뺌)
       const z = tags.building ? null : zoneOf(tags);
       if (tags.building) addPoly(ring(el.geometry), "b", tags, el.id);
       else if (z === "p" || z === "q") addPoly(ring(el.geometry), z, tags, el.id);
@@ -464,6 +470,7 @@ export function convert(area, osm) {
       else if (typeof z === "number") addPoly(ring(el.geometry), "u", tags, el.id);
     } else if (el.type === "relation" && el.members) {
       const outers = el.members.filter((m) => m.type === "way" && m.role !== "inner" && m.geometry).map((m) => m.geometry);
+      if (isHeritageGround(tags)) for (const r of stitch(outers)) addPoly(ring(r), "h", tags, el.id);
       const z = zoneOf(tags);
       const kind = tags.building ? "b" : isWater(tags) ? "w" : isGreen(tags) ? "g" : typeof z === "number" ? "u" : z;
       if (!kind) continue;

@@ -57,6 +57,7 @@ jobs:
             nwr/waterway=riverbank \
             nwr/landuse=reservoir,basin,grass,forest,recreation_ground,meadow,village_green,cemetery \
             nwr/leisure=park,garden,pitch,playground,golf_course nwr/landuse=residential,commercial,retail,industrial,railway,education,construction nwr/amenity=parking,school,university,college nwr/place=square w/highway=pedestrian w/area:highway=pedestrian \
+            wr/historic=palace,tomb wr/name=종묘 \
             -o filtered.osm.pbf --overwrite
       - name: Cut each area
         run: |

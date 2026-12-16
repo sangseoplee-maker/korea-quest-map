@@ -22,6 +22,7 @@ export interface AreaData {
   p?: number[][]; // 지상 주차장 다각형
   q?: number[][]; // 광장·보행 광장 다각형
   l?: number[][]; // 바다 위 섬 (해안선 고리)
+  h?: number[][]; // 궁궐·종묘·왕릉 경내 다각형 — 이 안의 전통건축 아닌 건물(b[1]=0)은 그리지 않음
   e?: number[]; // 실제 지형 높이 격자 [열, 행, 높이(m)…] (scripts/lib/dem.mjs)
   sample?: boolean;
 }
@@ -132,4 +133,31 @@ export function sampleArea(area: AreaMeta, places: Place[]): AreaData {
     }
   }
   return data;
+}
+
+/** 궁궐·종묘·왕릉 경내(h) 안에 가운데가 있는 현대식 건물(전통건축 아닌 것)은 뺌 */
+export function dropModernInHeritage(d: AreaData): AreaData {
+  const hs = d.h;
+  if (!hs?.length) return d;
+  const inside = (x: number, z: number, p: number[]) => {
+    let c = false;
+    for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
+      const xi = p[i], zi = p[i + 1], xj = p[j], zj = p[j + 1];
+      if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c;
+    }
+    return c;
+  };
+  const b = d.b.filter((v) => {
+    if (v[1] === 1) return true;
+    let x = 0, z = 0;
+    const n = (v.length - 2) / 2;
+    for (let i = 2; i < v.length; i += 2) {
+      x += v[i];
+      z += v[i + 1];
+    }
+    x /= n;
+    z /= n;
+    return !hs.some((p) => inside(x, z, p));
+  });
+  return b.length === d.b.length ? d : { ...d, b };
 }
