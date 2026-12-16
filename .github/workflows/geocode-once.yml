@@ -1,0 +1,50 @@
+name: geocode-once
+on: workflow_dispatch
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: query
+        env:
+          TOURAPI_KEY: ${{ secrets.TOURAPI_KEY }}
+        run: |
+          cat > q.mjs <<'JS'
+          const q = `[out:json][timeout:120];
+          (
+            way["building"](around:180,37.55118,126.98822);
+            node["man_made"](around:250,37.55118,126.98822);
+            way["man_made"](around:250,37.55118,126.98822);
+            way["building"](around:120,37.5609,126.9810);
+            relation["building"](around:120,37.5609,126.9810);
+          );
+          out tags geom;`;
+          const eps = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
+          let j = null;
+          for (const ep of eps) {
+            try {
+              const r = await fetch(ep, { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "kqm-once" } });
+              if (r.ok) { j = await r.json(); break; }
+              console.log(ep, r.status);
+            } catch (e) { console.log(ep, e.message); }
+          }
+          for (const e of j?.elements ?? []) {
+            const t = e.tags || {};
+            const keep = Object.fromEntries(Object.entries(t).filter(([k]) => /name|building|man_made|height|level|tower|ref|start_date|architect|roof/.test(k)));
+            let g = "";
+            if (e.geometry) g = e.geometry.map((p) => p.lat.toFixed(6) + "," + p.lon.toFixed(6)).join(" ");
+            else if (e.members) g = e.members.filter((m) => m.geometry).map((m) => m.role + ":" + m.geometry.map((p) => p.lat.toFixed(6) + "," + p.lon.toFixed(6)).join(" ")).join(" || ");
+            else if (e.lat) g = e.lat.toFixed(6) + "," + e.lon.toFixed(6);
+            console.log(e.type, e.id, JSON.stringify(keep), "|", g);
+          }
+          const K = process.env.TOURAPI_KEY || "";
+          const kp = K.includes("%") ? K : encodeURIComponent(K);
+          for (const cid of [126535, 132642, 128162, 2470006, 126827, 129703, 126804, 126508, 126509, 126512, 2905453]) {
+            try {
+              const r = await fetch(`https://apis.data.go.kr/B551011/KorService2/detailImage2?serviceKey=${kp}&MobileOS=ETC&MobileApp=KoreaQuestMap&_type=json&contentId=${cid}&imageYN=Y&numOfRows=50`);
+              const t = await r.text();
+              const urls = [...t.matchAll(/"originimgurl"\s*:\s*"([^"]+)"/g)].map((m) => m[1]);
+              console.log("IMG", cid, urls.join(" "));
+            } catch (e) { console.log("IMG", cid, e.message); }
+          }
+          JS
+          node q.mjs
