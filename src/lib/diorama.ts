@@ -4,6 +4,7 @@ export const DIORAMA_PLACES = new Set([
   "t129735", // 세종문화회관 (관광공사 장소 id)
   "t1364932", // 세종대왕 동상
   "t1364975", // 충무공 이순신 동상
+  "t132642", // 신세계백화점 본점
   "heunginjimun",
   "gwanghwamun",
   "gyeongbokgung",

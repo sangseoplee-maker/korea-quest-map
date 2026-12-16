@@ -1281,7 +1281,7 @@ export class SceneController {
   }
   private dioLoading = false;
   /** 모형이 덮는 곳 (지도 나무를 심지 않음): 가운데·회전·반너비 */
-  private dioFeet: { x: number; z: number; c: number; s: number; hx: number; hz: number }[] = [];
+  private dioFeet: { x: number; z: number; c: number; s: number; hx: number; hz: number; screen?: boolean }[] = [];
 
   /** 디오라마 보기로 바뀌면 모형 묶음을 받아(처음 한 번) 랜드마크·건물·나무를 다시 지음 */
   private syncDio(fly: boolean) {
@@ -1408,6 +1408,8 @@ export class SceneController {
       // 재질은 모형끼리 같이 쓸 수 있으니 이 모형 몫으로 복제해서 자름
       const own = new Map<THREE.Material, THREE.Material>();
       const mine = (q: THREE.Material) => {
+        // 셰이더 재질(LED 화면·분수·드론)은 복제하면 uniform이 따로 생겨 움직임이 멈춤 → 그대로 (자르지 않음)
+        if ((q as THREE.ShaderMaterial).isShaderMaterial) return q;
         let c2 = own.get(q);
         if (!c2) {
           c2 = q.clone();
@@ -1423,7 +1425,7 @@ export class SceneController {
     }
     this.landmarksGroup.add(g);
     this.landmarkClears.push({ x, z, r: Math.hypot(hx, hz) * 0.92 + 4 });
-    this.dioFeet.push({ x, z, c: Math.cos(ry), s: Math.sin(ry), hx: hx + 3, hz: hz + 3 });
+    this.dioFeet.push({ x, z, c: Math.cos(ry), s: Math.sin(ry), hx: hx + 3, hz: hz + 3, screen: lm.screen });
     this.anchors.set(p.id, new THREE.Vector3(x, bb.max.y + 3, z));
     if (lm.update) this.animators.push((t) => lm!.update!(t));
     return true;
@@ -1831,10 +1833,13 @@ export class SceneController {
     const fx = buildFestivalFx(
       {
         lanterns: sp.lanterns ? { from: L(sp.lanterns.from), to: L(sp.lanterns.to) } : undefined,
-        lights: sp.lights.map((x) => {
-          const [lx, lz] = L([x.lat, x.lon]);
-          return { x: lx, z: lz, kind: x.kind };
-        }),
+        lights: sp.lights
+          .map((x) => {
+            const [lx, lz] = L([x.lat, x.lon]);
+            return { x: lx, z: lz, kind: x.kind };
+          })
+          // 외벽 화면까지 지은 디오라마 모형(신세계 본점 등) 자리에는 빛기둥을 세우지 않음
+          .filter((q) => q.kind !== "media" || !this.dioFeet.some((f) => f.screen && Math.hypot(f.x - q.x, f.z - q.z) < Math.max(f.hx, f.hz) + 20)),
       },
       { heightAt: (x, z) => this.heightAt(x, z), water: this.data?.w, night, inArea: (x, z) => Math.abs(x) < hw - 10 && Math.abs(z) < hd - 10 },
     );
