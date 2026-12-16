@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Batch, balustrade, eaveY, hall, lathe, makeKit, rng, roof, steps, tiledWall, windowTex, type Kit, type RoofOpt } from "./dioramaKit";
+import { Batch, balustrade, eaveY, hall, lathe, makeKit, rng, roof, scaleUV, steps, tiledWall, windowTex, type Kit, type RoofOpt } from "./dioramaKit";
 import { centered, ctex, sign, V, water, type DioModel } from "./dioramaModels";
 import { bigTree, stoneMats, templeHall } from "./dioramaModels2";
 
@@ -724,7 +724,106 @@ function deoksugungPalace(night: boolean): DioModel {
   };
 }
 
+// ═════════════════ DDP 동대문디자인플라자 (OSM 건물 윤곽 그대로) ═════════════════
+// 핀(37.5665, 127.0092) 기준 [동, 남] m. 예전 모형은 콩팥 모양 덩어리를 핀에 놓아 실제 건물 자리와 어긋났음.
+// 실제: 은빛 알루미늄 판으로 덮인 휘어진 한 덩어리(높이 약 20~29m), 벽이 둥글게 지붕으로 이어짐, 지붕 일부는 잔디.
+const DDP: P2[] = [[-50.8, 21.5], [-50.8, 26.0], [-48.8, 36.0], [-43.3, 44.0], [-32.8, 55.0], [-20.3, 64.5], [-11.8, 69.5], [-2.8, 72.5], [1.7, 73.5], [11.2, 74.0], [23.7, 72.5], [31.2, 70.5], [45.7, 65.0], [114.7, 34.5], [129.7, 25.0], [133.7, 20.5], [134.2, 15.5], [132.7, 11.5], [127.7, 4.5], [123.2, 2.5], [17.7, 12.0], [15.7, 12.0], [14.7, 10.5], [14.7, 9.0], [16.2, 7.5], [68.2, -20.0], [74.7, -26.0], [80.7, -33.5], [85.2, -42.0], [88.2, -51.0], [89.7, -60.0], [90.7, -69.5], [90.7, -152.0], [79.7, -190.0], [77.7, -194.0], [74.7, -197.5], [70.2, -199.5], [65.7, -199.5], [61.2, -198.0], [57.2, -195.5], [54.2, -191.5], [47.7, -181.5], [42.2, -170.0], [19.2, -85.0], [19.2, -80.5], [20.7, -76.5], [23.7, -73.0], [32.7, -65.5], [33.7, -64.0], [33.2, -63.0], [32.2, -62.0], [28.7, -61.0], [10.7, -56.5], [2.2, -53.0], [-5.3, -48.5], [-12.8, -42.0], [-19.8, -35.0], [-35.8, -13.0], [-42.3, -3.5], [-49.3, 11.5]];
+
+function inPoly(x: number, z: number, p: P2[]) {
+  let c = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    const [xi, zi] = p[i], [xj, zj] = p[j];
+    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c;
+  }
+  return c;
+}
+
+function ddpReal(night: boolean): DioModel {
+  const kit = makeKit(night);
+  const g = new THREE.Group();
+  const b = new Batch();
+  // 알루미늄 판: 크기가 조금씩 다른 판 + 작은 구멍 점 무늬, 밤엔 판 사이로 새는 빛
+  const panelT = ctex(256, 256, (x) => {
+    const r = rng(21);
+    for (let j = 0; j < 8; j++)
+      for (let i = 0; i < 16; i++) {
+        const l = 192 + r() * 34;
+        x.fillStyle = `rgb(${l},${l + 2},${l + 6})`;
+        x.fillRect(i * 16, j * 32, 15, 31);
+        if (r() < 0.35) {
+          x.fillStyle = "rgba(90,96,104,0.35)";
+          for (let k = 0; k < 10; k++) x.fillRect(i * 16 + 2 + (k % 4) * 3.5, j * 32 + 4 + Math.floor(k / 4) * 8, 1.6, 1.6);
+        }
+      }
+  });
+  const litT = ctex(256, 256, (x, w, h) => {
+    x.fillStyle = "#000";
+    x.fillRect(0, 0, w, h);
+    const r = rng(22);
+    for (let j = 0; j < 8; j++)
+      for (let i = 0; i < 16; i++)
+        if (r() < 0.16) {
+          x.fillStyle = "#fff1d0";
+          x.fillRect(i * 16, j * 32, 15, 31);
+        }
+  });
+  const alu = kit.M("#ffffff", panelT, { roughness: 0.3, metalness: 0.6, ...(night ? { emissive: new THREE.Color("#ffe9c4"), emissiveMap: litT, emissiveIntensity: 0.45 } : {}) });
+  const grass = kit.M("#73a853", undefined, { roughness: 1 });
+  const bev = 7.5, H = 24;
+  const shape = new THREE.Shape(DDP.map(([x, z]) => new THREE.Vector2(x, -z)));
+  const body = new THREE.ExtrudeGeometry(shape, { depth: H - bev * 2, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelOffset: -bev, bevelSegments: 6, curveSegments: 4 });
+  body.rotateX(-Math.PI / 2);
+  body.translate(0, bev * 0.55, 0);
+  // 높이를 물결처럼: 가운데(남쪽 큰 덩어리)가 높고 끝으로 갈수록 낮아짐
+  const bp = body.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < bp.count; i++) {
+    const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i);
+    if (y < 3) continue;
+    const d = Math.hypot(x - 45, (z + 20) * 0.8);
+    const k = 1.12 - 0.0028 * d + 0.04 * Math.sin(x / 23 + z / 31);
+    bp.setY(i, 3 + (y - 3) * k);
+  }
+  body.computeVertexNormals();
+  scaleUV(body, 1 / 7, 1 / 7);
+  b.add(body, alu);
+  // 지붕 잔디 (북쪽 긴 덩어리 위 걷는 언덕)
+  const roofShape = new THREE.Shape([[66, -150], [84, -150], [84, -78], [72, -58], [58, -66], [52, -110]].map(([x, z]) => new THREE.Vector2(x, -z)));
+  const rg = new THREE.ShapeGeometry(roofShape, 4);
+  rg.rotateX(-Math.PI / 2);
+  const rpos = rg.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < rpos.count; i++) rpos.setY(i, 0);
+  rg.translate(0, 0, 0);
+  const grassTop = new THREE.Mesh(rg, grass);
+  // 지붕 높이에 맞춰 올림 (위 물결과 같은 식)
+  const gp = grassTop.geometry.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < gp.count; i++) {
+    const x = gp.getX(i), z = gp.getZ(i);
+    const d = Math.hypot(x - 45, (z + 20) * 0.8);
+    const k = 1.12 - 0.0028 * d + 0.04 * Math.sin(x / 23 + z / 31);
+    gp.setY(i, 3 + (H + bev * 0.55 - 3) * k + 0.25);
+  }
+  grassTop.geometry.computeVertexNormals();
+  g.add(grassTop);
+  // 1층 유리 입구 (안쪽 오목한 면 두 곳)
+  const glass = kit.M("#2c3a44", undefined, { roughness: 0.15, metalness: 0.5, ...(night ? { emissive: new THREE.Color("#ffd9a0"), emissiveIntensity: 0.5 } : {}) });
+  b.box(16, 4.2, 0.6, glass, 2, 0, -50.5, 0.55);
+  b.box(14, 4.2, 0.6, glass, 30, 0, 11.5, -0.1);
+  b.build(g);
+  const clears: [number, number, number][] = [];
+  for (let x = -40; x <= 130; x += 18) for (let z = -195; z <= 70; z += 18) if (inPoly(x, z, DDP)) clears.push([x, z, 16]);
+  return {
+    group: g,
+    keep: [100, 120],
+    clears,
+    walk: [[-60, 30, -54, 80, 0.1], [95, -150, 101, -60, 0.1], [20, 78, 110, 84, 0.1]],
+    path: 0,
+    cam: { yaw: 0.9, dist: 0.7, lift: 0.5 },
+    noTree: (x, z) => inPoly(x, z, DDP) || Math.hypot(x - 40, z + 40) < 40,
+  };
+}
+
 export const BUILD9: Record<string, (night: boolean) => DioModel> = {
   t132642: shinsegaeMain, // 신세계백화점 본점 (관광공사 장소)
+  ddp: ddpReal, // DDP: OSM 윤곽 그대로 (예전 콩팥 덩어리 대신)
   deoksugung: deoksugungPalace, // 덕수궁: OSM 전각 자리대로 (예전 석조전 하나짜리 모형 대신)
 };

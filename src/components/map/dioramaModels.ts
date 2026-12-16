@@ -770,56 +770,6 @@ function peacegate(night: boolean): DioModel {
 }
 
 // ───────────────── DDP (동대문디자인플라자) ─────────────────
-function ddp(night: boolean): DioModel {
-  const kit = makeKit(night);
-  const g = new THREE.Group();
-  const b = new Batch();
-  const panelT = (() => {
-    const c = document.createElement("canvas");
-    c.width = c.height = 256;
-    const x = c.getContext("2d")!;
-    const r = rng(21);
-    for (let j = 0; j < 8; j++)
-      for (let i = 0; i < 16; i++) {
-        const l = 196 + r() * 30;
-        x.fillStyle = night ? (r() < 0.22 ? "#fff2cf" : `rgb(${l * 0.35},${l * 0.36},${l * 0.4})`) : `rgb(${l},${l + 2},${l + 6})`;
-        x.fillRect(i * 16, j * 32, 15, 31);
-      }
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    return t;
-  })();
-  const alu = kit.M("#ffffff", panelT, { roughness: 0.32, metalness: 0.55, ...(night ? { emissive: new THREE.Color("#ffe9c4"), emissiveMap: panelT, emissiveIntensity: 0.55 } : {}) });
-  const grass = kit.M("#6fae4f", undefined, { roughness: 1 });
-  // 평면: 콩팥처럼 휜 긴 덩어리 하나 (약 230×110m) — 모서리를 크게 둥글려 뽑음
-  const plan = new THREE.Shape();
-  const P: [number, number][] = [[-112, 10], [-100, 46], [-60, 58], [-10, 50], [30, 34], [70, 44], [108, 30], [116, -6], [96, -40], [40, -50], [-20, -36], [-70, -48], [-106, -30]];
-  plan.moveTo(...P[0]);
-  plan.splineThru([...P.slice(1), P[0]].map(([x, y]) => new THREE.Vector2(x, y)));
-  const bev = 9;
-  const body = new THREE.ExtrudeGeometry(plan, { depth: 14, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 8, curveSegments: 60 });
-  body.rotateX(-Math.PI / 2);
-  body.translate(0, bev - 0.5, 0);
-  // 높이를 물결처럼: 서쪽(왼쪽)이 높고 동쪽으로 낮아짐
-  const bp = body.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < bp.count; i++) {
-    const x = bp.getX(i), y = bp.getY(i);
-    if (y > 2) bp.setY(i, y * (1.12 - 0.42 * ((x + 112) / 228)) + 2 * Math.sin(x / 30));
-  }
-  body.computeVertexNormals();
-  scaleUV(body, 1 / 8, 1 / 8);
-  b.add(body, alu);
-  // 동쪽 지붕 공원 (풀 덮인 완만한 언덕)
-  const park = new THREE.SphereGeometry(1, 40, 12, 0, Math.PI * 2, 0, Math.PI / 2);
-  park.scale(36, 4, 24);
-  park.translate(72, 21, 6);
-  b.add(park, grass);
-  // 광장 바닥
-  b.box(248, 0.15, 144, kit.M("#cdc8c0", undefined, { roughness: 1 }), 0, 0, 4);
-  b.build(g);
-  return { group: g, walk: [[-90, 62, 90, 70, 0.15], [-120, -60, -116, 60, 0.15]], keep: [124, 72], path: 0 };
-}
 
 
 // ═════════════════ 민가·거리·한강 (2차) ═════════════════
@@ -1622,7 +1572,6 @@ export const BUILD: Record<string, (night: boolean) => DioModel> = {
   "lotte-tower": lotte,
   sixtythree,
   "peace-gate": peacegate,
-  ddp,
   namsangol,
   bukchon,
   inwangsan,
