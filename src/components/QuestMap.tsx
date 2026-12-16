@@ -3061,7 +3061,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         />
       )}
 
-      {feedShown && (
+      {feedShown && !walking && (
         <LiveTicker items={feed} locale={L} onShow={setFeedPin} />
       )}
 
