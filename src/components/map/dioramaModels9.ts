@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import { Batch, makeKit, windowTex } from "./dioramaKit";
-import { ctex, type DioModel } from "./dioramaModels";
+import { Batch, balustrade, eaveY, hall, lathe, makeKit, rng, roof, steps, tiledWall, windowTex, type Kit, type RoofOpt } from "./dioramaKit";
+import { centered, ctex, sign, V, water, type DioModel } from "./dioramaModels";
+import { bigTree, stoneMats, templeHall } from "./dioramaModels2";
 
 /**
  * 디오라마 10차: 관광공사 사진으로 다시 그린 정밀 모형.
@@ -284,6 +285,446 @@ function shinsegaeMain(night: boolean): DioModel {
   };
 }
 
+
+
+
+// ═════════════════ 덕수궁 (관광공사 사진 + OSM 전각 자리) ═════════════════
+// 핀(37.5658, 126.9751) 기준 [동, 남] m. 전각 자리·방향은 OpenStreetMap 윤곽(최소 사각형 가운데·긴 변 각도)에서.
+// 궁 안 축이 북쪽에서 시계 방향으로 약 12° 돌아 있어 남향 전각은 앞이 남남서를 봄.
+
+type Spot = [number, number, number]; // x, z, 긴 변 각도(도)
+const DK = {
+  junghwajeon: [-24.5, -0.4, 12] as Spot,
+  junghwamun: [-38.1, 62.8, 14] as Spot,
+  corner: [-7.8, 68.7, 12] as Spot, // 중화전 마당 남동쪽 남은 행각
+  seogeodang: [6.2, -36.7, 10] as Spot,
+  jeukjodang: [-10.9, -55.3, 11] as Spot,
+  junmyeongdang: [-31.1, -61.2, 12] as Spot,
+  deokhongjeon: [39.6, -18.1, 14] as Spot,
+  hamnyeongjeon: [73.3, -19.7, 14] as Spot,
+  jeonggwanheon: [48.5, -72.0, 4] as Spot,
+  gwangmyeongmun: [64.8, 44.2, 13] as Spot,
+  daehanmun: [127.9, 84.9, -79] as Spot,
+};
+const southRY = (deg: number) => (-deg * Math.PI) / 180;
+
+/** 전각 하나를 제 Batch로 지어 자리·방향에 놓음 (재질별로 합친 덩어리가 궁 전체에 걸쳐 150m 넘지 않게) */
+function placeBuilt(g: THREE.Group, x: number, z: number, ry: number, make: (b: Batch, gg: THREE.Group) => void) {
+  const gg = new THREE.Group();
+  const b = new Batch();
+  make(b, gg);
+  b.build(gg);
+  gg.position.set(x, 0, z);
+  gg.rotation.y = ry;
+  g.add(gg);
+  return gg;
+}
+
+/** 단청 없는 백골집 재질 (석어당) */
+function plainKit(kit: Kit): Kit {
+  const wood = kit.M("#7d5e45", undefined, { roughness: 0.85 });
+  const dark = kit.M("#5b4535", undefined, { roughness: 0.9 });
+  return { ...kit, m: { ...kit.m, column: wood, band: wood, bracket: dark, soffit: dark, gable: dark } };
+}
+
+/** 대문 (정면 3칸): 가운데 줄에 판문, 팔작 또는 우진각 */
+function gateHouse(kit: Kit, b: Batch, gg: THREE.Group, o: { bays: number[]; d: number; colH: number; type: RoofOpt["type"]; name: string; doors: boolean; base?: number }) {
+  const xs = centered(o.bays);
+  const wx = xs[xs.length - 1], wz = o.d / 2;
+  const base = o.base ?? 0.7;
+  b.box(wx * 2 + 3.2, base, o.d + 3.4, kit.m.granite, 0, 0, 0, 0, [wx / 1.5, base]);
+  steps(kit, b, 0, 0, wz + 1.7, base, xs[2] - xs[1] - 0.6, 1);
+  steps(kit, b, 0, 0, -wz - 1.7, base, xs[2] - xs[1] - 0.6, -1);
+  const top = hall(kit, b, { xs, zs: [-wz, wz], y: base, colH: o.colH, colR: 0.33, front: "open", back: "open", sides: "wall", bracketH: 0.95 });
+  // 가운데 줄 기둥 + 판문
+  for (const x of xs) {
+    const c = new THREE.CylinderGeometry(0.3, 0.33, o.colH, 12);
+    c.translate(x, base + o.colH / 2, 0);
+    b.add(c, kit.m.column);
+  }
+  if (o.doors)
+    for (let i = 0; i + 1 < xs.length; i++) b.box(xs[i + 1] - xs[i] - 0.66, o.colH * 0.86, 0.16, kit.m.door, (xs[i] + xs[i + 1]) / 2, base, 0);
+  b.box(wx * 2, 0.5, 0.5, kit.m.band, 0, base + o.colH - 0.5, 0, 0, [wx / 2, 1]);
+  const over = 2.7;
+  const r: RoofOpt = { A: wx + over, B: wz + over, L: wx * (o.type === "hip" ? 0.5 : 0.62), H: 4.2, type: o.type, vg: 0.52, lift: 0.85, flare: 0.75, t: 0.5, rw: 0.5, japsang: 3 };
+  roof(kit, b, r, [0, eaveY(r, wz, top), 0]);
+  sign(gg, o.name, false, 2.7, 0, top - 0.75, wz + 0.55);
+  return top;
+}
+
+/** 석조전 (1910, 신고전주의): 정면 54m·측면 30m, 앞·옆 이오니아 기둥 베란다, 가운데 박공 현관 */
+function seokjojeon(kit: Kit, b: Batch, night: boolean) {
+  const stoneO: WinOpt = { bg: "#e8e2d4", frame: "#d2c9b6", win: "#2d3542", lit: night ? "#ffd99a" : undefined, cols: 4, rows: 2, ww: 0.42, wh: 0.62, seed: 21 };
+  const stone = kit.M("#ffffff", windowTex(stoneO), nightGlow(night, stoneO, 0.45));
+  const plain = kit.M("#ebe6da", undefined, { roughness: 0.9 });
+  const white = kit.M("#f5f2eb", undefined, { roughness: 0.75 });
+  const roofM = kit.M("#5f6b68", undefined, { roughness: 0.7 });
+  const W = 27.5, D = 15, base = 3.0, top = 16.6, vz = D - 3.4; // 베란다 기둥 줄 (앞)
+  b.box(W * 2 + 1, base, D * 2 + 1, plain, 0, 0, 0, 0, [W / 3, 1]); // 반지하 기단층
+  b.box(W * 2 - 7, top - base, D * 2 - 7, stone, 0, base, -1, 0, [W / 6, 1]); // 안쪽 벽 (베란다 뒤)
+  const colG = new THREE.CylinderGeometry(0.38, 0.45, top - base - 1.0, 14);
+  const capG = new THREE.BoxGeometry(1.3, 0.45, 1.3);
+  const col = (x: number, z: number) => {
+    b.add(colG.clone().translate(x, base + (top - base - 1.0) / 2, z), white);
+    b.add(capG.clone().translate(x, top - 1.0 + 0.22, z), white);
+  };
+  for (let i = 0; i <= 16; i++) col(-W + 0.8 + (i * (2 * W - 1.6)) / 16, vz + 3.0);
+  for (let i = 1; i <= 7; i++) for (const sx of [-1, 1]) col(sx * (W - 0.8), vz + 3.0 - i * 3.9);
+  colG.dispose();
+  capG.dispose();
+  b.box(W * 2, 0.45, D * 2, plain, 0, 9.6, 0); // 2층 발코니 바닥
+  b.box(W * 2 + 0.6, 1.3, D * 2 + 0.6, plain, 0, top - 0.6, 0); // 엔타블러처
+  balustrade(kit, b, [V(-W, top + 0.7, D), V(W, top + 0.7, D), V(W, top + 0.7, -D), V(-W, top + 0.7, -D), V(-W, top + 0.7, D)], 0.9, 1.3);
+  balustrade(kit, b, [V(-W + 0.4, 10.05, D - 0.2), V(W - 0.4, 10.05, D - 0.2)], 0.9, 1.3);
+  // 지붕: 낮은 모임지붕 + 굴뚝
+  const rg = new THREE.CylinderGeometry(1, 1, 1, 4, 1);
+  rg.rotateY(Math.PI / 4);
+  rg.scale((W - 1.5) * Math.SQRT2, 3.2, (D - 1.5) * Math.SQRT2);
+  const rp = rg.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < rp.count; i++) if (rp.getY(i) > 0) { rp.setX(i, rp.getX(i) * 0.55); rp.setZ(i, rp.getZ(i) * 0.35); }
+  rg.computeVertexNormals();
+  b.add(rg.translate(0, top + 0.7 + 1.6, 0), roofM);
+  for (const [x, z] of [[-17, -6], [17, -6], [-17, 6], [17, 6], [-6, -9], [6, -9]]) b.box(1.4, 2.4, 1.1, plain, x, top + 1.5, z);
+  // 가운데 박공 현관: 기둥 6개 + 삼각 박공, 앞 큰 계단
+  const pz = D + 1.2;
+  for (let i = 0; i < 6; i++) col(-8 + i * 3.2, pz + 3.4);
+  b.box(19, 1.4, 6, plain, 0, top - 0.6, pz + 1.6);
+  const ped = new THREE.Shape();
+  ped.moveTo(-9.8, 0);
+  ped.lineTo(9.8, 0);
+  ped.lineTo(0, 3.8);
+  ped.lineTo(-9.8, 0);
+  const pg = new THREE.ExtrudeGeometry(ped, { depth: 6, bevelEnabled: false });
+  pg.translate(0, top + 0.8, pz - 1.3);
+  b.add(pg, plain);
+  b.box(18, base, 7, plain, 0, 0, pz + 2.2);
+  steps(kit, b, 0, 0, pz + 5.7, base, 12, 1);
+  return { stone, plain, white };
+}
+
+function deoksugungPalace(night: boolean): DioModel {
+  const kit = makeKit(night);
+  const g = new THREE.Group();
+  const gold = { ...kit, m: { ...kit.m, lattice: kit.M("#f3c768", kit.T.lattice, night ? { emissive: new THREE.Color("#ffb45e"), emissiveMap: kit.T.lattice, emissiveIntensity: 0.8 } : {}) } };
+  const masato = kit.M("#d9ccb0", undefined, { roughness: 1 });
+  const lawn = kit.M("#79a85a", undefined, { roughness: 1 });
+  const bronze = kit.M("#4f5a46", undefined, { roughness: 0.5, metalness: 0.45 });
+  const clears: [number, number, number][] = [];
+
+  // ── 중화전 일곽: 박석 마당·삼도·품계석, 2단 월대(난간 없음), 정면 5칸 단층 팔작, 금빛 꽃살문 ──
+  {
+    const [x, z, a] = DK.junghwajeon;
+    placeBuilt(g, x, z, southRY(a), (b, gg) => {
+      b.box(62, 0.1, 50, kit.m.paving, 0, 0, 38, 0, [62 / 6, 50 / 6]);
+      b.box(6.2, 0.13, 46, kit.m.stoneLight, 0, 0.08, 39);
+      for (const sx of [-3.1, -1.05, 1.05, 3.1]) b.box(0.32, 0.18, 46, kit.m.granite, sx, 0.08, 39);
+      for (let i = 0; i < 12; i++) for (const sx of [-1, 1]) b.box(0.5, 0.9, 0.34, kit.m.stoneLight, sx * 8.5, 0.1, 17 + i * 3.2);
+      // 월대
+      const tiers: [number, number, number, number][] = [[20.5, 14.5, 1.0, 2.2], [16.5, 11.5, 1.0, 1.0]];
+      let y = 0;
+      for (const [hx, hz, h, cz] of tiers) {
+        b.box(hx * 2, h, hz * 2, kit.m.granite, 0, y, cz, 0, [hx / 1.5, h]);
+        steps(kit, b, 0, y, cz + hz, h, 6.4, 1);
+        b.box(2.2, h + 0.05, 2.6, kit.m.stoneLight, 0, y, cz + hz + 1.3); // 답도
+        y += h;
+      }
+      for (const sx of [-1, 1]) steps(kit, b, sx * 12.5, 0, 2.2 + 14.5, 1.0, 3.2, 1);
+      // 드므 (방화수 그릇)
+      for (const sx of [-1, 1]) b.add(lathe([[0, 0.5], [0.15, 0.72], [0.9, 0.78], [0.95, 0.7]], 16).translate(sx * 13.5, y, 10.5), bronze);
+      const h = templeHall(gold, b, { xw: [4.0, 4.5, 5.0, 4.5, 4.0], zw: [3.2, 3.6, 3.6, 3.2], z: 0, y, colH: 5.0, roofH: 6.2, over: 3.3, type: "hipgable", plat: 0.55, bracket: 1.25, colR: 0.4, sides: "window" });
+      sign(gg, "中和殿", false, 3.4, 0, h.colTop - 0.8, h.front + 0.8);
+    });
+    clears.push([x, z, 18]);
+  }
+  // 중화문 (정면 3칸 팔작)
+  {
+    const [x, z, a] = DK.junghwamun;
+    placeBuilt(g, x, z, southRY(a), (b, gg) => gateHouse(kit, b, gg, { bays: [4.2, 5.0, 4.2], d: 6.4, colH: 4.4, type: "hipgable", name: "中和門", doors: true }));
+    clears.push([x, z, 11]);
+  }
+  // 마당 남동쪽에 남은 행각 (맞배)
+  {
+    const [x, z, a] = DK.corner;
+    placeBuilt(g, x, z, southRY(a) + Math.PI / 2, (b) => {
+      const len = 13.5;
+      b.box(len + 0.8, 0.45, 5.6, kit.m.granite, 0, 0, 0);
+      const top = hall(kit, b, { xs: centered(Array(4).fill(len / 4)), zs: [-2.3, 2.3], y: 0.45, colH: 3.0, colR: 0.22, front: "open", back: "wall", sides: "wall", bracketH: 0.3 });
+      const r: RoofOpt = { A: len / 2 + 0.7, B: 3.5, L: 0, H: 2.4, type: "gable", t: 0.36, rw: 0.38 };
+      roof(kit, b, r, [0, eaveY(r, 2.3, top), 0]);
+    });
+    clears.push([x, z, 9]);
+  }
+  // 석어당: 단청 없는 2층 (정면 8칸·측면 3칸), 층 사이 짧은 처마
+  {
+    const [x, z, a] = DK.seogeodang;
+    const pk = plainKit(kit);
+    placeBuilt(g, x, z, southRY(a), (b, gg) => {
+      const xs = centered(Array(8).fill(2.45)), zs = centered([2.4, 2.7, 2.4]);
+      const wx = xs[8], wz = zs[3];
+      b.box(wx * 2 + 2.6, 0.75, wz * 2 + 2.6, kit.m.granite, 0, 0, 0, 0, [wx / 1.5, 0.75]);
+      steps(kit, b, 0, 0, wz + 1.3, 0.75, 3, 1);
+      const lowTop = hall(pk, b, { xs, zs, y: 0.75, colH: 3.1, colR: 0.25, front: "door", back: "wall", sides: "window", bracketH: 0.35 });
+      const uw = wx * 0.96, uz = wz * 0.9;
+      const lowR: RoofOpt = { A: wx + 1.5, B: wz + 1.5, L: 0, H: 1.6, type: "hip", lift: 0.3, flare: 0.3, t: 0.36 };
+      lowR.vMax = 1 - (uz - 0.15) / lowR.B;
+      lowR.L = lowR.A + (uw - 0.15 - lowR.A) / lowR.vMax;
+      const ly = eaveY(lowR, wz, lowTop);
+      roof(pk, b, lowR, [0, ly, 0]);
+      const upTop = hall(pk, b, { xs: xs.map((v) => v * 0.96), zs: zs.map((v) => v * 0.9), y: ly + 0.45, colH: 2.6, colR: 0.23, front: "window", back: "window", sides: "window", bracketH: 0.45 });
+      const r: RoofOpt = { A: uw + 2.3, B: uz + 2.3, L: uw * 0.66, H: 4.0, type: "hipgable", vg: 0.52, lift: 0.7, flare: 0.6, t: 0.45, rw: 0.45, japsang: 0 };
+      roof(pk, b, r, [0, eaveY(r, uz, upTop), 0]);
+      sign(gg, "昔御堂", false, 2.2, 0, upTop - 0.7, uz + 0.4);
+    });
+    clears.push([x, z, 12]);
+  }
+  // 즉조당 (정면 7칸) · 준명당 (정면 6칸)
+  {
+    const [x, z, a] = DK.jeukjodang;
+    placeBuilt(g, x, z, southRY(a), (b, gg) => {
+      const h = templeHall(kit, b, { xw: Array(7).fill(2.65), zw: [2.9, 3.1, 2.9], z: 0, y: 0.1, colH: 3.3, roofH: 4.2, over: 2.2, type: "hipgable", plat: 0.9, bracket: 0.6, colR: 0.27, sides: "window" });
+      sign(gg, "卽阼堂", false, 2.1, 0, h.colTop - 0.55, h.front + 0.55);
+    });
+    clears.push([x, z, 12]);
+  }
+  {
+    const [x, z, a] = DK.junmyeongdang;
+    placeBuilt(g, x, z, southRY(a), (b, gg) => {
+      const h = templeHall(kit, b, { xw: Array(6).fill(2.65), zw: [2.6, 2.8, 2.8, 2.6], z: 0, y: 0.1, colH: 3.3, roofH: 4.4, over: 2.2, type: "hipgable", plat: 1.2, bracket: 0.6, colR: 0.27, sides: "window" });
+      // 앞 툇마루 난간 (덕혜옹주 유치원 때 단 것)
+      balustrade(kit, b, [V(-7.6, 1.3 + 0.1, h.front + 0.9), V(7.6, 1.3 + 0.1, h.front + 0.9)], 0.75, 1.6);
+      sign(gg, "浚明堂", false, 2.1, 0, h.colTop - 0.55, h.front + 0.55);
+    });
+    clears.push([x, z, 12]);
+  }
+  // 덕홍전 (정면 3칸·측면 4칸) · 함녕전 (정면 9칸, 서쪽 끝이 북쪽으로 꺾인 ㄱ자)
+  {
+    const [x, z, a] = DK.deokhongjeon;
+    placeBuilt(g, x, z, southRY(a), (b, gg) => {
+      const h = templeHall(kit, b, { xw: [3.8, 4.4, 3.8], zw: [2.8, 3.1, 3.1, 2.8], z: 0, y: 0.1, colH: 4.0, roofH: 5.0, over: 2.6, type: "hipgable", plat: 0.9, bracket: 0.9, colR: 0.3, sides: "window" });
+      sign(gg, "德弘殿", false, 2.3, 0, h.colTop - 0.65, h.front + 0.6);
+    });
+    clears.push([x, z, 11]);
+  }
+  {
+    const [x, z, a] = DK.hamnyeongjeon;
+    const ry = southRY(a);
+    placeBuilt(g, x, z, ry, (b, gg) => {
+      const h = templeHall(kit, b, { xw: Array(9).fill(2.8), zw: [2.0, 2.3, 2.3, 2.0], x: 2.1, z: 3.6, y: 0.1, colH: 3.4, roofH: 4.4, over: 2.2, type: "hipgable", plat: 0.9, bracket: 0.6, colR: 0.27, sides: "window" });
+      sign(gg, "咸寧殿", false, 2.3, 2.1, h.colTop - 0.6, h.front + 0.55);
+    });
+    // 서쪽 날개 (북쪽으로)
+    const wv = new THREE.Vector3(-8.4, 0, -3.2).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry);
+    placeBuilt(g, x + wv.x, z + wv.z, ry + Math.PI / 2, (b) => {
+      templeHall(kit, b, { xw: [2.5, 2.5, 2.5], zw: [2.2, 2.4, 2.2], z: 0, y: 0.1, colH: 3.3, roofH: 4.0, over: 2.0, type: "hipgable", plat: 0.9, bracket: 0.55, colR: 0.26, front: "window", sides: "wall" });
+    });
+    clears.push([x, z, 17]);
+  }
+  // 함녕전 남쪽 작은 행각·문 (맞배)
+  for (const [x, z, len, dep] of [[34.3, 4.0, 9.6, 4.6], [24.6, 1.9, 8.6, 3.6], [43.8, 6.7, 8.4, 4.0]] as [number, number, number, number][]) {
+    placeBuilt(g, x, z, southRY(13), (b) => {
+      b.box(len + 0.6, 0.4, dep + 0.8, kit.m.granite, 0, 0, 0);
+      const top = hall(kit, b, { xs: centered(Array(3).fill(len / 3)), zs: [-dep / 2, dep / 2], y: 0.4, colH: 2.8, colR: 0.2, front: "door", back: "wall", sides: "wall", bracketH: 0.25 });
+      const r: RoofOpt = { A: len / 2 + 0.6, B: dep / 2 + 1.1, L: 0, H: 2.0, type: "gable", t: 0.34, rw: 0.36 };
+      roof(kit, b, r, [0, eaveY(r, dep / 2, top), 0]);
+    });
+    clears.push([x, z, 6]);
+  }
+  // 정관헌 (1900, 서양식 정자): 둘레 가는 기둥 베란다·색 난간, 안쪽 붉은 벽돌 벽, 낮은 모임지붕
+  {
+    const [x, z, a] = DK.jeonggwanheon;
+    placeBuilt(g, x, z, southRY(a), (b) => {
+      const post = kit.M("#3e5e4f", undefined, { roughness: 0.7 });
+      const brick = kit.M("#b5654a", undefined, { roughness: 0.9 });
+      const roofM = kit.M("#4b5352", undefined, { roughness: 0.75 });
+      const railT = ctex(256, 64, (c, w, h) => {
+        c.fillStyle = "#e9e2cf";
+        c.fillRect(0, 0, w, h);
+        const cols = ["#c0392b", "#2e86c1", "#d4ac0d", "#239b56"];
+        for (let i = 0; i < 8; i++) {
+          c.fillStyle = cols[i % 4];
+          c.beginPath();
+          c.arc(16 + i * 32, h / 2, 9, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.strokeStyle = "#3e5e4f";
+        c.lineWidth = 6;
+        c.strokeRect(0, 0, w, h);
+      });
+      const rail = kit.M("#ffffff", railT);
+      const HX = 10.2, HZ = 7.2, base = 0.9, ph = 3.6;
+      b.box(HX * 2 + 1.4, base, HZ * 2 + 1.4, kit.m.granite, 0, 0, 0, 0, [HX / 1.5, base]);
+      steps(kit, b, 0, 0, HZ + 0.7, base, 3.4, 1);
+      b.box(HX * 2 - 5, ph + 0.6, HZ * 2 - 5, brick, 0, base, 0, 0, [4, 1]); // 안쪽 방
+      for (const sx of [-1, 1]) b.box(1.2, ph * 0.7, 0.2, kit.m.dark, sx * 3, base + 0.4, HZ - 2.4);
+      const n = 9, m = 6;
+      for (let i = 0; i <= n; i++)
+        for (const sz of [-1, 1]) b.box(0.22, ph, 0.22, post, -HX + (i * 2 * HX) / n, base, sz * HZ);
+      for (let j = 1; j < m; j++) for (const sx of [-1, 1]) b.box(0.22, ph, 0.22, post, sx * HX, base, -HZ + (j * 2 * HZ) / m);
+      // 난간 띠·기둥 머리 띠
+      for (const sz of [-1, 1]) {
+        b.box(HX * 2, 0.75, 0.1, rail, 0, base, sz * HZ, 0, [5, 1]);
+        b.box(HX * 2 + 0.3, 0.35, 0.3, post, 0, base + ph - 0.35, sz * HZ);
+      }
+      for (const sx of [-1, 1]) {
+        b.box(HZ * 2, 0.75, 0.1, rail, sx * HX, base, 0, Math.PI / 2, [3.5, 1]);
+        b.box(HZ * 2 + 0.3, 0.35, 0.3, post, sx * HX, base + ph - 0.35, 0, Math.PI / 2);
+      }
+      // 베란다 지붕(낮은 차양) + 가운데 모임지붕
+      const rg = new THREE.CylinderGeometry(1, 1, 1, 4, 1);
+      rg.rotateY(Math.PI / 4);
+      rg.scale((HX + 0.9) * Math.SQRT2, 2.6, (HZ + 0.9) * Math.SQRT2);
+      const rp = rg.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < rp.count; i++) if (rp.getY(i) > 0) { rp.setX(i, rp.getX(i) * 0.42); rp.setZ(i, rp.getZ(i) * 0.18); }
+      rg.computeVertexNormals();
+      b.add(rg.translate(0, base + ph + 1.3, 0), roofM);
+    });
+    clears.push([x, z, 13]);
+  }
+  // 광명문 (정면 3칸 팔작, 문짝 없이 트임 — 안에 흥천사 종·자격루)
+  {
+    const [x, z, a] = DK.gwangmyeongmun;
+    placeBuilt(g, x, z, southRY(a), (b, gg) => {
+      gateHouse(kit, b, gg, { bays: [3.9, 4.6, 3.9], d: 5.2, colH: 4.2, type: "hipgable", name: "光明門", doors: false, base: 0.6 });
+      b.add(lathe([[0, 0.9], [0.15, 1.05], [1.6, 0.85], [2.0, 0.7], [2.1, 0.25], [2.3, 0.01]], 20).translate(0, 0.9, 0), bronze); // 종
+      b.box(1.6, 1.4, 1.0, kit.m.wood, -5.6, 0.6, 0); // 자격루 받침
+      b.add(new THREE.CylinderGeometry(0.55, 0.45, 0.9, 12).translate(-5.6, 2.45, 0), bronze);
+    });
+    clears.push([x, z, 10]);
+  }
+  // 대한문 (정면 3칸 우진각, 동쪽 세종대로를 봄)
+  {
+    const [x, z] = DK.daehanmun;
+    placeBuilt(g, x, z, Math.atan2(0.98, 0.19), (b, gg) => gateHouse(kit, b, gg, { bays: [4.3, 5.1, 4.3], d: 6.6, colH: 4.6, type: "hip", name: "大漢門", doors: true, base: 0.6 }));
+    clears.push([x, z, 11]);
+  }
+  // 석조전 + 서관(국립현대미술관 덕수궁관) + 분수 정원
+  {
+    placeBuilt(g, -75.9, -66.8, 0, (b) => seokjojeon(kit, b, night));
+    clears.push([-75.9, -63, 33]);
+    placeBuilt(g, -119, -9.5, 0, (b) => {
+      const sO: WinOpt = { bg: "#ddd6c7", frame: "#c8bfac", win: "#2d3542", lit: night ? "#ffd99a" : undefined, cols: 2, rows: 3, ww: 0.4, wh: 0.55, seed: 33 };
+      const st = kit.M("#ffffff", windowTex(sO), nightGlow(night, sO, 0.4));
+      const pl = kit.M("#e4ded1", undefined, { roughness: 0.9 });
+      const wh = kit.M("#f2efe7", undefined, { roughness: 0.75 });
+      b.box(12.5, 13.5, 80, st, -0.2, 0, 0.5, 0, [12.5 / 7, 80 / 7]);
+      b.box(17, 14.5, 16, st, -1.3, 0, 0.5, 0, [17 / 7, 16 / 7]);
+      b.box(13.3, 1.0, 80.8, pl, -0.2, 13.5, 0.5);
+      b.box(17.8, 1.0, 16.8, pl, -1.3, 14.5, 0.5);
+      // 동쪽 현관 이오니아 기둥 6
+      for (let i = 0; i < 6; i++) b.add(new THREE.CylinderGeometry(0.42, 0.5, 10, 12).translate(8.6, 2.2 + 5, -6.2 + i * 2.5), wh);
+      b.box(3.6, 2.2, 16, pl, 8.4, 0, 0.5);
+      b.box(3.8, 1.4, 16.4, pl, 8.4, 12.2, 0.5);
+      steps(kit, b, 0, 0, 0, 2.2, 10, 1, Math.PI / 2);
+    });
+    clears.push([-119, -30, 22], [-119, 10, 22]);
+    // 분수 정원 (석조전 앞): 팔각 연못 + 가운데 분수대 + 청동 물개 넷, 둘레 잔디
+    placeBuilt(g, -82, -17, 0, (b, gg) => {
+      b.box(50, 0.06, 34, masato, 0, 0, 0);
+      for (const [lx, lz, w, d] of [[-17, -9, 13, 12], [17, -9, 13, 12], [-17, 9, 13, 12], [17, 9, 13, 12]]) b.box(w, 0.12, d, lawn, lx, 0, lz);
+      const pool = new THREE.Shape();
+      const pw = 9, pd = 6, ch = 2.4;
+      pool.moveTo(-pw + ch, -pd);
+      pool.lineTo(pw - ch, -pd);
+      pool.lineTo(pw, -pd + ch);
+      pool.lineTo(pw, pd - ch);
+      pool.lineTo(pw - ch, pd);
+      pool.lineTo(-pw + ch, pd);
+      pool.lineTo(-pw, pd - ch);
+      pool.lineTo(-pw, -pd + ch);
+      const white = kit.M("#f2efe7", undefined, { roughness: 0.75 });
+      const rim = new THREE.ExtrudeGeometry(pool, { depth: 0.6, bevelEnabled: false });
+      rim.rotateX(-Math.PI / 2);
+      rim.scale(1.07, 1, 1.1);
+      b.add(rim, white);
+      const wg = new THREE.ShapeGeometry(pool);
+      wg.rotateX(-Math.PI / 2);
+      wg.translate(0, 0.62, 0);
+      gg.add(new THREE.Mesh(wg, water(night)));
+      b.add(lathe([[0, 2.0], [0.5, 2.0], [0.6, 0.45], [2.2, 0.4], [2.4, 1.4], [2.7, 1.3], [3.0, 0.28], [3.8, 0.18], [4.0, 0.5], [4.2, 0.01]], 24).translate(0, 0.6, 0), white);
+      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const sg = new THREE.SphereGeometry(0.6, 10, 8);
+        sg.scale(0.7, 1.4, 0.7);
+        sg.translate(sx * 4.2, 1.4, sz * 2.2);
+        b.add(sg, bronze);
+      }
+    });
+    clears.push([-82, -17, 14]);
+  }
+  // 전각 사이 마사토 마당
+  placeBuilt(g, -6, -50, southRY(11), (b) => b.box(62, 0.05, 34, masato, 0, 0, 0));
+  placeBuilt(g, 58, -14, southRY(14), (b) => b.box(62, 0.05, 36, masato, 0, 0, 0));
+  // 궁 담장 (OSM 궁 경계 = 돌담길 쪽 담): 아래 큰 돌 + 기와 얹은 담, 대한문 자리만 비움. 합친 덩어리가 150m 넘지 않게 나눠 지음
+  {
+    const WALL: P2[] = [[-122.4, 64.7], [-119.4, 69.2], [-116.9, 79.2], [-100.9, 105.7], [-90.9, 109.2], [-44.4, 105.7], [46.1, 93.2], [64.1, 91.7], [127.6, 100.2], [128.6, 94.7], [131.6, 95.2], [135.1, 76.7], [132.1, 75.2], [141.1, 77.2], [152.1, 32.7], [150.1, -81.3], [65.6, -80.8], [8.6, -92.3], [-29.9, -107.3], [-43.4, -125.3], [-73.9, -126.8], [-84.9, -154.3], [-93.9, -170.8], [-106.9, -182.8], [-153.9, -183.3], [-160.4, -178.8], [-137.4, -80.8], [-139.4, -10.8], [-139.4, 46.7], [-135.9, 53.2]];
+    const [gx, gz] = DK.daehanmun;
+    let chunk: [P2, P2][] = [];
+    const flush = () => {
+      if (!chunk.length) return;
+      const segs = chunk;
+      chunk = [];
+      placeBuilt(g, 0, 0, 0, (b) => {
+        for (const [a, c] of segs) {
+          const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+          const ry = Math.atan2(-(c[1] - a[1]), c[0] - a[0]);
+          b.box(len + 0.4, 1.4, 1.0, kit.m.ashlar, (a[0] + c[0]) / 2, 0, (a[1] + c[1]) / 2, ry, [len / 2.4, 0.6]);
+          tiledWall(kit, b, V(a[0], 1.4, a[1]), V(c[0], 1.4, c[1]), 1.6, 0.8, kit.m.granite);
+        }
+      });
+    };
+    let bx0 = Infinity, bx1 = -Infinity, bz0 = Infinity, bz1 = -Infinity;
+    for (let i = 0; i < WALL.length; i++) {
+      const a = WALL[i], c = WALL[(i + 1) % WALL.length];
+      if (Math.hypot((a[0] + c[0]) / 2 - gx, (a[1] + c[1]) / 2 - gz) < 11.5) continue; // 대한문
+      bx0 = Math.min(bx0, a[0], c[0]);
+      bx1 = Math.max(bx1, a[0], c[0]);
+      bz0 = Math.min(bz0, a[1], c[1]);
+      bz1 = Math.max(bz1, a[1], c[1]);
+      if (bx1 - bx0 > 120 || bz1 - bz0 > 120) {
+        flush();
+        bx0 = Math.min(a[0], c[0]);
+        bx1 = Math.max(a[0], c[0]);
+        bz0 = Math.min(a[1], c[1]);
+        bz1 = Math.max(a[1], c[1]);
+      }
+      chunk.push([a, c]);
+    }
+    flush();
+  }
+  // 나무 (사진: 담 안쪽 둘레·대한문 쪽 마당·석어당 뒤 숲)
+  {
+    const sm = stoneMats(kit, night);
+    const r = rng(77);
+    const spots: P2[] = [];
+    for (let x = -88; x <= 120; x += 15) spots.push([x, 86 - (x > 40 ? 0 : (40 - x) * 0.09)]);
+    for (let z = -60; z <= 50; z += 14) spots.push([-133, z]);
+    for (let x = -20; x <= 60; x += 13) spots.push([x, -86 - Math.max(0, -x) * 0.25]);
+    spots.push([80, 55], [95, 62], [108, 50], [88, 30], [110, 20], [125, 40], [140, 0], [138, -40], [120, -65], [95, -70], [-60, 20], [-62, 40], [-64, 60], [-104, -36], [-56, -36], [-108, 4], [10, 30], [16, 50], [-100, 60]);
+    placeBuilt(g, 0, 0, 0, (b) => {
+      spots.forEach(([x, z], i) => {
+        const jx = x + (r() - 0.5) * 4, jz = z + (r() - 0.5) * 4;
+        if (clears.some(([cx, cz, rr]) => Math.hypot(jx - cx, jz - cz) < rr + 3)) return;
+        if (Math.abs(jx + 26) < 33 && jz > 10 && jz < 66) return; // 중화전 마당
+        bigTree(b, sm.bark, sm.leaf, jx, jz, 9 + r() * 5, 5 + r() * 2.5, 100 + i);
+      });
+    });
+  }
+  const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.22, 2.8, 8), new THREE.MeshStandardMaterial({ color: "#dff4ff", transparent: true, opacity: 0.55, roughness: 0.1 }));
+  jet.position.set(-82, 5.6, -17);
+  g.add(jet);
+  const inBox = (x: number, z: number) => clears.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r + 2);
+  return {
+    group: g,
+    keep: [140, 92],
+    clears,
+    walk: [[-40, 18, -14, 60, 0.12], [-12, -48, 20, -28, 0.07], [40, 30, 120, 40, 0.02], [-100, -30, -62, -4, 0.08]],
+    path: 0,
+    cam: { yaw: 0.35, dist: 0.62, lift: 0.55 },
+    noTree: (x, z) => inBox(x, z) || (Math.abs(x + 26) < 34 && z > 8 && z < 64),
+    update: (t) => jet.scale.set(1, 0.9 + 0.12 * Math.sin(t * 5), 1),
+  };
+}
+
 export const BUILD9: Record<string, (night: boolean) => DioModel> = {
   t132642: shinsegaeMain, // 신세계백화점 본점 (관광공사 장소)
+  deoksugung: deoksugungPalace, // 덕수궁: OSM 전각 자리대로 (예전 석조전 하나짜리 모형 대신)
 };

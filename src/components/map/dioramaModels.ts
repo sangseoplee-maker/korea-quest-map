@@ -31,6 +31,8 @@ export interface DioModel {
   /** 지도(디오라마 보기)에는 놓지 않음: 거리를 압축해 지은 모형(명동·홍대·성수)은 실제 지도엔 OSM 건물·길이 이미 있어
    *  큰 길 위에 엉뚱한 블록으로 얹힘 → 지도엔 작은 랜드마크만, 모형은 '디오라마로 보기' 창에서만 */
   noMap?: boolean;
+  /** 지도에서 지울 OSM 건물·나무 자리 [x, z, 반지름] (모형 좌표) — 없으면 모형 둘레 전체 원. 궁궐처럼 넓은 모형은 전각마다 */
+  clears?: [number, number, number][];
   /** 외벽 미디어 화면을 직접 그린 모형: 지도 축제 연출의 미디어 쇼 빛기둥을 이 자리엔 세우지 않음 */
   screen?: boolean;
   /** 모형 가운데가 핀에서 떨어진 거리 [동(+x), 남(+z)] m — 핀이 정문 앞 광장처럼 건물 가운데가 아닐 때 */
@@ -381,92 +383,6 @@ function jongmyo(night: boolean): DioModel {
   b.build(g);
   addLights(g, night, [[-25, h + 0.3, 0, -25, 6, zp], [25, h + 0.3, 0, 25, 6, zp], [0, h + 0.3, 2, 0, 6, zp]], "#ffc98a", 1.2);
   return { group: g, walk: [[-44, -8, 44, Z1 - 2, h + 0.08], [-1.4, Z1, 1.4, Z1 + 28, 0]], path: 3 };
-}
-
-// ───────────────── 덕수궁 석조전 + 분수 정원 ─────────────────
-function deoksugung(night: boolean): DioModel {
-  const kit = makeKit(night);
-  const g = new THREE.Group();
-  const b = new Batch();
-  const stone = kit.M("#ffffff", windowTex({ bg: "#e6e0d2", frame: "#cfc6b4", win: "#2d3542", lit: night ? "#ffd99a" : undefined, cols: 4, rows: 2, ww: 0.42, wh: 0.62 }), night ? { emissive: new THREE.Color("#3a2a10"), emissiveIntensity: 0.5 } : {});
-  const plain = kit.M("#e9e4d8", undefined, { roughness: 0.9 });
-  const white = kit.M("#f4f1ea", undefined, { roughness: 0.8 });
-  // 본채: 정면 54m·측면 31m (앞뒤 베란다 포함), 지하층 + 2층
-  const W = 27, D = 12, zc = -6, base = 3.2, top = 17.2;
-  b.box(W * 2 + 6, base, D * 2 + 9, plain, 0, 0, zc, 0); // 기단층
-  b.box(W * 2, top - base, D * 2, stone, 0, base, zc, 0, [W / 5, 1]);
-  // 베란다 기둥줄 (앞·옆), 2층 발코니 띠
-  const fz = zc + D + 3.2;
-  const colG = new THREE.CylinderGeometry(0.42, 0.48, top - base, 14);
-  const col = (x: number, z: number) => {
-    const c = colG.clone();
-    c.translate(x, base + (top - base) / 2, z);
-    b.add(c, white);
-  };
-  for (let i = 0; i <= 18; i++) col(-W - 2.6 + (i * (2 * W + 5.2)) / 18, fz);
-  for (let i = 1; i <= 6; i++)
-    for (const sx of [-1, 1]) col(sx * (W + 2.6), fz - i * 3.4);
-  colG.dispose();
-  b.box(W * 2 + 6.6, 0.5, D * 2 + 7.4, plain, 0, 9.8, zc + 1.3);
-  b.box(W * 2 + 6.6, 1.2, D * 2 + 7.4, plain, 0, top, zc + 1.3); // 엔타블러처
-  // 지붕 난간
-  balustrade(kit, b, [V(-W - 3.1, top + 1.2, fz + 0.4), V(W + 3.1, top + 1.2, fz + 0.4), V(W + 3.1, top + 1.2, zc - D - 2.2), V(-W - 3.1, top + 1.2, zc - D - 2.2), V(-W - 3.1, top + 1.2, fz + 0.4)], 0.9, 1.4);
-  b.box(W * 2 + 5, 1.6, D * 2 + 6, kit.M("#7d8a86"), 0, top + 1.2, zc + 1.3);
-  // 가운데 박공 (페디먼트)
-  b.box(19, 1.6, 2.2, plain, 0, top, fz + 1.4);
-  const ped = new THREE.Shape();
-  ped.moveTo(-9.8, 0);
-  ped.lineTo(9.8, 0);
-  ped.lineTo(0, 4.2);
-  ped.lineTo(-9.8, 0);
-  const pg = new THREE.ExtrudeGeometry(ped, { depth: 2.4, bevelEnabled: false });
-  pg.translate(0, top + 1.6, fz + 0.3);
-  b.add(pg, plain);
-  for (let i = 0; i < 6; i++) col(-7.5 + i * 3, fz + 1.8);
-  // 앞 계단
-  steps(kit, b, 0, 0, fz + 2.9, base, 12, 1);
-  // 분수 정원: 팔각 연못 + 가운데 분수대 + 물개 네 마리, 양옆 잔디밭
-  const pz = fz + 22;
-  const pool = new THREE.Shape();
-  const pw = 15, pd = 6.5, ch = 3;
-  pool.moveTo(-pw + ch, -pd);
-  pool.lineTo(pw - ch, -pd);
-  pool.lineTo(pw, -pd + ch);
-  pool.lineTo(pw, pd - ch);
-  pool.lineTo(pw - ch, pd);
-  pool.lineTo(-pw + ch, pd);
-  pool.lineTo(-pw, pd - ch);
-  pool.lineTo(-pw, -pd + ch);
-  const rim = new THREE.ExtrudeGeometry(pool, { depth: 0.7, bevelEnabled: false });
-  rim.rotateX(-Math.PI / 2);
-  rim.scale(1.06, 1, 1.12);
-  rim.translate(0, 0, pz);
-  b.add(rim, white);
-  const wg = new THREE.ShapeGeometry(pool);
-  wg.rotateX(-Math.PI / 2);
-  wg.translate(0, 0.72, pz);
-  const wm = new THREE.Mesh(wg, water(night));
-  g.add(wm);
-  b.add(lathe([[0, 2.2], [0.5, 2.2], [0.6, 0.5], [2.4, 0.45], [2.6, 1.6], [2.9, 1.5], [3.3, 0.3], [4.2, 0.2], [4.4, 0.6], [4.6, 0.01]], 24).translate(0, 0.7, pz), white);
-  const bronze = kit.M("#5c6b52", undefined, { roughness: 0.5, metalness: 0.4 });
-  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-    const sg = new THREE.SphereGeometry(0.7, 10, 8);
-    sg.scale(0.7, 1.4, 0.7);
-    sg.translate(sx * 6, 1.6, pz + sz * 2.6);
-    b.add(sg, bronze);
-  }
-  const lawn = kit.M("#6fae4f", undefined, { roughness: 1 });
-  for (const sx of [-1, 1]) {
-    b.box(18, 0.1, 22, lawn, sx * 26, 0, pz);
-    b.box(10, 0.1, 8, lawn, sx * 9, 0, pz + 12);
-  }
-  b.box(W * 2 + 10, 0.06, 46, kit.M("#d8cdb4", undefined, { roughness: 1 }), 0, 0, fz + 22);
-  b.build(g);
-  addLights(g, night, [[-16, 0.4, fz + 8, -14, 12, fz], [16, 0.4, fz + 8, 14, 12, fz], [0, 0.4, fz + 9, 0, 16, fz]], "#ffd7a0", 1.2);
-  const t0 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.25, 3.2, 8), new THREE.MeshStandardMaterial({ color: "#dff4ff", transparent: true, opacity: 0.55, roughness: 0.1 }));
-  t0.position.set(0, 6.6, pz);
-  g.add(t0);
-  return { group: g, walk: [[-34, fz + 4, 34, fz + 8, 0], [-34, pz + 9, 34, pz + 18, 0], [-6, fz + 6, 6, pz - 7, 0]], path: 8, update: (t) => t0.scale.set(1, 0.9 + 0.12 * Math.sin(t * 5), 1) };
 }
 
 // ───────────────── 청와대 본관 ─────────────────
@@ -1699,7 +1615,6 @@ export const BUILD: Record<string, (night: boolean) => DioModel> = {
   gwanghwamun,
   gyeongbokgung,
   jongmyo,
-  deoksugung,
   cheongwadae,
   bongeunsa,
   cathedral,

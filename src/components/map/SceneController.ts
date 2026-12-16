@@ -1424,7 +1424,14 @@ export class SceneController {
       });
     }
     this.landmarksGroup.add(g);
-    this.landmarkClears.push({ x, z, r: Math.hypot(hx, hz) * 0.92 + 4 });
+    if (lm.clears) {
+      // 넓은 모형(궁궐 등): 전각 자리만 지움 — 둘레 전체 원이면 궁 밖 건물까지 지워짐
+      const up = new THREE.Vector3(0, 1, 0);
+      for (const [cx, cz, r] of lm.clears) {
+        const v = new THREE.Vector3(cx, 0, cz).applyAxisAngle(up, ry);
+        this.landmarkClears.push({ x: x + v.x, z: z + v.z, r });
+      }
+    } else this.landmarkClears.push({ x, z, r: Math.hypot(hx, hz) * 0.92 + 4 });
     this.dioFeet.push({ x, z, c: Math.cos(ry), s: Math.sin(ry), hx: hx + 3, hz: hz + 3, screen: lm.screen });
     this.anchors.set(p.id, new THREE.Vector3(x, bb.max.y + 3, z));
     if (lm.update) this.animators.push((t) => lm!.update!(t));
