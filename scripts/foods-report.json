@@ -1,5 +1,5 @@
 {
- "at": "2026-12-16T02:40:35.537Z",
+ "at": "2026-12-16T08:55:59.620Z",
  "report": {
   "ko": "0/0",
   "en": "53/53",
@@ -36,6 +36,6 @@
  },
  "foods": 53,
  "withDesc": 53,
- "detailCallsThisRun": 126,
- "totalCalls": 133
+ "detailCallsThisRun": 1,
+ "totalCalls": 8
 }
