@@ -35,8 +35,6 @@ import CatchTableLink from "./CatchTableLink";
 import AskAI from "./AskAI";
 import { cityOf, cityShape } from "@/lib/cities";
 import dynamic from "next/dynamic";
-import { DIORAMA_PLACES } from "@/lib/diorama";
-const DioramaView = dynamic(() => import("./DioramaView"), { ssr: false }); // 랜드마크 디오라마 (열 때만 받음)
 import AreaFlyIn from "./AreaFlyIn";
 import { loadOuterParts } from "./map/outerCity";
 import SeoulLocator from "./SeoulLocator";
@@ -99,7 +97,9 @@ const DEFAULTS: Settings = {
   labels: true, buildings: true, landmarks: true, shadows: true, speed: 1, bike: true, trails: true, share: false, autoLoc: false,
 };
 const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️" };
-const VIEW_ORDER: ViewMode[] = ["iso", "bird", "anim", "mini"];
+const WalkPad = dynamic(() => import("./WalkPad"), { ssr: false }); // 골목 걷기 조작판
+const WalkStart = dynamic(() => import("./WalkPad").then((m) => m.WalkStart), { ssr: false });
+const VIEW_ORDER: ViewMode[] = ["iso", "bird", "anim", "mini", "dio"];
 type CatFilter = "all" | "must" | "market" | Category;
 // 시장·음식거리(재래시장 + 먹자골목·음식문화거리)는 먹거리·쇼핑에 걸쳐 있어 따로 한 칸 (이름으로 판별)
 const CATS: CatFilter[] = ["must", "all", "culture", "food", "cafe", "shop", "fun", "market", "view", "show", "nature", "outdoor", "souvenir", "service"];
@@ -294,7 +294,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [cat, setCat] = useState<CatFilter>("all");
   const [sub, setSub] = useState<Sub | null>(null);
   const [sel, setSel] = useState<Pin | null>(null);
-  const [dio, setDio] = useState<{ id: string; name: string; nameKo: string; night: boolean } | null>(null);
+  const [walking, setWalking] = useState(false); // 디오라마 보기: 골목 걷기 (거리 높이 3인칭)
   const [tour, setTour] = useState<TourPlace[]>([]);
   const [shops, setShops] = useState<{ list: PublicMerchant[]; coupons: Coupon[] }>({ list: [], coupons: [] });
   const [events, setEvents] = useState<CultureEvent[]>([]);
@@ -838,6 +838,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     import("./map/SceneController").then(({ SceneController }) => {
       if (disposed || !hostRef.current) return;
       const c = new SceneController(hostRef.current);
+      c.onWalk = (on) => setWalking(on);
       c.onDaylight = (d) => setDayF((prev) => (Math.abs(prev - d) > 0.05 ? d : prev));
       c.onBearing = (deg) => {
         if (compassRef.current) compassRef.current.style.transform = `rotate(${deg}deg)`;
@@ -1155,7 +1156,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
 
   const cycleView = () => {
     const next = VIEW_ORDER[(VIEW_ORDER.indexOf(settings.view) + 1) % VIEW_ORDER.length];
-    update({ view: next });
+    update(next === "dio" ? { view: next, style: "real" } : { view: next }); // 디오라마는 실사 화풍으로
     flash(`🎥 ${t(next)}`, 1400);
   };
 
@@ -2440,7 +2441,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             <span>{t("view")}</span>
             <div className={s.seg}>
               {VIEW_ORDER.map((v) => (
-                <button key={v} className={settings.view === v ? s.on : ""} onClick={() => update({ view: v })}>
+                <button key={v} className={settings.view === v ? s.on : ""} onClick={() => update(v === "dio" && settings.view !== "dio" ? { view: v, style: "real" } : { view: v })}>
                   {t(v)}
                 </button>
               ))}
@@ -2638,19 +2639,16 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         />
       )}
 
-      {dio && (
-        <DioramaView
-          placeId={dio.id}
-          name={dio.name}
-          nameKo={dio.nameKo}
+      {settings.view === "dio" && !walking && !sel && (
+        <WalkStart
           locale={L}
-          initialNight={dio.night}
-          onClose={() => {
-            setDio(null);
-            ctrlRef.current?.setPaused(false);
+          onStart={() => {
+            setPanel("none");
+            ctrlRef.current?.setWalk(true);
           }}
         />
       )}
+      {walking && <WalkPad locale={L} onMove={(x, y, run) => ctrlRef.current?.setWalkInput(x, y, run)} onStop={() => ctrlRef.current?.setWalk(false)} />}
 
       {sel && (
         <section className={`${s.hud} ${s.detail}`}>
@@ -2665,17 +2663,6 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             <Ico i={sel.icon ?? CAT_ICON[sel.cat]} /> {sel.name}
             <DirectionsChip name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} />
           </h3>
-          {DIORAMA_PLACES.has(sel.id) && (
-            <button
-              className={s.dioBtn}
-              onClick={() => {
-                ctrlRef.current?.setPaused(true); // 디오라마 보는 동안 지도는 멈춤
-                setDio({ id: sel.id, name: sel.name, nameKo: sel.nameKo, night });
-              }}
-            >
-              🏝️ {t("dioOpen")}
-            </button>
-          )}
           {!sel.street && !sel.biz && <GoogleRating name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} fallbackUrl={mapLinks(sel).google} />}
           {sel.cat === "food" && !sel.street && !sel.event && <CatchTableLink name={sel.nameKo} locale={L} />}
           {!sel.biz && <AskAI name={sel.name} nameKo={sel.nameKo} area={area.name[L]} city={cityShape(cityOf(area)).name[L]} lat={sel.lat} lon={sel.lon} locale={L} />}

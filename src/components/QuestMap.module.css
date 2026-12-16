@@ -4118,28 +4118,6 @@
 }
 
 /* 랜드마크 카드: 디오라마로 보기 */
-.dioBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 2px 0 8px;
-  padding: 7px 14px;
-  border: 1px solid #d7b77a;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #fff8e8, #f6e6c2);
-  color: #6b4a16;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 2px 6px rgba(120, 90, 30, 0.15);
-}
-.detail .dioBtn {
-  color: #6b4a16;
-}
-.dioBtn:hover {
-  background: linear-gradient(180deg, #fffaf0, #f3dfb2);
-}
-
 /* 장소 카드: 내 AI에게 물어보기 (질문을 채워 사용자의 AI를 엶) */
 .askAi { margin: 4px 0 8px; padding: 8px 10px; border: 1px solid #d9d2ff; border-radius: 12px; background: linear-gradient(180deg, #f7f5ff, #fff); color: #2b2540; }
 .askHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: var(--fs-md); }
