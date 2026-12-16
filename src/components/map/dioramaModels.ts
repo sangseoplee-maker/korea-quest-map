@@ -26,6 +26,9 @@ export interface DioModel {
   clip?: boolean;
   /** 줄인 모형(예: 0.22 = 실제의 22%) — 나무·가로등·사람도 같은 비율로 작게 */
   mini?: number;
+  /** 지도(디오라마 보기)에는 놓지 않음: 거리를 압축해 지은 모형(명동·홍대·성수)은 실제 지도엔 OSM 건물·길이 이미 있어
+   *  큰 길 위에 엉뚱한 블록으로 얹힘 → 지도엔 작은 랜드마크만, 모형은 '디오라마로 보기' 창에서만 */
+  noMap?: boolean;
   /** 모형 가운데가 핀에서 떨어진 거리 [동(+x), 남(+z)] m — 핀이 정문 앞 광장처럼 건물 가운데가 아닐 때 */
   off?: [number, number];
   /** 첫 시점: yaw(+z에서 +x쪽 각, 기본 π/4) · dist(기본 거리의 배수) · lift(높이 비율) */
@@ -1556,7 +1559,7 @@ function myeongdong(night: boolean): DioModel {
   for (let x = -42; x < 44; x += 6) if (Math.abs(x) > W + 2) cp.push([x, 0]);
   carts(kit, night, b, cp.map(([x, z]) => [x === 0 ? 0 : x, z]));
   b.build(g);
-  return { group: g, keep: [47, 47], walk: [[-W + 1, -46, W - 1, 46, 0.1], [-46, -W + 1, 46, W - 1, 0.1]], path: 0 };
+  return { group: g, keep: [47, 47], walk: [[-W + 1, -46, W - 1, 46, 0.1], [-46, -W + 1, 46, W - 1, 0.1]], path: 0, noMap: true };
 }
 
 // ───────────────── 홍대 걷고 싶은 거리 (버스킹) ─────────────────
@@ -1600,6 +1603,7 @@ function hongdae(night: boolean): DioModel {
   const hues = [0.92, 0.75, 0.52, 0.12, 0.33];
   return {
     group: g,
+    noMap: true,
     keep: [48, 48],
     walk: [[stageX - 4.5, stageZ + 3.2, stageX + 5, stageZ + 6.5, 0.1], [7.5, -46, 13, 46, 0.1], [-13, -46, -7.5, 46, 0.1], [-6, 10, 6, 14, 0.14]],
     path: 0,
@@ -1690,6 +1694,7 @@ function seongsu(night: boolean): DioModel {
   g.add(train);
   return {
     group: g,
+    noMap: true,
     keep: [44, 46],
     clip: true,
     walk: [[-40, -4, 40, 12, 0.1], [-6, -24, 6, 30, 0.1]],

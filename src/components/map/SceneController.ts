@@ -1322,12 +1322,15 @@ export class SceneController {
     // 모형의 밤 조명(SpotLight)은 지도에선 뺌: 경복궁 지역만 해도 47개라, 조명마다 셰이더 uniform이 늘어
     // 휴대폰 GPU 한도(조각 uniform 224~256)를 넘으면 모든 재질이 컴파일 실패 → 지도가 하얗게 됨
     dimNightGlow(lm.group, night);
-    if (lm.hill || lm.mini) {
+    if (lm.hill || lm.mini || lm.noMap) {
       lm.group.traverse((o) => {
         const m = o as THREE.Mesh;
         if (m.isMesh) m.geometry.dispose();
       });
-      return false;
+      if (!lm.noMap) return false;
+      // 압축 거리 모형(명동 등): 실제 거리는 OSM 건물·길로 이미 있으니 아무것도 얹지 않고 핀만 (작은 랜드마크도 큰 길 위에 떠 보임)
+      this.anchors.set(p.id, new THREE.Vector3(x, base + 6, z));
+      return true;
     }
     const g = lm.group;
     const ry = p.heading ? (-p.heading * Math.PI) / 180 : 0;
