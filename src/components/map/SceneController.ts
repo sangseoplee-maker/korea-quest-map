@@ -1435,6 +1435,10 @@ export class SceneController {
     this.dioFeet.push({ x, z, c: Math.cos(ry), s: Math.sin(ry), hx: hx + 3, hz: hz + 3, screen: lm.screen });
     this.anchors.set(p.id, new THREE.Vector3(x, bb.max.y + 3, z));
     if (lm.update) this.animators.push((t) => lm!.update!(t));
+    lm.ready?.then(() => {
+      dimNightGlow(g, night);
+      this.wake();
+    });
     return true;
   }
 
@@ -1905,6 +1909,11 @@ export class SceneController {
         for (const [cx, cz, r] of lm.clears ?? []) this.landmarkClears.push({ x: x + (cx * Math.cos(ry) + cz * Math.sin(ry)) * k, z: z + (-cx * Math.sin(ry) + cz * Math.cos(ry)) * k, r: r * k });
         this.anchors.set(p.id, new THREE.Vector3(x, base + lm.height * k, z));
         if (lm.update) this.animators.push((t) => lm.update!(t));
+        // glb 모형(롯데월드타워): 받은 뒤 채워지니 그때 밤빛을 맞추고 다시 그림
+        lm.ready?.then(() => {
+          dimNightGlow(lm.group, night);
+          this.wake();
+        });
         this.addHalo(x, base, z, Math.max(30, lm.clear * k * 0.9));
       } else {
         const top = this.sightTops.get(p.id);

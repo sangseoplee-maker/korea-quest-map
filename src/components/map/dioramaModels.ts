@@ -1,7 +1,8 @@
+import { buildLotteTower } from "./lotteTower";
 import { buildNSeoulTower } from "./nseoulTower";
 import { fountainJets, type Nozzle } from "./banpoBridge";
 import * as THREE from "three";
-import { Batch, balustrade, beam, eaveY, gateBase, glassTex, hall, lathe, loft, makeKit, parapet, platform, rectPts, rng, roof, scaleUV, steps, tiledWall, windowTex, type Kit, type RoofOpt } from "./dioramaKit";
+import { Batch, balustrade, beam, dioCtx, eaveY, gateBase, glassTex, hall, lathe, makeKit, parapet, platform, rectPts, rng, roof, scaleUV, steps, tiledWall, windowTex, type Kit, type RoofOpt } from "./dioramaKit";
 
 /**
  * 디오라마 정밀 모형 (단위: 미터, 앞 = +z). 실제 사진(위키미디어 공용)을 보고 칸 수·비례·지붕 모양·색을 맞춤.
@@ -39,6 +40,8 @@ export interface DioModel {
   off?: [number, number];
   /** 첫 시점: yaw(+z에서 +x쪽 각, 기본 π/4) · dist(기본 거리의 배수) · lift(높이 비율) */
   cam?: { yaw?: number; dist?: number; lift?: number };
+  /** 모형 파일(glb)을 받아 채운 뒤 (그 전엔 보이지 않는 크기 상자만) */
+  ready?: Promise<void>;
 }
 
 export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -609,56 +612,28 @@ function nseoultower(night: boolean): DioModel {
   };
 }
 
-// ───────────────── 롯데월드타워 (555m) ─────────────────
+// ───────────────── 롯데월드타워 (블렌더 glb, 실물 554.5m) ─────────────────
+/** 타워 서·북쪽을 감싼 에비뉴엘 동 (OSM 윤곽, 높이 61m, 핀 기준 [동, 남] m) — 창에서만 (지도엔 OSM 건물이 이미 있음) */
+const AVENUEL = [-67.8, -91.2, -75.8, -87.7, -84.3, -82.2, -92.3, -75.7, -100.3, -66.7, -106.3, -54.7, -100.3, -52.7, -103.3, -46.7, -104.8, -41.7, -106.8, -29.7, -112.8, -31.2, -112.3, -18.2, -111.3, -11.7, -106.8, 2.8, -100.8, 13.3, -74.8, 52.8, -36.3, 28.3, -29.3, 22.8, -37.8, 2.8, -45, -16.6, -32.3, -23.2, -47.8, -34.7, -33.8, -55.2, -17.8, -69.2, -9.3, -75.2, -0.8, -79.2, -10.8, -115.2];
 function lotte(night: boolean): DioModel {
-  const kit = makeKit(night);
+  const t = buildLotteTower(night);
   const g = new THREE.Group();
-  const b = new Batch();
-  const gT = glassTex({ glass: "#eef4f8", glass2: "#c4d4e0", mullion: "#ffffff", floors: 6, cols: 10, lit: night ? "#fff1d0" : undefined });
-  const glass = kit.M("#ffffff", gT, { roughness: 0.18, metalness: 0.05, ...(night ? { emissive: new THREE.Color("#ffffff"), emissiveMap: gT, emissiveIntensity: 0.45 } : {}) });
-  const H = 555, Hb = 452;
-  const prof = (t: number): [number, number, number] => {
-    const s = 36 * (1 - 0.36 * Math.pow(t, 1.6) - 0.6 * Math.pow(t, 7));
-    return [s, s, s * 0.42];
-  };
-  // 몸통 (0~452m): 위로 오목하게 가늘어지는 둥근 네모, 네 면 가운데 세로 홈
-  const body = loft(0, Hb, 48, (t) => prof((t * Hb) / H), 26, 26, 0.9, false);
-  b.add(body, glass);
-  // 꼭대기 랜턴 (452~555m): 성긴 격자
-  const lanT = (() => {
-    const c = document.createElement("canvas");
-    c.width = c.height = 128;
-    const x = c.getContext("2d")!;
-    x.strokeStyle = "#ffffff";
-    x.lineWidth = 6;
-    x.beginPath();
-    x.moveTo(0, 0);
-    x.lineTo(128, 128);
-    x.moveTo(128, 0);
-    x.lineTo(0, 128);
-    x.moveTo(0, 64);
-    x.lineTo(128, 64);
-    x.stroke();
-    const t = new THREE.CanvasTexture(c);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    return t;
-  })();
-  const lanM = new THREE.MeshStandardMaterial({ color: "#e9eef1", alphaMap: lanT, transparent: true, side: THREE.DoubleSide, roughness: 0.4, metalness: 0.3, emissive: night ? new THREE.Color("#ffffff") : new THREE.Color(0), emissiveIntensity: night ? 1.2 : 0 });
-  const lan = new THREE.Mesh(loft(Hb, H, 16, (t) => {
-    const [s] = prof((Hb + t * (H - Hb)) / H);
-    const k = Math.max(0.4, s);
-    return [k, k, k * 0.42];
-  }, 12, 12, 0.6, false), lanM);
-  g.add(lan);
-  // 저층부: 롯데월드몰 (물결 지붕의 낮은 건물들)
-  const mallT = glassTex({ glass: "#d8d2c6", glass2: "#c4bcae", mullion: "#8e877b", floors: 2, cols: 8, lit: night ? "#ffd99a" : undefined });
-  const mall = kit.M("#ffffff", mallT, { roughness: 0.6 });
-  b.box(150, 26, 54, mall, 18, 0, 66, 0, [10, 1.4]);
-  b.box(60, 40, 50, mall, -72, 0, 40, 0, [4, 2]);
-  b.box(60, 30, 44, mall, 92, 0, -8, 0, [4, 1.6]);
-  b.box(240, 0.2, 160, kit.M("#d8d2c6", undefined, { roughness: 1 }), 10, 0, 20);
-  b.build(g);
-  return { group: g, walk: [[-40, 36, 80, 38, 0.2]], keep: [110, 90] };
+  g.add(t.group);
+  if (!dioCtx.map) {
+    const kit = makeKit(night);
+    const b = new Batch();
+    const mT = glassTex({ glass: "#c9d4dc", glass2: "#9fb1bf", mullion: "#eef1f3", floors: 3, cols: 8, lit: night ? "#ffd99a" : undefined, seed: 4 });
+    const s = new THREE.Shape();
+    s.moveTo(AVENUEL[0], -AVENUEL[1]);
+    for (let i = 2; i < AVENUEL.length; i += 2) s.lineTo(AVENUEL[i], -AVENUEL[i + 1]);
+    const eg = new THREE.ExtrudeGeometry(s, { depth: 61, bevelEnabled: false });
+    eg.rotateX(-Math.PI / 2);
+    scaleUV(eg, 1 / 24, 1 / 12);
+    b.add(eg, kit.M("#ffffff", mT, { roughness: 0.25, metalness: 0.2 }));
+    b.box(250, 0.2, 210, kit.M("#d8d2c6", undefined, { roughness: 1 }), -10, 0, 0);
+    b.build(g);
+  }
+  return { group: g, ready: t.ready, keep: dioCtx.map ? [46, 44] : [118, 100], clears: [[1, 1, 46]], walk: [[-30, 46, 60, 52, 0.2]], cam: { yaw: -0.8 } };
 }
 
 // ───────────────── 63빌딩 (금빛 유리, 위로 갈수록 좁아짐) ─────────────────
