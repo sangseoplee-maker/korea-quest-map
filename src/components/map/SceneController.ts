@@ -48,6 +48,35 @@ export interface MapPoint {
   shop?: ShopDeco; // 가맹점 꾸미기 모형
 }
 
+/**
+ * 지도 장면의 밤빛 줄이기: 밤 불빛은 창문만 약하게 — 모형의 조명(SpotLight 등)은 떼고(휴대폰 GPU uniform 한도),
+ * 밤에는 빛줄기·빛무리(덧셈 섞기 면)는 숨기고 발광 재질은 1/3로. 불꽃(점)은 그대로
+ */
+function dimNightGlow(root: THREE.Object3D, night: boolean) {
+  const lights: THREE.Object3D[] = [];
+  const seen = new Set<THREE.Material>();
+  root.traverse((o) => {
+    if ((o as THREE.Light).isLight) {
+      lights.push(o);
+      return;
+    }
+    if (!night) return;
+    const mm = (o as THREE.Mesh).material;
+    if (!mm || (o as THREE.Points).isPoints) return;
+    for (const q of Array.isArray(mm) ? mm : [mm]) {
+      if (q.blending === THREE.AdditiveBlending) {
+        o.visible = false;
+        continue;
+      }
+      if (seen.has(q)) continue;
+      seen.add(q);
+      const s = q as THREE.MeshStandardMaterial;
+      if (s.emissive && s.emissive.getHex() !== 0) s.emissiveIntensity *= 0.33;
+    }
+  });
+  for (const o of lights) o.removeFromParent();
+}
+
 export type ViewMode = "iso" | "bird" | "anim" | "mini" | "dio";
 export interface SceneOptions {
   buildings: boolean;
@@ -1188,7 +1217,6 @@ export class SceneController {
     this.world.add(cloud);
     this.cloudMesh = cloud;
     this.addRoads(data.r, P);
-    this.addStreetLights(data.r);
     this.bikeMesh = this.addRibbons(data.c ?? [], "#6fb981", 2.8, 0.9, "#51cf66");
     this.trailMesh = this.addRibbons(data.k ?? [], "#e8590c", 2.4, 0.85, "#ffa94d");
     this.buildLandmarks();
@@ -1291,15 +1319,9 @@ export class SceneController {
       lm = null;
     }
     if (!lm) return false;
-    {
-      // 모형의 밤 조명(SpotLight)은 지도에선 뺌: 경복궁 지역만 해도 47개라, 조명마다 셰이더 uniform이 늘어
-      // 휴대폰 GPU 한도(조각 uniform 224~256)를 넘으면 모든 재질이 컴파일 실패 → 지도가 하얗게 됨. 밤빛은 모형의 발광 재질로 충분
-      const lights: THREE.Object3D[] = [];
-      lm.group.traverse((o) => {
-        if ((o as THREE.Light).isLight) lights.push(o);
-      });
-      for (const o of lights) o.removeFromParent();
-    }
+    // 모형의 밤 조명(SpotLight)은 지도에선 뺌: 경복궁 지역만 해도 47개라, 조명마다 셰이더 uniform이 늘어
+    // 휴대폰 GPU 한도(조각 uniform 224~256)를 넘으면 모든 재질이 컴파일 실패 → 지도가 하얗게 됨
+    dimNightGlow(lm.group, night);
     if (lm.hill || lm.mini) {
       lm.group.traverse((o) => {
         const m = o as THREE.Mesh;
@@ -1794,6 +1816,7 @@ export class SceneController {
       { heightAt: (x, z) => this.heightAt(x, z), water: this.data?.w, night, inArea: (x, z) => Math.abs(x) < hw - 10 && Math.abs(z) < hd - 10 },
     );
     if (!fx) return;
+    dimNightGlow(fx.group, night);
     this.landmarksGroup.add(fx.group);
     this.animators.push((t) => fx.update(t));
   }
@@ -1831,6 +1854,7 @@ export class SceneController {
       if (this.placeDio(p, x, base, z, night)) continue;
       if (p.landmark) {
         const lm = buildLandmark(p.landmark, night);
+        dimNightGlow(lm.group, night);
         const k = LANDMARK_SCALE[p.landmark] * (this.toon ? 1.3 : 1); // 만화풍은 명소를 더 크게
         lm.group.scale.setScalar(k);
         lm.group.position.set(x, base, z);
@@ -1897,13 +1921,6 @@ export class SceneController {
     wall.castShadow = true;
     wall.receiveShadow = true;
     this.landmarksGroup.add(wall);
-    // 밤엔 성곽 조명
-    const lights = new THREE.Points(
-      new THREE.BufferGeometry().setFromPoints(pts.map((p) => p.clone().setY(p.y + 13))),
-      new THREE.PointsMaterial({ color: "#ffd8a8", size: 5, sizeAttenuation: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
-    );
-    this.landmarksGroup.add(lights);
-    this.animators.push(() => (lights.visible = this.look.dayF < 0.45));
   }
 
   /** 자전거 도로·등산로를 색 띠로 (밤엔 은은하게 빛남) */
@@ -1932,7 +1949,7 @@ export class SceneController {
     m.receiveShadow = true;
     this.world.add(m);
     const mat = m.material as THREE.MeshStandardMaterial;
-    this.worldAnimators.push(() => (mat.emissiveIntensity = 0.05 + 0.65 * (1 - this.look.dayF)));
+    this.worldAnimators.push(() => (mat.emissiveIntensity = 0.05 + 0.4 * (1 - this.look.dayF))); // 밤에도 길 색이 보일 만큼만
     return m;
   }
 
@@ -1950,7 +1967,7 @@ export class SceneController {
     this.animators.push((t) => {
       const p = (Math.sin(t * 2 + phase) + 1) / 2;
       ring.scale.setScalar(1 + p * 0.12);
-      mat.opacity = 0.25 + p * 0.45;
+      mat.opacity = (0.25 + p * 0.45) * (this.look.dayF < 0.4 ? 0.45 : 1);
     });
   }
 
@@ -2000,7 +2017,7 @@ export class SceneController {
       cabins.forEach((cab, i) => {
         const uu = i === 0 ? u : 1 - u;
         cab.position.copy(pt(uu, cab.userData.off));
-        (cab.userData.win as THREE.MeshStandardMaterial).emissiveIntensity = this.look.dayF < 0.4 ? 1.2 : 0;
+        (cab.userData.win as THREE.MeshStandardMaterial).emissiveIntensity = this.look.dayF < 0.4 ? 0.45 : 0;
       });
     });
   }
@@ -2069,44 +2086,6 @@ export class SceneController {
     m.receiveShadow = true;
     this.world.add(m);
     return m;
-  }
-
-  /** 밤 가로등: 넓은 길을 따라 양쪽에 따뜻한 불빛 점 (해가 지면 서서히 켜짐) */
-  private addStreetLights(lines: number[][]) {
-    const pts: number[] = [];
-    const { hw, hd } = this.extent;
-    for (const l of lines) {
-      const w = l[0];
-      if (w < 8) continue;
-      const gap = w >= 16 ? 26 : 34;
-      let carry = gap * 0.5;
-      for (let i = 1; i + 3 < l.length; i += 2) {
-        const x1 = l[i], z1 = l[i + 1], x2 = l[i + 2], z2 = l[i + 3];
-        const len = Math.hypot(x2 - x1, z2 - z1);
-        if (len < 0.01) continue;
-        const ux = (x2 - x1) / len, uz = (z2 - z1) / len;
-        let t = carry;
-        for (; t < len; t += gap) {
-          const side = Math.round(t / gap) % 2 ? 1 : -1;
-          const x = x1 + ux * t - uz * side * (w * 0.5 + 1.5), z = z1 + uz * t + ux * side * (w * 0.5 + 1.5);
-          if (Math.abs(x) > hw || Math.abs(z) > hd) continue;
-          pts.push(x, this.heightAt(x, z) + 7, z);
-        }
-        carry = t - len;
-      }
-    }
-    if (!pts.length) return;
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
-    const mat = new THREE.PointsMaterial({ color: "#ffd59a", size: 4.5, sizeAttenuation: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
-    const lamps = new THREE.Points(g, mat);
-    lamps.visible = false;
-    this.world.add(lamps);
-    this.worldAnimators.push(() => {
-      const k = Math.min(1, Math.max(0, (0.5 - this.look.dayF) / 0.35));
-      lamps.visible = k > 0.01 && !this.miniLike;
-      mat.opacity = 0.9 * k;
-    });
   }
 
   private addRoads(lines: number[][], P: ReturnType<typeof palette>) {
@@ -2854,9 +2833,9 @@ export class SceneController {
     }
     this.fog.color.copy(L.horizon);
 
-    // 창문 불빛·가로등은 실제 어두운 정도로 (지도 밝기 하한과 따로) — 밤엔 창문이 또렷하게 켜짐
+    // 창문 불빛은 실제 어두운 정도로 (지도 밝기 하한과 따로) — 밤 불빛은 창문만, 약하게
     const dark = Math.max(night, 1 - L.dayF);
-    FACADE.uNight.value = this.env.style === "real" ? dark : dark * 0.9;
+    FACADE.uNight.value = dark * 0.45;
     FACADE.uSnow.value = snow * 0.85;
     FACADE.uWin.value = P.windows * (0.6 + 0.4 * L.lit);
 
@@ -2868,8 +2847,9 @@ export class SceneController {
     if (m.hill) m.hill.color.copy(C(P.hill).lerp(C("#e8ecf0"), snow * 0.7));
     if (this.fogLand) {
       // 바깥 땅: 지도 땅색을 거의 다 뺀 옅은 회색, 밤엔 어둡게
-      const edge = m.top ? m.top.color.clone() : C(P.ground);
-      const far = C(P.ground).lerp(C("#868d95"), 0.82).lerp(C("#d9dde2"), snow * 0.4).multiplyScalar(0.4 + 0.5 * L.lit);
+      // 경계 바로 밖은 지도 땅색으로 이어지는데 빛을 받지 않는 재질이라, 밤엔 지도 땅처럼 어둡게 (안 그러면 밤에 지도 둘레만 하얗게 뜸)
+      const edge = (m.top ? m.top.color.clone() : C(P.ground)).multiplyScalar(0.25 + 0.75 * L.lit);
+      const far = C(P.ground).lerp(C("#868d95"), 0.82).lerp(C("#d9dde2"), snow * 0.4).multiplyScalar(0.25 + 0.65 * L.lit);
       this.fogLand.setColors(edge, far, L.lit);
       this.fogLand.group.visible = !this.deskLike && !this.walk; // 거리 높이(골목 걷기)에선 경계 안개 벽이 하늘을 가림
       if (this.outerCity) {
@@ -2882,7 +2862,7 @@ export class SceneController {
       m.roads.roughness = wet ? 0.28 : 0.92;
       m.roads.metalness = wet ? 0.25 : 0;
       m.roads.emissive.set(snow ? "#ffffff" : "#ff9a4a");
-      m.roads.emissiveIntensity = snow ? 0.18 : dark * 0.08;
+      m.roads.emissiveIntensity = snow ? 0.18 : 0;
     }
     if (m.water) m.water.color.copy(C(P.water).multiplyScalar(0.55 + 0.45 * L.lit));
     if (this.treeSnow !== snow) {
@@ -3080,7 +3060,7 @@ export class SceneController {
     this.bloom.enabled = bloomOn;
     if (bloomOn) {
       // 낮에는 아주 밝은 곳(하늘·유리·물 반짝임)만 — 장면 전체가 하얗게 뜨지 않게
-      this.bloom.strength = night ? 0.42 : 0.3;
+      this.bloom.strength = night ? 0.22 : 0.3;
       this.bloom.radius = night ? 0.35 : 0.6;
       this.bloom.threshold = night ? 0.9 : 2.2;
     }

@@ -94,6 +94,7 @@
 - 렌더 중 `Date.now()` 같은 순수하지 않은 호출 금지 → useState 초기화 함수로.
 - 커밋 메시지는 한국어로 무엇을 왜 바꿨는지.
 - 지도 장면에 조명(SpotLight·PointLight)을 늘리지 말 것: 조명마다 모든 재질 셰이더의 uniform이 늘어 휴대폰 GPU 한도(조각 uniform 224~256)를 넘으면 지도 전체가 하얗게 됨(데스크톱·swiftshader는 4096이라 시험에서 안 보임). 디오라마 모형의 밤 조명은 `placeDio`에서 떼어 냄(디오라마 창에서만 씀), 밤빛은 발광 재질로
+- 밤 분위기(`environment.ts`): 해가 지면 지도 밝기 하한이 0.85→0.2로 내려가 달빛만큼 어둡게(푸른 기는 조금만 — 붉은 색이 죽지 않게). 밤 불빛은 건물 창문만 약하게(`FACADE.uNight` = 어두운 정도×0.45). 가로등 점·성곽 조명·길 주황빛 없앰, 랜드마크·디오라마 모형·축제 연출은 `dimNightGlow`(조명 떼기, 밤엔 빛줄기 같은 덧셈 섞기 면 숨김·발광 1/3). 지도 바깥 경계 땅색(`fogLand` uEdge)도 밝기에 맞춰 어둡게. 밤엔 UI가 어두운 판(`.night`)이라 버튼 자체가 `.hud`인 것(☰)은 글자색을 `var(--tx)`로 직접 줄 것
 
 ## 시험 방법
 - `npm run build` 후 `python3 -m http.server 8765 -d out` → Playwright(swiftshader)로 `http://localhost:8765/ko/?area=jamsil` 등 열어 스크린샷·오류 확인

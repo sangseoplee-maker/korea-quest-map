@@ -3142,6 +3142,10 @@
   font-size: 18px !important;
   font-weight: var(--fw-x);
   line-height: 1;
+  color: var(--tx); /* 버튼 자체가 .hud라 글자색을 물려받지 않음 → 밤(어두운 판)엔 검은 ☰이 안 보였음 */
+}
+.night .ctlToggle {
+  border-color: rgba(255, 255, 255, 0.32);
 }
 .ctlHidden {
   display: none !important;
@@ -4409,10 +4413,17 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
+  border: 1px solid var(--bd);
   background: var(--panel-solid);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
-  color: var(--ink, #333);
+  color: var(--tx); /* 밤(어두운 카드)에도 ✕가 또렷하게 */
+  font-size: 18px;
+  font-weight: var(--fw-x);
   cursor: pointer;
+}
+.night .detail > .x {
+  background: #2e3557;
+  border-color: rgba(255, 255, 255, 0.35);
 }
 
 /* 내 정보: 스탬프 찍은 곳 */

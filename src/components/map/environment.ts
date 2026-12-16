@@ -78,10 +78,10 @@ export function envLook(state: EnvState, now = new Date()): EnvLook {
   const date = envDate(state.time, now);
   const { el, dir } = sunPosition(date);
   const dayF = sm(-7, 8, el);
-  // 지도 밝기 하한: 해 질 녘·흐린 날·밤에도 핀처럼 또렷하게 (하늘색으로만 시간 분위기를 냄)
-  //   밤을 직접 고르면 조금 더 어둡게 두되 그래도 잘 보이게
-  //   한밤엔 조금 내려서(0.85 → 0.74) 창문 불빛·가로등이 보이게
-  const floor = state.time === "night" ? 0.6 : 0.85 - 0.11 * (1 - sm(-14, -4, el));
+  // 지도 밝기 하한: 해 질 녘·흐린 날에도 핀처럼 또렷하게 (하늘색으로만 시간 분위기를 냄)
+  //   밤은 정말 밤처럼 어둡게(달빛만) — 해가 지고 나면(-4° → -14°) 0.85에서 0.2까지 내려가 창문 불빛이 보임
+  const NIGHT = 0.2;
+  const floor = state.time === "night" ? NIGHT : 0.85 - (0.85 - NIGHT) * (1 - sm(-14, -4, el));
   const lit = Math.max(dayF, floor);
   const skyF = Math.max(dayF, floor * 0.55);
   const golden = 1 - sm(2, 22, el); // 해가 낮을수록 노을빛
@@ -122,8 +122,8 @@ export function envLook(state: EnvState, now = new Date()): EnvLook {
 
   const fogK = Math.max(0.55, 3.4 - dust * 2.3 - cloud * 0.5 - (state.weather === "rain" ? 0.7 : 0) - (state.weather === "snow" ? 0.6 : 0));
 
-  // 밤엔 달빛처럼 푸르스름하게 (지도 밝기는 유지)
-  const blue = 1 - sm(-12, -2, el);
+  // 밤엔 달빛처럼 살짝 푸르스름하게 — 너무 파라면 붉은 기둥·벽돌·핀 색이 검게 죽으니 조금만
+  const blue = (1 - sm(-12, -2, el)) * 0.5;
   return {
     dayF,
     lit,
@@ -134,8 +134,8 @@ export function envLook(state: EnvState, now = new Date()): EnvLook {
     // 노을 무렵엔 따뜻한 빛, 밤엔 달빛처럼 푸르스름하게
     hemiSky: mix(mix(mix(C("#26305a"), mix(C("#cfe0f5"), C("#d9dde2"), cloud), lit), C("#ffd0a6"), glow * 0.45 * (1 - cloud * 0.6)), C("#9fb0ec"), blue * 0.5),
     hemiGround: mix(C("#141220"), C("#8f8472"), lit),
-    hemiI: (0.4 + 0.65 * lit + cloud * 0.35 * lit) * (toon ? 1.25 + 0.9 * (1 - lit) : 1),
-    envI: 0.12 + 0.5 * lit,
+    hemiI: (0.1 + 0.95 * lit + cloud * 0.35 * lit) * (toon ? 1.25 + 0.35 * (1 - lit) : 1), // 낮(lit 1)은 예전과 같고 밤은 달빛만큼 어둡게
+    envI: 0.04 + 0.58 * lit,
     exposure: 1.0 + 0.15 * (1 - lit),
     skyTop: top,
     horizon: hor,
