@@ -1288,6 +1288,12 @@ export class SceneController {
     const g = lm.group;
     const ry = p.heading ? (-p.heading * Math.PI) / 180 : 0;
     g.rotation.y = ry;
+    if (lm.off) {
+      // 핀이 건물 가운데가 아닌 모형: 모형 가운데로 옮김 (지우는 둘레·자르는 면도 거기 기준)
+      const v = new THREE.Vector3(lm.off[0], 0, lm.off[1]).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry);
+      x += v.x;
+      z += v.z;
+    }
     // 모형 가운데 땅 높이를 지도 땅에 맞춤 (바닷가 벼랑 위 모형 등) + 지도 길·바닥 무늬 위로 살짝
     const gy = lm.ground ? lm.ground(0, 0) : 0;
     g.position.set(x, base + 0.55 - gy, z);

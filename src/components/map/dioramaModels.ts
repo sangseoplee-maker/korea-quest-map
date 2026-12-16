@@ -26,6 +26,8 @@ export interface DioModel {
   clip?: boolean;
   /** 줄인 모형(예: 0.22 = 실제의 22%) — 나무·가로등·사람도 같은 비율로 작게 */
   mini?: number;
+  /** 모형 가운데가 핀에서 떨어진 거리 [동(+x), 남(+z)] m — 핀이 정문 앞 광장처럼 건물 가운데가 아닐 때 */
+  off?: [number, number];
   /** 첫 시점: yaw(+z에서 +x쪽 각, 기본 π/4) · dist(기본 거리의 배수) · lift(높이 비율) */
   cam?: { yaw?: number; dist?: number; lift?: number };
 }

@@ -1,6 +1,9 @@
 /** 디오라마 정밀 모형이 있는 장소 (모형: components/map/dioramaModels.ts) */
 export const DIORAMA_PLACES = new Set([
   "sungnyemun",
+  "t129735", // 세종문화회관 (관광공사 장소 id)
+  "t1364932", // 세종대왕 동상
+  "t1364975", // 충무공 이순신 동상
   "heunginjimun",
   "gwanghwamun",
   "gyeongbokgung",
@@ -86,7 +89,6 @@ export const DIORAMA_PLACES = new Set([
   "sewoon-rooftop",
   "seoulforest",
   "yundongju",
-  "gwanghwamun-square",
   "hangang-cruise",
   "cheongsapo",
   "igidae",
