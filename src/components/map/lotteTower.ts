@@ -9,70 +9,14 @@
  * glb는 처음 쓸 때 한 번 받아 둠(받는 동안은 빈 그룹 + 보이지 않는 크기 상자 → 다 받으면 ready).
  */
 import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { canvasTex, fillFromGlb, skyTex, type GlbPart } from "./glbModel";
 
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
-const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
 export const LWT_H = 554.5;
-
-type Part = { mat: string; geo: THREE.BufferGeometry };
-let parts: Part[] | null = null;
-let pending: Promise<Part[]> | null = null;
-
-function load(): Promise<Part[]> {
-  pending ??= new GLTFLoader()
-    .loadAsync(`${BASE}/models/lotte-tower.glb?v=${VER}`)
-    .then((gltf) => {
-      const out: Part[] = [];
-      gltf.scene.updateMatrixWorld(true);
-      gltf.scene.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (!m.isMesh) return;
-        const q = Array.isArray(m.material) ? m.material[0] : m.material;
-        out.push({ mat: q.name, geo: m.geometry.clone().applyMatrix4(m.matrixWorld) });
-      });
-      parts = out;
-      return out;
-    })
-    .catch((e) => {
-      pending = null;
-      throw e;
-    });
-  return pending;
-}
-
-function canvasTex(w: number, h: number, draw: (x: CanvasRenderingContext2D) => void) {
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  draw(c.getContext("2d")!);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = 8;
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
 
 /** 유리 한 장 = 가로 6m(세로살 4칸) × 2개 층 (glb UV: u = 둘레 m / 6, v = 높이 m / 8.4) */
 const COLS = 4, FLOORS = 2;
 type Tex = { glass: THREE.CanvasTexture; lit: THREE.CanvasTexture; louver: THREE.CanvasTexture; lattice: THREE.CanvasTexture; skyDay: THREE.CanvasTexture; skyNight: THREE.CanvasTexture };
 let texCache: Tex | null = null;
-/** 유리가 비출 하늘 (등장방형: 위 = 하늘 꼭대기, 가운데 = 지평선, 아래 = 땅) — 디오라마 창처럼 주변 반사가 없는 곳에서도 은빛 유리로 */
-function skyTex(zenith: string, horizon: string, ground: string) {
-  const t = canvasTex(64, 128, (x) => {
-    const g = x.createLinearGradient(0, 0, 0, 128);
-    g.addColorStop(0, zenith);
-    g.addColorStop(0.46, horizon);
-    g.addColorStop(0.5, horizon);
-    g.addColorStop(0.54, ground);
-    g.addColorStop(1, ground);
-    x.fillStyle = g;
-    x.fillRect(0, 0, 64, 128);
-  });
-  t.mapping = THREE.EquirectangularReflectionMapping;
-  t.anisotropy = 1;
-  return t;
-}
 function textures() {
   if (texCache) return texCache;
   let s = 11;
@@ -149,7 +93,7 @@ function materials(night: boolean): Record<string, THREE.Material> {
   };
 }
 
-function addParts(g: THREE.Group, list: Part[], night: boolean) {
+function addParts(g: THREE.Group, list: GlbPart[], night: boolean) {
   const mats = materials(night);
   for (const p of list) {
     const m = new THREE.Mesh(p.geo.clone(), mats[p.mat] ?? mats.LWT_Glass);
@@ -166,16 +110,6 @@ function addParts(g: THREE.Group, list: Part[], night: boolean) {
 export function buildLotteTower(night: boolean): { group: THREE.Group; ready?: Promise<void> } {
   const g = new THREE.Group();
   g.name = "lotteWorldTower";
-  const box = new THREE.Mesh(new THREE.BoxGeometry(88, LWT_H, 84).translate(0, LWT_H / 2, 0), new THREE.MeshBasicMaterial());
-  box.visible = false;
-  box.castShadow = box.receiveShadow = false;
-  g.add(box);
-  if (parts) {
-    addParts(g, parts, night);
-    return { group: g };
-  }
-  const ready = load()
-    .then((list) => addParts(g, list, night))
-    .catch(() => undefined);
+  const ready = fillFromGlb(g, "lotte-tower.glb", [88, LWT_H, 84], (list) => addParts(g, list, night));
   return { group: g, ready };
 }

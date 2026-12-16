@@ -178,9 +178,9 @@ function hanokVillage(night: boolean): LandmarkModel {
 }
 
 function seoulTower(night: boolean): LandmarkModel {
-  // 실물 크기 (nseoulTower.ts — 관광공사 사진 대조): 곧은 흰 몸통, 접시 밑면·유리 층 전망대, 빨강·흰 격자 안테나, 서쪽 송신탑
+  // 실물 크기 (블렌더 glb, nseoulTower.ts — 관광공사 사진 대조): 곧은 흰 몸통, 접시 밑면·유리 층 전망대, 빨강·흰 격자 안테나, 서쪽 송신탑
   const t = buildNSeoulTower(night);
-  return { group: t.group, height: NTOWER_H + 4, clear: 6, clears: [[NTOWER_MAST[0], NTOWER_MAST[1], 14]], update: t.update };
+  return { group: t.group, height: NTOWER_H + 4, clear: 6, clears: [[NTOWER_MAST[0], NTOWER_MAST[1], 14]], update: t.update, ready: t.ready };
 }
 
 function cathedral(): LandmarkModel {

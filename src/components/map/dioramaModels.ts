@@ -567,7 +567,7 @@ function cathedral(night: boolean): DioModel {
   return { group: g, walk: [[-24, 18, 24, 29, T], [-4, 31, 4, 46, 0]], path: 10 };
 }
 
-// ───────────────── N서울타워 (남산 꼭대기): 지도와 같은 실물 크기 모형(nseoulTower.ts, 사진 대조) + 타워 플라자·광장 ─────────────────
+// ───────────────── N서울타워 (남산 꼭대기): 지도와 같은 실물 크기 모형(블렌더 glb, nseoulTower.ts, 사진 대조) + 타워 플라자·광장 ─────────────────
 function nseoultower(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
@@ -598,6 +598,7 @@ function nseoultower(night: boolean): DioModel {
   const cols = [new THREE.Color("#7fb8ff"), new THREE.Color("#ff8fb1"), new THREE.Color("#9bffb0"), new THREE.Color("#ffd27f")];
   return {
     group: g,
+    ready: t.ready,
     hill: true,
     walk: [[-30, 20, 30, 28, 0.3], [-36, -30, -26, 28, 0.3], [26, 0, 36, 28, 0.3]],
     keep: [40, 36],
