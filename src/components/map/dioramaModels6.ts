@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Batch, beam, glassTex, lathe, makeKit, rng, windowTex, type Kit } from "./dioramaKit";
-import { BUILD, V, addLights, hanokHouse, houseMats, placed, sign, water, type DioModel } from "./dioramaModels";
+import { BUILD, V, addLights, ctex, hanokHouse, houseMats, placed, sign, water, type DioModel } from "./dioramaModels";
 import { bigTree, lanterns, rock, stoneMats, templeHall } from "./dioramaModels2";
 import { keepFor, polyPavilion, ribbon, smooth, soilSide, terrain } from "./dioramaModels4";
 import { pine, standingGuanyin } from "./sights";
@@ -120,51 +120,334 @@ function namdaemun(night: boolean): DioModel {
   return { group: g, keep: [54, 72], walk: [[-20, -28, -16, 66, 0.1], [16, -28, 20, 66, 0.1], [-40, -38, 40, -34, 0.1]], path: 0, cam: { yaw: 0.45, lift: 1.0 } };
 }
 
-// ───────────────── 더현대 서울: 유리 물결 지붕 아래 6층 빈 마당 + 12m 폭포 + 꼭대기 실내 숲(사운즈 포레스트) — 앞면을 잘라 속을 보임 ─────────────────
+// ───────────────── 더현대 서울 (관광공사 사진 대조): 파크원 저층부 165×98m — 긴 면을 4칸으로 나누는 흰 기둥 위 빨간 격자 마스트·청록 유리 코어·빨간 줄,
+// 칸마다 1층 유리 매장 → 가로 줄눈 판 → 유리 띠(세로 핀) → 불빛 띠 → 네모 그릴 상자 줄(THE HYUNDAI 글자). 지붕 가운데 긴 유리 천창 아래
+// 서쪽은 1층까지 뚫린 곡선 회랑 빈 마당 + 12m 폭포, 동쪽은 5층 사운즈 포레스트(흰 천막 역피라미드 천장·온실 정자·나무·카페) ─────────────────
 function thehyundai(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
   const sm = stoneMats(kit, night);
-  const W = 46, D = 30, FL = 6, FH = 5;
-  const H = FL * FH;
-  b.box(110, 0.1, 90, kit.m.paving, 0, 0, 0, 0, [10, 8]);
-  // 바깥 벽 (뒤·옆만, 앞은 잘라 속을 보임)
-  const facade = kit.M("#ffffff", glassTex({ glass: "#9aa8b4", glass2: "#c5d0d9", mullion: "#eef1f3", floors: FL, cols: 18, lit: night ? "#ffe2a8" : undefined, seed: 3 }), { roughness: 0.2, metalness: 0.3 });
-  b.box(W * 2, H, 1, facade, 0, 0, -D, 0, [3, 1]);
-  for (const sx of [-1, 1]) b.box(1, H, D * 2, facade, sx * W, 0, 0, 0, [2, 1]);
-  // 층 바닥: 가운데가 뚫린 고리 (빈 마당 둘레 회랑)
-  const slab = kit.M("#f2f0ea", undefined, { roughness: 0.7 });
-  const VX = 26, VZ = 13;
-  for (let f = 1; f <= FL; f++) {
-    const y = f * FH - 0.4;
-    b.box(W * 2, 0.4, D - VZ, slab, 0, y, -(D + VZ) / 2);
-    b.box(W * 2, 0.4, D - VZ, slab, 0, y, (D + VZ) / 2);
-    for (const sx of [-1, 1]) b.box(W - VX, 0.4, VZ * 2, slab, sx * (W + VX) / 2, y, 0);
-    // 유리 난간 + 상점 빛 띠
-    b.box(VX * 2, 1.0, 0.1, new THREE.MeshStandardMaterial({ color: "#d8eef7", transparent: true, opacity: 0.35, depthWrite: false }), 0, y + 0.4, -VZ);
-    b.box(W * 2 - 2, 3, 0.3, litWall(kit, night, "#e9e4da", 12, 1, f), 0, y - 4.2, -D + 1);
+  const HX = 82.5, HZ = 49, H = 40;
+  const AX = 65, AZ = 15, SZ = 23; // 천창 빈 마당 반길이·반너비, 옆 비탈 유리(6층 회랑 위)까지 반너비
+  const PIERS = [-41, 0, 41];
+  const glow = (c: string, k: number, map?: THREE.Texture) => kit.M("#ffffff", map, night ? { emissive: new THREE.Color(c), emissiveMap: map, emissiveIntensity: k } : {});
+  // ── 재질 ──
+  const ribT = ctex(256, 512, (x, w, h) => {
+    x.fillStyle = "#cdc8d4";
+    x.fillRect(0, 0, w, h);
+    x.fillStyle = "#6f7c8a"; // 가운데 1/3은 줄눈 판 뒤 유리
+    x.fillRect(0, h * 0.36, w, h * 0.3);
+    for (let i = 0; i < 26; i++) {
+      const y = (i + 0.5) * (h / 26);
+      x.fillStyle = "#e4e0e8";
+      x.fillRect(0, y - 6, w, 8);
+      x.fillStyle = "rgba(60,55,70,0.35)";
+      x.fillRect(0, y + 2, w, 3);
+    }
+    x.fillStyle = "rgba(80,75,90,0.5)";
+    x.fillRect(w - 3, 0, 3, h);
+  });
+  const rib = kit.M("#ffffff", ribT, { roughness: 0.55, metalness: 0.15 });
+  const grillT = ctex(256, 256, (x, w, h) => {
+    x.fillStyle = "#d9d5dd";
+    x.fillRect(0, 0, w, h);
+    x.fillStyle = "#5f5a68";
+    x.fillRect(18, 22, w - 36, h - 40);
+    x.fillStyle = "#a29dab";
+    for (let y = 30; y < h - 22; y += 14) x.fillRect(18, y, w - 36, 5);
+  });
+  const grill = kit.M("#ffffff", grillT, { roughness: 0.6 });
+  const shopT = glassTex({ glass: "#e2cfa4", glass2: "#c4ad82", mullion: "#d6d2da", floors: 2, cols: 14, lit: night ? "#ffe3a8" : undefined, seed: 4 });
+  const shop = kit.M("#ffffff", shopT, night ? { emissive: new THREE.Color("#ffcf8a"), emissiveIntensity: 1.1 } : { emissive: new THREE.Color("#fff0d0"), emissiveIntensity: 0.12 });
+  const curT = glassTex({ glass: "#56707e", glass2: "#86a0ad", mullion: "#d9d6de", floors: 2, cols: 12, lit: night ? "#ffe9c2" : undefined, seed: 8 });
+  const cur = kit.M("#ffffff", curT, night ? { emissive: new THREE.Color("#ffdca0"), emissiveIntensity: 0.5 } : {});
+  (cur as THREE.MeshStandardMaterial).roughness = 0.15;
+  (cur as THREE.MeshStandardMaterial).metalness = 0.35;
+  const coreT = glassTex({ glass: "#7fc2c8", glass2: "#4f9aa6", mullion: "#cfe3e6", floors: 4, cols: 3, lit: night ? "#d8fbff" : undefined, seed: 2 });
+  const core = glow("#bff6ff", 0.8, coreT);
+  const pier = kit.M("#e6e2ec", undefined, { roughness: 0.6 });
+  const red = kit.M("#d8322b", undefined, { roughness: 0.45, metalness: 0.3, ...(night ? { emissive: new THREE.Color("#ff3b4a"), emissiveIntensity: 0.6 } : {}) });
+  const strip = kit.M("#fff2d8", undefined, night ? { emissive: new THREE.Color("#ffd99a"), emissiveIntensity: 1.3 } : { emissive: new THREE.Color("#fff0d0"), emissiveIntensity: 0.25 });
+  const roofM = kit.M("#ffffff", ctex(256, 256, (x, w, h) => {
+    x.fillStyle = "#b3b5b8";
+    x.fillRect(0, 0, w, h);
+    x.fillStyle = "rgba(90,92,96,0.35)";
+    for (let i = 0; i < w; i += 32) x.fillRect(i, 0, 2, h);
+    for (let j = 0; j < h; j += 64) x.fillRect(0, j, w, 2);
+  }), { roughness: 0.9 });
+  const white = kit.M("#f4f3f0", undefined, { roughness: 0.7 });
+  const glassRoof = new THREE.MeshStandardMaterial({ color: "#b9cfdc", transparent: true, opacity: 0.2, roughness: 0.25, metalness: 0, side: THREE.DoubleSide, depthWrite: false });
+  const rail = new THREE.MeshStandardMaterial({ color: "#d8eef7", transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
+  const GY = 26;
+  const floorM = kit.M("#e3d8c4", undefined, { roughness: 0.6 });
+  const under = kit.M("#fff4dc", undefined, night ? { emissive: new THREE.Color("#ffd89a"), emissiveIntensity: 1.1, side: THREE.DoubleSide } : { side: THREE.DoubleSide });
+  // ── 바닥 (앞 = +z, 남서쪽 여의대로·공원 쪽) ──
+  b.box(HX * 2 + 30, 0.1, HZ * 2 + 34, kit.m.paving, 0, 0, 0, 0, [16, 12]);
+  // ── 긴 면 둘 ──
+  const xs = [-HX, ...PIERS, HX];
+  for (const s of [1, -1] as const) {
+    const zf = s * HZ;
+    for (let i = 0; i < 4; i++) {
+      const x0 = xs[i] + (i ? 3.75 : 3), x1 = xs[i + 1] - (i < 3 ? 3.75 : 3), bw = x1 - x0, cx = (x0 + x1) / 2;
+      const fz = zf - s * 0.3;
+      b.box(bw, 6.5, 0.6, shop, cx, 0, fz, 0, [bw / 20, 1]);
+      b.box(bw, 16.5, 0.6, rib, cx, 6.5, fz, 0, [bw / 8, 1]);
+      b.box(bw, 8, 0.6, cur, cx, 23, fz - s * 0.8, 0, [bw / 24, 1]);
+      for (let x = x0 + 1; x < x1; x += 2) b.box(0.22, 8, 0.9, pier, x, 23, zf - s * 0.2);
+      b.box(bw, 0.4, 2, white, cx, 22.8, zf - s * 0.6);
+      b.box(bw, 1.5, 0.6, strip, cx, 31, fz - s * 0.6);
+      b.box(bw, 7.5, 0.8, grill, cx, 32.5, fz, 0, [Math.round(bw / 5.6), 1]);
+      b.box(bw, 0.5, 1.2, pier, cx, 40, zf - s * 0.4);
+    }
+    // 앞면 가운데 칸 출입구 차양
+    if (s === 1) {
+      b.box(18, 0.5, 4.5, kit.M("#cfcbd3", undefined, { metalness: 0.4, roughness: 0.4 }), 20.5, 6, zf + 2.2);
+      b.box(10, 0.7, 0.15, glow("#ffffff", 1.2), 20.5, 5.2, zf + 0.25);
+    }
+    // 흰 기둥 + 청록 유리 코어 + 빨간 마스트·줄
+    for (const px of PIERS) {
+      b.box(7.5, H + 0.5, 2.4, pier, px, 0, zf - s * 0.2);
+      b.box(0.5, 24, 0.4, red, px - 3.9, 0, zf + s * 0.9);
+      b.box(6, 14, 5, core, px, 23, zf + s * 2.6, 0, [1, 1]);
+      b.box(6.4, 0.6, 5.4, pier, px, 37, zf + s * 2.6);
+      const c = zf + s * 2.6, top = V(px, H + 11, c + s * 1.0);
+      const legs = [V(px - 2.8, 37.6, c - s * 1.8), V(px + 2.8, 37.6, c - s * 1.8), V(px, 37.6, c + s * 2.2)];
+      for (const l of legs) b.add(beam(l, top, 0.45, 0.45), red);
+      for (let k = 0; k < 5; k++) {
+        const t0 = k / 5, t1 = (k + 1) / 5;
+        const at = (l: THREE.Vector3, t: number) => l.clone().lerp(top, t);
+        for (let j = 0; j < 3; j++) {
+          const a = legs[j], n = legs[(j + 1) % 3];
+          b.add(beam(at(a, t0), at(n, t0), 0.2, 0.2), red);
+          b.add(beam(at(a, t0), at(n, t1), 0.16, 0.16), red);
+        }
+      }
+      for (const sx of [-1, 1]) b.add(beam(V(px + sx * 2.6, 37, zf + s * 0.6), V(px + sx * 3.4, 1, zf + s * 0.9), 0.12, 0.12), red);
+    }
+    for (const px of [-HX, HX]) b.box(6, H + 0.5, 2.4, pier, px - Math.sign(px) * 3, 0, zf - s * 0.2);
+    // THE HYUNDAI 글자 (가운데 칸 위 띠)
+    const lt = ctex(1024, 128, (x, w, h) => {
+      x.clearRect(0, 0, w, h);
+      x.fillStyle = "#ffffff";
+      x.textAlign = "center";
+      x.textBaseline = "middle";
+      x.font = "600 100px 'Helvetica Neue', Arial, sans-serif";
+      x.shadowColor = "rgba(0,0,0,0.45)";
+      x.shadowBlur = 6;
+      x.fillText("THE HYUNDAI", w / 2, h / 2 + 4);
+    }, false);
+    const lm = new THREE.MeshStandardMaterial({ map: lt, transparent: true, depthWrite: false, emissive: new THREE.Color(night ? "#ffffff" : "#000000"), emissiveMap: lt, emissiveIntensity: night ? 1.4 : 0 });
+    const lp = new THREE.Mesh(new THREE.PlaneGeometry(27, 3.4), lm);
+    lp.position.set(s * 20.5, 36.2, zf + s * 0.6);
+    if (s < 0) lp.rotation.y = Math.PI;
+    g.add(lp);
   }
-  b.box(W * 2, 0.4, D * 2, kit.M("#e6e2d8"), 0, 0, 0);
-  // 물결 유리 지붕 (빛 들어오는 천창)
-  const rg = new THREE.PlaneGeometry(W * 2, D * 2, 30, 12).rotateX(-Math.PI / 2);
-  const rp = rg.getAttribute("position") as THREE.BufferAttribute;
-  for (let i = 0; i < rp.count; i++) rp.setY(i, H + 1.2 + Math.sin(rp.getX(i) * 0.14) * 1.4);
-  rg.computeVertexNormals();
-  g.add(new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ color: "#dff1fb", transparent: true, opacity: 0.35, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false })));
-  for (let x = -W; x <= W; x += 6) b.add(beam(V(x, H + 1.2 + Math.sin(x * 0.14) * 1.4, -D), V(x, H + 1.2 + Math.sin(x * 0.14) * 1.4, D), 0.25, 0.4), kit.M("#ffffff"));
-  // 1층 폭포 (워터폴 가든) + 연못 + 나무
-  const fall = new THREE.MeshStandardMaterial({ color: "#eaf6ff", transparent: true, opacity: 0.75, roughness: 0.2, emissive: new THREE.Color(night ? "#6fb6ff" : "#000"), emissiveIntensity: night ? 0.7 : 0 });
-  b.box(12, 12, 0.6, fall, 0, 0.4, -VZ + 0.6);
-  b.box(16, 0.4, 6, water(night), 0, 0.4, -VZ + 4);
-  // 꼭대기 층 실내 숲 (잔디 + 나무 + 꽃)
-  const gy = FL * FH;
-  b.box(VX * 2 - 4, 0.6, VZ * 2 - 4, sm.grass, 0, gy - 0.6, 0);
-  for (const [x, z, s] of [[-16, -6, 1], [-6, 6, 2], [6, -5, 3], [16, 5, 4], [0, 0, 5], [-20, 5, 6], [20, -6, 7]] as const) bigTree(b, sm.bark, sm.leaf, x, z, 6, 3.2, s, gy);
-  for (let x = -24; x <= 24; x += 4) bigTree(b, sm.bark, kit.M("#7fbf5a", undefined, { flatShading: true }), x, -8 - (Math.abs(x) % 3), 2.5, 1.6, 30 + x, 1);
+  // ── 짧은 면 둘 ──
+  for (const sx of [1, -1]) {
+    const xf = sx * HX - sx * 0.3;
+    const d = HZ * 2 - 6;
+    b.box(0.6, 6.5, d, shop, xf, 0, 0, 0, [d / 20, 1]);
+    b.box(0.6, 26, d, rib, xf, 6.5, 0, 0, [d / 8, 1]);
+    b.box(0.8, 7.5, d, grill, xf, 32.5, 0, 0, [Math.round(d / 5.6), 1]);
+    b.box(1.2, 0.5, d, pier, sx * HX - sx * 0.4, 40, 0);
+  }
+  // ── 지붕 (가운데 천창 자리만 비움) + 설비 ──
+  const RT = 39.4;
+  b.box(HX * 2 - 2, 0.6, HZ - SZ - 1, roofM, 0, RT, (HZ + SZ) / 2 - 0.5, 0, [20, 3]);
+  b.box(HX * 2 - 2, 0.6, HZ - SZ - 1, roofM, 0, RT, -(HZ + SZ) / 2 + 0.5, 0, [20, 3]);
+  for (const sx of [1, -1]) b.box(HX - AX - 1, 0.6, SZ * 2, roofM, sx * (HX + AX) / 2 - sx * 0.5, RT, 0, 0, [2, 5]);
+  for (const [x, z, w, d] of [[-72, 34, 10, 8], [72, -34, 10, 8], [-30, 36, 14, 6], [34, -38, 14, 6], [70, 36, 8, 8], [-70, -36, 8, 8], [0, 40, 18, 5], [-50, -40, 12, 5]] as const) b.box(w, 3.2, d, grill, x, 40, z, 0, [w / 5, 1]);
+  // ── 긴 유리 천창 (박공) + 흰 삼각 트러스 ──
+  const RH = 5;
+  for (const s of [1, -1]) {
+    const pg = new THREE.PlaneGeometry(AX * 2, Math.hypot(AZ, RH));
+    pg.rotateX(-Math.PI / 2 + s * Math.atan2(RH, AZ));
+    pg.translate(0, H + RH / 2, s * AZ / 2);
+    g.add(new THREE.Mesh(pg, glassRoof));
+  }
+  for (let x = -AX; x <= AX + 0.1; x += 6.5) {
+    for (const s of [1, -1]) {
+      b.add(beam(V(x, H, s * AZ), V(x, H + RH, 0), 0.35, 0.45), white);
+      b.add(beam(V(x, H, s * AZ), V(x, H - 2.2, s * AZ * 0.45), 0.18, 0.18), white);
+    }
+    b.add(beam(V(x, H - 2.2, -AZ * 0.45), V(x, H - 2.2, AZ * 0.45), 0.2, 0.2), white);
+    b.box(0.16, RH + 2.2, 0.16, white, x, H - 2.2, 0);
+  }
+  for (const s of [1, -1]) {
+    const sg2 = new THREE.PlaneGeometry(AX * 2, Math.hypot(SZ - AZ, 2.5));
+    sg2.rotateX(-Math.PI / 2 - s * Math.atan2(2.5, SZ - AZ));
+    sg2.translate(0, H + 1.25, s * (AZ + SZ) / 2);
+    g.add(new THREE.Mesh(sg2, glassRoof));
+    for (let x = -AX; x <= AX + 0.1; x += 3.25) {
+      b.add(beam(V(x, H + 2.5, s * AZ), V(x, H, s * SZ), 0.18, 0.25), white);
+      if (Math.round(x / 3.25) % 2 === 0) b.add(beam(V(x, H + 2.5, s * AZ), V(x, H - 3, s * (AZ + 3)), 0.14, 0.14), white);
+    }
+    b.add(beam(V(-AX, H + 2.5, s * AZ), V(AX, H + 2.5, s * AZ), 0.3, 0.3), white);
+    b.add(beam(V(-AX, H, s * SZ), V(AX, H, s * SZ), 0.4, 0.4), white);
+  }
+  for (const z of [-AZ, 0, AZ]) b.add(beam(V(-AX, z ? H : H + RH, z), V(AX, z ? H : H + RH, z), 0.4, 0.5), white);
+  // 빈 마당 안쪽 벽 (위층 흰 줄눈 벽)
+  const wallT = ctex(256, 256, (x, w, h) => {
+    x.fillStyle = "#f3f2ef";
+    x.fillRect(0, 0, w, h);
+    x.fillStyle = "rgba(150,150,150,0.25)";
+    for (let i = 0; i < w; i += 8) x.fillRect(i, 0, 2, h);
+  });
+  const iwall = kit.M("#ffffff", wallT, { roughness: 0.8 });
+  for (const s of [1, -1]) {
+    b.box(AX * 2, 14, 0.4, iwall, 0, 26, s * (SZ + 0.2), 0, [AX / 4, 1]);
+    b.box(AX * 2, 0.6, SZ - AZ, floorM, 0, GY - 0.6, s * (AZ + SZ) / 2);
+  }
+  b.box(0.4, 14, SZ * 2, iwall, AX + 0.2, 26, 0, 0, [SZ / 4, 1]);
+  // ── 서쪽: 1층까지 뚫린 빈 마당 (층마다 조금씩 어긋난 곡선 회랑) ──
+  const shopIn = litWall(kit, night, "#efe9df", 10, 1, 6);
+  for (const s of [1, -1]) b.box(AX, 26, 0.4, shopIn, -AX / 2, 0, s * (AZ + 0.2), 0, [6, 4]);
+  b.box(0.4, 26, AZ * 2, iwall, -AX - 0.2, 0, 0, 0, [AZ / 4, 2]);
+  b.box(0.4, 14, SZ * 2, iwall, -AX - 0.2, 26, 0, 0, [SZ / 4, 1]);
+  b.box(0.4, 26, AZ * 2, shopIn, 0.8, 0, 0, 0, [3, 4]);
+  b.box(AX, 0.4, AZ * 2, kit.m.paving, -AX / 2, 0, 0, 0, [8, 4]);
+  const stadium = (cx: number, cz: number, hl: number, r: number) => {
+    const pts: [number, number][] = [];
+    for (let i = 0; i <= 12; i++) { const a = -Math.PI / 2 + (i / 12) * Math.PI; pts.push([cx + hl + Math.cos(a) * r, cz + Math.sin(a) * r]); }
+    for (let i = 0; i <= 12; i++) { const a = Math.PI / 2 + (i / 12) * Math.PI; pts.push([cx - hl + Math.cos(a) * r, cz + Math.sin(a) * r]); }
+    return pts;
+  };
+  const band = (pts: [number, number][], y0: number, h: number) => {
+    const p: number[] = [];
+    for (let i = 0; i < pts.length; i++) {
+      const [ax, az] = pts[i], [bx, bz] = pts[(i + 1) % pts.length];
+      p.push(ax, y0, az, bx, y0, bz, bx, y0 + h, bz, ax, y0, az, bx, y0 + h, bz, ax, y0 + h, az);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
+    return geo;
+  };
+  const fascia = kit.M("#fbfaf7", undefined, { roughness: 0.6, side: THREE.DoubleSide });
+  for (let f = 1; f <= 5; f++) {
+    const y = f * 6.5;
+    const off = [0, 2, -1.5, 1.5, -2, 1][f];
+    const hole = stadium(-33 + off, off * 0.5, 22 - (f % 2) * 2, 8.5 - (f % 2));
+    const sh = new THREE.Shape();
+    sh.moveTo(-AX, 0);
+    sh.lineTo(0.6, 0);
+    sh.lineTo(0.6, -AZ * 2);
+    sh.lineTo(-AX, -AZ * 2);
+    sh.closePath();
+    const hp = new THREE.Path();
+    hole.forEach(([x, z], i) => (i ? hp.lineTo(x, -(z + AZ)) : hp.moveTo(x, -(z + AZ))));
+    sh.holes.push(hp);
+    const sg = new THREE.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: false, curveSegments: 4 });
+    sg.rotateX(-Math.PI / 2);
+    sg.translate(0, y - 0.5, -AZ);
+    if (f < 4) b.add(sg, floorM);
+    b.add(band(hole, y - 1.1, 1.1), fascia);
+    b.add(band(hole, y - 1.25, 0.15), under);
+    b.add(band(hole, y, 1.1), rail);
+  }
+  // 1층 폭포 (워터폴 가든: 12m) + 연못 + 풀
+  const fall = new THREE.MeshStandardMaterial({ color: "#eef8ff", transparent: true, opacity: 0.8, roughness: 0.2, emissive: new THREE.Color(night ? "#7cc0ff" : "#000"), emissiveIntensity: night ? 0.8 : 0 });
+  b.box(1.5, 13, 16, sm.rock, -AX + 1.5, 0, 0);
+  b.box(0.4, 12.2, 12, fall, -AX + 2.5, 0.6, 0);
+  b.box(8, 0.5, 18, water(night), -AX + 6.5, 0.4, 0);
+  for (let i = 0; i < 8; i++) bigTree(b, sm.bark, sm.leaf, -AX + 11 + (i % 2) * 2, -8 + i * 2.3, 2.2, 1.2, 70 + i, 0.4);
+  // 1층 빈 마당 가운데 화단·의자
+  for (const [x, z] of [[-40, 0], [-24, 2], [-12, -1]] as const) {
+    b.box(6, 0.6, 3, kit.M("#d6d0c4"), x, 0.4, z);
+    bigTree(b, sm.bark, sm.leaf, x, z, 4.5, 2.4, 90 + x, 1);
+  }
+  // ── 동쪽: 5층 사운즈 포레스트 ──
+  b.box(AX - 1.5, 0.6, AZ * 2, kit.m.paving, (AX + 1.5) / 2, GY - 0.6, 0, 0, [8, 4]);
+  // 6층 난간 (양옆 위층 발코니)
+  for (const s of [1, -1]) {
+    b.box(AX * 2, 0.6, SZ - AZ, floorM, 0, 32.4, s * (AZ + SZ) / 2);
+    b.box(AX * 2, 1.2, 0.3, white, 0, 31.8, s * AZ);
+    b.box(AX * 2, 0.2, SZ - AZ - 0.4, under, 0, 32.2, s * (AZ + SZ) / 2);
+    b.box(AX * 2, 1.1, 0.06, rail, 0, 33, s * AZ);
+    for (let x = -AX + 4; x < AX; x += 9) b.box(5, 2.6, 0.3, litWall(kit, night, "#f2efe9", 2, 1, 40 + x), x, 33, s * (SZ - 0.1));
+  }
+  // 흰 천막 역피라미드 천장 (빨간 모서리, 가운데 천창 구멍)
+  for (const cx of [24, 50]) {
+    const cg = new THREE.CylinderGeometry(9.8, 2.4, 4.4, 4, 1, true).rotateY(Math.PI / 4);
+    cg.scale(1.1, 1, 1.35);
+    cg.translate(cx, H - 2.6, 0);
+    b.add(cg, kit.M("#f7f5ef", undefined, { roughness: 0.9, side: THREE.DoubleSide }));
+    for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) b.add(beam(V(cx + sx * 7.6, H - 0.4, sz * 9.4), V(cx + sx * 1.9, H - 4.8, sz * 2.3), 0.15, 0.15), red);
+  }
+  // 온실 정자 (가운데 큰 새장 모양 철골 + 양옆 작은 둥근 지붕 정자)
+  const iron = kit.M("#5d6670", undefined, { metalness: 0.5, roughness: 0.45 });
+  const leaf2 = kit.M("#3f7a3a", undefined, { roughness: 0.95, flatShading: true });
+  // 가운데 큰 온실: 곧은 벽(4.5m) 위에 둥근 지붕(꼭대기 10m), 세로 갈비·가로 테
+  const cageX = 38, cw = 8, cd = 6.5, wallH = 4.5;
+  const domeY = (x: number, z: number) => GY + wallH + 5.2 * Math.sqrt(Math.max(0, 1 - (x / cw) ** 2 * 0.55 - (z / cd) ** 2));
+  for (let i = -5; i <= 5; i++) {
+    const x = (i / 5) * cw;
+    let prev: THREE.Vector3 | null = null;
+    for (let k = 0; k <= 12; k++) {
+      const z = -cd + (k / 12) * cd * 2;
+      const p = V(cageX + x, domeY(x, z), z);
+      if (prev) b.add(beam(prev, p, 0.07, 0.07), iron);
+      prev = p;
+    }
+    for (const sz of [-1, 1]) b.box(0.1, wallH, 0.1, iron, cageX + x, GY, sz * cd);
+  }
+  for (let k = -4; k <= 4; k++) {
+    const z = (k / 4) * cd * 0.999;
+    let prev: THREE.Vector3 | null = null;
+    for (let i = 0; i <= 12; i++) {
+      const x = -cw + (i / 12) * cw * 2;
+      const p = V(cageX + x, domeY(x, z), z);
+      if (prev) b.add(beam(prev, p, 0.07, 0.07), iron);
+      prev = p;
+    }
+    for (const sx of [-1, 1]) b.box(0.1, wallH, 0.1, iron, cageX + sx * cw, GY, z);
+  }
+  for (const y of [1.2, wallH]) for (const s2 of [-1, 1]) {
+    b.add(beam(V(cageX - cw, GY + y, s2 * cd), V(cageX + cw, GY + y, s2 * cd), 0.1, 0.1), iron);
+    b.add(beam(V(cageX + s2 * cw, GY + y, -cd), V(cageX + s2 * cw, GY + y, cd), 0.1, 0.1), iron);
+  }
+  b.box(cw * 2, 0.3, cd * 2, kit.M("#cdbfa6"), cageX, GY, 0);
+  for (const [x, z] of [[-5, -3], [5, 3], [-5, 3], [5, -3]] as const) bigTree(b, sm.bark, leaf2, cageX + x, z, 3.6, 1.6, 700 + x * 3 + z, GY + 0.3);
+  b.box(7, 1.2, 2.5, glow("#ffd590", 1.2), cageX, GY + 2.8, 0);
+  b.box(7.4, 0.25, 2.9, kit.M("#7a5a3a"), cageX, GY + 4, 0);
+  const slate = kit.M("#6c7886", undefined, { metalness: 0.4, roughness: 0.5 });
+  for (const [x, z] of [[14, -9], [14, 9], [60, -9], [60, 9]] as const) {
+    b.box(4, 1, 3, slate, x, GY, z);
+    for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) b.box(0.12, 2.6, 0.12, iron, x + sx * 1.9, GY + 1, z + sz * 1.4);
+    b.add(new THREE.CylinderGeometry(1.6, 1.6, 4, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(x, GY + 3.6, z), slate);
+    bigTree(b, sm.bark, sm.leaf, x, z, 2.4, 1.1, 300 + x + z, GY + 1);
+  }
+  // 나무·화단·카페 탁자
+  const r = rng(77);
+  for (let i = 0; i < 22; i++) {
+    const x = 4 + r() * (AX - 8), z = (r() < 0.5 ? -1 : 1) * (6 + r() * 7);
+    if (Math.abs(x - cageX) < cw + 2 && Math.abs(z) < cd + 1.5) continue;
+    bigTree(b, sm.bark, r() < 0.5 ? sm.leaf : leaf2, x, z, 4 + r() * 2.5, 1.8 + r(), 400 + i, GY);
+  }
+  for (let x = 6; x < AX - 2; x += 7) for (const s of [1, -1]) b.box(5, 0.7, 1.6, kit.M("#8d9298"), x, GY, s * (AZ - 3.5));
+  const tbl = kit.M("#2f4a3c", undefined, { metalness: 0.4 });
+  for (let i = 0; i < 26; i++) {
+    const x = 8 + r() * (AX - 14), z = (r() - 0.5) * 9;
+    if (Math.abs(x - cageX) < cw + 1) continue;
+    b.add(new THREE.CylinderGeometry(0.45, 0.45, 0.05, 10).translate(x, GY + 0.75, z), tbl);
+    b.add(new THREE.CylinderGeometry(0.05, 0.05, 0.75, 5).translate(x, GY + 0.37, z), tbl);
+    for (const a of [0, 2.1, 4.2]) b.box(0.4, 0.45, 0.4, tbl, x + Math.cos(a + i) * 0.8, GY, z + Math.sin(a + i) * 0.8);
+  }
+  // ── 앞 보도 가로수 ──
+  for (let x = -HX + 4; x <= HX - 4; x += 11) {
+    bigTree(b, sm.bark, sm.leaf, x, HZ + 9, 7, 2.8, 500 + x, 0);
+    bigTree(b, sm.bark, sm.leaf, x + 5, -HZ - 9, 6, 2.5, 600 + x, 0);
+  }
   b.build(g);
-  addLights(g, night, [[0, 3, 30, 0, 6, -VZ], [0, H + 10, 20, 0, gy, 0]], "#fff1d0", 1.4);
-  return { group: g, keep: [W + 3, D + 3], walk: [[-40, 32, 40, 40, 0.1], [-20, -8, 20, 10, 0.4], [-20, -27, 20, -15, FH * 2]], path: 10, cam: { yaw: 0.15, lift: 1.25 } };
+  addLights(g, night, [[20, 10, HZ + 30, 20, 12, HZ], [-40, 10, HZ + 30, -40, 12, HZ], [38, H + 12, 0, 38, GY, 0], [-35, H + 12, 0, -40, 0, 0]], "#fff1d0", 1.4);
+  return {
+    group: g,
+    keep: [HX + 3, HZ + 3],
+    walk: [[-HX, HZ + 4, HX, HZ + 12, 0.1], [-58, -6, -8, 6, 0.4], [6, -12, AX - 4, 12, GY]],
+    path: 14,
+    off: [-4.7, -5.8],
+    cam: { yaw: 0.5, lift: 0.75 },
+  };
 }
 
 // ───────────────── 연트럴파크 (경의선숲길): 옛 철길 자리 긴 잔디 공원 + 남겨 둔 철로 + 양옆 카페 ─────────────────

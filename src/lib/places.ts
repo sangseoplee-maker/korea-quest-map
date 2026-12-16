@@ -628,7 +628,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "thehyundai", area: "yeouido", cat: "shop", tier: 2, lat: 37.5259, lon: 126.9284,
+    id: "thehyundai", area: "yeouido", cat: "shop", tier: 2, lat: 37.5259, lon: 126.9284, heading: 52.3,
     name: { ko: "더현대 서울", en: "The Hyundai Seoul", zh: "现代百货首尔", ja: "ザ・現代ソウル" },
     desc: {
       ko: "실내 정원이 있는 백화점. 팝업과 맛집이 많아요.",
