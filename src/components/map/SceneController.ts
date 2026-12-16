@@ -34,6 +34,7 @@ import { InkShader, patchToonWater, setCelHard, syncToon, TOON_WATER, toonify, t
 import { cloudShadowMaterial, FX_DEFAULT, GradeShader, noiseTile, sparkleMaterial, type FxOpts } from "./fx";
 import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { loadNature, treeSet, type TreeModel } from "./nature";
+import { buildingColors, buildingKind, realFacadeMaterial, RoofProps, tagBuilding } from "./facade";
 import type { DioModel } from "./dioramaModels";
 import { DIORAMA_PLACES } from "@/lib/diorama";
 
@@ -217,6 +218,16 @@ function groundTexture(kind: "p" | "q") {
 
 /** 토지 용도별 바닥 물빛 (1 주거 · 2 상업 · 3 공업·철도 · 4 학교 · 5 공사장) */
 const ZONE_TINT: Record<number, string> = { 1: "#f3e1c4", 2: "#f2d2cc", 3: "#c9cfd6", 4: "#f5e49c", 5: "#dcc39a", 6: "#f1dfae" };
+
+/** [h, 한옥, x0, z0, …] 바닥 다각형 안인지 */
+function pointInFlat(b: number[], x: number, z: number) {
+  let inside = false;
+  for (let a = 2, j = b.length - 2; a + 1 < b.length; j = a, a += 2) {
+    const xi = b[a], zi = b[a + 1], xj = b[j], zj = b[j + 1];
+    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+  }
+  return inside;
+}
 
 function clean(geo: THREE.BufferGeometry) {
   const g = geo.index ? geo.toNonIndexed() : geo;
@@ -1208,6 +1219,8 @@ export class SceneController {
 
   // ───────────────────────── 디오라마 보기: 정밀 모형(실물 크기)을 실제 위치에
   private dioBuild?: (id: string, night: boolean) => DioModel | null;
+  /** 디오라마 보기의 내려다보는 각도 (끌어서 옆에서~위에서 자유롭게) */
+  private dioElev = VIEWS.dio.elev;
   private dioLoading = false;
   /** 모형이 덮는 곳 (지도 나무를 심지 않음): 가운데·회전·반너비 */
   private dioFeet: { x: number; z: number; c: number; s: number; hx: number; hz: number }[] = [];
@@ -1487,10 +1500,10 @@ export class SceneController {
     const b = this.data?.b ?? [];
     const clears = this.landmarkClears;
     const night = this.look.dayF < 0.45;
-    type S = { x: number; z: number; y: number; a: number; w: number };
+    type S = { x: number; z: number; y: number; a: number; w: number; h: number };
     const shops: S[] = [];
     for (const f of b) {
-      if (f[0] < 5 || f[1] === 1 || f.length < 8) continue; // 낮은 것·한옥은 그대로
+      if (f[1] === 1 || f.length < 8) continue; // 한옥은 그대로
       const [mx, mz] = centroid(f, 2);
       if (Math.hypot(mx - cx, mz - cz) > 420 || clears.some((c) => Math.hypot(c.x - mx, c.z - mz) < c.r)) continue;
       let area = 0;
@@ -1512,38 +1525,41 @@ export class SceneController {
             nz = -nz;
             if (this.blocked(x + nx * 1.5, z + nz * 1.5)) continue;
           }
-          shops.push({ x, z, y: this.heightAt(x, z) - 0.5, a: Math.atan2(nx, nz), w: (L / n) * 0.82 });
+          shops.push({ x, z, y: this.heightAt(x, z) - 0.5, a: Math.atan2(nx, nz), w: (L / n) * 0.82, h: Math.max(3, f[0]) });
         }
       }
     }
     if (!shops.length) return;
     shops.sort((p, q) => Math.hypot(p.x - cx, p.z - cz) - Math.hypot(q.x - cx, q.z - cz)); // 가까운 곳부터
     const N = Math.min(5000, shops.length);
-    const glass = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 2.5, 0.12), new THREE.MeshStandardMaterial({ color: "#6f8496", roughness: 0.1, metalness: 0.35, emissive: new THREE.Color("#ffd9a0"), emissiveIntensity: night ? 0.75 : 0.16 }), N);
-    const frame = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.22, 0.3), new THREE.MeshStandardMaterial({ color: "#3d3a37", roughness: 0.6 }), N);
-    const sign = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.75, 0.16), new THREE.MeshBasicMaterial({ color: "#ffffff" }), N);
+    // 가게 유리·간판 띠는 건물 벽 셰이더(facade.ts)가 그림 → 여기선 튀어나온 것만: 차양 + 세로 돌출 간판
+    const sign = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 2.4, 0.85), new THREE.MeshBasicMaterial({ color: "#ffffff" }), N);
     const awn = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.08, 1.1), new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }), N);
     const signC = ["#e03131", "#1971c2", "#2f9e44", "#f08c00", "#f8f9fa", "#212529", "#ae3ec9", "#0c8599", "#ffd43b", "#c2255c"].map((c) => new THREE.Color(c).multiplyScalar(night ? 1 : 0.85));
     const awnC = ["#c92a2a", "#2b8a3e", "#1864ab", "#e8590c", "#495057", "#f1f3f5", "#862e9c"].map((c) => new THREE.Color(c));
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), sc = new THREE.Vector3();
     const tilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.32);
+    let ns = 0;
     for (let i = 0; i < N; i++) {
       const p = shops[i];
       const ox = Math.sin(p.a), oz = Math.cos(p.a);
       q.setFromAxisAngle(up, p.a);
-      m.compose(v.set(p.x + ox * 0.06, p.y + 1.45, p.z + oz * 0.06), q, sc.set(p.w, 1, 1));
-      glass.setMatrixAt(i, m);
-      m.compose(v.set(p.x + ox * 0.12, p.y + 2.8, p.z + oz * 0.12), q, sc.set(p.w + 0.3, 1, 1));
-      frame.setMatrixAt(i, m);
-      m.compose(v.set(p.x + ox * 0.2, p.y + 3.4, p.z + oz * 0.2), q, sc.set(p.w * (0.6 + hash(i * 3) * 0.35), 1, 1));
-      sign.setMatrixAt(i, m);
-      sign.setColorAt(i, signC[Math.floor(hash(i * 7) * signC.length)]);
-      const hasAwn = hash(i * 11) < 0.45;
-      m.compose(v.set(p.x + ox * 0.6, p.y + 2.95, p.z + oz * 0.6), q.clone().multiply(tilt), sc.set(hasAwn ? p.w * 0.9 : 0.001, 1, hasAwn ? 1 : 0.001));
+      const hasAwn = hash(i * 11) < 0.4;
+      m.compose(v.set(p.x + ox * 0.6, p.y + Math.min(2.55, p.h - 1.2), p.z + oz * 0.6), q.clone().multiply(tilt), sc.set(hasAwn ? p.w * 0.9 : 0.001, 1, hasAwn ? 1 : 0.001));
       awn.setMatrixAt(i, m);
       awn.setColorAt(i, awnC[Math.floor(hash(i * 13) * awnC.length)]);
+      if (p.h >= 8 && hash(i * 17) < 0.45) {
+        // 세로 돌출 간판: 벽 모서리 쪽, 2층 높이
+        const side = (hash(i * 19) - 0.5) * p.w * 0.8;
+        const ux = oz, uz = -ox;
+        m.compose(v.set(p.x + ux * side + ox * 0.55, p.y + 5.2 + hash(i * 23) * 1.5, p.z + uz * side + oz * 0.55), q, sc.set(1, 0.8 + hash(i * 29) * 0.6, 1));
+        sign.setMatrixAt(ns, m);
+        sign.setColorAt(ns, signC[Math.floor(hash(i * 7) * signC.length)]);
+        ns++;
+      }
     }
-    for (const im of [glass, frame, sign, awn]) {
+    sign.count = ns;
+    for (const im of [sign, awn]) {
       im.receiveShadow = true;
       this.walkRoot.add(im);
     }
@@ -2378,6 +2394,8 @@ export class SceneController {
     const clears = this.landmarkClears;
     const real = this.env.style === "real";
     const toonHouse = ["#fff6e3", "#ffe9cc", "#fff0f0", "#eef5ff", "#fdf3c8"].map((t) => new THREE.Color(t));
+    const realGeos: THREE.BufferGeometry[] = [];
+    const props = new RoofProps();
 
     list.forEach((b, i) => {
       const h = Math.max(3, b[0]);
@@ -2385,7 +2403,8 @@ export class SceneController {
       const [cx, cz] = centroid(b, 2);
       if (clears.some((c) => Math.hypot(c.x - cx, c.z - cz) < c.r)) return;
       const base = this.heightAt(cx, cz) - 0.5;
-      const shape = shapeFrom(b, 2);
+      // 실사: 겹쳐 그려진 OSM 건물(건물·건물 부분)의 벽이 같은 면에서 깜빡이지 않게 건물마다 몇 cm씩 다르게 안으로
+      const shape = real && !isTrad ? shapeFrom(b, 2, 1 - 0.002 - 0.004 * hash(i * 3 + 11), cx, cz) : shapeFrom(b, 2);
       if (!shape) return;
 
       if (isTrad) {
@@ -2418,6 +2437,28 @@ export class SceneController {
       g.rotateX(-Math.PI / 2);
       g.translate(0, base, 0);
       const c = clean(g);
+      if (real) {
+        // 실사: 종류(사무·유리 고층·벽돌 빌라·아파트·저층 상가)별 벽면 + 옥상 계단실·물탱크·실외기
+        const pts = shape.getPoints();
+        const area = Math.abs(THREE.ShapeUtils.area(pts));
+        let perim = 0, sxx = 0, szz = 0, sxz = 0;
+        for (let k = 0; k < pts.length; k++) {
+          const a0 = pts[k], a1 = pts[(k + 1) % pts.length];
+          perim += a0.distanceTo(a1);
+          const dx = a0.x - cx, dz = -a0.y - cz;
+          sxx += dx * dx;
+          szz += dz * dz;
+          sxz += dx * dz;
+        }
+        const kind = buildingKind(h, area, perim, i);
+        const { wall, roof } = buildingColors(kind, h, i);
+        paint(c, wall, roof);
+        tagBuilding(c, kind, base + 0.5, h);
+        realGeos.push(c);
+        const ang = 0.5 * Math.atan2(2 * sxz, sxx - szz);
+        props.add(kind, i, cx, cz, base + h, ang, wall, (x, z) => pointInFlat(b, x, z), area);
+        return;
+      }
       const isGlass = real && h >= 45;
       if (this.env.style === "toon" && h < 14) {
         // 만화풍 작은 집: 크림색 벽 + 알록달록 지붕
@@ -2449,6 +2490,12 @@ export class SceneController {
     addMerged(normal, mNormal);
     addMerged(glass, mGlass);
     addMerged(trad, mTrad);
+    if (realGeos.length) {
+      // 한 덩어리로 합치면 너무 커서 1500채씩 나눠 합침 (화면 밖 묶음은 그리지 않음)
+      const mReal = realFacadeMaterial();
+      for (let k = 0; k < realGeos.length; k += 1500) addMerged(realGeos.slice(k, k + 1500), mReal);
+      for (const o of props.build()) this.buildingsGroup.add(o);
+    }
   }
 
   /** 공원·산의 나무 (인스턴싱: 수천 그루도 그리기 호출 몇 번) */
@@ -2813,7 +2860,7 @@ export class SceneController {
 
   private clampH(h: number) {
     const { hw, hd } = this.extent;
-    return Math.max(110, Math.min(Math.max(hw, hd) * 2.8, h));
+    return Math.max(this.view === "dio" ? 24 : 110, Math.min(Math.max(hw, hd) * 2.8, h)); // 디오라마는 모형 코앞까지
   }
 
   private applyGroundThickness() {
@@ -2856,7 +2903,7 @@ export class SceneController {
       g.y = (this.heightAt(g.x, g.z) * 2 + this.heightAt(g.x + r, g.z) + this.heightAt(g.x - r, g.z) + this.heightAt(g.x, g.z + r) + this.heightAt(g.x, g.z - r)) / 6;
     }
     this.target.lerp(this.targetGoal, k);
-    this.elev += (VIEWS[this.view].elev - this.elev) * k;
+    this.elev += ((this.view === "dio" ? this.dioElev : VIEWS[this.view].elev) - this.elev) * k;
 
     const e = (this.elev * Math.PI) / 180;
     const dir = new THREE.Vector3(Math.sin(this.az) * Math.cos(e), Math.sin(e), Math.cos(this.az) * Math.cos(e));
@@ -2878,7 +2925,7 @@ export class SceneController {
       this.persp.fov = fov;
       this.persp.aspect = aspect;
       this.persp.near = Math.max(1, dist * 0.05);
-      this.persp.far = dist * 6;
+      this.persp.far = this.view === "dio" ? Math.max(dist * 6, 5000) : dist * 6; // 디오라마: 옆에서 보면 먼 거리까지
       this.persp.updateProjectionMatrix();
     }
     this.camera.position.copy(this.target).addScaledVector(dir, dist);
@@ -2887,7 +2934,7 @@ export class SceneController {
     // 대기 원근감: 화면 안쪽(먼 곳)일수록 흐릿하게. 미세먼지·비가 많을수록 가깝게
     const fk = this.look.fogK + (this.miniLike ? 2.5 : 0);
     this.fog.near = dist - this.viewH * 0.25;
-    this.fog.far = dist + this.viewH * fk;
+    this.fog.far = dist + (this.view === "dio" ? Math.max(this.viewH * fk, 500 + 900 * Math.cos((this.elev * Math.PI) / 180)) : this.viewH * fk);
 
     this.updateSunShadow();
     this.onBearing?.((this.az * 180) / Math.PI);
@@ -3199,7 +3246,16 @@ export class SceneController {
         this.walk.pitch = Math.max(-0.12, Math.min(0.75, this.walk.pitch + dy * 0.003));
         return;
       }
-      if (this.mouseRotate) {
+      // 디오라마 보기: 한 손가락·왼쪽 끌기 = 돌려 보기(좌우 회전 + 위아래 기울기), 오른쪽 끌기·Shift = 옮기기
+      if (this.view === "dio" && !this.mouseRotate) {
+        this.az += dx * 0.006;
+        this.azGoal = this.az;
+        this.dioElev = Math.max(6, Math.min(86, this.dioElev + dy * 0.22));
+        this.elev = this.dioElev;
+        this.syncCamera();
+        return;
+      }
+      if (this.mouseRotate && this.view !== "dio") {
         this.az += dx * 0.006;
         this.syncCamera();
         return;
@@ -3223,11 +3279,12 @@ export class SceneController {
         this.snapNorth();
         return;
       }
-      if (this.mouseRotate) {
+      if (this.mouseRotate && this.view !== "dio") {
         this.mouseRotate = false;
         this.snapNorth();
         return;
       }
+      this.mouseRotate = false;
       const now = performance.now();
       const moved = Math.hypot(e.clientX - this.downAt.x, e.clientY - this.downAt.y);
       if (now - this.vel.t < 80 && Math.hypot(this.vel.vx, this.vel.vy) > 250) this.fling = { vx: this.vel.vx, vy: this.vel.vy };

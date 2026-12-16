@@ -99,7 +99,7 @@ const DEFAULTS: Settings = {
 const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️" };
 const WalkPad = dynamic(() => import("./WalkPad"), { ssr: false }); // 골목 걷기 조작판
 const WalkStart = dynamic(() => import("./WalkPad").then((m) => m.WalkStart), { ssr: false });
-const VIEW_ORDER: ViewMode[] = ["iso", "bird", "anim", "mini", "dio"];
+const VIEW_ORDER: ViewMode[] = ["iso", "bird", "anim", "dio"]; // 미니어처는 디오라마로 대신함
 type CatFilter = "all" | "must" | "market" | Category;
 // 시장·음식거리(재래시장 + 먹자골목·음식문화거리)는 먹거리·쇼핑에 걸쳐 있어 따로 한 칸 (이름으로 판별)
 const CATS: CatFilter[] = ["must", "all", "culture", "food", "cafe", "shop", "fun", "market", "view", "show", "nature", "outdoor", "souvenir", "service"];
@@ -749,10 +749,10 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       // 애니풍이 새 기본 스타일: 예전에 저장된 설정도 한 번은 애니풍으로 바꿔 보여 줌 (설정에서 되돌릴 수 있음)
       const st = load<Settings & { styleV?: number }>("kqm-settings", DEFAULTS);
       if (st.styleV !== 2) {
-        const next = { ...DEFAULTS, ...st, style: "anime" as Style, styleV: 2 };
+        const next = { ...DEFAULTS, ...st, view: st.view === "mini" ? "dio" : st.view, style: "anime" as Style, styleV: 2 };
         save("kqm-settings", next);
         setSettings(next);
-      } else setSettings({ ...DEFAULTS, ...st });
+      } else setSettings({ ...DEFAULTS, ...st, view: st.view === "mini" ? "dio" : st.view }); // 미니어처 보기는 없앰 → 디오라마
     }
     try {
       if (localStorage.getItem("kqm-citylive") === "0") setCityOn(false);
@@ -2441,7 +2441,10 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             <span>{t("view")}</span>
             <div className={s.seg}>
               {VIEW_ORDER.map((v) => (
-                <button key={v} className={settings.view === v ? s.on : ""} onClick={() => update(v === "dio" && settings.view !== "dio" ? { view: v, style: "real" } : { view: v })}>
+                <button key={v} className={settings.view === v ? s.on : ""} onClick={() => {
+                  update(v === "dio" && settings.view !== "dio" ? { view: v, style: "real" } : { view: v });
+                  if (v === "dio" && settings.view !== "dio") flash(t("dioHint"), 3200);
+                }}>
                   {t(v)}
                 </button>
               ))}
