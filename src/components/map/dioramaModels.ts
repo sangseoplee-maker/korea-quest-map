@@ -1,3 +1,5 @@
+import { buildNSeoulTower } from "./nseoulTower";
+import { fountainJets, type Nozzle } from "./banpoBridge";
 import * as THREE from "three";
 import { Batch, balustrade, beam, eaveY, gateBase, glassTex, hall, lathe, loft, makeKit, parapet, platform, rectPts, rng, roof, scaleUV, steps, tiledWall, windowTex, type Kit, type RoofOpt } from "./dioramaKit";
 
@@ -644,35 +646,23 @@ function cathedral(night: boolean): DioModel {
   return { group: g, walk: [[-24, 18, 24, 29, T], [-4, 31, 4, 46, 0]], path: 10 };
 }
 
-// ───────────────── N서울타워 (남산 꼭대기) ─────────────────
+// ───────────────── N서울타워 (남산 꼭대기): 지도와 같은 실물 크기 모형(nseoulTower.ts, 사진 대조) + 타워 플라자·광장 ─────────────────
 function nseoultower(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
-  const conc = kit.M("#e9e8e3", undefined, { roughness: 0.6 });
-  const glassT = glassTex({ glass: "#3c4a5a", glass2: "#24303e", mullion: "#cfd3d6", floors: 3, cols: 24, lit: night ? "#ffd89a" : undefined });
-  const glass = kit.M("#ffffff", glassT, { roughness: 0.25, metalness: 0.3, ...(night ? { emissive: new THREE.Color("#ffffff"), emissiveMap: glassT, emissiveIntensity: 0.8 } : {}) });
-  // 아래 전망대 건물 (N서울타워 플라자) + 계단 광장
-  b.box(44, 0.3, 40, kit.M("#cfc8bb", undefined, { roughness: 1 }), 0, 0, 0);
-  b.add(lathe([[0, 15], [8.5, 14.6], [9, 0.01]], 40).translate(0, 0, 0), kit.M("#ffffff", glassTex({ glass: "#55697a", glass2: "#3a4b5a", mullion: "#e8e6df", floors: 3, cols: 40, lit: night ? "#ffd89a" : undefined })));
-  b.add(new THREE.CylinderGeometry(15.4, 15.4, 0.6, 40).translate(0, 9, 0), conc);
-  // 몸통: 아래가 굵고 위로 가늘어지는 콘크리트 기둥
-  b.add(lathe([[0, 6.4], [9, 6], [40, 5.1], [100, 4.4], [104, 4.4]], 32), conc);
-  // 전망대 머리: 아래 깔때기 → 유리 띠 두 층 → 뚜껑 → 작은 원통
-  b.add(lathe([[104, 4.4], [111, 11.2]], 40), conc);
-  b.add(lathe([[111, 11.4], [118, 11.6]], 48), glass);
-  b.add(lathe([[118, 11.9], [119.4, 11.9]], 48), conc);
-  b.add(lathe([[119.4, 11.4], [125.5, 11.2]], 48), glass);
-  b.add(lathe([[125.5, 11.6], [127.5, 10.6], [129, 7]], 48), conc);
-  b.add(lathe([[129, 6.2], [138, 5.6], [139, 3.2]], 32), conc);
-  // 안테나 (흰 철탑, 위로 가늘어짐 + 고리 셋)
-  b.add(lathe([[139, 2.6], [175, 1.9], [205, 1.2], [236.7, 0.25]], 12), kit.M("#f2f2f0", undefined, { roughness: 0.5 }));
-  for (const [yy, r] of [[150, 3.6], [172, 3.0], [192, 2.4]] as [number, number][]) b.add(new THREE.CylinderGeometry(r, r, 1.2, 16).translate(0, yy, 0), kit.M("#d9d9d6"));
-  const red = new THREE.Mesh(new THREE.SphereGeometry(0.6, 10, 8), new THREE.MeshStandardMaterial({ color: "#ff3b30", emissive: new THREE.Color("#ff3b30"), emissiveIntensity: 2 }));
-  red.position.y = 236.9;
-  g.add(red);
+  // 타워 플라자(낮은 건물) + 계단 광장 + 사랑의 자물쇠 난간
+  b.box(80, 0.3, 70, kit.M("#cfc8bb", undefined, { roughness: 1 }), 0, 0, 0);
+  const pT = glassTex({ glass: "#7f98a6", glass2: "#5f7886", mullion: "#e8e6df", floors: 3, cols: 16, lit: night ? "#ffd89a" : undefined });
+  b.box(44, 14, 30, kit.M("#ffffff", pT), 4, 0, -14, 0, [4, 1]);
+  b.box(44.6, 0.8, 30.6, kit.M("#e3e1dc"), 4, 14, -14);
+  b.box(60, 1.1, 0.25, kit.M("#5e6770"), 0, 0.3, 30);
+  const lockCols = ["#ff6b81", "#ffd166", "#6bd0ff", "#a78bfa", "#7ee081", "#ff9f43"];
+  for (let i = 0; i < 160; i++) b.box(0.45, 0.35, 0.2, kit.M(lockCols[i % lockCols.length]), -29.5 + (i % 80) * 0.74, 0.55 + Math.floor(i / 80) * 0.4, 30.2);
   b.build(g);
-  // 밤: 몸통을 물들이는 빛 (서울 하늘 미세먼지 알림 색처럼 천천히 바뀜)
+  const t = buildNSeoulTower(night, false); // 송신탑은 받침 밖(서쪽 68m)이라 창에선 뺌
+  g.add(t.group);
+  // 밤: 몸통을 물들이는 빛 (디오라마 창에서만 — 지도는 조명을 떼어 냄)
   let lights: THREE.SpotLight[] = [];
   if (night) {
     lights = [0, 1, 2, 3].map((i) => {
@@ -688,12 +678,12 @@ function nseoultower(night: boolean): DioModel {
   return {
     group: g,
     hill: true,
-    walk: [[-18, 10, 18, 18, 0.3], [-18, -18, -10, 18, 0.3], [10, -18, 18, 18, 0.3]],
-    keep: [22, 22],
-    update: (t) => {
-      (red.material as THREE.MeshStandardMaterial).emissiveIntensity = Math.sin(t * 3) > 0 ? 2.5 : 0.3;
+    walk: [[-30, 20, 30, 28, 0.3], [-36, -30, -26, 28, 0.3], [26, 0, 36, 28, 0.3]],
+    keep: [40, 36],
+    update: (tt) => {
+      t.update(tt);
       if (lights.length) {
-        const k = (t / 6) % cols.length, i = Math.floor(k), f = k - i;
+        const k = (tt / 6) % cols.length, i = Math.floor(k), f = k - i;
         const c = cols[i].clone().lerp(cols[(i + 1) % cols.length], f);
         lights.forEach((l) => l.color.copy(c));
       }
@@ -1241,22 +1231,17 @@ function rainbowFountain(night: boolean): DioModel {
       b.box(0.18, 5, 0.18, kit.M("#3a3f46"), sx * 12.2, 18.5, z);
     }
   b.build(g);
-  // 분수: 다리 양옆에서 강으로 쏟아지는 물줄기 (밤엔 무지개빛)
-  const hues = night ? [0, 0.08, 0.16, 0.33, 0.55, 0.72, 0.83] : [0.55];
-  const mats = hues.map((h) => new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(h, night ? 0.9 : 0.25, night ? 0.6 : 0.92), emissive: night ? new THREE.Color().setHSL(h, 1, 0.5) : new THREE.Color(0), emissiveIntensity: night ? 1.1 : 0, transparent: true, opacity: night ? 0.75 : 0.55, roughness: 0.1, depthWrite: false }));
-  const jets: THREE.Mesh[] = [];
-  let k = 0;
-  for (let z = zc - len / 2 + 3; z < zc + len / 2 - 3; z += 3.2)
-    for (const sx of [-1, 1]) {
-      const pts: THREE.Vector3[] = [];
-      for (let i = 0; i <= 12; i++) {
-        const t = i / 12;
-        pts.push(V(sx * (12.8 + t * 26), 16 + 7 * Math.sin(t * Math.PI * 0.62) - t * t * 18, z));
-      }
-      const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.22, 5), mats[k++ % mats.length]);
-      jets.push(tube);
-      g.add(tube);
-    }
+  // 분수: 다리 양옆 노즐에서 강으로 쏘는 물줄기 — 지도와 같은 쇼(물결·번갈이·가운데서 퍼짐·한꺼번에 높이, 밤엔 무지개빛이 흐름)
+  const noz: Nozzle[] = [];
+  const NZ = 92;
+  for (let i = 0; i < NZ; i++) {
+    const z = zc - len / 2 + 3 + ((len - 6) * (i + 0.5)) / NZ;
+    for (const sx of [-1, 1]) noz.push({ x: sx * 12.8, y: 16, z, ox: sx, oz: 0, s: i / NZ, floor: 0.15 });
+  }
+  const jets = fountainJets(noz, night, 34, 1, 1.3);
+  g.add(jets.points);
+  const ledM = new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: new THREE.Color(night ? "#c08cff" : "#000"), emissiveIntensity: night ? 1.6 : 0 });
+  for (const sx of [-1, 1]) g.add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.5, len).translate(sx * 12.65, 16.2, zc), ledM));
   const mist = new THREE.Mesh(new THREE.BoxGeometry(60, 4, len).translate(0, 2, zc), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.08, depthWrite: false }));
   g.add(mist);
   addLights(g, night, [[-10, 1, zc + 30, -10, 14, zc + 20], [10, 1, zc + 30, 10, 14, zc + 20], [-10, 1, zc - 20, -10, 14, zc - 30], [10, 1, zc - 20, 10, 14, zc - 30]], "#b48cff", 1.6);
@@ -1268,8 +1253,8 @@ function rainbowFountain(night: boolean): DioModel {
     walk: [[-80, ZB + 0.8, 80, ZB + 4.6, 0.2], [-8, zc - 60, 8, zc + 34, 4.8]],
     path: 0,
     update: (t) => {
-      jets.forEach((j, i) => j.scale.set(0.9 + 0.12 * Math.sin(t * 2 + i * 0.4), 1, 1));
-      if (night) mats.forEach((m, i) => m.emissive.setHSL((hues[i] + t * 0.05) % 1, 1, 0.5));
+      jets.update(t);
+      if (night) ledM.emissive.setHSL((t * 0.07) % 1, 0.8, 0.55);
     },
   };
 }

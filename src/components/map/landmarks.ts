@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { LandmarkKind } from "@/lib/places";
+import { buildNSeoulTower, NTOWER_H, NTOWER_MAST } from "./nseoulTower";
 
 /**
  * 랜드마크 로우폴리 모델 (단위: 미터, 원점 = 지면 중심, 북쪽 = -z).
@@ -9,6 +10,7 @@ export interface LandmarkModel {
   group: THREE.Group;
   height: number; // 핀을 올릴 꼭대기 높이
   clear: number; // 이 반경 안의 OSM 건물은 그리지 않음
+  clears?: [number, number, number][]; // 따로 지울 자리 [x, z, 반경] (모형 좌표, 키움·돌림 전)
   update?: (t: number) => void; // 매 프레임 애니메이션 (조명 등)
 }
 
@@ -17,7 +19,7 @@ export const LANDMARK_SCALE: Record<LandmarkKind, number> = {
   palace: 1.45,
   gate: 1.6,
   hanok: 1.5,
-  tower: 1.35,
+  tower: 1, // 실물 크기
   cathedral: 1.8,
   lotte: 1.15,
   sixtythree: 1.3,
@@ -174,72 +176,9 @@ function hanokVillage(night: boolean): LandmarkModel {
 }
 
 function seoulTower(night: boolean): LandmarkModel {
-  const g = new THREE.Group();
-  const white = mat("#f4f4f6");
-  const gray = mat("#c7cbd3");
-  const glass = mat(night ? "#ffd98a" : "#7fb2d8", night ? { emissive: "#ffb347", emissiveIntensity: 1 } : { metalness: 0.2, roughness: 0.35 });
-  g.add(box(26, 9, 26, gray));
-  const shaft = mesh(new THREE.CylinderGeometry(4.2, 6.5, 100, 14), white);
-  shaft.position.y = 9 + 50;
-  g.add(shaft);
-  const deck = mesh(new THREE.CylinderGeometry(15, 13, 7, 18), white);
-  deck.position.y = 103;
-  g.add(deck);
-  const win = mesh(new THREE.CylinderGeometry(15.3, 15.3, 3, 18), glass);
-  win.position.y = 104;
-  g.add(win);
-  const deck2 = mesh(new THREE.CylinderGeometry(12, 15, 5, 18), gray);
-  deck2.position.y = 109.5;
-  g.add(deck2);
-  const up = mesh(new THREE.CylinderGeometry(2.5, 3.5, 22, 10), white);
-  up.position.y = 123;
-  g.add(up);
-  const red = mat("#e0473a", night ? { emissive: "#ff3b30", emissiveIntensity: 0.6 } : {});
-  for (let i = 0; i < 6; i++) {
-    const seg = mesh(new THREE.CylinderGeometry(1.1, 1.3, 9, 8), i % 2 ? white : red);
-    seg.position.y = 134 + 4.5 + i * 9;
-    g.add(seg);
-  }
-  if (!night) return { group: g, height: 192, clear: 30 };
-
-  // 밤: 몸통 조명 색이 천천히 바뀌고, 꼭대기에서 빛줄기 네 개가 돈다
-  const shaftLight = new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: "#6fa8ff", emissiveIntensity: 1.1, flatShading: true });
-  shaft.material = shaftLight;
-  const beams = new THREE.Group();
-  // 빛줄기: 꼭대기(광원)에서 좁게 시작해 멀어질수록 넓고 흐려짐
-  const beamMat = new THREE.MeshBasicMaterial({ color: "#fff2c4", vertexColors: true, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
-  const beamGeo = new THREE.ConeGeometry(20, 340, 16, 8, true);
-  beamGeo.rotateX(Math.PI); // 뾰족한 쪽(광원)을 아래로
-  beamGeo.translate(0, 170, 0); // 광원이 원점
-  const bp = beamGeo.attributes.position;
-  const bc = new Float32Array(bp.count * 3);
-  for (let i = 0; i < bp.count; i++) {
-    const f = Math.pow(1 - bp.getY(i) / 340, 1.6);
-    bc.set([f, f, f], i * 3);
-  }
-  beamGeo.setAttribute("color", new THREE.BufferAttribute(bc, 3));
-  for (let i = 0; i < 4; i++) {
-    const cone = new THREE.Mesh(beamGeo, beamMat);
-    cone.position.set(0, 12, 0);
-    const arm = new THREE.Group();
-    arm.add(cone);
-    arm.rotation.set(0, (i * Math.PI) / 2, Math.PI / 2.6);
-    beams.add(arm);
-  }
-  beams.position.y = 180;
-  g.add(beams);
-  const col = new THREE.Color();
-  return {
-    group: g,
-    height: 192,
-    clear: 30,
-    update: (t) => {
-      beams.rotation.y = t * 0.35;
-      col.setHSL((t * 0.04) % 1, 0.75, 0.55);
-      shaftLight.emissive.copy(col);
-      (glass as THREE.MeshStandardMaterial).emissive.setHSL((t * 0.04 + 0.5) % 1, 0.8, 0.55);
-    },
-  };
+  // 실물 크기 (nseoulTower.ts — 관광공사 사진 대조): 곧은 흰 몸통, 접시 밑면·유리 층 전망대, 빨강·흰 격자 안테나, 서쪽 송신탑
+  const t = buildNSeoulTower(night);
+  return { group: t.group, height: NTOWER_H + 4, clear: 6, clears: [[NTOWER_MAST[0], NTOWER_MAST[1], 14]], update: t.update };
 }
 
 function cathedral(): LandmarkModel {

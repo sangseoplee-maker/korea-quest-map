@@ -115,6 +115,18 @@ function orient(g: THREE.BufferGeometry, want: (n: THREE.Vector3, p: THREE.Vecto
 }
 
 /** 두 점을 잇는 각진 막대 (마루·난간대) */
+/** 두 점을 잇는 사각 부재 (가운데 정렬, 수직이어도 됨) */
+export function strut(b: Batch, m: THREE.Material, x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, w: number, h = w) {
+  const d = new THREE.Vector3(x2 - x1, y2 - y1, z2 - z1);
+  const len = d.length();
+  if (len < 1e-3) return;
+  d.normalize();
+  const g = new THREE.BoxGeometry(len, h, w);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), d));
+  g.translate((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
+  b.add(g, m);
+}
+
 export function beam(p1: THREE.Vector3, p2: THREE.Vector3, w: number, h: number, lift = 0) {
   const dir = p2.clone().sub(p1);
   const len = dir.length();

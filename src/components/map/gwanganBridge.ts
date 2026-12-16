@@ -12,7 +12,7 @@
  * 다리 좌표계: x = 다리 축(가운데 0, 북동 +), z = 가로(남동 +), y = 바다 위 높이.
  */
 import * as THREE from "three";
-import { Batch } from "./dioramaKit";
+import { Batch, strut as bar } from "./dioramaKit";
 
 type XZ = (lat: number, lon: number) => [number, number];
 
@@ -74,19 +74,6 @@ function mats(night: boolean): Mats {
     tower: M("#f1f3f4", { emissive: new THREE.Color(night ? "#7fa6ff" : "#000"), emissiveIntensity: night ? 0.5 : 0 }),
     lamp: M("#fff4d6", { emissive: new THREE.Color(night ? "#ffe2a0" : "#000"), emissiveIntensity: night ? 1.4 : 0 }),
   };
-}
-
-/** 두 점을 잇는 사각 부재 (가운데 정렬) */
-function bar(b: Batch, m: THREE.Material, x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, w: number, h = w) {
-  const d = new THREE.Vector3(x2 - x1, y2 - y1, z2 - z1);
-  const len = d.length();
-  if (len < 1e-3) return;
-  d.normalize();
-  const g = new THREE.BoxGeometry(len, h, w);
-  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), d);
-  g.applyQuaternion(q);
-  g.translate((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
-  b.add(g, m);
 }
 
 /** 주탑 한 개 (다리 축 x = sx 에): 앞에서 본 모양을 판으로 그려 두께만큼 뽑음 */

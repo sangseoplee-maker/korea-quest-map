@@ -6,6 +6,7 @@ import { buildShore } from "./shore";
 import { buildGranite } from "./granite";
 import { buildSights } from "./sights";
 import { buildGwanganMap, gwanganFrame, type GwanganFrame } from "./gwanganBridge";
+import { banpoFrame, buildBanpoMap, type BanpoFrame } from "./banpoBridge";
 import { dioCtx } from "./dioramaKit";
 import { buildTerrain, demHeight, demSlope, makeDem, type Dem } from "./terrain";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -408,6 +409,7 @@ export class SceneController {
   private dem?: Dem;
   private sightClears: { x: number; z: number; r: number }[] = []; // 강원 명소 모형 자리 (OSM 건물 상자 지움)
   private gwangan: GwanganFrame | null = null; // 광안대교 (실물 크기, 모든 보기)
+  private banpo: BanpoFrame | null = null; // 반포대교·잠수교·달빛무지개분수 (실물 크기, 모든 보기)
   private sightTops = new Map<string, THREE.Vector3>(); // 명소 핀을 모형 꼭대기 위로
   private rockCovers?: (x: number, z: number) => boolean; // 바위가 덮은 곳 (나무 안 심음) // 실제 지형 높이 격자 (산·바위 지역)
 
@@ -1221,12 +1223,16 @@ export class SceneController {
     this.cloudMesh = cloud;
     // 광안대교: OSM 길(납작한 띠)은 바다 위에 깔리니 빼고, 실물 크기 다리를 따로 지음 (buildLandmarks)
     this.gwangan = gwanganFrame((la, lo) => toLocal(la, lo, areaOrigin(this.meta!)), hw, hd);
-    const gw = this.gwangan;
-    if (gw) data.r = data.r.filter((l) => {
-      if (l[0] < 8) return true;
-      for (let i = 1; i + 1 < l.length; i += 2) if (!gw.onDeck(l[i], l[i + 1])) return true;
-      return false;
-    });
+    // 반포대교도 같은 식 (한강 위 납작한 길 띠 대신 실물 크기 다리·잠수교·분수)
+    this.banpo = banpoFrame((la, lo) => toLocal(la, lo, areaOrigin(this.meta!)), hw, hd);
+    for (const fr of [this.gwangan, this.banpo]) {
+      if (!fr) continue;
+      data.r = data.r.filter((l) => {
+        if (l[0] < 8) return true;
+        for (let i = 1; i + 1 < l.length; i += 2) if (!fr.onDeck(l[i], l[i + 1])) return true;
+        return false;
+      });
+    }
     this.addRoads(data.r, P);
     this.bikeMesh = this.addRibbons(data.c ?? [], "#6fb981", 2.8, 0.9, "#51cf66");
     this.trailMesh = this.addRibbons(data.k ?? [], "#e8590c", 2.4, 0.85, "#ffa94d");
@@ -1868,6 +1874,11 @@ export class SceneController {
         this.animators.push((t) => sm.update(t, this.look.dayF < 0.45));
         continue;
       }
+      if (p.id === "rainbow-fountain" && this.banpo) {
+        // 실물 크기 반포대교 위 분수를 따로 지음 (아래) — 줄인 디오라마 모형·작은 랜드마크는 엉뚱한 자리에 떠 보여서 안 씀
+        this.anchors.set(p.id, this.banpo.anchorNear(x, z));
+        continue;
+      }
       if (this.placeDio(p, x, base, z, night)) continue;
       if (p.landmark) {
         const lm = buildLandmark(p.landmark, night);
@@ -1878,6 +1889,8 @@ export class SceneController {
         if (p.heading) lm.group.rotation.y = (-p.heading * Math.PI) / 180;
         this.landmarksGroup.add(lm.group);
         this.landmarkClears.push({ x, z, r: lm.clear * k });
+        const ry = lm.group.rotation.y;
+        for (const [cx, cz, r] of lm.clears ?? []) this.landmarkClears.push({ x: x + (cx * Math.cos(ry) + cz * Math.sin(ry)) * k, z: z + (-cx * Math.sin(ry) + cz * Math.cos(ry)) * k, r: r * k });
         this.anchors.set(p.id, new THREE.Vector3(x, base + lm.height * k, z));
         if (lm.update) this.animators.push((t) => lm.update!(t));
         this.addHalo(x, base, z, Math.max(30, lm.clear * k * 0.9));
@@ -1894,6 +1907,13 @@ export class SceneController {
       if (br.update) this.animators.push(br.update);
       const pin = at.get("gwangan-bridge");
       if (pin) this.anchors.set("gwangan-bridge", this.gwangan.anchorNear(pin.x, pin.z));
+    }
+    // 반포대교·잠수교·달빛무지개분수 (한강 위 다리 전체에서 쏘는 분수 쇼)
+    if (this.banpo) {
+      const br = buildBanpoMap(this.banpo, night);
+      dimNightGlow(br.group, night);
+      this.landmarksGroup.add(br.group);
+      this.animators.push(br.update);
     }
     // 남산 케이블카: 명동 쪽 탑승장 ↔ 남산 정상(타워 옆)
     const cable = at.get("namsan-cable");
