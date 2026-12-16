@@ -27,11 +27,11 @@ import { claimDrop, dropPos, myCoupons, PICK_RANGE, redeem, type DropItem, type 
 import CouponWallet from "./CouponWallet";
 import SearchPanel from "./SearchPanel";
 import { Ico } from "./Ico";
+import StampLog, { loadStampLog, saveStampLog, type StampLogMap, type StampRow } from "./StampLog";
 import type { Entry as SearchHit } from "@/lib/search";
 import CommunityPanel, { type CommunityOpen } from "./CommunityPanel";
 import PlaceInfo from "./PlaceInfo";
 import GoogleRating from "./GoogleRating";
-import CatchTableLink from "./CatchTableLink";
 import AskAI from "./AskAI";
 import { cityOf, cityShape } from "@/lib/cities";
 import dynamic from "next/dynamic";
@@ -190,6 +190,7 @@ const FEST_ON: Record<Locale, (n: number) => string> = {
   zh: (n) => `${n}处进行中`,
   ja: (n) => `${n}か所で開催中`,
 };
+// 메뉴 숨기기 (지도만 크게 보기)
 const pickName = (n: Partial<Record<Locale, string>>, l: Locale) => n[l] || n.en || n.ko || n.ja || n.zh || "";
 
 // 이름표 우선순위: 선택한 곳 > 꼭 가볼 곳 > 추천 > 먹자골목 > 나머지
@@ -297,7 +298,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [sel, setSel] = useState<Pin | null>(null);
   const [walking, setWalking] = useState(false); // 디오라마 보기: 골목 걷기 (거리 높이 3인칭)
   const [walkEdge, setWalkEdge] = useState<{ id: string; lat: number; lon: number; face: number } | null>(null); // 지도 끝 → 이웃 지역
-  const walkNext = useRef<{ lat: number; lon: number; face?: number } | null>(null); // 이어 걷기: 새 지역이 뜨면 이 자리에서 걷기 시작
+  const walkNext = useRef<{ lat: number; lon: number; face?: number; look?: boolean } | null>(null); // 이어 걷기: 새 지역이 뜨면 이 자리에서 걷기 시작
   const [tour, setTour] = useState<TourPlace[]>([]);
   const [shops, setShops] = useState<{ list: PublicMerchant[]; coupons: Coupon[] }>({ list: [], coupons: [] });
   const [events, setEvents] = useState<CultureEvent[]>([]);
@@ -312,6 +313,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [gTop, setGTop] = useState(false); // 구글 평점 맛집 패널
   const pendingSel = useRef<string | null>(null);
   const [stamps, setStamps] = useState<string[]>([]);
+  const [stampLog, setStampLog] = useState<StampLogMap>({}); // 스탬프 찍은 때·곳 (내 정보에서 보기)
   const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account" | "wallet" | "community" | "report" | "search" | "hot" | "fest">("none");
   // 도시 대형 축제 (예: 서울윈터페스티벌): 기간 중에만 칩·패널·지도 연출
   const [festToday] = useState(todayKST);
@@ -367,6 +369,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [cityOn, setCityOn] = useState(true);
   // 오른쪽 메뉴 막대 펼침 (브라우저에 기억)
   const [ctlOpen, setCtlOpen] = useState(true);
+  // 전체 메뉴 보이기·숨기기: 지도 빈 곳을 한 손가락으로 톡 누를 때마다 (네이버 지도처럼, 지역·검색·언어·나침반·☰은 남김)
+  const [hudOn, setHudOn] = useState(true);
+  const tapRef = useRef<() => void>(() => {});
   // 사용 안내·범례 (처음 한 번 자동으로)
   const [guide, setGuide] = useState<GuideTab | null>(null);
   const closeGuide = () => {
@@ -376,6 +381,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     } catch {}
   };
   const toggleCtl = () => {
+    if (!hudOn) {
+      // 메뉴를 숨긴 상태에서 ☰을 누르면 메뉴를 모두 다시 보여 줌
+      setHudOn(true);
+      if (ctlOpen) return;
+    }
     const v = !ctlOpen;
     setCtlOpen(v);
     setCtlPoke((n) => n + 1);
@@ -764,6 +774,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     } catch {}
     const prog = load<{ ids: string[]; foods: string[] }>("kqm-progress", { ids: [], foods: [] });
     setStamps(prog.ids);
+    setStampLog(loadStampLog());
     setEaten(prog.foods);
     const sp = new URLSearchParams(window.location.search);
     const shop = sp.get("shop");
@@ -847,6 +858,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         setWalkEdge(p && nb ? { id: nb.id, lat: p.lat, lon: p.lon, face: p.face } : null);
       };
       c.onDaylight = (d) => setDayF((prev) => (Math.abs(prev - d) > 0.05 ? d : prev));
+      c.onTap = () => tapRef.current();
       c.onBearing = (deg) => {
         if (compassRef.current) compassRef.current.style.transform = `rotate(${deg}deg)`;
       };
@@ -1176,6 +1188,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     if (stamps.includes(p.id)) return;
     const next = [...stamps, p.id];
     setStamps(next);
+    const log = { ...loadStampLog(), [p.id]: { n: p.name, k: p.nameKo, a: area.id, at: Date.now(), i: p.icon ?? CAT_ICON[p.cat] } };
+    saveStampLog(log);
+    setStampLog(log);
     ctrlRef.current?.cheer();
     if (uidRef.current) void saveProfile(uidRef.current, { stamps: next });
     save("kqm-progress", { ids: next, foods: eaten });
@@ -1217,6 +1232,38 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       pendingSel.current = pinId;
       setSel(null);
       setAreaId(areaOf);
+    }
+  };
+
+  // 내 정보: 스탬프 찍은 곳 (최근 것 먼저, 날짜 없는 예전 기록은 뒤)
+  const stampRows = (): StampRow[] => {
+    const rows: StampRow[] = [];
+    for (const id of [...stamps].reverse()) {
+      const rec = stampLog[id];
+      const pl = PLACES.find((x) => x.id === id);
+      const pin = pins.find((x) => x.id === id);
+      const name = rec ? (L === "ko" ? rec.k : rec.n) : pl ? pl.name[L] : pin?.name;
+      if (!name) continue;
+      const areaId = rec?.a ?? pl?.area ?? (pin ? area.id : undefined);
+      const ar = AREAS.find((a) => a.id === areaId);
+      rows.push({ id, name, areaId: ar?.id, area: ar ? ar.name[L] : "", at: rec?.at, icon: rec?.i ?? pin?.icon ?? (pl ? CAT_ICON[pl.cat] : undefined) });
+    }
+    return rows.sort((a, b) => (b.at ?? 0) - (a.at ?? 0));
+  };
+  const openStamp = (r: StampRow) => {
+    if (!r.areaId) return;
+    setPanel("none");
+    setCat("all");
+    if (r.areaId === area.id) {
+      const p = pins.find((x) => x.id === r.id);
+      if (p) {
+        pick(p);
+        ctrlRef.current?.focus(p.id);
+      }
+    } else {
+      pendingSel.current = r.id;
+      setSel(null);
+      setAreaId(r.areaId);
     }
   };
 
@@ -1340,6 +1387,32 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   });
 
   /** 골목 걷기 시작: 내 실제 위치가 지도 안이면 거기서(다른 지역이면 그 지역으로 옮겨서), 아니면 화면 가운데서 */
+  // 장소 카드 '여기 걸어보기': 그 장소 앞 길에서 장소를 바라보며 골목 걷기 시작 (디오라마 보기가 아니면 디오라마로 바꾼 뒤)
+  const walkAtPlace = (p: { lat: number; lon: number; name: string }) => {
+    setSel(null);
+    setPanel("none");
+    const go = () => {
+      const c = ctrlRef.current;
+      if (!c) return;
+      if (walking) c.setWalk(false);
+      c.setWalk(true, { lat: p.lat, lon: p.lon, look: true });
+      flash(`🚶 ${p.name}`, 2400);
+    };
+    // 지금 지역 지도 밖 장소면 그 지역을 열고 그 자리에서 시작
+    if (!inBbox(p, area.bbox)) {
+      const there = AREAS.find((a) => inBbox(p, a.bbox));
+      if (there) {
+        if (settings.view !== "dio") update({ view: "dio", style: "real" });
+        walkNext.current = { lat: p.lat, lon: p.lon, look: true };
+        setAreaId(there.id);
+        return;
+      }
+    }
+    if (settings.view !== "dio") {
+      update({ view: "dio", style: "real" });
+      window.setTimeout(go, 900);
+    } else go();
+  };
   const startWalkHere = () => {
     const go = (g: { lat: number; lon: number } | null) => {
       const c = ctrlRef.current;
@@ -2027,8 +2100,21 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     }
   };
 
+  // 지도 톡: 카드·창이 열려 있으면 닫고, 아니면 메뉴 숨기기/보이기
+  useEffect(() => {
+    tapRef.current = () => {
+      if (walking) return;
+      if (sel || panel !== "none") {
+        setSel(null);
+        setPanel("none");
+        return;
+      }
+      setHudOn((v) => !v);
+    };
+  });
+
   return (
-    <div className={`${s.root} ${night ? s.night : ""}`}>
+    <div className={`${s.root} ${night ? s.night : ""} ${hudOn ? "" : s.hudOff}`}>
       <div ref={hostRef} className={s.canvasHost} />
 
       {/* 관광지 핀 */}
@@ -2201,8 +2287,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       {/* 좌상단: 지역·언어, 그 아래 카테고리 (세로로 쌓여 겹치지 않음) */}
       <div className={s.leftCol} style={panel === "search" ? { visibility: "hidden" } : undefined}>
         {/* 1줄: 동네·검색·언어 | 레벨·XP */}
-        <div className={s.hudRow}>
-        <header className={`${s.hud} ${s.top}`}>
+        <div className={`${s.hudRow} ${s.keepRow}`}>
+        <header className={`${s.hud} ${s.top} ${s.keep}`}>
           <button className={s.areaBtn} onClick={() => setPanel(panel === "areas" ? "none" : "areas")}>
             <b><span className={s.areaIco}>🗺️ </span>{area.name[L]}</b>
             <span>▾</span>
@@ -2389,9 +2475,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           );
         })()}
         {/* 도움말·나침반·축제 칩: 위 메뉴 바로 아래에 붙여 지도 자리를 넓게 */}
-        <div className={s.toolRow}>
+        <div className={`${s.toolRow} ${s.keepRow}`}>
         {/* 도움말·나침반 (작게, 글자 없이 바늘만) */}
-        <div className={s.sideTools}>
+        <div className={`${s.sideTools} ${s.keep}`}>
         <button className={`${s.hud} ${s.helpBtn}`} onClick={() => setGuide("legend")} aria-label={GUIDE_LABEL[L]} title={GUIDE_LABEL[L]}>
           ❓
         </button>
@@ -2683,7 +2769,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         />
       )}
 
-      {settings.view === "dio" && !walking && !sel && (
+      {settings.view === "dio" && !walking && !sel && hudOn && panel === "none" && (
         <WalkStart
           locale={L}
           onStart={() => {
@@ -2719,7 +2805,6 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             <DirectionsChip name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} />
           </h3>
           {!sel.street && !sel.biz && <GoogleRating name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} fallbackUrl={mapLinks(sel).google} />}
-          {sel.cat === "food" && !sel.street && !sel.event && <CatchTableLink name={sel.nameKo} locale={L} />}
           {!sel.biz && <AskAI name={sel.name} nameKo={sel.nameKo} area={area.name[L]} city={cityShape(cityOf(area)).name[L]} lat={sel.lat} lon={sel.lon} locale={L} />}
           {sel.mich && (
             <p className={s.michLine}>
@@ -2848,6 +2933,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             </div>
           )}
           <div className={s.actions}>
+            <button className={s.walkAt} onClick={() => walkAtPlace({ lat: sel.lat, lon: sel.lon, name: sel.name })}>
+              🚶 {t("walkAt")}
+            </button>
             <button className={s.primary} disabled={stamps.includes(sel.id)} onClick={() => stamp(sel)}>
               {stamps.includes(sel.id) ? `⭐ ${t("stamped")}` : t("stamp")}
             </button>
@@ -3045,6 +3133,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           t={t}
           email={email}
           profile={profile}
+          extra={<StampLog rows={stampRows()} locale={L} onOpen={openStamp} />}
           onSave={async (info) => {
             const uid = uidRef.current;
             if (!uid) return null;
@@ -3116,7 +3205,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         />
       )}
 
-      {feedShown && !walking && (
+      {feedShown && !walking && hudOn && (
         <LiveTicker items={feed} locale={L} onShow={setFeedPin} />
       )}
 

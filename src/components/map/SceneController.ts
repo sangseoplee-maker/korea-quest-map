@@ -385,6 +385,9 @@ export class SceneController {
 
   onFrame?: () => void;
   onBearing?: (deg: number) => void;
+  /** 지도 빈 곳을 한 손가락으로 톡 눌렀을 때 (두 번 톡톡 확대와 겹치지 않게 조금 기다린 뒤) */
+  onTap?: () => void;
+  private tapTimer = 0;
   /** 낮(1)~밤(0) 정도가 바뀔 때 — UI 테마용 */
   onDaylight?: (dayF: number) => void;
 
@@ -512,6 +515,7 @@ export class SceneController {
     if (v === "mini" && this.view !== "mini") this.viewHGoal = this.clampH(Math.min(this.viewHGoal, 760)); // 미니어처는 가까이
     if (v !== "dio" && this.walk) this.setWalk(false); // 골목 걷기는 디오라마 보기에서만
     const dioChanged = (v === "dio") !== (this.view === "dio");
+    if (v !== this.view) this.tiltElev = VIEWS[v].elev;
     this.view = v;
     if (dioChanged) this.syncDio(true);
     this.camera = VIEWS[v].persp ? this.persp : this.ortho;
@@ -588,6 +592,7 @@ export class SceneController {
     const { hw, hd } = this.extent;
     this.targetGoal.set(0, 0, 0);
     this.azGoal = Math.PI / 4;
+    this.tiltElev = VIEWS[this.view].elev; // 처음 시점(나침반 누르기)이면 기울기도 기본으로
     this.viewHGoal = this.clampH(Math.max(hd * 2, (hw * 2) / aspect) * 0.62);
     if (instant) {
       this.target.copy(this.targetGoal);
@@ -1213,6 +1218,10 @@ export class SceneController {
   }
 
   /** 미니어처처럼 책상 위 모형으로 보는 보기 (미니어처·디오라마) */
+  /** 지도 바깥을 책상(단색 배경)으로 두는 보기 — 디오라마 보기는 아이소 보기처럼 회색 땅·회색 도시·하늘을 씀 */
+  private get deskLike() {
+    return !this.walk && this.view === "mini";
+  }
   private get miniLike() {
     return !this.walk && (this.view === "mini" || this.view === "dio");
   }
@@ -1220,7 +1229,11 @@ export class SceneController {
   // ───────────────────────── 디오라마 보기: 정밀 모형(실물 크기)을 실제 위치에
   private dioBuild?: (id: string, night: boolean) => DioModel | null;
   /** 디오라마 보기의 내려다보는 각도 (끌어서 옆에서~위에서 자유롭게) */
-  private dioElev = VIEWS.dio.elev;
+  // 지금 보기의 기울기(도). 두 손가락 위아래 밀기·마우스 오른쪽 끌기로 바꾸고, 보기를 바꾸면 그 보기 기본값으로
+  private tiltElev = VIEWS.iso.elev;
+  private tiltMin() {
+    return VIEWS[this.view].persp ? 6 : 14; // 정사영 보기는 너무 눕히면 땅이 납작해 보여서
+  }
   private dioLoading = false;
   /** 모형이 덮는 곳 (지도 나무를 심지 않음): 가운데·회전·반너비 */
   private dioFeet: { x: number; z: number; c: number; s: number; hx: number; hz: number }[] = [];
@@ -1389,7 +1402,7 @@ export class SceneController {
   }
 
   /** 골목 걷기 시작/끝. 시작 위치는 화면 가운데에서 가장 가까운 길 */
-  setWalk(on: boolean, at?: { lat: number; lon: number; face?: number }) {
+  setWalk(on: boolean, at?: { lat: number; lon: number; face?: number; look?: boolean }) {
     if (on === !!this.walk) return;
     if (!on) {
       const w = this.walk!;
@@ -1425,7 +1438,9 @@ export class SceneController {
     });
     this.walkRoot.add(model.group);
     if (!this.walkRoot.parent) this.scene.add(this.walkRoot);
-    const face = at?.face ?? this.az + Math.PI; // 이어 걷기면 걷던 방향, 아니면 지금 보던 쪽으로
+    // 이어 걷기면 걷던 방향, 장소에서 걷기(look)면 길에서 그 장소를 바라보게, 아니면 지금 보던 쪽으로
+    const toward = at?.look && at0 && Math.hypot(at0[0] - start[0], at0[1] - start[1]) > 1.5 ? Math.atan2(at0[0] - start[0], at0[1] - start[1]) : undefined;
+    const face = at?.face ?? toward ?? this.az + Math.PI;
     this.walk = { pos: new THREE.Vector3(start[0], this.floorAt(start[0], start[1], this.heightAt(start[0], start[1])), start[1]), face, camYaw: face, pitch: 0.12, dist: 5, model, moving: 0 };
     this.walk.peds = this.buildPeds();
     this.buildStreetDress(start[0], start[1]);
@@ -2799,7 +2814,6 @@ export class SceneController {
     const L = envLook(this.env);
     this.look = L;
     const P = this.pal();
-    const mini = this.miniLike;
     const snow = this.env.weather === "snow" ? 1 : 0;
     const wet = this.env.weather === "rain" ? 1 : 0;
     const night = 1 - L.lit; // 건물 벽·물빛 어둡게 하는 정도 (밝기 하한 적용)
@@ -2823,7 +2837,7 @@ export class SceneController {
     this.renderer.toneMapping = this.toon ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = this.toon ? L.exposure * 0.95 : L.exposure;
 
-    if (mini) {
+    if (this.deskLike) {
       this.scene.background = new THREE.Color(P.desk).multiplyScalar(0.35 + 0.65 * L.lit);
     } else {
       this.sky.paint(L.skyTop, L.horizon);
@@ -2848,10 +2862,10 @@ export class SceneController {
       const edge = m.top ? m.top.color.clone() : C(P.ground);
       const far = C(P.ground).lerp(C("#868d95"), 0.82).lerp(C("#d9dde2"), snow * 0.4).multiplyScalar(0.4 + 0.5 * L.lit);
       this.fogLand.setColors(edge, far, L.lit);
-      this.fogLand.group.visible = !mini && !this.walk; // 거리 높이(골목 걷기)에선 경계 안개 벽이 하늘을 가림
+      this.fogLand.group.visible = !this.deskLike && !this.walk; // 거리 높이(골목 걷기)에선 경계 안개 벽이 하늘을 가림
       if (this.outerCity) {
         this.outerCity.setColors(far);
-        this.outerCity.group.visible = !mini;
+        this.outerCity.group.visible = !this.deskLike;
       }
     }
     if (m.roads) {
@@ -2893,7 +2907,7 @@ export class SceneController {
 
   private applyGroundThickness() {
     if (!this.ground) return;
-    const t = this.view === "dio" ? 90 : this.view === "mini" ? 70 : 18;
+    const t = this.view === "mini" ? 70 : 18; // 디오라마도 바깥은 아이소 보기와 같은 회색 땅이라 흙 단면 받침 없음
     this.ground.scale.y = t;
     this.ground.position.y = -t / 2;
   }
@@ -2931,7 +2945,7 @@ export class SceneController {
       g.y = (this.heightAt(g.x, g.z) * 2 + this.heightAt(g.x + r, g.z) + this.heightAt(g.x - r, g.z) + this.heightAt(g.x, g.z + r) + this.heightAt(g.x, g.z - r)) / 6;
     }
     this.target.lerp(this.targetGoal, k);
-    this.elev += ((this.view === "dio" ? this.dioElev : VIEWS[this.view].elev) - this.elev) * k;
+    this.elev += (this.tiltElev - this.elev) * k;
 
     const e = (this.elev * Math.PI) / 180;
     const dir = new THREE.Vector3(Math.sin(this.az) * Math.cos(e), Math.sin(e), Math.cos(this.az) * Math.cos(e));
@@ -2960,7 +2974,7 @@ export class SceneController {
     this.camera.lookAt(this.target);
 
     // 대기 원근감: 화면 안쪽(먼 곳)일수록 흐릿하게. 미세먼지·비가 많을수록 가깝게
-    const fk = this.look.fogK + (this.miniLike ? 2.5 : 0);
+    const fk = this.look.fogK + (this.deskLike ? 2.5 : 0);
     this.fog.near = dist - this.viewH * 0.25;
     this.fog.far = dist + (this.view === "dio" ? Math.max(this.viewH * fk, 500 + 900 * Math.cos((this.elev * Math.PI) / 180)) : this.viewH * fk);
 
@@ -3116,12 +3130,14 @@ export class SceneController {
 
   // 두 손가락 제스처: 시작할 때 손가락 사이 땅 지점을 기억하고, 그 지점이 계속 손가락 사이에 있도록
   // 확대(벌리기)·회전(비틀기)·이동(같이 끌기)을 한 번에 맞춤 — 지도 앱과 같은 느낌
-  private gesture: { world: THREE.Vector3; dist: number; angle: number; az: number; h: number } | null = null;
+  // mode: 아직 모름(0) → 확대·돌리기·옮기기(1) 또는 두 손가락 위아래 밀기 = 기울이기(2, 디오라마 보기)
+  private gesture: { world: THREE.Vector3; dist: number; angle: number; az: number; h: number; my: number; elev: number; mode: 0 | 1 | 2 } | null = null;
   private fling = { vx: 0, vy: 0 };
   private vel = { vx: 0, vy: 0, t: 0 };
   private lastTap = { t: 0, x: 0, y: 0 };
   private downAt = { t: 0, x: 0, y: 0 };
   private mouseRotate = false;
+  private gestureMx: number | null = null;
   private ray = new THREE.Raycaster();
   private groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
@@ -3205,7 +3221,8 @@ export class SceneController {
     this.syncCamera();
     // 손가락 사이가 하늘이면(기울인 보기) 화면 가운데를 축으로
     const world = this.groundAt(mx, my) ?? this.target.clone();
-    this.gesture = { world, dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), angle: Math.atan2(b.y - a.y, b.x - a.x), az: this.az, h: this.viewH };
+    this.gestureMx = mx;
+    this.gesture = { world, dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), angle: Math.atan2(b.y - a.y, b.x - a.x), az: this.az, h: this.viewH, my, elev: this.tiltElev, mode: 0 };
   }
 
   private moveGesture() {
@@ -3215,8 +3232,22 @@ export class SceneController {
     const d = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
     let da = Math.atan2(b.y - a.y, b.x - a.x) - g.angle;
     da = Math.atan2(Math.sin(da), Math.cos(da));
+    // 구글 지도처럼: 두 손가락을 나란히 위아래로 밀면 기울이기 (디오라마 보기), 벌리기·비틀기·같이 끌기는 확대·돌리기·옮기기
+    const my = (a.y + b.y) / 2, mdy = my - g.my;
+    if (g.mode === 0) {
+      const spread = Math.abs(d - g.dist), side = Math.abs(a.x - b.x) > Math.abs(a.y - b.y) * 0.7;
+      if (Math.abs(mdy) > 14 && spread < 26 && Math.abs(da) < 0.14 && side) g.mode = 2;
+      else if (spread > 18 || Math.abs(da) > 0.1 || Math.abs((a.x + b.x) / 2 - (this.gestureMx ?? (a.x + b.x) / 2)) > 24 || Math.abs(mdy) > 40) g.mode = 1;
+    }
+    if (g.mode === 2) {
+      this.tiltElev = Math.max(this.tiltMin(), Math.min(86, g.elev + mdy * 0.28)); // 위로 밀면 낮게 눕혀 멀리 봄
+      this.elev = this.tiltElev;
+      this.syncCamera();
+      return;
+    }
+    if (g.mode === 0) return; // 기울이기인지 아직 모를 땐 기다림
     // 조금 비튼 것은 무시 (확대만 하려다 돌아가는 것 막기)
-    const rot = this.view === "dio" || Math.abs(da) < 0.06 ? 0 : da - Math.sign(da) * 0.06; // 디오라마: 두 손가락은 옮기기·확대만 (돌리기는 한 손가락)
+    const rot = Math.abs(da) < 0.06 ? 0 : da - Math.sign(da) * 0.06;
     this.az = g.az + rot;
     this.viewH = this.clampH((g.h * g.dist) / d);
     this.syncCamera();
@@ -3274,17 +3305,12 @@ export class SceneController {
         this.walk.pitch = Math.max(-0.12, Math.min(0.75, this.walk.pitch + dy * 0.003));
         return;
       }
-      // 디오라마 보기: 한 손가락·왼쪽 끌기 = 돌리기, 두 손가락·오른쪽 끌기 = 옮기기
-      if (this.view === "dio" && !this.mouseRotate) {
-        this.az -= dx * 0.006; // 끄는 쪽으로 모형이 돌아가게
-        this.azGoal = this.az;
-        this.dioElev = Math.max(6, Math.min(86, this.dioElev + dy * 0.22));
-        this.elev = this.dioElev;
-        this.syncCamera();
-        return;
-      }
-      if (this.mouseRotate && this.view !== "dio") {
+      // 모든 보기: 한 손가락·왼쪽 끌기 = 옮기기. 마우스 오른쪽(또는 Shift·Ctrl) 끌기 = 돌리기 + 위아래로 기울이기
+      if (this.mouseRotate) {
         this.az += dx * 0.006;
+        this.azGoal = this.az;
+        this.tiltElev = Math.max(this.tiltMin(), Math.min(86, this.tiltElev + dy * 0.22));
+        this.elev = this.tiltElev;
         this.syncCamera();
         return;
       }
@@ -3307,7 +3333,7 @@ export class SceneController {
         this.snapNorth();
         return;
       }
-      if (this.mouseRotate && this.view !== "dio") {
+      if (this.mouseRotate) {
         this.mouseRotate = false;
         this.snapNorth();
         return;
@@ -3321,7 +3347,16 @@ export class SceneController {
         if (now - this.lastTap.t < 320 && Math.hypot(e.clientX - this.lastTap.x, e.clientY - this.lastTap.y) < 30) {
           this.zoomAt(e.clientX, e.clientY, 0.5);
           this.lastTap.t = 0;
-        } else this.lastTap = { t: now, x: e.clientX, y: e.clientY };
+          clearTimeout(this.tapTimer);
+        } else {
+          this.lastTap = { t: now, x: e.clientX, y: e.clientY };
+          // 핀·버튼이 아닌 지도 바닥을 손가락으로 톡: 메뉴 숨기기/보이기 (네이버 지도처럼)
+          const onBtn = (e.target as Element | null)?.closest?.("button, a, input, select, label");
+          if (e.pointerType === "touch" && !onBtn) {
+            clearTimeout(this.tapTimer);
+            this.tapTimer = window.setTimeout(() => this.onTap?.(), 330);
+          }
+        }
       }
     };
     cv.addEventListener("pointerdown", down);

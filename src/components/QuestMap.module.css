@@ -3846,11 +3846,6 @@
   }
 }
 
-/* 식당 카드: 캐치테이블에서 예약 찾기 (검색 링크만, 저장 없음) */
-.ctLine { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 6px 6px; padding: 5px 10px; border: 1px solid #ffd3c2; border-radius: var(--r-pill); background: #fff5f0; color: #3b2a24; text-decoration: none; font-size: var(--fs-md); line-height: 1.2; }
-.ctLine:hover { background: #ffe9df; }
-.ctMark { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: #ff5a1f; color: #fff; font-weight: var(--fw-b); font-size: 12px; }
-
 /* 지도 바깥 안개 땅 위 이웃 지역 이름표 (누르면 그 지역으로) */
 .edgeTag {
   position: absolute;
@@ -4235,4 +4230,258 @@
   padding: 4px 10px;
   font-size: var(--fs-xs);
   cursor: pointer;
+}
+
+/* ───────── 지도 넓게 (기본 화면에서 지도가 75% 넘게 보이도록 위·아래 메뉴를 촘촘하게) */
+.leftCol {
+  gap: 5px;
+}
+.top {
+  padding: 4px 7px;
+}
+.chips {
+  gap: 4px;
+  padding: 4px 5px;
+}
+.chips button {
+  padding: 3px 8px;
+}
+.hudRow > .courseChips {
+  padding: 4px 5px;
+}
+.xpPill {
+  padding: 3px 9px 3px 4px;
+}
+.xpAv {
+  width: 24px;
+  height: 24px;
+  font-size: var(--fs-base);
+}
+.wxIco {
+  font-size: 16px;
+}
+.festChip {
+  padding: 5px 10px 5px 8px;
+}
+.locator {
+  width: 88px;
+  padding: 4px;
+}
+@media (max-width: 520px) {
+  .leftCol {
+    gap: 4px;
+  }
+  .hudRow > .hud {
+    min-height: 32px;
+  }
+  .top {
+    padding: 2px 5px;
+  }
+  .areaBtn {
+    font-size: 14px;
+  }
+  .searchBtn {
+    font-size: var(--fs-base);
+  }
+  .langSel {
+    width: 30px;
+    height: 26px;
+    font-size: var(--fs-base);
+  }
+  .chips {
+    gap: 3px;
+    padding: 3px 4px;
+  }
+  .chips button {
+    padding: 2px 7px;
+    font-size: var(--fs-sm);
+    line-height: 1.35;
+  }
+  .hudRow > .courseChips {
+    padding: 3px 4px;
+  }
+  .xpAv {
+    width: 22px;
+    height: 22px;
+    font-size: var(--fs-md);
+  }
+  .xpTxt {
+    gap: 2px;
+  }
+  .xpTxt b {
+    font-size: var(--fs-sm);
+  }
+  .wxPill {
+    padding: 2px 7px 2px 5px;
+    line-height: 1.15;
+  }
+  .wxIco {
+    font-size: 14px;
+  }
+  .sideTools > .compass,
+  .sideTools > .helpBtn {
+    width: 32px;
+    height: 32px;
+  }
+  .helpBtn {
+    font-size: 13px !important;
+  }
+  .sideTools {
+    gap: 4px;
+  }
+  .festChip {
+    padding: 4px 9px 4px 7px;
+    gap: 4px;
+  }
+  .locator {
+    width: 66px;
+    padding: 3px;
+    border-radius: 10px;
+  }
+  .ctlToggle {
+    width: 42px;
+    height: 30px;
+    font-size: 16px !important;
+  }
+  .rightCol > .ctl button,
+  .ctl button {
+    width: 34px;
+    height: 34px;
+    font-size: var(--fs-base);
+  }
+  .ticker {
+    padding: 3px 4px 3px 8px;
+    gap: 6px;
+    bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+  }
+  .tickerSix {
+    bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+  }
+  .attr {
+    font-size: 10px;
+  }
+}
+
+/* ───────── 메뉴 숨기기 (지도 빈 곳 한 손가락 톡): 지역·검색·언어 줄, 나침반, 오른쪽 아래 ☰만 남김 */
+.keepRow,
+.keep {
+  --keep: 1; /* 숨길 때 남길 줄·칸 표시 */
+}
+.hudOff .leftCol > :not(.keepRow),
+.hudOff .keepRow > :not(.keep),
+.hudOff .sideTools > :not(.compass),
+.hudOff .rightCol > :not(.ctlToggle) {
+  display: none !important;
+}
+.hudOff .bottomLeft {
+  opacity: 0.55;
+}
+.hudOff .bottomLeft .scale {
+  display: none;
+}
+
+/* 장소 카드 '여기 걸어보기' (골목 걷기 시작) */
+.walkAt {
+  flex: 1 0 100%;
+  border: 0;
+  border-radius: var(--r-sm);
+  padding: 9px 10px;
+  font-weight: var(--fw-x);
+  font-size: var(--fs-md);
+  color: #fff;
+  background: linear-gradient(180deg, #ff922b, #f76707);
+  box-shadow: 0 3px 10px rgba(247, 103, 7, 0.35);
+}
+
+/* 장소 카드 닫기 ✕: 아래로 스크롤해도 위에 붙어 있어 언제든 누를 수 있게 */
+.detail > .x {
+  position: sticky;
+  top: -4px;
+  z-index: 3;
+  width: 32px;
+  height: 32px;
+  margin: -4px -6px 0 6px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--panel-solid);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  color: var(--ink, #333);
+  cursor: pointer;
+}
+
+/* 내 정보: 스탬프 찍은 곳 */
+.stampLog {
+  margin: 4px 0 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-sm);
+  background: rgba(255, 214, 102, 0.12);
+}
+.stampLog h5 {
+  margin: 0 0 6px;
+  font-size: var(--fs-base);
+}
+.stampLog h5 small {
+  margin-left: 4px;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  background: #ffd666;
+  color: #5c4200;
+  font-size: var(--fs-xs);
+}
+.stampLog ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 220px;
+  overflow: auto;
+}
+.stampLog li + li {
+  border-top: 1px dashed var(--bd);
+}
+.stampLog li button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.stampLog li button:disabled {
+  cursor: default;
+}
+.stampIco {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff3c4;
+  font-size: 14px;
+}
+.stampTxt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.stampTxt b {
+  font-size: var(--fs-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stampTxt small {
+  color: var(--mu);
+  font-size: var(--fs-xs);
+}
+.stampLog li i {
+  color: var(--mu);
+  font-style: normal;
 }
