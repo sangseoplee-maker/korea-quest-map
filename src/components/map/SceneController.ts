@@ -3062,7 +3062,7 @@ export class SceneController {
     this.updateDrops(t, dt);
     this.fireworks?.update(dt, this.look.dayF < 0.45 || this.view === "anim");
 
-    const mini = this.miniLike;
+    const mini = this.deskLike; // 미니어처(틸트시프트로 주위 흐림)는 미니어처 보기만 — 디오라마 보기는 화면 전체를 또렷하게
     const hi = this.env.quality === "high";
     const fx = hi ? (this.env.fx === "off" ? "off" : "glow") : "off";
     const night = this.look.dayF < 0.55;
@@ -3137,7 +3137,8 @@ export class SceneController {
   private lastTap = { t: 0, x: 0, y: 0 };
   private downAt = { t: 0, x: 0, y: 0 };
   private mouseRotate = false;
-  private gestureMx: number | null = null;
+  private gStart: { x: number; y: number }[] = [];
+  private gestureRaf = 0;
   private ray = new THREE.Raycaster();
   private groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
@@ -3216,39 +3217,55 @@ export class SceneController {
 
   private startGesture() {
     const [a, b] = [...this.pointers.values()];
+    this.gStart = [
+      { x: a.x, y: a.y },
+      { x: b.x, y: b.y },
+    ];
+    this.baseGesture(0);
+  }
+
+  /** 지금 손가락 자리를 기준으로 잡음 (모드가 정해질 때 다시 잡아 화면이 튀지 않게) */
+  private baseGesture(mode: 0 | 1 | 2) {
+    const [a, b] = [...this.pointers.values()];
     const mx = (a.x + b.x) / 2;
     const my = (a.y + b.y) / 2;
     this.syncCamera();
     // 손가락 사이가 하늘이면(기울인 보기) 화면 가운데를 축으로
     const world = this.groundAt(mx, my) ?? this.target.clone();
-    this.gestureMx = mx;
-    this.gesture = { world, dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), angle: Math.atan2(b.y - a.y, b.x - a.x), az: this.az, h: this.viewH, my, elev: this.tiltElev, mode: 0 };
+    this.gesture = { world, dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), angle: Math.atan2(b.y - a.y, b.x - a.x), az: this.az, h: this.viewH, my, elev: this.tiltElev, mode };
   }
 
   private moveGesture() {
     const g = this.gesture;
-    if (!g) return;
+    if (!g || this.pointers.size < 2) return;
     const [a, b] = [...this.pointers.values()];
-    const d = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
-    let da = Math.atan2(b.y - a.y, b.x - a.x) - g.angle;
-    da = Math.atan2(Math.sin(da), Math.cos(da));
-    // 구글 지도처럼: 두 손가락을 나란히 위아래로 밀면 기울이기 (디오라마 보기), 벌리기·비틀기·같이 끌기는 확대·돌리기·옮기기
-    const my = (a.y + b.y) / 2, mdy = my - g.my;
+    // 구글 지도처럼: 두 손가락을 나란히 같은 쪽 위아래로 밀면 기울이기, 벌리기·비틀기·같이 끌기는 확대·돌리기·옮기기
     if (g.mode === 0) {
-      const spread = Math.abs(d - g.dist), side = Math.abs(a.x - b.x) > Math.abs(a.y - b.y) * 0.7;
-      if (Math.abs(mdy) > 14 && spread < 26 && Math.abs(da) < 0.14 && side) g.mode = 2;
-      else if (spread > 18 || Math.abs(da) > 0.1 || Math.abs((a.x + b.x) / 2 - (this.gestureMx ?? (a.x + b.x) / 2)) > 24 || Math.abs(mdy) > 40) g.mode = 1;
+      const [sa, sb] = this.gStart;
+      const ax = a.x - sa.x, ay = a.y - sa.y, bx = b.x - sb.x, by = b.y - sb.y;
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      let da = Math.atan2(b.y - a.y, b.x - a.x) - g.angle;
+      da = Math.atan2(Math.sin(da), Math.cos(da));
+      const spread = Math.abs(d - g.dist);
+      const side = Math.abs(sa.x - sb.x) > Math.abs(sa.y - sb.y) * 0.6; // 손가락이 옆으로 나란히
+      const sameV = ay * by > 0 && Math.min(Math.abs(ay), Math.abs(by)) > 6 && Math.abs(ay - by) < Math.max(Math.abs(ay), Math.abs(by)) * 0.6;
+      const vert = Math.abs(ay + by) > Math.abs(ax + bx) * 1.3;
+      if (side && sameV && vert && spread < 30) this.baseGesture(2);
+      else if (spread > 8 || Math.abs(da) > 0.05 || Math.hypot(ax + bx, ay + by) / 2 > 10) this.baseGesture(1);
+      return; // 기준을 새로 잡았으니 다음 움직임부터 (튀지 않게)
     }
     if (g.mode === 2) {
-      this.tiltElev = Math.max(this.tiltMin(), Math.min(86, g.elev + mdy * 0.28)); // 위로 밀면 낮게 눕혀 멀리 봄
+      const my = (a.y + b.y) / 2;
+      this.tiltElev = Math.max(this.tiltMin(), Math.min(86, g.elev + (my - g.my) * 0.3)); // 위로 밀면 낮게 눕혀 멀리 봄
       this.elev = this.tiltElev;
       this.syncCamera();
       return;
     }
-    if (g.mode === 0) return; // 기울이기인지 아직 모를 땐 기다림
-    // 조금 비튼 것은 무시 (확대만 하려다 돌아가는 것 막기)
-    const rot = Math.abs(da) < 0.06 ? 0 : da - Math.sign(da) * 0.06;
-    this.az = g.az + rot;
+    const d = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+    let da = Math.atan2(b.y - a.y, b.x - a.x) - g.angle;
+    da = Math.atan2(Math.sin(da), Math.cos(da));
+    // 조금 비튼 것은 무시 (확대만 하려다 돌아가는 것 막기), 넘으면 이어서 부드럽게
+    this.az = g.az + (Math.abs(da) < 0.07 ? 0 : da - Math.sign(da) * 0.07);
     this.viewH = this.clampH((g.h * g.dist) / d);
     this.syncCamera();
     const p = this.groundAt((a.x + b.x) / 2, (a.y + b.y) / 2);
@@ -3258,6 +3275,15 @@ export class SceneController {
       this.clampTarget(this.target);
       this.syncCamera();
     }
+  }
+
+  /** 두 손가락 움직임은 화면 한 장에 한 번만 (손가락마다 따로 오는 신호로 화면이 떨리지 않게) */
+  private queueGesture() {
+    if (this.gestureRaf) return;
+    this.gestureRaf = requestAnimationFrame(() => {
+      this.gestureRaf = 0;
+      if (!this.walk) this.moveGesture();
+    });
   }
 
   /** 북쪽 가까이(4° 안)면 딱 맞춰 줌 */
@@ -3293,7 +3319,7 @@ export class SceneController {
       const cur = { x: e.clientX, y: e.clientY };
       this.pointers.set(e.pointerId, cur);
       if (this.pointers.size >= 2) {
-        if (!this.walk) this.moveGesture();
+        this.queueGesture();
         return;
       }
       const dx = cur.x - prev.x;
@@ -3329,6 +3355,8 @@ export class SceneController {
       if (was >= 2) {
         // 두 손가락 → 한 손가락: 남은 손가락으로 이어서 끌기
         this.gesture = null;
+        cancelAnimationFrame(this.gestureRaf);
+        this.gestureRaf = 0;
         if (this.pointers.size >= 2) this.startGesture();
         this.snapNorth();
         return;

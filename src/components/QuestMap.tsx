@@ -27,7 +27,7 @@ import { claimDrop, dropPos, myCoupons, PICK_RANGE, redeem, type DropItem, type 
 import CouponWallet from "./CouponWallet";
 import SearchPanel from "./SearchPanel";
 import { Ico } from "./Ico";
-import StampLog, { loadStampLog, saveStampLog, type StampLogMap, type StampRow } from "./StampLog";
+import StampLog, { loadStampLog, mergeStampLog, saveStampLog, type StampLogMap, type StampRow } from "./StampLog";
 import type { Entry as SearchHit } from "@/lib/search";
 import CommunityPanel, { type CommunityOpen } from "./CommunityPanel";
 import PlaceInfo from "./PlaceInfo";
@@ -35,6 +35,7 @@ import GoogleRating from "./GoogleRating";
 import AskAI from "./AskAI";
 import { cityOf, cityShape } from "@/lib/cities";
 import dynamic from "next/dynamic";
+import { DIORAMA_PLACES } from "@/lib/diorama";
 import AreaFlyIn from "./AreaFlyIn";
 import { loadOuterParts } from "./map/outerCity";
 import SeoulLocator from "./SeoulLocator";
@@ -98,6 +99,7 @@ const DEFAULTS: Settings = {
 };
 const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️" };
 const WalkPad = dynamic(() => import("./WalkPad"), { ssr: false }); // 골목 걷기 조작판
+const DioramaView = dynamic(() => import("./DioramaView"), { ssr: false }); // 주요 랜드마크 디오라마 창 (열 때만 받음)
 const WalkStart = dynamic(() => import("./WalkPad").then((m) => m.WalkStart), { ssr: false });
 const WalkNext = dynamic(() => import("./WalkPad").then((m) => m.WalkNext), { ssr: false });
 const VIEW_ORDER: ViewMode[] = ["dio", "iso", "bird", "anim"]; // 디오라마가 기본(맨 앞), 미니어처는 디오라마로 대신함
@@ -313,6 +315,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [gTop, setGTop] = useState(false); // 구글 평점 맛집 패널
   const pendingSel = useRef<string | null>(null);
   const [stamps, setStamps] = useState<string[]>([]);
+  const [dio, setDio] = useState<{ id: string; name: string; nameKo: string; night: boolean } | null>(null); // 카드의 '디오라마로 보기' 창
   const [stampLog, setStampLog] = useState<StampLogMap>({}); // 스탬프 찍은 때·곳 (내 정보에서 보기)
   const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account" | "wallet" | "community" | "report" | "search" | "hot" | "fest">("none");
   // 도시 대형 축제 (예: 서울윈터페스티벌): 기간 중에만 칩·패널·지도 연출
@@ -817,7 +820,12 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       setStamps(ids);
       setEaten(foodsAll);
       save("kqm-progress", { ids, foods: foodsAll });
+      // 스탬프 기록: 이 기기 것과 계정 것을 합쳐 양쪽에 (다른 기기에서도 '내 스탬프')
+      const logAll = mergeStampLog(prof.stamp_log, loadStampLog());
+      saveStampLog(logAll);
+      setStampLog(logAll);
       const patch: Partial<Profile> = {};
+      if (Object.keys(logAll).some((k) => prof.stamp_log[k]?.at !== logAll[k].at)) patch.stamp_log = logAll;
       if (ids.length !== prof.stamps.length || foodsAll.length !== prof.foods.length) Object.assign(patch, { stamps: ids, foods: foodsAll });
       if (prof.look) {
         setLook(prof.look);
@@ -1192,7 +1200,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     saveStampLog(log);
     setStampLog(log);
     ctrlRef.current?.cheer();
-    if (uidRef.current) void saveProfile(uidRef.current, { stamps: next });
+    if (uidRef.current) void saveProfile(uidRef.current, { stamps: next, stamp_log: log });
     save("kqm-progress", { ids: next, foods: eaten });
   };
 
@@ -2789,6 +2797,19 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           }}
         />
       )}
+      {dio && (
+        <DioramaView
+          placeId={dio.id}
+          name={dio.name}
+          nameKo={dio.nameKo}
+          locale={L}
+          initialNight={dio.night}
+          onClose={() => {
+            setDio(null);
+            ctrlRef.current?.setPaused(false);
+          }}
+        />
+      )}
       {walking && <WalkPad locale={L} onMove={(x, y, run) => ctrlRef.current?.setWalkInput(x, y, run)} onStop={() => ctrlRef.current?.setWalk(false)} />}
 
       {sel && (
@@ -2804,6 +2825,20 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             <Ico i={sel.icon ?? CAT_ICON[sel.cat]} /> {sel.name}
             <DirectionsChip name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} />
           </h3>
+          <button className={s.walkAt} onClick={() => walkAtPlace({ lat: sel.lat, lon: sel.lon, name: sel.name })}>
+            🚶 {t("walkAt")}
+          </button>
+          {DIORAMA_PLACES.has(sel.id) && (
+            <button
+              className={s.dioBtn}
+              onClick={() => {
+                ctrlRef.current?.setPaused(true); // 디오라마 보는 동안 지도는 멈춤
+                setDio({ id: sel.id, name: sel.name, nameKo: sel.nameKo, night });
+              }}
+            >
+              🏝️ {t("dioOpen")}
+            </button>
+          )}
           {!sel.street && !sel.biz && <GoogleRating name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} fallbackUrl={mapLinks(sel).google} />}
           {!sel.biz && <AskAI name={sel.name} nameKo={sel.nameKo} area={area.name[L]} city={cityShape(cityOf(area)).name[L]} lat={sel.lat} lon={sel.lon} locale={L} />}
           {sel.mich && (
@@ -2933,9 +2968,6 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             </div>
           )}
           <div className={s.actions}>
-            <button className={s.walkAt} onClick={() => walkAtPlace({ lat: sel.lat, lon: sel.lon, name: sel.name })}>
-              🚶 {t("walkAt")}
-            </button>
             <button className={s.primary} disabled={stamps.includes(sel.id)} onClick={() => stamp(sel)}>
               {stamps.includes(sel.id) ? `⭐ ${t("stamped")}` : t("stamp")}
             </button>

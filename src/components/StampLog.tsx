@@ -1,17 +1,11 @@
 "use client";
 import type { Locale } from "@/lib/i18n";
+import type { StampLogMap } from "@/lib/account";
 import { Ico } from "./Ico";
 import s from "./QuestMap.module.css";
 
-/** 스탬프 찍은 기록 한 줄 (이 브라우저 localStorage `kqm-stamplog`, id별) */
-export interface StampRec {
-  n: string; // 찍을 때 화면 언어의 이름
-  k: string; // 한국어 이름
-  a: string; // 지역 id
-  at: number; // 찍은 때 (ms)
-  i?: string; // 아이콘
-}
-export type StampLogMap = Record<string, StampRec>;
+/** 스탬프 찍은 기록 (이 브라우저 localStorage `kqm-stamplog`, 로그인하면 profiles.stamp_log와 합침) */
+export type { StampLogMap };
 
 export function loadStampLog(): StampLogMap {
   try {
@@ -82,4 +76,11 @@ export default function StampLog({ rows, locale, onOpen }: { rows: StampRow[]; l
       )}
     </div>
   );
+}
+
+/** 두 기록 합치기 — 같은 장소는 먼저 찍은 때를 남김 */
+export function mergeStampLog(a: StampLogMap, b: StampLogMap): StampLogMap {
+  const out: StampLogMap = { ...a };
+  for (const [id, r] of Object.entries(b)) if (!out[id] || (r.at && r.at < out[id].at)) out[id] = r;
+  return out;
 }

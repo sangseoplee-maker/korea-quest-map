@@ -13,7 +13,10 @@ export interface Profile {
   username: string; // 아이디 (이메일로 가입한 예전 계정은 빈 값)
   resident: Resident | null; // 서울 사는 로컬 / 여행 중인 관광객
   prefs: TravelPrefs;
+  stamp_log: StampLogMap; // 스탬프 찍은 기록 (다른 기기에서도 '내 스탬프')
 }
+/** 장소 id → 찍을 때 이름(화면 언어 n·한국어 k)·지역 id·때(ms)·아이콘 */
+export type StampLogMap = Record<string, { n: string; k: string; a: string; at: number; i?: string }>;
 
 export type Resident = "local" | "visitor";
 /** 가입 때 고르는 여행 취향 (모두 고르지 않아도 됨) */
@@ -124,11 +127,11 @@ export async function deleteAccount() {
 
 export async function loadProfile(uid: string): Promise<Profile | null> {
   const c = await sb();
-  const { data, error } = await c.from("profiles").select("nickname, country, interests, look, stamps, foods, username, resident, prefs").eq("id", uid).maybeSingle();
+  const { data, error } = await c.from("profiles").select("nickname, country, interests, look, stamps, foods, username, resident, prefs, stamp_log").eq("id", uid).maybeSingle();
   if (error) return null;
   if (!data) {
     await c.from("profiles").insert({ id: uid });
-    return { nickname: "", country: "", interests: [], look: null, stamps: [], foods: [], username: "", resident: null, prefs: {} };
+    return { nickname: "", country: "", interests: [], look: null, stamps: [], foods: [], username: "", resident: null, prefs: {}, stamp_log: {} };
   }
   return {
     nickname: data.nickname ?? "",
@@ -140,6 +143,7 @@ export async function loadProfile(uid: string): Promise<Profile | null> {
     username: data.username ?? "",
     resident: (data.resident as Resident | null) ?? null,
     prefs: (data.prefs as TravelPrefs | null) ?? {},
+    stamp_log: (data.stamp_log as StampLogMap | null) ?? {},
   };
 }
 
