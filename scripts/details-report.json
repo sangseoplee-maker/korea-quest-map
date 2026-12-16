@@ -1,5 +1,5 @@
 {
- "at": "2026-12-16T13:16:32.460Z",
+ "at": "2026-12-16T17:37:50.313Z",
  "budget": 700,
  "places": 4617,
  "langs": {
@@ -34,10 +34,10 @@
  },
  "intro": {
   "waiting": 1554,
-  "called": 0,
-  "withInfo": 0,
+  "called": 700,
+  "withInfo": 700,
   "errors": 0,
-  "stopped": "ko 하루 한도 도달"
+  "stopped": ""
  },
- "written": 0
+ "written": 592
 }
