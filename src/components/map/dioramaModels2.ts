@@ -12,10 +12,11 @@ import { graniteTexture } from "./granite";
 // ───────────────── 공통 도구 ─────────────────
 
 export function stoneMats(kit: Kit, night: boolean) {
-  const t = graniteTexture(false);
+  // 사진 대조: 바닷가·산 바위는 흰빛이 아니라 물때 줄이 진 잿빛 갈색 — 세로 줄 무늬 + 따뜻한 회색으로 눌러 줌
+  const t = graniteTexture(true);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return {
-    rock: new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, flatShading: true, color: night ? "#9a9a9a" : "#ffffff" }),
+    rock: new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, flatShading: true, color: night ? "#7d776f" : "#b3a796" }),
     bronze: new THREE.MeshStandardMaterial({ color: "#7d6236", roughness: 0.42, metalness: 0.75 }),
     white: kit.M("#e6e2d8", undefined, { roughness: 0.85 }),
     bark: kit.M("#5a4030", undefined, { roughness: 1 }),
@@ -555,28 +556,39 @@ function gamcheon(night: boolean): DioModel {
     b.box(W * 2, i * TH, i === NT ? 40 : TD, conc, 0, 0, i === NT ? zf - 20 : zf - TD / 2, 0, [W / 3, (i * TH) / 3]);
   }
   // 집: 납작 지붕 콘크리트 집, 파스텔 칠, 옥상 물탱크
-  const pastel = ["#3fb8b0", "#4fa3d9", "#5cbf7a", "#f2c94c", "#ec7fa9", "#f08a5d", "#9b8fd6", "#f2f2ee", "#7fd6c2", "#2f6fb5", "#c8553d", "#e6d3b3", "#58c4dd", "#f4f1e6"]; // 사진 대조: 파스텔보다 짙은 청록·하늘·초록·노랑·분홍
+  const pastel = ["#3fb8b0", "#4fa3d9", "#5cbf7a", "#f2c94c", "#ec7fa9", "#f08a5d", "#9b8fd6", "#f2f2ee", "#7fd6c2", "#2f6fb5", "#c8553d", "#e6d3b3", "#58c4dd", "#f4f1e6", "#a0452e", "#d9c7a5", "#b5533c"]; // 사진 대조(붉은 벽돌·베이지도 섞임): 파스텔보다 짙은 청록·하늘·초록·노랑·분홍
   const winT = windowTex({ bg: "#ffffff", frame: "#ffffff", win: "#556377", lit: night ? "#ffd27a" : undefined, cols: 2, rows: 1, ww: 0.32, wh: 0.4, seed: 21 });
   const houses: { x: number; y: number; z: number; w: number; d: number; h: number; c: string }[] = [];
   const r = rng(26);
   const alleys = [-30, -8, 14, 34];
   for (let i = 0; i < NT; i++) {
-    const y = i * TH, zf = z0 - i * TD;
-    let x = -W + 1.2 + r() * 1.5;
-    while (x < W - 4) {
-      const w = 3.2 + r() * 2.6;
-      if (alleys.some((a) => Math.abs(x + w / 2 - a + (i % 2) * 2) < w / 2 + 1.4)) {
-        x += 2.8;
+    // 집은 그 단 위(단 높이 (i+1)·TH)에 앉음 — 예전엔 한 단 아래로 잡혀 집이 옹벽에 묻혔음
+    const y = (i + 1) * TH, zf = z0 - i * TD;
+    let x = -W + 0.8 + r() * 1.0;
+    while (x < W - 3) {
+      const w = 3.0 + r() * 2.4;
+      if (alleys.some((a) => Math.abs(x + w / 2 - a + (i % 2) * 2) < w / 2 + 0.9)) {
+        x += 1.8;
         continue;
       }
-      const d = TD - 1.2 - r() * 0.8, h = TH + 0.6 + (r() < 0.5 ? 0 : 2.8) + r() * 0.6;
-      houses.push({ x: x + w / 2, y, z: zf - 0.7 - d / 2, w, d, h, c: pastel[Math.floor(r() * pastel.length)] });
-      x += w + 0.15 + r() * 0.4;
+      // 사진 대조: 2~3층 집이 빈틈없이 붙어 층층이 쌓임
+      const d = TD - 0.6 - r() * 0.5, h = 2.9 + Math.floor(r() * 2.6) * 2.7 + r() * 0.4;
+      houses.push({ x: x + w / 2, y, z: zf - 0.45 - d / 2, w, d, h, c: pastel[Math.floor(r() * pastel.length)] });
+      x += w + 0.05 + r() * 0.2;
     }
   }
   const hm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), kit.M("#ffffff", winT, night ? { emissive: new THREE.Color("#ffffff"), emissiveMap: winT, emissiveIntensity: 0.25 } : { roughness: 0.85 }), houses.length);
   const roofM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.25, 1).translate(0, 0.125, 0), kit.M("#ffffff", undefined, { roughness: 0.9 }), houses.length);
-  const tanks = houses.filter(() => r() < 0.45);
+  // 사진 대조: 셋 중 하나는 낮은 박공 기와지붕(파랑·빨강·초록), 나머지는 납작 옥상 + 물탱크
+  const gables = houses.filter(() => r() < 0.22);
+  const gg = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+  {
+    const pp = gg.attributes.position as THREE.BufferAttribute;
+    for (let k = 0; k < pp.count; k++) if (pp.getY(k) > 0.5) pp.setX(k, 0);
+    gg.computeVertexNormals();
+  }
+  const gm = new THREE.InstancedMesh(gg, kit.M("#ffffff", undefined, { roughness: 0.75 }), gables.length);
+  const tanks = houses.filter((hh) => !gables.includes(hh) && r() < 0.5);
   const tk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.55, 0.55, 1.1, 10).translate(0, 0.55, 0), kit.M("#3c8dde", undefined, { roughness: 0.5 }), tanks.length);
   const o = new THREE.Object3D();
   houses.forEach((hh, i) => {
@@ -591,13 +603,20 @@ function gamcheon(night: boolean): DioModel {
     roofM.setMatrixAt(i, o.matrix);
     roofM.setColorAt(i, new THREE.Color(r() < 0.45 ? "#2f7fc1" : r() < 0.4 ? "#3e9e6b" : r() < 0.5 ? "#c0453a" : "#9aa0a6"));
   });
+  gables.forEach((hh, i) => {
+    o.position.set(hh.x, hh.y + hh.h + 0.2, hh.z);
+    o.scale.set(hh.w + 0.5, 0.95, hh.d + 0.4);
+    o.updateMatrix();
+    gm.setMatrixAt(i, o.matrix);
+    gm.setColorAt(i, new THREE.Color(["#2b6cb0", "#c0453a", "#3e9e6b", "#2f7fc1"][i % 4]));
+  });
   tanks.forEach((hh, i) => {
     o.position.set(hh.x + hh.w * 0.25, hh.y + hh.h + 0.25, hh.z - hh.d * 0.2);
     o.scale.set(1, 1, 1);
     o.updateMatrix();
     tk.setMatrixAt(i, o.matrix);
   });
-  for (const m of [hm, roofM, tk]) {
+  for (const m of [hm, roofM, tk, gm]) {
     m.castShadow = true;
     m.receiveShadow = true;
     g.add(m);

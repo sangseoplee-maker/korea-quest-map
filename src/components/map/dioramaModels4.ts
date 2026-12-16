@@ -490,9 +490,8 @@ function tapgol(night: boolean): DioModel {
     for (let k = 0; k < 3; k++) { x.beginPath(); x.ellipse(w * (0.3 + k * 0.2), h * 0.42, 9, 16, 0, 0, Math.PI * 2); x.stroke(); x.beginPath(); x.arc(w * (0.3 + k * 0.2), h * 0.22, 6, 0, Math.PI * 2); x.stroke(); } // 불보살 부조
     x.fillStyle = "rgba(70,62,50,0.35)"; x.fillRect(0, h - 10, w, 10);
   });
-  const marble = kit.M("#b3a999", relief, { roughness: 0.85 });
+  const marble = kit.M("#a89d8b", relief, { roughness: 0.85 });
   const marbleP = kit.M("#857b6d", undefined, { roughness: 0.85 });
-  const roofM = kit.M("#5d564d", undefined, { roughness: 0.8 });
   const bracketM = kit.M("#8a8173", undefined, { roughness: 0.9 });
   b.box(66, 0.12, 74, kit.m.paving, 0, 0, 0, 0, [8, 8]);
   // 亞자 기단 3층 + 亞자 탑신 3층 + 네모 탑신 7층 (약 12m)
@@ -502,32 +501,46 @@ function tapgol(night: boolean): DioModel {
     b.box(w, hh, w * k, m, 0, y, PZ, 0, [w / 1.2, 1]);
     b.box(w * k, hh, w, m, 0, y, PZ, 0, [w / 1.2, 1]);
   };
-  // 처마 지붕 한 겹: 기와 경사(네모뿔대) + 처마 끝 들림 + 아래 공포 띠
+  // 처마 지붕 한 겹 (사진 대조): 공포 띠(그늘진 홈) → 두꺼운 처마 판(아래가 어두운 그늘) → 기와 경사 + 추녀 끝 들림 + 기왓골 줄
+  const tileT = ctex(64, 64, (x, w, h) => {
+    x.fillStyle = "#5a544b"; x.fillRect(0, 0, w, h);
+    x.fillStyle = "#3f3a33"; for (let i = 0; i < w; i += 8) x.fillRect(i, 0, 3, h);
+  });
+  const tileM = kit.M("#ffffff", tileT, { roughness: 0.85 });
+  const shadowM = kit.M("#3d3832", undefined, { roughness: 1 });
   const eave = (w: number, cr: boolean) => {
     const one = (sx: number, sz: number) => {
-      b.box(sx * 0.92, 0.22, sz * 0.92, bracketM, 0, y, PZ, 0, [4, 1]); // 공포
-      const rg = new THREE.BoxGeometry(sx * 1.36, 0.36, sz * 1.36);
+      b.box(sx * 0.9, 0.18, sz * 0.9, shadowM, 0, y, PZ); // 공포 홈 (그늘)
+      b.box(sx * 1.02, 0.06, sz * 1.02, bracketM, 0, y + 0.18, PZ); // 창방
+      // 처마 판: 바깥으로 크게 내밀고 모서리를 들어 올림
+      const ev = new THREE.BoxGeometry(sx * 1.5, 0.12, sz * 1.5);
+      const pe = ev.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < pe.count; i++) if (Math.abs(pe.getX(i)) > sx * 0.6 && Math.abs(pe.getZ(i)) > sz * 0.6) pe.setY(i, pe.getY(i) + 0.22);
+      ev.computeVertexNormals();
+      b.add(ev.translate(0, y + 0.3, PZ), shadowM);
+      const rg = new THREE.BoxGeometry(sx * 1.5, 0.3, sz * 1.5);
       const pp = rg.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < pp.count; i++) {
         const px = pp.getX(i), pz = pp.getZ(i), top = pp.getY(i) > 0;
-        if (top) { pp.setX(i, px * 0.58); pp.setZ(i, pz * 0.58); }
-        else if (Math.abs(px) > sx * 0.5 && Math.abs(pz) > sz * 0.5) pp.setY(i, pp.getY(i) + 0.16); // 추녀 끝 들림
+        if (top) { pp.setX(i, px * 0.5); pp.setZ(i, pz * 0.5); }
+        else if (Math.abs(px) > sx * 0.6 && Math.abs(pz) > sz * 0.6) pp.setY(i, pp.getY(i) + 0.22); // 추녀 끝 들림
       }
       rg.computeVertexNormals();
-      b.add(rg.translate(0, y + 0.22 + 0.17, PZ), roofM);
+      scaleUV(rg, sx * 1.2, 1);
+      b.add(rg.translate(0, y + 0.36 + 0.15, PZ), tileM);
     };
     if (cr) { one(w, w * 0.62); one(w * 0.62, w); } else one(w, w);
-    y += 0.56;
+    y += 0.64;
   };
   for (let i = 0; i < 3; i++) {
-    cross(4.6 - i * 0.5, 0.7, 0.62, i === 0 ? marbleP : marble);
-    y += 0.7;
-    cross(4.9 - i * 0.5, 0.18, 0.62, marbleP);
-    y += 0.18;
+    cross(4.6 - i * 0.5, 0.52, 0.62, i === 0 ? marbleP : marble);
+    y += 0.52;
+    cross(4.9 - i * 0.5, 0.14, 0.62, marbleP);
+    y += 0.14;
   }
   for (let i = 0; i < 10; i++) {
     const w = i < 3 ? 2.9 - i * 0.12 : 2.3 - (i - 3) * 0.1;
-    const hh = i < 3 ? 0.78 : 0.6;
+    const hh = i < 3 ? 0.66 : 0.42;
     if (i < 3) cross(w, hh, 0.66);
     else b.box(w, hh, w, marble, 0, y, PZ, 0, [1.6, 1]);
     // 모서리 기둥
