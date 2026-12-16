@@ -1,3 +1,4 @@
+import { buildGwanganCore } from "./gwanganBridge";
 import * as THREE from "three";
 import { Batch, balustrade, beam, eaveY, glassTex, hall, lathe, makeKit, rectPts, rng, roof, scaleUV, steps, tiledWall, windowTex, type Infill, type Kit, type RoofOpt } from "./dioramaKit";
 import { V, addLights, centered, ctex, hanokHouse, hanokL, houseMats, jars, placed, sign, water, type DioModel } from "./dioramaModels";
@@ -826,86 +827,17 @@ function bridgeFireworks(g: THREE.Group, SC: number, TX: number, Y2: number) {
   };
 }
 
-// ───────────────── 광안대교: 현수교 구간 전체(주경간 500m + 측경간 200m×2) · 주탑 둘 · 앵커리지 · 복층 트러스 · 접속 고가 ─────────────────
-// 실제 크기로 짓고 통째로 줄여(mini) 받침에 올림. 주탑 높이 약 116m, 위층(해운대 방향)·아래층(남천동 방향) 복층.
+// ───────────────── 광안대교: 지도와 같은 실물 크기 모형(gwanganBridge.ts — 사진 대조한 주탑·계단 앵커리지·복층 와렌 트러스·접속 트러스·고가)을 통째로 줄여(mini) 받침에 올림 ─────────────────
 function gwanganBridge(night: boolean): DioModel {
   const kit = makeKit(night);
   const SC = 0.2; // 실제의 20%
+  const END = 700; // 보여 줄 다리 축 범위 (m)
   const g = new THREE.Group();
   const m = new THREE.Group(); // 실제 크기(m) 좌표
   m.scale.setScalar(SC);
   g.add(m);
-  const b = new Batch();
-  const steel = kit.M("#eef0f2", undefined, { roughness: 0.4, metalness: 0.3 });
-  const trussM = kit.M("#d5dade", undefined, { roughness: 0.45, metalness: 0.35 });
-  const asphalt = kit.M("#4a4d52", undefined, { roughness: 0.9 });
-  const conc = kit.M("#c9c6bf", undefined, { roughness: 0.9 });
-  const cableM = new THREE.MeshStandardMaterial({ color: "#e6e9ec", roughness: 0.35, metalness: 0.5, emissive: new THREE.Color(night ? "#ff3aa0" : "#000"), emissiveIntensity: night ? 1.4 : 0 });
-  const towerGlow = new THREE.MeshStandardMaterial({ color: "#eef0f2", roughness: 0.4, metalness: 0.3, emissive: new THREE.Color(night ? "#3a7bff" : "#000"), emissiveIntensity: night ? 0.7 : 0 });
-  const TX = 250, AX = 450, END = 580; // 주탑 · 앵커리지 · 접속 고가 끝 (x, m)
-  const Y1 = 30, Y2 = 41, W = 13; // 아래층 · 위층 높이, 반너비
-  const TH = 116, CZ = W + 1.5; // 주탑 높이 · 케이블 면
-  const deckY = (x: number) => (Math.abs(x) <= AX ? 0 : -Math.min(1, (Math.abs(x) - AX) / (END - AX)) * 14); // 접속 고가는 끝으로 갈수록 낮아짐
-  // 복층 상판 + 워런 트러스 (구간을 잘게 나눠 높이를 따라감)
-  const step = 20;
-  for (let x = -END; x < END; x += step) {
-    const xa = x, xb = x + step, xm = x + step / 2;
-    const ya = deckY(xa), yb = deckY(xb), dy = yb - ya, len = Math.hypot(step, dy), rz = Math.atan2(dy, step);
-    for (const [y0, top] of [[Y1, false], [Y2, true]] as const) {
-      const yy = y0 + (ya + yb) / 2;
-      const deck = new THREE.BoxGeometry(len, 1.2, W * 2);
-      deck.rotateZ(rz);
-      deck.translate(xm, yy - 0.6, 0);
-      b.add(deck, trussM);
-      const road = new THREE.BoxGeometry(len, 0.08, W * 2 - 1.6);
-      road.rotateZ(rz);
-      road.translate(xm, yy + 0.04, 0);
-      b.add(road, asphalt);
-      if (top) for (const sz of [-1, 1]) b.add(beam(V(xa, Y2 + ya + 0.9, sz * (W - 0.3)), V(xb, Y2 + yb + 0.9, sz * (W - 0.3)), 0.25, 0.25), steel); // 난간
-    }
-    for (const sz of [-1, 1]) {
-      const zz = sz * (W - 0.2);
-      b.add(beam(V(xa, Y1 + ya, zz), V(xm, Y2 + (ya + yb) / 2 - 1.2, zz), 0.6, 0.6), trussM);
-      b.add(beam(V(xm, Y2 + (ya + yb) / 2 - 1.2, zz), V(xb, Y1 + yb, zz), 0.6, 0.6), trussM);
-    }
-    // 접속 고가 교각 (40m 마다)
-    if (Math.abs(x) > AX + 10 && Math.round(x) % 40 === 0) for (const sz of [-1, 1]) b.box(4, Y1 + deckY(x) - 1.2, 4, conc, x, 0, sz * 8);
-  }
-  // 주탑 (두 다리 + 가로보 셋), 바다 속 기초
-  const tb = new Batch();
-  for (const tx of [-TX, TX]) {
-    for (const sz of [-1, 1]) {
-      const leg = new THREE.CylinderGeometry(2.6, 3.4, TH, 4, 1);
-      leg.rotateY(Math.PI / 4);
-      leg.scale(1.1, 1, 0.9);
-      leg.translate(tx, TH / 2, sz * CZ);
-      tb.add(leg, towerGlow);
-    }
-    for (const y of [Y1 - 3.5, 78, TH - 4]) tb.box(5, 4.5, CZ * 2 + 4, towerGlow, tx, y, 0);
-    b.add(new THREE.CylinderGeometry(15, 17, 6, 20).scale(1, 1, 1.6).translate(tx, 2, 0), conc);
-  }
-  // 앵커리지 (바다 위 큰 콘크리트 덩이)
-  for (const ax of [-AX, AX]) {
-    b.box(46, 30, 46, conc, ax + Math.sign(ax) * 18, 0, 0, 0, [4, 3]);
-  }
-  // 주케이블: 주경간 포물선(가운데 최저 = 위층 위 4m) · 측경간 (주탑 꼭대기 → 앵커리지)
-  const yMid = Y2 + 4;
-  const cy = (x: number) => {
-    const ax = Math.abs(x);
-    if (ax <= TX) return yMid + (TH - yMid) * (ax / TX) ** 2;
-    const t = (ax - TX) / (AX - TX); // 측경간: 약한 처짐
-    return TH + (Y2 + 6 - TH) * t - Math.sin(t * Math.PI) * 9;
-  };
-  for (const sz of [-1, 1]) {
-    for (let x = -AX; x < AX; x += 5) b.add(beam(V(x, cy(x), sz * CZ), V(x + 5, cy(x + 5), sz * CZ), 1.1, 1.1), cableM);
-    for (let x = -AX + 10; x < AX - 5; x += 12) {
-      if (Math.abs(Math.abs(x) - TX) < 6) continue;
-      const top = cy(x), bot = Y2 + 1;
-      if (top - bot > 1) b.add(new THREE.BoxGeometry(0.35, top - bot, 0.35).translate(x, bot + (top - bot) / 2, sz * CZ), cableM);
-    }
-  }
-  b.build(m);
-  tb.build(m);
+  const core = buildGwanganCore(night, -END, END, () => 0);
+  m.add(core.group);
   // 바다 + 앞 광안리 해변(모래·산책로) — 건물은 다리를 가려서 두지 않음
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2).translate(0, 0.25, 0), water(night));
   g.add(sea);
@@ -914,16 +846,7 @@ function gwanganBridge(night: boolean): DioModel {
   sb.box(400, 0.6, 60, kit.M("#e8dcc0", undefined, { roughness: 1 }), 0, 0, BZ + 30);
   sb.box(400, 0.7, 8, kit.M("#cfc8bb", undefined, { roughness: 1 }), 0, 0, BZ + 26);
   sb.build(g);
-  // 달리는 차 (위층·아래층, 실제 크기 좌표)
-  const L = END * 2;
-  const cars = new THREE.InstancedMesh(new THREE.BoxGeometry(4.4, 1.6, 2), new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.4, emissive: new THREE.Color(night ? "#ffe9b0" : "#000"), emissiveIntensity: night ? 0.4 : 0 }), 120);
-  const cr = rng(3);
-  const carData = Array.from({ length: 120 }, (_, i) => ({ lane: i % 8, off: cr() * L, sp: 18 + cr() * 8 }));
-  const pal = ["#e74c3c", "#ecf0f1", "#2c3e50", "#3498db", "#95a5a6", "#f1c40f"];
-  carData.forEach((_, i) => cars.setColorAt(i, new THREE.Color(pal[i % pal.length])));
-  m.add(cars);
-  const o = new THREE.Object3D();
-  const fireworks = night ? bridgeFireworks(g, SC, TX, Y2) : null;
+  const fireworks = night ? bridgeFireworks(g, SC, 250, 41) : null;
   return {
     group: g,
     mini: SC,
@@ -931,22 +854,15 @@ function gwanganBridge(night: boolean): DioModel {
     clip: true,
     keep: [END * SC, 24],
     path: 0,
-    noTree: (_x, z) => z < BZ + 38,
-    ground: (_x, z) => (z > BZ ? 0.6 : 0.25),
+    noTree: (_x, z) => z < BZ + 50 || z > BZ + 58, // 모래사장 뒤 산책로 가 한 줄만 (바다 위에 나무가 서지 않게)
+    ground: (_x, z) => (z > BZ && z < BZ + 60 ? 0.6 : 0.25),
     walk: [[-150, BZ + 23, 150, BZ + 29, 0.7]],
     update: (t) => {
-      carData.forEach((c, i) => {
-        const up = c.lane < 4; // 위층은 해운대 쪽(+x), 아래층은 반대
-        const x = (((c.off + t * c.sp * (up ? 1 : -1)) % L) + L) % L - END;
-        o.position.set(x, (up ? Y2 : Y1) + deckY(x) + 0.9, -W + 2.5 + (c.lane % 4) * ((W * 2 - 5) / 3));
-        o.updateMatrix();
-        cars.setMatrixAt(i, o.matrix);
-      });
-      cars.instanceMatrix.needsUpdate = true;
+      core.update?.(t);
       fireworks?.(t);
       if (night) {
-        cableM.emissive.setHSL((t * 0.04) % 1, 0.9, 0.5);
-        towerGlow.emissive.setHSL((t * 0.04 + 0.5) % 1, 0.8, 0.35);
+        core.mats.cable.emissive.setHSL((t * 0.04) % 1, 0.9, 0.5);
+        core.mats.tower.emissive.setHSL((t * 0.04 + 0.5) % 1, 0.8, 0.35);
       }
     },
   };

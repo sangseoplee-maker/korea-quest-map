@@ -5,6 +5,8 @@ import * as THREE from "three";
 import { buildShore } from "./shore";
 import { buildGranite } from "./granite";
 import { buildSights } from "./sights";
+import { buildGwanganMap, gwanganFrame, type GwanganFrame } from "./gwanganBridge";
+import { dioCtx } from "./dioramaKit";
 import { buildTerrain, demHeight, demSlope, makeDem, type Dem } from "./terrain";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -405,6 +407,7 @@ export class SceneController {
   private hills: { x: number; z: number; r: number; h: number }[] = [];
   private dem?: Dem;
   private sightClears: { x: number; z: number; r: number }[] = []; // 강원 명소 모형 자리 (OSM 건물 상자 지움)
+  private gwangan: GwanganFrame | null = null; // 광안대교 (실물 크기, 모든 보기)
   private sightTops = new Map<string, THREE.Vector3>(); // 명소 핀을 모형 꼭대기 위로
   private rockCovers?: (x: number, z: number) => boolean; // 바위가 덮은 곳 (나무 안 심음) // 실제 지형 높이 격자 (산·바위 지역)
 
@@ -1216,6 +1219,14 @@ export class SceneController {
     cloud.visible = this.fx.clouds;
     this.world.add(cloud);
     this.cloudMesh = cloud;
+    // 광안대교: OSM 길(납작한 띠)은 바다 위에 깔리니 빼고, 실물 크기 다리를 따로 지음 (buildLandmarks)
+    this.gwangan = gwanganFrame((la, lo) => toLocal(la, lo, areaOrigin(this.meta!)), hw, hd);
+    const gw = this.gwangan;
+    if (gw) data.r = data.r.filter((l) => {
+      if (l[0] < 8) return true;
+      for (let i = 1; i + 1 < l.length; i += 2) if (!gw.onDeck(l[i], l[i + 1])) return true;
+      return false;
+    });
     this.addRoads(data.r, P);
     this.bikeMesh = this.addRibbons(data.c ?? [], "#6fb981", 2.8, 0.9, "#51cf66");
     this.trailMesh = this.addRibbons(data.k ?? [], "#e8590c", 2.4, 0.85, "#ffa94d");
@@ -1314,9 +1325,12 @@ export class SceneController {
     }
     let lm: DioModel | null = null;
     try {
+      dioCtx.map = true;
       lm = this.dioBuild(p.id, night);
     } catch {
       lm = null;
+    } finally {
+      dioCtx.map = false;
     }
     if (!lm) return false;
     // 모형의 밤 조명(SpotLight)은 지도에선 뺌: 경복궁 지역만 해도 47개라, 조명마다 셰이더 uniform이 늘어
@@ -1835,7 +1849,7 @@ export class SceneController {
     const o = areaOrigin(this.meta);
     const night = this.look.dayF < 0.4;
     this.litLandmarks = night;
-    this.landmarkClears = [...this.sightClears];
+    this.landmarkClears = [...this.sightClears, ...(this.gwangan?.clears ?? [])];
     this.dioFeet = [];
     const at = new Map<string, THREE.Vector3>();
     for (const p of this.places) {
@@ -1871,6 +1885,15 @@ export class SceneController {
         const top = this.sightTops.get(p.id);
         this.anchors.set(p.id, top && Math.hypot(top.x - x, top.z - z) < 60 ? top.clone() : new THREE.Vector3(x, base + 6, z));
       }
+    }
+    // 광안대교 (실물 크기: 주탑·앵커리지·복층 트러스·접속 고가·달리는 차), 핀은 위층 도로 위
+    if (this.gwangan) {
+      const br = buildGwanganMap(this.gwangan, night, (x, z) => this.heightAt(x, z));
+      dimNightGlow(br.group, night);
+      this.landmarksGroup.add(br.group);
+      if (br.update) this.animators.push(br.update);
+      const pin = at.get("gwangan-bridge");
+      if (pin) this.anchors.set("gwangan-bridge", this.gwangan.anchorNear(pin.x, pin.z));
     }
     // 남산 케이블카: 명동 쪽 탑승장 ↔ 남산 정상(타워 옆)
     const cable = at.get("namsan-cable");

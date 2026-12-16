@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Batch, beam, glassTex, lathe, makeKit, rng, windowTex, type Kit } from "./dioramaKit";
+import { Batch, beam, dioCtx, glassTex, lathe, makeKit, rng, windowTex, type Kit } from "./dioramaKit";
 import { BUILD, V, addLights, ctex, hanokHouse, houseMats, placed, sign, water, type DioModel } from "./dioramaModels";
 import { bigTree, lanterns, rock, stoneMats, templeHall } from "./dioramaModels2";
 import { keepFor, polyPavilion, ribbon, smooth, soilSide, terrain } from "./dioramaModels4";
@@ -770,17 +770,19 @@ function gwangalli(night: boolean): DioModel {
     b.box(10, hh, 12, litWall(kit, night, ["#e9e4da", "#d9d3c6", "#c8cfd2", "#f1ebe0"][Math.floor(r() * 4)], 3, Math.round(hh / 3.3), Math.round(x)), x, 0.7, -58, 0, [1, 1]);
     b.box(8, 1.2, 0.3, glowM(kit, night, COLS[Math.floor(r() * COLS.length)], 1.2), x, 4, -51.8);
   }
-  // 앞바다 광안대교 (줄인 실루엣: 주탑 둘 + 케이블 + 상판, 밤엔 빛)
-  const BZ = 62;
-  const bridgeM = glowM(kit, night, "#e6e9ec", 0.6);
-  b.box(240, 2.2, 8, bridgeM, 0, 16, BZ);
-  for (const x of [-60, 60]) {
-    for (const sz of [-3, 3]) b.box(1.6, 44, 1.6, bridgeM, x, 0, BZ + sz);
-    b.box(1.6, 1.6, 8, bridgeM, x, 40, BZ);
+  // 앞바다 광안대교 (줄인 실루엣: 주탑 둘 + 케이블 + 상판, 밤엔 빛) — 지도엔 실물 크기 다리가 있어 디오라마 창에서만
+  if (!dioCtx.map) {
+    const BZ = 62;
+    const bridgeM = glowM(kit, night, "#e6e9ec", 0.6);
+    b.box(240, 2.2, 8, bridgeM, 0, 16, BZ);
+    for (const x of [-60, 60]) {
+      for (const sz of [-3, 3]) b.box(1.6, 44, 1.6, bridgeM, x, 0, BZ + sz);
+      b.box(1.6, 1.6, 8, bridgeM, x, 40, BZ);
+    }
+    const cab = glowM(kit, night, "#9ec7ff", 1.4);
+    const cy = (x: number) => (Math.abs(x) <= 60 ? 18 + 26 * (x / 60) ** 2 : 44 - (Math.abs(x) - 60) * 0.35);
+    for (let x = -120; x < 120; x += 6) b.add(beam(V(x, cy(x), BZ), V(x + 6, cy(x + 6), BZ), 0.3, 0.3), cab);
   }
-  const cab = glowM(kit, night, "#9ec7ff", 1.4);
-  const cy = (x: number) => (Math.abs(x) <= 60 ? 18 + 26 * (x / 60) ** 2 : 44 - (Math.abs(x) - 60) * 0.35);
-  for (let x = -120; x < 120; x += 6) b.add(beam(V(x, cy(x), BZ), V(x + 6, cy(x + 6), BZ), 0.3, 0.3), cab);
   b.build(g);
   // 드론 쇼 (밤만)
   let update: ((t: number) => void) | undefined;

@@ -34,6 +34,9 @@ export function rng(seed: number) {
 }
 
 /** 같은 재질 조각을 모아 한 메시로 */
+/** 지금 짓는 모형이 지도(디오라마 보기)에 놓일 것인지 — 지도엔 실물 크기 광안대교가 따로 있어 모형 속 줄인 실루엣은 빼야 함 */
+export const dioCtx = { map: false };
+
 export class Batch {
   private parts = new Map<THREE.Material, THREE.BufferGeometry[]>();
   add(geo: THREE.BufferGeometry, m: THREE.Material) {

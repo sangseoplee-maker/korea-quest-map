@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Batch, beam, glassTex, makeKit, rng, type Kit } from "./dioramaKit";
+import { Batch, beam, dioCtx, glassTex, makeKit, rng, type Kit } from "./dioramaKit";
 import { V, addLights, ctex, hanokHouse, houseMats, placed, sign, water, type DioModel } from "./dioramaModels";
 import { bigTree, rock, stoneMats, templeHall } from "./dioramaModels2";
 import { cableCars, keepFor, ribbon, smooth, soilSide, terrain } from "./dioramaModels4";
@@ -75,6 +75,7 @@ function arcade(g: THREE.Group, b: Batch, kit: Kit, night: boolean, x: number, z
 }
 /** 광안대교 실루엣 (주탑 둘 + 케이블 + 상판) */
 function gwanganSil(b: Batch, kit: Kit, night: boolean, BZ: number, half = 120) {
+  if (dioCtx.map) return; // 지도엔 실물 크기 광안대교가 따로 있음
   const m = glowM(kit, night, "#e6e9ec", 0.6);
   b.box(half * 2, 2.2, 8, m, 0, 16, BZ);
   for (const x of [-60, 60]) {
