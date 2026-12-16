@@ -2791,7 +2791,7 @@ export class SceneController {
     // 만화풍은 그림자를 옅게 / 해가 지면(보조광만 남으면) 긴 그림자가 어색해서 서서히 옅게
     const shadowK = 0.3 + 0.7 * Math.min(1, Math.max(0, (L.dayF - 0.35) / 0.4));
     this.sun.shadow.intensity = (this.anime ? 0.45 : this.toon ? 0.6 : 1) * shadowK;
-    this.miniSat.uniforms["saturation"].value = this.toon ? 0.04 : 0.38;
+    this.miniSat.uniforms["saturation"].value = this.toon ? 0.04 : this.view === "dio" ? 0.05 : 0.38; // 디오라마는 실사 색 그대로
     this.renderer.toneMapping = this.toon ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = this.toon ? L.exposure * 0.95 : L.exposure;
 
