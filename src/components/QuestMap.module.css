@@ -4136,6 +4136,9 @@
 .detail .dioBtn {
   color: #6b4a16;
 }
+.dioBtn + .dioBtn {
+  margin-left: 6px;
+}
 .dioBtn:hover {
   background: linear-gradient(180deg, #fffaf0, #f3dfb2);
 }
