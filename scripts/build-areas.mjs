@@ -328,8 +328,11 @@ function isTraditional(tags) {
 }
 
 /** 궁궐·종묘·왕릉 경내: 이 안의 전통건축 아닌 건물은 앱이 그리지 않음 (궁 안에 현대식 상자가 서 있던 것) */
+const HERITAGE_NAMES = new Set(["경복궁", "창덕궁", "창경궁", "덕수궁", "경희궁", "운현궁", "종묘"]);
 function isHeritageGround(tags) {
-  return !tags.building && (tags.historic === "palace" || tags.historic === "tomb" || tags.name === "종묘" || tags["name:ko"] === "종묘");
+  if (tags.building || tags["building:part"]) return false;
+  const nm = tags["name:ko"] || tags.name;
+  return tags.historic === "palace" || tags.historic === "tomb" || (tags.historic === "castle" && tags.castle_type === "palace") || HERITAGE_NAMES.has(nm) || HERITAGE_NAMES.has(tags.name);
 }
 
 function isGreen(tags) {
@@ -383,6 +386,10 @@ function query(area) {
   way["place"="square"](${bb});
   way["highway"="pedestrian"]["area"="yes"](${bb});
   way["area:highway"="pedestrian"](${bb});
+  way["historic"~"^(palace|tomb|castle)$"](${bb});
+  relation["historic"~"^(palace|tomb|castle)$"](${bb});
+  way["name"~"^(종묘|경복궁|창덕궁|창경궁|덕수궁|경희궁|운현궁)$"](${bb});
+  relation["name"~"^(종묘|경복궁|창덕궁|창경궁|덕수궁|경희궁|운현궁)$"](${bb});
 );
 out geom;`;
 }

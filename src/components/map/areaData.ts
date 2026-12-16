@@ -147,17 +147,13 @@ export function dropModernInHeritage(d: AreaData): AreaData {
     }
     return c;
   };
+  // 담장 안에 통째로 든 건물만 (경계에 걸친 담 밖 건물은 남김)
   const b = d.b.filter((v) => {
     if (v[1] === 1) return true;
-    let x = 0, z = 0;
-    const n = (v.length - 2) / 2;
-    for (let i = 2; i < v.length; i += 2) {
-      x += v[i];
-      z += v[i + 1];
-    }
-    x /= n;
-    z /= n;
-    return !hs.some((p) => inside(x, z, p));
+    return !hs.some((p) => {
+      for (let i = 2; i < v.length; i += 2) if (!inside(v[i], v[i + 1], p)) return false;
+      return true;
+    });
   });
   return b.length === d.b.length ? d : { ...d, b };
 }
