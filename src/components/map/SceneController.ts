@@ -1291,6 +1291,15 @@ export class SceneController {
       lm = null;
     }
     if (!lm) return false;
+    {
+      // 모형의 밤 조명(SpotLight)은 지도에선 뺌: 경복궁 지역만 해도 47개라, 조명마다 셰이더 uniform이 늘어
+      // 휴대폰 GPU 한도(조각 uniform 224~256)를 넘으면 모든 재질이 컴파일 실패 → 지도가 하얗게 됨. 밤빛은 모형의 발광 재질로 충분
+      const lights: THREE.Object3D[] = [];
+      lm.group.traverse((o) => {
+        if ((o as THREE.Light).isLight) lights.push(o);
+      });
+      for (const o of lights) o.removeFromParent();
+    }
     if (lm.hill || lm.mini) {
       lm.group.traverse((o) => {
         const m = o as THREE.Mesh;

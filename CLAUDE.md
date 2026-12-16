@@ -93,6 +93,7 @@
 - ESLint `react-hooks/set-state-in-effect`: 효과 안에서 바로 setState 하지 말 것(비동기 콜백·지연 초기화 사용).
 - 렌더 중 `Date.now()` 같은 순수하지 않은 호출 금지 → useState 초기화 함수로.
 - 커밋 메시지는 한국어로 무엇을 왜 바꿨는지.
+- 지도 장면에 조명(SpotLight·PointLight)을 늘리지 말 것: 조명마다 모든 재질 셰이더의 uniform이 늘어 휴대폰 GPU 한도(조각 uniform 224~256)를 넘으면 지도 전체가 하얗게 됨(데스크톱·swiftshader는 4096이라 시험에서 안 보임). 디오라마 모형의 밤 조명은 `placeDio`에서 떼어 냄(디오라마 창에서만 씀), 밤빛은 발광 재질로
 
 ## 시험 방법
 - `npm run build` 후 `python3 -m http.server 8765 -d out` → Playwright(swiftshader)로 `http://localhost:8765/ko/?area=jamsil` 등 열어 스크린샷·오류 확인
