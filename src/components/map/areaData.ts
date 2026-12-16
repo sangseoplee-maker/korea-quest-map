@@ -135,7 +135,7 @@ export function sampleArea(area: AreaMeta, places: Place[]): AreaData {
   return data;
 }
 
-/** 궁궐·종묘·왕릉 경내(h) 안에 가운데가 있는 현대식 건물(전통건축 아닌 것)은 뺌 */
+/** 궁궐·종묘·왕릉 경내(h) 안 건물: 큰 현대 건물은 빼고 나머지 전각은 전통건축으로 */
 export function dropModernInHeritage(d: AreaData): AreaData {
   const hs = d.h;
   if (!hs?.length) return d;
@@ -147,13 +147,27 @@ export function dropModernInHeritage(d: AreaData): AreaData {
     }
     return c;
   };
-  // 담장 안에 통째로 든 건물만 (경계에 걸친 담 밖 건물은 남김)
-  const b = d.b.filter((v) => {
-    if (v[1] === 1) return true;
-    return !hs.some((p) => {
-      for (let i = 2; i < v.length; i += 2) if (!inside(v[i], v[i + 1], p)) return false;
-      return true;
-    });
-  });
-  return b.length === d.b.length ? d : { ...d, b };
+  // 담장 안에 통째로 든 건물만 (경계에 걸친 담 밖 건물은 남김). OSM 궁 전각은 building=yes뿐이라 현대식 상자로 그려지던 것:
+  // 바닥 3000㎡ 넘는 큰 현대 건물(박물관 등)은 빼고, 나머지는 전통건축(한옥 지붕·낮은 높이)으로 그림
+  const area = (v: number[]) => {
+    let a = 0;
+    for (let i = 2, j = v.length - 2; i < v.length; j = i, i += 2) a += v[j] * v[i + 1] - v[i] * v[j + 1];
+    return Math.abs(a) / 2;
+  };
+  let changed = false;
+  const b: typeof d.b = [];
+  for (const v of d.b) {
+    const inGround =
+      v[1] !== 1 &&
+      hs.some((p) => {
+        for (let i = 2; i < v.length; i += 2) if (!inside(v[i], v[i + 1], p)) return false;
+        return true;
+      });
+    if (!inGround) b.push(v);
+    else {
+      changed = true;
+      if (area(v) <= 3000) b.push([v[0], 1, ...v.slice(2)]);
+    }
+  }
+  return changed ? { ...d, b } : d;
 }
