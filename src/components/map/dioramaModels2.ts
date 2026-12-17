@@ -4,6 +4,7 @@ import { Batch, balustrade, beam, eaveY, glassTex, hall, lathe, makeKit, rectPts
 import { V, addLights, centered, ctex, hanokHouse, hanokL, houseMats, jars, placed, sign, water, type DioModel } from "./dioramaModels";
 import { hexPavilion, pine, rectPavilion, seatedBuddha, standingGuanyin } from "./sights";
 import { graniteTexture } from "./granite";
+import { lmGroup, type LmBox } from "./landmarkGlb";
 
 /**
  * 디오라마 3차: 궁궐·사찰·종각, 부산(범어사·용궁사·부산타워·광안대교), 강원(낙산사·신흥사·오죽헌·선교장·정자), 놀이공원.
@@ -278,23 +279,30 @@ function throneHall(night: boolean, o: { name: string; gate: string; xw: number[
   return { group: g, walk: [[-HX + 6, cz + o.tiers[0][1] + 3, HX - 6, HZ - 6, 0.1], [-2.4, HZ + 4, 2.4, HZ + 24, 0]], path: 8, keep: [HX + 4, HZ + 5] };
 }
 
-const changdeokgung = (night: boolean) =>
+const changdeokgungOld = (night: boolean) =>
   throneHall(night, { name: "仁政殿", gate: "仁政門", xw: [4.6, 5.2, 5.8, 5.2, 4.6], zw: [3.4, 4.0, 4.0, 3.4], double: true, tiers: [[19, 14], [15.5, 11]], colH: 5.6, yard: [36, 38], gateBays: 3 });
-const changgyeonggung = (night: boolean) =>
+const changgyeonggungOld = (night: boolean) =>
   throneHall(night, { name: "明政殿", gate: "明政門", xw: [3.9, 4.4, 5.0, 4.4, 3.9], zw: [3.4, 3.8, 3.4], double: false, tiers: [[16, 12], [13, 9.5]], colH: 4.8, yard: [30, 32], gateBays: 3 });
 
+/** 정전 일곽 블렌더 모형 (scripts/blender/seoul_palaces.py throne_hall) — 걷는 길·현판은 throneHall 과 같은 자리 */
+function throneGlb(night: boolean, o: { id: string; box: LmBox; old: (night: boolean) => DioModel; name: string; gate: string; yard: [number, number]; tier0: number; sign: [number, number]; gateSign: [number, number] }): DioModel {
+  const [HX, HZ] = o.yard;
+  const cz = -HZ * 0.35;
+  const { group, ready } = lmGroup(o.id, night, o.box, o.old, (g) => {
+    sign(g, o.name, false, 3.6, 0, o.sign[0], o.sign[1]);
+    sign(g, o.gate, false, 2.6, 0, o.gateSign[0], o.gateSign[1]);
+    addLights(g, night, [[-14, 3, cz + 18, -8, 12, cz], [14, 3, cz + 18, 8, 12, cz], [0, 3, cz + 20, 0, 14, cz]], "#ffc98a", 1.3);
+  });
+  return { group, ready, walk: [[-HX + 6, cz + o.tier0 + 3, HX - 6, HZ - 6, 0.1], [-2.4, HZ + 4, 2.4, HZ + 24, 0]], path: 8, keep: [HX + 4, HZ + 5] };
+}
+const changdeokgung = (night: boolean) =>
+  throneGlb(night, { id: "changdeokgung", box: [-39.7, -41.7, 39.7, 44.5, 22.3], old: changdeokgungOld, name: "仁政殿", gate: "仁政門", yard: [36, 38], tier0: 14, sign: [12.85, -7.57], gateSign: [4.8, 41.05] });
+const changgyeonggung = (night: boolean) =>
+  throneGlb(night, { id: "changgyeonggung", box: [-33.7, -35.7, 33.7, 38.5, 15.9], old: changgyeonggungOld, name: "明政殿", gate: "明政門", yard: [30, 32], tier0: 12, sign: [8.0, -5.2], gateSign: [4.8, 35.05] });
+
 // ───────────────── 조계사: 대웅전(정면 7칸) · 회화나무 · 팔층석탑 · 연등 ─────────────────
-function jogyesa(night: boolean): DioModel {
-  const kit = makeKit(night);
-  const g = new THREE.Group();
-  const b = new Batch();
-  const sm = stoneMats(kit, night);
-  b.box(70, 0.1, 56, kit.m.paving, 0, 0, 0, 0, [10, 8]);
-  const h = templeHall(kit, b, { xw: [4.0, 4.4, 4.6, 5.0, 4.6, 4.4, 4.0], zw: [3.6, 4.0, 4.0, 3.6], z: -12, y: 0.1, colH: 6.0, roofH: 7.4, over: 3.4, type: "hipgable", plat: 1.6, bracket: 1.3, colR: 0.42, sides: "window" });
-  stonePagoda(b, kit.m.stoneLight, -9, 9, 8, 1.6, 0.1);
-  bigTree(b, sm.bark, sm.leaf, 25, 6, 22, 9, 5, 0.1); // 회화나무 (천연기념물, 수령 약 500년) — 대웅전 앞 오른쪽
-  b.box(5, 0.6, 5, kit.m.granite, 25, 0.1, 6);
-  b.build(g);
+/** 조계사 대웅전 앞문 꽃살문 그림 + 마당 연등 하늘 (y·front = 대웅전 기단 윗면·앞면) */
+function jogyesaDeco(g: THREE.Group, night: boolean, kit: Kit, h: { y: number; front: number }) {
   const b2 = new Batch();
   // 대웅전 앞문 (사진 대조): 칸마다 청록 틀 꽃살문, 가운데 세 칸은 유리 너머 금빛 불상
   const doorT = ctex(512, 128, (x, w, hh) => {
@@ -351,6 +359,32 @@ function jogyesa(night: boolean): DioModel {
     for (const px of [-22.2, 22.2]) for (let j = 0; j <= 3; j++) b2.box(0.18, Y + 0.6, 0.18, kit.m.granite, px, 0.1, z0 + j * (nz * dz) / 3);
     b2.build(g);
   }
+}
+
+function jogyesa(night: boolean): DioModel {
+  const kit = makeKit(night);
+  const h = { y: 1.7, front: -4.4, colTop: 9.0 };
+  const { group, ready } = lmGroup("jogyesa", night, [-35, -28, 35, 28, 23.6], jogyesaOld, (g) => {
+    jogyesaDeco(g, night, kit, h);
+    sign(g, "大雄殿", false, 3.4, 0, h.colTop - 1.1, h.front + 0.5);
+    addLights(g, night, [[-14, 0.3, 8, -6, 10, -12], [14, 0.3, 8, 6, 10, -12], [0, 0.3, 14, 0, 12, -12]], "#ffd39a", 1.3);
+  });
+  return { group, ready, walk: [[-30, -1, 30, 26, 0.1]], path: 8 };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function jogyesaOld(night: boolean): DioModel {
+  const kit = makeKit(night);
+  const g = new THREE.Group();
+  const b = new Batch();
+  const sm = stoneMats(kit, night);
+  b.box(70, 0.1, 56, kit.m.paving, 0, 0, 0, 0, [10, 8]);
+  const h = templeHall(kit, b, { xw: [4.0, 4.4, 4.6, 5.0, 4.6, 4.4, 4.0], zw: [3.6, 4.0, 4.0, 3.6], z: -12, y: 0.1, colH: 6.0, roofH: 7.4, over: 3.4, type: "hipgable", plat: 1.6, bracket: 1.3, colR: 0.42, sides: "window" });
+  stonePagoda(b, kit.m.stoneLight, -9, 9, 8, 1.6, 0.1);
+  bigTree(b, sm.bark, sm.leaf, 25, 6, 22, 9, 5, 0.1); // 회화나무 (천연기념물, 수령 약 500년) — 대웅전 앞 오른쪽
+  b.box(5, 0.6, 5, kit.m.granite, 25, 0.1, 6);
+  b.build(g);
+  jogyesaDeco(g, night, kit, h);
   sign(g, "大雄殿", false, 3.4, 0, h.colTop - 1.1, h.front + 0.5);
   addLights(g, night, [[-14, 0.3, 8, -6, 10, -12], [14, 0.3, 8, 6, 10, -12], [0, 0.3, 14, 0, 12, -12]], "#ffd39a", 1.3);
   return { group: g, walk: [[-30, -1, 30, 26, 0.1]], path: 8 };
@@ -358,6 +392,15 @@ function jogyesa(night: boolean): DioModel {
 
 // ───────────────── 보신각: 2단 돌 기단 위 정면 5칸·측면 4칸 중층 누각 + 종 ─────────────────
 function bosingak(night: boolean): DioModel {
+  const { group, ready } = lmGroup("bosingak", night, [-23, -20, 23, 20, 19.1], bosingakOld, (g) => {
+    sign(g, "普信閣", false, 3.0, 0, 9.68, 6.55);
+    addLights(g, night, [[-9, 2.3, 9, -3, 10, 0], [9, 2.3, 9, 3, 10, 0], [0, 0.2, 14, 0, 12, 0]], "#ffd39a", 1.2);
+  });
+  return { group, ready, walk: [[-22, 11, 22, 19, 0.1]], path: 6, keep: [23, 20] };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function bosingakOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();

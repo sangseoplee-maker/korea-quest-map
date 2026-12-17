@@ -19,6 +19,7 @@ MATS = [
     "GB_gable", "GB_ashlar", "GB_paving", "GB_granite", "GB_dark", "GB_door", "GB_wood", "GB_stoneLight",
     "GB_floor", "GB_water", "GB_grass", "GB_earth", "GB_pine", "GB_bark", "GB_leaf", "GB_white", "GB_gold",
     "GB_glass", "GB_hedge", "GB_flower", "GB_tileFloor",
+    "GB_brick", "GB_tileBlue", "GB_shin", "GB_bronze", "GB_lawn", "GB_sand",
 ]
 COLORS = {
     "GB_tile": (0.42, 0.42, 0.42), "GB_ridge": (0.92, 0.92, 0.9), "GB_ridgeCap": (0.23, 0.24, 0.26), "GB_soffit": (0.25, 0.5, 0.4),
@@ -29,6 +30,8 @@ COLORS = {
     "GB_grass": (0.35, 0.55, 0.3), "GB_earth": (0.7, 0.62, 0.5), "GB_pine": (0.18, 0.35, 0.2), "GB_bark": (0.35, 0.22, 0.15),
     "GB_leaf": (0.45, 0.55, 0.3), "GB_white": (0.93, 0.92, 0.88), "GB_gold": (0.75, 0.6, 0.25),
     "GB_glass": (0.7, 0.85, 0.9), "GB_hedge": (0.3, 0.42, 0.22), "GB_flower": (0.85, 0.45, 0.55), "GB_tileFloor": (0.7, 0.55, 0.45),
+    "GB_brick": (0.55, 0.32, 0.25), "GB_tileBlue": (0.2, 0.36, 0.56), "GB_shin": (0.36, 0.35, 0.33), "GB_bronze": (0.45, 0.38, 0.25),
+    "GB_lawn": (0.45, 0.68, 0.33), "GB_sand": (0.85, 0.8, 0.7),
 }
 MI = {n: i for i, n in enumerate(MATS)}
 
@@ -326,7 +329,19 @@ def roof(P, o, at):
         def ss(i):
             return i / S * 2 - 1
 
-        P.grid(S, Vn, lambda i, j, f=f, vs=vs: f(ss(i), vs(j)), lambda i, j, vs=vs, uL=uL, sl=sl: (ss(i) * uL / TU, vs(j) * sl / TU), "GB_tile", up_f)
+        P.grid(S, Vn, lambda i, j, f=f, vs=vs: f(ss(i), vs(j)), lambda i, j, vs=vs, uL=uL, sl=sl: (ss(i) * uL / TU, vs(j) * sl / TU), o.get("tile", "GB_tile"), up_f)
+        if o.get("rafters"):
+            # 서까래·부연 마구리: 처마 밑에 줄지어 내민 네모 끝 (처마 길이 0.55m마다)
+            n_r = max(4, int(uL * 2 / 0.55))
+            for i in range(1, n_r):
+                s_ = i / n_r * 2 - 1
+                if abs(s_) > 0.94:
+                    continue
+                a0, a1 = f(s_, 0.0), f(s_, 0.16 * min(1.0, 4.0 / max(1.0, sl)))
+                d0 = norm(sub(a0, a1))
+                tip = add(a0, mul(d0, 0.22))
+                base = add(a0, mul(d0, -0.9))
+                P.beam((base[0], base[1] - t - 0.16, base[2]), (tip[0], tip[1] - t - 0.16, tip[2]), 0.17, 0.17, "GB_rim")
         vsS = lambda j, v1=v1: j / 4 * min(0.4, v1)  # noqa: E731
         P.grid(S, 4, lambda i, j, f=f, vsS=vsS: (lambda p: (p[0], p[1] - t, p[2]))(f(ss(i), vsS(j))), lambda i, j, vsS=vsS, uL=uL: (ss(i) * uL / 1.2, vsS(j) * 3), o.get("soffit", "GB_soffit"), down_f)
         P.grid(S, 1, lambda i, j, f=f: (lambda p: (p[0], p[1] - t * j, p[2]))(f(ss(i), 0)), lambda i, j, uL=uL: (ss(i) * uL / 2, 1 - j), o.get("rim", "GB_rim"), out_f)
@@ -387,7 +402,7 @@ def roof(P, o, at):
         if typ == "hipgable":
             w = A + (L - A) - gx + fl * kc(1) * wv(vg) + 0.4
             for sx in (-1, 1):
-                P.box(w, 0.2, bv(vg) * 2, "GB_tile", ox + sx * (gx + w / 2 - 0.2), oy + H * yv(vg) - 0.12, oz)
+                P.box(w, 0.2, bv(vg) * 2, o.get("tile", "GB_tile"), ox + sx * (gx + w / 2 - 0.2), oy + H * yv(vg) - 0.12, oz)
 
 
 def roof_poly(P, n, R, H, at, lift=0.8, flare=0.6, t=0.45, rw=0.32, phase=0.0, finial=True):
