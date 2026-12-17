@@ -1398,7 +1398,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   });
 
   /** 골목 걷기 시작: 내 실제 위치가 지도 안이면 거기서(다른 지역이면 그 지역으로 옮겨서), 아니면 화면 가운데서 */
-  // 장소 카드 '여기 걸어보기': 그 장소 앞 길에서 장소를 바라보며 골목 걷기 시작 (디오라마 보기가 아니면 디오라마로 바꾼 뒤)
+  // 장소 카드 '걸어보기': 그 장소 앞 길에서 장소를 바라보며 골목 걷기 시작 (디오라마 보기가 아니면 디오라마로 바꾼 뒤)
   const walkAtPlace = (p: { lat: number; lon: number; name: string }) => {
     setSel(null);
     setPanel("none");
