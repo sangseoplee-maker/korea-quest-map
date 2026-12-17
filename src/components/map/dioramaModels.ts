@@ -2,6 +2,7 @@ import { buildLotteTower } from "./lotteTower";
 import { buildNSeoulTower } from "./nseoulTower";
 import { fountainJets, type Nozzle } from "./banpoBridge";
 import * as THREE from "three";
+import { lmGroup } from "./landmarkGlb";
 import { Batch, balustrade, beam, dioCtx, eaveY, gateBase, glassTex, hall, lathe, makeKit, parapet, platform, rectPts, rng, roof, scaleUV, steps, tiledWall, windowTex, type Kit, type RoofOpt } from "./dioramaKit";
 
 /**
@@ -123,6 +124,15 @@ export function addLights(g: THREE.Group, night: boolean, spots: [number, number
 
 // ───────────────── 숭례문 (남대문) ─────────────────
 function sungnyemun(night: boolean): DioModel {
+  const { group, ready } = lmGroup("sungnyemun", night, [-31, -20, 31, 20, 22.5], sungnyemunOld, (g) => {
+    sign(g, "崇禮門", true, 1.25, 0, 14.61, 3.65);
+    addLights(g, night, [[-9, 0.3, 9, -6, 12, 2], [9, 0.3, 9, 6, 12, 2], [0, 0.3, -9, 0, 12, -2]]);
+  });
+  return { group, ready, walk: [[-2.5, -20, 2.5, 20, 0], [-16, 7, 16, 14, 0]], path: 6 };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function sungnyemunOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
@@ -154,6 +164,15 @@ function sungnyemun(night: boolean): DioModel {
 
 // ───────────────── 흥인지문 (동대문, 옹성) ─────────────────
 function heunginjimun(night: boolean): DioModel {
+  const { group, ready } = lmGroup("heunginjimun", night, [-22.5, -20, 22.5, 23, 21.3], heunginjimunOld, (g) => {
+    sign(g, "興仁之門", true, 1.1, 0, 13.56, 3.58);
+    addLights(g, night, [[-8, 0.3, 8.5, -5, 11, 2], [8, 0.3, 8.5, 5, 11, 2], [0, 0.3, -9, 0, 11, -2]]);
+  });
+  return { group, ready, walk: [[-14, 8, 14, 16, 0], [-2.4, -18, 2.4, 8, 0]], path: 6 };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function heunginjimunOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
@@ -190,6 +209,15 @@ function heunginjimun(night: boolean): DioModel {
 
 // ───────────────── 광화문 (2023 복원 월대 포함) ─────────────────
 function gwanghwamun(night: boolean): DioModel {
+  const { group, ready } = lmGroup("gwanghwamun", night, [-30.3, -9.6, 30.3, 58.1, 24.4], gwanghwamunOld, (g) => {
+    sign(g, "光化門", false, 4.2, 0, 16.18, 4.47);
+    addLights(g, night, [[-12, 1.2, 11, -8, 13, 3], [12, 1.2, 11, 8, 13, 3], [0, 1.2, 12, 0, 14, 3]]);
+  });
+  return { group, ready, walk: [[-13, 9, 13, 52, 0.75], [-3, -24, 3, 7, 0]], path: 0 };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function gwanghwamunOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
@@ -230,6 +258,16 @@ function gwanghwamun(night: boolean): DioModel {
 
 // ───────────────── 경복궁 근정전 ─────────────────
 function gyeongbokgung(night: boolean): DioModel {
+  const cz = -10;
+  const { group, ready } = lmGroup("gyeongbokgung", night, [-49.4, -54.4, 49.4, 57.2, 25.5], gyeongbokgungOld, (g) => {
+    sign(g, "勤政殿", true, 1.15, 0, 15.01, -2.48);
+    addLights(g, night, [[-14, 3.6, cz + 17, -8, 12, cz + 4], [14, 3.6, cz + 17, 8, 12, cz + 4], [0, 3.6, cz + 18, 0, 14, cz + 4]], "#ffc98a", 1.3);
+  });
+  return { group, ready, walk: [[-38, cz + 24, 38, 44, 0.1], [-36, -44, -27, cz + 20, 0.1], [27, -44, 36, cz + 20, 0.1], [-19, cz + 15.6, 19, cz + 19, 1.5]], path: 10, keep: [49, 54] };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function gyeongbokgungOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
@@ -347,6 +385,15 @@ export function water(night: boolean) {
 
 // ───────────────── 종묘 정전 ─────────────────
 function jongmyo(night: boolean): DioModel {
+  const h = 1.3, zp = -12;
+  const { group, ready } = lmGroup("jongmyo", night, [-51.5, -30, 51.5, 64, 14.4], jongmyoOld, (g) => {
+    addLights(g, night, [[-25, h + 0.3, 0, -25, 6, zp], [25, h + 0.3, 0, 25, 6, zp], [0, h + 0.3, 2, 0, 6, zp]], "#ffc98a", 1.2);
+  });
+  return { group, ready, walk: [[-44, -8, 44, 32, h + 0.08], [-1.4, 34, 1.4, 62, 0]], path: 3 };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function jongmyoOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
@@ -391,6 +438,22 @@ function jongmyo(night: boolean): DioModel {
 // ───────────────── 청와대 본관 ─────────────────
 function cheongwadae(night: boolean): DioModel {
   const kit = makeKit(night);
+  const wall = kit.M("#ffffff", windowTex({ bg: "#ece6da", frame: "#bfb39e", win: "#38424c", lit: night ? "#ffe0a8" : undefined, cols: 3, rows: 2, ww: 0.5, wh: 0.66 }), night ? { emissive: new THREE.Color("#2a2010"), emissiveIntensity: 0.5 } : {});
+  const zc = -14, D = 11;
+  const { group, ready } = lmGroup(
+    "cheongwadae",
+    night,
+    [-50.7, -31.6, 50.7, 49, 24.5],
+    cheongwadaeOld,
+    (g) => addLights(g, night, [[-18, 0.4, zc + D + 8, -14, 12, zc], [18, 0.4, zc + D + 8, 14, 12, zc], [0, 0.4, zc + D + 9, 0, 14, zc]], "#ffe2b5", 1.3),
+    { GB_cwWall: wall },
+  );
+  return { group, ready, walk: [[-6, zc + D + 6, 6, zc + D + 50, 0.12], [-46, zc + D + 6, 46, zc + D + 12, 0.1]], path: 10 };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function cheongwadaeOld(night: boolean): DioModel {
+  const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
   const wall = kit.M("#ffffff", windowTex({ bg: "#ece6da", frame: "#bfb39e", win: "#38424c", lit: night ? "#ffe0a8" : undefined, cols: 3, rows: 2, ww: 0.5, wh: 0.66 }), night ? { emissive: new THREE.Color("#2a2010"), emissiveIntensity: 0.5 } : {});
@@ -432,6 +495,30 @@ function cheongwadae(night: boolean): DioModel {
 
 // ───────────────── 봉은사: 대웅전 + 미륵대불 ─────────────────
 function bongeunsa(night: boolean): DioModel {
+  const bx = 24, bz = -6;
+  const { group, ready } = lmGroup("bongeunsa", night, [-36, -20, 30, 24, 25.5], bongeunsaOld, (g) => {
+    bongeunsaLanterns(g, night);
+    addLights(g, night, [[bx - 6, 1.7, bz + 6, bx, 16, bz], [-6, 0.3, 4, -3, 6, -8], [6, 0.3, 4, 3, 6, -8]], "#ffd39a", 1.2);
+  });
+  return { group, ready, walk: [[-14, -1, 14, 16, 0.08], [17, 1, 31, 8, 0]], path: 6 };
+}
+
+/** 봉은사 마당 위 연등 줄 */
+function bongeunsaLanterns(g: THREE.Group, night: boolean) {
+  const cols = ["#e8505b", "#f9a826", "#ff7eb6", "#46b07a", "#3c8dde", "#fff1c9"];
+  const lantGeo = new THREE.SphereGeometry(0.32, 8, 6);
+  const rr = rng(11);
+  for (let row = 0; row < 6; row++)
+    for (let i = 0; i < 20; i++) {
+      const m = new THREE.MeshStandardMaterial({ color: cols[Math.floor(rr() * cols.length)], emissive: night ? new THREE.Color(cols[(row + i) % cols.length]) : new THREE.Color(0), emissiveIntensity: night ? 1.4 : 0, roughness: 0.6 });
+      const l = new THREE.Mesh(lantGeo, m);
+      l.position.set(-13 + i * 1.35, 4.2 - Math.sin((i / 19) * Math.PI) * 0.5, 1 + row * 2.3);
+      g.add(l);
+    }
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function bongeunsaOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
@@ -475,19 +562,7 @@ function bongeunsa(night: boolean): DioModel {
   // 두 손 (가슴 앞)
   b.add(new THREE.BoxGeometry(1.1, 1.4, 0.6).translate(bx - 0.6, 3.8 + 11.5, bz + 2.5), gran);
   b.add(new THREE.BoxGeometry(1.0, 0.7, 0.9).translate(bx + 0.7, 3.8 + 9.5, bz + 2.4), gran);
-  // 연등 줄 (마당 위)
-  const cols = ["#e8505b", "#f9a826", "#ff7eb6", "#46b07a", "#3c8dde", "#fff1c9"];
-  const lantGeo = new THREE.SphereGeometry(0.32, 8, 6);
-  const lants: THREE.Mesh[] = [];
-  const rr = rng(11);
-  for (let row = 0; row < 6; row++)
-    for (let i = 0; i < 20; i++) {
-      const m = new THREE.MeshStandardMaterial({ color: cols[Math.floor(rr() * cols.length)], emissive: night ? new THREE.Color(cols[(row + i) % cols.length]) : new THREE.Color(0), emissiveIntensity: night ? 1.4 : 0, roughness: 0.6 });
-      const l = new THREE.Mesh(lantGeo, m);
-      l.position.set(-13 + i * 1.35, 4.2 - Math.sin((i / 19) * Math.PI) * 0.5, 1 + row * 2.3);
-      lants.push(l);
-      g.add(l);
-    }
+  bongeunsaLanterns(g, night);
   b.build(g);
   addLights(g, night, [[bx - 6, 1.7, bz + 6, bx, 16, bz], [-6, 0.3, 4, -3, 6, -8], [6, 0.3, 4, 3, 6, -8]], "#ffd39a", 1.2);
   return { group: g, walk: [[-14, -1, 14, 16, 0.08], [17, 1, 31, 8, 0]], path: 6 };

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { Batch, balustrade, eaveY, hall, lathe, makeKit, rng, roof, scaleUV, steps, tiledWall, windowTex, type Kit, type RoofOpt } from "./dioramaKit";
 import { centered, ctex, sign, V, water, type DioModel } from "./dioramaModels";
 import { bigTree, stoneMats, templeHall } from "./dioramaModels2";
+import { lmInto } from "./landmarkGlb";
 
 /**
  * 디오라마 10차: 관광공사 사진으로 다시 그린 정밀 모형.
@@ -410,11 +411,13 @@ function deoksugungPalace(night: boolean): DioModel {
   const lawn = kit.M("#79a85a", undefined, { roughness: 1 });
   const bronze = kit.M("#4f5a46", undefined, { roughness: 0.5, metalness: 0.45 });
   const clears: [number, number, number][] = [];
+  const readies: (Promise<void> | undefined)[] = [];
 
   // ── 중화전 일곽: 박석 마당·삼도·품계석, 2단 월대(난간 없음), 정면 5칸 단층 팔작, 금빛 꽃살문 ──
   {
     const [x, z, a] = DK.junghwajeon;
-    placeBuilt(g, x, z, southRY(a), (b, gg) => {
+    // 블렌더 모형 (scripts/blender/seoul_palaces.py) — 받지 못하면 아래 예전 모형
+    const old = (b: Batch) => {
       b.box(62, 0.1, 50, kit.m.paving, 0, 0, 38, 0, [62 / 6, 50 / 6]);
       b.box(6.2, 0.13, 46, kit.m.stoneLight, 0, 0.08, 39);
       for (const sx of [-3.1, -1.05, 1.05, 3.1]) b.box(0.32, 0.18, 46, kit.m.granite, sx, 0.08, 39);
@@ -431,15 +434,31 @@ function deoksugungPalace(night: boolean): DioModel {
       for (const sx of [-1, 1]) steps(kit, b, sx * 12.5, 0, 2.2 + 14.5, 1.0, 3.2, 1);
       // 드므 (방화수 그릇)
       for (const sx of [-1, 1]) b.add(lathe([[0, 0.5], [0.15, 0.72], [0.9, 0.78], [0.95, 0.7]], 16).translate(sx * 13.5, y, 10.5), bronze);
-      const h = templeHall(gold, b, { xw: [4.0, 4.5, 5.0, 4.5, 4.0], zw: [3.2, 3.6, 3.6, 3.2], z: 0, y, colH: 5.0, roofH: 6.2, over: 3.3, type: "hipgable", plat: 0.55, bracket: 1.25, colR: 0.4, sides: "window" });
-      sign(gg, "中和殿", false, 3.4, 0, h.colTop - 0.8, h.front + 0.8);
-    });
+      templeHall(gold, b, { xw: [4.0, 4.5, 5.0, 4.5, 4.0], zw: [3.2, 3.6, 3.6, 3.2], z: 0, y, colH: 5.0, roofH: 6.2, over: 3.3, type: "hipgable", plat: 0.55, bracket: 1.25, colR: 0.4, sides: "window" });
+    };
+    const gg = placeBuilt(g, x, z, southRY(a), () => undefined);
+    readies.push(
+      lmInto(gg, "deoksugung-junghwajeon", night, [-31, -12.4, 31, 63, 15.7], { GB_lattice: gold.m.lattice }, () => {
+        const b = new Batch();
+        old(b);
+        b.build(gg);
+      }),
+    );
+    sign(gg, "中和殿", false, 3.4, 0, 8.0, 7.6);
     clears.push([x, z, 18]);
   }
   // 중화문 (정면 3칸 팔작)
   {
     const [x, z, a] = DK.junghwamun;
-    placeBuilt(g, x, z, southRY(a), (b, gg) => gateHouse(kit, b, gg, { bays: [4.2, 5.0, 4.2], d: 6.4, colH: 4.4, type: "hipgable", name: "中和門", doors: true }));
+    const gg = placeBuilt(g, x, z, southRY(a), () => undefined);
+    readies.push(
+      lmInto(gg, "deoksugung-junghwamun", night, [-10.9, -7.3, 10.9, 7.3, 10.9], undefined, () => {
+        const b = new Batch();
+        gateHouse(kit, b, new THREE.Group(), { bays: [4.2, 5.0, 4.2], d: 6.4, colH: 4.4, type: "hipgable", name: "中和門", doors: true });
+        b.build(gg);
+      }),
+    );
+    sign(gg, "中和門", false, 2.7, 0, 5.3, 3.75);
     clears.push([x, z, 11]);
   }
   // 마당 남동쪽에 남은 행각 (맞배)
@@ -714,6 +733,7 @@ function deoksugungPalace(night: boolean): DioModel {
   const inBox = (x: number, z: number) => clears.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r + 2);
   return {
     group: g,
+    ready: Promise.all(readies).then(() => undefined),
     keep: [140, 92],
     clears,
     walk: [[-40, 18, -14, 60, 0.12], [-12, -48, 20, -28, 0.07], [40, 30, 120, 40, 0.02], [-100, -30, -62, -4, 0.08]],
