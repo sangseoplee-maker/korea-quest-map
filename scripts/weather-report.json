@@ -1,14 +1,14 @@
 {
- "at": "2026-12-17T13:57:28.166Z",
+ "at": "2026-12-17T22:50:54.713Z",
  "report": {
   "kma": "78시간",
-  "서울-PM10": "오류: The operation was aborted due to timeout",
-  "서울-PM25": "오류: The operation was aborted due to timeout",
+  "서울-PM10": "4건",
+  "서울-PM25": "4건",
   "kma-busan": "78시간",
-  "부산-PM10": "오류: The operation was aborted due to timeout",
-  "부산-PM25": "14건",
+  "부산-PM10": "4건",
+  "부산-PM25": "4건",
   "kma-gangwon": "78시간",
-  "영동-PM10": "오류: The operation was aborted due to timeout",
-  "영동-PM25": "오류: The operation was aborted due to timeout"
+  "영동-PM10": "4건",
+  "영동-PM25": "4건"
  }
 }
