@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { Batch, balustrade, eaveY, hall, lathe, makeKit, rng, roof, scaleUV, steps, tiledWall, windowTex, type Kit, type RoofOpt } from "./dioramaKit";
 import { centered, ctex, sign, V, water, type DioModel } from "./dioramaModels";
 import { bigTree, stoneMats, templeHall } from "./dioramaModels2";
-import { lmInto } from "./landmarkGlb";
+import { lmGroup, lmInto } from "./landmarkGlb";
 
 /**
  * 디오라마 10차: 관광공사 사진으로 다시 그린 정밀 모형.
@@ -758,12 +758,9 @@ function inPoly(x: number, z: number, p: P2[]) {
   return c;
 }
 
-function ddpReal(night: boolean): DioModel {
-  const kit = makeKit(night);
-  const g = new THREE.Group();
-  const b = new Batch();
-  // 알루미늄 판: 크기가 조금씩 다른 판 + 작은 구멍 점 무늬, 밤엔 판 사이로 새는 빛
-  const panelT = ctex(256, 256, (x) => {
+/** DDP 알루미늄 판 (크기가 조금씩 다른 판 + 작은 구멍 점 무늬) */
+function ddpPanelTex() {
+  return ctex(256, 256, (x) => {
     const r = rng(21);
     for (let j = 0; j < 8; j++)
       for (let i = 0; i < 16; i++) {
@@ -776,7 +773,10 @@ function ddpReal(night: boolean): DioModel {
         }
       }
   });
-  const litT = ctex(256, 256, (x, w, h) => {
+}
+/** DDP 밤에 판 사이로 새는 빛 */
+function ddpLitTex() {
+  return ctex(256, 256, (x, w, h) => {
     x.fillStyle = "#000";
     x.fillRect(0, 0, w, h);
     const r = rng(22);
@@ -787,6 +787,35 @@ function ddpReal(night: boolean): DioModel {
           x.fillRect(i * 16, j * 32, 15, 31);
         }
   });
+}
+
+function ddpReal(night: boolean): DioModel {
+  const kit = makeKit(night);
+  const panelT = ddpPanelTex();
+  const alu = kit.M("#ffffff", panelT, { roughness: 0.3, metalness: 0.6, ...(night ? { emissive: new THREE.Color("#ffe9c4"), emissiveMap: ddpLitTex(), emissiveIntensity: 0.45 } : {}) });
+  const { group, ready } = lmGroup("ddp", night, [-50.8, -199.5, 134.2, 74, 23.2], ddpOld, () => undefined, { GB_alu: alu });
+  const clears: [number, number, number][] = [];
+  for (let x = -40; x <= 130; x += 18) for (let z = -195; z <= 70; z += 18) if (inPoly(x, z, DDP)) clears.push([x, z, 16]);
+  return {
+    group,
+    ready,
+    keep: [100, 120],
+    clears,
+    walk: [[-60, 30, -54, 80, 0.1], [95, -150, 101, -60, 0.1], [20, 78, 110, 84, 0.1]],
+    path: 0,
+    cam: { yaw: 0.9, dist: 0.7, lift: 0.5 },
+    noTree: (x, z) => inPoly(x, z, DDP) || Math.hypot(x - 40, z + 40) < 40,
+  };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function ddpOld(night: boolean): DioModel {
+  const kit = makeKit(night);
+  const g = new THREE.Group();
+  const b = new Batch();
+  // 알루미늄 판: 크기가 조금씩 다른 판 + 작은 구멍 점 무늬, 밤엔 판 사이로 새는 빛
+  const panelT = ddpPanelTex();
+  const litT = ddpLitTex();
   const alu = kit.M("#ffffff", panelT, { roughness: 0.3, metalness: 0.6, ...(night ? { emissive: new THREE.Color("#ffe9c4"), emissiveMap: litT, emissiveIntensity: 0.45 } : {}) });
   const grass = kit.M("#73a853", undefined, { roughness: 1 });
   const bev = 7.5, H = 24;

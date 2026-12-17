@@ -3,6 +3,7 @@ import { Batch, beam, eaveY, glassTex, lathe, makeKit, rng, roof, scaleUV, tiled
 import { V, addLights, ctex, hanokL, houseMats, placed, sign, water, type DioModel } from "./dioramaModels";
 import { bigTree, rock, stoneMats, templeHall } from "./dioramaModels2";
 import { rectPavilion } from "./sights";
+import { lmGroup } from "./landmarkGlb";
 
 /**
  * 디오라마 5차: 남산 케이블카·세빛섬·동관왕묘·낙산 한양도성·탑골공원·올림픽공원 나홀로나무·청계광장·리움미술관·석촌호수,
@@ -237,7 +238,49 @@ function namsanCable(night: boolean): DioModel {
 }
 
 // ───────────────── 세빛섬: 한강 위 떠 있는 꽃잎 모양 유리 섬 셋 + 예빛섬, 뒤로 반포대교·잠수교 ─────────────────
+/** 세빛섬 유리 띠 무늬 (세로 살 + 가운데 가로줄) */
+function sebitMullTex() {
+  return ctex(256, 64, (x, w, h) => {
+    x.fillStyle = "#ffffff"; x.fillRect(0, 0, w, h);
+    x.fillStyle = "#c9d6d6"; for (let i = 0; i < w; i += 16) x.fillRect(i, 0, 2, h);
+    x.fillStyle = "#e8eeee"; x.fillRect(0, h * 0.48, w, 2);
+  });
+}
+
 function sebitseom(night: boolean): DioModel {
+  const kit = makeKit(night);
+  const mull = sebitMullTex();
+  const glows = ["#4e9c95", "#5aa7a0", "#6fb1ad"].map((c) => new THREE.MeshStandardMaterial({ color: c, map: mull, roughness: 0.08, metalness: 0.55, transparent: true, opacity: 0.93, emissive: new THREE.Color("#000"), emissiveIntensity: 0 }));
+  const { group, ready } = lmGroup("sebitseom", night, [-200, -99.8, 200, 64, 27], sebitseomOld, (g) => {
+    const b = new Batch();
+    const sm = stoneMats(kit, night);
+    g.add(new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2).translate(0, 0.25, 0), water(night)));
+    // 반포한강공원 둔치 (앞)
+    b.box(400, 1.2, 140, sm.grass, 0, 0, 132);
+    b.box(400, 0.06, 7, kit.M("#cfc8bb"), 0, 1.2, 72);
+    b.box(400, 1.0, 4, kit.m.granite, 0, 0, 63);
+    b.build(g);
+    addLights(g, night, [[0, 20, 60, -38, 10, -4], [40, 20, 60, 30, 8, 0]], "#bcd8ff", 1.2);
+  }, { GB_isl1: glows[0], GB_isl2: glows[1], GB_isl3: glows[2] });
+  return {
+    group,
+    ready,
+    clip: true,
+    keep: [72, 50],
+    noTree: (_x, z) => z < 66,
+    ground: (_x, z) => (z > 62 ? 1.2 : 0.25),
+    walk: [[-90, 69, 90, 76, 0], [-6, 20, -2, 62, 2.1]],
+    update: night
+      ? (t) => glows.forEach((gm, i) => {
+          gm.emissive.setHSL((t * 0.04 + i * 0.33) % 1, 0.75, 0.5);
+          gm.emissiveIntensity = 0.9;
+        })
+      : undefined,
+  };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function sebitseomOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
@@ -257,11 +300,7 @@ function sebitseom(night: boolean): DioModel {
   }
   // 섬 셋 (사진 대조): 큰 섬(가빛)은 층마다 둥글게 휜 청록 유리 띠가 어긋나게 쌓인 모양, 가운데(채빛)는 낮은 2층,
   // 작은 섬(솔빛)은 낮은 유리 위로 흰 강철 그물 껍질이 둥글게 덮음. [x, z, 반지름, 납작, 돌림, 층들 [반지름 배수, 층 높이, x 어긋남]]
-  const mull = ctex(256, 64, (x, w, h) => {
-    x.fillStyle = "#ffffff"; x.fillRect(0, 0, w, h);
-    x.fillStyle = "#c9d6d6"; for (let i = 0; i < w; i += 16) x.fillRect(i, 0, 2, h);
-    x.fillStyle = "#e8eeee"; x.fillRect(0, h * 0.48, w, 2);
-  });
+  const mull = sebitMullTex();
   const pont = kit.M("#f4f5f6", undefined, { roughness: 0.5 });
   const slabM = kit.M("#eef1f2", undefined, { roughness: 0.4 });
   const glows: THREE.MeshStandardMaterial[] = [];

@@ -3,6 +3,7 @@ import { Batch, balustrade, beam, eaveY, gateBase, glassTex, hall, lathe, makeKi
 import { V, addLights, centered, ctex, pavilion, placed, sign, water, type DioModel } from "./dioramaModels";
 import { bigTree, rock, stoneMats, templeHall } from "./dioramaModels2";
 import { pine } from "./sights";
+import { lmGroup } from "./landmarkGlb";
 
 /**
  * 디오라마 4차: 선정릉·코엑스 별마당도서관·서울시청·서울중앙성원, 부산 바닷가(해운대·동백섬·태종대·오륙도·자갈치·흰여울·블루라인파크·송도·동래읍성),
@@ -254,12 +255,9 @@ function seonjeongneung(night: boolean): DioModel {
 }
 
 // ───────────────── 코엑스 별마당도서관: 13m 높이 서가 · 유리 천창 (앞을 잘라 안이 보이게) ─────────────────
-function coex(night: boolean): DioModel {
-  const kit = makeKit(night);
-  const g = new THREE.Group();
-  const b = new Batch();
-  const HX = 34, HZ = 26, H = 16;
-  const floorT = ctex(256, 256, (c, w) => {
+/** 별마당 나무 바닥 무늬 */
+function coexFloorTex() {
+  return ctex(256, 256, (c, w) => {
     c.fillStyle = "#e9e2d6";
     c.fillRect(0, 0, w, w);
     c.strokeStyle = "#d6cdbd";
@@ -273,9 +271,10 @@ function coex(night: boolean): DioModel {
       c.stroke();
     }
   });
-  b.box(HX * 2, 0.3, HZ * 2, kit.M("#c79a68", floorT, { roughness: 0.55 }), 0, 0, 0, 0, [HX / 6, HZ / 6]); // 사진 대조: 따뜻한 나무 바닥
-  // 책장 무늬 (사진 대조): 밝은 원목 네모 칸 격자, 칸마다 세운 책·눕힌 책·표지를 보인 책
-  const shelfT = ctex(256, 256, (c, w, h) => {
+}
+/** 별마당 책장 무늬 (1.7m 마다 네모 칸 4×4) */
+function coexShelfTex() {
+  return ctex(256, 256, (c, w, h) => {
     c.fillStyle = "#b98552";
     c.fillRect(0, 0, w, h);
     const r = rng(12);
@@ -290,6 +289,50 @@ function coex(night: boolean): DioModel {
         else for (let x = x0 + 2; x < x0 + iw - 4; ) { const bw = 3 + r() * 5; const bh = iw * (0.6 + r() * 0.35); c.fillStyle = cols[Math.floor(r() * cols.length)]; c.fillRect(x, y0 + iw - bh, bw - 1, bh); x += bw; }
       }
   });
+}
+/** 별마당 삼각 격자 천창 (반투명) */
+function coexSkyTex() {
+  return ctex(256, 256, (c, w, h) => {
+    c.clearRect(0, 0, w, h);
+    c.fillStyle = "rgba(235,240,244,0.25)"; c.fillRect(0, 0, w, h);
+    c.strokeStyle = "rgba(205,210,214,0.7)"; c.lineWidth = 3;
+    for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(i * w / 2, 0); c.lineTo(i * w / 2 + w, h); c.stroke(); c.beginPath(); c.moveTo(i * w / 2 + w, 0); c.lineTo(i * w / 2, h); c.stroke(); }
+    c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.moveTo(0, 2); c.lineTo(w, 2); c.stroke();
+  });
+}
+
+function coex(night: boolean): DioModel {
+  const kit = makeKit(night);
+  const HX = 34, HZ = 26, H = 16, SH = 13;
+  const shelfT = coexShelfTex();
+  const floorT = coexFloorTex();
+  const shelf = kit.M("#ffffff", shelfT, night ? { emissive: new THREE.Color("#ffffff"), emissiveMap: shelfT, emissiveIntensity: 0.25 } : { roughness: 0.8 });
+  const { group, ready } = lmGroup("coex", night, [-34.3, -26, 38, 26, 16.5], coexOld, (g) => {
+    const triT = coexSkyTex();
+    const roofG = new THREE.PlaneGeometry(HX * 2, HZ * 2).rotateX(-Math.PI / 2);
+    scaleUV(roofG, HX / 4, HZ / 4);
+    g.add(new THREE.Mesh(roofG.translate(0, H + 0.35, 0), new THREE.MeshStandardMaterial({ map: triT, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.3, metalness: 0.4 })));
+    sign(g, "별마당도서관", false, 6, -13, SH + 1.6, -0.5);
+    if (night)
+      for (let i = 0; i < 5; i++) {
+        const l = new THREE.PointLight("#ffd9a0", 90, 30);
+        l.position.set(-20 + i * 10, 10, -6);
+        g.add(l);
+      }
+  }, { GB_shelf: shelf, GB_floorWood: kit.M("#c79a68", floorT, { roughness: 0.55 }) });
+  return { group, ready, keep: [HX + 2, HZ + 2], noTree: (x, z) => Math.abs(x) < HX + 3 && Math.abs(z) < HZ + 3, walk: [[-HX + 12, -10, HX - 12, HZ - 2, 0.3]], path: 8 };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function coexOld(night: boolean): DioModel {
+  const kit = makeKit(night);
+  const g = new THREE.Group();
+  const b = new Batch();
+  const HX = 34, HZ = 26, H = 16;
+  const floorT = coexFloorTex();
+  b.box(HX * 2, 0.3, HZ * 2, kit.M("#c79a68", floorT, { roughness: 0.55 }), 0, 0, 0, 0, [HX / 6, HZ / 6]); // 사진 대조: 따뜻한 나무 바닥
+  // 책장 무늬 (사진 대조): 밝은 원목 네모 칸 격자, 칸마다 세운 책·눕힌 책·표지를 보인 책
+  const shelfT = coexShelfTex();
   const shelf = kit.M("#ffffff", shelfT, night ? { emissive: new THREE.Color("#ffffff"), emissiveMap: shelfT, emissiveIntensity: 0.25 } : { roughness: 0.8 });
   const wood = kit.M("#b98552", undefined, { roughness: 0.6 });
   const SH = 13;
@@ -321,13 +364,7 @@ function coex(night: boolean): DioModel {
   for (let i = 0; i < 6; i++) b.box(5, 0.8, 1.8, wood, -14 + (i % 3) * 14, 0.3, 9 + Math.floor(i / 3) * 7);
   for (let k = 0; k < 4; k++) b.box(12, 0.45, 1.6, wood, 0, 0.3 + k * 0.45, -16 - k * 1.6);
   // 천장 (사진 대조): 삼각 격자 강철 천창 — 반투명 판 + 격자 무늬
-  const triT = ctex(256, 256, (c, w, h) => {
-    c.clearRect(0, 0, w, h);
-    c.fillStyle = "rgba(235,240,244,0.25)"; c.fillRect(0, 0, w, h);
-    c.strokeStyle = "rgba(205,210,214,0.7)"; c.lineWidth = 3;
-    for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(i * w / 2, 0); c.lineTo(i * w / 2 + w, h); c.stroke(); c.beginPath(); c.moveTo(i * w / 2 + w, 0); c.lineTo(i * w / 2, h); c.stroke(); }
-    c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.moveTo(0, 2); c.lineTo(w, 2); c.stroke();
-  });
+  const triT = coexSkyTex();
   const rib = kit.M("#e6e9ec", undefined, { metalness: 0.5, roughness: 0.3 });
   for (const sx of [-1, 1]) b.box(0.6, 0.9, HZ * 2, rib, sx * HX, H - 0.4, 0);
   b.build(g);
