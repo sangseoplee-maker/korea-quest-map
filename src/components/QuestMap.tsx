@@ -36,6 +36,8 @@ import AskAI from "./AskAI";
 import { cityOf, cityShape } from "@/lib/cities";
 import dynamic from "next/dynamic";
 import { DIORAMA_PLACES } from "@/lib/diorama";
+import { DISTRICT_OPEN, districtAt } from "@/lib/district";
+const DistrictView = dynamic(() => import("./DistrictView"), { ssr: false }); // 동네 디오라마 (열 때만 받음)
 import AreaFlyIn from "./AreaFlyIn";
 import { loadOuterParts } from "./map/outerCity";
 import SeoulLocator from "./SeoulLocator";
@@ -301,6 +303,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [walking, setWalking] = useState(false); // 디오라마 보기: 골목 걷기 (거리 높이 3인칭)
   const [walkEdge, setWalkEdge] = useState<{ id: string; lat: number; lon: number; face: number } | null>(null); // 지도 끝 → 이웃 지역
   const walkNext = useRef<{ lat: number; lon: number; face?: number; look?: boolean } | null>(null); // 이어 걷기: 새 지역이 뜨면 이 자리에서 걷기 시작
+  const [dist, setDist] = useState<{ id: string; place: { name: string; lat: number; lon: number }; night: boolean } | null>(null);
   const [tour, setTour] = useState<TourPlace[]>([]);
   const [shops, setShops] = useState<{ list: PublicMerchant[]; coupons: Coupon[] }>({ list: [], coupons: [] });
   const [events, setEvents] = useState<CultureEvent[]>([]);
@@ -2811,6 +2814,18 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         />
       )}
       {walking && <WalkPad locale={L} onMove={(x, y, run) => ctrlRef.current?.setWalkInput(x, y, run)} onStop={() => ctrlRef.current?.setWalk(false)} />}
+      {dist && (
+        <DistrictView
+          districtId={dist.id}
+          place={dist.place}
+          locale={L}
+          initialNight={dist.night}
+          onClose={() => {
+            setDist(null);
+            ctrlRef.current?.setPaused(false);
+          }}
+        />
+      )}
 
       {sel && (
         <section className={`${s.hud} ${s.detail}`}>
@@ -2839,6 +2854,22 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               🏝️ {t("dioOpen")}
             </button>
           )}
+          {(() => {
+            const d = districtAt(sel.lat, sel.lon);
+            return (
+              d && (
+                <button
+                  className={s.dioBtn}
+                  onClick={() => {
+                    ctrlRef.current?.setPaused(true); // 동네 디오라마 보는 동안 지도는 멈춤
+                    setDist({ id: d.id, place: { name: sel.name, lat: sel.lat, lon: sel.lon }, night });
+                  }}
+                >
+                  🗺️ {DISTRICT_OPEN[L]}
+                </button>
+              )
+            );
+          })()}
           {!sel.street && !sel.biz && <GoogleRating name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} fallbackUrl={mapLinks(sel).google} />}
           {!sel.biz && <AskAI name={sel.name} nameKo={sel.nameKo} area={area.name[L]} city={cityShape(cityOf(area)).name[L]} lat={sel.lat} lon={sel.lon} locale={L} />}
           {sel.mich && (
