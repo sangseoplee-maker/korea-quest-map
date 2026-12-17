@@ -1,14 +1,14 @@
 {
- "at": "2026-12-17T13:48:17.327Z",
+ "at": "2026-12-17T19:45:56.511Z",
  "report": {
-  "culture-A": "395/395",
+  "culture-A": "385/385",
   "culture-B": "9/9",
-  "tour-ko": 202,
+  "tour-ko": 201,
   "tour-en": 105,
   "tour-zh": 82,
   "tour-ja": 91,
-  "seoul": 1737,
-  "keptPast": 39,
+  "seoul": 1730,
+  "keptPast": 48,
   "translate": {
    "engine": "없음(저장된 번역만)",
    "en": {
@@ -25,7 +25,7 @@
    }
   },
   "events": 1100,
-  "withVenue": 195,
-  "inArea": 592
+  "withVenue": 191,
+  "inArea": 589
  }
 }
