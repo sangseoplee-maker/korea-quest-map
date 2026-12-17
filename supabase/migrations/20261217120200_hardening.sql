@@ -14,7 +14,9 @@ create index if not exists post_likes_user_id_idx on public.post_likes (user_id)
 create index if not exists push_subs_user_id_idx on public.push_subs (user_id);
 
 -- 로그인 안 한 사람에게 필요 없는 함수 (방 멤버 확인은 로그인 사용자 정책에서만 씀)
-revoke execute on function public.is_room_member(bigint) from anon;
+-- (PUBLIC에도 실행 권한이 있어서 PUBLIC까지 회수하고 로그인 사용자에게만 다시 줌)
+revoke execute on function public.is_room_member(bigint) from public, anon;
+grant execute on function public.is_room_member(bigint) to authenticated, service_role;
 -- is_admin()은 로그인 안 한 사람이 글을 읽을 때 정책 안에서 불리므로 그대로 둠 (항상 false)
 
 -- 같은 동작에 정책이 둘이면 둘 다 매번 돎 → 로그인 사용자 읽기 정책을 하나로
