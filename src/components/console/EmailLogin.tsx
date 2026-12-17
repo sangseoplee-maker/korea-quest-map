@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ID_RE, idAvailable, signIn, signUp } from "@/lib/account";
+import { ID_RE, idAvailable, signIn, signUp, type AccountType } from "@/lib/account";
 import c from "./console.module.css";
 
 const ERR: Record<string, string> = {
@@ -16,7 +16,7 @@ const ERR: Record<string, string> = {
 };
 
 /** 사장님·관리자 로그인: 아이디 + 비밀번호 (지도 앱과 같은 계정). 처음이면 여기서 바로 가입 */
-export default function EmailLogin({ title, hint, allowSignup = true }: { title: string; hint: string; allowSignup?: boolean }) {
+export default function EmailLogin({ title, hint, allowSignup = true, accountType = "user" }: { title: string; hint: string; allowSignup?: boolean; accountType?: AccountType }) {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [id, setId] = useState("");
   const [pw, setPw] = useState("");
@@ -33,7 +33,7 @@ export default function EmailLogin({ title, hint, allowSignup = true }: { title:
     else {
       if (pw !== pw2) e = "mismatch";
       else if ((await idAvailable(idc)) === false) e = "id_taken";
-      else e = await signUp({ username: idc, password: pw, nickname: nick.trim() || idc, resident: null, country: "", interests: [], prefs: {} });
+      else e = await signUp({ username: idc, password: pw, nickname: nick.trim() || idc, resident: null, country: "", interests: [], prefs: {}, account_type: accountType });
     }
     setBusy(false);
     if (e) setMsg(e === "mismatch" ? "비밀번호가 서로 달라요" : (ERR[e] ?? ERR.error));
