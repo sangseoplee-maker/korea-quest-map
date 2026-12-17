@@ -4117,6 +4117,10 @@
 }
 
 /* 랜드마크 카드: 디오라마로 보기 */
+.dioBtn + .dioBtn {
+  margin-left: 6px;
+}
+
 /* 장소 카드: 내 AI에게 물어보기 (질문을 채워 사용자의 AI를 엶) */
 .askAi { margin: 4px 0 8px; padding: 8px 10px; border: 1px solid #d9d2ff; border-radius: 12px; background: linear-gradient(180deg, #f7f5ff, #fff); color: #2b2540; }
 .askHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: var(--fs-md); }
