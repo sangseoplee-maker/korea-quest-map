@@ -9,6 +9,7 @@ import * as THREE from "three";
 import { makeKit } from "./dioramaKit";
 import { glbCached, loadGlb, type GlbPart } from "./glbModel";
 import { gbMaterials, gbMeshes } from "./gyeongbokHalls";
+import { graniteTexture } from "./granite";
 
 /** 크기 상자: [서 x, 북 z, 동 x, 남 z, 높이] */
 export type LmBox = [number, number, number, number, number];
@@ -57,12 +58,36 @@ export function lmMaterials(night: boolean): Record<string, THREE.Material> {
     GB_floorWood: M("#c79a68", undefined, { roughness: 0.55 }),
     GB_railGlass: new THREE.MeshStandardMaterial({ color: "#d6ecf5", transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }),
     GB_skylight: new THREE.MeshStandardMaterial({ color: "#ebf0f4", transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }),
+    // 3차 (scripts/blender/busan_gangwon.py): 무늬가 있는 것(GB_hWall·GB_flowerWall·GB_btShaft·GB_btGlass·GB_cine*·GB_sdGlass·GB_jdWall·GB_screen)은 장소마다 extra 로
+    GB_rock: rockMat(night ? "#7d776f" : "#b3a796"),
+    GB_rockDark: rockMat(night ? "#5d5852" : "#857b6e"),
+    GB_needle: M("#2f5a35", undefined, { roughness: 0.95, flatShading: true }),
+    GB_bronzeB: M("#7d6236", undefined, { roughness: 0.42, metalness: 0.75 }),
+    GB_blossom: M("#f6c9d4", undefined, { roughness: 0.9, flatShading: true }),
+    GB_blossom2: M("#fbe3e8", undefined, { roughness: 0.9, flatShading: true }),
+    GB_bamboo: M("#6f8f3e", undefined, { roughness: 0.6 }),
+    GB_bambooLeaf: M("#4f7d34", undefined, { roughness: 0.9, flatShading: true }),
+    GB_lamp: M("#fff2c8", undefined, night ? { emissive: new THREE.Color("#ffd98a"), emissiveIntensity: 2 } : { roughness: 0.3 }),
+    GB_sand2: M("#9a958c", undefined, { roughness: 1 }),
+    GB_rail: M("#8a8580", undefined, { roughness: 0.4, metalness: 0.7 }),
+    GB_sleeper: M("#5a4a3a", undefined, { roughness: 1 }),
+    GB_redRoof: M("#c9472c", undefined, { roughness: 0.7 }),
+    GB_orange: M("#e98a2f", undefined, { roughness: 0.5, metalness: 0.2 }),
+    GB_hWood: M("#8a6a48", undefined, { roughness: 0.85 }),
+    GB_onggi: M("#5b3a26", undefined, { roughness: 0.45, metalness: 0.1 }),
+    GB_jdBlue: M("#3f6fb5", undefined, { roughness: 0.6 }),
     GB_statue: M("#c9a14b", undefined, { roughness: 0.3, metalness: 0.85 }),
     GB_statueD: M("#a7822f", undefined, { roughness: 0.38, metalness: 0.8 }),
     GB_bronzeG: M("#3f3d36", undefined, { roughness: 0.42, metalness: 0.65 }),
     GB_bridge: M("#d5d9dd", undefined, { roughness: 0.7 }),
     GB_pier: M("#bfc3c6", undefined, { roughness: 0.8 }),
   };
+}
+
+function rockMat(color: string) {
+  const t = graniteTexture(true);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, flatShading: true, color });
 }
 
 function boundsBox(g: THREE.Object3D, box: LmBox) {
