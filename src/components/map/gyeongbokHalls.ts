@@ -10,12 +10,17 @@
  * glb 재질 이름 GB_<키>는 디오라마 키트 재질(makeKit)로, 키트에 없는 것(물·잔디·흙·솔잎 등)은 여기서 바꿈.
  * 디오라마 창(연못째)은 gyeongbokHallsDio.ts.
  * 근정전은 기존 경복궁 모형(dioramaModels.ts·landmarks.ts) 그대로 — 여기 전각은 그 둘레(지우는 원) 밖에만 놓음.
+ *
+ * 창덕궁 후원 부용지 일곽·창경궁 대온실은 `public/models/changdeok-garden.glb` (`scripts/blender/changdeok_garden.py`):
+ *  - Buyongji: 부용지 호안·섬·부용정·영화당·어수문·화계·주합루·서향각 (원점 = 연못 가운데)
+ *  - Daeonsil: 대온실·앞뜰 분수·화단 (원점 = OSM 본채 가운데)
  */
 import * as THREE from "three";
 import { makeKit } from "./dioramaKit";
 import { glbCached, loadGlb, type GlbPart } from "./glbModel";
 
 export const GB_GLB = "gyeongbok-pavilions.glb";
+export const CG_GLB = "changdeok-garden.glb";
 
 /** 노드마다 지도 자리 (OSM 윤곽 가운데) · 돌린 각(three rotation.y) · 나무를 비울 반너비 · 꼭대기 높이 */
 interface Spot {
@@ -30,6 +35,16 @@ interface Spot {
   top: number;
   /** 전각: 기존 궁궐 모형이 지운 자리 안이면 놓지 않음 (경회루·향원정은 연못째라 늘 놓음) */
   hall?: boolean;
+  /** glb 파일 (기본 GB_GLB) */
+  glb?: string;
+  /** 땅 위에 (높이 heightAt + 0.55) — hall이 아니어도. 없으면 연못 모형이라 y 0.5 */
+  ground?: boolean;
+  /** 나무 비울 네모 가운데 (노드 좌표 [x, z], 기본 원점) */
+  feetAt?: [number, number];
+  /** 지울 OSM 건물 원 (노드 좌표 [x, z, 반지름]) — 없으면 원점에 한 원 */
+  clr?: [number, number, number][];
+  /** 핀 자리 (노드 좌표 [x, z], 기본 원점) */
+  pinAt?: [number, number];
 }
 
 export const GB_SPOTS: Spot[] = [
@@ -39,6 +54,17 @@ export const GB_SPOTS: Spot[] = [
   { node: "Sajeongjeon", lat: 37.5790683, lon: 126.9770027, ry: -0.0487, hx: 13.5, hz: 10.5, top: 14, hall: true },
   { node: "Gangnyeongjeon", lat: 37.5795297, lon: 126.9770239, ry: -0.0303, hx: 20, hz: 18, top: 14, hall: true },
   { node: "Gyotaejeon", lat: 37.5799153, lon: 126.9770565, ry: -0.0179, hx: 17, hz: 12, top: 13, hall: true },
+  // 창덕궁 후원 부용지 일곽: 연못 긴 변을 따라 돌림, 핀은 부용정 위. 부용정·주합루·서향각·어수문·영화당 OSM 상자를 지움
+  {
+    node: "Buyongji", pin: "buyongji", glb: CG_GLB, lat: 37.581693, lon: 126.992886, ry: 0.3814,
+    hx: 46, hz: 46, feetAt: [0, -20], top: 7.5, pinAt: [0.5, 16.4],
+    clr: [[0.5, 15.9, 6], [2.1, -44.4, 12], [-22.5, -47.4, 13], [-4.1, -26, 5], [31.2, -12.3, 9]],
+  },
+  // 창경궁 대온실: 남쪽 앞뜰(분수·화단)까지
+  {
+    node: "Daeonsil", pin: "daeonsil", glb: CG_GLB, lat: 37.582982, lon: 126.994045, ry: 0.2558,
+    hx: 20, hz: 22, feetAt: [0, 5], top: 11.5, ground: true, clr: [[0, -1, 19]],
+  },
 ];
 
 /** glb 재질 이름 → 재질 (부를 때마다 새로: 지도는 다시 지을 때 재질을 버림) */
@@ -58,6 +84,19 @@ export function gbMaterials(night: boolean): Record<string, THREE.Material> {
     GB_leaf: M("#7d9a4a", undefined, { roughness: 0.9, flatShading: true }),
     GB_white: M("#eeece4", undefined, { roughness: 0.8 }),
     GB_gold: M("#c9a34a", undefined, { roughness: 0.45, metalness: 0.4, ...glow("#5a4210", 0.3) }),
+    // 대온실 유리: 반투명, 밤엔 안에서 불빛
+    GB_glass: M(night ? "#ffd9a0" : "#bfe3ec", undefined, {
+      roughness: 0.08,
+      metalness: 0.1,
+      transparent: true,
+      opacity: night ? 0.55 : 0.38,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      ...glow("#ffb867", 0.9),
+    }),
+    GB_hedge: M("#4f6e3a", undefined, { roughness: 1, flatShading: true }),
+    GB_flower: M("#d9738c", undefined, { roughness: 0.9 }),
+    GB_tileFloor: M("#b58b6e", undefined, { roughness: 0.85 }),
   });
   return out;
 }
@@ -66,11 +105,13 @@ export function gbMeshes(parts: GlbPart[], node: string, mats: Record<string, TH
   for (const p of parts) {
     if (p.node !== node) continue;
     const m = new THREE.Mesh(p.geo.clone(), mats[p.mat] ?? mats.GB_granite);
-    m.castShadow = p.mat !== "GB_water";
+    m.castShadow = p.mat !== "GB_water" && p.mat !== "GB_glass";
     m.receiveShadow = true;
     into.add(m);
   }
 }
+
+const xz = ([x, z]: [number, number]) => ({ x, z });
 
 export interface GyeongbokHallsMap {
   group: THREE.Group;
@@ -105,27 +146,41 @@ export function buildGyeongbokHallsMap(o: {
     const [x, z] = o.toXZ(s.lat, s.lon);
     if (!o.inArea(x, z)) continue;
     if (s.hall && o.skip(x, z)) continue;
-    const y = s.hall ? o.heightAt(x, z) + 0.55 : 0.5;
+    const y = s.hall || s.ground ? o.heightAt(x, z) + 0.55 : 0.5;
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = s.ry;
     group.add(g);
     placed.push([s, g]);
-    clears.push({ x, z, r: s.hall ? Math.hypot(s.hx, s.hz) * 0.8 : s.node === "Gyeonghoeru" ? 24 : 9 });
-    feet.push({ x, z, ry: s.ry, hx: s.hx, hz: s.hz });
-    if (s.pin) tops.set(s.pin, new THREE.Vector3(x, y + s.top + 3, z));
+    // 노드 좌표 [lx, lz] → 지도 (three rotation.y: 로컬 +x → (cos, -sin))
+    const c = Math.cos(s.ry),
+      sn = Math.sin(s.ry);
+    const at = (lx: number, lz: number): [number, number] => [x + lx * c + lz * sn, z - lx * sn + lz * c];
+    if (s.clr) for (const [lx, lz, r] of s.clr) clears.push({ ...xz(at(lx, lz)), r });
+    else clears.push({ x, z, r: s.hall ? Math.hypot(s.hx, s.hz) * 0.8 : s.node === "Gyeonghoeru" ? 24 : 9 });
+    feet.push({ ...xz(at(...(s.feetAt ?? [0, 0]))), ry: s.ry, hx: s.hx, hz: s.hz });
+    if (s.pin) {
+      const [px, pz] = at(...(s.pinAt ?? [0, 0]));
+      tops.set(s.pin, new THREE.Vector3(px, y + s.top + 3, pz));
+    }
   }
   if (!placed.length) return null;
   const mats = gbMaterials(o.night);
-  const fill = (parts: GlbPart[]) => {
-    for (const [s, g] of placed) gbMeshes(parts, s.node, mats, g);
-  };
-  const have = glbCached(GB_GLB);
-  let ready: Promise<void> | undefined;
-  if (have) fill(have);
-  else
-    ready = loadGlb(GB_GLB)
-      .then(fill)
-      .catch(() => undefined);
+  const readies: Promise<void>[] = [];
+  for (const file of new Set(placed.map(([s]) => s.glb ?? GB_GLB))) {
+    const mine = placed.filter(([s]) => (s.glb ?? GB_GLB) === file);
+    const fill = (parts: GlbPart[]) => {
+      for (const [s, g] of mine) gbMeshes(parts, s.node, mats, g);
+    };
+    const have = glbCached(file);
+    if (have) fill(have);
+    else
+      readies.push(
+        loadGlb(file)
+          .then(fill)
+          .catch(() => undefined),
+      );
+  }
+  const ready = readies.length ? Promise.all(readies).then(() => undefined) : undefined;
   return { group, clears, feet, tops, ready };
 }
