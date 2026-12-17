@@ -1,5 +1,7 @@
 "use client";
-// 앱 프로토타입: 하단 탭 4개 (지도 · 커뮤니티 · 관광정보 · 내 정보)
+// 앱 프로토타입: 하단 탭 (지도 · 커뮤니티 · 관광정보 · 내 정보)
+// 출시 전 정리: 커뮤니티 탭은 아직 예시 글(더미)이라 COMMUNITY_ON으로 켜고 끔. 끄면 지도 카드의 '이곳 이야기·글쓰기'도 숨김.
+// 내 정보는 지도 안의 진짜 계정 패널(로그인·스탬프·탈퇴)을 연다(예시 쿠폰·가짜 스크랩이 든 MyTab은 안 씀).
 // 지도 탭은 지금까지 만든 지도 앱(QuestMap)을 그대로 넣고, 다른 탭에 가도 계속 살아 있게 둔다.
 // 탭 ↔ 지도 잇기(links.ts): 탭 항목 → 지도 핀 카드, 지도 장소 카드 → 이곳 이야기·글쓰기·주변 관광정보,
 // 지도 지역이 바뀌면 관광정보 탭 지역도 따라감.
@@ -10,7 +12,6 @@ import { useProto } from "@/lib/protoStore";
 import QuestMap from "../QuestMap";
 import CommunityTab, { usePosts } from "./CommunityTab";
 import InfoTab from "./InfoTab";
-import MyTab, { type MySeg } from "./MyTab";
 import { postIndex, postsAbout, type AppLinks, type PlaceRef } from "./links";
 import type { Focus, Tab } from "./shared";
 import a from "./App.module.css";
@@ -31,14 +32,15 @@ const ICONS: Record<Tab, React.ReactNode> = {
     </>
   ),
 };
-const LABEL: Record<Tab, string> = { map: "지도", community: "커뮤니티", info: "관광정보", me: "내 정보" };
+/** 커뮤니티 탭 보이기 (실제 커뮤니티 DB에 붙이기 전까지 false) */
+const COMMUNITY_ON = false;
+const LABEL: Partial<Record<Tab, string>> = COMMUNITY_ON ? { map: "지도", community: "커뮤니티", info: "관광정보", me: "내 정보" } : { map: "지도", info: "관광정보", me: "내 정보" };
 
 export default function AppShell({ locale }: { locale: Locale }) {
   const st = useProto();
   const [tab, setTab] = useState<Tab>("map");
   const [openId, setOpenId] = useState<string | null>(null);
   const [compose, setCompose] = useState<PostKind | null>(null);
-  const [mySeg, setMySeg] = useState<MySeg>("scrap");
   const [infoArea, setInfoArea] = useState("gyeongbok");
   const [about, setAbout] = useState<PlaceRef | null>(null); // 커뮤니티: 이 장소 글만
   const [composePlace, setComposePlace] = useState<PlaceRef | null>(null); // 글쓰기: 지도에서 고른 장소
@@ -55,7 +57,6 @@ export default function AppShell({ locale }: { locale: Locale }) {
     setTab("map");
     window.setTimeout(() => window.dispatchEvent(new CustomEvent("kqm-focus", { detail: f })), 80);
   }, []);
-  const unused = st.coupons.filter((c) => !c.used).length;
 
   // 지도 → 탭
   const posts = usePosts(st);
@@ -63,18 +64,22 @@ export default function AppShell({ locale }: { locale: Locale }) {
   const postCount = useCallback((r: PlaceRef) => postsAbout(idx, r).size, [idx]);
   const app = useMemo<AppLinks>(
     () => ({
-      postCount,
-      openPosts: (r) => {
-        setAbout(r);
-        setOpenId(null);
-        setTab("community");
-      },
-      write: (r) => {
-        setOpenId(null);
-        setComposePlace(r);
-        setCompose("review");
-        setTab("community");
-      },
+      ...(COMMUNITY_ON
+        ? {
+            postCount,
+            openPosts: (r: PlaceRef) => {
+              setAbout(r);
+              setOpenId(null);
+              setTab("community");
+            },
+            write: (r: PlaceRef) => {
+              setOpenId(null);
+              setComposePlace(r);
+              setCompose("review");
+              setTab("community");
+            },
+          }
+        : {}),
       openInfo: (r) => {
         setInfoArea(r.area);
         setNear(r);
@@ -100,7 +105,7 @@ export default function AppShell({ locale }: { locale: Locale }) {
         <QuestMap locale={locale} app={app} />
       </div>
 
-      {tab === "community" && (
+      {COMMUNITY_ON && tab === "community" && (
         <CommunityTab
           openId={openId}
           setOpenId={setOpenId}
@@ -126,33 +131,9 @@ export default function AppShell({ locale }: { locale: Locale }) {
           }}
           near={near}
           setNear={setNear}
-          postCount={postCount}
+          postCount={app.postCount}
           openPosts={app.openPosts}
           goMap={goMap}
-          toast={toast}
-          openWallet={() => {
-            setMySeg("coupons");
-            setTab("me");
-          }}
-        />
-      )}
-      {tab === "me" && (
-        <MyTab
-          locale={locale}
-          seg={mySeg}
-          setSeg={setMySeg}
-          goMap={goMap}
-          toast={toast}
-          openPost={(id) => {
-            setOpenId(id);
-            setTab("community");
-          }}
-          writeReview={() => {
-            setOpenId(null);
-            setComposePlace(null);
-            setCompose("review");
-            setTab("community");
-          }}
         />
       )}
 
@@ -169,6 +150,12 @@ export default function AppShell({ locale }: { locale: Locale }) {
             className={k === tab ? a.tabOn : ""}
             aria-current={k === tab ? "page" : undefined}
             onClick={() => {
+              if (k === "me") {
+                // 진짜 계정 패널은 지도 안에 있음 → 지도로 가서 연다
+                setTab("map");
+                window.setTimeout(() => window.dispatchEvent(new Event("kqm-open-account")), 80);
+                return;
+              }
               if (k === "community" && tab === "community") {
                 setOpenId(null);
                 setAbout(null);
@@ -180,7 +167,6 @@ export default function AppShell({ locale }: { locale: Locale }) {
               {ICONS[k]}
             </svg>
             {LABEL[k]}
-            {k === "me" && unused > 0 && <i className={a.badge}>{unused}</i>}
           </button>
         ))}
       </nav>

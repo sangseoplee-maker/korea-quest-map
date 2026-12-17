@@ -1706,6 +1706,12 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     window.addEventListener("kqm-route", on);
     return () => window.removeEventListener("kqm-route", on);
   }, []);
+  // 앱 껍데기의 '내 정보' 탭 → 진짜 계정 패널 열기
+  useEffect(() => {
+    const on = () => setPanel("account");
+    window.addEventListener("kqm-open-account", on);
+    return () => window.removeEventListener("kqm-open-account", on);
+  }, []);
   useEffect(() => {
     const id = routeReq.current;
     if (!id || loading || loadedArea !== area.id || !areaCourses.some((c) => c.id === id)) return;
@@ -3176,7 +3182,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
             </div>
           )}
           <div className={s.actions}>
-            <button className={s.primary} disabled={stamps.includes(sel.id)} onClick={() => stamp(sel)}>
+            <button className={s.primary} disabled={stamps.includes(sel.id)} onClick={() => (gpsRef.current && nearM(sel, gpsRef.current) < 150 ? stamp(sel) : flash(t("stampFar"), 3500))}>
               {stamps.includes(sel.id) ? `⭐ ${t("stamped")}` : t("stamp")}
             </button>
             {likeable && (
