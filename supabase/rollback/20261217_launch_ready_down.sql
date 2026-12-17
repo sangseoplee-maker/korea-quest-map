@@ -1,4 +1,4 @@
--- 되돌리기: 20261217120000_account_roles / 20261217120100_data_retention / 20261217120200_hardening
+-- 되돌리기: 20261217041741_account_roles / 20261217041805_data_retention / 20261217041823_hardening
 -- 반영 직전(2026-12-17) 실제 DB의 정의를 그대로 되살린다. 한 번에 실행 (트랜잭션).
 -- 주의: profiles.account_type, admins.role·note, admin_log, report_devices.xp_banked 칸의 값은 사라진다.
 --       가입 함수(signup)도 rollback/signup_before_20261217.ts 로 다시 배포해야 한다 (account_type 칸을 씀).

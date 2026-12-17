@@ -7,17 +7,19 @@
 `merchant_categories_market`, `merchant_deco`)는 DB 기록 그대로 옮겼어요. `community_policies`·`community_functions`는
 내용이 `community_tables` 파일에 이미 들어 있어 번호만 맞춘 빈 파일이에요.
 
-## 출시 준비로 새로 더한 것 (아직 실제 DB에 반영 안 함)
+## 출시 준비로 새로 더한 것 (2026-12-17 실제 DB에 반영함, 가입 함수 version 2 배포)
 | 파일 | 하는 일 |
 |---|---|
-| `20261217120000_account_roles.sql` | 일반 회원·가맹점 회원 구분(`profiles.account_type`), 총괄 관리자(`admins.role = owner`), 회원 관리 RPC, 관리 기록(`admin_log`) |
-| `20261217120100_data_retention.sql` | 오래된 개인정보 매일 정리(`purge_old_data`, 매일 03:17 KST) |
-| `20261217120200_hardening.sql` | 외래키 인덱스 11개, 쿠폰·소식 정책 정리, 불필요한 anon 실행 권한 회수 |
+| `20261217041741_account_roles.sql` | 일반 회원·가맹점 회원 구분(`profiles.account_type`), 총괄 관리자(`admins.role = owner`), 회원 관리 RPC, 관리 기록(`admin_log`) |
+| `20261217041805_data_retention.sql` | 오래된 개인정보 매일 정리(`purge_old_data`, 매일 03:17 KST) |
+| `20261217041823_hardening.sql` | 외래키 인덱스 11개, 쿠폰·소식 정책 정리, 불필요한 anon 실행 권한 회수 |
 
-## 반영 순서
-1. 위 세 마이그레이션을 차례로 적용
-2. 그다음 `signup` Edge Function 배포 (`account_type` 칸을 쓰므로 1번보다 먼저 배포하면 가입이 실패해요)
-3. 웹(콘솔) 배포
+## 반영 순서 (1·2번은 2026-12-17 끝남)
+1. 위 세 마이그레이션을 차례로 적용 — 끝남
+2. 그다음 `signup` Edge Function 배포 (`account_type` 칸을 쓰므로 1번보다 먼저 배포하면 가입이 실패해요) — 끝남
+3. 웹(콘솔) 배포 — 이 PR을 main에 병합하고 배포해야 `/biz` 가맹점 가입·`/admin` 회원 관리 화면이 보여요
+
+되돌릴 때: `supabase/rollback/20261217_launch_ready_down.sql`을 실행하고, `signup` 함수는 `supabase/rollback/signup_before_20261217.ts`로 다시 배포
 4. 첫 총괄 관리자 한 명은 SQL 편집기에서 직접 넣기:
    `insert into public.admins (user_id, role, note) values ('<사용자 uuid>', 'owner', '첫 총괄 관리자');`
    그 뒤로는 `/admin` → 회원 관리에서 임명·해제
