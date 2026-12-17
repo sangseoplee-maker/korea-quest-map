@@ -1,0 +1,87 @@
+/**
+ * 경회루·향원정 디오라마 창 모형 (블렌더 glb, 지도용·재질은 gyeongbokHalls.ts)
+ */
+import * as THREE from "three";
+import { addLights, type DioModel } from "./dioramaModels";
+import { fillFromGlb } from "./glbModel";
+import { GB_GLB, gbMaterials, gbMeshes } from "./gyeongbokHalls";
+
+/**
+ * 디오라마 창용: 연못째 (물·둘레 땅 포함). 받침 윗면(y 0) 아래로 물이 숨지 않게 모형을 LIFT만큼 올림
+ * (물 y -0.65 → 0.25, 연못 둘레 땅 0 → 0.9, 땅 고리 바깥 옆면이 받침까지 내려옴).
+ * shift = 받침 가운데에서 노드 원점까지 [x, z], 연못이 받침보다 크면 clip으로 가장자리에서 자름
+ */
+const LIFT = 0.9;
+function pondModel(
+  night: boolean,
+  node: string,
+  shift: [number, number],
+  bounds: [number, number, number],
+  keep: [number, number],
+  extra: Omit<DioModel, "group" | "ready" | "keep">,
+  /** 밤 조명 [x, y, z, 겨눈 x, y, z] (노드 좌표) */
+  lights: [number, number, number, number, number, number][],
+): DioModel {
+  const g = new THREE.Group();
+  const inner = new THREE.Group();
+  inner.position.set(shift[0], LIFT, shift[1]);
+  g.add(inner);
+  const mats = gbMaterials(night);
+  const ready = fillFromGlb(g, GB_GLB, bounds, (parts) => {
+    for (const n of [node, `${node}Water`, `${node}Ground`]) gbMeshes(parts, n, mats, inner);
+  });
+  addLights(inner, night, lights, "#ffc27a", 0.8);
+  return { group: g, ready, keep, clip: true, ...extra };
+}
+
+/** 경회루: 정면 동쪽 — 받침 가운데를 누각 서쪽으로 20m 두어 연못 서쪽(섬 둘)까지 담고, 서쪽 끝은 받침에서 자름 */
+function gyeonghoeru(night: boolean): DioModel {
+  const sx = 20;
+  const PT = 1.15 + LIFT; // 기단 윗면
+  return pondModel(
+    night,
+    "Gyeonghoeru",
+    [sx, 0],
+    [120, 22, 120],
+    [60, 60],
+    {
+      walk: [
+        [sx + 13.8, -17, sx + 17, 17, PT],
+        [sx - 17.5, -17, sx - 16.3, 17, PT],
+        [sx + 33, -50, sx + 45, 50, LIFT - 0.02],
+      ],
+      cam: { yaw: 1.05, dist: 0.6, lift: 0.6 },
+    },
+    [
+      [40, 3, -16, 0, 9, 0],
+      [40, 3, 16, 0, 9, 0],
+      [-30, 3, 0, 0, 9, 0],
+    ],
+  );
+}
+
+/** 향원정: 북쪽 연못 가운데 섬, 취향교는 섬 북쪽으로 — 남쪽 둔치에서 바라봄 (연못 둘레 땅은 받침 가장자리에서 자름) */
+function hyangwonjeong(night: boolean): DioModel {
+  const sz = -5.5;
+  return pondModel(
+    night,
+    "Hyangwonjeong",
+    [0, sz],
+    [84, 14, 84],
+    [40, 40],
+    {
+      walk: [
+        [-34, 42.5, 34, 44.8, LIFT - 0.02],
+        [-44.5, -30, -42, 30, LIFT - 0.02],
+      ],
+      cam: { yaw: 0.45, dist: 0.5, lift: 0.6 },
+    },
+    [
+      [0, 2.5, 30, 0, 6, 0],
+      [-22, 2.5, 10, 0, 6, 0],
+      [22, 2.5, 10, 0, 6, 0],
+    ],
+  );
+}
+
+export const BUILD10: Record<string, (night: boolean) => DioModel> = { gyeonghoeru, hyangwonjeong };

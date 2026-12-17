@@ -8,6 +8,8 @@ export const DIORAMA_PLACES = new Set([
   "heunginjimun",
   "gwanghwamun",
   "gyeongbokgung",
+  "gyeonghoeru", // 경회루 (블렌더 glb: components/map/gyeongbokHalls.ts)
+  "hyangwonjeong", // 향원정
   "jongmyo",
   "deoksugung",
   "cheongwadae",
