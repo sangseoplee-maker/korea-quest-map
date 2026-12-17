@@ -570,6 +570,18 @@ function bongeunsaOld(night: boolean): DioModel {
 
 // ───────────────── 명동성당 ─────────────────
 function cathedral(night: boolean): DioModel {
+  const T = 2.4;
+  const { group, ready } = lmGroup("cathedral", night, [-27, -47, 27, 35.2, 49.8], cathedralOld, (g) => {
+    const clock = new THREE.Mesh(new THREE.CircleGeometry(1.4, 24), new THREE.MeshStandardMaterial({ color: "#f3efe4", emissive: night ? new THREE.Color("#fff3d0") : new THREE.Color(0), emissiveIntensity: 0.8 }));
+    clock.position.set(0, 24.4, 26.25);
+    g.add(clock);
+    addLights(g, night, [[-8, T + 0.3, 34, -2, 30, 22], [8, T + 0.3, 34, 2, 30, 22], [-18, T + 0.3, 0, -10, 12, 0], [18, T + 0.3, 0, 10, 12, 0]], "#ffd39a", 1.3);
+  });
+  return { group, ready, walk: [[-24, 18, 24, 29, T], [-4, 31, 4, 46, 0]], path: 10 };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function cathedralOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
@@ -715,6 +727,15 @@ function lotte(night: boolean): DioModel {
 // ───────────────── 63빌딩 (금빛 유리, 위로 갈수록 좁아짐) ─────────────────
 function sixtythree(night: boolean): DioModel {
   const kit = makeKit(night);
+  const gT = glassTex({ glass: "#f0d58e", glass2: "#c29a52", mullion: "#9c7a3e", floors: 8, cols: 12, lit: night ? "#fff0c0" : undefined });
+  const gold = kit.M("#ffffff", gT, { roughness: 0.2, metalness: 0.15, ...(night ? { emissive: new THREE.Color("#ffffff"), emissiveMap: gT, emissiveIntensity: 0.35 } : {}) });
+  const { group, ready } = lmGroup("sixtythree", night, [-65, -35, 65, 75, 263.5], sixtythreeOld, () => undefined, { GB_g63: gold });
+  return { group, ready, walk: [[-50, 58, 50, 70, 0.2]], keep: [66, 62], path: 14 };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function sixtythreeOld(night: boolean): DioModel {
+  const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
   const gT = glassTex({ glass: "#f0d58e", glass2: "#c29a52", mullion: "#9c7a3e", floors: 8, cols: 12, lit: night ? "#fff0c0" : undefined });
@@ -751,33 +772,50 @@ function sixtythree(night: boolean): DioModel {
 }
 
 // ───────────────── 평화의 문 (올림픽공원) ─────────────────
+/** 평화의 문 날개 아래 단청빛 그림 (사신도를 닮은 오방색 무늬) */
+function peacePaintTex() {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 256;
+  const x = c.getContext("2d")!;
+  const cols = ["#1f5fae", "#d6402f", "#f2c230", "#2f8f5b", "#f4efe2"];
+  x.fillStyle = "#1d3f73";
+  x.fillRect(0, 0, 512, 256);
+  const r = rng(9);
+  for (let i = 0; i < 90; i++) {
+    x.strokeStyle = cols[i % cols.length];
+    x.lineWidth = 4 + r() * 10;
+    x.beginPath();
+    const sx = r() * 512, sy = r() * 256;
+    x.moveTo(sx, sy);
+    x.bezierCurveTo(sx + r() * 120 - 60, sy + r() * 80 - 40, sx + r() * 160 - 80, sy + r() * 80 - 40, sx + r() * 200 - 100, sy + r() * 60 - 30);
+    x.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 function peacegate(night: boolean): DioModel {
+  const kit = makeKit(night);
+  const paintT = peacePaintTex();
+  paintT.wrapS = paintT.wrapT = THREE.RepeatWrapping;
+  let flame: THREE.Mesh | undefined;
+  const { group, ready } = lmGroup("peace-gate", night, [-55, -37, 55, 53, 28.5], peacegateOld, (g) => {
+    flame = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.8, 10), new THREE.MeshStandardMaterial({ color: "#ff9a2e", emissive: new THREE.Color("#ff7a1a"), emissiveIntensity: 2 }));
+    flame.position.set(0, 2.6, 24);
+    g.add(flame);
+    addLights(g, night, [[-14, 0.4, 10, -14, 20, 0], [14, 0.4, 10, 14, 20, 0]], "#ffe1b0", 1.4);
+  }, { GB_paint: kit.M("#ffffff", paintT, { roughness: 0.6, side: THREE.DoubleSide }) });
+  return { group, ready, walk: [[-40, 8, 40, 46, 0.15]], path: 12, update: (t) => flame?.scale.set(1, 0.85 + 0.2 * Math.sin(t * 11), 1) };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function peacegateOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
-  // 날개 아래 단청빛 그림 (사신도를 닮은 오방색 무늬)
-  const paintT = (() => {
-    const c = document.createElement("canvas");
-    c.width = 512;
-    c.height = 256;
-    const x = c.getContext("2d")!;
-    const cols = ["#1f5fae", "#d6402f", "#f2c230", "#2f8f5b", "#f4efe2"];
-    x.fillStyle = "#1d3f73";
-    x.fillRect(0, 0, 512, 256);
-    const r = rng(9);
-    for (let i = 0; i < 90; i++) {
-      x.strokeStyle = cols[i % cols.length];
-      x.lineWidth = 4 + r() * 10;
-      x.beginPath();
-      const sx = r() * 512, sy = r() * 256;
-      x.moveTo(sx, sy);
-      x.bezierCurveTo(sx + r() * 120 - 60, sy + r() * 80 - 40, sx + r() * 160 - 80, sy + r() * 80 - 40, sx + r() * 200 - 100, sy + r() * 60 - 30);
-      x.stroke();
-    }
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
-  })();
+  const paintT = peacePaintTex();
   const paint = kit.M("#ffffff", paintT, { roughness: 0.6, side: THREE.DoubleSide });
   const conc = kit.M("#d9d2c4", undefined, { roughness: 0.85 });
   const topM = kit.M("#8f9aa3", undefined, { roughness: 0.5, metalness: 0.2 });
@@ -1281,16 +1319,9 @@ function seouldal(night: boolean): DioModel {
 }
 
 // ───────────────── 롯데월드 매직아일랜드 (석촌호수) ─────────────────
-function magicIsland(night: boolean): DioModel {
-  const kit = makeKit(night);
-  const g = new THREE.Group();
-  const b = new Batch();
-  g.add(new THREE.Mesh(new THREE.PlaneGeometry(160, 120).rotateX(-Math.PI / 2).translate(0, 0.15, -6), water(night)));
-  // 섬 + 돌 호안
-  b.add(new THREE.CylinderGeometry(30, 31, 2.2, 48).translate(0, 1.1, -10), kit.m.granite);
-  b.add(new THREE.CylinderGeometry(29.6, 29.6, 0.2, 48).translate(0, 2.25, -10), kit.M("#d8cfbd", undefined, { roughness: 1 }));
-  // 성: 흰 벽, 파란 비늘 원뿔 지붕, 금빛 끝
-  const scale = ctex(128, 128, (x, w, h) => {
+/** 마법의 성 파란 비늘 지붕 무늬 */
+function castleScaleTex() {
+  return ctex(128, 128, (x, w, h) => {
     x.fillStyle = "#2a6fb6";
     x.fillRect(0, 0, w, h);
     for (let r = 0; r < 8; r++)
@@ -1301,6 +1332,30 @@ function magicIsland(night: boolean): DioModel {
         x.fill();
       }
   });
+}
+
+function magicIsland(night: boolean): DioModel {
+  const kit = makeKit(night);
+  const scaleT = castleScaleTex();
+  scaleT.repeat.set(6, 3);
+  const { group, ready } = lmGroup("magic-island", night, [-30.9, -40.9, 30.9, 57.2, 69.5], magicIslandOld, (g) => {
+    g.add(new THREE.Mesh(new THREE.PlaneGeometry(160, 120).rotateX(-Math.PI / 2).translate(0, 0.15, -6), water(night)));
+    addLights(g, night, [[-14, 2.5, 6, 0, 24, -14], [14, 2.5, 6, 0, 24, -14]], "#ffe8c0", 1.6);
+  }, { GB_scale: kit.M("#ffffff", scaleT, { roughness: 0.35, metalness: 0.1 }) });
+  return { group, ready, keep: [30, 54], clip: true, noTree: (_x, z) => z < 54, walk: [[-60, 55, 60, 64, 0.25], [-3.5, 18, 3.5, 54, 3.4], [-24, -2, 24, 10, 2.35]], path: 0 };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function magicIslandOld(night: boolean): DioModel {
+  const kit = makeKit(night);
+  const g = new THREE.Group();
+  const b = new Batch();
+  g.add(new THREE.Mesh(new THREE.PlaneGeometry(160, 120).rotateX(-Math.PI / 2).translate(0, 0.15, -6), water(night)));
+  // 섬 + 돌 호안
+  b.add(new THREE.CylinderGeometry(30, 31, 2.2, 48).translate(0, 1.1, -10), kit.m.granite);
+  b.add(new THREE.CylinderGeometry(29.6, 29.6, 0.2, 48).translate(0, 2.25, -10), kit.M("#d8cfbd", undefined, { roughness: 1 }));
+  // 성: 흰 벽, 파란 비늘 원뿔 지붕, 금빛 끝
+  const scale = castleScaleTex();
   const blue = kit.M("#ffffff", scale, { roughness: 0.35, metalness: 0.1 });
   const white = kit.M("#ffffff", windowTex({ bg: "#f3efe6", frame: "#d6cfc0", win: "#5a6b85", lit: night ? "#ffe0a0" : undefined, cols: 3, rows: 2, arch: true, ww: 0.3, wh: 0.5 }), night ? { emissive: new THREE.Color("#3a3020"), emissiveIntensity: 0.4 } : {});
   const gold = kit.M("#e0b44a", undefined, { roughness: 0.3, metalness: 0.6 });

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { Batch, beam, lathe, makeKit, windowTex, type Kit } from "./dioramaKit";
 import { V, addLights, ctex, sign, type DioModel } from "./dioramaModels";
 import { bigTree, stoneMats } from "./dioramaModels2";
+import { lmGroup } from "./landmarkGlb";
 
 /**
  * 디오라마 9차: 실사 사진을 보고 다시 그린 정밀 모형.
@@ -322,6 +323,23 @@ function carved(text: string, vertical: boolean, w: number, h: number, ink: stri
 // 앞(남쪽)에 혼천의·측우기·앙부일구 본뜬 것.
 function sejongStatue(night: boolean): DioModel {
   const kit = makeKit(night);
+  const { group, ready } = lmGroup("sejong-statue", night, [-7.1, -5.4, 7.1, 14, 9.2], sejongStatueOld, (g) => {
+    const b = new Batch();
+    b.box(24, 0.1, 34, kit.m.paving, 0, 0, 3, 0, [4, 6]);
+    b.build(g);
+    const slope = Math.atan2(1.5, 3.3);
+    const tx = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.6), kit.M("#ffffff", carved("세종대왕", false, 6.4, 1.6, "#4a463f", "#cfcac0"), { roughness: 0.9 }));
+    tx.rotation.x = -slope;
+    tx.position.set(0, 1.75, 5.1 - 1.5 * (1.75 / 3.3) + 0.06);
+    g.add(tx);
+    addLights(g, night, [[-6, 0.3, 9, 0, 6.5, 0], [6, 0.3, 9, 0, 6.5, 0], [0, 0.3, 11, 0, 8, 0]], "#ffe2ad", 1.6);
+  });
+  return { group, ready, walk: [[-10, 6, 10, 18, 0.1]], path: 0, keep: [12, 16] };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function sejongStatueOld(night: boolean): DioModel {
+  const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
   const gold = kit.M("#c9a14b", undefined, { roughness: 0.3, metalness: 0.85 });
@@ -419,6 +437,38 @@ function sejongStatue(night: boolean): DioModel {
 // ───────────────── 충무공 이순신 동상 (1968): 갑옷 입은 입상 6.5m + 화강석 기단 10.5m ─────────────────
 // 오른손에 긴 칼(칼집 끝이 받침에 닿음), 투구 위 뾰족한 꼭지, 앞에 작은 거북선, 둘레 낮은 울타리, 앞 바닥분수(12·23 분수).
 function yiSunsinStatue(night: boolean): DioModel {
+  const kit = makeKit(night);
+  const jets: THREE.Mesh[] = [];
+  const { group, ready } = lmGroup("yi-statue", night, [-6.7, -6.7, 6.7, 6.7, 17.6], yiSunsinStatueOld, (g) => {
+    const b = new Batch();
+    b.box(26, 0.1, 40, kit.m.paving, 0, 0, 6, 0, [4, 7]);
+    b.box(14, 0.06, 18, kit.M("#5b5f63", undefined, { roughness: 0.25, metalness: 0.2 }), 0, 0.1, 16);
+    b.build(g);
+    const ins = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 4.2), kit.M("#ffffff", carved("충무공이순신장군상", true, 0.8, 4.2, "#a98a3e", "#c9c4ba"), { roughness: 0.8 }));
+    ins.position.set(0, 7.3, 1.6);
+    g.add(ins);
+    const jetM = new THREE.MeshStandardMaterial({ color: "#e6f4ff", transparent: true, opacity: 0.7, roughness: 0.2, emissive: new THREE.Color(night ? "#7ec8ff" : "#000"), emissiveIntensity: night ? 1 : 0 });
+    for (let i = 0; i < 4; i++)
+      for (let k = 0; k < 6; k++) {
+        const j = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.13, 1, 6).translate(0, 0.5, 0), jetM);
+        j.position.set(-4.5 + i * 3, 0.16, 9.5 + k * 2.6);
+        g.add(j);
+        jets.push(j);
+      }
+    addLights(g, night, [[-4, 0.3, 6, 0, 12, 0], [4, 0.3, 6, 0, 12, 0], [0, 0.3, 8, 0, 14, 0]], "#ffe2ad", 1.6);
+  });
+  return {
+    group,
+    ready,
+    walk: [[-11, 8, 11, 24, 0.1]],
+    path: 0,
+    keep: [12, 18],
+    update: (t) => jets.forEach((j, i) => (j.scale.y = 0.8 + 2.4 * Math.max(0, Math.sin(t * 1.8 + i * 0.7)))),
+  };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function yiSunsinStatueOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
