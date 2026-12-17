@@ -67,10 +67,10 @@ const ko: Sec[] = [
     h: "5. 처리를 맡기는 곳과 국외 이전",
     body: (
       <>
-        <p>앱 운영을 위해 아래 서비스에 정보 처리를 맡깁니다. [각 서비스의 서버 위치·이전 일시·방법 확인 후 채우기]</p>
+        <p>앱 운영을 위해 아래 서비스에 정보 처리를 맡깁니다.</p>
         <ul>
-          <li>Supabase Inc. (미국): 계정·기록·커뮤니티 데이터 저장, 서버 위치 [확인 필요]</li>
-          <li>Resend (미국): 복구 이메일·인증 코드 메일 발송</li>
+          <li>Supabase Inc. (미국 회사): 계정·기록·커뮤니티 데이터 저장. 데이터는 대한민국 서울 리전(ap-northeast-2) 서버에 저장됩니다.</li>
+          <li>Resend (미국): 복구 이메일·인증 코드 메일 발송. 국외 이전 항목은 복구 이메일 주소와 인증 코드이고, 메일을 보낼 때마다 네트워크로 미국에 전송되며, 발송 기록은 Resend의 보관 기간 동안 남습니다. [Resend 보관 기간 확인 필요]</li>
           <li>GitHub Pages (GitHub Inc., 미국): 웹 화면 전송</li>
           <li>브라우저·운영체제의 푸시 서비스(Google, Apple, Mozilla 등): 알림 전달</li>
         </ul>
@@ -114,7 +114,7 @@ const en: Sec[] = [
   { h: "What we collect", body: <p>If you sign up: user ID, password (stored encrypted) and nickname. Optional: country, interests, local/visitor status, travel preferences, avatar and a recovery email. While you use the app: stamps, foods tried, likes, posts, comments, messages, group joins, reports and blocks. Server access logs (such as IP address) may be kept for a limited time for security.</p> },
   { h: "Location", body: <p>Your precise location is used only on your device, to show you on the map and suggest nearby stamps. Only if you turn on &ldquo;nearby travelers&rdquo; is a location rounded to about 500 m sent to the server with your nickname and avatar; it is deleted within 1 hour. If you allow ad notifications, a neighbourhood cell of about 500 m is used to send nearby coupons.</p> },
   { h: "How long we keep it", body: <p>Until you delete your account, which you can do yourself in the app. Nearby-traveler locations are deleted within 1 hour, and recovery codes after 15 minutes.</p> },
-  { h: "Sharing and processors", body: <p>We do not sell or give your data to others. Posts, your nickname and avatar, and your rough location if you share it are visible to other users. We use Supabase (data storage), Resend (recovery emails), GitHub Pages (hosting) and browser push services (notifications), some of which are outside Korea.</p> },
+  { h: "Sharing and processors", body: <p>We do not sell or give your data to others. Posts, your nickname and avatar, and your rough location if you share it are visible to other users. We use Supabase (data storage, kept on servers in Seoul, Korea), Resend (recovery emails, USA), GitHub Pages (hosting) and browser push services (notifications).</p> },
   { h: "Your rights and contact", body: <p>You can view, correct or delete your data in the app at any time, and turn off location, sharing and notifications in Settings. Contact: [contact email].</p> },
 ];
 
