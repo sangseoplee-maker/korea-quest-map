@@ -1398,7 +1398,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   });
 
   /** 골목 걷기 시작: 내 실제 위치가 지도 안이면 거기서(다른 지역이면 그 지역으로 옮겨서), 아니면 화면 가운데서 */
-  // 장소 카드 '여기 걸어보기': 그 장소 앞 길에서 장소를 바라보며 골목 걷기 시작 (디오라마 보기가 아니면 디오라마로 바꾼 뒤)
+  // 장소 카드 '걸어보기': 그 장소 앞 길에서 장소를 바라보며 골목 걷기 시작 (디오라마 보기가 아니면 디오라마로 바꾼 뒤)
   const walkAtPlace = (p: { lat: number; lon: number; name: string }) => {
     setSel(null);
     setPanel("none");
@@ -2840,37 +2840,41 @@ export default function QuestMap({ locale }: { locale: Locale }) {
             <Ico i={sel.icon ?? CAT_ICON[sel.cat]} /> {sel.name}
             <DirectionsChip name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} />
           </h3>
-          <button className={s.walkAt} onClick={() => walkAtPlace({ lat: sel.lat, lon: sel.lon, name: sel.name })}>
-            🚶 {t("walkAt")}
-          </button>
-          {DIORAMA_PLACES.has(sel.id) && (
-            <button
-              className={s.dioBtn}
-              onClick={() => {
-                ctrlRef.current?.setPaused(true); // 디오라마 보는 동안 지도는 멈춤
-                setDio({ id: sel.id, name: sel.name, nameKo: sel.nameKo, night });
-              }}
-            >
-              🏝️ {t("dioOpen")}
-            </button>
-          )}
           {(() => {
+            // 걸어보기 · 동네 디오라마(없으면 디오라마로 보기) · 평점 보기를 한 줄로
             const d = districtAt(sel.lat, sel.lon);
             return (
-              d && (
-                <button
-                  className={s.dioBtn}
-                  onClick={() => {
-                    ctrlRef.current?.setPaused(true); // 동네 디오라마 보는 동안 지도는 멈춤
-                    setDist({ id: d.id, place: { name: sel.name, lat: sel.lat, lon: sel.lon }, night });
-                  }}
-                >
-                  🗺️ {DISTRICT_OPEN[L]}
+              <div className={s.cardRow}>
+                <button className={s.walkAt} onClick={() => walkAtPlace({ lat: sel.lat, lon: sel.lon, name: sel.name })}>
+                  {t("walkAt")}
                 </button>
-              )
+                {d ? (
+                  <button
+                    className={s.dioBtn}
+                    onClick={() => {
+                      ctrlRef.current?.setPaused(true); // 동네 디오라마 보는 동안 지도는 멈춤
+                      setDist({ id: d.id, place: { name: sel.name, lat: sel.lat, lon: sel.lon }, night });
+                    }}
+                  >
+                    {DISTRICT_OPEN[L]}
+                  </button>
+                ) : (
+                  DIORAMA_PLACES.has(sel.id) && (
+                    <button
+                      className={s.dioBtn}
+                      onClick={() => {
+                        ctrlRef.current?.setPaused(true); // 디오라마 보는 동안 지도는 멈춤
+                        setDio({ id: sel.id, name: sel.name, nameKo: sel.nameKo, night });
+                      }}
+                    >
+                      🏝️ {t("dioOpen")}
+                    </button>
+                  )
+                )}
+                {!sel.street && !sel.biz && <GoogleRating name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} fallbackUrl={mapLinks(sel).google} />}
+              </div>
             );
           })()}
-          {!sel.street && !sel.biz && <GoogleRating name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} fallbackUrl={mapLinks(sel).google} />}
           {!sel.biz && <AskAI name={sel.name} nameKo={sel.nameKo} area={area.name[L]} city={cityShape(cityOf(area)).name[L]} lat={sel.lat} lon={sel.lon} locale={L} />}
           {sel.mich && (
             <p className={s.michLine}>

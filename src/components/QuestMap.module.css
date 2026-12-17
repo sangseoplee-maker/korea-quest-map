@@ -374,13 +374,19 @@
   padding: 12px 14px;
   z-index: 4;
 }
+.detail {
+  font-size: var(--fs-md); /* 카드 안 버튼(.hud button은 글꼴을 물려받음)도 작게 */
+}
 .detail h3 {
   margin: 0 0 4px;
-  font-size: var(--fs-lg);
+  font-size: var(--fs-base);
+}
+.detail h3 button {
+  font-size: var(--fs-sm); /* 이름 옆 길찾기 칩 */
 }
 .detail p {
   margin: 4px 0 10px;
-  font-size: var(--fs-base);
+  font-size: var(--fs-md);
   color: var(--mu);
   line-height: 1.6;
 }
@@ -4388,9 +4394,9 @@
   display: none;
 }
 
-/* 장소 카드 '여기 걸어보기' (골목 걷기 시작) */
+/* 장소 카드 '걸어보기' (골목 걷기 시작) */
 .walkAt {
-  /* 장소 카드 '여기 걸어보기': '디오라마로 보기'와 나란한 작은 알약 버튼 */
+  /* 장소 카드 '걸어보기': '동네 디오라마'·평점 보기와 한 줄(.cardRow)에 놓이는 작은 알약 버튼 */
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -4404,6 +4410,41 @@
   background: linear-gradient(180deg, #ff922b, #f76707);
   box-shadow: 0 2px 6px rgba(247, 103, 7, 0.3);
   cursor: pointer;
+}
+
+/* 장소 카드: 걸어보기 · 동네 디오라마 · 평점 보기 한 줄 (좁으면 옆으로 밀어 봄) */
+.cardRow {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 3px;
+  clear: both; /* 오른쪽 ✕(float) 옆에서 줄이 좁아지지 않게 */
+  margin: 4px 0 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cardRow::-webkit-scrollbar {
+  display: none;
+}
+.detail .cardRow > * {
+  flex: none;
+  gap: 3px;
+  margin: 0;
+  padding: 4px 5px;
+  font-size: var(--fs-xs);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.detail .cardRow .gLogo {
+  font-size: var(--fs-xs);
+}
+.detail .cardRow .gStar,
+.detail .cardRow .gGo {
+  font-size: var(--fs-sm);
+}
+/* 한 줄에 맞추려고 평점이 있을 땐 리뷰 수는 숨김 (Google 지도에서 확인) */
+.detail .cardRow .gStar ~ .gCount {
+  display: none;
 }
 
 /* 장소 카드 닫기 ✕: 아래로 스크롤해도 위에 붙어 있어 언제든 누를 수 있게 */
