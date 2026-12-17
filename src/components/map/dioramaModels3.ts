@@ -632,6 +632,16 @@ function taejongdae(night: boolean): DioModel {
 
 // ───────────────── 오륙도 스카이워크: 절벽에서 바다 위로 뻗은 U자 유리 다리 + 앞바다 오륙도(등대섬) ─────────────────
 function oryukdo(night: boolean): DioModel {
+  const H = 26;
+  const { group, ready } = lmGroup("oryukdo-skywalk", night, [-200, -210, 200, 41, 34], oryukdoOld, (g) => {
+    g.add(new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2).translate(0, 0.25, 0), water(night)));
+    addLights(g, night, [[0, H, -18, 0, H, -2]], "#a8d8ff", 1.2);
+  });
+  return { group, ready, clip: true, keep: [30, 34], cam: { yaw: 0.9 }, ground: (_x, z) => (z < -10 ? H : 0.25), noTree: (x, z) => z > -12 || (Math.abs(x) < 16 && z > -28), walk: [[-12, -26, 12, -14, H + 0.3]] };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function oryukdoOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
@@ -843,6 +853,39 @@ function blueline(night: boolean): DioModel {
 // ───────────────── 송도해상케이블카: 바다 위 주탑 · 줄 · 오가는 칸 + 송도 구름산책로 · 해변 ─────────────────
 function songdo(night: boolean): DioModel {
   const kit = makeKit(night);
+  const path = [V(-80, 9, 0), V(-20, 60, 0), V(40, 70, 0), V(78, 39, 10)];
+  const cabC = ["#e8505b", "#3c8dde", "#f9d423", "#ffffff", "#46b07a"];
+  const curve = new THREE.CatmullRomCurve3(path, false, "centripetal");
+  const cabs = Array.from({ length: 10 }, (_, i) => new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.6, 2.6).translate(0, -3, 0), new THREE.MeshStandardMaterial({ color: cabC[i % cabC.length], roughness: 0.3, transparent: i % 3 === 0, opacity: i % 3 === 0 ? 0.6 : 1, emissive: new THREE.Color(night ? cabC[i % cabC.length] : "#000"), emissiveIntensity: night ? 0.5 : 0 })));
+  const glass = kit.M("#ffffff", glassTex({ glass: "#5d7d98", glass2: "#86a7c2", mullion: "#dfe6ec", floors: 2, cols: 6, lit: night ? "#ffe2a8" : undefined }));
+  const { group, ready } = lmGroup("songdo-cablecar", night, [-200, -53, 200, 40, 72.3], songdoOld, (g) => {
+    g.add(new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2).translate(0, 0.25, 0), water(night)));
+    for (const c of cabs) g.add(c);
+    addLights(g, night, [[-20, 1, 10, -20, 50, 0], [40, 1, 10, 40, 60, 0]], "#9ec7ff", 1.3);
+  }, { GB_sdGlass: glass });
+  return {
+    group,
+    ready,
+    clip: true,
+    keep: [80, 30],
+    ground: (x, z) => (x > 70 && z > -20 && z < 40 ? 30 : z < -15 ? 0.6 : 0.25),
+    noTree: (x, z) => !(x > 72 && z > -18 && z < 38),
+    walk: [[-90, -45, 60, -20, 0.6]],
+    update: (t) => {
+      cabs.forEach((c, i) => {
+        const dir = i % 2 ? 1 : -1;
+        let s = ((t * 0.02 + i / 10) % 1 + 1) % 1;
+        if (dir < 0) s = 1 - s;
+        curve.getPointAt(s, c.position);
+        c.position.z += dir * 1.6;
+      });
+    },
+  };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function songdoOld(night: boolean): DioModel {
+  const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
   const sm = stoneMats(kit, night);
@@ -962,6 +1005,41 @@ function dongnaeEupseong(night: boolean): DioModel {
 
 // ───────────────── 정동진: 바닷가 기차역 · 선로 · 해변 · 모래시계 ─────────────────
 function jeongdongjin(night: boolean): DioModel {
+  const kit = makeKit(night);
+  const sx0 = -20, sz0 = -24, sx = 30;
+  const wallT = windowTex({ bg: "#f3f1ec", frame: "#cfd3d6", win: "#3f5566", lit: night ? "#ffd99a" : undefined, cols: 2, rows: 1, ww: 0.5, wh: 0.42, seed: 8 });
+  const stW = kit.M("#ffffff", wallT, night ? { emissive: new THREE.Color("#ffffff"), emissiveMap: wallT, emissiveIntensity: 0.35 } : {});
+  const train = new THREE.Group();
+  const { group, ready } = lmGroup("jeongdongjin-station", night, [-200, -52, 200, 13, 10.4], jeongdongjinOld, (g) => {
+    g.add(new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2).translate(0, 0.25, 0), water(night)));
+    sign(g, "정동진역", false, 6.2, sx0 + 2, 5.6, sz0 - 4.1);
+    g.children[g.children.length - 1].rotation.y = Math.PI; // 글씨 면이 역 앞마당(-z) 쪽으로
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(4.0, 4.0, 1.4, 32).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: "#dff3ff", transparent: true, opacity: 0.4, depthWrite: false }));
+    disc.position.set(sx, 5.8, 4);
+    g.add(disc);
+    const tb = new Batch();
+    for (let i = 0; i < 4; i++) tb.box(19, 3.6, 3, kit.M(i === 0 ? "#2f6fd6" : "#e9ecef"), i * 20, 1.4, 0);
+    tb.build(train);
+    train.position.z = -14;
+    g.add(train);
+    addLights(g, night, [[sx, 1, 10, sx, 6, 4], [-20, 1, -36, -20, 4, -24]], "#ffd39a", 1.0);
+  }, { GB_jdWall: stW });
+  return {
+    group,
+    ready,
+    clip: true,
+    keep: [60, 30],
+    ground: (_x, z) => (z < -13 ? 1.0 : 0.6),
+    noTree: (_x, z) => z > -34,
+    walk: [[-80, -6, 80, 10, 0.6]],
+    update: (t) => {
+      train.position.x = ((t * 14) % 500) - 250;
+    },
+  };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function jeongdongjinOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();

@@ -884,6 +884,50 @@ function seokchon(night: boolean): DioModel {
 // ───────────────── 영화의전당: 한쪽만 기둥(더블콘)에 걸친 163m 빅루프 + LED 천장, 시네마운틴·비프힐, 야외극장 ─────────────────
 function busanCinema(night: boolean): DioModel {
   const kit = makeKit(night);
+  const RX = 82, RZ = 31, RY = 36, CZ = 6;
+  const lift = (x: number, z: number) => RY + 6 * (x / RX) + 2.4 * ((z - CZ) / RZ) ** 2;
+  const dark = kit.M("#ffffff", glassTex({ glass: "#2e3d4c", glass2: "#4a5d70", mullion: "#8d99a4", floors: 14, cols: 10, lit: night ? "#ffd9a0" : undefined, seed: 3 }), { roughness: 0.2, metalness: 0.4 });
+  const cone = kit.M("#ffffff", glassTex({ glass: "#6d8aa3", glass2: "#9db5c9", mullion: "#e5ebf0", floors: 9, cols: 24, lit: night ? "#ffe2a8" : undefined, seed: 6 }), { roughness: 0.15, metalness: 0.35 });
+  const screen = kit.M("#1c2632", undefined, { roughness: 0.4, ...(night ? { emissive: new THREE.Color("#7fb4ff"), emissiveIntensity: 0.6 } : {}) });
+  const led = ctex(512, 256, (x, w, h) => {
+    x.fillStyle = "#151a22";
+    x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 64; i++)
+      for (let j = 0; j < 32; j++) {
+        x.fillStyle = `hsl(${(i * 7 + j * 11) % 360},80%,${night ? 62 : 30}%)`;
+        x.beginPath();
+        x.arc(i * 8 + 4, j * 8 + 4, 2.2, 0, Math.PI * 2);
+        x.fill();
+      }
+  });
+  const { group, ready } = lmGroup("busan-cinema-center", night, [-100, -80, 100, 80, 68], busanCinemaOld, (g) => {
+    // 빅루프 밑면 LED 천장 (흐르는 빛)
+    const ledM = new THREE.MeshStandardMaterial({ color: "#ffffff", map: led, emissive: new THREE.Color(night ? "#ffffff" : "#000"), emissiveMap: led, emissiveIntensity: night ? 1.3 : 0, roughness: 0.6, side: THREE.DoubleSide });
+    const ug = new THREE.PlaneGeometry(RX * 2 - 4, RZ * 2 - 4, 40, 16).rotateX(Math.PI / 2);
+    const up = ug.getAttribute("position") as THREE.BufferAttribute;
+    for (let i = 0; i < up.count; i++) {
+      const x = up.getX(i), z = up.getZ(i) + CZ;
+      const k = 1 - 0.25 * Math.max(0, x / RX) * Math.abs((z - CZ) / RZ);
+      up.setXYZ(i, x, lift(x, z) - 1.6, CZ + (z - CZ) * k);
+    }
+    ug.computeVertexNormals();
+    g.add(new THREE.Mesh(ug, ledM));
+    addLights(g, night, [[40, 2, 50, 40, RY, 10], [-40, 2, 50, -40, RY, 10]], "#ffd8a8", 1.4);
+  }, { GB_cineDark: dark, GB_cineCone: cone, GB_screen: screen });
+  return {
+    group,
+    ready,
+    keep: [86, 66],
+    noTree: (x, z) => Math.abs(x) < 86 && z > -64 && z < 44,
+    walk: [[-60, 14, 70, 42, 0.12], [-30, -12, 0, 10, 0.12]],
+    path: 0,
+    update: night ? (t) => (led.offset.x = (t * 0.03) % 1) : undefined,
+  };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function busanCinemaOld(night: boolean): DioModel {
+  const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
   const sm = stoneMats(kit, night);
