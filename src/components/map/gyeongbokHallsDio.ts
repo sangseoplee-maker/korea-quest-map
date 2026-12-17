@@ -1,10 +1,10 @@
 /**
- * 경회루·향원정 디오라마 창 모형 (블렌더 glb, 지도용·재질은 gyeongbokHalls.ts)
+ * 경회루·향원정·부용지·대온실 디오라마 창 모형 (블렌더 glb, 지도용·재질은 gyeongbokHalls.ts)
  */
 import * as THREE from "three";
 import { addLights, type DioModel } from "./dioramaModels";
 import { fillFromGlb } from "./glbModel";
-import { GB_GLB, gbMaterials, gbMeshes } from "./gyeongbokHalls";
+import { CG_GLB, GB_GLB, gbMaterials, gbMeshes } from "./gyeongbokHalls";
 
 /**
  * 디오라마 창용: 연못째 (물·둘레 땅 포함). 받침 윗면(y 0) 아래로 물이 숨지 않게 모형을 LIFT만큼 올림
@@ -21,13 +21,15 @@ function pondModel(
   extra: Omit<DioModel, "group" | "ready" | "keep">,
   /** 밤 조명 [x, y, z, 겨눈 x, y, z] (노드 좌표) */
   lights: [number, number, number, number, number, number][],
+  file = GB_GLB,
+  lift = LIFT,
 ): DioModel {
   const g = new THREE.Group();
   const inner = new THREE.Group();
-  inner.position.set(shift[0], LIFT, shift[1]);
+  inner.position.set(shift[0], lift, shift[1]);
   g.add(inner);
   const mats = gbMaterials(night);
-  const ready = fillFromGlb(g, GB_GLB, bounds, (parts) => {
+  const ready = fillFromGlb(g, file, bounds, (parts) => {
     for (const n of [node, `${node}Water`, `${node}Ground`]) gbMeshes(parts, n, mats, inner);
   });
   addLights(inner, night, lights, "#ffc27a", 0.8);
@@ -84,4 +86,64 @@ function hyangwonjeong(night: boolean): DioModel {
   );
 }
 
-export const BUILD10: Record<string, (night: boolean) => DioModel> = { gyeonghoeru, hyangwonjeong };
+/** 노드 좌표 걷는 네모 → 받침 좌표 */
+const shiftWalk = (sh: [number, number], y: number, ws: [number, number, number, number][]) =>
+  ws.map(([x0, z0, x1, z1]) => [x0 + sh[0], z0 + sh[1], x1 + sh[0], z1 + sh[1], y] as [number, number, number, number, number]);
+
+/**
+ * 창덕궁 후원 부용지 일곽: 남쪽 부용정 → 연못 → 어수문 → 화계 위 주합루(북쪽). 연못 긴 변이 받침 x축.
+ * 받침 가운데를 연못 북쪽 22m(화계 앞)에 두어 연못 남쪽 둔치부터 주합루 뒤 서향각까지 담음
+ */
+function buyongji(night: boolean): DioModel {
+  const sh: [number, number] = [-1, 22];
+  return pondModel(
+    night,
+    "Buyongji",
+    sh,
+    [104, 22, 106],
+    [50, 50],
+    {
+      walk: shiftWalk(sh, LIFT - 0.02, [
+        [-44, 24.5, 44, 28.5],
+        [-47, -18, -34, 20],
+        [-8, -21, 8, -18.5],
+      ]),
+      cam: { yaw: 0.5, dist: 0.55, lift: 0.55 },
+    },
+    [
+      [0, 2.5, 27, 0.5, 5, 16],
+      [-2, 6.5, -31, 2, 9, -44],
+      [20, 2.5, 4, 31, 5, -12],
+    ],
+    CG_GLB,
+  );
+}
+
+/** 창경궁 대온실: 정면(남쪽) 앞뜰 분수·화단에서 바라봄. 물이 없어 바닥만 받침 위로 살짝 */
+function daeonsil(night: boolean): DioModel {
+  const sh: [number, number] = [0, -5];
+  const y = 0.06;
+  return pondModel(
+    night,
+    "Daeonsil",
+    sh,
+    [50, 14, 50],
+    [25, 25],
+    {
+      walk: shiftWalk(sh, y + 0.04, [
+        [-1.4, 12, 1.4, 17.4],
+        [-12.5, 19.3, -3.2, 21.2],
+        [3.2, 19.3, 12.5, 21.2],
+      ]),
+      cam: { yaw: 0.35, dist: 0.6, lift: 0.5 },
+    },
+    [
+      [-8, 2, 16, -6, 5, 6],
+      [8, 2, 16, 6, 5, 6],
+    ],
+    CG_GLB,
+    y,
+  );
+}
+
+export const BUILD10: Record<string, (night: boolean) => DioModel> = { gyeonghoeru, hyangwonjeong, buyongji, daeonsil };

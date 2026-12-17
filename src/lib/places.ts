@@ -143,6 +143,16 @@ export const PLACES: Place[] = [
     },
   },
   {
+    id: "buyongji", area: "gyeongbok", cat: "culture", tier: 2, lat: 37.581693, lon: 126.992886,
+    name: { ko: "부용지·주합루", en: "Buyongji Pond & Juhamnu", zh: "芙蓉池·宙合楼", ja: "芙蓉池・宙合楼" },
+    desc: {
+      ko: "창덕궁 후원의 네모난 연못. 남쪽 물가 부용정과 화계 위 2층 주합루가 마주 봐요. 후원은 해설 관람으로 들어가요.",
+      en: "A square pond in Changdeokgung's Secret Garden, with Buyongjeong pavilion on the south bank facing two-story Juhamnu on its terraced slope. Entry is by guided tour.",
+      zh: "昌德宫后苑的方形池塘，南岸芙蓉亭与花阶上的两层宙合楼相对。后苑需参加导览参观。",
+      ja: "昌徳宮後苑の四角い池。南岸の芙蓉亭と花階の上の2階建て宙合楼が向かい合います。後苑はガイドツアーで見学。",
+    },
+  },
+  {
     id: "samcheong", area: "gyeongbok", cat: "food", tier: 2, lat: 37.5835, lon: 126.9812,
     name: { ko: "삼청동 카페거리", en: "Samcheong-dong Café Street", zh: "三清洞咖啡街", ja: "三清洞カフェ通り" },
     desc: {
@@ -856,6 +866,16 @@ export const PLACES: Place[] = [
       en: "One of the Five Grand Palaces; its glass greenhouse is a photo favorite.",
       zh: "五大宫之一，玻璃大温室是拍照胜地。",
       ja: "五大宮の一つ。ガラスの大温室が写真スポット。",
+    },
+  },
+  {
+    id: "daeonsil", area: "gyeongbok", cat: "culture", tier: 2, lat: 37.582982, lon: 126.994045,
+    name: { ko: "창경궁 대온실", en: "Changgyeonggung Greenhouse", zh: "昌庆宫大温室", ja: "昌慶宮大温室" },
+    desc: {
+      ko: "1909년 지은 한국 최초의 서양식 유리 온실. 철골·나무·유리로 지은 하얀 건물 앞에 분수와 화단이 있어요.",
+      en: "Korea's first Western-style glasshouse, built in 1909 of iron, wood and glass, with a fountain and flower beds out front.",
+      zh: "1909年建造的韩国第一座西式玻璃温室，铁、木、玻璃建成的白色建筑前有喷泉和花坛。",
+      ja: "1909年に建てられた韓国初の西洋式ガラス温室。鉄骨・木・ガラスの白い建物の前に噴水と花壇があります。",
     },
   },
   {

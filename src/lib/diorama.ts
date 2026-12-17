@@ -10,6 +10,8 @@ export const DIORAMA_PLACES = new Set([
   "gyeongbokgung",
   "gyeonghoeru", // 경회루 (블렌더 glb: components/map/gyeongbokHalls.ts)
   "hyangwonjeong", // 향원정
+  "buyongji", // 창덕궁 부용지·주합루 (블렌더 glb)
+  "daeonsil", // 창경궁 대온실 (블렌더 glb)
   "jongmyo",
   "deoksugung",
   "cheongwadae",
