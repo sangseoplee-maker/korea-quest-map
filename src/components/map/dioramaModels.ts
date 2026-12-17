@@ -572,8 +572,8 @@ function bongeunsaOld(night: boolean): DioModel {
 function cathedral(night: boolean): DioModel {
   const T = 2.4;
   const { group, ready } = lmGroup("cathedral", night, [-27, -47, 27, 35.2, 49.8], cathedralOld, (g) => {
-    const clock = new THREE.Mesh(new THREE.CircleGeometry(1.4, 24), new THREE.MeshStandardMaterial({ color: "#f3efe4", emissive: night ? new THREE.Color("#fff3d0") : new THREE.Color(0), emissiveIntensity: 0.8 }));
-    clock.position.set(0, 24.4, 26.25);
+    const clock = new THREE.Mesh(new THREE.CircleGeometry(1.15, 24), new THREE.MeshStandardMaterial({ color: "#f3efe4", emissive: night ? new THREE.Color("#fff3d0") : new THREE.Color(0), emissiveIntensity: 0.8 }));
+    clock.position.set(0, 21.2, 26.2);
     g.add(clock);
     addLights(g, night, [[-8, T + 0.3, 34, -2, 30, 22], [8, T + 0.3, 34, 2, 30, 22], [-18, T + 0.3, 0, -10, 12, 0], [18, T + 0.3, 0, 10, 12, 0]], "#ffd39a", 1.3);
   });
@@ -729,7 +729,8 @@ function sixtythree(night: boolean): DioModel {
   const kit = makeKit(night);
   const gT = glassTex({ glass: "#f0d58e", glass2: "#c29a52", mullion: "#9c7a3e", floors: 8, cols: 12, lit: night ? "#fff0c0" : undefined });
   const gold = kit.M("#ffffff", gT, { roughness: 0.2, metalness: 0.15, ...(night ? { emissive: new THREE.Color("#ffffff"), emissiveMap: gT, emissiveIntensity: 0.35 } : {}) });
-  const { group, ready } = lmGroup("sixtythree", night, [-65, -35, 65, 75, 263.5], sixtythreeOld, () => undefined, { GB_g63: gold });
+  const low = kit.M("#ffffff", glassTex({ glass: "#5d5a52", glass2: "#3e3b35", mullion: "#c7b48b", floors: 2, cols: 10, lit: night ? "#ffd99a" : undefined }));
+  const { group, ready } = lmGroup("sixtythree", night, [-65, -35, 65, 75, 263.5], sixtythreeOld, () => undefined, { GB_g63: gold, GB_g63low: low });
   return { group, ready, walk: [[-50, 58, 50, 70, 0.2]], keep: [66, 62], path: 14 };
 }
 
