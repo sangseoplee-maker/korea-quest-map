@@ -172,10 +172,13 @@ function buildScene(placeId: string, night: boolean, name: string, sub: string, 
   if (lm.clip) {
     const c = R * 0.965;
     const planes = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), c), new THREE.Plane(new THREE.Vector3(1, 0, 0), c), new THREE.Plane(new THREE.Vector3(0, 0, -1), c), new THREE.Plane(new THREE.Vector3(0, 0, 1), c)];
-    lm.group.traverse((o) => {
-      const mm = (o as THREE.Mesh).material;
-      if (mm) for (const x of Array.isArray(mm) ? mm : [mm]) x.clippingPlanes = planes;
-    });
+    const cut = () =>
+      lm.group.traverse((o) => {
+        const mm = (o as THREE.Mesh).material;
+        if (mm) for (const x of Array.isArray(mm) ? mm : [mm]) x.clippingPlanes = planes;
+      });
+    cut();
+    lm.ready?.then(cut); // glb 모형은 나중에 받아 채우니 받은 뒤 한 번 더
   }
   const W = R * 2;
   const top = 0;

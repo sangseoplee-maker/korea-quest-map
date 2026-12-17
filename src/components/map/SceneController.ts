@@ -1370,19 +1370,22 @@ export class SceneController {
     g.position.set(x, base + 0.55 - gy, z);
     g.updateMatrixWorld(true);
     // 받침 전체를 덮던 넓은 바다판·땅판은 실제 지도(바다·땅)와 어긋나니 걷어냄
-    const drop: THREE.Object3D[] = [];
-    const mb = new THREE.Box3();
-    g.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (!m.isMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh) return;
-      mb.setFromObject(m);
-      const sx = mb.max.x - mb.min.x, sz = mb.max.z - mb.min.z, sy = mb.max.y - mb.min.y;
-      if (Math.max(sx, sz) > 150 && sy < 8) drop.push(m);
-    });
-    for (const o of drop) {
-      o.removeFromParent();
-      (o as THREE.Mesh).geometry.dispose();
-    }
+    const dropWide = () => {
+      const drop: THREE.Object3D[] = [];
+      const mb = new THREE.Box3();
+      g.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh) return;
+        mb.setFromObject(m);
+        const sx = mb.max.x - mb.min.x, sz = mb.max.z - mb.min.z, sy = mb.max.y - mb.min.y;
+        if (Math.max(sx, sz) > 150 && sy < 8) drop.push(m);
+      });
+      for (const o of drop) {
+        o.removeFromParent();
+        (o as THREE.Mesh).geometry.dispose();
+      }
+    };
+    dropWide();
     const bb = new THREE.Box3().setFromObject(g);
     // 모형 바닥 둘레 (모형 좌표)
     const lb = new THREE.Box3();
@@ -1413,7 +1416,7 @@ export class SceneController {
       const own = new Map<THREE.Material, THREE.Material>();
       const mine = (q: THREE.Material) => {
         // 셰이더 재질(LED 화면·분수·드론)은 복제하면 uniform이 따로 생겨 움직임이 멈춤 → 그대로 (자르지 않음)
-        if ((q as THREE.ShaderMaterial).isShaderMaterial) return q;
+        if ((q as THREE.ShaderMaterial).isShaderMaterial || q.clippingPlanes === planes) return q;
         let c2 = own.get(q);
         if (!c2) {
           c2 = q.clone();
@@ -1422,9 +1425,16 @@ export class SceneController {
         }
         return c2;
       };
-      g.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (m.material) m.material = Array.isArray(m.material) ? m.material.map(mine) : mine(m.material);
+      const cut = () =>
+        g.traverse((o) => {
+          const m = o as THREE.Mesh;
+          if (m.material) m.material = Array.isArray(m.material) ? m.material.map(mine) : mine(m.material);
+        });
+      cut();
+      // glb 모형은 나중에 받아 채우니 받은 뒤 새 재질도 자르고, 넓은 바다판·땅판도 다시 걷어냄
+      lm.ready?.then(() => {
+        dropWide();
+        cut();
       });
     }
     this.landmarksGroup.add(g);
