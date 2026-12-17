@@ -83,6 +83,26 @@ export const PLACES: Place[] = [
     },
   },
   {
+    id: "gyeonghoeru", area: "gyeongbok", cat: "culture", tier: 2, lat: 37.57975, lon: 126.97597,
+    name: { ko: "경회루", en: "Gyeonghoeru Pavilion", zh: "庆会楼", ja: "慶会楼" },
+    desc: {
+      ko: "경복궁 연못 위 48개 돌기둥에 올린 2층 누각. 나라 잔치와 외국 사신 접대를 하던 곳이에요.",
+      en: "A two-story pavilion on 48 stone pillars over a pond in Gyeongbokgung, used for state banquets and foreign envoys.",
+      zh: "景福宫池塘上立于48根石柱的两层楼阁，曾用于国宴和接待外国使臣。",
+      ja: "景福宮の池に48本の石柱で建つ2階建ての楼閣。国の宴や外国使節の接待に使われました。",
+    },
+  },
+  {
+    id: "hyangwonjeong", area: "gyeongbok", cat: "culture", tier: 2, lat: 37.58238, lon: 126.97705,
+    name: { ko: "향원정", en: "Hyangwonjeong Pavilion", zh: "香远亭", ja: "香遠亭" },
+    desc: {
+      ko: "경복궁 북쪽 연못 섬 위 육각 2층 정자. 나무다리 취향교를 건너던 왕실의 쉼터예요.",
+      en: "A hexagonal two-story pavilion on an island in Gyeongbokgung's northern pond, reached by the wooden Chwihyanggyo bridge.",
+      zh: "景福宫北侧池中小岛上的六角两层亭子，经木桥醉香桥可达，是王室的休憩处。",
+      ja: "景福宮北側の池の島に建つ六角形の2階建て東屋。木橋の酔香橋で渡る王室の憩いの場でした。",
+    },
+  },
+  {
     id: "gwanghwamun", area: "gyeongbok", cat: "culture", tier: 2, lat: 37.5759, lon: 126.9768, landmark: "gate",
     name: { ko: "광화문", en: "Gwanghwamun Gate", zh: "光化门", ja: "光化門" },
     desc: {

@@ -26,6 +26,7 @@ import { areaExtent, areaOrigin, fromLocal, toLocal, type AreaMeta } from "@/lib
 import type { LandmarkKind } from "@/lib/places";
 import { dropModernInHeritage, type AreaData } from "./areaData";
 import { buildLandmark, LANDMARK_SCALE } from "./landmarks";
+import { buildGyeongbokHallsMap, GB_SPOTS } from "./gyeongbokHalls";
 import { DEFAULT_ENV, envLook, palette, season, type EnvLook, type EnvState } from "./environment";
 import { FACADE, Fireworks, patchFacade, Precipitation, SkyBackground, treeSpots } from "./effects";
 import { buildAvatar, type AvatarModel } from "./avatar3d";
@@ -55,6 +56,9 @@ export interface MapPoint {
  * 지도 장면의 밤빛 줄이기: 밤 불빛은 창문만 약하게 — 모형의 조명(SpotLight 등)은 떼고(휴대폰 GPU uniform 한도),
  * 밤에는 빛줄기·빛무리(덧셈 섞기 면)는 숨기고 발광 재질은 1/3로. 불꽃(점)은 그대로
  */
+/** 경복궁 연못 모형(gyeongbokHalls)이 맡는 핀 */
+const GB_PINS = new Set(GB_SPOTS.flatMap((s) => (s.pin ? [s.pin] : [])));
+
 function dimNightGlow(root: THREE.Object3D, night: boolean) {
   const lights: THREE.Object3D[] = [];
   const seen = new Set<THREE.Material>();
@@ -1878,6 +1882,7 @@ export class SceneController {
       const [x, z] = toLocal(p.lat, p.lon, o);
       const base = this.heightAt(x, z);
       at.set(p.id, new THREE.Vector3(x, base, z));
+      if (GB_PINS.has(p.id)) continue; // 경회루·향원정: 아래에서 연못째 실물 크기 모형으로
       if (p.shop) {
         // 가맹점이 꾸민 가게 모형 (조금 크게)
         const sm = buildShop(p.shop);
@@ -1918,6 +1923,34 @@ export class SceneController {
       } else {
         const top = this.sightTops.get(p.id);
         this.anchors.set(p.id, top && Math.hypot(top.x - x, top.z - z) < 60 ? top.clone() : new THREE.Vector3(x, base + 6, z));
+      }
+    }
+    // 경복궁 경회루·향원정·주변 전각 (블렌더 glb, 실물 크기 제자리) — 근정전 일대 궁궐 모형이 지운 자리의 전각은 뺌
+    {
+      const { hw, hd } = this.extent;
+      const clears = this.landmarkClears.slice();
+      const halls = buildGyeongbokHallsMap({
+        night,
+        toXZ: (lat, lon) => toLocal(lat, lon, o),
+        heightAt: (x, z) => this.heightAt(x, z),
+        inArea: (x, z) => Math.abs(x) < hw - 10 && Math.abs(z) < hd - 10,
+        skip: (x, z) => clears.some((c) => Math.hypot(c.x - x, c.z - z) < c.r),
+      });
+      if (halls) {
+        dimNightGlow(halls.group, night);
+        this.landmarksGroup.add(halls.group);
+        this.landmarkClears.push(...halls.clears);
+        for (const f of halls.feet) this.dioFeet.push({ x: f.x, z: f.z, c: Math.cos(f.ry), s: Math.sin(f.ry), hx: f.hx + 3, hz: f.hz + 3 });
+        for (const [id, top] of halls.tops) if (at.has(id)) this.anchors.set(id, top);
+        halls.ready?.then(() => {
+          dimNightGlow(halls.group, night);
+          this.wake();
+        });
+      }
+      // 모형이 지역 밖이라 못 놓은 핀은 땅 위에
+      for (const id of GB_PINS) {
+        const p = at.get(id);
+        if (p && !halls?.tops.has(id)) this.anchors.set(id, new THREE.Vector3(p.x, p.y + 6, p.z));
       }
     }
     // 광안대교 (실물 크기: 주탑·앵커리지·복층 트러스·접속 고가·달리는 차), 핀은 위층 도로 위
