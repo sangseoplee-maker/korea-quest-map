@@ -1,12 +1,12 @@
 {
- "at": "2026-12-16T17:37:50.313Z",
+ "at": "2026-12-17T00:56:57.714Z",
  "budget": 700,
- "places": 4617,
+ "places": 4634,
  "langs": {
   "ko": {
-   "waiting": 0,
-   "called": 0,
-   "withText": 0,
+   "waiting": 20,
+   "called": 20,
+   "withText": 20,
    "errors": 0,
    "stopped": ""
   },
@@ -33,11 +33,11 @@
   }
  },
  "intro": {
-  "waiting": 1554,
-  "called": 700,
-  "withInfo": 700,
+  "waiting": 820,
+  "called": 300,
+  "withInfo": 300,
   "errors": 0,
-  "stopped": ""
+  "stopped": "ko 하루 한도 도달"
  },
- "written": 592
+ "written": 286
 }
