@@ -1,14 +1,11 @@
 "use client";
-// 앱 프로토타입: 하단 탭 4개 (지도 · 커뮤니티 · 관광정보 · 내 정보)
+// 앱 프로토타입: 하단 탭 3개 (지도 · 관광정보 · 내 정보)
+// 커뮤니티·예시 프로필·쿠폰은 출시 전이라 숨김. 내 정보는 지도 안의 진짜 계정 패널(로그인·스탬프·탈퇴)을 연다.
 // 지도 탭은 지금까지 만든 지도 앱(QuestMap)을 그대로 넣고, 다른 탭에 가도 계속 살아 있게 둔다.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Locale } from "@/lib/i18n";
-import type { PostKind } from "@/lib/protoData";
-import { useProto } from "@/lib/protoStore";
 import QuestMap from "../QuestMap";
-import CommunityTab from "./CommunityTab";
 import InfoTab from "./InfoTab";
-import MyTab, { type MySeg } from "./MyTab";
 import type { Focus, Tab } from "./shared";
 import a from "./App.module.css";
 
@@ -28,28 +25,15 @@ const ICONS: Record<Tab, React.ReactNode> = {
     </>
   ),
 };
-const LABEL: Record<Tab, string> = { map: "지도", community: "커뮤니티", info: "관광정보", me: "내 정보" };
+const LABEL: Partial<Record<Tab, string>> = { map: "지도", info: "관광정보", me: "내 정보" };
 
 export default function AppShell({ locale }: { locale: Locale }) {
-  const st = useProto();
   const [tab, setTab] = useState<Tab>("map");
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [compose, setCompose] = useState<PostKind | null>(null);
-  const [mySeg, setMySeg] = useState<MySeg>("scrap");
   const [infoArea, setInfoArea] = useState("gyeongbok");
-  const [toastMsg, setToastMsg] = useState("");
-  const toastT = useRef(0);
-
-  const toast = useCallback((m: string) => {
-    setToastMsg(m);
-    window.clearTimeout(toastT.current);
-    toastT.current = window.setTimeout(() => setToastMsg(""), 2200);
-  }, []);
   const goMap = useCallback((f: Focus) => {
     setTab("map");
     window.setTimeout(() => window.dispatchEvent(new CustomEvent("kqm-focus", { detail: f })), 80);
   }, []);
-  const unused = st.coupons.filter((c) => !c.used).length;
   useEffect(() => {
     (window as Window & { __kqmPaused?: boolean }).__kqmPaused = tab !== "map";
     window.dispatchEvent(new CustomEvent("kqm-pause", { detail: tab !== "map" }));
@@ -63,43 +47,7 @@ export default function AppShell({ locale }: { locale: Locale }) {
         <QuestMap locale={locale} />
       </div>
 
-      {tab === "community" && <CommunityTab openId={openId} setOpenId={setOpenId} goMap={goMap} toast={toast} compose={compose} setCompose={setCompose} />}
-      {tab === "info" && (
-        <InfoTab
-          area={infoArea}
-          setArea={setInfoArea}
-          goMap={goMap}
-          toast={toast}
-          openWallet={() => {
-            setMySeg("coupons");
-            setTab("me");
-          }}
-        />
-      )}
-      {tab === "me" && (
-        <MyTab
-          locale={locale}
-          seg={mySeg}
-          setSeg={setMySeg}
-          goMap={goMap}
-          toast={toast}
-          openPost={(id) => {
-            setOpenId(id);
-            setTab("community");
-          }}
-          writeReview={() => {
-            setOpenId(null);
-            setCompose("review");
-            setTab("community");
-          }}
-        />
-      )}
-
-      {toastMsg && (
-        <div className={a.toast} role="status">
-          {toastMsg}
-        </div>
-      )}
+      {tab === "info" && <InfoTab area={infoArea} setArea={setInfoArea} goMap={goMap} />}
 
       <nav className={a.tabbar} aria-label="앱 메뉴">
         {(Object.keys(LABEL) as Tab[]).map((k) => (
@@ -108,15 +56,16 @@ export default function AppShell({ locale }: { locale: Locale }) {
             className={k === tab ? a.tabOn : ""}
             aria-current={k === tab ? "page" : undefined}
             onClick={() => {
-              if (k === "community" && tab === "community") setOpenId(null);
-              setTab(k);
+              if (k === "me") {
+                setTab("map");
+                window.setTimeout(() => window.dispatchEvent(new Event("kqm-open-account")), 80);
+              } else setTab(k);
             }}
           >
             <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               {ICONS[k]}
             </svg>
             {LABEL[k]}
-            {k === "me" && unused > 0 && <i className={a.badge}>{unused}</i>}
           </button>
         ))}
       </nav>

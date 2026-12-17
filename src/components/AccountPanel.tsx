@@ -173,6 +173,16 @@ export default function AccountPanel({
           </div>
         </>
       )}
+      <p className={s.note}>
+        <Link href="/privacy/">{LEGAL[locale][0]}</Link> · <Link href="/terms/">{LEGAL[locale][1]}</Link>
+      </p>
     </section>
   );
 }
+
+const LEGAL: Record<Locale, [string, string]> = {
+  ko: ["개인정보처리방침", "이용약관"],
+  en: ["Privacy Policy", "Terms of Use"],
+  zh: ["隐私政策", "使用条款"],
+  ja: ["プライバシーポリシー", "利用規約"],
+};
