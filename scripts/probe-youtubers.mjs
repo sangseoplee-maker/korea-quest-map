@@ -18,25 +18,23 @@ function walk(o, out) {
 }
 function initial(h) { const m = h.match(/var ytInitialData = (\{.*?\});<\/script>/s); try { return m ? JSON.parse(m[1]) : null; } catch { return null; } }
 const KEEP = /(서울|부산|강원|속초|강릉|춘천|주소|📍|상호|가게|식당|위치|매장|구 |동 |로 \d|길 \d)/;
+const KW = ["종로", "을지로", "명동", "광장시장", "동대문", "홍대", "연남", "성수", "잠실", "여의도", "용산", "강남", "압구정", "청담", "한남", "이태원", "망원", "신사", "서촌", "해운대", "광안리", "서면", "남포", "자갈치", "부산", "속초", "강릉", "주문진", "식당정보", "가게 정보"];
+const INFO = /(식당정보|가게 ?정보|위치 ?정보|식당명|상호|촬영 ?장소|📍)/;
 for (const key of process.argv.slice(2)) {
-  const out = [];
-  let ch = C[key];
-  if (!ch) { const h = await get(`https://www.youtube.com/results?search_query=${encodeURIComponent(Q[key])}&sp=EgIQAg%253D%253D`); const d = initial(h); const m = JSON.stringify(d || {}).match(/"channelRenderer":\{"channelId":"(UC[\w-]{22})","title":\{"simpleText":"([^"]*)"/); if (m) { ch = m[1]; out.push(`search→ ${m[2]}`); } }
-  const top = ch ? await get(`https://www.youtube.com/channel/${ch}`) : "";
-  out.push(`channel ${ch} ${(top.match(/<meta property="og:title" content="([^"]*)"/) || [])[1] || "?"} handle ${(top.match(/"canonicalBaseUrl":"\/(@[^"]+)"/) || [])[1] || "?"}`);
-  // oEmbed 시험
-  const vids = new Map();
-  if (ch) {
-    for (const u of ["/videos", `/search?query=${encodeURIComponent("서울")}`, `/search?query=${encodeURIComponent("부산")}`, `/search?query=${encodeURIComponent("맛집")}`]) { walk(initial(await get(`https://www.youtube.com/channel/${ch}${u}`)), vids); await sleep(600); }
-    const rss = await get(`https://www.youtube.com/feeds/videos.xml?channel_id=${ch}`);
-    for (const e of rss.split("<entry>").slice(1)) {
-      const id = (e.match(/<yt:videoId>([^<]+)/) || [])[1]; if (!id) continue;
-      const d = ((e.match(/<media:description>([\s\S]*?)<\/media:description>/) || [])[1] || "").split("\n").map((x) => x.trim()).filter((x) => KEEP.test(x) && !/http|#|구독|문의|협찬/i.test(x)).slice(0, 4).join(" / ");
-      vids.set(id, { t: (e.match(/<title>([^<]*)/) || [])[1] || "", d: "RSS: " + d });
-    }
-    const first = [...vids.keys()][0];
-    if (first) { const o = await get(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${first}&format=json`); out.push(`oembed ${first}: ${o.slice(0, 200)}`); }
+  const ch = C[key]; const out = []; const vids = new Map();
+  const rss = await get(`https://www.youtube.com/feeds/videos.xml?channel_id=${ch}`);
+  for (const e of rss.split("<entry>").slice(1)) {
+    const id = (e.match(/<yt:videoId>([^<]+)/) || [])[1]; if (!id) continue;
+    const L = ((e.match(/<media:description>([\s\S]*?)<\/media:description>/) || [])[1] || "").split("\n").map((x) => x.trim()).filter(Boolean);
+    const i = L.findIndex((x) => INFO.test(x));
+    const d = i < 0 ? "" : L.slice(i, i + 8).filter((x) => !/http|구독|문의|광고|카톡|번호이동|카드사/i.test(x)).join(" / ");
+    vids.set(id, { t: (e.match(/<title>([^<]*)/) || [])[1] || "", d: d ? "RSS " + d : "" });
   }
-  for (const [id, v] of [...vids].slice(0, 120)) out.push(`${id} | ${v.t.slice(0, 80)}${v.d ? " | " + v.d.slice(0, 140) : ""}`);
-  console.log(`::notice title=${key}::${esc(out.join("\n"))}`);
+  for (const k of KW) { const m = new Map(); walk(initial(await get(`https://www.youtube.com/channel/${ch}/search?query=${encodeURIComponent(k)}`)), m); for (const [id, v] of m) if (!vids.has(id)) vids.set(id, { ...v, k }); await sleep(500); }
+  for (const [id, v] of vids) out.push(`${id}|${v.k ?? ""}|${v.t.slice(0, 70)}|${(v.d || "").replace(/\s+/g, " ").slice(0, 170)}`);
+  // 주석 한 개 글자 수 제한 때문에 1700자씩 나눔(최대 10개)
+  const chunks = []; let cur = "";
+  for (const l of out) { if ((cur + l).length > 1700) { chunks.push(cur); cur = ""; } cur += l + "\n"; }
+  if (cur) chunks.push(cur);
+  chunks.slice(0, 10).forEach((c, i) => console.log(`::notice title=${key} ${i + 1}/${chunks.length}::${esc(c)}`));
 }
