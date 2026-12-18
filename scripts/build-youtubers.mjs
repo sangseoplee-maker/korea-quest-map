@@ -116,6 +116,7 @@ async function overpass(q) {
 const esc = (s) => s.replace(/[\\"^$.|?*+()[\]{}]/g, (c) => `\\${c}`);
 /** 도시마다 한 번: 명단의 모든 이름을 한 번에 OSM 식당·카페에서 찾아 둠 (가게마다 물으면 너무 느림) */
 const osmPool = { seoul: [], busan: [], gangwon: [] };
+const osmCount = {};
 async function osmPrefetch() {
   if (OFFLINE) return;
   for (const [city, box] of Object.entries(CITY_BOX)) {
@@ -128,6 +129,7 @@ async function osmPrefetch() {
     const els = await overpass(`[out:json][timeout:180];nwr["name"~"${rx}"]["amenity"~"restaurant|cafe|fast_food|pub|bar|food_court"](${box.join(",")});out center tags;`);
     osmPool[city] = els.map((x) => ({ id: `${x.type}/${x.id}`, name: x.tags?.name ?? "", lat: x.lat ?? x.center?.lat, lon: x.lon ?? x.center?.lon })).filter((x) => Number.isFinite(x.lat));
     console.log(`OSM ${city}: ${osmPool[city].length}`);
+    osmCount[city] = els.length ? osmPool[city].length : "실패 또는 0";
     await sleep(3000);
   }
 }
@@ -218,7 +220,9 @@ for (const [c, list] of Object.entries(YT_FOOD)) {
       }
     }
     if (!at) {
-      report.missing.push(`${name} (${near})`);
+      // 이름이 비슷한 OSM 점이 있으면 무엇이 얼마나 떨어졌는지 남김 (명단 이름·별칭 보충용)
+      const near1 = osmPool[city].filter((p) => same(p.name, keys)).sort((a, b) => distM(a, center) - distM(b, center))[0];
+      report.missing.push(`${name} (${near})${near1 ? ` — OSM '${near1.name}' ${Math.round(distM(near1, center))}m` : ""}`);
       continue;
     }
     const id = pin ?? `yt-${slug(name) || norm(name)}`;
@@ -252,7 +256,7 @@ const out = {
 };
 if (!OFFLINE || process.argv.includes("--write")) {
   await writeFile(OUT, JSON.stringify(out) + "\n");
-  await writeFile(REPORT, JSON.stringify({ ...report, usage }, null, 1) + "\n");
+  await writeFile(REPORT, JSON.stringify({ ...report, usage, osm: osmCount }, null, 1) + "\n");
 }
 console.log(`유튜버 맛집 ${out.items.length}곳 (지도 안 ${out.items.filter((x) => x.area).length}), 못 찾음 ${report.missing.length}, 카카오 ${usage.kakao}·OSM ${usage.overpass}·주소 ${usage.nominatim}회, 실패 ${usage.fail}`);
 if (OFFLINE) console.log(JSON.stringify(report, null, 1));
