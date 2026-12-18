@@ -56,7 +56,7 @@ import { loadHangang, type HgPark } from "@/lib/hangang";
 import { goodsFor, loadSouvenirs, SOUVENIR_NAME, type Goods, type SouvenirShop } from "@/lib/goods";
 import { loadMichelin, michBadge, michLine, type MichelinData } from "@/lib/michelin";
 import { loadLocalPicks, localLine, srcName, type LocalPicks, type LocalPick } from "@/lib/localpicks";
-import { loadYoutubers, ytPinId, ytUrl, creatorName, type Youtubers, type YtVideo, type YtSpot } from "@/lib/youtubers";
+import { loadYoutubers, ytPinId, ytUrl, creatorName, channelUrl, type Youtubers, type YtVideo, type YtSpot } from "@/lib/youtubers";
 import YoutuberPanel from "./YoutuberPanel";
 import { loadLegacy, legacyLine, LEGACY_ICON, LEGACY_NAME, LEGACY_ORDER, type LegacyData, type LegacyKind } from "@/lib/legacy";
 import { loadCafes, type OsmCafe } from "@/lib/cafes";
@@ -1312,7 +1312,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     return pins.find((p) => !!p.yt && (p.id === ytPinId(v) || (!!v.pin && (p.id === v.pin || p.id === `lp-${v.pin}`)) || (nearM(p, v) < 80 && sameName(p.nameKo, v.n.ko))));
   }
   const goYt = (v: YtSpot) => {
-    if (!v.area) return;
+    if (!v.area) {
+      // 지도 지역 밖 → 카카오맵으로
+      window.open(`https://map.kakao.com/link/map/${encodeURIComponent(v.n.ko)},${v.lat},${v.lon}`, "_blank", "noopener");
+      return;
+    }
     setYtOpen(false);
     setPanel("none");
     setCat("food"); // 유튜버 맛집 칩은 켠 채로 (다른 유튜버 맛집도 같이 보이게)
@@ -2961,6 +2965,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                   <li key={x.c + x.id}>
                     <a href={ytUrl(x.id)} target="_blank" rel="noopener noreferrer">
                       <small className={s.ytWho}>{yts.creators[x.c]?.icon} {creatorName(yts, x.c, L)}</small> {x.t} ↗
+                    </a>{" "}
+                    <a className={s.ytCh} href={channelUrl(yts, x.c)} target="_blank" rel="noopener noreferrer">
+                      {t("ytChannel")} ↗
                     </a>
                   </li>
                 ))}
@@ -3172,7 +3179,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           areaId={area.id}
           areaName={(id) => AREAS.find((a) => a.id === id)?.name[L] ?? ""}
           night={night}
-          T={{ title: t("ytTitle"), note: t("ytSrc"), here: t("ytHere"), all: t("ytAll"), video: t("ytVideo"), close: t("close"), every: t("ytEvery") }}
+          T={{ title: t("ytTitle"), note: t("ytSrc"), here: t("ytHere"), all: t("ytAll"), video: t("ytVideo"), channel: t("ytChannel"), close: t("close"), every: t("ytEvery") }}
           who={ytWho}
           onWho={setYtWho}
           onGo={goYt}
@@ -3365,6 +3372,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           onClose={() => setPanel("none")}
           mich={mich}
           onCommand={onSearchCmd}
+          yts={yts}
+          ytT={{ title: t("ytTitle"), video: t("ytVideo"), channel: t("ytChannel"), src: t("ytSrc") }}
+          onPickYt={goYt}
         />
       )}
 

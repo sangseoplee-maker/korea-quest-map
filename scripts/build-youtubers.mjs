@@ -18,7 +18,7 @@
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CREATORS, YT_FOOD, TITLES, YT_EDITION } from "../src/data/youtuberFood.mjs";
+import { CREATORS, YT_FOOD, TITLES, YT_EDITION, AUTO_CHANNELS } from "../src/data/youtuberFood.mjs";
 import { romanize } from "./romanize.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -466,7 +466,7 @@ for (const it of AUTO.items) {
 const out = {
   updated: YT_EDITION,
   src: KAKAO ? "YouTube 영상 제목 · 위치: 카카오 로컬, OpenStreetMap" : "YouTube 영상 제목 · 위치: OpenStreetMap contributors (ODbL), 한국관광공사",
-  creators: Object.fromEntries(Object.entries(CREATORS).map(([k, v]) => [k, { name: v.name, icon: v.icon }])),
+  creators: Object.fromEntries(Object.entries(CREATORS).map(([k, v]) => [k, { name: v.name, icon: v.icon, ...(AUTO_CHANNELS[k]?.ch ? { ch: AUTO_CHANNELS[k].ch } : {}) }])),
   items: [...items.values()].sort((a, b) => (a.area ?? "~").localeCompare(b.area ?? "~") || a.n.ko.localeCompare(b.n.ko, "ko")),
 };
 // 유튜버별 개수: 지도 안 / 지도 밖
