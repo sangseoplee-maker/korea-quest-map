@@ -317,6 +317,54 @@
     ]
   },
   {
+    "id": "bukhansan",
+    "bbox": [
+      37.645,
+      126.946,
+      37.672,
+      127.018
+    ],
+    "hills": [],
+    "name": {
+      "ko": "북한산 백운대·우이동 (등산)",
+      "en": "Bukhansan · Baegundae · Ui-dong (hiking)",
+      "zh": "北汉山·白云台·牛耳洞 (登山)",
+      "ja": "北漢山・白雲台・牛耳洞 (登山)"
+    },
+    "sigungu": [
+      3,
+      22
+    ],
+    "ldong": [
+      305,
+      380
+    ],
+    "dem": true
+  },
+  {
+    "id": "eunpyeong",
+    "bbox": [
+      37.627,
+      126.926,
+      37.651,
+      126.962
+    ],
+    "hills": [],
+    "name": {
+      "ko": "은평한옥마을·진관사",
+      "en": "Eunpyeong Hanok Village · Jingwansa",
+      "zh": "恩平韩屋村·津宽寺",
+      "ja": "恩平韓屋村・津寛寺"
+    },
+    "sigungu": [
+      22
+    ],
+    "ldong": [
+      380
+    ],
+    "dem": true
+  },
+  {
     "id": "banpo",
     "bbox": [
       37.503,
