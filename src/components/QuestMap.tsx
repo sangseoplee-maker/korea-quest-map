@@ -3373,7 +3373,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           mich={mich}
           onCommand={onSearchCmd}
           yts={yts}
-          ytT={{ title: t("ytTitle"), video: t("ytVideo"), channel: t("ytChannel"), src: t("ytSrc") }}
+          ytT={{ title: t("ytTitle"), video: t("ytVideo"), channel: t("ytChannel"), src: t("ytSrc"), from: t("ytFrom") }}
           onPickYt={goYt}
         />
       )}

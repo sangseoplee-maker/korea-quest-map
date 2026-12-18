@@ -89,7 +89,7 @@ export default function SearchPanel({
   mich: MichelinData;
   onCommand: (a: SearchAct) => void;
   yts: Youtubers;
-  ytT: { title: string; video: string; channel: string; src: string };
+  ytT: { title: string; video: string; channel: string; src: string; from: string };
   onPickYt: (v: YtSpot) => void;
 }) {
   const T = TX[locale];
@@ -154,7 +154,7 @@ export default function SearchPanel({
   const ytHere = useMemo(() => yts.items.filter((v) => v.area === area).sort(ytRank).slice(0, 6), [yts, area]); // eslint-disable-line react-hooks/exhaustive-deps
   const ytHits = useMemo(() => {
     const qq = ytNorm(q.trim()).replace(/(유튜버|유튜브|youtubers?|youtube)?맛집$/, "").replace(/^(유튜버|유튜브)/, "");
-    if (!q.trim()) return [];
+    if (!q.trim()) return { list: [] as YtSpot[], who: [] as string[], first: false };
     // 유튜버 이름이 들어간 검색 ("성시경", "쯔양 맛집") → 그 유튜버의 가게
     const who = Object.keys(yts.creators).filter((c) => {
       const names = Object.values(yts.creators[c].name).flatMap((n) => n.split(" · ")).map(ytNorm);
@@ -162,15 +162,19 @@ export default function SearchPanel({
     });
     const byName = qq.length >= 1 ? yts.items.filter((v) => ytNorm(v.n.ko).includes(qq) || (!!v.n.en && ytNorm(v.n.en).includes(qq))) : [];
     const byWho = yts.items.filter((v) => v.v.some((x) => who.includes(x.c)));
-    const all = matchCmd(q)?.cmd.id === "yt" && !who.length && !byName.length ? yts.items : [...byName, ...byWho];
-    return [...new Set(all)].sort(ytRank).slice(0, 40);
+    const ytCmd = matchCmd(q)?.cmd.id === "yt";
+    const all = ytCmd && !who.length && !byName.length ? yts.items : [...byName, ...byWho];
+    // 유튜버를 찾을 때는 맨 위에, 가게 이름으로 찾을 때는 일반 결과 다음에 몇 곳만
+    const first = ytCmd || who.length > 0;
+    return { list: [...new Set(all)].sort(ytRank).slice(0, first ? 40 : 8), who, first };
   }, [q, yts, area]); // eslint-disable-line react-hooks/exhaustive-deps
   const goYt = (v: YtSpot) => {
     saveRecent(q.trim() || v.n.ko);
     onPickYt(v);
   };
   const ytRow = (v: YtSpot) => {
-    const x = v.v[0];
+    // 찾은 유튜버의 영상을 먼저 (같은 가게를 여러 유튜버가 다녀갔을 때)
+    const x = v.v.find((y) => ytHits.who.includes(y.c)) ?? v.v[0];
     const aName = pickName(AREAS.find((a) => a.id === v.area)?.name, locale);
     return (
       <li key={v.id} className={s.searchYt}>
@@ -181,7 +185,7 @@ export default function SearchPanel({
           <span className={s.searchText}>
             <b>{locale === "ko" ? v.n.ko : v.n.en || v.n.ko}</b>
             <small>
-              {yts.creators[x.c]?.icon} {creatorName(yts, x.c, locale)} · {x.t}
+              {ytT.from} {yts.creators[x.c]?.icon} {creatorName(yts, x.c, locale)} · {x.t}
               {v.v.length > 1 && ` +${v.v.length - 1}`}
             </small>
             {aName && <small>{aName}</small>}
@@ -198,6 +202,16 @@ export default function SearchPanel({
       </li>
     );
   };
+
+  const ytSection = ytHits.list.length > 0 && (
+    <>
+      <h5>
+        📺 {ytT.title} · {ytHits.list.length}
+      </h5>
+      <ul className={s.searchList}>{ytHits.list.map(ytRow)}</ul>
+      <small className={s.src}>{ytT.src}</small>
+    </>
+  );
 
   // 바로가기 ("미쉐린 한식", "구글", "오늘 공연" …)
   const cm = useMemo(() => matchCmd(q), [q]);
@@ -370,16 +384,8 @@ export default function SearchPanel({
             {!isMich && (
             <>
             {!tour && <p className={s.meta}>⏳ {T.loading}</p>}
-            {tour && hits.length === 0 && kshow.length === 0 && ytHits.length === 0 && <p className={s.meta}>{T.none}</p>}
-            {ytHits.length > 0 && (
-              <>
-                <h5>
-                  📺 {ytT.title} · {ytHits.length}
-                </h5>
-                <ul className={s.searchList}>{ytHits.map(ytRow)}</ul>
-                <small className={s.src}>{ytT.src}</small>
-              </>
-            )}
+            {tour && hits.length === 0 && kshow.length === 0 && ytHits.list.length === 0 && <p className={s.meta}>{T.none}</p>}
+{ytHits.first && ytSection}
             <ul className={s.searchList}>
               {hits.map((h) => (
                 <li key={h.key}>
@@ -401,6 +407,7 @@ export default function SearchPanel({
                 </li>
               ))}
             </ul>
+            {!ytHits.first && ytSection}
             {kshow.length > 0 && (
               <>
                 <h5>🗺️ {T.kakao}</h5>
