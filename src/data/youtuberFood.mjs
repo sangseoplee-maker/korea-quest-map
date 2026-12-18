@@ -28,6 +28,34 @@ export const CREATORS = {
   heebab: { name: { ko: "히밥", en: "Heebab", zh: "Heebab", ja: "ヒバプ" }, icon: "🍚", ch: "UCA6KBBX8cLwYZNepxlE_7SA", handle: "@heebab" },
   kimsawon: { name: { ko: "김사원세끼", en: "Kim's 3 Meals", zh: "金职员三餐", ja: "キム社員三食" }, icon: "👔", ch: "UC-x55HF1-IilhxZOzwJm7JA", handle: "@kim3meals" },
   bimirya: { name: { ko: "비밀이야", en: "Bimirya", zh: "这是秘密", ja: "ピミリヤ" }, icon: "🤫", ch: "UCaKQ7_GT0k8u_sL0nE2tgkA", handle: "@bimirya" },
+  // 아래는 손으로 적은 명단 없이 scripts/discover-youtubers.mjs 가 설명란의 가게 정보 줄에서 자동으로 모음
+  yummy: { name: { ko: "맛있겠다", en: "Yummy", zh: "好像很好吃", ja: "おいしそう" }, icon: "😋" },
+  chureup: { name: { ko: "츄릅켠", en: "Chureupkyeon", zh: "Chureupkyeon", ja: "チュルプキョン" }, icon: "🤤" },
+  hoontae: { name: { ko: "섬마을훈태", en: "Island Hoontae", zh: "岛村勋泰", ja: "島村フンテ" }, icon: "🏝️" },
+  ddeok: { name: { ko: "떡볶퀸", en: "Tteokbok Queen", zh: "炒年糕女王", ja: "トッポッキクイーン" }, icon: "🌶️" },
+  ayumi: { name: { ko: "시골 언니 아유미", en: "Ayumi", zh: "Ayumi", ja: "田舎の姉あゆみ" }, icon: "🌸" },
+};
+
+/**
+ * 자동으로 모을 채널 (scripts/discover-youtubers.mjs → scripts/youtuber-auto.json).
+ * 유튜버 본인 채널의 공개 RSS·채널 안 검색 결과에서, 설명란에 적힌 가게 이름·주소 줄만 읽음.
+ * mode: sung = 제목 "성시경의 먹을텐데 l 동네 가게", hashtag = "#가게 *주소", region = 첫 줄 "[부산 남구 대연동 가게]"
+ */
+export const AUTO_CHANNELS = {
+  sung: { ch: "UCl23-Cci_SMqyGXE1T_LYUg", mode: "sung", q: ["먹을텐데"] },
+  tzuyang: { ch: "UCfpaSruWW3S4dibonKXENjA" },
+  jeongyuk: { ch: "UC1oXmhvYHVI2bApphh3IzuQ" },
+  hoesarang: { ch: "UCoLPofyAZuuq6v4EWrWRguw" },
+  ttogan: { ch: "UC4ZA57iJrf73bJlApKFeLRw" },
+  dudely: { ch: "UCmJEpV4hLzGWLU5rrdOHMhQ" },
+  heebab: { ch: "UCA6KBBX8cLwYZNepxlE_7SA" },
+  kimsawon: { ch: "UC-x55HF1-IilhxZOzwJm7JA" },
+  bimirya: { ch: "UCaKQ7_GT0k8u_sL0nE2tgkA" },
+  yummy: { ch: "UCQA89gPDjJ-1M1o9bwdGF-g", mode: "hashtag" },
+  chureup: { ch: "UCqVjsRNWQM-ZBl27Pp8qI5g", mode: "region", city: "busan" },
+  hoontae: { ch: "UCkBoDzncl64EZ-Ggh4g5pCw" },
+  ddeok: { ch: "UCAoyR-sL6B0S93AMR-HVTvg", self: /떡볶퀸|보물상자/ },
+  ayumi: { ch: "UCljC_51FZKtUBh7vn3yF-Og" },
 };
 
 export const YT_EDITION = "2026-12-18";

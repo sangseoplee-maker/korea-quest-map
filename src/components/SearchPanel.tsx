@@ -13,6 +13,7 @@ import { kakaoKeyword, kakaoOn, type KPlace } from "@/lib/kakao";
 import { CAT_ICON as CICON } from "@/lib/places";
 import { matchCmd, SEARCH_CMDS, type SearchAct } from "@/lib/searchCmds";
 import { michBadge, michLine, type MichelinData, type MichelinSpot } from "@/lib/michelin";
+import { channelUrl, creatorName, ytUrl, type Youtubers, type YtSpot } from "@/lib/youtubers";
 import s from "./QuestMap.module.css";
 
 const TX = {
@@ -73,6 +74,9 @@ export default function SearchPanel({
   onClose,
   mich,
   onCommand,
+  yts,
+  ytT,
+  onPickYt,
 }: {
   locale: Locale;
   area: string;
@@ -84,6 +88,9 @@ export default function SearchPanel({
   onClose: () => void;
   mich: MichelinData;
   onCommand: (a: SearchAct) => void;
+  yts: Youtubers;
+  ytT: { title: string; video: string; channel: string; src: string; from: string };
+  onPickYt: (v: YtSpot) => void;
 }) {
   const T = TX[locale];
   const [q, setQ] = useState("");
@@ -139,6 +146,72 @@ export default function SearchPanel({
     const have = new Set(hits.map((h) => (h.names.ko ?? "").replace(/\s/g, "")));
     return kres.list.filter((k) => !have.has(k.name.replace(/\s/g, ""))).slice(0, 10);
   }, [kres, q, hits]);
+
+  // 📺 유튜버 맛집: 가게 이름이나 유튜버 이름으로 찾고, 출처(유튜버·영상)와 채널 링크를 같이 보여 줌
+  const ytNorm = (x: string) => x.toLowerCase().replace(/[\s·・]/g, "");
+  const ytShort = (c: string) => (yts.creators[c]?.name.ko ?? c).split(" · ")[0];
+  const ytRank = (a: YtSpot, b: YtSpot) => (b.area === area ? 1 : 0) - (a.area === area ? 1 : 0) || b.v.length - a.v.length;
+  const ytHere = useMemo(() => yts.items.filter((v) => v.area === area).sort(ytRank).slice(0, 6), [yts, area]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ytHits = useMemo(() => {
+    const qq = ytNorm(q.trim()).replace(/(유튜버|유튜브|youtubers?|youtube)?맛집$/, "").replace(/^(유튜버|유튜브)/, "");
+    if (!q.trim()) return { list: [] as YtSpot[], who: [] as string[], first: false };
+    // 유튜버 이름이 들어간 검색 ("성시경", "쯔양 맛집") → 그 유튜버의 가게
+    const who = Object.keys(yts.creators).filter((c) => {
+      const names = Object.values(yts.creators[c].name).flatMap((n) => n.split(" · ")).map(ytNorm);
+      return qq.length >= 2 && names.some((n) => n.includes(qq) || ytNorm(q).includes(n));
+    });
+    const byName = qq.length >= 1 ? yts.items.filter((v) => ytNorm(v.n.ko).includes(qq) || (!!v.n.en && ytNorm(v.n.en).includes(qq))) : [];
+    const byWho = yts.items.filter((v) => v.v.some((x) => who.includes(x.c)));
+    const ytCmd = matchCmd(q)?.cmd.id === "yt";
+    const all = ytCmd && !who.length && !byName.length ? yts.items : [...byName, ...byWho];
+    // 유튜버를 찾을 때는 맨 위에, 가게 이름으로 찾을 때는 일반 결과 다음에 몇 곳만
+    const first = ytCmd || who.length > 0;
+    return { list: [...new Set(all)].sort(ytRank).slice(0, first ? 40 : 8), who, first };
+  }, [q, yts, area]); // eslint-disable-line react-hooks/exhaustive-deps
+  const goYt = (v: YtSpot) => {
+    saveRecent(q.trim() || v.n.ko);
+    onPickYt(v);
+  };
+  const ytRow = (v: YtSpot) => {
+    // 찾은 유튜버의 영상을 먼저 (같은 가게를 여러 유튜버가 다녀갔을 때)
+    const x = v.v.find((y) => ytHits.who.includes(y.c)) ?? v.v[0];
+    const aName = pickName(AREAS.find((a) => a.id === v.area)?.name, locale);
+    return (
+      <li key={v.id} className={s.searchYt}>
+        <button onClick={() => goYt(v)}>
+          <span className={s.searchIcon}>
+            <Ico i={v.cat === "cafe" ? "☕" : "🍽️"} />
+          </span>
+          <span className={s.searchText}>
+            <b>{locale === "ko" ? v.n.ko : v.n.en || v.n.ko}</b>
+            <small>
+              {ytT.from} {yts.creators[x.c]?.icon} {creatorName(yts, x.c, locale)} · {x.t}
+              {v.v.length > 1 && ` +${v.v.length - 1}`}
+            </small>
+            {aName && <small>{aName}</small>}
+          </span>
+        </button>
+        <span className={s.searchYtLinks}>
+          <a className={s.ytVid} href={ytUrl(x.id)} target="_blank" rel="noopener noreferrer" title={x.t}>
+            ▶ {ytT.video}
+          </a>
+          <a className={s.ytCh} href={channelUrl(yts, x.c)} target="_blank" rel="noopener noreferrer" title={creatorName(yts, x.c, locale)}>
+            {ytT.channel}
+          </a>
+        </span>
+      </li>
+    );
+  };
+
+  const ytSection = ytHits.list.length > 0 && (
+    <>
+      <h5>
+        📺 {ytT.title} · {ytHits.list.length}
+      </h5>
+      <ul className={s.searchList}>{ytHits.list.map(ytRow)}</ul>
+      <small className={s.src}>{ytT.src}</small>
+    </>
+  );
 
   // 바로가기 ("미쉐린 한식", "구글", "오늘 공연" …)
   const cm = useMemo(() => matchCmd(q), [q]);
@@ -261,6 +334,20 @@ export default function SearchPanel({
                 </button>
               ))}
             </div>
+            {Object.keys(yts.creators).length > 0 && (
+              <>
+                <h5>📺 {ytT.title}</h5>
+                <div className={s.cmKinds}>
+                  {Object.keys(yts.creators).map((c) => (
+                    <button key={c} onClick={() => setQ(locale === "ko" ? ytShort(c) : creatorName(yts, c, locale).split(" · ")[0])}>
+                      {yts.creators[c].icon} {creatorName(yts, c, locale).split(" · ")[0]}
+                    </button>
+                  ))}
+                </div>
+                {ytHere.length > 0 && <ul className={s.searchList}>{ytHere.map(ytRow)}</ul>}
+                <small className={s.src}>{ytT.src}</small>
+              </>
+            )}
           </>
         ) : (
           <>
@@ -297,7 +384,8 @@ export default function SearchPanel({
             {!isMich && (
             <>
             {!tour && <p className={s.meta}>⏳ {T.loading}</p>}
-            {tour && hits.length === 0 && kshow.length === 0 && <p className={s.meta}>{T.none}</p>}
+            {tour && hits.length === 0 && kshow.length === 0 && ytHits.list.length === 0 && <p className={s.meta}>{T.none}</p>}
+{ytHits.first && ytSection}
             <ul className={s.searchList}>
               {hits.map((h) => (
                 <li key={h.key}>
@@ -319,6 +407,7 @@ export default function SearchPanel({
                 </li>
               ))}
             </ul>
+            {!ytHits.first && ytSection}
             {kshow.length > 0 && (
               <>
                 <h5>🗺️ {T.kakao}</h5>

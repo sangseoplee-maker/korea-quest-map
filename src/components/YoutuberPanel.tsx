@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Locale } from "@/lib/i18n";
-import { creatorName, ytUrl, type Youtubers, type YtSpot } from "@/lib/youtubers";
+import { channelUrl, creatorName, ytUrl, type Youtubers, type YtSpot } from "@/lib/youtubers";
 import s from "./QuestMap.module.css";
 
 export interface YoutuberPanelProps {
@@ -11,7 +11,7 @@ export interface YoutuberPanelProps {
   areaId: string;
   areaName: (id: string) => string;
   night?: boolean;
-  T: { title: string; note: string; here: string; all: string; video: string; close: string; every: string };
+  T: { title: string; note: string; here: string; all: string; video: string; channel: string; close: string; every: string };
   /** 고른 유튜버("" = 모두). 지도 핀 거르기와 같이 움직임 */
   who: string;
   onWho: (c: string) => void;
@@ -70,7 +70,10 @@ export default function YoutuberPanel({ data, locale: L, areaId, areaName, T, wh
         <p className={s.festSub}>
           <b>
             {data.creators[creators[0]].icon} {creatorName(data, creators[0], L)}
-          </b>
+          </b>{" "}
+          <a className={s.ytCh} href={channelUrl(data, creators[0])} target="_blank" rel="noopener noreferrer">
+            ▶ {T.channel} ↗
+          </a>
         </p>
       )}
       <ul className={s.festSpots}>
