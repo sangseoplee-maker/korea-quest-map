@@ -123,6 +123,7 @@ const esc = (s) => s.replace(/[\\"^$.|?*+()[\]{}]/g, (c) => `\\${c}`);
 /** 도시마다 한 번: 명단의 모든 이름을 한 번에 OSM 식당·카페에서 찾아 둠 (가게마다 물으면 너무 느림) */
 const osmPool = { seoul: [], busan: [], gangwon: [] };
 const osmCount = {};
+const osmFailed = []; // 이름이 많은데 OSM이 한 곳도 안 준 도시 = 서버 실패
 async function osmPrefetch() {
   if (OFFLINE) return;
   for (const [city, box] of Object.entries(CITY_BOX)) {
@@ -132,7 +133,12 @@ async function osmPrefetch() {
       .flatMap(([name, , , o = {}]) => [name, ...(o.alias ?? [])]);
     if (!names.length) continue;
     const rx = [...new Set(names.map(norm))].map((k) => [...k].map(esc).join("\\s*")).join("|");
-    const els = await overpass(`[out:json][timeout:180];nwr["name"~"${rx}"]["amenity"~"restaurant|cafe|fast_food|pub|bar|food_court"](${box.join(",")});out center tags;`);
+    let els = [];
+    for (let i = 0; i < 3 && !els.length; i++) {
+      if (i) await sleep(30000);
+      els = await overpass(`[out:json][timeout:180];nwr["name"~"${rx}"]["amenity"~"restaurant|cafe|fast_food|pub|bar|food_court"](${box.join(",")});out center tags;`);
+    }
+    if (!els.length && names.length > 30) osmFailed.push(city);
     osmPool[city] = els.map((x) => ({ id: `${x.type}/${x.id}`, name: x.tags?.name ?? "", lat: x.lat ?? x.center?.lat, lon: x.lon ?? x.center?.lon })).filter((x) => Number.isFinite(x.lat));
     console.log(`OSM ${city}: ${osmPool[city].length}`);
     osmCount[city] = els.length ? osmPool[city].length : "실패 또는 0";
@@ -363,6 +369,11 @@ report.perCreator = Object.fromEntries(
     return [c, { map: mine.filter((x) => x.area).length, offMap: mine.filter((x) => !x.area).length }];
   }),
 );
+if (osmFailed.length && !OFFLINE) {
+  // OSM 서버가 답을 안 하면 좌표 대부분이 빠지므로, 이번 결과는 쓰지 않고 이전 파일을 그대로 둠(다음 실행 때 다시)
+  console.error(`OSM 실패(${osmFailed.join(", ")}): 결과를 저장하지 않음`);
+  process.exit(1);
+}
 if (!OFFLINE || process.argv.includes("--write")) {
   await writeFile(OUT, JSON.stringify(out) + "\n");
   await writeFile(REPORT, JSON.stringify({ ...report, usage, osm: osmCount }, null, 1) + "\n");
