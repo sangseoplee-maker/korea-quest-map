@@ -1,8 +1,8 @@
 {
- "at": "2026-12-16T08:40:18.431Z",
- "osm": "2319개 받음",
+ "at": "2026-12-18T13:14:14.715Z",
+ "osm": "2351개 받음",
  "translator": "없음 (저장된 번역만)",
- "kept": 828,
+ "kept": 851,
  "byArea": {
   "gyeongbok": 45,
   "jongno": 45,
@@ -16,6 +16,8 @@
   "sac": 9,
   "olympic": 3,
   "inwangsan": 45,
+  "bukhansan": 23,
+  "eunpyeong": 0,
   "banpo": 2,
   "ttukseom": 13,
   "mangwon": 45,
@@ -64,7 +66,7 @@
   "jeongdongjin": 1
  },
  "dropped": {
-  "chain": 722,
+  "chain": 731,
   "notCafe": 37,
   "closed": 1,
   "dup": 3,
@@ -72,15 +74,15 @@
  },
  "translate": {
   "en": {
-   "waiting": 159,
+   "waiting": 182,
    "done": 0
   },
   "zh": {
-   "waiting": 159,
+   "waiting": 182,
    "done": 0
   },
   "ja": {
-   "waiting": 159,
+   "waiting": 182,
    "done": 0
   }
  },
@@ -271,6 +273,24 @@
    "어퍼스트로피 / Apostrophe",
    "카키문 누하 / Khaki Moon Nuha"
   ],
+  "bukhansan": [
+   "아띠랑스 / Attirangseu",
+   "카페 비르케 / Cafe Bireuke",
+   "카페멘디 / Cafe Mendi",
+   "다정도병인양 / Dajeongdobyeonginyang",
+   "영천이 카페 / Yeongcheoni Cafe",
+   "쉼터 / Swimteo",
+   "밀당 / Mildang",
+   "까미노빵집 / Kkamino Bakery",
+   "마크볼륨카페 / Makeubollyum Cafe",
+   "선운각 / Seonungak",
+   "카페쉼 / Cafe Swim",
+   "도선다원 / Doseondawon",
+   "할아버지카페 / Harabeoji Cafe",
+   "구름빵카페 / Gureumppang Cafe",
+   "베이스캠프 / Beiseukaempeu"
+  ],
+  "eunpyeong": [],
   "banpo": [
    "엠디에프 커피바 / MDF Coffee Bar",
    "Cafe Dolce / Cafe Dolce"
@@ -660,6 +680,29 @@
   "효오커피",
   "우드스탁",
   "별똥별궁",
+  "아띠랑스",
+  "카페 비르케",
+  "카페멘디",
+  "다정도병인양",
+  "영천이 카페",
+  "쉼터",
+  "밀당",
+  "까미노빵집",
+  "마크볼륨카페",
+  "선운각",
+  "카페쉼",
+  "도선다원",
+  "할아버지카페",
+  "구름빵카페",
+  "베이스캠프",
+  "소나무아래",
+  "아트아프리카",
+  "디저트카페 낙타",
+  "히피스베이글",
+  "콩블랑제리",
+  "홍설케이크",
+  "레커베이크하우스",
+  "노르웨이안우드",
   "아월스커피",
   "모루씨 해리단길",
   "하겐다즈 마린시티점",
