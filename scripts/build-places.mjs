@@ -306,7 +306,7 @@ async function main() {
   REPORT._diag = diag;
   console.log(JSON.stringify(diag, null, 1));
 
-  const only = args.filter((a, i) => !a.startsWith("--") && i !== mockIdx + 1);
+  const only = args.filter((a, i) => !a.startsWith("--") && (mockIdx < 0 || i !== mockIdx + 1)); // --mock 이 없을 때 첫 지역 id가 빠지던 문제
   const list = only.length ? AREAS.filter((a) => only.includes(a.id)) : AREAS;
   for (const area of list) {
     console.log(`▶ ${area.id} (${area.name.ko})`);

@@ -83,13 +83,11 @@ jobs:
           echo "pids=$pids" >> "$GITHUB_OUTPUT"
           echo "장소 없는 지역: $pids"
       - name: Install osmium
-        if: steps.miss.outputs.ids != ''
         run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
       - name: Month key
         id: month
         run: echo "key=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
       - name: Cache OSM extract (monthly)
-        if: steps.miss.outputs.ids != ''
         id: cache
         uses: actions/cache@v4
         with:
@@ -98,6 +96,16 @@ jobs:
       - name: Download OSM extract
         if: steps.miss.outputs.ids != '' && steps.cache.outputs.cache-hit != 'true'
         run: curl -fsSL --retry 2 --max-time 1500 -o kr.osm.pbf https://download.geofabrik.de/asia/south-korea-latest.osm.pbf && ls -lh kr.osm.pbf
+      - name: Peaks and landmarks from OSM (좌표 확인용)
+        if: steps.cache.outputs.cache-hit == 'true' || steps.miss.outputs.ids != ''
+        run: |
+          osmium tags-filter kr.osm.pbf n/natural=peak,saddle nwr/historic nwr/amenity=place_of_worship nwr/tourism nwr/highway=trailhead nwr/information -o pk.osm.pbf --overwrite
+          osmium extract -s smart -b "126.92,37.62,127.03,37.68" pk.osm.pbf -o pk2.osm.pbf --overwrite
+          osmium export pk2.osm.pbf -f geojsonseq -o pk.geojsonseq --overwrite
+          node -e '
+            const rx=/백운대|인수봉|만경대|노적봉|도선사|진관사|삼천사|한옥|대서문|북한산성|하루재|위문|영봉|4.19|우이|탐방|둘레길|원효봉|의상봉|중흥사|봉$/;
+            for (const l of require("fs").readFileSync("pk.geojsonseq","utf8").split(/\n/)) { const s=l.replace(/^\x1e/,""); if(!s.trim()) continue; const f=JSON.parse(s); const t=f.properties||{}; const n=t.name||""; if(!(t.natural==="peak"||rx.test(n))) continue;
+              let c=f.geometry.coordinates; while(Array.isArray(c[0])) c=c[0]; console.log("PEAK|"+[n,t["name:en"]||"",c[1].toFixed(5),c[0].toFixed(5),t.natural||t.historic||t.tourism||t.amenity||t.highway||"",t.ele||""].join("|")); }'
       - name: Build map data for new areas
         if: steps.miss.outputs.ids != ''
         run: |
