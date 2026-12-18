@@ -3,6 +3,7 @@
  * 유튜버 맛집 — 유명 유튜버가 영상에서 다녀간 식당 → public/youtubers.json
  *
  *  - 명단: src/data/youtuberFood.mjs (유튜버 본인 채널 공개 영상의 제목·주소만 옮겨 적음, 영상 내용은 저장 안 함)
+ *        + scripts/youtuber-auto.json (discover-youtubers.mjs 가 설명란의 가게 이름·주소 줄에서 자동으로 모은 것; 주소 → Nominatim → 같은 이름 가게로 맞춤)
  *  - 위치 찾는 순서 (모두 영상 제목의 동네·역 이름 둘레 안에서만):
  *      1) 카카오 로컬 키워드 검색 (KAKAO_REST_KEY 있을 때, 음식점·카페 종류만) — 폐업한 곳은 보통 안 나옴
  *      2) 우리 지도에 이미 있는 식당 (관광공사·OSM 식당·카페·미쉐린·방문할 가치) 이름
@@ -23,6 +24,9 @@ import { romanize } from "./romanize.mjs";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "public", "youtubers.json");
 const REPORT = join(ROOT, "scripts", "youtubers-report.json");
+// 자동으로 모은 가게 (scripts/discover-youtubers.mjs 가 만듦)
+const AUTO = await readFile(join(ROOT, "scripts", "youtuber-auto.json"), "utf8").then(JSON.parse).catch(() => ({ items: [] }));
+const GEOCACHE = join(ROOT, "scripts", "youtubers-geocache.json");
 const AREAS = JSON.parse(await readFile(join(ROOT, "src", "data", "areas.json"), "utf8"));
 const UA = "KoreaQuestMap/1.0 (+https://sangseoplee-maker.github.io/korea-quest-map/)";
 const OFFLINE = process.argv.includes("--offline");
@@ -127,22 +131,32 @@ const osmFailed = []; // 이름이 많은데 OSM이 한 곳도 안 준 도시 = 
 async function osmPrefetch() {
   if (OFFLINE) return;
   for (const [city, box] of Object.entries(CITY_BOX)) {
-    const names = Object.values(YT_FOOD)
-      .flat()
-      .filter(([, , , o = {}]) => (o.city ?? "seoul") === city)
-      .flatMap(([name, , , o = {}]) => [name, ...(o.alias ?? [])]);
+    const names = [
+      ...Object.values(YT_FOOD)
+        .flat()
+        .filter(([, , , o = {}]) => (o.city ?? "seoul") === city)
+        .flatMap(([name, , , o = {}]) => [name, ...(o.alias ?? [])]),
+      ...AUTO.items.filter((x) => x.city === city).map((x) => x.n),
+    ];
     if (!names.length) continue;
-    const rx = [...new Set(names.map(norm))].map((k) => [...k].map(esc).join("\\s*")).join("|");
-    let els = [];
-    for (let i = 0; i < 3 && !els.length; i++) {
-      if (i) await sleep(30000);
-      els = await overpass(`[out:json][timeout:180];nwr["name"~"${rx}"]["amenity"~"restaurant|cafe|fast_food|pub|bar|food_court"](${box.join(",")});out center tags;`);
+    const keys = [...new Set(names.map(norm))].filter((k) => k.length >= 2);
+    // 이름이 많으면 한 번에 물으면 서버가 버거워해서 150개씩 나눠 물음
+    let els = [], fails = 0;
+    for (let at = 0; at < keys.length; at += 150) {
+      const rx = keys.slice(at, at + 150).map((k) => [...k].map(esc).join("\\s*")).join("|");
+      let got = [];
+      for (let i = 0; i < 3 && !got.length; i++) {
+        if (i) await sleep(30000);
+        got = await overpass(`[out:json][timeout:180];nwr["name"~"${rx}"]["amenity"~"restaurant|cafe|fast_food|pub|bar|food_court"](${box.join(",")});out center tags;`);
+      }
+      if (!got.length) fails++;
+      els.push(...got);
+      await sleep(3000);
     }
     if (!els.length && names.length > 30) osmFailed.push(city);
     osmPool[city] = els.map((x) => ({ id: `${x.type}/${x.id}`, name: x.tags?.name ?? "", lat: x.lat ?? x.center?.lat, lon: x.lon ?? x.center?.lon })).filter((x) => Number.isFinite(x.lat));
-    console.log(`OSM ${city}: ${osmPool[city].length}`);
+    console.log(`OSM ${city}: ${osmPool[city].length} (묶음 실패 ${fails})`);
     osmCount[city] = els.length ? osmPool[city].length : "실패 또는 0";
-    await sleep(3000);
   }
 }
 
@@ -246,6 +260,33 @@ const items = new Map(); // id → item (같은 가게가 여러 유튜버·영�
 const report = { at: new Date().toISOString(), kakao: !!KAKAO, offline: OFFLINE, found: [], missing: [], offMap: [], closed: [], unverified: [] };
 const slug = (s) => romanize(s).toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 28);
 
+
+/** 찾은 가게를 지도 명단에 넣음 (같은 가게가 여러 유튜버·영상에 나오면 영상만 더함) */
+function putItem({ name, near, city, o, videos, at, pin, how, who, auto }) {
+  let id = pin ?? `yt-${slug(name) || norm(name)}`;
+  // 이름만 같은 다른 가게(예: 문배동·마포 진미식당)는 따로
+  if (items.has(id) && distM(items.get(id), at) > 300) id += `-${slug(near || o.addr?.split(/\s+/)[1] || "")}`;
+  const area = areaOf(at);
+  const prev = items.get(id);
+  if (prev) {
+    for (const v of videos) if (!prev.v.some((x) => x.id === v.id && x.c === v.c)) prev.v.push(v);
+    return;
+  }
+  items.set(id, {
+    id,
+    ...(pin ? { pin } : {}),
+    n: { ko: name, en: romanize(name) },
+    lat: r6(at.lat),
+    lon: r6(at.lon),
+    area,
+    city,
+    cat: o.cafe ? "cafe" : "food",
+    ...(o.addr ? { addr: o.addr.replace(/^서울(특별시)?\s*/, "") } : {}),
+    v: videos,
+  });
+  (area ? report.found : report.offMap).push(`${auto ? "[자동] " : ""}${who.name.ko.split(" · ")[0]} · ${name} (${near || o.addr || ""}) → ${area ?? "지도 지역 밖"} · ${how}${o.kakaoName && o.kakaoName !== name ? ` · 카카오 '${o.kakaoName}'` : ""}`);
+}
+
 for (const [c, list] of Object.entries(YT_FOOD)) {
   const who = CREATORS[c];
   for (const [name, near, vids, o = {}] of list) {
@@ -331,29 +372,95 @@ for (const [c, list] of Object.entries(YT_FOOD)) {
       report.missing.push(`${who.name.ko.split(" · ")[0]} · ${name} (${near})${near1 ? ` — OSM '${near1.name}' ${Math.round(distM(near1, center))}m` : ""}`);
       continue;
     }
-    let id = pin ?? `yt-${slug(name) || norm(name)}`;
-    // 이름만 같은 다른 가게(예: 문배동·마포 진미식당)는 따로
-    if (items.has(id) && distM(items.get(id), at) > 300) id += `-${slug(near)}`;
-    const area = areaOf(at);
-    const prev = items.get(id);
-    if (prev) {
-      for (const v of videos) if (!prev.v.some((x) => x.id === v.id && x.c === v.c)) prev.v.push(v);
-      continue;
-    }
-    items.set(id, {
-      id,
-      ...(pin ? { pin } : {}),
-      n: { ko: name, en: romanize(name) },
-      lat: r6(at.lat),
-      lon: r6(at.lon),
-      area,
-      city,
-      cat: o.cafe ? "cafe" : "food",
-      ...(o.addr ? { addr: o.addr.replace(/^서울(특별시)?\s*/, "") } : {}),
-      v: videos,
-    });
-    (area ? report.found : report.offMap).push(`${who.name.ko.split(" · ")[0]} · ${name} (${near}) → ${area ?? "지도 지역 밖"} · ${how}${o.kakaoName && o.kakaoName !== name ? ` · 카카오 '${o.kakaoName}'` : ""}`);
+    putItem({ name, near, city, o, videos, at, pin, how, who });
   }
+}
+
+// ───────── 자동으로 모은 가게 (유튜버 설명란의 가게 이름·주소) → 좌표
+// 손으로 적은 명단에 이미 있는 가게(같은 유튜버·같은 이름)는 건너뜀. 영상은 그 채널 목록에서 왔으므로 주인 확인이 따로 필요 없음.
+const geo = await readFile(GEOCACHE, "utf8").then(JSON.parse).catch(() => ({}));
+/** 주소·동네 → 좌표 (Nominatim, 결과는 scripts/youtubers-geocache.json 에 남겨 다음엔 다시 안 물음) */
+async function geocode(q) {
+  if (!q) return null;
+  if (q in geo) return geo[q] ? { lat: geo[q][0], lon: geo[q][1] } : null;
+  if (OFFLINE) return null;
+  const f0 = usage.fail;
+  const g = await nominatim(q);
+  if (usage.fail === f0) geo[q] = g ? [r6(g.lat), r6(g.lon)] : 0; // 서버 오류는 기억 안 함(다음에 다시)
+  return g;
+}
+const curated = new Set(Object.entries(YT_FOOD).flatMap(([c, list]) => list.flatMap(([name, , , o = {}]) => [name, ...(o.alias ?? [])].map((n) => `${c}:${norm(n)}`))));
+report.auto = { total: AUTO.items.length, skippedCurated: 0, missing: [] };
+for (const it of AUTO.items) {
+  const who = CREATORS[it.c];
+  if (!who) continue;
+  if (curated.has(`${it.c}:${norm(it.n)}`)) {
+    report.auto.skippedCurated++;
+    continue;
+  }
+  const city = it.city === "busan" ? "busan" : "seoul";
+  const keys = [norm(it.n)];
+  const o = { addr: it.a };
+  const tk = (it.a ?? "").split(/\s+/);
+  // 주소 앞부분(… 로 12 / … 동 123-4)까지만: Nominatim은 건물 이름이 붙으면 못 찾을 때가 많음
+  const core = it.a ? tk.slice(0, tk.findIndex((w, i) => i >= 2 && /^\d/.test(w)) + 1 || tk.length).join(" ") : "";
+  let exact = it.a ? (await geocode(core)) ?? (core !== it.a ? await geocode(it.a) : null) : null;
+  if (exact && !inBox(exact, CITY_BOX[city])) exact = null;
+  // 동네 가운데: 정확한 주소 → 제목의 동네(HINT) → 주소의 구·동 / 제목 동네를 Nominatim으로
+  const hint = !exact && it.near ? HINT[it.near] : null;
+  let center = exact ?? (hint ? { lat: hint[0], lon: hint[1] } : null);
+  let radius = exact ? 350 : hint ? hint[2] : 1500;
+  if (!center) {
+    const cityKo = city === "busan" ? "부산" : "서울";
+    const g = await geocode(it.a ? tk.slice(0, 3).join(" ") : `${cityKo} ${it.near}`);
+    if (g && inBox(g, CITY_BOX[city])) center = g;
+  }
+  if (!center) {
+    report.auto.missing.push(`${who.name.ko} · ${it.n} (${it.a ?? it.near ?? ""}) — 주소·동네 위치를 못 찾음`);
+    continue;
+  }
+  const okAt = (p) => p && inBox(p, CITY_BOX[city]) && distM(p, center) <= radius;
+  let at = null, how = "", pin;
+  const docs = await kakaoFind(it.a ? it.a : `${it.near} ${it.n}`, [center.lat, center.lon, Math.max(radius, 300)]);
+  if (docs?.length) {
+    const hit = docs
+      .filter((d) => ["FD6", "CE7"].includes(d.category_group_code) || /음식점|카페/.test(d.category_name || ""))
+      .map((d) => ({ d, s: same(d.place_name, keys), p: { lat: Number(d.y), lon: Number(d.x) } }))
+      .filter((x) => x.s && okAt(x.p))
+      .sort((a, b) => b.s - a.s || distM(a.p, center) - distM(b.p, center))[0];
+    if (hit) {
+      at = hit.p;
+      how = "kakao";
+      o.kakaoName = hit.d.place_name;
+      o.addr ??= hit.d.road_address_name || hit.d.address_name;
+    }
+    await sleep(120);
+  }
+  const mine = ours.map((p) => ({ p, s: same(p.name, keys) })).filter((x) => x.s && okAt(x.p)).sort((a, b) => b.s - a.s || distM(a.p, at ?? center) - distM(b.p, at ?? center))[0];
+  if (mine && (!at || distM(mine.p, at) < 120)) {
+    pin = mine.p.id;
+    if (!at) {
+      at = mine.p;
+      how = mine.p.src;
+    }
+  }
+  if (!at) {
+    const osm = osmPool[city].map((p) => ({ p, s: same(p.name, keys) })).filter((x) => x.s && okAt(x.p)).sort((a, b) => b.s - a.s || distM(a.p, center) - distM(b.p, center))[0];
+    if (osm) {
+      at = osm.p;
+      how = `osm ${osm.p.id}`;
+    }
+  }
+  if (!at && exact) {
+    at = exact;
+    how = "addr";
+  }
+  if (!at) {
+    report.auto.missing.push(`${who.name.ko} · ${it.n} (${it.a ?? it.near ?? ""}) — ${it.a ? "주소가 지도에서 안 나옴" : "동네 둘레에서 같은 이름 가게를 못 찾음"}`);
+    continue;
+  }
+  const videos = it.v.map((v) => ({ c: it.c, id: v.id, t: v.t }));
+  putItem({ name: it.n, near: it.near ?? "", city, o, videos, at, pin, how, who, auto: true });
 }
 
 const out = {
@@ -377,6 +484,7 @@ if (osmFailed.length && !OFFLINE) {
 if (!OFFLINE || process.argv.includes("--write")) {
   await writeFile(OUT, JSON.stringify(out) + "\n");
   await writeFile(REPORT, JSON.stringify({ ...report, usage, osm: osmCount }, null, 1) + "\n");
+  await writeFile(GEOCACHE, JSON.stringify(geo) + "\n");
 }
 console.log(`유튜버 맛집 ${out.items.length}곳 (지도 안 ${out.items.filter((x) => x.area).length}), 못 찾음 ${report.missing.length}, 카카오 ${usage.kakao}·OSM ${usage.overpass}·주소 ${usage.nominatim}회, 실패 ${usage.fail}`);
 if (OFFLINE) console.log(JSON.stringify(report, null, 1));

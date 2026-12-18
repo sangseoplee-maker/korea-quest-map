@@ -1,5 +1,7 @@
 # 유튜버 맛집: 유튜버 본인 채널 영상 명단(src/data/youtuberFood.mjs) → 카카오 로컬(키 있으면)·OpenStreetMap 좌표 → public/youtubers.json
-# 매달 5일 새벽, 또는 명단·스크립트가 바뀌어 푸시되면 자동 (검토용 youtuber-* 브랜치에서는 그 브랜치에 커밋).
+# 1) discover-youtubers: 유튜버 채널 RSS·채널 안 검색에서 설명란의 가게 이름·주소를 모아 scripts/youtuber-auto.json 에 쌓음(새 영상 반영)
+# 2) build-youtubers: 손으로 적은 명단 + 자동으로 모은 가게 → 좌표 → public/youtubers.json
+# 매주 월요일 새벽, 또는 명단·스크립트가 바뀌어 푸시되면 자동 (검토용 youtuber-* 브랜치에서는 그 브랜치에 커밋).
 name: Build youtuber restaurants
 
 on:
@@ -7,10 +9,12 @@ on:
     branches: [main, "youtuber-*"]
     paths:
       - scripts/build-youtubers.mjs
+      - scripts/discover-youtubers.mjs
+      - scripts/youtuber-parse.mjs
       - src/data/youtuberFood.mjs
       - .github/workflows/build-youtubers.yml
   schedule:
-    - cron: "41 18 4 * *" # 매달 5일 03:41 KST
+    - cron: "41 18 * * 0" # 매주 월요일 03:41 KST
   workflow_dispatch:
 
 permissions:
@@ -23,23 +27,27 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Discover restaurants in youtubers' video descriptions
+        run: node scripts/discover-youtubers.mjs
+        timeout-minutes: 40
       - name: Locate youtuber restaurants
         env:
           KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
         run: node scripts/build-youtubers.mjs
       - name: Commit youtubers
+        if: always()
         env:
           BR: ${{ github.ref_name }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/youtubers.json scripts/youtubers-report.json
+          for f in public/youtubers.json scripts/youtubers-report.json scripts/youtuber-auto.json scripts/youtubers-geocache.json; do [ -f "$f" ] && git add "$f"; done
           if git diff --cached --quiet; then
             echo "변경 없음"
           else
