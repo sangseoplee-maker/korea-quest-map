@@ -33,7 +33,7 @@ const INTERESTS: { k: string; label: string; icon: string; cats: Category[] }[] 
   { k: "food", label: "맛집·시장", icon: "🍜", cats: ["food"] },
   { k: "shop", label: "쇼핑", icon: "🛍️", cats: ["shop"] },
   { k: "show", label: "공연·밤문화", icon: "🎤", cats: ["show", "fun"] },
-  { k: "nature", label: "자연·산책", icon: "🌳", cats: ["nature", "outdoor"] },
+  { k: "nature", label: "자연·산책", icon: "🌳", cats: ["nature", "hiking", "outdoor"] },
   { k: "photo", label: "사진 명소", icon: "📸", cats: ["view"] },
 ];
 const INTENT: Record<Intent, { icon: string; label: string; sub: string; bg: string }> = {
@@ -125,7 +125,7 @@ function answers(k: Intent, area: string, city: CityItem[] | null, events: Cultu
         ...byTier(inArea.filter((p) => p.cat === "shop" || p.cat === "show" || /박물관|미술관|갤러리|서점|시장|몰|백화점/.test(p.name.ko))).map((p) => placeAns(p, city)),
       ];
     case "walk":
-      return byTier(inArea.filter((p) => p.cat === "nature" || p.cat === "outdoor" || p.cat === "view")).map((p) => placeAns(p, city));
+      return byTier(inArea.filter((p) => p.cat === "nature" || p.cat === "hiking" || p.cat === "outdoor" || p.cat === "view")).map((p) => placeAns(p, city));
     case "photo":
       return byTier(inArea.filter((p) => p.cat === "view" || (p.tier === 1 && p.cat === "culture"))).map((p) => placeAns(p, city));
     case "show":

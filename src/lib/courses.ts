@@ -45,6 +45,31 @@ export const COURSES: Course[] = [
     tip: { ko: "통인시장 도시락 카페로 점심을 먹고 시작해요. 윤동주문학관은 월요일 휴관.", en: "Have lunch at Tongin Market's lunchbox café first. The Yun Dong-ju museum closes Mondays.", zh: "先在通仁市场便当咖啡馆吃午饭再出发。尹东柱文学馆周一闭馆。", ja: "通仁市場のお弁当カフェで昼食をとってから出発。尹東柱文学館は月曜休館。" },
     stops: [S("tongin-market", 40), S("seochon", 50), S("yundongju", 40), S("inwangsan", 60)],
   },
+  // ── 북한산 백운대·우이동
+  {
+    id: "baegundae-climb", area: "bukhansan", emoji: "⛰️",
+    name: { ko: "북한산 백운대 오르기", en: "Climb Bukhansan Baegundae", zh: "登北汉山白云台", ja: "北漢山 白雲台に登る" },
+    tip: { ko: "왕복 4~5시간 걸리는 바위 산길이에요. 등산화와 물을 챙기고, 해 지기 3시간 전에는 내려오기 시작하세요. 정상 근처는 쇠줄을 잡고 올라요.", en: "A rocky 4–5 hour round trip. Wear hiking boots, carry water, and start down at least 3 hours before sunset. The last stretch uses fixed cables.", zh: "往返4～5小时的岩石山路。请穿登山鞋、带足水，日落前3小时开始下山。山顶附近需抓着铁索攀登。", ja: "往復4〜5時間の岩場の山道。登山靴と水を用意し、日没の3時間前には下山を始めましょう。山頂付近は鎖をつかんで登ります。" },
+    stops: [S("ui-plaza", 15), S("doseonsa", 30), S("insubong", 10), S("baegundae", 40)],
+  },
+  {
+    id: "ui-dullegil", area: "bukhansan", emoji: "🌲",
+    name: { ko: "4·19묘지·둘레길 산책", en: "April 19th Cemetery & ring trail", zh: "4·19墓地与环山步道", ja: "4・19墓地とトゥルレギル散歩" },
+    tip: { ko: "정상까지 오르지 않고 산자락만 걷는 가벼운 코스예요.", en: "An easy walk along the foot of the mountain, no summit climb.", zh: "不登顶、只在山脚散步的轻松路线。", ja: "山頂までは登らず、山すそを歩く軽めのコース。" },
+    stops: [S("april19-cemetery", 40), S("dullegil-sonamu", 60), S("ui-plaza", 20)],
+  },
+  // ── 은평한옥마을·진관사
+  {
+    id: "eunpyeong-walk", area: "eunpyeong", emoji: "🏯",
+    name: { ko: "은평한옥마을·진관사 산책", en: "Eunpyeong Hanok Village & Jingwansa", zh: "恩平韩屋村·津宽寺漫步", ja: "恩平韓屋村・津寛寺さんぽ" },
+    tip: { ko: "구파발역에서 버스로 들어가요. 한옥마을은 주민이 사는 곳이라 조용히 둘러봐요.", en: "Take a bus from Gupabal Station. People live in the hanok village, so keep voices down.", zh: "从旧把拨站乘公交前往。韩屋村有居民生活，请安静参观。", ja: "旧把撥駅からバスで。韓屋村は住民が暮らしているので静かに見学を。" },
+    stops: [S("eunpyeong-hanok-museum", 40), S("eunpyeong-hanok", 50), S("jingwansa", 50)],
+  },
+  {
+    id: "eunpyeong-trail", area: "eunpyeong", emoji: "🥾",
+    name: { ko: "한옥마을 둘레길·삼천사 계곡", en: "Hanok village trail & Samcheonsa valley", zh: "韩屋村步道·三千寺溪谷", ja: "韓屋村トゥルレギル・三千寺渓谷" },
+    stops: [S("eunpyeong-hanok", 30), S("dullegil-naesi", 60), S("samcheonsa", 40)],
+  },
   // ── 명동·남산
   {
     id: "jeongdong", area: "myeongdong", emoji: "🏛️",
