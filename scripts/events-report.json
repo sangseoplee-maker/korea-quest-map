@@ -1,31 +1,31 @@
 {
- "at": "2026-12-18T09:39:50.279Z",
+ "at": "2026-12-18T13:16:33.659Z",
  "report": {
-  "culture-A": "오류: fetch failed",
-  "culture-B": "오류: fetch failed",
-  "tour-ko": "오류: fetch failed",
-  "tour-en": "오류: fetch failed",
-  "tour-zh": "오류: fetch failed",
-  "tour-ja": "오류: fetch failed",
-  "seoul": 1730,
-  "keptPast": 41,
+  "culture-A": "387/387",
+  "culture-B": "9/9",
+  "tour-ko": 201,
+  "tour-en": 105,
+  "tour-zh": 82,
+  "tour-ja": 91,
+  "seoul": 1747,
+  "keptPast": 48,
   "translate": {
    "engine": "없음(저장된 번역만)",
    "en": {
-    "waiting": 1486,
+    "waiting": 1541,
     "done": 0
    },
    "zh": {
-    "waiting": 1544,
+    "waiting": 1762,
     "done": 0
    },
    "ja": {
-    "waiting": 1544,
+    "waiting": 1762,
     "done": 0
    }
   },
-  "events": 961,
-  "withVenue": 129,
-  "inArea": 467
+  "events": 1100,
+  "withVenue": 192,
+  "inArea": 591
  }
 }

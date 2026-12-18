@@ -24,6 +24,7 @@ export interface YtSpot {
 export interface YtCreator {
   name: Record<Locale, string>;
   icon: string;
+  ch?: string; // 유튜브 채널 아이디 (UC…)
 }
 export interface Youtubers {
   updated?: string;
@@ -45,4 +46,7 @@ export function loadYoutubers(): Promise<Youtubers> {
 /** 지도 핀 아이디: 우리 지도에 없던 곳은 'yt-…' */
 export const ytPinId = (v: Pick<YtSpot, "id">) => (v.id.startsWith("yt-") ? v.id : `yt-${v.id}`);
 export const ytUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
+/** 유튜버 본인 채널 주소 (채널 아이디가 없으면 유튜브 검색) */
+export const channelUrl = (y: Youtubers, c: string) =>
+  y.creators[c]?.ch ? `https://www.youtube.com/channel/${y.creators[c].ch}` : `https://www.youtube.com/results?search_query=${encodeURIComponent(y.creators[c]?.name.ko ?? c)}`;
 export const creatorName = (y: Youtubers, c: string, l: Locale) => y.creators[c]?.name[l] ?? y.creators[c]?.name.ko ?? c;

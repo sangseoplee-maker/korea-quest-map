@@ -4630,6 +4630,38 @@
   font-size: var(--fs-xs);
   text-decoration: none;
 }
+
+/* 검색 결과의 유튜버 맛집 줄: 가게(누르면 지도) + 영상·채널 링크 */
+.searchYt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--line, #eee);
+}
+.searchList .searchYt > button {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+}
+.searchYtLinks {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: stretch;
+  text-align: center;
+}
+.ytCh {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  border: 1px solid #e03131;
+  color: #c92a2a;
+  background: transparent;
+  font-size: var(--fs-xs);
+  text-decoration: none;
+  white-space: nowrap;
+}
 /* 앱 셸(/app) 잇기: 이름표 옆 커뮤니티 이야기 수 · 장소 카드의 '이곳 이야기·글쓰기·주변 관광정보' 줄 */
 .pinTalk {
   margin-left: 4px;

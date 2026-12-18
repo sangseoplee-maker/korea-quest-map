@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AREAS, DEFAULT_AREA, getArea, areaOrigin, areaExtent, toLocal, fromLocal } from "@/lib/areas";
 import { DICT, LOCALES, LOCALE_LABEL, type DictKey, type Locale } from "@/lib/i18n";
-import { CAFE_NAME, CAT_COLOR, CAT_ICON, PLACES, type Category, type LandmarkKind } from "@/lib/places";
+import { CAFE_NAME, CAT_COLOR, CAT_ICON, HIKE_NAME, PLACES, type Category, type LandmarkKind } from "@/lib/places";
 import { loadAreaData, loadTourPlaces, newSince, type TourPlace } from "./map/areaData";
 import type { MapPoint, SceneController, ViewMode } from "./map/SceneController";
 import type { Style, TimeMode, Weather } from "./map/environment";
@@ -57,7 +57,7 @@ import { loadHangang, type HgPark } from "@/lib/hangang";
 import { goodsFor, loadSouvenirs, SOUVENIR_NAME, type Goods, type SouvenirShop } from "@/lib/goods";
 import { loadMichelin, michBadge, michLine, type MichelinData } from "@/lib/michelin";
 import { loadLocalPicks, localLine, srcName, type LocalPicks, type LocalPick } from "@/lib/localpicks";
-import { loadYoutubers, ytPinId, ytUrl, creatorName, type Youtubers, type YtVideo, type YtSpot } from "@/lib/youtubers";
+import { loadYoutubers, ytPinId, ytUrl, creatorName, channelUrl, type Youtubers, type YtVideo, type YtSpot } from "@/lib/youtubers";
 import YoutuberPanel from "./YoutuberPanel";
 import { loadLegacy, legacyLine, LEGACY_ICON, LEGACY_NAME, LEGACY_ORDER, type LegacyData, type LegacyKind } from "@/lib/legacy";
 import { loadCafes, type OsmCafe } from "@/lib/cafes";
@@ -111,7 +111,7 @@ const WalkNext = dynamic(() => import("./WalkPad").then((m) => m.WalkNext), { ss
 const VIEW_ORDER: ViewMode[] = ["dio", "iso", "bird", "anim"]; // 디오라마가 기본(맨 앞), 미니어처는 디오라마로 대신함
 type CatFilter = "all" | "must" | "market" | Category;
 // 시장·음식거리(재래시장 + 먹자골목·음식문화거리)는 먹거리·쇼핑에 걸쳐 있어 따로 한 칸 (이름으로 판별)
-const CATS: CatFilter[] = ["must", "all", "culture", "food", "cafe", "shop", "fun", "market", "view", "show", "nature", "outdoor", "souvenir", "service"];
+const CATS: CatFilter[] = ["must", "all", "culture", "food", "cafe", "shop", "fun", "market", "view", "show", "nature", "hiking", "outdoor", "souvenir", "service"];
 // 세부 분류: 쇼핑·먹거리를 고르면 한 줄 더 나옴. 이름으로 판별 (TourAPI·가맹점 공통)
 type Sub = "market" | "mart" | "live" | "club" | "stage" | "mich" | "worth" | "local" | "yt" | "h100" | "heri" | "t100" | "d50" | "a50";
 const SUBS: Record<Sub, { icon: string; test: RegExp }> = {
@@ -535,6 +535,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const pins = useMemo<Pin[]>(() => {
     // 이 지역 것 + 이웃 지역 것이라도 이 지도 안에 들어오면 함께 보임
     const here = (x: { area?: string | null; lat?: number; lon?: number }) => x.area === area.id || (x.lat != null && x.lon != null && inBbox(x as { lat: number; lon: number }, area.bbox));
+    const linked = new Set<string>(); // 큐레이션 명소와 이름이 똑같은 관광공사 장소 (좌표가 조금 달라도 같은 곳)
     const cur: Pin[] = areaPlaces.map((p) => {
       // 같은 자리의 관광공사 장소 (이름이 같으면 우선) → 상세 설명·VisitKorea 링크
       const near = tour.filter((t) => nearM(p, t) < 500); // 큰 궁궐은 대표 좌표가 수백 m 떨어지기도 함
@@ -544,9 +545,11 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         near.find((x) => nk(x) === key || nk(x) === `서울${key}`) ??
         near.find((x) => x.c === p.cat && nk(x).includes(key)) ??
         near.find((x) => nearM(p, x) < 60 && x.c === p.cat);
+      const same = near.find((x) => nk(x) === key || nk(x) === `서울${key}`);
+      if (same) linked.add(same.id);
       return {
         id: p.id, cat: p.cat, lat: p.lat, lon: p.lon, name: p.name[L], nameKo: p.name.ko, desc: p.desc[L], curated: true, landmark: p.landmark, tier: p.tier,
-        tourId: t?.id, enCid: t?.f?.en,
+        tourId: t?.id, enCid: t?.f?.en, also: p.also,
       };
     });
     // 서울 먹자골목 (직접 정리한 목록) — 관광공사에 같은 골목이 있으면 사진·상세 설명을 이어받음
@@ -560,7 +563,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     });
     cur.push(...fs);
     const extra: Pin[] = tour
-      .filter((t) => !areaPlaces.some((p) => nearM(p, t) < 60) && !streets.some((f) => f.tour === t.id || nearM(f, t) < 40))
+      // 큐레이션 명소와 이름이 같은 관광공사 장소는 (좌표가 수백 m 달라도) 한 번만 보이게
+      .filter((t) => !areaPlaces.some((p) => nearM(p, t) < 60) && !linked.has(t.id) && !streets.some((f) => f.tour === t.id || nearM(f, t) < 40))
       .filter((t) => t.n[L] || t.n.en || (L !== "ko" && t.n.ko))
       .map((t) => {
         const street = !!t.s || FOOD_STREET.test(`${t.n.ko ?? ""} ${t.n.en ?? ""}`);
@@ -570,6 +574,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         return {
           id: t.id, cat: street ? "food" : hallK ? "show" : t.c, lat: t.lat, lon: t.lon, name: pickName(t.n, L), nameKo: t.n.ko || pickName(t.n, L),
           addr: pickName(t.a, L), img: t.img, tel: t.tel, curated: false, tourId: t.id, enCid: t.f?.en, street, fresh: newSince(t) ?? undefined,
+          // 관광공사 '자연' 중 산·봉우리·탐방로 → 등산·하이킹 칩에도
+          ...(t.c === "nature" && HIKE_NAME.test((t.n.ko ?? "").replace(/\s*\(.*?\)\s*$/, "").trim()) ? { also: ["hiking" as Category] } : {}),
           ...(hallK ? { icon: hallK === "live" ? LIVE_ICON.live : LIVE_ICON.theater, sub: hallK === "live" ? "live" : "stage", hallEvents: true } : {}),
         } as Pin;
       });
@@ -1343,7 +1349,11 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     return pins.find((p) => !!p.yt && (p.id === ytPinId(v) || (!!v.pin && (p.id === v.pin || p.id === `lp-${v.pin}`)) || (nearM(p, v) < 80 && sameName(p.nameKo, v.n.ko))));
   }
   const goYt = (v: YtSpot) => {
-    if (!v.area) return;
+    if (!v.area) {
+      // 지도 지역 밖 → 카카오맵으로
+      window.open(`https://map.kakao.com/link/map/${encodeURIComponent(v.n.ko)},${v.lat},${v.lon}`, "_blank", "noopener");
+      return;
+    }
     setYtOpen(false);
     setPanel("none");
     setCat("food"); // 유튜버 맛집 칩은 켠 채로 (다른 유튜버 맛집도 같이 보이게)
@@ -2999,6 +3009,9 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
                   <li key={x.c + x.id}>
                     <a href={ytUrl(x.id)} target="_blank" rel="noopener noreferrer">
                       <small className={s.ytWho}>{yts.creators[x.c]?.icon} {creatorName(yts, x.c, L)}</small> {x.t} ↗
+                    </a>{" "}
+                    <a className={s.ytCh} href={channelUrl(yts, x.c)} target="_blank" rel="noopener noreferrer">
+                      {t("ytChannel")} ↗
                     </a>
                   </li>
                 ))}
@@ -3210,7 +3223,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           areaId={area.id}
           areaName={(id) => AREAS.find((a) => a.id === id)?.name[L] ?? ""}
           night={night}
-          T={{ title: t("ytTitle"), note: t("ytSrc"), here: t("ytHere"), all: t("ytAll"), video: t("ytVideo"), close: t("close"), every: t("ytEvery") }}
+          T={{ title: t("ytTitle"), note: t("ytSrc"), here: t("ytHere"), all: t("ytAll"), video: t("ytVideo"), channel: t("ytChannel"), close: t("close"), every: t("ytEvery") }}
           who={ytWho}
           onWho={setYtWho}
           onGo={goYt}
@@ -3403,6 +3416,9 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           onClose={() => setPanel("none")}
           mich={mich}
           onCommand={onSearchCmd}
+          yts={yts}
+          ytT={{ title: t("ytTitle"), video: t("ytVideo"), channel: t("ytChannel"), src: t("ytSrc"), from: t("ytFrom") }}
+          onPickYt={goYt}
         />
       )}
 

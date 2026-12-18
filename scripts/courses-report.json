@@ -1,14 +1,10 @@
 {
- "at": "2026-12-17T22:50:54.776Z",
- "listed": 156,
+ "at": "2026-12-18T13:16:44.872Z",
+ "listed": 0,
  "fetched": 0,
  "kept": 62,
- "stopped": "",
- "ways": {
-  "areaBasedList2 lDongRegnCd": 8,
-  "areaBasedList2 areaCode": 0,
-  "locationBasedList2 mapX": 17
- },
+ "stopped": "fetch failed",
+ "ways": {},
  "translate": {
   "en": {
    "waiting": 200,
@@ -23,5 +19,5 @@
    "done": 0
   }
  },
- "calls": 10
+ "calls": 1
 }

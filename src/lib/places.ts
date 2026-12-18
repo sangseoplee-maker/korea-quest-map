@@ -1,7 +1,7 @@
 import type { L10n } from "./i18n";
 import { PALACE } from "./icons";
 
-export type Category = "culture" | "nature" | "food" | "cafe" | "fun" | "shop" | "souvenir" | "show" | "outdoor" | "view" | "service";
+export type Category = "culture" | "nature" | "food" | "cafe" | "fun" | "shop" | "souvenir" | "show" | "hiking" | "outdoor" | "view" | "service";
 export type LandmarkKind =
   | "palace"
   | "gate"
@@ -36,6 +36,8 @@ export interface Place {
   heading?: number;
   /** 1 = ⭐ 꼭 가볼 곳, 2 = 추천 (근거: docs/must-see.md) */
   tier?: 1 | 2;
+  /** 다른 칩에서도 보이게 (예: 케이블카 전망대 → 등산·하이킹에도) */
+  also?: Category[];
 }
 
 export const CAT_ICON: Record<Category, string> = {
@@ -47,10 +49,14 @@ export const CAT_ICON: Record<Category, string> = {
   shop: "🛍️",
   souvenir: "🎁",
   show: "🎭",
-  outdoor: "🥾",
+  hiking: "⛰️",
+  outdoor: "🚴",
   view: "🌆",
   service: "🧳",
 };
+
+// 등산·하이킹: 관광공사 '자연' 장소 중 산·봉우리·탐방로·둘레길 이름이면 등산·하이킹 칩에도 (예: 인왕산, 백운대, 북한산 둘레길)
+export const HIKE_NAME = /(산|봉|능선|고개|령|둘레길|탐방로|등산로|산성|숲길|옛길|계곡|대피소|산장)$|둘레길|탐방로|등산로|산성길|성곽길|탐방지원센터/;
 
 // 카페: 관광공사·카카오 분류가 없을 때 이름으로 가름 (식당과 따로 ☕)
 export const CAFE_NAME = /카페|커피|까페|베이커리|빵집|제과|디저트|찻집|다방|티하우스|티룸|스타벅스|투썸|이디야|블루보틀|폴바셋|할리스|메가커피|빽다방|cafe|café|coffee|bakery|dessert|patisserie|tea\s?(house|room)|咖啡|甜品|面包|カフェ|珈琲|コーヒー|ベーカリー|スイーツ/i;
@@ -64,6 +70,7 @@ export const CAT_COLOR: Record<Category, string> = {
   shop: "#ef476f",
   souvenir: "#f59f00",
   show: "#c2255c",
+  hiking: "#8a5a2b",
   outdoor: "#5c940d",
   view: "#3b5bdb",
   service: "#868e96",
@@ -708,7 +715,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "inwangsan", area: "inwangsan", cat: "outdoor", tier: 2, lat: 37.5856, lon: 126.958, landmark: "citywall",
+    id: "inwangsan", area: "inwangsan", cat: "hiking", tier: 2, lat: 37.5856, lon: 126.958, landmark: "citywall",
     name: { ko: "인왕산 성곽길", en: "Inwangsan Fortress Trail", zh: "仁王山城郭路", ja: "仁王山 城郭道" },
     desc: {
       ko: "한양도성을 따라 정상(338m)까지 1시간. 서울 도심 전망이 최고예요.",
@@ -798,7 +805,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "namsan-trail", area: "myeongdong", cat: "outdoor", tier: 2, lat: 37.5528, lon: 126.9905,
+    id: "namsan-trail", area: "myeongdong", cat: "hiking", tier: 2, lat: 37.5528, lon: 126.9905,
     name: { ko: "남산 둘레길", en: "Namsan Dulle-gil Trail", zh: "南山环山步道", ja: "南山ドゥレギル" },
     desc: {
       ko: "남산을 한 바퀴 도는 7.5km 숲길. 경사가 완만해요.",
@@ -818,7 +825,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "gyeongui-path", area: "hongdae", cat: "outdoor", tier: 2, lat: 37.565, lon: 126.9215,
+    id: "gyeongui-path", area: "hongdae", cat: "hiking", tier: 2, lat: 37.565, lon: 126.9215,
     name: { ko: "경의선숲길 산책로", en: "Gyeongui Line Forest Path", zh: "京义线林荫步道", ja: "京義線森の道" },
     desc: {
       ko: "연남동부터 공덕까지 이어지는 6.3km 공원길.",
@@ -916,6 +923,128 @@ export const PLACES: Place[] = [
       en: "Museum honoring poet Yun Dong-ju, with a hilltop view over downtown.",
       zh: "纪念诗人尹东柱的文学馆，山丘上可俯瞰市区。",
       ja: "詩人・尹東柱の文学館。丘の上から都心を一望。",
+    },
+  },
+  // ── 북한산 백운대·우이동 (좌표: 봉우리·절·성문은 OpenStreetMap, 나머지는 관광공사 공공데이터)
+  {
+    id: "baegundae", area: "bukhansan", cat: "hiking", tier: 1, lat: 37.65863, lon: 126.978,
+    name: { ko: "북한산 백운대", en: "Bukhansan Baegundae Peak", zh: "北汉山白云台", ja: "北漢山 白雲台" },
+    desc: {
+      ko: "북한산에서 가장 높은 봉우리(836m). 우이동 쪽 도선사 길로 오르면 왕복 4~5시간, 정상 바위 위에서 서울이 한눈에 보여요.",
+      en: "Bukhansan's highest peak (836 m). About 4–5 hours round trip from Ui-dong via Doseonsa, with all of Seoul below the summit rock.",
+      zh: "北汉山最高峰（836米）。从牛耳洞经道诜寺往返约4～5小时，山顶岩石上可俯瞰整个首尔。",
+      ja: "北漢山の最高峰（836m）。牛耳洞から道詵寺経由で往復4〜5時間、山頂の岩からソウルを一望。",
+    },
+  },
+  {
+    id: "insubong", area: "bukhansan", cat: "hiking", tier: 2, lat: 37.66022, lon: 126.98018,
+    name: { ko: "인수봉", en: "Insubong Peak", zh: "仁寿峰", ja: "仁寿峰" },
+    desc: {
+      ko: "백운대 옆에 우뚝 선 거대한 화강암 봉우리(810m). 암벽 등반의 성지로, 하루재 길에서 올려다보는 모습이 장관이에요.",
+      en: "A huge granite dome (810 m) beside Baegundae — Korea's classic rock-climbing wall, best seen from the Harujae pass trail.",
+      zh: "白云台旁耸立的巨大花岗岩峰（810米），攀岩圣地，从夏鲁岭步道仰望最壮观。",
+      ja: "白雲台の隣にそびえる巨大な花崗岩の峰（810m）。岩登りの聖地で、ハルジェ峠の道から見上げる姿が圧巻。",
+    },
+  },
+  {
+    id: "doseonsa", area: "bukhansan", cat: "culture", also: ["hiking"], tier: 2, lat: 37.65579, lon: 126.99023, landmark: "hanok",
+    name: { ko: "도선사", en: "Doseonsa Temple", zh: "道诜寺", ja: "道詵寺" },
+    desc: {
+      ko: "신라 말 도선국사가 세웠다고 전하는 절. 백운대로 오르는 길목이라 등산객이 많이 들러요.",
+      en: "A temple said to be founded by the monk Doseon in late Silla, on the main trail up to Baegundae.",
+      zh: "相传由新罗末期道诜国师创建的寺庙，位于登白云台的路上，登山客常顺路参观。",
+      ja: "新羅末期に道詵国師が建てたと伝わる寺。白雲台への登山道の途中にあります。",
+    },
+  },
+  {
+    id: "ui-plaza", area: "bukhansan", cat: "hiking", tier: 2, lat: 37.66184, lon: 127.00771,
+    name: { ko: "우이동 만남의광장·북한산 등산 입구", en: "Ui-dong Trailhead Plaza", zh: "牛耳洞会面广场·北汉山登山口", ja: "牛耳洞 出会いの広場・北漢山登山口" },
+    desc: {
+      ko: "북한산우이역에서 가까운 등산 출발점. 백운대·도선사 길과 북한산 둘레길이 여기서 갈라져요. 등산용품점과 식당이 모여 있어요.",
+      en: "Trailhead near Bukhansan Ui Station where the Baegundae/Doseonsa route and the Bukhansan Dulle-gil split; outdoor shops and eateries nearby.",
+      zh: "靠近北汉山牛耳站的登山起点，白云台、道诜寺路线和北汉山环山步道由此分岔，周边有登山用品店和餐馆。",
+      ja: "北漢山牛耳駅近くの登山口。白雲台・道詵寺ルートと北漢山トゥルレギルがここで分かれ、登山用品店や食堂も。",
+    },
+  },
+  {
+    id: "dullegil-sonamu", area: "bukhansan", cat: "hiking", lat: 37.6639, lon: 127.0119,
+    name: { ko: "북한산 둘레길 소나무숲길", en: "Bukhansan Dulle-gil · Pine Forest Trail", zh: "北汉山环山步道·松林路", ja: "北漢山トゥルレギル 松林の道" },
+    desc: {
+      ko: "북한산 둘레길 1구간. 정상까지 오르지 않고 산자락 소나무 숲을 따라 천천히 걷기 좋은 완만한 길이에요.",
+      en: "Section 1 of the trail ringing Bukhansan — a gentle walk through pine woods at the foot of the mountain, no summit needed.",
+      zh: "北汉山环山步道第1段，不用登顶，沿山脚松林慢慢走的平缓步道。",
+      ja: "北漢山トゥルレギル第1区間。山頂まで登らず、山すその松林をのんびり歩ける緩やかな道。",
+    },
+  },
+  {
+    id: "april19-cemetery", area: "bukhansan", cat: "culture", tier: 2, lat: 37.64839, lon: 127.0091,
+    name: { ko: "국립4·19민주묘지", en: "National April 19th Cemetery", zh: "国立4·19民主墓地", ja: "国立4・19民主墓地" },
+    desc: {
+      ko: "1960년 4·19 혁명 희생자를 모신 국립묘지. 북한산을 배경으로 한 넓은 참배 길과 기념탑이 있어요.",
+      en: "National cemetery for those who died in the 1960 April Revolution, with a wide memorial walk and tower beneath Bukhansan.",
+      zh: "安葬1960年4·19革命牺牲者的国立墓地，以北汉山为背景，有宽阔的参拜道和纪念塔。",
+      ja: "1960年の4・19革命の犠牲者を祀る国立墓地。北漢山を背に広い参道と記念塔があります。",
+    },
+  },
+  {
+    id: "bukhansanseong", area: "bukhansan", cat: "hiking", also: ["culture"], tier: 2, lat: 37.65356, lon: 126.95585,
+    name: { ko: "북한산성 대서문", en: "Bukhansanseong Fortress · Daeseomun Gate", zh: "北汉山城·大西门", ja: "北漢山城・大西門" },
+    desc: {
+      ko: "조선 숙종 때 쌓은 산성. 서쪽 북한산성 입구에서 대서문을 지나 계곡을 따라 오르면 성문과 옛 절터가 이어져요.",
+      en: "A mountain fortress built under King Sukjong of Joseon. From the western trailhead, pass Daeseomun Gate and follow the valley past gates and old temple sites.",
+      zh: "朝鲜肃宗时期修筑的山城。从西侧北汉山城入口经大西门沿溪谷上行，可见城门和古寺遗址。",
+      ja: "朝鮮・粛宗の時代に築かれた山城。西側の北漢山城入口から大西門をくぐり、谷沿いに登ると城門や古い寺跡が続きます。",
+    },
+  },
+  // ── 은평한옥마을·진관사 (좌표: 진관사·삼천사·박물관은 OpenStreetMap, 나머지는 관광공사 공공데이터)
+  {
+    id: "eunpyeong-hanok", area: "eunpyeong", cat: "culture", tier: 1, lat: 37.64134, lon: 126.93921, landmark: "hanok",
+    name: { ko: "은평한옥마을", en: "Eunpyeong Hanok Village", zh: "恩平韩屋村", ja: "恩平韓屋村" },
+    desc: {
+      ko: "북한산 봉우리들을 뒤로한 새 한옥 마을. 기와지붕 너머로 산이 겹쳐 보이는 풍경이 유명하고, 한옥 카페가 많아요. 주민이 사는 곳이니 조용히 둘러봐요.",
+      en: "A newer hanok village set against Bukhansan's peaks — famous for tiled roofs layered against the mountains, with many hanok cafés. People live here, so keep it quiet.",
+      zh: "背靠北汉山群峰的新韩屋村，瓦顶与山峦层叠的风景很有名，韩屋咖啡馆众多。这里有居民生活，请安静参观。",
+      ja: "北漢山の峰々を背にした新しい韓屋村。瓦屋根の向こうに山が重なる景色が有名で、韓屋カフェも多数。住民が暮らす場所なので静かに。",
+    },
+  },
+  {
+    id: "eunpyeong-hanok-museum", area: "eunpyeong", cat: "culture", lat: 37.64033, lon: 126.93801,
+    name: { ko: "은평역사한옥박물관", en: "Eunpyeong History Hanok Museum", zh: "恩平历史韩屋博物馆", ja: "恩平歴史韓屋博物館" },
+    desc: {
+      ko: "은평의 역사와 한옥 짓는 법을 보여 주는 박물관. 위층 테라스에서 한옥마을과 북한산이 내려다보여요.",
+      en: "Museum on Eunpyeong's history and how hanok are built; its upper terrace overlooks the village and Bukhansan.",
+      zh: "介绍恩平历史和韩屋建造方法的博物馆，楼上露台可俯瞰韩屋村和北汉山。",
+      ja: "恩平の歴史と韓屋の建て方を紹介する博物館。上階のテラスから韓屋村と北漢山を一望。",
+    },
+  },
+  {
+    id: "jingwansa", area: "eunpyeong", cat: "culture", tier: 1, lat: 37.63967, lon: 126.9448, landmark: "hanok",
+    name: { ko: "진관사", en: "Jingwansa Temple", zh: "津宽寺", ja: "津寛寺" },
+    desc: {
+      ko: "고려 때 세워진 북한산 서쪽의 절. 계곡 옆 숲길이 조용하고, 사찰 음식으로도 알려져 있어요. 한옥마을에서 걸어서 10분.",
+      en: "A Goryeo-era temple on Bukhansan's west side with a quiet valley path, known for temple cuisine — a 10-minute walk from the hanok village.",
+      zh: "高丽时期建于北汉山西侧的寺庙，溪谷旁的林间小路幽静，也以寺庙料理闻名，从韩屋村步行10分钟。",
+      ja: "高麗時代に建てられた北漢山西側の寺。渓谷沿いの林道が静かで、精進料理でも知られます。韓屋村から徒歩10分。",
+    },
+  },
+  {
+    id: "samcheonsa", area: "eunpyeong", cat: "culture", also: ["hiking"], lat: 37.64287, lon: 126.94993, landmark: "hanok",
+    name: { ko: "삼천사", en: "Samcheonsa Temple", zh: "三千寺", ja: "三千寺" },
+    desc: {
+      ko: "북한산 계곡 안쪽의 절로, 바위에 새긴 마애여래입상이 있어요. 북한산 남서쪽 봉우리로 오르는 등산로가 이어져요.",
+      en: "A temple deep in a Bukhansan valley with a Buddha carved into the rock face; trails continue up to the southwestern ridges.",
+      zh: "位于北汉山溪谷深处的寺庙，有刻在岩壁上的摩崖如来立像，登山路可继续通往西南侧山峰。",
+      ja: "北漢山の谷奥にある寺で、岩に刻まれた磨崖如来立像があります。南西側の峰へ登る登山道が続きます。",
+    },
+  },
+  {
+    id: "dullegil-naesi", area: "eunpyeong", cat: "hiking", tier: 2, lat: 37.64725, lon: 126.93821,
+    name: { ko: "북한산 둘레길 마실길·내시묘역길", en: "Bukhansan Dulle-gil · Masil-gil & Naesi Myoyeok-gil", zh: "北汉山环山步道·串门路·内侍墓域路", ja: "北漢山トゥルレギル マシルギル・内侍墓域道" },
+    desc: {
+      ko: "한옥마을 옆을 지나는 북한산 둘레길 9·10구간. 숲길을 따라 북한산성 입구 쪽까지 완만하게 이어져요.",
+      en: "Sections 9–10 of the Bukhansan ring trail past the hanok village — an easy forest walk toward the Bukhansanseong trailhead.",
+      zh: "经过韩屋村旁的北汉山环山步道第9、10段，沿林间平缓通往北汉山城入口方向。",
+      ja: "韓屋村のそばを通る北漢山トゥルレギル第9・10区間。林道を北漢山城入口方面へ緩やかに続きます。",
     },
   },
   {
@@ -1069,7 +1198,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "naksan", area: "dongdaemun", cat: "view", tier: 1, lat: 37.5808, lon: 127.0077,
+    id: "naksan", area: "dongdaemun", cat: "view", also: ["hiking"], tier: 1, lat: 37.5808, lon: 127.0077,
     name: { ko: "낙산공원·한양도성", en: "Naksan Park & City Wall", zh: "骆山公园·汉阳都城", ja: "駱山公園・漢陽都城" },
     desc: {
       ko: "성곽을 따라 걷는 야경 명소. '케이팝 데몬 헌터스' 배경으로 외국인 방문이 크게 늘었어요.",
@@ -1473,7 +1602,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "maebongsan-view", area: "hannam", cat: "view", lat: 37.54422, lon: 127.00947,
+    id: "maebongsan-view", area: "hannam", cat: "view", also: ["hiking"], lat: 37.54422, lon: 127.00947,
     name: { ko: "매봉산 전망대", en: "Maebongsan Lookout", zh: "鹰峰山观景台", ja: "梅峰山展望台" },
     desc: {
       ko: "한남동 뒷산 숲길 끝의 작은 전망대. 한강과 강남, 남산타워가 한눈에 보이고 해 질 녘 풍경이 특히 좋아요.",
@@ -1566,7 +1695,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "dongbaekseom", area: "haeundae", cat: "outdoor", tier: 2, lat: 35.153951, lon: 129.152152,
+    id: "dongbaekseom", area: "haeundae", cat: "hiking", tier: 2, lat: 35.153951, lon: 129.152152,
     name: { ko: "동백섬·누리마루", en: "Dongbaekseom & Nurimaru", zh: "冬柏岛·Nurimaru", ja: "冬柏島・ヌリマル" },
     desc: {
       ko: "해운대 끝 동백섬 둘레 산책길. 누리마루 APEC하우스와 등대에서 광안대교가 보여요.",
@@ -1691,7 +1820,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "igidae", area: "igidae", cat: "outdoor", tier: 2, lat: 35.1182, lon: 129.1278,
+    id: "igidae", area: "igidae", cat: "hiking", tier: 2, lat: 35.1182, lon: 129.1278,
     name: { ko: "이기대 해안산책로", en: "Igidae Coastal Trail", zh: "二妓台海岸步道", ja: "二妓台海岸散策路" },
     desc: {
       ko: "오륙도에서 광안리까지 이어지는 바위 해안길. 광안대교와 해운대가 한눈에 보여요.",
@@ -1869,7 +1998,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "geumgang-park", area: "dongnae", cat: "outdoor", tier: 2, lat: 35.219996, lon: 129.076191,
+    id: "geumgang-park", area: "dongnae", cat: "hiking", tier: 2, lat: 35.219996, lon: 129.076191,
     name: { ko: "금강공원", en: "Geumgang Park", zh: "金刚公园", ja: "金剛公園" },
     desc: {
       ko: "금정산 기슭 숲 공원. 금정산성 쪽으로 오르는 길이 시작돼요.",
@@ -1932,7 +2061,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "molundae", area: "dadaepo", cat: "outdoor", tier: 2, lat: 35.0405, lon: 128.9701,
+    id: "molundae", area: "dadaepo", cat: "hiking", tier: 2, lat: 35.0405, lon: 128.9701,
     name: { ko: "몰운대", en: "Molundae", zh: "没云台", ja: "没雲台" },
     desc: {
       ko: "다대포 옆 소나무 숲 곶. 안개 속에 잠긴다는 이름처럼 바다 풍경이 그윽해요.",
@@ -2049,7 +2178,7 @@ export const PLACES: Place[] = [
   },
   // ── 울산바위
   {
-    id: "ulsanbawi", area: "ulsanbawi", cat: "outdoor", tier: 1, lat: 38.194264, lon: 128.474536,
+    id: "ulsanbawi", area: "ulsanbawi", cat: "hiking", tier: 1, lat: 38.194264, lon: 128.474536,
     name: { ko: "울산바위", en: "Ulsanbawi Rock", zh: "蔚山岩", ja: "蔚山岩" },
     desc: {
       ko: "둘레 4km, 높이 873m의 거대한 화강암 봉우리 줄. 808계단을 오르면 동해와 속초가 발아래 펼쳐져요.",
@@ -2059,7 +2188,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "heundeulbawi", area: "ulsanbawi", cat: "outdoor", tier: 2, lat: 38.189762, lon: 128.474995,
+    id: "heundeulbawi", area: "ulsanbawi", cat: "hiking", tier: 2, lat: 38.189762, lon: 128.474995,
     name: { ko: "흔들바위·계조암", en: "Heundeulbawi Rocking Stone", zh: "摇摆岩·继祖庵", ja: "揺れ岩・継祖庵" },
     desc: {
       ko: "한 사람이 밀어도 흔들린다는 둥근 바위와 바위굴 암자. 울산바위 가는 길 중간이에요.",
@@ -2080,7 +2209,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "gwongeumseong", area: "seorak", cat: "view", tier: 1, lat: 38.164092, lon: 128.488156,
+    id: "gwongeumseong", area: "seorak", cat: "view", also: ["hiking"], tier: 1, lat: 38.164092, lon: 128.488156,
     name: { ko: "권금성·설악 케이블카", en: "Gwongeumseong & Seorak Cable Car", zh: "权金城·雪岳缆车", ja: "権金城・雪岳ケーブルカー" },
     desc: {
       ko: "케이블카로 오르는 화강암 봉우리. 바위 위에서 외설악 봉우리들과 울산바위가 펼쳐져요.",
@@ -2090,7 +2219,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "biseondae", area: "seorak", cat: "outdoor", tier: 2, lat: 38.164021, lon: 128.467036,
+    id: "biseondae", area: "seorak", cat: "hiking", tier: 2, lat: 38.164021, lon: 128.467036,
     name: { ko: "비선대", en: "Biseondae", zh: "飞仙台", ja: "飛仙台" },
     desc: {
       ko: "너른 바위 위로 맑은 계곡물이 흐르는 곳. 소공원에서 평탄한 길로 걸어갈 수 있어요.",
@@ -2101,7 +2230,7 @@ export const PLACES: Place[] = [
   },
   // ── 오색
   {
-    id: "osaek-spring", area: "osaek", cat: "nature", tier: 2, lat: 38.077165, lon: 128.445524,
+    id: "osaek-spring", area: "osaek", cat: "nature", also: ["hiking"], tier: 2, lat: 38.077165, lon: 128.445524,
     name: { ko: "오색약수", en: "Osaek Mineral Spring", zh: "五色药水", ja: "五色薬水" },
     desc: {
       ko: "바위틈에서 솟는 탄산 약수. 남설악 산행의 출발점이에요.",
@@ -2111,7 +2240,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "jujeongol", area: "osaek", cat: "outdoor", tier: 1, lat: 38.078, lon: 128.4373,
+    id: "jujeongol", area: "osaek", cat: "hiking", tier: 1, lat: 38.078, lon: 128.4373,
     name: { ko: "주전골", en: "Jujeongol Valley", zh: "铸钱谷", ja: "鋳銭谷" },
     desc: {
       ko: "기암절벽 사이로 옥빛 물이 흐르는 계곡길. 가을 단풍이 특히 아름다워요.",
@@ -2289,7 +2418,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "badabuchae", area: "jeongdongjin", cat: "outdoor", tier: 1, lat: 37.685094, lon: 129.0452,
+    id: "badabuchae", area: "jeongdongjin", cat: "hiking", tier: 1, lat: 37.685094, lon: 129.0452,
     name: { ko: "정동심곡 바다부채길", en: "Jeongdong-Simgok Sea Trail", zh: "正东深谷海扇路", ja: "正東深谷・海の扇の道" },
     desc: {
       ko: "천연기념물 해안단구 절벽을 따라 바다 위로 놓인 2.9km 산책길이에요.",
