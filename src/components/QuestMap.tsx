@@ -76,6 +76,7 @@ import cl from "./CityLive.module.css";
 import { CityLiveCard, cgText } from "./CityLiveCard";
 import { DirectionsChip } from "./Directions";
 import { MapGuide, type GuideTab } from "./MapGuide";
+import MapCompass from "./MapCompass";
 import { CG_COLOR, CL, cgLevel, fetchCityLive, type CityItem } from "@/lib/cityLive";
 
 interface Settings {
@@ -2583,16 +2584,13 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         })()}
         {/* 도움말·나침반·축제 칩: 위 메뉴 바로 아래에 붙여 지도 자리를 넓게 */}
         <div className={`${s.toolRow} ${s.keepRow}`}>
-        {/* 도움말·나침반 (작게, 글자 없이 바늘만) */}
+        {/* 도움말·나침반 (은색 테두리·아이보리 문자판·빨강/파랑 바늘, MapCompass) */}
         <div className={`${s.sideTools} ${s.keep}`}>
         <button className={`${s.hud} ${s.helpBtn}`} onClick={() => setGuide("legend")} aria-label={GUIDE_LABEL[L]} title={GUIDE_LABEL[L]}>
           ❓
         </button>
-        <button className={`${s.hud} ${s.compass}`} onClick={() => ctrlRef.current?.faceNorth()} title={t("north")}>
-          <div ref={compassRef} className={s.rose}>
-            <span className={s.needleN} />
-            <span className={s.needleS} />
-          </div>
+        <button className={`${s.hud} ${s.compass}`} onClick={() => ctrlRef.current?.faceNorth()} title={t("north")} aria-label={t("north")}>
+          <MapCompass roseRef={compassRef} roseClass={s.rose} night={night} />
         </button>
         </div>
         {fest && festSpots.length > 0 && !area.city && (() => {

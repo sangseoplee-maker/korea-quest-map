@@ -174,30 +174,37 @@
   height: 80px;
   border-radius: 50%;
   padding: 0;
+  /* 은색 금속 테두리를 SVG가 그리니 HUD 판·테두리는 지움 */
+  background: transparent !important;
+  border: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.35),
+    0 0 0 0.5px rgba(0, 0, 0, 0.25);
+  overflow: visible;
+}
+.compass:active {
+  transform: scale(0.94);
+}
+.compass > svg,
+.rose,
+.rose > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 .rose {
-  position: absolute;
-  inset: 8px;
   border-radius: 50%;
-  border: 1.5px solid var(--bd);
+  will-change: transform;
 }
-.needleN,
-.needleS {
-  position: absolute;
-  left: 50%;
-  width: 0;
-  height: 0;
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
-  transform: translateX(-50%);
-}
-.needleN {
-  top: 12px;
-  border-bottom: 20px solid #ff5a5a;
-}
-.needleS {
-  bottom: 12px;
-  border-top: 20px solid var(--mu);
+/* 밤: 문자판은 조금 어둡게(SVG 색), 둘레에 옅은 빛 */
+.night .compass {
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.6),
+    0 0 6px rgba(170, 190, 255, 0.35);
 }
 .rose em {
   position: absolute;
@@ -577,14 +584,6 @@
     width: 64px;
     height: 64px;
     right: 42px;
-  }
-  .needleN {
-    top: 9px;
-    border-bottom-width: 15px;
-  }
-  .needleS {
-    bottom: 9px;
-    border-top-width: 15px;
   }
 }
 
@@ -3129,14 +3128,6 @@
   width: 56px;
   height: 56px;
 }
-.rightCol .needleN {
-  top: 9px;
-  border-bottom-width: 14px;
-}
-.rightCol .needleS {
-  bottom: 9px;
-  border-top-width: 14px;
-}
 .rightCol .rose em {
   font-size: var(--fs-xs);
 }
@@ -3219,25 +3210,13 @@
   top: auto;
   bottom: auto;
 }
-.sideTools > .compass,
 .sideTools > .helpBtn {
   width: 40px;
   height: 40px;
 }
-.sideTools .rose {
-  inset: 5px;
-}
-.sideTools .needleN {
-  top: 5px;
-  border-left-width: 4px;
-  border-right-width: 4px;
-  border-bottom-width: 11px;
-}
-.sideTools .needleS {
-  bottom: 5px;
-  border-left-width: 4px;
-  border-right-width: 4px;
-  border-top-width: 11px;
+.sideTools > .compass {
+  width: 46px;
+  height: 46px;
 }
 /* 막대: 위 메뉴는 넘치면 스크롤, 아래 회전·확대·축소는 늘 보임 */
 .rightCol > .ctl {
@@ -4332,10 +4311,13 @@
   .wxIco {
     font-size: 14px;
   }
-  .sideTools > .compass,
   .sideTools > .helpBtn {
     width: 32px;
     height: 32px;
+  }
+  .sideTools > .compass {
+    width: 40px;
+    height: 40px;
   }
   .helpBtn {
     font-size: 13px !important;
