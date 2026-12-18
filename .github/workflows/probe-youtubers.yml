@@ -8,34 +8,30 @@ concurrency:
   group: probe-youtubers
   cancel-in-progress: true
 jobs:
-  a:
+  heebab:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node scripts/probe-youtubers.mjs tzuyang
-        timeout-minutes: 8
-        continue-on-error: true
-      - run: node scripts/probe-youtubers.mjs jeongyuk
-        timeout-minutes: 8
-        continue-on-error: true
-      - run: node scripts/probe-youtubers.mjs hoesarang
-        timeout-minutes: 8
-        continue-on-error: true
-      - run: node scripts/probe-youtubers.mjs ttogan
-        timeout-minutes: 8
-        continue-on-error: true
-      - run: node scripts/probe-youtubers.mjs dudely
-        timeout-minutes: 8
-        continue-on-error: true
       - run: node scripts/probe-youtubers.mjs heebab
-        timeout-minutes: 8
-        continue-on-error: true
+        timeout-minutes: 10
+  kimsawon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - run: node scripts/probe-youtubers.mjs kimsawon
-        timeout-minutes: 8
-        continue-on-error: true
+        timeout-minutes: 10
+  bimirya:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - run: node scripts/probe-youtubers.mjs bimirya
-        timeout-minutes: 8
-        continue-on-error: true
+        timeout-minutes: 10
