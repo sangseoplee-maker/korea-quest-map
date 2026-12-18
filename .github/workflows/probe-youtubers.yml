@@ -1,0 +1,26 @@
+name: probe-youtubers
+on:
+  push:
+    branches: ["youtuber-*"]
+    paths: ["scripts/probe-youtubers.mjs", ".github/workflows/probe-youtubers.yml"]
+  workflow_dispatch:
+concurrency:
+  group: probe-youtubers
+  cancel-in-progress: true
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/probe-youtubers.mjs yummy chureup hoontae julseo ddeok sung2 matnyeo
+  b:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/probe-youtubers.mjs saengsaeng ayumi ikoreau joel ewig kao tsg
