@@ -42,6 +42,12 @@ const HINT = {
   망원역: [37.556, 126.91, 1000], 망원동: [37.556, 126.905, 1500], 연남동: [37.563, 126.923, 1200], 홍대: [37.556, 126.9236, 1500],
   신촌: [37.556, 126.937, 1500], 여의도: [37.525, 126.925, 2500], 신사역: [37.5163, 127.02, 1000], 잠원동: [37.515, 127.01, 1500],
   압구정로데오: [37.527, 127.04, 1000], 삼성역: [37.509, 127.063, 1200], 반포동: [37.505, 127.0, 2000],
+  합정: [37.549, 126.914, 1000], 마포: [37.548, 126.93, 2500], 압구정: [37.527, 127.033, 1500], 청담: [37.524, 127.048, 1500],
+  광화문: [37.5715, 126.9768, 900], 광장시장: [37.57, 126.9995, 500], 동대문시장: [37.5695, 127.006, 900], 평화시장: [37.5685, 127.007, 600],
+  선릉: [37.5045, 127.049, 900], 강남역: [37.498, 127.0276, 1000], 강남: [37.505, 127.035, 2500], 용산: [37.53, 126.97, 1800],
+  삼각지: [37.535, 126.973, 800], 신용산역: [37.529, 126.968, 700], 영등포: [37.517, 126.905, 2000], 해방촌: [37.543, 126.986, 900],
+  장충동: [37.557, 127.006, 1000], 잠실: [37.512, 127.1, 2500],
+  광안리: [35.154, 129.118, 2500], 남천동: [35.141, 129.112, 1500], 서면: [35.157, 129.059, 1500],
   해운대: [35.163, 129.16, 3000], 중앙역: [35.104, 129.036, 1200], 부산: [35.16, 129.06, 22000], 속초: [38.207, 128.592, 9000],
 };
 const CITY_BOX = { seoul: [37.413, 126.734, 37.716, 127.27], busan: [34.88, 128.76, 35.4, 129.32], gangwon: [37.483, 128.199, 38.632, 129.195] };
@@ -149,32 +155,74 @@ async function nominatim(q) {
   }
 }
 
-// ───────── 영상 확인: 채널 id(ch)를 적어 둔 유튜버는 영상이 정말 그 채널 것인지, 가게 이름이 제목·설명에 있는지 유튜브 영상 페이지로 확인
-// 제목만 가져다 쓰고 설명은 확인에만 씀(저장 안 함). 페이지를 못 읽으면 지난번에 확인된 영상만 그대로 둠
+// ───────── 영상 확인: 채널(ch·handle)을 적어 둔 유튜버는 유튜브에서 직접 확인한 영상만 씀
+//  1) oEmbed(유튜브 공식 미리보기)로 영상이 그 유튜버 채널 것인지 보고 공식 제목을 받음
+//  2) 가게 이름이 영상 제목에 있거나, 그 채널 영상 설명(RSS·채널 검색 결과의 설명 줄)에 있어야 함
+// 설명은 확인에만 쓰고 저장 안 함. 유튜브를 못 읽으면 지난번에 확인된 영상만 그대로 둠
 const PREV = await readFile(OUT, "utf8").then(JSON.parse).catch(() => ({ items: [] }));
 const prevV = new Map(PREV.items.flatMap((it) => it.v.map((v) => [`${v.c}:${v.id}`, v])));
 const YH = { "accept-language": "ko-KR,ko;q=0.9", cookie: "CONSENT=YES+1; SOCS=CAI", "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36" };
-const ytPage = new Map();
-async function ytVideo(id) {
-  if (OFFLINE) return null;
-  if (ytPage.has(id)) return ytPage.get(id);
-  let got = null;
-  for (let i = 0; i < 3 && !got; i++) {
+async function ytGet(u) {
+  for (let i = 0; i < 3; i++) {
     try {
-      const r = await fetch(`https://www.youtube.com/watch?v=${id}`, { headers: YH, signal: AbortSignal.timeout(20000) });
-      const page = r.ok ? await r.text() : "";
-      const h = page.includes('"videoDetails"') ? page.slice(page.indexOf('"videoDetails"')) : "";
-      const ch = h.match(/"channelId":"(UC[\w-]{22})"/)?.[1];
-      const dm = h.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/);
-      if (ch) got = { ch, t: decodeHtml(page.match(/<meta name="title" content="([^"]*)"/)?.[1] ?? ""), d: dm ? JSON.parse(`"${dm[1]}"`) : "" };
+      const r = await fetch(u, { headers: YH, signal: AbortSignal.timeout(15000) });
+      usage.youtube++;
+      if (r.ok) return await r.text();
+      if (r.status === 404 || r.status === 401) return "";
     } catch {}
-    await sleep(got ? 400 : 1500);
+    await sleep(1500);
   }
-  usage.youtube++;
-  ytPage.set(id, got);
-  return got;
+  usage.fail++;
+  return null;
 }
 const decodeHtml = (s) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+const ytText = (o) => (o ? (o.simpleText ?? o.content ?? (o.runs || []).map((r) => r.text).join("")) : "");
+function ytWalk(o, out) {
+  if (!o || typeof o !== "object") return;
+  if (Array.isArray(o)) return o.forEach((x) => ytWalk(x, out));
+  if (typeof o.videoId === "string" && o.title) out.set(o.videoId, `${ytText(o.title)}\n${ytText(o.descriptionSnippet)}`);
+  for (const k in o) ytWalk(o[k], out);
+}
+const rssCache = new Map();
+async function rssOf(ch) {
+  if (!rssCache.has(ch)) {
+    const x = (await ytGet(`https://www.youtube.com/feeds/videos.xml?channel_id=${ch}`)) ?? "";
+    const m = new Map();
+    for (const e of x.split("<entry>").slice(1)) {
+      const id = e.match(/<yt:videoId>([^<]+)/)?.[1];
+      if (id) m.set(id, decodeHtml(`${e.match(/<title>([^<]*)/)?.[1] ?? ""}\n${e.match(/<media:description>([\s\S]*?)<\/media:description>/)?.[1] ?? ""}`));
+    }
+    rssCache.set(ch, m);
+  }
+  return rssCache.get(ch);
+}
+/** → { ok, t, why } / null(유튜브를 못 읽음) */
+async function ytCheck(who, id, name, keys, src) {
+  if (OFFLINE) return null;
+  const oe = await ytGet(`https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}&format=json`);
+  if (oe === null) return null;
+  let j = null;
+  try {
+    j = JSON.parse(oe);
+  } catch {}
+  if (!j) return { ok: false, why: "영상 없음(비공개·삭제)" };
+  if (!String(j.author_url || "").toLowerCase().endsWith(`/${who.handle.toLowerCase()}`)) return { ok: false, why: `다른 채널 영상(${j.author_name})` };
+  const t = j.title || "";
+  const has = (s) => keys.some((k) => norm(s).includes(k));
+  if (has(t)) return { ok: true, t };
+  if (has((await rssOf(who.ch)).get(id) ?? "")) return { ok: true, t };
+  const found = new Map();
+  const h = await ytGet(`https://www.youtube.com/channel/${who.ch}/search?query=${encodeURIComponent(name)}`);
+  const m = h?.match(/var ytInitialData = (\{.*?\});<\/script>/s);
+  try {
+    if (m) ytWalk(JSON.parse(m[1]), found);
+  } catch {}
+  await sleep(400);
+  if (has(found.get(id) ?? "")) return { ok: true, t };
+  // 제목·설명에 가게 이름이 없는 회차(또간집 등): 그 채널 영상인 것만 확인하고, 가게 이름은 명단에 적은 기사(src)를 근거로 받음
+  if (src) return { ok: true, t, src };
+  return { ok: false, why: "제목·설명에서 가게 이름을 못 찾음" };
+}
 
 // ───────── 명단 → 좌표
 const ours = await loadOurs();
@@ -187,7 +235,7 @@ for (const [c, list] of Object.entries(YT_FOOD)) {
   const who = CREATORS[c];
   for (const [name, near, vids, o = {}] of list) {
     if (o.closed) {
-      report.closed.push(`${name} (${near})`);
+      report.closed.push(`${who.name.ko.split(" · ")[0]} · ${name} (${near})`);
       continue;
     }
     const keys = [name, ...(o.alias ?? [])].map(norm);
@@ -195,17 +243,15 @@ for (const [c, list] of Object.entries(YT_FOOD)) {
     if (who.ch) {
       const ok = [];
       for (const v of videos) {
-        const pg = await ytVideo(v.id);
-        const prev = prevV.get(`${c}:${v.id}`);
-        if (!pg) {
-          if (prev) ok.push(prev);
-          else report.unverified.push(`${who.name.ko} ${name} ${v.id} — 영상 페이지 못 읽음`);
+        if (OFFLINE) {
+          ok.push(prevV.get(`${c}:${v.id}`) ?? v); // 미리보기용: 확인은 Actions에서
           continue;
         }
-        const text = norm(`${pg.t}\n${pg.d}`);
-        if (pg.ch !== who.ch) report.unverified.push(`${who.name.ko} ${name} ${v.id} — 다른 채널 영상`);
-        else if (!keys.some((k) => text.includes(k))) report.unverified.push(`${who.name.ko} ${name} ${v.id} — 제목·설명에 가게 이름 없음`);
-        else ok.push({ c, id: v.id, t: pg.t || v.t });
+        const r = await ytCheck(who, v.id, name, keys, o.src);
+        const prev = prevV.get(`${c}:${v.id}`);
+        if (r?.ok) ok.push({ c, id: v.id, t: r.t || v.t, ...(r.src ? { s: r.src } : {}) });
+        else if (!r && prev) ok.push(prev);
+        else report.unverified.push(`${who.name.ko} · ${name} (${v.id}) — ${r?.why ?? "유튜브를 못 읽음"}`);
       }
       if (!ok.length) continue;
       videos = ok;
@@ -213,7 +259,7 @@ for (const [c, list] of Object.entries(YT_FOOD)) {
     const city = o.city ?? "seoul";
     const h = HINT[near] ?? (city === "busan" ? HINT["부산"] : city === "gangwon" ? HINT["속초"] : null);
     if (!h) {
-      report.missing.push(`${name} (${near}) — 동네 힌트 없음`);
+      report.missing.push(`${who.name.ko.split(" · ")[0]} · ${name} (${near}) — 동네 힌트 없음`);
       continue;
     }
     const center = { lat: h[0], lon: h[1] };
@@ -267,10 +313,12 @@ for (const [c, list] of Object.entries(YT_FOOD)) {
     if (!at) {
       // 이름이 비슷한 OSM 점이 있으면 무엇이 얼마나 떨어졌는지 남김 (명단 이름·별칭 보충용)
       const near1 = osmPool[city].filter((p) => same(p.name, keys)).sort((a, b) => distM(a, center) - distM(b, center))[0];
-      report.missing.push(`${name} (${near})${near1 ? ` — OSM '${near1.name}' ${Math.round(distM(near1, center))}m` : ""}`);
+      report.missing.push(`${who.name.ko.split(" · ")[0]} · ${name} (${near})${near1 ? ` — OSM '${near1.name}' ${Math.round(distM(near1, center))}m` : ""}`);
       continue;
     }
-    const id = pin ?? `yt-${slug(name) || norm(name)}`;
+    let id = pin ?? `yt-${slug(name) || norm(name)}`;
+    // 이름만 같은 다른 가게(예: 문배동·마포 진미식당)는 따로
+    if (items.has(id) && distM(items.get(id), at) > 300) id += `-${slug(near)}`;
     const area = areaOf(at);
     const prev = items.get(id);
     if (prev) {
@@ -289,7 +337,7 @@ for (const [c, list] of Object.entries(YT_FOOD)) {
       ...(o.addr ? { addr: o.addr.replace(/^서울(특별시)?\s*/, "") } : {}),
       v: videos,
     });
-    (area ? report.found : report.offMap).push(`${name} (${near}) → ${area ?? "지도 지역 밖"} · ${how}${o.kakaoName && o.kakaoName !== name ? ` · 카카오 '${o.kakaoName}'` : ""}`);
+    (area ? report.found : report.offMap).push(`${who.name.ko.split(" · ")[0]} · ${name} (${near}) → ${area ?? "지도 지역 밖"} · ${how}${o.kakaoName && o.kakaoName !== name ? ` · 카카오 '${o.kakaoName}'` : ""}`);
   }
 }
 
@@ -299,6 +347,13 @@ const out = {
   creators: Object.fromEntries(Object.entries(CREATORS).map(([k, v]) => [k, { name: v.name, icon: v.icon }])),
   items: [...items.values()].sort((a, b) => (a.area ?? "~").localeCompare(b.area ?? "~") || a.n.ko.localeCompare(b.n.ko, "ko")),
 };
+// 유튜버별 개수: 지도 안 / 지도 밖
+report.perCreator = Object.fromEntries(
+  Object.keys(CREATORS).map((c) => {
+    const mine = out.items.filter((x) => x.v.some((v) => v.c === c));
+    return [c, { map: mine.filter((x) => x.area).length, offMap: mine.filter((x) => !x.area).length }];
+  }),
+);
 if (!OFFLINE || process.argv.includes("--write")) {
   await writeFile(OUT, JSON.stringify(out) + "\n");
   await writeFile(REPORT, JSON.stringify({ ...report, usage, osm: osmCount }, null, 1) + "\n");
