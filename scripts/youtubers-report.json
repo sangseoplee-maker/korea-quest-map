@@ -1,5 +1,5 @@
 {
- "at": "2026-12-18T09:19:44.188Z",
+ "at": "2026-12-18T11:11:58.759Z",
  "kakao": false,
  "offline": false,
  "found": [
@@ -80,7 +80,7 @@
   "김사원세끼 · 백제정육점 (종로5가) → dongdaemun · osm node/11545840569",
   "김사원세끼 · 후니도니 (광화문) → gyeongbok · osm node/13957135394",
   "김사원세끼 · 광화문미진 (광화문) → gyeongbok · tour",
-  "김사원세끼 · 청송옥 (시청역) → myeongdong · tour",
+  "김사원세끼 · 송옥 (남대문) → jongno · osm node/12072905889",
   "김사원세끼 · 진주회관 (시청역) → myeongdong · legacy",
   "김사원세끼 · 무교동북어국집 (을지로) → gyeongbok · osm-food",
   "김사원세끼 · 산불등심 (을지로) → gyeongbok · addr",
@@ -92,7 +92,6 @@
   "김사원세끼 · 지하식당 (을지로) → jongno · osm node/13851760442",
   "김사원세끼 · 필동해물 (충무로) → myeongdong · addr",
   "김사원세끼 · 충무로쭈꾸미불고기 (충무로) → jongno · osm-food",
-  "김사원세끼 · 별미집 (충무로) → jongno · addr",
   "김사원세끼 · 영심이네 (충무로) → jongno · osm node/13851762218",
   "김사원세끼 · 일번지 (동대문시장) → dongdaemun · addr",
   "김사원세끼 · 방아다리 감자국 (동대문시장) → dongdaemun · addr",
@@ -175,6 +174,7 @@
   "김사원세끼 · 이경문순대곱창 (종로)",
   "김사원세끼 · 막내횟집 (남대문)",
   "김사원세끼 · 동강나루터 (을지로) — OSM '동강나루터' 1823m",
+  "김사원세끼 · 별미집 (충무로)",
   "김사원세끼 · 고바우 (동대문시장) — OSM '고바우' 2335m",
   "김사원세끼 · 소양강회마차 (한남동)",
   "비밀이야 · 가겐 (청담)",
@@ -202,7 +202,7 @@
  ],
  "closed": [],
  "unverified": [
-  "김사원세끼 · 송옥 (wC4tePnrb7w) — 제목·설명에서 가게 이름을 못 찾음"
+  "김사원세끼 · 청송옥 (VjPfn5_tjBU) — 제목·설명에서 가게 이름을 못 찾음"
  ],
  "perCreator": {
   "sung": {
@@ -234,7 +234,7 @@
    "offMap": 2
   },
   "kimsawon": {
-   "map": 32,
+   "map": 31,
    "offMap": 2
   },
   "bimirya": {
@@ -244,14 +244,14 @@
  },
  "usage": {
   "kakao": 0,
-  "overpass": 24,
+  "overpass": 15,
   "nominatim": 27,
   "youtube": 272,
-  "fail": 6
+  "fail": 3
  },
  "osm": {
   "seoul": 402,
-  "busan": "실패 또는 0",
+  "busan": 3,
   "gangwon": "실패 또는 0"
  }
 }
