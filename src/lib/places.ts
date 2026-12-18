@@ -925,9 +925,9 @@ export const PLACES: Place[] = [
       ja: "詩人・尹東柱の文学館。丘の上から都心を一望。",
     },
   },
-  // ── 북한산 백운대·우이동 (좌표: 관광공사 공공데이터, 정상은 OpenStreetMap 봉우리 점)
+  // ── 북한산 백운대·우이동 (좌표: 봉우리·절·성문은 OpenStreetMap, 나머지는 관광공사 공공데이터)
   {
-    id: "baegundae", area: "bukhansan", cat: "hiking", tier: 1, lat: 37.65844, lon: 126.97928,
+    id: "baegundae", area: "bukhansan", cat: "hiking", tier: 1, lat: 37.65863, lon: 126.978,
     name: { ko: "북한산 백운대", en: "Bukhansan Baegundae Peak", zh: "北汉山白云台", ja: "北漢山 白雲台" },
     desc: {
       ko: "북한산에서 가장 높은 봉우리(836m). 우이동 쪽 도선사 길로 오르면 왕복 4~5시간, 정상 바위 위에서 서울이 한눈에 보여요.",
@@ -937,7 +937,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "insubong", area: "bukhansan", cat: "hiking", tier: 2, lat: 37.6617, lon: 126.9839,
+    id: "insubong", area: "bukhansan", cat: "hiking", tier: 2, lat: 37.66022, lon: 126.98018,
     name: { ko: "인수봉", en: "Insubong Peak", zh: "仁寿峰", ja: "仁寿峰" },
     desc: {
       ko: "백운대 옆에 우뚝 선 거대한 화강암 봉우리(810m). 암벽 등반의 성지로, 하루재 길에서 올려다보는 모습이 장관이에요.",
@@ -947,7 +947,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "doseonsa", area: "bukhansan", cat: "culture", also: ["hiking"], tier: 2, lat: 37.65626, lon: 126.99109, landmark: "hanok",
+    id: "doseonsa", area: "bukhansan", cat: "culture", also: ["hiking"], tier: 2, lat: 37.65579, lon: 126.99023, landmark: "hanok",
     name: { ko: "도선사", en: "Doseonsa Temple", zh: "道诜寺", ja: "道詵寺" },
     desc: {
       ko: "신라 말 도선국사가 세웠다고 전하는 절. 백운대로 오르는 길목이라 등산객이 많이 들러요.",
@@ -987,8 +987,8 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "bukhansanseong", area: "bukhansan", cat: "hiking", also: ["culture"], tier: 2, lat: 37.6461, lon: 126.9612,
-    name: { ko: "북한산성", en: "Bukhansanseong Fortress", zh: "北汉山城", ja: "北漢山城" },
+    id: "bukhansanseong", area: "bukhansan", cat: "hiking", also: ["culture"], tier: 2, lat: 37.65356, lon: 126.95585,
+    name: { ko: "북한산성 대서문", en: "Bukhansanseong Fortress · Daeseomun Gate", zh: "北汉山城·大西门", ja: "北漢山城・大西門" },
     desc: {
       ko: "조선 숙종 때 쌓은 산성. 서쪽 북한산성 입구에서 대서문을 지나 계곡을 따라 오르면 성문과 옛 절터가 이어져요.",
       en: "A mountain fortress built under King Sukjong of Joseon. From the western trailhead, pass Daeseomun Gate and follow the valley past gates and old temple sites.",
@@ -996,7 +996,7 @@ export const PLACES: Place[] = [
       ja: "朝鮮・粛宗の時代に築かれた山城。西側の北漢山城入口から大西門をくぐり、谷沿いに登ると城門や古い寺跡が続きます。",
     },
   },
-  // ── 은평한옥마을·진관사 (좌표: 관광공사 공공데이터)
+  // ── 은평한옥마을·진관사 (좌표: 진관사·삼천사·박물관은 OpenStreetMap, 나머지는 관광공사 공공데이터)
   {
     id: "eunpyeong-hanok", area: "eunpyeong", cat: "culture", tier: 1, lat: 37.64134, lon: 126.93921, landmark: "hanok",
     name: { ko: "은평한옥마을", en: "Eunpyeong Hanok Village", zh: "恩平韩屋村", ja: "恩平韓屋村" },
@@ -1018,7 +1018,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "jingwansa", area: "eunpyeong", cat: "culture", tier: 1, lat: 37.63837, lon: 126.94631, landmark: "hanok",
+    id: "jingwansa", area: "eunpyeong", cat: "culture", tier: 1, lat: 37.63967, lon: 126.9448, landmark: "hanok",
     name: { ko: "진관사", en: "Jingwansa Temple", zh: "津宽寺", ja: "津寛寺" },
     desc: {
       ko: "고려 때 세워진 북한산 서쪽의 절. 계곡 옆 숲길이 조용하고, 사찰 음식으로도 알려져 있어요. 한옥마을에서 걸어서 10분.",
@@ -1028,7 +1028,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "samcheonsa", area: "eunpyeong", cat: "culture", also: ["hiking"], lat: 37.64225, lon: 126.95248, landmark: "hanok",
+    id: "samcheonsa", area: "eunpyeong", cat: "culture", also: ["hiking"], lat: 37.64287, lon: 126.94993, landmark: "hanok",
     name: { ko: "삼천사", en: "Samcheonsa Temple", zh: "三千寺", ja: "三千寺" },
     desc: {
       ko: "북한산 계곡 안쪽의 절로, 바위에 새긴 마애여래입상이 있어요. 북한산 남서쪽 봉우리로 오르는 등산로가 이어져요.",

@@ -534,6 +534,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const pins = useMemo<Pin[]>(() => {
     // 이 지역 것 + 이웃 지역 것이라도 이 지도 안에 들어오면 함께 보임
     const here = (x: { area?: string | null; lat?: number; lon?: number }) => x.area === area.id || (x.lat != null && x.lon != null && inBbox(x as { lat: number; lon: number }, area.bbox));
+    const linked = new Set<string>(); // 큐레이션 명소와 이름이 똑같은 관광공사 장소 (좌표가 조금 달라도 같은 곳)
     const cur: Pin[] = areaPlaces.map((p) => {
       // 같은 자리의 관광공사 장소 (이름이 같으면 우선) → 상세 설명·VisitKorea 링크
       const near = tour.filter((t) => nearM(p, t) < 500); // 큰 궁궐은 대표 좌표가 수백 m 떨어지기도 함
@@ -543,6 +544,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         near.find((x) => nk(x) === key || nk(x) === `서울${key}`) ??
         near.find((x) => x.c === p.cat && nk(x).includes(key)) ??
         near.find((x) => nearM(p, x) < 60 && x.c === p.cat);
+      const same = near.find((x) => nk(x) === key || nk(x) === `서울${key}`);
+      if (same) linked.add(same.id);
       return {
         id: p.id, cat: p.cat, lat: p.lat, lon: p.lon, name: p.name[L], nameKo: p.name.ko, desc: p.desc[L], curated: true, landmark: p.landmark, tier: p.tier,
         tourId: t?.id, enCid: t?.f?.en, also: p.also,
@@ -559,7 +562,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     });
     cur.push(...fs);
     const extra: Pin[] = tour
-      .filter((t) => !areaPlaces.some((p) => nearM(p, t) < 60) && !streets.some((f) => f.tour === t.id || nearM(f, t) < 40))
+      // 큐레이션 명소와 이름이 같은 관광공사 장소는 (좌표가 수백 m 달라도) 한 번만 보이게
+      .filter((t) => !areaPlaces.some((p) => nearM(p, t) < 60) && !linked.has(t.id) && !streets.some((f) => f.tour === t.id || nearM(f, t) < 40))
       .filter((t) => t.n[L] || t.n.en || (L !== "ko" && t.n.ko))
       .map((t) => {
         const street = !!t.s || FOOD_STREET.test(`${t.n.ko ?? ""} ${t.n.en ?? ""}`);
