@@ -15,7 +15,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CREATORS, AUTO_CHANNELS } from "../src/data/youtuberFood.mjs";
-import { extractShops, isAd, isClosed } from "./youtuber-parse.mjs";
+import { extractShops, isAd, isClosed, okName } from "./youtuber-parse.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "scripts", "youtuber-auto.json");
@@ -133,6 +133,11 @@ for (const [c, conf] of Object.entries(AUTO_CHANNELS)) {
     lastAdded: lastAdded && (!channels[c]?.lastAdded || lastAdded.d >= channels[c].lastAdded.d) ? lastAdded : (channels[c]?.lastAdded ?? null),
   };
   console.log(`${c} (${chTitle}): 영상 ${vids.size} · 가게 줄 ${shops} · 광고 뺌 ${ads} · 폐업 뺌 ${closed} · 검색 ${searched}/${qs.length}`);
+}
+// 규칙이 바뀌었을 때 전에 쌓인 가게도 다시 거름 (이름이 가게 이름 같지 않거나, 문 닫는다는 영상에서만 나온 곳)
+for (const [k, it] of items) {
+  it.v = it.v.filter((x) => !isClosed(x.t, ""));
+  if (!okName(it.n) || !it.v.length) items.delete(k);
 }
 const list = [...items.values()].sort((a, b) => a.c.localeCompare(b.c) || a.n.localeCompare(b.n, "ko"));
 for (const c of Object.keys(channels)) channels[c].items = list.filter((x) => x.c === c).length;

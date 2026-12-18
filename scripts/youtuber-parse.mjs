@@ -15,7 +15,8 @@ const cleanName = (s) =>
     .replace(/^[\s\-–—:：·|*.,]+|[\s\-–—:：·|*.,]+$/g, "")
     .replace(/\s{2,}/g, " ")
     .trim();
-const okName = (n) => n.length >= 2 && n.length <= 20 && !BAD_NAME.test(n) && /[가-힣A-Za-z]/.test(n) && !/^(서울|부산|본점|식당|가게|상호)$/.test(n);
+/** 가게 이름다운지 (지점 이름만 있는 "성수점" 같은 건 뺌) */
+export const okName = (n) => n.length >= 2 && n.length <= 20 && !BAD_NAME.test(n) && /[가-힣A-Za-z]/.test(n) && !/^(서울|부산|본점|식당|가게|상호)$/.test(n) && !(/^[가-힣]{1,3}(본점|점)$/.test(n) && !/(반점|육점|상점|매점|빵점|양점)$/.test(n));
 export function cleanAddr(a) {
   let s = String(a || "").split(/[\p{Extended_Pictographic}]|\s-|\s(?:전화|☎|tel|TEL|영업|운영|메뉴|가격|네이버|NAVER|구글|Google|google|instagram|인스타|0\d{1,3}[-.)\s]\d{3,4}|010|※|\*|-\s|\/|ㅁ\s)/u)[0];
   s = s.replace(/[\s,.;·~]+$/, "").replace(/\s{2,}/g, " ").trim();
@@ -29,7 +30,7 @@ export function nearOf(a) {
   return t.find((w, i) => i >= 2 && /[가-힣](동|가|로|길)\d*$/.test(w) && !/^\d/.test(w)) ?? t[1] ?? "";
 }
 export const isAd = (text) => AD.test(text) && !NOT_AD.test(text);
-export const isClosed = (title, text) => /폐업|폐점|영업\s*종료/.test(title) || /^\s*\[?폐업/.test(text);
+export const isClosed = (title, text) => /폐업|폐점|영업\s*종료|문\s*(을\s*)?닫(는|은|았|게\s*된)/.test(title) || /^\s*\[?폐업/.test(text);
 
 /**
  * @param {string} title 영상 제목
