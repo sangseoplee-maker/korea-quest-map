@@ -57,7 +57,7 @@ import { loadHangang, type HgPark } from "@/lib/hangang";
 import { goodsFor, loadSouvenirs, SOUVENIR_NAME, type Goods, type SouvenirShop } from "@/lib/goods";
 import { loadMichelin, michBadge, michLine, type MichelinData } from "@/lib/michelin";
 import { loadLocalPicks, localLine, srcName, type LocalPicks, type LocalPick } from "@/lib/localpicks";
-import { loadYoutubers, ytPinId, ytUrl, creatorName, channelUrl, type Youtubers, type YtVideo, type YtSpot } from "@/lib/youtubers";
+import { loadYoutubers, ytPinId, ytUrl, creatorName, channelName, channelUrl, type Youtubers, type YtVideo, type YtSpot } from "@/lib/youtubers";
 import YoutuberPanel from "./YoutuberPanel";
 import { loadLegacy, legacyLine, LEGACY_ICON, LEGACY_NAME, LEGACY_ORDER, type LegacyData, type LegacyKind } from "@/lib/legacy";
 import { loadCafes, type OsmCafe } from "@/lib/cafes";
@@ -3010,8 +3010,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
                     <a href={ytUrl(x.id)} target="_blank" rel="noopener noreferrer">
                       <small className={s.ytWho}>{yts.creators[x.c]?.icon} {creatorName(yts, x.c, L)}</small> {x.t} ↗
                     </a>{" "}
-                    <a className={s.ytCh} href={channelUrl(yts, x.c)} target="_blank" rel="noopener noreferrer">
-                      {t("ytChannel")} ↗
+                    <a className={s.ytCh} href={channelUrl(yts, x.c)} target="_blank" rel="noopener noreferrer" title={t("ytChannel")}>
+                      📺 {channelName(yts, x.c, L)} ↗
                     </a>
                   </li>
                 ))}

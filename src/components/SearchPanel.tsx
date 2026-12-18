@@ -13,7 +13,7 @@ import { kakaoKeyword, kakaoOn, type KPlace } from "@/lib/kakao";
 import { CAT_ICON as CICON } from "@/lib/places";
 import { matchCmd, SEARCH_CMDS, type SearchAct } from "@/lib/searchCmds";
 import { michBadge, michLine, type MichelinData, type MichelinSpot } from "@/lib/michelin";
-import { channelUrl, creatorName, ytUrl, type Youtubers, type YtSpot } from "@/lib/youtubers";
+import { channelName, channelUrl, creatorName, ytUrl, type Youtubers, type YtSpot } from "@/lib/youtubers";
 import s from "./QuestMap.module.css";
 
 const TX = {
@@ -195,8 +195,8 @@ export default function SearchPanel({
           <a className={s.ytVid} href={ytUrl(x.id)} target="_blank" rel="noopener noreferrer" title={x.t}>
             ▶ {ytT.video}
           </a>
-          <a className={s.ytCh} href={channelUrl(yts, x.c)} target="_blank" rel="noopener noreferrer" title={creatorName(yts, x.c, locale)}>
-            {ytT.channel}
+          <a className={s.ytCh} href={channelUrl(yts, x.c)} target="_blank" rel="noopener noreferrer" title={`${ytT.channel}: ${channelName(yts, x.c, locale)}`}>
+            📺 {channelName(yts, x.c, locale)}
           </a>
         </span>
       </li>

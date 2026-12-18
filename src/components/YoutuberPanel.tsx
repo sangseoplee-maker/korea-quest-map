@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Locale } from "@/lib/i18n";
-import { channelUrl, creatorName, ytUrl, type Youtubers, type YtSpot } from "@/lib/youtubers";
+import { channelName, channelUrl, creatorName, ytUrl, type Youtubers, type YtSpot } from "@/lib/youtubers";
 import s from "./QuestMap.module.css";
 
 export interface YoutuberPanelProps {
@@ -72,7 +72,7 @@ export default function YoutuberPanel({ data, locale: L, areaId, areaName, T, wh
             {data.creators[creators[0]].icon} {creatorName(data, creators[0], L)}
           </b>{" "}
           <a className={s.ytCh} href={channelUrl(data, creators[0])} target="_blank" rel="noopener noreferrer">
-            ▶ {T.channel} ↗
+            📺 {channelName(data, creators[0], L)} {T.channel} ↗
           </a>
         </p>
       )}

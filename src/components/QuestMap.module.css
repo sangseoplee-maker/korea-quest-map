@@ -4662,6 +4662,11 @@
   text-decoration: none;
   white-space: nowrap;
 }
+.searchYtLinks .ytCh {
+  max-width: 7.5em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* 앱 셸(/app) 잇기: 이름표 옆 커뮤니티 이야기 수 · 장소 카드의 '이곳 이야기·글쓰기·주변 관광정보' 줄 */
 .pinTalk {
   margin-left: 4px;

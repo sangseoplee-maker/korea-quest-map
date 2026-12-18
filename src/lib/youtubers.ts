@@ -50,3 +50,5 @@ export const ytUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 export const channelUrl = (y: Youtubers, c: string) =>
   y.creators[c]?.ch ? `https://www.youtube.com/channel/${y.creators[c].ch}` : `https://www.youtube.com/results?search_query=${encodeURIComponent(y.creators[c]?.name.ko ?? c)}`;
 export const creatorName = (y: Youtubers, c: string, l: Locale) => y.creators[c]?.name[l] ?? y.creators[c]?.name.ko ?? c;
+// 채널 링크 글자: 실제 채널 이름 ("성시경 · 먹을텐데"의 "먹을텐데"처럼 코너 이름은 빼고)
+export const channelName = (y: Youtubers, c: string, l: Locale) => creatorName(y, c, l).split(" · ")[0];
