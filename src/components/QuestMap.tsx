@@ -1310,8 +1310,8 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     if (!v.area) return;
     setYtOpen(false);
     setPanel("none");
-    setCat("all");
-    setSub(null);
+    setCat("food"); // 유튜버 맛집 칩은 켠 채로 (다른 유튜버 맛집도 같이 보이게)
+    setSub("yt");
     if (v.area === area.id) {
       const p = findYt(v);
       if (p) pick(p);

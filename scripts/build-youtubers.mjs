@@ -99,10 +99,10 @@ async function loadOurs() {
 // ───────── 3) OpenStreetMap
 const MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
 async function overpass(q) {
-  for (const url of [...MIRRORS, ...MIRRORS]) {
+  for (const url of MIRRORS) {
     try {
       usage.overpass++;
-      const res = await fetch(url, { method: "POST", body: new URLSearchParams({ data: q }), headers: { "User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded" }, signal: AbortSignal.timeout(120000) });
+      const res = await fetch(url, { method: "POST", body: new URLSearchParams({ data: q }), headers: { "User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded" }, signal: AbortSignal.timeout(200000) });
       if (!res.ok) throw new Error(`${res.status} ${url}`);
       return (await res.json()).elements ?? [];
     } catch (e) {
@@ -114,12 +114,22 @@ async function overpass(q) {
   return [];
 }
 const esc = (s) => s.replace(/[\\"^$.|?*+()[\]{}]/g, (c) => `\\${c}`);
-async function osmFind(keys, near) {
-  if (OFFLINE) return [];
-  const [lat, lon, r] = near;
-  const rx = keys.map((k) => [...k].map(esc).join("\\s*")).join("|");
-  const els = await overpass(`[out:json][timeout:90];nwr["name"~"${rx}"]["amenity"~"restaurant|cafe|fast_food|pub|bar|food_court"](around:${Math.min(r, 5000)},${lat},${lon});out center tags;`);
-  return els.map((x) => ({ id: `${x.type}/${x.id}`, name: x.tags?.name ?? "", lat: x.lat ?? x.center?.lat, lon: x.lon ?? x.center?.lon, cafe: x.tags?.amenity === "cafe" })).filter((x) => Number.isFinite(x.lat));
+/** 도시마다 한 번: 명단의 모든 이름을 한 번에 OSM 식당·카페에서 찾아 둠 (가게마다 물으면 너무 느림) */
+const osmPool = { seoul: [], busan: [], gangwon: [] };
+async function osmPrefetch() {
+  if (OFFLINE) return;
+  for (const [city, box] of Object.entries(CITY_BOX)) {
+    const names = Object.values(YT_FOOD)
+      .flat()
+      .filter(([, , , o = {}]) => (o.city ?? "seoul") === city)
+      .flatMap(([name, , , o = {}]) => [name, ...(o.alias ?? [])]);
+    if (!names.length) continue;
+    const rx = [...new Set(names.map(norm))].map((k) => [...k].map(esc).join("\\s*")).join("|");
+    const els = await overpass(`[out:json][timeout:180];nwr["name"~"${rx}"]["amenity"~"restaurant|cafe|fast_food|pub|bar|food_court"](${box.join(",")});out center tags;`);
+    osmPool[city] = els.map((x) => ({ id: `${x.type}/${x.id}`, name: x.tags?.name ?? "", lat: x.lat ?? x.center?.lat, lon: x.lon ?? x.center?.lon })).filter((x) => Number.isFinite(x.lat));
+    console.log(`OSM ${city}: ${osmPool[city].length}`);
+    await sleep(3000);
+  }
 }
 
 // ───────── 4) 주소 (Nominatim, 초당 1회)
@@ -139,6 +149,7 @@ async function nominatim(q) {
 
 // ───────── 명단 → 좌표
 const ours = await loadOurs();
+await osmPrefetch();
 const items = new Map(); // id → item (같은 가게가 여러 유튜버·영상에 나오면 영상만 더함)
 const report = { at: new Date().toISOString(), kakao: !!KAKAO, offline: OFFLINE, found: [], missing: [], offMap: [], closed: [] };
 const slug = (s) => romanize(s).toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 28);
@@ -192,12 +203,11 @@ for (const [c, list] of Object.entries(YT_FOOD)) {
     }
     // 3) OpenStreetMap
     if (!at) {
-      const osm = (await osmFind(keys, h)).map((p) => ({ p, s: same(p.name, keys) })).filter((x) => x.s && okAt(x.p)).sort((a, b) => b.s - a.s || distM(a.p, center) - distM(b.p, center))[0];
+      const osm = osmPool[city].map((p) => ({ p, s: same(p.name, keys) })).filter((x) => x.s && okAt(x.p)).sort((a, b) => b.s - a.s || distM(a.p, center) - distM(b.p, center))[0];
       if (osm) {
         at = osm.p;
         how = `osm ${osm.p.id}`;
       }
-      if (!OFFLINE) await sleep(1500);
     }
     // 4) 적어 둔 주소
     if (!at && o.addr) {
