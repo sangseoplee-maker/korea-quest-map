@@ -1,7 +1,8 @@
 // 아이디·비밀번호 가입 (이메일 인증 없음)
 // Supabase 로그인은 이메일 칸이 꼭 필요해서, 아이디로 메일이 가지 않는 내부 주소(아이디@id.seoulquest.app)를 만들고
 // 서버에서 '인증 완료' 상태로 계정을 만든다. 같은 IP는 1시간에 5번까지.
-// { check: "아이디" } → 쓸 수 있는지 / { username, password, nickname, resident, country, interests, prefs } → 가입
+// { check: "아이디" } → 쓸 수 있는지 / { username, password, nickname, resident, country, interests, prefs, account_type } → 가입
+// account_type: "merchant"는 사장님 페이지(/biz)에서 가입할 때만 보냄. 그 밖에는 모두 일반 회원("user")
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -44,6 +45,7 @@ Deno.serve(async (req) => {
     if (await taken(u)) return json({ error: "id_taken" }, 409);
 
     const nickname = String(body.nickname ?? "").trim().slice(0, 20) || u;
+    const account_type = body.account_type === "merchant" ? "merchant" : "user";
     const resident = pickOne(body.resident, ["local", "visitor"]) ?? null;
     const country = typeof body.country === "string" && /^[A-Z]{2}$/.test(body.country) ? body.country : "";
     const interests = Array.isArray(body.interests) ? body.interests.filter((c: unknown) => typeof c === "string" && CATS.has(c)).slice(0, 9) : [];
@@ -63,7 +65,7 @@ Deno.serve(async (req) => {
       email: `${u}@${ID_DOMAIN}`,
       password: pw,
       email_confirm: true,
-      user_metadata: { username: u },
+      user_metadata: { username: u, account_type },
     });
     if (error || !data.user) {
       const m = String(error?.message ?? "");
@@ -72,7 +74,7 @@ Deno.serve(async (req) => {
       return json({ error: "server", detail: m.slice(0, 120) }, 500);
     }
     // 프로필은 auth.users 트리거가 만들어 둠 → 채우기 (없으면 만듦)
-    await admin.from("profiles").upsert({ id: data.user.id, username: u, nickname, resident, country, interests, prefs }, { onConflict: "id" });
+    await admin.from("profiles").upsert({ id: data.user.id, username: u, nickname, resident, country, interests, prefs, account_type }, { onConflict: "id" });
     await admin.from("signup_attempts").update({ ok: true }).eq("ip", ip).gte("at", since);
     return json({ ok: true, email: `${u}@${ID_DOMAIN}` });
   } catch (e) {

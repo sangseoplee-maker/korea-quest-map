@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { signOut, watchSession } from "@/lib/account";
+import { myAccount, signOut, watchSession, type MyAccount } from "@/lib/account";
 import { AREAS } from "@/lib/areas";
 import {
   areaOf, BIZ_CAT_LABEL, BIZ_CATS, couponsOf, deleteCoupon, myMerchants, NO_ADS, parseLatLon, reachEstimate, saveCoupon, saveMerchant, validBizNo,
@@ -26,6 +26,7 @@ export default function BizConsole() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [list, setList] = useState<Merchant[]>([]);
   const [edit, setEdit] = useState<Partial<Merchant> | null>(null);
+  const [acct, setAcct] = useState<MyAccount | null>(null);
 
   useEffect(() => {
     let off: (() => void) | undefined;
@@ -35,8 +36,13 @@ export default function BizConsole() {
   const reload = useCallback(() => myMerchants().then(setList), []);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 로그인 직후 목록 불러오기
-    if (session) void reload();
+    if (session) {
+      void reload();
+      void myAccount().then(setAcct);
+    }
   }, [session, reload]);
+  // 일반 회원 계정은 가게를 등록할 수 없음 (가맹점용 아이디를 따로 만들어야 함). 관리자는 예외
+  const userOnly = !!acct && acct.type === "user" && !acct.admin;
 
   return (
     <main className={c.page}>
@@ -61,8 +67,16 @@ export default function BizConsole() {
         ) : !session ? (
           <EmailLogin
             title="가게 등록하려면 로그인하세요"
-            hint="외국인 관광객이 보는 지도에 가게를 올리고, 쿠폰을 낼 수 있어요. 관리자 승인 후 지도에 표시돼요. 병원·약국은 위치만 표시돼요."
+            hint="외국인 관광객이 보는 지도에 가게를 올리고, 쿠폰을 낼 수 있어요. 관리자 승인 후 지도에 표시돼요. 병원·약국은 위치만 표시돼요. 가게용 아이디는 지도 앱의 여행자 아이디와 따로 만들어 주세요."
+            accountType="merchant"
           />
+        ) : userOnly && list.length === 0 ? (
+          <div className={c.card}>
+            <h2>여행자 계정으로 로그인했어요</h2>
+            <p className={c.hint}>
+              {session.user.email} 계정은 지도 앱의 일반 회원 계정이라 가게를 등록할 수 없어요. 로그아웃한 뒤 &lsquo;처음이에요 (가입)&rsquo;으로 가게용 아이디를 새로 만들어 주세요. 이미 쓰던 계정을 가게용으로 바꾸려면 운영자에게 요청하세요.
+            </p>
+          </div>
         ) : edit ? (
           <MerchantForm
             init={edit}
@@ -79,9 +93,11 @@ export default function BizConsole() {
                   <h2>내 가게</h2>
                   <p className={c.hint}>{session.user.email}</p>
                 </div>
-                <button className={c.btnPrimary} onClick={() => setEdit({ ...EMPTY })}>
-                  + 가게 등록
-                </button>
+                {!userOnly && (
+                  <button className={c.btnPrimary} onClick={() => setEdit({ ...EMPTY })}>
+                    + 가게 등록
+                  </button>
+                )}
               </div>
               {list.length === 0 && <p className={c.hint}>아직 등록한 가게가 없어요.</p>}
             </div>
