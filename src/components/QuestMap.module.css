@@ -4680,3 +4680,25 @@
   text-decoration: none;
   white-space: nowrap;
 }
+/* 앱 셸(/app) 잇기: 이름표 옆 커뮤니티 이야기 수 · 장소 카드의 '이곳 이야기·글쓰기·주변 관광정보' 줄 */
+.pinTalk {
+  margin-left: 4px;
+  padding: 0 4px;
+  border-radius: var(--r-pill);
+  background: #fff1d6;
+  color: #8a5a00;
+  font-size: 0.9em;
+}
+.detail .appLinks > button {
+  border: 1px solid #cfe2f8;
+  background: #eef6ff;
+  color: #1f5fae;
+  border-radius: var(--r-pill);
+  font-weight: var(--fw-b);
+  cursor: pointer;
+}
+.night .detail .appLinks > button {
+  background: #1d2b3f;
+  border-color: #33507a;
+  color: #bcd8ff;
+}

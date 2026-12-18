@@ -33,6 +33,7 @@ import CommunityPanel, { type CommunityOpen } from "./CommunityPanel";
 import PlaceInfo from "./PlaceInfo";
 import GoogleRating from "./GoogleRating";
 import AskAI from "./AskAI";
+import type { AppLinks, PlaceRef } from "./app/links";
 import { cityOf, cityShape } from "@/lib/cities";
 import dynamic from "next/dynamic";
 import { DIORAMA_PLACES } from "@/lib/diorama";
@@ -281,7 +282,16 @@ function save(key: string, v: unknown) {
   }
 }
 
-export default function QuestMap({ locale }: { locale: Locale }) {
+// 앱 셸(/app)에서만: 장소 카드 → 커뮤니티·관광정보 탭으로 가는 줄
+const APP_LINK: Record<Locale, { talk: (n: number) => string; write: string; info: string }> = {
+  ko: { talk: (n) => `💬 이곳 이야기 ${n}`, write: "✏️ 글쓰기", info: "ℹ️ 주변 관광정보" },
+  en: { talk: (n) => `💬 Posts ${n}`, write: "✏️ Write", info: "ℹ️ Nearby info" },
+  zh: { talk: (n) => `💬 这里的帖子 ${n}`, write: "✏️ 写帖子", info: "ℹ️ 周边旅游信息" },
+  ja: { talk: (n) => `💬 ここの投稿 ${n}`, write: "✏️ 投稿する", info: "ℹ️ 周辺の観光情報" },
+};
+
+/** app: 앱 셸이 넘기면 지도 ↔ 커뮤니티·관광정보 탭이 이어짐 (웹 지도에선 없음) */
+export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLinks }) {
   const t = useCallback((k: DictKey) => DICT[locale][k], [locale]);
   const router = useRouter();
   const hostRef = useRef<HTMLDivElement>(null);
@@ -484,6 +494,15 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   // 이 지역 장소 + 이웃 지역 장소라도 이 지도 네모 안이면 함께 (종로·을지로처럼 겹친 지역)
   const areaPlaces = useMemo(() => PLACES.filter((p) => p.area === area.id || inBbox(p, area.bbox)), [area.id, area.bbox]);
   const L: Locale = LOCALES.indexOf(locale) >= 0 ? locale : "en";
+  // 앱 셸 잇기: 핀 → 탭에서 쓰는 장소 정보, 지역이 바뀌면 관광정보 탭도 따라감
+  const pinPlace = (p: Pin): PlaceRef => ({ id: p.id, name: p.nameKo, area: areaId, lat: p.lat, lon: p.lon });
+  const appRef = useRef(app);
+  useEffect(() => {
+    appRef.current = app;
+  });
+  useEffect(() => {
+    appRef.current?.onArea?.(areaId);
+  }, [areaId]);
   // ───────── 카카오 실시간 장소 (저장하지 않고 지금 지역을 보는 동안만 메모리에)
   const [kplaces, setKplaces] = useState<{ area: string; list: KPlace[] }>({ area: "", list: [] });
   const kFetched = useRef(new Set<string>());
@@ -782,6 +801,17 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     // 겹칠 때 남길 순서: 큐레이션 → 사진 있는 곳 → 나머지
     return v.sort((a, b) => Number(stepOf.has(b.id)) - Number(stepOf.has(a.id)) || (hotRank.get(a.id) ?? hotRank.get(a.hall?.id ?? "") ?? 9) - (hotRank.get(b.id) ?? hotRank.get(b.hall?.id ?? "") ?? 9) || (a.tier ?? 9) - (b.tier ?? 9) || Number(b.curated) - Number(a.curated) || Number(!!b.street) - Number(!!a.street) || Number(!!b.img) - Number(!!a.img));
   }, [pins, cat, sub, stepOf, hotRank, ytWho]);
+  // 커뮤니티 이야기가 있는 핀: 이름표 옆 💬 수 (앱 셸에서만)
+  const postCount = app?.postCount;
+  const talkN = useMemo(() => {
+    const m = new Map<string, number>();
+    if (!postCount) return m;
+    for (const p of visible) {
+      const n = postCount({ id: p.id, name: p.nameKo, area: areaId, lat: p.lat, lon: p.lon });
+      if (n) m.set(p.id, n);
+    }
+    return m;
+  }, [visible, postCount, areaId]);
   const xp = stamps.length * 50 + eaten.length * 30 + reportXp;
   const level = Math.floor(xp / 100) + 1;
 
@@ -2220,6 +2250,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                 <span className={s.pinLabel}>
                   {p.ended && <span className={s.endedTag}>{t("endedTag")}</span>}
                   {p.name}
+                  {talkN.has(p.id) && <span className={s.pinTalk}>💬{talkN.get(p.id)}</span>}
                 </span>
               )}
               <span className={s.pinStem} />
@@ -2944,6 +2975,15 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               </div>
             );
           })()}
+          {app && (app.openPosts || app.write || app.openInfo) && (
+            <div className={`${s.cardRow} ${s.appLinks}`}>
+              {app.openPosts && (
+                <button onClick={() => app.openPosts!(pinPlace(sel))}>{APP_LINK[L].talk(app.postCount?.(pinPlace(sel)) ?? 0)}</button>
+              )}
+              {app.write && <button onClick={() => app.write!(pinPlace(sel))}>{APP_LINK[L].write}</button>}
+              {app.openInfo && <button onClick={() => app.openInfo!(pinPlace(sel))}>{APP_LINK[L].info}</button>}
+            </div>
+          )}
           {!sel.biz && <AskAI name={sel.name} nameKo={sel.nameKo} area={area.name[L]} city={cityShape(cityOf(area)).name[L]} lat={sel.lat} lon={sel.lon} locale={L} />}
           {sel.mich && (
             <p className={s.michLine}>

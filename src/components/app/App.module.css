@@ -1161,3 +1161,94 @@
   cursor: pointer;
   z-index: 2;
 }
+
+/* ───────── 탭 ↔ 지도 잇기 (links.ts) */
+/* 커뮤니티 글 카드 오른쪽 위 '📍 지도' (글을 열지 않고 지도로) */
+.mapChip {
+  flex: none;
+  border: 0;
+  background: #e3eefc;
+  color: #1f5fae;
+  border-radius: 10px;
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+/* 글 상세: '이 장소 이야기 더 보기 · 주변 관광정보' */
+.linkChip {
+  flex: 1;
+  min-width: 0;
+  border: 1.5px solid #d8e6f7;
+  background: #fff;
+  color: #1f5fae;
+  border-radius: 14px;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 커뮤니티: 지도에서 고른 장소 글만 볼 때 위 띠 */
+.aboutBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, #e3eefc, #eef6ff);
+  border-radius: 18px;
+  padding: 10px 14px;
+  font-size: 13px;
+}
+.aboutBar b {
+  font-size: 15px;
+}
+.aboutBar > span:not([class]) {
+  color: var(--mu);
+}
+/* 관광정보: 지도에서 고른 장소 주변 묶음 */
+.nearBox {
+  background: linear-gradient(180deg, #e9f3ff, #f6faff);
+  border: 1.5px solid #cfe2f8;
+  border-radius: 20px;
+  padding: 12px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.nearH {
+  margin: 4px 2px 0;
+  font-size: 13px;
+  color: var(--mu);
+}
+.nearGo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: 13px;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.nearGo b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.talk {
+  flex: none;
+  border: 0;
+  background: #fff1d6;
+  color: #8a5a00;
+  border-radius: 10px;
+  padding: 2px 7px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}

@@ -13,6 +13,8 @@ import { currentWeather, loadWeather, type WeatherData } from "@/lib/weather";
 import { DirectionsChip } from "../Directions";
 import { Ico } from "../Ico";
 import { AREA_OPTS, areaName, placeFocus, useLoginGate, type Focus } from "./shared";
+import type { PlaceRef } from "./links";
+import { distM } from "./route";
 import a from "./App.module.css";
 
 const WX = { clear: ["☀️", "맑음"], cloudy: ["☁️", "흐림"], rain: ["🌧️", "비"], snow: ["❄️", "눈"] } as const;
@@ -28,7 +30,29 @@ const PICKS: { k: Pick | "events" | "live"; label: string; icon: string; bg: str
   { k: "live", label: "실시간 혼잡", icon: "🚦", bg: "#e6e9f2" },
 ];
 
-export default function InfoTab({ area, setArea, goMap, toast, openWallet }: { area: string; setArea: (id: string) => void; goMap: (f: Focus) => void; toast: (s: string) => void; openWallet: () => void }) {
+export default function InfoTab({
+  area,
+  setArea,
+  goMap,
+  toast,
+  openWallet,
+  near,
+  setNear,
+  postCount,
+  openPosts,
+}: {
+  area: string;
+  setArea: (id: string) => void;
+  goMap: (f: Focus) => void;
+  toast: (s: string) => void;
+  openWallet: () => void;
+  /** 지도 장소 카드에서 '주변 관광정보' → 이 장소 둘레를 맨 위에 */
+  near?: PlaceRef | null;
+  setNear?: (r: PlaceRef | null) => void;
+  /** 장소마다 커뮤니티 이야기 수 · 그 글 보기 */
+  postCount?: (r: PlaceRef) => number;
+  openPosts?: (r: PlaceRef) => void;
+}) {
   const st = useProto();
   const gate = useLoginGate(!!st.user);
   const [wx, setWx] = useState<WeatherData | null>(null);
@@ -69,6 +93,38 @@ export default function InfoTab({ area, setArea, goMap, toast, openWallet }: { a
       .sort((x, y) => (x.tier ?? 9) - (y.tier ?? 9))
       .slice(0, 10);
   }, [area, pick]);
+  // 지도에서 넘어온 장소 둘레 (1.2km 안): 행사 · 실시간 붐빔 · 추천 장소
+  const at = near && near.area === area && near.lat != null && near.lon != null ? { lat: near.lat, lon: near.lon } : null;
+  const nearEvs = useMemo(
+    () =>
+      at
+        ? events
+            .filter((e) => e.lat && e.lon && e.e >= today && e.s <= week && distM(at, { lat: e.lat, lon: e.lon }) < 1200)
+            .map((e) => ({ e, d: distM(at, { lat: e.lat!, lon: e.lon! }) }))
+            .sort((x, y) => Number(isOn(y.e, today)) - Number(isOn(x.e, today)) || x.d - y.d)
+            .slice(0, 6)
+        : [],
+    [events, at?.lat, at?.lon, today, week], // eslint-disable-line react-hooks/exhaustive-deps -- at은 near에서 매번 새로 만듦
+  );
+  const nearLive = useMemo(
+    () => (at ? (city ?? []).map((c) => ({ c, d: distM(at, c) })).filter((x) => x.d < 1200).sort((x, y) => x.d - y.d).slice(0, 3) : []),
+    [city, at?.lat, at?.lon], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const nearPlaces = useMemo(
+    () =>
+      at
+        ? PLACES.filter((p) => p.id !== near?.id && p.name.ko !== near?.name)
+            .map((p) => ({ p, d: distM(at, p) }))
+            .filter((x) => x.d < 1200)
+            .sort((x, y) => (x.p.tier ?? 9) - (y.p.tier ?? 9) || x.d - y.d)
+            .slice(0, 6)
+        : [],
+    [at?.lat, at?.lon, near?.id, near?.name], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const nearTalk = near && postCount ? postCount(near) : 0;
+  const toRef = (p: (typeof PLACES)[number]): PlaceRef => ({ id: p.id, name: p.name.ko, area: p.area, lat: p.lat, lon: p.lon });
+  const mStr = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10}m` : `${(m / 1000).toFixed(1)}km`);
+
   const fresh = useMemo(
     () =>
       tour.area === area
@@ -98,6 +154,90 @@ export default function InfoTab({ area, setArea, goMap, toast, openWallet }: { a
             ))}
           </select>
         </header>
+
+        {near && near.area === area && (
+          <section className={`${a.sec} ${a.nearBox}`}>
+            <div className={a.secHead}>
+              <h3 className={a.h3}>📍 {near.name} 주변</h3>
+              <span className={a.grow} />
+              <button className={a.mini} onClick={() => setNear?.(null)} aria-label="주변 보기 닫기">
+                ✕
+              </button>
+            </div>
+            <div className={a.row}>
+              {at && (
+                <button className={a.mini} onClick={() => goMap({ id: near.id ?? `ref-${near.name}`, area: near.area, lat: at.lat, lon: at.lon, name: near.name })}>
+                  🗺️ 지도로 돌아가기
+                </button>
+              )}
+              {openPosts && (
+                <button className={a.mini} onClick={() => openPosts(near)}>
+                  💬 이곳 이야기 {nearTalk}
+                </button>
+              )}
+            </div>
+            {nearLive.length > 0 && (
+              <div className={a.box}>
+                {nearLive.map(({ c, d }) => {
+                  const lv = cgLevel(c.cg);
+                  return (
+                    <button key={c.code} className={a.liveRow} onClick={() => goMap({ id: `city-${c.code}`, area: c.area, lat: c.lat, lon: c.lon, name: c.name })}>
+                      <i style={{ background: lv >= 0 ? CG_COLOR[lv] : "#999" }} />
+                      <b>{c.name}</b>
+                      <span style={{ color: lv >= 0 ? CG_COLOR[lv] : undefined }}>{lv >= 0 ? CG[lv] : c.cg}</span>
+                      <span className={a.grow} />
+                      <small className={a.muted}>{mStr(d)}</small>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {nearEvs.length > 0 && (
+              <>
+                <h4 className={a.nearH}>🎤 가까운 공연·축제</h4>
+                <div className={a.box}>
+                  {nearEvs.map(({ e, d }) => {
+                    const title = e.t.ko || e.t.en || "";
+                    return (
+                      <button key={e.id} className={a.freshRow} onClick={() => goMap({ id: `ev-${e.id}`, area: e.area ?? area, lat: e.lat!, lon: e.lon!, name: title })}>
+                        <b>{title}</b>
+                        <span className={a.grow} />
+                        <small className={a.muted}>
+                          {isOn(e, today) ? "진행 중" : period(e)} · {mStr(d)}
+                        </small>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+            {nearPlaces.length > 0 && (
+              <>
+                <h4 className={a.nearH}>🧭 같이 가 볼 만한 곳</h4>
+                <div className={a.box}>
+                  {nearPlaces.map(({ p, d }) => {
+                    const n = postCount ? postCount(toRef(p)) : 0;
+                    return (
+                      <div key={p.id} className={a.freshRow}>
+                        <button className={a.nearGo} onClick={() => goMap(placeFocus(p))}>
+                          <Ico i={CAT_ICON[p.cat]} /> <b>{p.name.ko}</b>
+                        </button>
+                        <span className={a.grow} />
+                        {n > 0 && openPosts && (
+                          <button className={a.talk} onClick={() => openPosts(toRef(p))} aria-label={`${p.name.ko} 이야기 ${n}개`}>
+                            💬 {n}
+                          </button>
+                        )}
+                        <small className={a.muted}>{mStr(d)}</small>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+            {!nearLive.length && !nearEvs.length && !nearPlaces.length && <p className={a.muted}>이 장소 둘레 1.2km 안 정보가 아직 없어요.</p>}
+          </section>
+        )}
 
         {w && (
           <div className={a.wx}>
@@ -267,6 +407,14 @@ export default function InfoTab({ area, setArea, goMap, toast, openWallet }: { a
                       <button className={a.mini} onClick={() => goMap(placeFocus(p))}>
                         🗺️ 지도
                       </button>
+                      {(() => {
+                        const n = postCount ? postCount(toRef(p)) : 0;
+                        return n > 0 && openPosts ? (
+                          <button className={a.mini} onClick={() => openPosts(toRef(p))}>
+                            💬 이야기 {n}
+                          </button>
+                        ) : null;
+                      })()}
                       <button
                         className={`${a.mini} ${scr ? a.on : ""}`}
                         onClick={() =>
