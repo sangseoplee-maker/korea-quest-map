@@ -46,7 +46,7 @@ const HINT = {
   광화문: [37.5715, 126.9768, 900], 광장시장: [37.57, 126.9995, 500], 동대문시장: [37.5695, 127.006, 900], 평화시장: [37.5685, 127.007, 600],
   선릉: [37.5045, 127.049, 900], 강남역: [37.498, 127.0276, 1000], 강남: [37.505, 127.035, 2500], 용산: [37.53, 126.97, 1800],
   삼각지: [37.535, 126.973, 800], 신용산역: [37.529, 126.968, 700], 영등포: [37.517, 126.905, 2000], 해방촌: [37.543, 126.986, 900],
-  장충동: [37.557, 127.006, 1000], 잠실: [37.512, 127.1, 2500],
+  종로5가: [37.5709, 127.002, 1200], 장충동: [37.557, 127.006, 1000], 잠실: [37.512, 127.1, 2500],
   광안리: [35.154, 129.118, 2500], 남천동: [35.141, 129.112, 1500], 서면: [35.157, 129.059, 1500],
   해운대: [35.163, 129.16, 3000], 중앙역: [35.104, 129.036, 1200], 부산: [35.16, 129.06, 22000], 속초: [38.207, 128.592, 9000],
 };
@@ -197,7 +197,7 @@ async function rssOf(ch) {
   return rssCache.get(ch);
 }
 /** → { ok, t, why } / null(유튜브를 못 읽음) */
-async function ytCheck(who, id, name, keys, src) {
+async function ytCheck(who, id, name, keys, src, alias = []) {
   if (OFFLINE) return null;
   const oe = await ytGet(`https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}&format=json`);
   if (oe === null) return null;
@@ -205,20 +205,29 @@ async function ytCheck(who, id, name, keys, src) {
   try {
     j = JSON.parse(oe);
   } catch {}
-  if (!j) return { ok: false, why: "영상 없음(비공개·삭제)" };
-  if (!String(j.author_url || "").toLowerCase().endsWith(`/${who.handle.toLowerCase()}`)) return { ok: false, why: `다른 채널 영상(${j.author_name})` };
-  const t = j.title || "";
+  // 퍼가기를 막은 영상은 oEmbed가 답하지 않음 → 그 채널 안 검색 결과에 영상이 나오는지로 주인 확인
+  if (j && !String(j.author_url || "").toLowerCase().endsWith(`/${who.handle.toLowerCase()}`)) return { ok: false, why: `다른 채널 영상(${j.author_name})` };
   const has = (s) => keys.some((k) => norm(s).includes(k));
-  if (has(t)) return { ok: true, t };
-  if (has((await rssOf(who.ch)).get(id) ?? "")) return { ok: true, t };
+  let t = j?.title || "";
+  if (j && has(t)) return { ok: true, t };
+  if (j && has((await rssOf(who.ch)).get(id) ?? "")) return { ok: true, t };
   const found = new Map();
-  const h = await ytGet(`https://www.youtube.com/channel/${who.ch}/search?query=${encodeURIComponent(name)}`);
-  const m = h?.match(/var ytInitialData = (\{.*?\});<\/script>/s);
-  try {
-    if (m) ytWalk(JSON.parse(m[1]), found);
-  } catch {}
-  await sleep(400);
-  if (has(found.get(id) ?? "")) return { ok: true, t };
+  for (const q of [name, ...alias]) {
+    const h = await ytGet(`https://www.youtube.com/channel/${who.ch}/search?query=${encodeURIComponent(q)}`);
+    const m = h?.match(/var ytInitialData = (\{.*?\});<\/script>/s);
+    try {
+      if (m) ytWalk(JSON.parse(m[1]), found);
+    } catch {}
+    await sleep(400);
+    if (found.has(id)) break;
+  }
+  const hit = found.get(id);
+  if (!j) {
+    if (!hit) return { ok: false, why: "그 채널에서 영상을 못 찾음(비공개·삭제일 수 있음)" };
+    t = hit.split("\n")[0];
+    if (has(hit)) return { ok: true, t };
+    if (has((await rssOf(who.ch)).get(id) ?? "")) return { ok: true, t };
+  } else if (has(hit ?? "")) return { ok: true, t };
   // 제목·설명에 가게 이름이 없는 회차(또간집 등): 그 채널 영상인 것만 확인하고, 가게 이름은 명단에 적은 기사(src)를 근거로 받음
   if (src) return { ok: true, t, src };
   return { ok: false, why: "제목·설명에서 가게 이름을 못 찾음" };
@@ -247,7 +256,7 @@ for (const [c, list] of Object.entries(YT_FOOD)) {
           ok.push(prevV.get(`${c}:${v.id}`) ?? v); // 미리보기용: 확인은 Actions에서
           continue;
         }
-        const r = await ytCheck(who, v.id, name, keys, o.src);
+        const r = await ytCheck(who, v.id, name, keys, o.src, o.alias);
         const prev = prevV.get(`${c}:${v.id}`);
         if (r?.ok) ok.push({ c, id: v.id, t: r.t || v.t, ...(r.src ? { s: r.src } : {}) });
         else if (!r && prev) ok.push(prev);
