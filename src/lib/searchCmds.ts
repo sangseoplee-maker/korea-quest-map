@@ -37,7 +37,7 @@ export const SEARCH_CMDS: SearchCmd[] = [
     go: { cat: "food", sub: "mich" },
   },
   {
-    id: "yt", icon: "📺", words: W("유튜버|유튜브\\s?맛집|먹을텐데|성시경|youtubers?|youtube|博主|ユーチューバー|YouTuber"),
+    id: "yt", icon: "📺", words: W("유튜버|유튜브\\s?맛집|먹을텐데|성시경|쯔양|정육왕|회사랑|또간집|더들리|히밥|김사원세끼|비밀이야|youtubers?|youtube|博主|ユーチューバー|YouTuber"),
     label: { ko: "유튜버 맛집", en: "YouTuber eats", zh: "博主美食", ja: "YouTuberグルメ" },
     act: { ko: "유튜버가 영상에서 다녀간 맛집 보기", en: "Show restaurants YouTubers visited in their videos", zh: "查看YouTube博主在视频里去过的餐厅", ja: "YouTuberが動画で訪れた店を表示" },
     go: { cat: "food", sub: "yt", yt: true },

@@ -61,7 +61,7 @@ function same(name, keys) {
 }
 
 // ───────── 1) 카카오 로컬 (공식 API, 키는 GitHub 비밀값)
-const usage = { kakao: 0, overpass: 0, nominatim: 0, fail: 0 };
+const usage = { kakao: 0, overpass: 0, nominatim: 0, youtube: 0, fail: 0 };
 async function kakaoFind(q, near) {
   if (!KAKAO) return null;
   const [lat, lon, r] = near;
@@ -149,22 +149,67 @@ async function nominatim(q) {
   }
 }
 
+// ───────── 영상 확인: 채널 id(ch)를 적어 둔 유튜버는 영상이 정말 그 채널 것인지, 가게 이름이 제목·설명에 있는지 유튜브 영상 페이지로 확인
+// 제목만 가져다 쓰고 설명은 확인에만 씀(저장 안 함). 페이지를 못 읽으면 지난번에 확인된 영상만 그대로 둠
+const PREV = await readFile(OUT, "utf8").then(JSON.parse).catch(() => ({ items: [] }));
+const prevV = new Map(PREV.items.flatMap((it) => it.v.map((v) => [`${v.c}:${v.id}`, v])));
+const YH = { "accept-language": "ko-KR,ko;q=0.9", cookie: "CONSENT=YES+1; SOCS=CAI", "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36" };
+const ytPage = new Map();
+async function ytVideo(id) {
+  if (OFFLINE) return null;
+  if (ytPage.has(id)) return ytPage.get(id);
+  let got = null;
+  for (let i = 0; i < 3 && !got; i++) {
+    try {
+      const r = await fetch(`https://www.youtube.com/watch?v=${id}`, { headers: YH, signal: AbortSignal.timeout(20000) });
+      const page = r.ok ? await r.text() : "";
+      const h = page.includes('"videoDetails"') ? page.slice(page.indexOf('"videoDetails"')) : "";
+      const ch = h.match(/"channelId":"(UC[\w-]{22})"/)?.[1];
+      const dm = h.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/);
+      if (ch) got = { ch, t: decodeHtml(page.match(/<meta name="title" content="([^"]*)"/)?.[1] ?? ""), d: dm ? JSON.parse(`"${dm[1]}"`) : "" };
+    } catch {}
+    await sleep(got ? 400 : 1500);
+  }
+  usage.youtube++;
+  ytPage.set(id, got);
+  return got;
+}
+const decodeHtml = (s) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+
 // ───────── 명단 → 좌표
 const ours = await loadOurs();
 await osmPrefetch();
 const items = new Map(); // id → item (같은 가게가 여러 유튜버·영상에 나오면 영상만 더함)
-const report = { at: new Date().toISOString(), kakao: !!KAKAO, offline: OFFLINE, found: [], missing: [], offMap: [], closed: [] };
+const report = { at: new Date().toISOString(), kakao: !!KAKAO, offline: OFFLINE, found: [], missing: [], offMap: [], closed: [], unverified: [] };
 const slug = (s) => romanize(s).toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 28);
 
 for (const [c, list] of Object.entries(YT_FOOD)) {
   const who = CREATORS[c];
   for (const [name, near, vids, o = {}] of list) {
-    const videos = (Array.isArray(vids) ? vids : [vids]).map((id) => ({ c, id, t: TITLES[id] ?? who.title(name, near) }));
     if (o.closed) {
       report.closed.push(`${name} (${near})`);
       continue;
     }
     const keys = [name, ...(o.alias ?? [])].map(norm);
+    let videos = (Array.isArray(vids) ? vids : [vids]).map((id) => ({ c, id, t: TITLES[id] ?? who.title?.(name, near) ?? name }));
+    if (who.ch) {
+      const ok = [];
+      for (const v of videos) {
+        const pg = await ytVideo(v.id);
+        const prev = prevV.get(`${c}:${v.id}`);
+        if (!pg) {
+          if (prev) ok.push(prev);
+          else report.unverified.push(`${who.name.ko} ${name} ${v.id} — 영상 페이지 못 읽음`);
+          continue;
+        }
+        const text = norm(`${pg.t}\n${pg.d}`);
+        if (pg.ch !== who.ch) report.unverified.push(`${who.name.ko} ${name} ${v.id} — 다른 채널 영상`);
+        else if (!keys.some((k) => text.includes(k))) report.unverified.push(`${who.name.ko} ${name} ${v.id} — 제목·설명에 가게 이름 없음`);
+        else ok.push({ c, id: v.id, t: pg.t || v.t });
+      }
+      if (!ok.length) continue;
+      videos = ok;
+    }
     const city = o.city ?? "seoul";
     const h = HINT[near] ?? (city === "busan" ? HINT["부산"] : city === "gangwon" ? HINT["속초"] : null);
     if (!h) {

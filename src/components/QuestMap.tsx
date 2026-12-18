@@ -318,6 +318,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [lps, setLps] = useState<LocalPicks>({ items: [], lists: {} });
   const [yts, setYts] = useState<Youtubers>({ creators: {}, items: [] });
   const [ytOpen, setYtOpen] = useState(false); // 유튜버 맛집 목록 패널
+  const [ytWho, setYtWho] = useState(""); // 고른 유튜버("" = 모두): 핀·목록을 같이 거름
+  // 지도에 가게가 있는 유튜버만 칩으로
+  const ytCreators = useMemo(() => Object.keys(yts.creators).filter((c) => yts.items.some((v) => v.area && v.v.some((x) => x.c === c))), [yts]);
+  /** 핀 배지: 고른 유튜버 아이콘, 아니면 영상 유튜버가 하나일 때 그 아이콘, 여럿이면 📺 */
+  const ytIcon = (v: YtVideo[]) => (ytWho && v.some((x) => x.c === ytWho) ? yts.creators[ytWho]?.icon : new Set(v.map((x) => x.c)).size === 1 ? yts.creators[v[0].c]?.icon : null) ?? "📺";
   const [cafes, setCafes] = useState<OsmCafe[]>([]);
   const [rests, setRests] = useState<OsmRestaurant[]>([]);
   const [hg, setHg] = useState<HgPark[]>([]);
@@ -772,11 +777,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     const v = pins.filter(
       (p) =>
         stepOf.has(p.id) ||
-        (sub ? (sub === "yt" ? !!p.yt && (cat !== "cafe" || p.cat === "cafe") : sub === "local" ? !!p.local : sub === "mich" ? !!p.mich : sub === "worth" ? !!(p.mich || p.legacy) && (cat !== "cafe" || p.cat === "cafe") : sub === "h100" || sub === "heri" || sub === "t100" || sub === "d50" || sub === "a50" ? !!p.legacy?.k.includes(sub) && (cat !== "cafe" || p.cat === "cafe") : p.sub === sub) : cat === "all" || (cat === "must" ? p.tier === 1 : cat === "market" ? p.sub === "market" || !!p.street : p.cat === cat || !!p.also?.includes(cat))),
+        (sub ? (sub === "yt" ? !!p.yt && (!ytWho || p.yt.v.some((x) => x.c === ytWho)) && (cat !== "cafe" || p.cat === "cafe") : sub === "local" ? !!p.local : sub === "mich" ? !!p.mich : sub === "worth" ? !!(p.mich || p.legacy) && (cat !== "cafe" || p.cat === "cafe") : sub === "h100" || sub === "heri" || sub === "t100" || sub === "d50" || sub === "a50" ? !!p.legacy?.k.includes(sub) && (cat !== "cafe" || p.cat === "cafe") : p.sub === sub) : cat === "all" || (cat === "must" ? p.tier === 1 : cat === "market" ? p.sub === "market" || !!p.street : p.cat === cat || !!p.also?.includes(cat))),
     );
     // 겹칠 때 남길 순서: 큐레이션 → 사진 있는 곳 → 나머지
     return v.sort((a, b) => Number(stepOf.has(b.id)) - Number(stepOf.has(a.id)) || (hotRank.get(a.id) ?? hotRank.get(a.hall?.id ?? "") ?? 9) - (hotRank.get(b.id) ?? hotRank.get(b.hall?.id ?? "") ?? 9) || (a.tier ?? 9) - (b.tier ?? 9) || Number(b.curated) - Number(a.curated) || Number(!!b.street) - Number(!!a.street) || Number(!!b.img) - Number(!!a.img));
-  }, [pins, cat, sub, stepOf, hotRank]);
+  }, [pins, cat, sub, stepOf, hotRank, ytWho]);
   const xp = stamps.length * 50 + eaten.length * 30 + reportXp;
   const level = Math.floor(xp / 100) + 1;
 
@@ -2200,7 +2205,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                 )}
                 {p.mich && <span className={`${s.pinMich} ${p.mich.g ? "" : s.pinBib}`}>{michBadge(p.mich.g)}</span>}
                 {p.local && <span className={s.pinLocal}>🗣️</span>}
-                {p.yt && <span className={s.pinYt}>📺</span>}
+                {p.yt && <span className={s.pinYt}>{ytIcon(p.yt.v)}</span>}
                 {p.legacy && <span className={s.pinLegacy}>{p.legacy.k.slice(0, 2).map((k) => LEGACY_ICON[k]).join("")}</span>}
                 {p.crowd && cityOn && (() => {
                   const lv = cgLevel(crowdLv.get(p.crowd.code)?.cg);
@@ -2430,6 +2435,15 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                 📋 {t("ytList")}
               </button>
             )}
+            {/* 유튜버별로 골라 보기: 다시 누르면 모두 */}
+            {(cat === "food" || cat === "cafe") &&
+              sub === "yt" &&
+              ytCreators.length > 1 &&
+              ytCreators.map((c) => (
+                <button key={c} className={ytWho === c ? s.on : ""} onClick={() => setYtWho(ytWho === c ? "" : c)}>
+                  {yts.creators[c].icon} {creatorName(yts, c, L).split(" · ")[0]}
+                </button>
+              ))}
             {cat === "food" && (
               <button className={gTop ? s.on : ""} onClick={() => setGTop(!gTop)}>
                 ⭐ {t("gTop")}
@@ -3158,7 +3172,9 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           areaId={area.id}
           areaName={(id) => AREAS.find((a) => a.id === id)?.name[L] ?? ""}
           night={night}
-          T={{ title: t("ytTitle"), note: t("ytSrc"), here: t("ytHere"), all: t("ytAll"), video: t("ytVideo"), close: t("close") }}
+          T={{ title: t("ytTitle"), note: t("ytSrc"), here: t("ytHere"), all: t("ytAll"), video: t("ytVideo"), close: t("close"), every: t("ytEvery") }}
+          who={ytWho}
+          onWho={setYtWho}
           onGo={goYt}
           onClose={() => setYtOpen(false)}
         />

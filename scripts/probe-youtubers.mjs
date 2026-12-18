@@ -1,6 +1,6 @@
 // 임시 조사용: 유튜버 채널 영상 제목(+목록·RSS 설명 속 가게·주소 줄)을 Actions 주석으로만 남긴다(저장소에 저장 안 함).
 const C = {
-  tzuyang: "UCfpaSruWW3S4dibonKXENjA", jeongyuk: "", hoesarang: "", ttogan: "", dudely: "UCmJEpV4hLzGWLU5rrdOHMhQ",
+  tzuyang: "UCfpaSruWW3S4dibonKXENjA", jeongyuk: "UC1oXmhvYHVI2bApphh3IzuQ", hoesarang: "UCoLPofyAZuuq6v4EWrWRguw", ttogan: "UC4ZA57iJrf73bJlApKFeLRw", dudely: "UCmJEpV4hLzGWLU5rrdOHMhQ",
   heebab: "UCA6KBBX8cLwYZNepxlE_7SA", kimsawon: "UC-x55HF1-IilhxZOzwJm7JA", bimirya: "UCaKQ7_GT0k8u_sL0nE2tgkA",
 };
 const Q = { tzuyang: "쯔양", jeongyuk: "정육왕", hoesarang: "회사랑", ttogan: "또간집", dudely: "더들리", heebab: "히밥", kimsawon: "김사원세끼", bimirya: "비밀이야" };
