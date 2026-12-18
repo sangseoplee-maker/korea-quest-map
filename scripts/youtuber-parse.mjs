@@ -8,13 +8,14 @@ const ADDR_G = new RegExp(ADDR.source, "g");
 const AD = /(유료\s*광고\s*포함|광고를?\s*포함|협찬|소정의\s*원고료|제작\s*지원|PPL|유료\s*광고\s*\(|#광고)/i;
 const NOT_AD = /(미포함|포함\s*되어\s*있지\s*않|포함하고\s*있지\s*않|광고\s*(절대\s*)?아님|광고\s*❌|광고\s*X|내돈내산|제돈제산)/i;
 const BAD_NAME = /(주소|전국|편의점|GS25|광고|정보|영업|메뉴|가격|위치|타임라인|구독|인스타|문의|예약|전화|휴무|쿠폰|할인|이벤트|협찬|촬영|구매|링크|추천|맛집$|https?|www|\d{2,}-\d)/i;
-const cleanName = (s) =>
+export const cleanName = (s) =>
   String(s || "")
     .replace(/\(.*?\)|（.*?）|「.*?」/g, "")
     .replace(/[\p{Extended_Pictographic}\uFE0F★☆♥♡※▶▷►◆◇■□●○✔✅]/gu, "")
     .replace(/^[\s\-–—:：·|*.,]+|[\s\-–—:：·|*.,]+$/g, "")
     .replace(/\s{2,}/g, " ")
-    .trim();
+    .trim()
+    .replace(/(점)\d$/, "$1"); // "본점1" 처럼 뒤에 붙은 번호
 /** 가게 이름다운지 (지점 이름만 있는 "성수점" 같은 건 뺌) */
 export const okName = (n) => n.length >= 2 && n.length <= 20 && !BAD_NAME.test(n) && /[가-힣A-Za-z]/.test(n) && !/^(서울|부산|본점|식당|가게|상호)$/.test(n) && !(/^[가-힣]{1,3}(본점|점)$/.test(n) && !/(반점|육점|상점|매점|빵점|양점)$/.test(n));
 export function cleanAddr(a) {
