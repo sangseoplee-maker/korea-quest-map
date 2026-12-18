@@ -29,9 +29,11 @@ export function patchFacade(mat: THREE.MeshStandardMaterial, windows: boolean, i
           float cu = fract(u / 3.1);
           float cv = fract(vWPos.y / 3.4);
           float w = step(0.22, cu) * step(cu, 0.78) * step(0.3, cv) * step(cv, 0.8);
-          diffuseColor.rgb = mix(diffuseColor.rgb, uGlass, w * uWin);
+          // 창이 몇 픽셀 안 되게 멀면 창 무늬·밤 불빛을 평균으로 (점처럼 찍힌 불빛이 지도를 움직일 때마다 깜빡이지 않게)
+          float aaL = smoothstep(0.15, 0.55, max(fwidth(u), fwidth(vWPos.y)));
+          diffuseColor.rgb = mix(diffuseColor.rgb, uGlass, mix(w, 0.28, aaL) * uWin);
           vec2 cell = vec2(floor(u / 3.1), floor(vWPos.y / 3.4)) + floor(vWPos.xz / 41.0) * 7.0;
-          kLit = w * step(0.7, kHash(cell)) * (0.55 + 0.45 * kHash(cell + 3.1));
+          kLit = mix(w * step(0.7, kHash(cell)) * (0.55 + 0.45 * kHash(cell + 3.1)), 0.065, aaL);
         }`
       : "";
     sh.fragmentShader =
