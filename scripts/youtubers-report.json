@@ -1,5 +1,5 @@
 {
- "at": "2026-12-18T07:45:12.805Z",
+ "at": "2026-12-18T08:50:33.525Z",
  "kakao": false,
  "offline": false,
  "found": [
@@ -68,11 +68,13 @@
   "행복한식당 (성수동) → 지도 지역 밖 · osm node/13946956971"
  ],
  "closed": [],
+ "unverified": [],
  "usage": {
   "kakao": 0,
-  "overpass": 3,
+  "overpass": 7,
   "nominatim": 0,
-  "fail": 0
+  "youtube": 0,
+  "fail": 2
  },
  "osm": {
   "seoul": 100,
