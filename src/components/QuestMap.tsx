@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AREAS, DEFAULT_AREA, getArea, areaOrigin, areaExtent, toLocal, fromLocal } from "@/lib/areas";
 import { DICT, LOCALES, LOCALE_LABEL, type DictKey, type Locale } from "@/lib/i18n";
-import { CAFE_NAME, CAT_COLOR, CAT_ICON, PLACES, type Category, type LandmarkKind } from "@/lib/places";
+import { CAFE_NAME, CAT_COLOR, CAT_ICON, HIKE_NAME, PLACES, type Category, type LandmarkKind } from "@/lib/places";
 import { loadAreaData, loadTourPlaces, newSince, type TourPlace } from "./map/areaData";
 import type { MapPoint, SceneController, ViewMode } from "./map/SceneController";
 import type { Style, TimeMode, Weather } from "./map/environment";
@@ -110,7 +110,7 @@ const WalkNext = dynamic(() => import("./WalkPad").then((m) => m.WalkNext), { ss
 const VIEW_ORDER: ViewMode[] = ["dio", "iso", "bird", "anim"]; // 디오라마가 기본(맨 앞), 미니어처는 디오라마로 대신함
 type CatFilter = "all" | "must" | "market" | Category;
 // 시장·음식거리(재래시장 + 먹자골목·음식문화거리)는 먹거리·쇼핑에 걸쳐 있어 따로 한 칸 (이름으로 판별)
-const CATS: CatFilter[] = ["must", "all", "culture", "food", "cafe", "shop", "fun", "market", "view", "show", "nature", "outdoor", "souvenir", "service"];
+const CATS: CatFilter[] = ["must", "all", "culture", "food", "cafe", "shop", "fun", "market", "view", "show", "nature", "hiking", "outdoor", "souvenir", "service"];
 // 세부 분류: 쇼핑·먹거리를 고르면 한 줄 더 나옴. 이름으로 판별 (TourAPI·가맹점 공통)
 type Sub = "market" | "mart" | "live" | "club" | "stage" | "mich" | "worth" | "local" | "yt" | "h100" | "heri" | "t100" | "d50" | "a50";
 const SUBS: Record<Sub, { icon: string; test: RegExp }> = {
@@ -545,7 +545,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         near.find((x) => nearM(p, x) < 60 && x.c === p.cat);
       return {
         id: p.id, cat: p.cat, lat: p.lat, lon: p.lon, name: p.name[L], nameKo: p.name.ko, desc: p.desc[L], curated: true, landmark: p.landmark, tier: p.tier,
-        tourId: t?.id, enCid: t?.f?.en,
+        tourId: t?.id, enCid: t?.f?.en, also: p.also,
       };
     });
     // 서울 먹자골목 (직접 정리한 목록) — 관광공사에 같은 골목이 있으면 사진·상세 설명을 이어받음
@@ -569,6 +569,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         return {
           id: t.id, cat: street ? "food" : hallK ? "show" : t.c, lat: t.lat, lon: t.lon, name: pickName(t.n, L), nameKo: t.n.ko || pickName(t.n, L),
           addr: pickName(t.a, L), img: t.img, tel: t.tel, curated: false, tourId: t.id, enCid: t.f?.en, street, fresh: newSince(t) ?? undefined,
+          // 관광공사 '자연' 중 산·봉우리·탐방로 → 등산·하이킹 칩에도
+          ...(t.c === "nature" && HIKE_NAME.test((t.n.ko ?? "").replace(/\s*\(.*?\)\s*$/, "").trim()) ? { also: ["hiking" as Category] } : {}),
           ...(hallK ? { icon: hallK === "live" ? LIVE_ICON.live : LIVE_ICON.theater, sub: hallK === "live" ? "live" : "stage", hallEvents: true } : {}),
         } as Pin;
       });

@@ -172,7 +172,7 @@ export function suggestLook(base: AvatarLook, p: Pick<Profile, "nickname" | "cou
   if (has("culture")) {
     next.outfit = "hanbok";
     next.hat = base.hat === "none" ? "flower" : base.hat;
-  } else if (has("outdoor") || has("nature")) {
+  } else if (has("hiking") || has("outdoor") || has("nature")) {
     next.outfit = "hoodie";
     next.hat = "cap";
   } else if (has("show")) {
@@ -181,7 +181,7 @@ export function suggestLook(base: AvatarLook, p: Pick<Profile, "nickname" | "cou
   } else if (has("shop")) {
     next.outfit = "dress";
   }
-  if (has("outdoor")) next.acc = "backpack";
+  if (has("hiking") || has("outdoor")) next.acc = "backpack";
   else if (has("culture") || has("show")) next.acc = "camera";
   else if (has("fun")) next.acc = "balloon";
   else if (has("food")) next.acc = "flag";

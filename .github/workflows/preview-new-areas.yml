@@ -36,9 +36,9 @@ jobs:
           const BOX = [37.62, 126.92, 37.68, 127.025];
           const RX = "백운대|인수봉|만경대|노적봉|도선사|우이|북한산|4·19|4\\.19|진관사|삼천사|은평한옥|셋이서|은평역사|대서문|대남문|북한산성|하루재|백운산장|백운봉암문|위문|영봉|내시묘역|둘레길|솔밭|용암문|진관|한문화|화의군|이말산|구파발|연신내|도봉|방학동|원효봉|의상봉|숨은벽|중흥사|태고사|승가사|비봉|향로봉|족두리봉|불광|탐방지원센터|분소";
           const q = `[out:json][timeout:90];(nwr["name"~"${RX}"](${BOX.join(",")});nwr["natural"="peak"](${BOX.join(",")}););out center tags;`;
-          for (const u of ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]) {
+          for (const u of ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]) {
             try {
-              const r = await fetch(u, { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "content-type": "application/x-www-form-urlencoded" } });
+              const r = await fetch(u, { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "content-type": "application/x-www-form-urlencoded", "accept": "application/json", "user-agent": "korea-quest-map-ci/1.0 (GitHub Actions)" } });
               if (!r.ok) throw new Error("HTTP " + r.status);
               const j = await r.json();
               const rows = j.elements.map((e) => { const c = e.center ?? e; const t = e.tags || {}; return [t.name, (c.lat ?? 0).toFixed(5), (c.lon ?? 0).toFixed(5), e.type, Object.entries(t).filter(([k]) => /^(tourism|historic|natural|amenity|leisure|highway|religion|ele|building|place|railway|information)$/.test(k)).map(([k, v]) => k + "=" + v).join(" ")]; });
@@ -79,6 +79,9 @@ jobs:
           ids=$(node -e "const fs=require('fs');console.log(require('./src/data/areas.json').filter(a=>!fs.existsSync('public/areas/'+a.id+'.json')).map(a=>a.id).join(' '))")
           echo "ids=$ids" >> "$GITHUB_OUTPUT"
           echo "새 지역: $ids"
+          pids=$(node -e "const fs=require('fs');console.log(require('./src/data/areas.json').filter(a=>!fs.existsSync('public/places/'+a.id+'.json')).map(a=>a.id).join(' '))")
+          echo "pids=$pids" >> "$GITHUB_OUTPUT"
+          echo "장소 없는 지역: $pids"
       - name: Install osmium
         if: steps.miss.outputs.ids != ''
         run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
@@ -118,16 +121,21 @@ jobs:
           done
           node scripts/build-areas.mjs --geojson-dir geo 2>&1 | grep -v "ENOENT"
       - name: Build TourAPI places for new areas
-        if: steps.miss.outputs.ids != ''
+        if: steps.miss.outputs.pids != ''
         env:
           TOURAPI_KEY: ${{ secrets.TOURAPI_KEY }}
-        run: node scripts/build-places.mjs ${{ steps.miss.outputs.ids }}
+        run: |
+          for t in 1 2 3; do
+            node scripts/build-places.mjs ${{ steps.miss.outputs.pids }}
+            missing=0; for id in ${{ steps.miss.outputs.pids }}; do [ -f "public/places/$id.json" ] || missing=1; done
+            [ $missing = 0 ] && break; echo "다시 시도 $t"; sleep 60
+          done
       - name: Commit to this branch
-        if: steps.miss.outputs.ids != ''
+        if: steps.miss.outputs.ids != '' || steps.miss.outputs.pids != ''
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for id in ${{ steps.miss.outputs.ids }}; do
+          for id in ${{ steps.miss.outputs.ids }} ${{ steps.miss.outputs.pids }}; do
             for f in "public/areas/$id.json" "public/areas/ring/$id.json" "public/places/$id.json"; do
               [ -f "$f" ] && git add -f "$f"
             done

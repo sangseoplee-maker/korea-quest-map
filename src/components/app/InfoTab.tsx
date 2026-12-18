@@ -26,7 +26,7 @@ const PICKS: { k: Pick | "events" | "live"; label: string; icon: string; bg: str
   { k: "food", label: "맛집·시장", icon: "🍜", bg: "#fbe9a9", cats: ["food"] },
   { k: "events", label: "공연·축제", icon: "🎤", bg: "#efe4ff" },
   { k: "shop", label: "쇼핑", icon: "🛍️", bg: "#dcefff", cats: ["shop"] },
-  { k: "nature", label: "자연·산책", icon: "🌳", bg: "#e4f6dc", cats: ["nature", "outdoor"] },
+  { k: "nature", label: "자연·산책", icon: "🌳", bg: "#e4f6dc", cats: ["nature", "hiking", "outdoor"] },
   { k: "live", label: "실시간 혼잡", icon: "🚦", bg: "#e6e9f2" },
 ];
 

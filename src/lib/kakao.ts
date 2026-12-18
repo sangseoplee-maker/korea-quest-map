@@ -183,6 +183,7 @@ export function kakaoQueriesFor(cat: string): { code?: string; q?: string; pages
     case "view":
     case "fun":
     case "nature":
+    case "hiking":
     case "outdoor":
       return [{ code: "AT4", pages: 2 }];
     default:
