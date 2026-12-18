@@ -122,7 +122,7 @@ export default function InfoTab({
     [at?.lat, at?.lon, near?.id, near?.name], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const nearTalk = near && postCount ? postCount(near) : 0;
-  const placeRef = (p: (typeof PLACES)[number]): PlaceRef => ({ id: p.id, name: p.name.ko, area: p.area, lat: p.lat, lon: p.lon });
+  const toRef = (p: (typeof PLACES)[number]): PlaceRef => ({ id: p.id, name: p.name.ko, area: p.area, lat: p.lat, lon: p.lon });
   const mStr = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10}m` : `${(m / 1000).toFixed(1)}km`);
 
   const fresh = useMemo(
@@ -216,7 +216,7 @@ export default function InfoTab({
                 <h4 className={a.nearH}>🧭 같이 가 볼 만한 곳</h4>
                 <div className={a.box}>
                   {nearPlaces.map(({ p, d }) => {
-                    const n = postCount ? postCount(placeRef(p)) : 0;
+                    const n = postCount ? postCount(toRef(p)) : 0;
                     return (
                       <div key={p.id} className={a.freshRow}>
                         <button className={a.nearGo} onClick={() => goMap(placeFocus(p))}>
@@ -224,7 +224,7 @@ export default function InfoTab({
                         </button>
                         <span className={a.grow} />
                         {n > 0 && openPosts && (
-                          <button className={a.talk} onClick={() => openPosts(placeRef(p))} aria-label={`${p.name.ko} 이야기 ${n}개`}>
+                          <button className={a.talk} onClick={() => openPosts(toRef(p))} aria-label={`${p.name.ko} 이야기 ${n}개`}>
                             💬 {n}
                           </button>
                         )}
@@ -408,9 +408,9 @@ export default function InfoTab({
                         🗺️ 지도
                       </button>
                       {(() => {
-                        const n = postCount ? postCount(placeRef(p)) : 0;
+                        const n = postCount ? postCount(toRef(p)) : 0;
                         return n > 0 && openPosts ? (
-                          <button className={a.mini} onClick={() => openPosts(placeRef(p))}>
+                          <button className={a.mini} onClick={() => openPosts(toRef(p))}>
                             💬 이야기 {n}
                           </button>
                         ) : null;
