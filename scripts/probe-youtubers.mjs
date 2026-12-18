@@ -11,7 +11,7 @@ const C = {
 };
 const H = { "accept-language": "ko-KR,ko;q=0.9", cookie: "CONSENT=YES+1; SOCS=CAI", "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36" };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function get(u) { for (let i = 0; i < 3; i++) { try { const r = await fetch(u, { headers: H }); if (r.ok) return await r.text(); } catch {} await sleep(1500); } return ""; }
+async function get(u) { for (let i = 0; i < 3; i++) { try { const r = await fetch(u, { headers: H, signal: AbortSignal.timeout(15000) }); if (r.ok) return await r.text(); } catch {} await sleep(1500); } return ""; }
 const esc = (s) => s.replace(/%/g, "%25").replace(/\r/g, "").replace(/\n/g, "%0A").replace(/::/g, ": :");
 const ids = (h) => [...new Set([...h.matchAll(/"videoId":"([\w-]{11})"/g)].map((m) => m[1]))];
 async function channelOf(c) {
@@ -29,10 +29,10 @@ for (const key of process.argv.slice(2)) {
   out.push(`channel ${ch} ${name}`);
   let list = [...c.seed];
   if (ch) for (const u of [`/videos`, `/search?query=${encodeURIComponent("서울")}`, `/search?query=${encodeURIComponent("부산")}`, `/search?query=${encodeURIComponent("맛집")}`]) { list.push(...ids(await get(`https://www.youtube.com/channel/${ch}${u}`))); await sleep(800); }
-  list = [...new Set(list)].slice(0, 70);
+  list = [...new Set(list)].slice(0, 45);
   for (const v of list) {
     const h = await get(`https://www.youtube.com/watch?v=${v}`); await sleep(700);
-    const t = ((h.match(/<meta name="title" content="([^"]*)"/) || [])[1] || "").slice(0, 70);
+    const t = ((h.match(/<meta name="title" content="([^"]*)"/) || [])[1] || "").slice(0, 45);
     const own = (h.match(/"channelId":"(UC[\w-]{22})"/) || [])[1] || "";
     const dm = h.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/); let d = "";
     try { d = dm ? JSON.parse(`"${dm[1]}"`) : ""; } catch {}

@@ -4,13 +4,38 @@ on:
     branches: ["youtuber-*"]
     paths: ["scripts/probe-youtubers.mjs", ".github/workflows/probe-youtubers.yml"]
   workflow_dispatch:
+concurrency:
+  group: probe-youtubers
+  cancel-in-progress: true
 jobs:
   a:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node scripts/probe-youtubers.mjs tzuyang jeongyuk hoesarang
-      - run: node scripts/probe-youtubers.mjs ttogan dudely heebab
-      - run: node scripts/probe-youtubers.mjs kimsawon bimirya
+      - run: node scripts/probe-youtubers.mjs tzuyang
+        timeout-minutes: 6
+        continue-on-error: true
+      - run: node scripts/probe-youtubers.mjs jeongyuk
+        timeout-minutes: 6
+        continue-on-error: true
+      - run: node scripts/probe-youtubers.mjs hoesarang
+        timeout-minutes: 6
+        continue-on-error: true
+      - run: node scripts/probe-youtubers.mjs ttogan
+        timeout-minutes: 6
+        continue-on-error: true
+      - run: node scripts/probe-youtubers.mjs dudely
+        timeout-minutes: 6
+        continue-on-error: true
+      - run: node scripts/probe-youtubers.mjs heebab
+        timeout-minutes: 6
+        continue-on-error: true
+      - run: node scripts/probe-youtubers.mjs kimsawon
+        timeout-minutes: 6
+        continue-on-error: true
+      - run: node scripts/probe-youtubers.mjs bimirya
+        timeout-minutes: 6
+        continue-on-error: true
