@@ -140,6 +140,11 @@ const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter(
 export const proto = {
   login: (name: string, flag: string) => set((s) => ({ ...s, user: { name, flag, since: s.user?.since ?? now() } })),
   logout: () => set((s) => ({ ...s, user: null })),
+  /** 지금 로그인했는지 (렌더 밖 콜백에서 확인용) */
+  loggedIn: () => {
+    ensure();
+    return !!state.user;
+  },
   reset: () => set(() => demo()),
   like: (id: string) => set((s) => ({ ...s, likes: toggle(s.likes, id) })),
   join: (id: string) => set((s) => ({ ...s, joined: toggle(s.joined, id) })),
