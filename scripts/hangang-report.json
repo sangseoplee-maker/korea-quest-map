@@ -1,18 +1,22 @@
 {
-  "at": "2026-12-16T13:14:24.404Z",
+  "at": "2026-12-18T13:14:13.353Z",
   "parks": {
     "yeouido": {
       "park": "여의도한강공원 · 조각 3",
-      "hot": {},
-      "cvs": 0,
+      "hot": {
+        "물빛광장": "osm:물빛광장",
+        "너른들판": "못 찾음",
+        "여의도 유람선 선착장": "osm:여의도선착장",
+        "서울마리나": "osm:서울마리나"
+      },
+      "cvs": 13,
       "rings": [
         1.28,
         0.01
-      ],
-      "err": "504 https://maps.mail.ru/osm/tools/overpass/api/interpreter → 지난번 결과 유지"
+      ]
     },
     "banpo": {
-      "park": "반포한강공원 · 조각 1",
+      "park": "반포한강공원, 반포한강공원 · 조각 2",
       "hot": {
         "달빛무지개분수": "osm:달빛무지개분수",
         "세빛섬": "osm:세빛섬",
@@ -21,7 +25,8 @@
       },
       "cvs": 4,
       "rings": [
-        0.38
+        0.38,
+        0.02
       ]
     },
     "jamwon": {
@@ -37,26 +42,22 @@
       ]
     },
     "ichon": {
-      "park": "이촌한강공원, 이촌한강공원 · 조각 2",
-      "hot": {
-        "노들섬": "osm:노들섬",
-        "이촌 거북선나루터": "못 찾음",
-        "이촌 잔디마당": "못 찾음"
-      },
-      "cvs": 2,
-      "rings": [
-        0.42,
-        0.03
-      ]
+      "park": "실패 504 https://maps.mail.ru/osm/tools/overpass/api/interpreter → 지난번 결과 유지",
+      "hot": {},
+      "cvs": 0
     },
     "ttukseom": {
       "park": "뚝섬한강공원 · 조각 1",
-      "hot": {},
-      "cvs": 0,
+      "hot": {
+        "자벌레 (뚝섬 전망문화콤플렉스)": "osm:자벌레",
+        "뚝섬 수영장": "osm:뚝섬수영장",
+        "뚝섬 음악분수": "osm:음악분수",
+        "뚝섬 수상레저": "못 찾음"
+      },
+      "cvs": 6,
       "rings": [
         0.33
-      ],
-      "err": "504 https://maps.mail.ru/osm/tools/overpass/api/interpreter → 지난번 결과 유지"
+      ]
     },
     "jamsil": {
       "park": "잠실 한강 공원 · 조각 1",
@@ -72,12 +73,15 @@
     },
     "gwangnaru": {
       "park": "광나루한강공원 · 조각 1",
-      "hot": {},
-      "cvs": 0,
+      "hot": {
+        "광나루 자전거공원": "osm:광나루 자전거공원",
+        "암사생태공원": "osm:암사생태공원",
+        "광나루 수영장": "osm:광나루야외수영장"
+      },
+      "cvs": 2,
       "rings": [
         0.49
-      ],
-      "err": "504 https://maps.mail.ru/osm/tools/overpass/api/interpreter → 지난번 결과 유지"
+      ]
     },
     "mangwon": {
       "park": "망원한강공원 · 조각 1",
@@ -116,15 +120,9 @@
       ]
     },
     "gangseo": {
-      "park": " · 조각 0",
-      "hot": {
-        "강서습지생태공원": "못 찾음",
-        "강서 잔디마당": "못 찾음"
-      },
-      "cvs": 2,
-      "rings": [
-        "도시데이터 지점 둘레"
-      ]
+      "park": "실패 504 https://maps.mail.ru/osm/tools/overpass/api/interpreter → 지난번 결과 유지",
+      "hot": {},
+      "cvs": 0
     }
   }
 }
