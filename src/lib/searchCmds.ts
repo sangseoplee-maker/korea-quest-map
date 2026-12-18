@@ -10,6 +10,7 @@ export interface SearchAct {
   sub?: string; // 세부 칩
   panel?: "events" | "hot" | "report";
   gtop?: boolean; // 구글 평점 맛집 패널
+  yt?: boolean; // 유튜버 맛집 목록 패널
 }
 export interface SearchCmd {
   id: string;
@@ -34,6 +35,12 @@ export const SEARCH_CMDS: SearchCmd[] = [
     label: { ko: "미슐랭", en: "Michelin", zh: "米其林", ja: "ミシュラン" },
     act: { ko: "미쉐린 식당만 지도에 보기", en: "Show only MICHELIN spots on the map", zh: "地图上只看米其林餐厅", ja: "ミシュランの店だけ地図に表示" },
     go: { cat: "food", sub: "mich" },
+  },
+  {
+    id: "yt", icon: "📺", words: W("유튜버|유튜브\\s?맛집|먹을텐데|성시경|쯔양|정육왕|회사랑|또간집|더들리|히밥|김사원세끼|비밀이야|youtubers?|youtube|博主|ユーチューバー|YouTuber"),
+    label: { ko: "유튜버 맛집", en: "YouTuber eats", zh: "博主美食", ja: "YouTuberグルメ" },
+    act: { ko: "유튜버가 영상에서 다녀간 맛집 보기", en: "Show restaurants YouTubers visited in their videos", zh: "查看YouTube博主在视频里去过的餐厅", ja: "YouTuberが動画で訪れた店を表示" },
+    go: { cat: "food", sub: "yt", yt: true },
   },
   {
     id: "local", icon: "🗣️", words: W("현지인\\s?(추천|맛집)?|찐\\s?맛집|로컬\\s?맛집|동네\\s?맛집|숨은\\s?맛집|커뮤니티\\s?맛집|locals?'?\\s?picks?|本地人|地元"),

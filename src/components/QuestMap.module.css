@@ -4569,3 +4569,82 @@
 .dioBtn:hover {
   background: linear-gradient(180deg, #fffaf0, #f3dfb2);
 }
+/* 유튜버 맛집 📺: 핀 위 가운데 작은 배지 + 카드 영상 링크 + 목록 패널 */
+.pinYt {
+  position: absolute;
+  left: 50%;
+  top: -14px;
+  transform: translateX(-50%);
+  padding: 0 2px;
+  border-radius: var(--r-pill);
+  background: #fff0f0;
+  border: 1px solid #e03131;
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+}
+.ytTag {
+  display: inline-block;
+  padding: 0 7px;
+  border-radius: var(--r-pill);
+  background: #ffecec;
+  border: 1px solid #e03131;
+  color: #a51111;
+  font-size: var(--fs-xs);
+}
+.localLinks a small.ytWho {
+  color: #c92a2a;
+}
+.ytTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+.ytArea {
+  margin: 0 0 4px;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-b);
+  color: var(--mu);
+}
+.ytArea em {
+  color: #c92a2a;
+  font-style: normal;
+}
+.ytRows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.ytRows li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ytName {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.ytName:hover b {
+  text-decoration: underline;
+}
+.ytVid {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: #e03131;
+  color: #fff;
+  font-size: var(--fs-xs);
+  text-decoration: none;
+}

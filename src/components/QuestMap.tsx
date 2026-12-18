@@ -56,6 +56,8 @@ import { loadHangang, type HgPark } from "@/lib/hangang";
 import { goodsFor, loadSouvenirs, SOUVENIR_NAME, type Goods, type SouvenirShop } from "@/lib/goods";
 import { loadMichelin, michBadge, michLine, type MichelinData } from "@/lib/michelin";
 import { loadLocalPicks, localLine, srcName, type LocalPicks, type LocalPick } from "@/lib/localpicks";
+import { loadYoutubers, ytPinId, ytUrl, creatorName, type Youtubers, type YtVideo, type YtSpot } from "@/lib/youtubers";
+import YoutuberPanel from "./YoutuberPanel";
 import { loadLegacy, legacyLine, LEGACY_ICON, LEGACY_NAME, LEGACY_ORDER, type LegacyData, type LegacyKind } from "@/lib/legacy";
 import { loadCafes, type OsmCafe } from "@/lib/cafes";
 import { loadRestaurants, type OsmRestaurant } from "@/lib/restaurants";
@@ -109,11 +111,12 @@ type CatFilter = "all" | "must" | "market" | Category;
 // 시장·음식거리(재래시장 + 먹자골목·음식문화거리)는 먹거리·쇼핑에 걸쳐 있어 따로 한 칸 (이름으로 판별)
 const CATS: CatFilter[] = ["must", "all", "culture", "food", "cafe", "shop", "fun", "market", "view", "show", "nature", "outdoor", "souvenir", "service"];
 // 세부 분류: 쇼핑·먹거리를 고르면 한 줄 더 나옴. 이름으로 판별 (TourAPI·가맹점 공통)
-type Sub = "market" | "mart" | "live" | "club" | "stage" | "mich" | "worth" | "local" | "h100" | "heri" | "t100" | "d50" | "a50";
+type Sub = "market" | "mart" | "live" | "club" | "stage" | "mich" | "worth" | "local" | "yt" | "h100" | "heri" | "t100" | "d50" | "a50";
 const SUBS: Record<Sub, { icon: string; test: RegExp }> = {
   market: { icon: "🧺", test: /시장|market|市场|市場/i },
   mich: { icon: "🎖️", test: /$^/ }, // 이름으로는 고르지 않음 (미쉐린 명단에 든 곳만)
   local: { icon: "🗣️", test: /$^/ }, // 현지인 추천: 커뮤니티·카페 글에서 고른 곳 (localpicks.json)
+  yt: { icon: "📺", test: /$^/ }, // 유튜버 맛집: 유튜버 본인 채널 영상에 나온 곳 (youtubers.json)
   worth: { icon: "🏅", test: /$^/ }, // 방문할 가치: 미쉐린·백년가게·서울미래유산 (지정 명단에 든 곳만)
   h100: { icon: "💯", test: /$^/ },
   heri: { icon: "🏛️", test: /$^/ },
@@ -126,9 +129,9 @@ const SUBS: Record<Sub, { icon: string; test: RegExp }> = {
   club: { icon: "🪩", test: /$^/ },
   stage: { icon: "🎭", test: /$^/ },
 };
-const SUB_OF: Partial<Record<CatFilter, Sub[]>> = { shop: ["mart"], food: ["local", "worth", "mich", "a50", "t100", "heri", "h100"], cafe: ["worth", "d50", "heri", "h100"], show: ["live", "club", "stage"] };
+const SUB_OF: Partial<Record<CatFilter, Sub[]>> = { shop: ["mart"], food: ["yt", "local", "worth", "mich", "a50", "t100", "heri", "h100"], cafe: ["yt", "worth", "d50", "heri", "h100"], show: ["live", "club", "stage"] };
 const SEOUL_ONLY_SUB = new Set<Sub>(["a50", "t100", "d50", "heri"]); // 서울 명단(아시아 50·서울미식·디저트 50·서울미래유산)은 부산에서 숨김
-const SUB_LABEL: Record<Sub, DictKey> = { local: "subLocal", worth: "subWorth", h100: "subH100", heri: "subHeri", t100: "subT100", d50: "subD50", a50: "subA50", mich: "subMich", market: "subMarket", mart: "subMart", live: "subLive", club: "subClub", stage: "subStage" };
+const SUB_LABEL: Record<Sub, DictKey> = { yt: "subYt", local: "subLocal", worth: "subWorth", h100: "subH100", heri: "subHeri", t100: "subT100", d50: "subD50", a50: "subA50", mich: "subMich", market: "subMarket", mart: "subMart", live: "subLive", club: "subClub", stage: "subStage" };
 const liveSub = (k: LiveVenue["k"]): Sub => (k === "club" ? "club" : k === "theater" ? "stage" : "live");
 // 시장 안의 가게·지점(○○시장점, ○○시장약국, ○○상가)은 시장으로 치지 않음
 const NOT_MARKET = /시장\s*\S*(점|약국|매장|상가|지점)$|시장점\b|branch/i;
@@ -180,6 +183,7 @@ interface Pin {
   mich?: { g: number; line: string; own: boolean }; // 미쉐린 스타·빕 구르망 (own = 미쉐린 명단으로 새로 만든 핀)
   legacy?: { k: LegacyKind[]; y?: number; cu?: [string, string]; d?: Partial<Record<LegacyKind, [string, string]>>; own: boolean }; // 백년가게·서울미래유산 (own = 그 명단으로 새로 만든 핀)
   local?: Pick<LocalPick, "p" | "c" | "loc" | "src" | "l" | "area"> & { own: boolean }; // 현지인 추천 (own = 그 목록으로 새로 만든 핀)
+  yt?: { v: YtVideo[]; own: boolean }; // 유튜버 맛집: 나온 영상 (own = 그 목록으로 새로 만든 핀)
   crowd?: { code: string; park: string }; // 한강공원 모이는 곳: 공원의 실시간 붐빔(서울시 도시데이터 코드)
   cvs?: { hours?: string; park: string }; // 한강공원 안 편의점
 }
@@ -202,7 +206,7 @@ function lblRank(p: Pin, selId: string | null | undefined) {
   if (p.id === selId) return 9;
   if (p.tier === 1) return 4;
   if (p.tier === 2 || (p.mich && p.mich.g > 0)) return 3;
-  if (p.curated || p.mich || p.legacy || p.local) return 2;
+  if (p.curated || p.mich || p.legacy || p.local || p.yt) return 2;
   return p.street ? 1 : 0;
 }
 
@@ -312,11 +316,19 @@ export default function QuestMap({ locale }: { locale: Locale }) {
   const [mich, setMich] = useState<MichelinData>({ edition: "", items: [] });
   const [legs, setLegs] = useState<LegacyData>({ ed: {}, items: [] });
   const [lps, setLps] = useState<LocalPicks>({ items: [], lists: {} });
+  const [yts, setYts] = useState<Youtubers>({ creators: {}, items: [] });
+  const [ytOpen, setYtOpen] = useState(false); // 유튜버 맛집 목록 패널
+  const [ytWho, setYtWho] = useState(""); // 고른 유튜버("" = 모두): 핀·목록을 같이 거름
+  // 지도에 가게가 있는 유튜버만 칩으로
+  const ytCreators = useMemo(() => Object.keys(yts.creators).filter((c) => yts.items.some((v) => v.area && v.v.some((x) => x.c === c))), [yts]);
+  /** 핀 배지: 고른 유튜버 아이콘, 아니면 영상 유튜버가 하나일 때 그 아이콘, 여럿이면 📺 */
+  const ytIcon = (v: YtVideo[]) => (ytWho && v.some((x) => x.c === ytWho) ? yts.creators[ytWho]?.icon : new Set(v.map((x) => x.c)).size === 1 ? yts.creators[v[0].c]?.icon : null) ?? "📺";
   const [cafes, setCafes] = useState<OsmCafe[]>([]);
   const [rests, setRests] = useState<OsmRestaurant[]>([]);
   const [hg, setHg] = useState<HgPark[]>([]);
   const [gTop, setGTop] = useState(false); // 구글 평점 맛집 패널
   const pendingSel = useRef<string | null>(null);
+  const pendingYt = useRef<YtSpot | null>(null); // 유튜버 맛집 목록에서 고른 다른 지역의 가게
   const [stamps, setStamps] = useState<string[]>([]);
   const [dio, setDio] = useState<{ id: string; name: string; nameKo: string; night: boolean } | null>(null); // 카드의 '디오라마로 보기' 창
   const [stampLog, setStampLog] = useState<StampLogMap>({}); // 스탬프 찍은 때·곳 (내 정보에서 보기)
@@ -639,6 +651,18 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       }
       localPins.push({ id: `lp-${m.id}`, cat: "food", lat: m.lat, lon: m.lon, name: L === "ko" ? m.n.ko : m.n.en || m.n.ko, nameKo: m.n.ko, curated: false, local: { ...info, own: true } });
     }
+    // 유튜버 맛집 — 우리 지도에 이미 있는 곳(아이디·이름)이면 📺 배지만, 없으면 새 핀
+    const ytPins: Pin[] = [];
+    for (const m of yts.items.filter((x) => x.lat >= bs && x.lat <= bn && x.lon >= bw && x.lon <= be)) {
+      const all = [...cur, ...extra, ...michs, ...legPins, ...cafePins, ...restPins, ...localPins];
+      const twin = (m.pin ? all.find((p) => p.id === m.pin || p.id === `lp-${m.pin}`) : undefined) ?? all.find((p) => nearM(p, m) < 80 && (sameName(p.nameKo, m.n.ko) || (m.n.en ? sameName(p.name, m.n.en) : false)));
+      if (twin) {
+        twin.yt = { v: m.v, own: false };
+        if (m.cat === "cafe" && twin.cat === "food" && !twin.street && !twin.mich) twin.cat = "cafe";
+        continue;
+      }
+      ytPins.push({ id: ytPinId(m), cat: m.cat, lat: m.lat, lon: m.lon, name: L === "ko" ? m.n.ko : m.n.en || m.n.ko, nameKo: m.n.ko, addr: m.addr, curated: false, yt: { v: m.v, own: true } });
+    }
     // 한강공원: 사람이 많이 모이는 곳(공원 실시간 붐빔 배지) + 공원 안 편의점
     const hgPins: Pin[] = [];
     for (const k of hg) {
@@ -681,7 +705,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     }));
     // 카카오에서 찾은 곳 중 이미 있는 장소(이름이 같거나 80m 안에 비슷한 이름)는 뺌
     const nk = (x: string) => x.replace(/\s|\(.*?\)/g, "").toLowerCase();
-    const known = [...cur, ...venues, ...extra, ...halls, ...gifts, ...michs, ...legPins, ...cafePins, ...restPins, ...localPins, ...hgPins];
+    const known = [...cur, ...venues, ...extra, ...halls, ...gifts, ...michs, ...legPins, ...cafePins, ...restPins, ...localPins, ...ytPins, ...hgPins];
     const kak: Pin[] = (kplaces.area === area.id ? kplaces.list : [])
       .filter((k) => {
         const n = nk(k.name);
@@ -698,7 +722,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
           ...(k.cat === "show" ? { sub: (/클럽|나이트/.test(k.kcat) ? "club" : /라이브|재즈/.test(k.kcat) ? "live" : "stage") as Sub, icon: /클럽|나이트/.test(k.kcat) ? LIVE_ICON.club : /라이브|재즈/.test(k.kcat) ? LIVE_ICON.live : LIVE_ICON.theater } : {}),
         };
       });
-    return [...cur, ...venues, ...extra, ...halls, ...gifts, ...michs, ...legPins, ...cafePins, ...restPins, ...localPins, ...hgPins, ...evs, ...biz, ...kak].map((p) => {
+    return [...cur, ...venues, ...extra, ...halls, ...gifts, ...michs, ...legPins, ...cafePins, ...restPins, ...localPins, ...ytPins, ...hgPins, ...evs, ...biz, ...kak].map((p) => {
       let q = p;
       if (!q.sub) {
         const sb2 = q.id.startsWith("m-") ? bizSub.get(q.id) : subOf(q.name, q.nameKo);
@@ -712,7 +736,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       else if (q.cat === "shop" && !q.biz && (SOUVENIR_NAME.test(q.nameKo) || SOUVENIR_NAME.test(q.name))) q = { ...q, cat: "souvenir" };
       return q;
     });
-  }, [areaPlaces, tour, events, shops, area.id, area.bbox, L, kplaces, liveV, souv, mich, legs, lps, cafes, rests, hg]);
+  }, [areaPlaces, tour, events, shops, area.id, area.bbox, L, kplaces, liveV, souv, mich, legs, lps, yts, cafes, rests, hg]);
   // ───────── 추천 코스 (id는 지역마다 달라서 지역을 바꾸면 자연히 꺼짐)
   const [kto, setKto] = useState<AnyCourse[]>([]);
   useEffect(() => {
@@ -753,11 +777,11 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     const v = pins.filter(
       (p) =>
         stepOf.has(p.id) ||
-        (sub ? (sub === "local" ? !!p.local : sub === "mich" ? !!p.mich : sub === "worth" ? !!(p.mich || p.legacy) && (cat !== "cafe" || p.cat === "cafe") : sub === "h100" || sub === "heri" || sub === "t100" || sub === "d50" || sub === "a50" ? !!p.legacy?.k.includes(sub) && (cat !== "cafe" || p.cat === "cafe") : p.sub === sub) : cat === "all" || (cat === "must" ? p.tier === 1 : cat === "market" ? p.sub === "market" || !!p.street : p.cat === cat || !!p.also?.includes(cat))),
+        (sub ? (sub === "yt" ? !!p.yt && (!ytWho || p.yt.v.some((x) => x.c === ytWho)) && (cat !== "cafe" || p.cat === "cafe") : sub === "local" ? !!p.local : sub === "mich" ? !!p.mich : sub === "worth" ? !!(p.mich || p.legacy) && (cat !== "cafe" || p.cat === "cafe") : sub === "h100" || sub === "heri" || sub === "t100" || sub === "d50" || sub === "a50" ? !!p.legacy?.k.includes(sub) && (cat !== "cafe" || p.cat === "cafe") : p.sub === sub) : cat === "all" || (cat === "must" ? p.tier === 1 : cat === "market" ? p.sub === "market" || !!p.street : p.cat === cat || !!p.also?.includes(cat))),
     );
     // 겹칠 때 남길 순서: 큐레이션 → 사진 있는 곳 → 나머지
     return v.sort((a, b) => Number(stepOf.has(b.id)) - Number(stepOf.has(a.id)) || (hotRank.get(a.id) ?? hotRank.get(a.hall?.id ?? "") ?? 9) - (hotRank.get(b.id) ?? hotRank.get(b.hall?.id ?? "") ?? 9) || (a.tier ?? 9) - (b.tier ?? 9) || Number(b.curated) - Number(a.curated) || Number(!!b.street) - Number(!!a.street) || Number(!!b.img) - Number(!!a.img));
-  }, [pins, cat, sub, stepOf, hotRank]);
+  }, [pins, cat, sub, stepOf, hotRank, ytWho]);
   const xp = stamps.length * 50 + eaten.length * 30 + reportXp;
   const level = Math.floor(xp / 100) + 1;
 
@@ -1070,13 +1094,16 @@ export default function QuestMap({ locale }: { locale: Locale }) {
 
   // 다른 지역의 행사를 골랐을 때: 지역을 불러온 뒤 그 핀을 선택
   useEffect(() => {
-    if (loading || !pendingSel.current) return;
-    const p = pins.find((x) => x.id === pendingSel.current);
+    if (loading || (!pendingSel.current && !pendingYt.current)) return;
+    const y = pendingYt.current;
+    const p = y ? findYt(y) : pins.find((x) => x.id === pendingSel.current);
     pendingSel.current = null;
+    pendingYt.current = null;
     if (p) {
       setSel(p);
       ctrlRef.current?.focus(p.id);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- findYt 은 pins 만 봄
   }, [loading, pins]);
 
   useEffect(() => {
@@ -1102,7 +1129,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
     let cancel = false;
     /* eslint-disable-next-line react-hooks/set-state-in-effect -- 로딩 표시 */
     setLoading(true);
-    Promise.all([loadAreaData(area, areaPlaces), loadTourPlaces(area), getEvents(), publicMerchants(area.id), loadLiveVenues(), loadSouvenirs(), loadMichelin(), loadCafes(), loadHangang(), loadRestaurants(), loadLegacy(), loadLocalPicks()]).then(([data, tp, ev, shop, lv, sv, mi, cf, hgp, rs, lg, lp]) => {
+    Promise.all([loadAreaData(area, areaPlaces), loadTourPlaces(area), getEvents(), publicMerchants(area.id), loadLiveVenues(), loadSouvenirs(), loadMichelin(), loadCafes(), loadHangang(), loadRestaurants(), loadLegacy(), loadLocalPicks(), loadYoutubers()]).then(([data, tp, ev, shop, lv, sv, mi, cf, hgp, rs, lg, lp, yt]) => {
       if (cancel || !ctrlRef.current) return;
       const here = (x: { area?: string | null; lat?: number; lon?: number }) => x.area === area.id || (x.lat != null && x.lon != null && inBbox(x as { lat: number; lon: number }, area.bbox));
       const pts: MapPoint[] = [
@@ -1119,6 +1146,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
         ...rs.filter(here).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
         ...lg.items.filter(here).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
         ...lp.items.filter(here).map((v) => ({ id: `lp-${v.id}`, lat: v.lat, lon: v.lon })),
+        ...yt.items.filter(here).map((v) => ({ id: ytPinId(v), lat: v.lat, lon: v.lon })),
         ...hgp.flatMap((k) => [...k.hot, ...k.cvs]).filter(here).map((v) => ({ id: v.id, lat: v.lat, lon: v.lon })),
       ];
       ctrlRef.current.setArea(area, data, pts);
@@ -1155,6 +1183,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       setMich(mi);
       setLegs(lg);
       setLps(lp);
+      setYts(yt);
       setCafes(cf);
       setRests(rs);
       setHg(hgp);
@@ -1275,6 +1304,26 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       pendingSel.current = r.id;
       setSel(null);
       setAreaId(r.areaId);
+    }
+  };
+
+  // 유튜버 맛집 목록에서 고른 가게: 우리 지도에 이미 있던 핀(배지만 붙은 곳)이든 새 핀이든 찾아서 엶
+  function findYt(v: YtSpot) {
+    return pins.find((p) => !!p.yt && (p.id === ytPinId(v) || (!!v.pin && (p.id === v.pin || p.id === `lp-${v.pin}`)) || (nearM(p, v) < 80 && sameName(p.nameKo, v.n.ko))));
+  }
+  const goYt = (v: YtSpot) => {
+    if (!v.area) return;
+    setYtOpen(false);
+    setPanel("none");
+    setCat("food"); // 유튜버 맛집 칩은 켠 채로 (다른 유튜버 맛집도 같이 보이게)
+    setSub("yt");
+    if (v.area === area.id) {
+      const p = findYt(v);
+      if (p) pick(p);
+    } else {
+      pendingYt.current = v;
+      setSel(null);
+      setAreaId(v.area);
     }
   };
 
@@ -1547,6 +1596,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       setSel(null);
     }
     if (a.gtop) setGTop(true);
+    if (a.yt) setYtOpen(true);
   };
   const onPickKakao = (k: KPlace) => {
     setPanel("none");
@@ -2155,6 +2205,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                 )}
                 {p.mich && <span className={`${s.pinMich} ${p.mich.g ? "" : s.pinBib}`}>{michBadge(p.mich.g)}</span>}
                 {p.local && <span className={s.pinLocal}>🗣️</span>}
+                {p.yt && <span className={s.pinYt}>{ytIcon(p.yt.v)}</span>}
                 {p.legacy && <span className={s.pinLegacy}>{p.legacy.k.slice(0, 2).map((k) => LEGACY_ICON[k]).join("")}</span>}
                 {p.crowd && cityOn && (() => {
                   const lv = cgLevel(crowdLv.get(p.crowd.code)?.cg);
@@ -2379,6 +2430,20 @@ export default function QuestMap({ locale }: { locale: Locale }) {
                 {SUBS[k].icon} {t(SUB_LABEL[k])}
               </button>
             ))}
+            {(cat === "food" || cat === "cafe") && sub === "yt" && (
+              <button className={ytOpen ? s.on : ""} onClick={() => setYtOpen(!ytOpen)}>
+                📋 {t("ytList")}
+              </button>
+            )}
+            {/* 유튜버별로 골라 보기: 다시 누르면 모두 */}
+            {(cat === "food" || cat === "cafe") &&
+              sub === "yt" &&
+              ytCreators.length > 1 &&
+              ytCreators.map((c) => (
+                <button key={c} className={ytWho === c ? s.on : ""} onClick={() => setYtWho(ytWho === c ? "" : c)}>
+                  {yts.creators[c].icon} {creatorName(yts, c, L).split(" · ")[0]}
+                </button>
+              ))}
             {cat === "food" && (
               <button className={gTop ? s.on : ""} onClick={() => setGTop(!gTop)}>
                 ⭐ {t("gTop")}
@@ -2886,6 +2951,23 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               <span className={s.legacyTag}>{LEGACY_ICON[k]} {LEGACY_NAME[k][L]}</span> {legacyLine(k, sel.legacy!, L, legs.ed[k])}
             </p>
           ))}
+          {sel.yt && (
+            <div className={s.localBox}>
+              <p className={s.legacyLine}>
+                <span className={s.ytTag}>📺 {t("ytTag")}</span>
+              </p>
+              <ul className={s.localLinks}>
+                {sel.yt.v.map((x) => (
+                  <li key={x.c + x.id}>
+                    <a href={ytUrl(x.id)} target="_blank" rel="noopener noreferrer">
+                      <small className={s.ytWho}>{yts.creators[x.c]?.icon} {creatorName(yts, x.c, L)}</small> {x.t} ↗
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <small className={s.src}>{t("ytSrc")}</small>
+            </div>
+          )}
           {sel.local && (
             <div className={s.localBox}>
               <p className={s.legacyLine}>
@@ -3039,7 +3121,7 @@ export default function QuestMap({ locale }: { locale: Locale }) {
               </a>
             </div>
           )}
-          {!sel.curated && !sel.biz && !sel.local?.own && sel.hall?.id !== sel.id && <small className={s.src}>{sel.mich?.own ? t("michSrc") : sel.legacy?.own ? t("legacySrc") : sel.kakao ? t("kakaoSrc") : sel.osmShop ? t("souvenirSrc") : t("tourSrc")}</small>}
+          {!sel.curated && !sel.biz && !sel.local?.own && !sel.yt?.own && sel.hall?.id !== sel.id && <small className={s.src}>{sel.mich?.own ? t("michSrc") : sel.legacy?.own ? t("legacySrc") : sel.kakao ? t("kakaoSrc") : sel.osmShop ? t("souvenirSrc") : t("tourSrc")}</small>}
         </section>
       )}
 
@@ -3083,6 +3165,20 @@ export default function QuestMap({ locale }: { locale: Locale }) {
       )}
       {selCity && cityOn && !sel && !selReport && <CityLiveCard code={selCity} locale={L} onClose={() => setSelCity(null)} />}
       {guide && <MapGuide locale={L} tab={guide} onClose={closeGuide} night={night} />}
+      {ytOpen && (
+        <YoutuberPanel
+          data={yts}
+          locale={L}
+          areaId={area.id}
+          areaName={(id) => AREAS.find((a) => a.id === id)?.name[L] ?? ""}
+          night={night}
+          T={{ title: t("ytTitle"), note: t("ytSrc"), here: t("ytHere"), all: t("ytAll"), video: t("ytVideo"), close: t("close"), every: t("ytEvery") }}
+          who={ytWho}
+          onWho={setYtWho}
+          onGo={goYt}
+          onClose={() => setYtOpen(false)}
+        />
+      )}
       {gTop && (
         <GoogleTopFood
           key={area.id}
