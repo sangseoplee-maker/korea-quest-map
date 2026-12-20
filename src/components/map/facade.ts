@@ -214,6 +214,32 @@ vec3 kSign = vec3(0.0);
     // 아주 멀면 창 무늬 대신 벽·유리 평균색 (아른거림 막기)
     vec3 avg = kind == 1 ? diffuseColor.rgb * 0.75 + vec3(0.12, 0.15, 0.18) : mix(diffuseColor.rgb, uGlass, kind == 3 ? 0.35 : 0.25);
     col = mix(col, avg * (0.9 + 0.12 * n1), aaW * (parapet ? 0.0 : 1.0));
+    // 밤 불빛도 창이 몇 픽셀 안 되면 평균 밝기로: 켜진 창 하나가 점 하나로 찍히면 지도를 조금만 움직여도
+    // 어느 픽셀에 걸리느냐가 바뀌어 벽 전체가 반짝반짝 깜빡임 (밝은 점이라 밤 빛 번짐까지 따라 깜빡임)
+    //   → 창 4×4칸을 한 묶음으로 '불 켜진 묶음(창 60%)·꺼진 묶음(15%)'을 정하고, 창 한 칸이 화면에서 12픽셀보다 작아지면
+    //     창 하나하나 대신 묶음의 평균 밝기로 그림 (밉맵처럼 가까울 때와 평균이 같아 바뀌는 티가 안 남).
+    //     묶음은 창보다 4배 커서 움직여도 깜빡이지 않고, 멀리서도 '불 켜진 도시' 느낌이 남음. 묶음도 작아지면 전체 평균
+    if (groundF && kind == 2) {
+      // 빌라 1층 필로티 주차장: 불빛 없음
+    } else if (groundF && kind != 1 && kind != 3) {
+      // 1층 가게 줄: 유리창·간판이 작아지면 평균 밝기로 (가게 줄 전체가 은은하게)
+      float aaS = smoothstep(0.16, 0.56, px);
+      kLit = mix(kLit, 0.5, aaS);
+      kSign *= 1.0 - aaS;
+    } else if (!parapet) {
+      float wf = kind == 1 ? 0.85 : (kind == 3 ? 0.48 : (kind == 0 ? 0.52 : 0.23)); // 창이 벽에서 차지하는 넓이
+      vec2 blk = floor(vec2(floor(u / bw), floor(yb / fh)) / 4.0) + floor(vWPos.xz / 41.0) * 7.0 + bid * 13.0;
+      float tB = kHash(blk + 51.7) < 0.35 ? 0.6 : 0.15; // 묶음 안에서 켜진 창 비율 (전체 평균 약 32%)
+      // 창 한 칸(창+벽)이 화면에서 몇 픽셀인지: lr 0 = 12픽셀, 1 = 6픽셀, 2 = 3픽셀 (창 자체는 칸보다 작음)
+      float lr = log2(px * 12.0 / min(bw, fh));
+      kLit = w * step(kHash(cell), tB) * (0.55 + 0.45 * kHash(cell + 3.1));
+      // 평균은 조금 낮게(0.5~0.55배): 같은 밝기라도 고르게 퍼지면 점일 때보다 환해 보여 낮처럼 보이지 않게
+      kLit = mix(kLit, tB * wf * 0.55, smoothstep(0.0, 1.0, lr));
+      // 묶음도 6픽셀보다 작아지면 전체 평균. 다만 완전히 고르면 밋밋하니 창 5칸×3층 크기로 부드럽게 밝고 어두운 얼룩
+      // (부드러운 잡음이라 점처럼 찍히지 않아 움직여도 깜빡이지 않음)
+      float gv = 0.45 + 1.1 * kNoise(vec2(u / (bw * 5.0), yb / (fh * 3.0)) + bid * 17.0);
+      kLit = mix(kLit, 0.32 * wf * 0.5 * gv, smoothstep(2.0, 3.0, lr));
+    }
   } else if (vWN.y > 0.6) {
     // 지붕: 방수 페인트 얼룩·판 이음 (멀면 이음 줄 없앰)
     float rp = fwidth(vWPos.x) + fwidth(vWPos.z);
