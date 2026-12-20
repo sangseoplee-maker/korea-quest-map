@@ -5,7 +5,7 @@ import type { Ref } from "react";
 /*
  * 지도 나침반 (SVG, 직접 그림)
  * - 두꺼운 은색 금속 테두리(고정: 빛 반사가 돌지 않게)
- * - 아이보리 문자판·눈금·8방위(N·E·S·W 글자 + 사이 방위 별 모양, 작은 크기라 NE 같은 글자는 뺌)·빨강(북)/파랑(남) 바늘·은색 가운데 단추
+ * - 아이보리 문자판·눈금·N·E·S·W 글자·동서 회색 짧은 바늘·크고 두꺼운 빨강(북)/파랑(남) 세로 바늘(대각선 바늘은 뺌)·은색 가운데 단추
  *   → 문자판(rose)이 지도 방향(onBearing)에 맞춰 통째로 돎
  * 작은 크기(32~44px)에서도 읽히게 글자는 굵게, 눈금은 가늘고 옅게.
  */
@@ -94,13 +94,6 @@ export default function MapCompass({ roseRef, roseClass, night }: { roseRef: Ref
             );
           })}
 
-          {/* 사이 방위(NE·SE·SW·NW): 짙은 회색 별 모양 */}
-          {[45, 135, 225, 315].map((d) => (
-            <g key={d} transform={`rotate(${d} 50 50)`}>
-              <polygon points="50,26 52.4,45.5 50,50" fill="#4a4e55" />
-              <polygon points="50,26 47.6,45.5 50,50" fill="#2a2d32" />
-            </g>
-          ))}
           {/* 동·서 회색 바늘 */}
           {[90, 270].map((d) => (
             <g key={d} transform={`rotate(${d} 50 50)`}>
@@ -109,7 +102,15 @@ export default function MapCompass({ roseRef, roseClass, night }: { roseRef: Ref
             </g>
           ))}
 
-          {/* 4방위 글자: 글자는 늘 바깥을 향해 섬 (진짜 나침반처럼) */}
+          {/* 북쪽 바늘 (빨강, 왼쪽 밝고 오른쪽 그늘) */}
+          <polygon points="50,17 50,50 42.6,50" fill="url(#kqmcRedL)" />
+          <polygon points="50,17 57.4,50 50,50" fill="url(#kqmcRedR)" />
+          {/* 남쪽 바늘 (파랑) */}
+          <polygon points="50,83 50,50 42.6,50" fill="url(#kqmcBlueL)" />
+          <polygon points="50,83 57.4,50 50,50" fill="url(#kqmcBlueR)" />
+          <path d="M50 17 L57.4 50 L50 83 L42.6 50 Z" fill="none" stroke="#1d1f24" strokeOpacity="0.4" strokeWidth="0.7" />
+
+          {/* 4방위 글자: 바늘 위에 아이보리 테두리로 (진짜 나침반처럼 바깥을 향해 섬) */}
           {(
             [
               ["N", 0],
@@ -128,23 +129,19 @@ export default function MapCompass({ roseRef, roseClass, night }: { roseRef: Ref
               fontWeight="700"
               fontFamily="Georgia, 'Times New Roman', serif"
               fill={tx === "N" ? "#c8141e" : "#26241f"}
+              stroke="#fbf7ea"
+              strokeWidth="2.4"
+              strokeLinejoin="round"
+              paintOrder="stroke"
             >
               {tx}
             </text>
           ))}
 
-          {/* 북쪽 바늘 (빨강, 왼쪽 밝고 오른쪽 그늘) */}
-          <polygon points="50,30.5 50,50 45.6,50" fill="url(#kqmcRedL)" />
-          <polygon points="50,30.5 54.4,50 50,50" fill="url(#kqmcRedR)" />
-          {/* 남쪽 바늘 (파랑) */}
-          <polygon points="50,69.5 50,50 45.6,50" fill="url(#kqmcBlueL)" />
-          <polygon points="50,69.5 54.4,50 50,50" fill="url(#kqmcBlueR)" />
-          <path d="M50 30.5 L54.4 50 L50 69.5 L45.6 50 Z" fill="none" stroke="#1d1f24" strokeOpacity="0.35" strokeWidth="0.5" />
-
           {/* 가운데 은색 단추 */}
-          <circle cx="50" cy="50" r="7.2" fill="#3d4148" />
-          <circle cx="50" cy="50" r="6.4" fill="url(#kqmcCap)" />
-          <circle cx="50" cy="50" r="3.2" fill="none" stroke="#ffffff" strokeOpacity="0.55" strokeWidth="0.6" />
+          <circle cx="50" cy="50" r="8.2" fill="#3d4148" />
+          <circle cx="50" cy="50" r="7.3" fill="url(#kqmcCap)" />
+          <circle cx="50" cy="50" r="3.6" fill="none" stroke="#ffffff" strokeOpacity="0.55" strokeWidth="0.6" />
         </svg>
       </div>
     </>
