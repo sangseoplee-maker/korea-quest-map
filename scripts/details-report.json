@@ -1,7 +1,7 @@
 {
- "at": "2026-12-19T12:50:15.792Z",
+ "at": "2026-12-20T12:55:11.878Z",
  "budget": 700,
- "places": 4683,
+ "places": 4669,
  "langs": {
   "ko": {
    "waiting": 0,
@@ -25,9 +25,9 @@
    "stopped": ""
   },
   "ja": {
-   "waiting": 0,
-   "called": 0,
-   "withText": 0,
+   "waiting": 4,
+   "called": 4,
+   "withText": 3,
    "errors": 0,
    "stopped": ""
   }
@@ -39,5 +39,5 @@
   "errors": 0,
   "stopped": ""
  },
- "written": 0
+ "written": 4
 }
