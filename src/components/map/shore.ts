@@ -28,7 +28,8 @@ function bbox(p: number[]) {
 
 /** 물에 닿은 모래사장 가장자리: [x1,z1,x2,z2, 물 쪽 법선 nx,nz] */
 function shoreEdges(data: AreaData) {
-  const water = (data.w ?? []).map(bbox);
+  // 바다·큰 호수만 (궁궐 연못 같은 작은 물가엔 파도 거품을 그리지 않음 — 경회루 연못 둘레 모래길이 해변으로 잡혀 줄무늬가 생기던 것)
+  const water = (data.w ?? []).map(bbox).filter((b) => (b.x1 - b.x0) * (b.z1 - b.z0) > 60000);
   const wet = (x: number, z: number) => water.some((b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && inPoly(x, z, b.p));
   const out: number[][] = [];
   for (const u of data.u ?? []) {

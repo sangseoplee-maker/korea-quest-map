@@ -41,6 +41,8 @@ import { loadNature, treeSet, type TreeModel } from "./nature";
 import { buildingColors, buildingKind, realFacadeMaterial, RoofProps, tagBuilding } from "./facade";
 import type { DioModel } from "./dioramaModels";
 import { DIORAMA_PLACES } from "@/lib/diorama";
+import { buildHanokKit, HANOK_KIT, type HanokBld } from "./hanokKit";
+import { glbCached, loadGlb, type GlbPart } from "./glbModel";
 
 /** 지도에 올릴 지점 (큐레이션 관광지 + TourAPI 장소) */
 export interface MapPoint {
@@ -2521,12 +2523,13 @@ export class SceneController {
     if (!withChimney.length) chim.count = 0;
   }
 
+  private hanokGen = 0;
   private addBuildings(list: number[][], P: ReturnType<typeof palette>) {
+    const gen = ++this.hanokGen;
     if (this.anime) return this.addBuildingsAnime(list, P);
     if (this.env.style === "toon") return this.addBuildingsAnime(list, P, true);
     const normal: THREE.BufferGeometry[] = [];
     const glass: THREE.BufferGeometry[] = [];
-    const trad: THREE.BufferGeometry[] = [];
     const walls = P.walls.map((t) => new THREE.Color(t));
     const glassC = P.glass.map((t) => new THREE.Color(t));
     const roofGray = new THREE.Color(this.env.style === "real" ? "#8f8b85" : "#ffffff");
@@ -2537,6 +2540,34 @@ export class SceneController {
     const toonHouse = ["#fff6e3", "#ffe9cc", "#fff0f0", "#eef5ff", "#fdf3c8"].map((t) => new THREE.Color(t));
     const realGeos: THREE.BufferGeometry[] = [];
     const props = new RoofProps();
+    // 전통건축: 블렌더 한옥 지붕 부품(hanokKit)으로. 부품을 받기 전·못 나눈 바닥은 예전 상자 벽 + 납작 지붕
+    const hanokIdx: number[] = [];
+    const tradBox = (b: number[], base: number, cx: number, cz: number, shape: THREE.Shape) => {
+      const out: THREE.BufferGeometry[] = [];
+      const wallH = Math.min(Math.max(3, b[0]), 4.5);
+      const wg = new THREE.ExtrudeGeometry(shape, { depth: wallH, bevelEnabled: false });
+      wg.rotateX(-Math.PI / 2);
+      wg.translate(0, base, 0);
+      const cw = clean(wg);
+      paint(cw, tradWall, tradWall);
+      out.push(cw);
+      const rs = shapeFrom(b, 2, 1.12, cx, cz);
+      if (rs) {
+        const rg = new THREE.ExtrudeGeometry(rs, {
+          depth: 0.5,
+          bevelEnabled: true,
+          bevelThickness: 1.8,
+          bevelSize: -Math.min(2.5, Math.sqrt(Math.abs(THREE.ShapeUtils.area(rs.getPoints()))) * 0.25),
+          bevelSegments: 1,
+        });
+        rg.rotateX(-Math.PI / 2);
+        rg.translate(0, base + wallH + 1.8, 0);
+        const cr = clean(rg);
+        paint(cr, tradRoof, tradRoof);
+        out.push(cr);
+      }
+      return out;
+    };
 
     list.forEach((b, i) => {
       const h = Math.max(3, b[0]);
@@ -2549,28 +2580,7 @@ export class SceneController {
       if (!shape) return;
 
       if (isTrad) {
-        const wallH = Math.min(h, 4.5);
-        const wg = new THREE.ExtrudeGeometry(shape, { depth: wallH, bevelEnabled: false });
-        wg.rotateX(-Math.PI / 2);
-        wg.translate(0, base, 0);
-        const cw = clean(wg);
-        paint(cw, tradWall, tradWall);
-        trad.push(cw);
-        const rs = shapeFrom(b, 2, 1.12, cx, cz);
-        if (rs) {
-          const rg = new THREE.ExtrudeGeometry(rs, {
-            depth: 0.5,
-            bevelEnabled: true,
-            bevelThickness: 1.8,
-            bevelSize: -Math.min(2.5, Math.sqrt(Math.abs(THREE.ShapeUtils.area(rs.getPoints()))) * 0.25),
-            bevelSegments: 1,
-          });
-          rg.rotateX(-Math.PI / 2);
-          rg.translate(0, base + wallH + 1.8, 0);
-          const cr = clean(rg);
-          paint(cr, tradRoof, tradRoof);
-          trad.push(cr);
-        }
+        hanokIdx.push(i);
         return;
       }
 
@@ -2630,7 +2640,61 @@ export class SceneController {
     patchFacade(mTrad, false);
     addMerged(normal, mNormal);
     addMerged(glass, mGlass);
-    addMerged(trad, mTrad);
+    if (hanokIdx.length) {
+      // OSM 건물이 같은 바닥으로 두 번 들어온 것(건물·건물 부분)은 한 번만
+      const seen = new Set<string>();
+      for (let k = hanokIdx.length - 1; k >= 0; k--) {
+        const key = list[hanokIdx[k]].slice(2).map((v) => Math.round(v)).join(",");
+        if (seen.has(key)) hanokIdx.splice(k, 1);
+        else seen.add(key);
+      }
+      const hs = this.data?.h ?? [];
+      const inH = (x: number, z: number) => hs.some((p) => pointInFlat([0, 0, ...p], x, z));
+      const blds: HanokBld[] = hanokIdx.map((i) => {
+        const [cx, cz] = centroid(list[i], 2);
+        return { pts: list[i].slice(2), palace: inH(cx, cz), seed: i };
+      });
+      const boxes = (idx: number[]) => {
+        const geos: THREE.BufferGeometry[] = [];
+        for (const k of idx) {
+          const b = list[hanokIdx[k]];
+          const [cx, cz] = centroid(b, 2);
+          const shape = shapeFrom(b, 2);
+          if (shape) geos.push(...tradBox(b, this.heightAt(cx, cz) - 0.5, cx, cz, shape));
+        }
+        if (!geos.length) return null;
+        const merged = mergeGeometries(geos);
+        geos.forEach((g) => g.dispose());
+        if (!merged) return null;
+        const mesh = new THREE.Mesh(merged, mTrad);
+        mesh.castShadow = mesh.receiveShadow = true;
+        return mesh;
+      };
+      const place = (parts: GlbPart[]) => {
+        const kit = buildHanokKit(blds, parts, (x, z) => this.heightAt(x, z), false);
+        this.buildingsGroup.add(kit.group);
+        const rest = boxes(kit.fallback);
+        if (rest) this.buildingsGroup.add(rest);
+      };
+      const have = glbCached(HANOK_KIT);
+      if (have) place(have);
+      else {
+        // 부품을 받는 동안은 예전 상자로, 받으면 바꿔 끼움 (그새 지도를 다시 지었으면 그만둠)
+        const tmp = boxes(blds.map((_, k) => k));
+        if (tmp) this.buildingsGroup.add(tmp);
+        loadGlb(HANOK_KIT)
+          .then((parts) => {
+            if (gen !== this.hanokGen) return;
+            if (tmp) {
+              this.buildingsGroup.remove(tmp);
+              tmp.geometry.dispose();
+            }
+            place(parts);
+            this.wake();
+          })
+          .catch(() => undefined);
+      }
+    }
     if (realGeos.length) {
       // 한 덩어리로 합치면 너무 커서 1500채씩 나눠 합침 (화면 밖 묶음은 그리지 않음)
       const mReal = realFacadeMaterial();
