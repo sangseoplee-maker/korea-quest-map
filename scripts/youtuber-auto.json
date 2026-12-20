@@ -1,5 +1,5 @@
 {
- "at": "2026-12-18",
+ "at": "2026-12-20",
  "note": "discover-youtubers.mjs 가 만듦(손으로 고치지 않음). 유튜버 본인 영상 설명란의 가게 이름·주소와 영상 제목·아이디만.",
  "channels": {
   "sung": {
@@ -7,10 +7,10 @@
    "channel": "성시경 SUNG SI KYUNG",
    "ch": "UCl23-Cci_SMqyGXE1T_LYUg",
    "ok": true,
-   "checked": "2026-12-18",
-   "videos": 383,
+   "checked": "2026-12-20",
+   "videos": 387,
    "searches": "60/63",
-   "shopsSeen": 170,
+   "shopsSeen": 167,
    "skippedAds": 6,
    "skippedClosed": 0,
    "lastVideo": {
@@ -31,16 +31,16 @@
    "channel": "tzuyang쯔양",
    "ch": "UCfpaSruWW3S4dibonKXENjA",
    "ok": true,
-   "checked": "2026-12-18",
-   "videos": 512,
+   "checked": "2026-12-20",
+   "videos": 514,
    "searches": "59/62",
    "shopsSeen": 0,
-   "skippedAds": 63,
+   "skippedAds": 67,
    "skippedClosed": 0,
    "lastVideo": {
-    "id": "F2UmjCxjmvg",
-    "d": "2026-12-18",
-    "t": "\"우리 음식 맛없는데...\" 전메뉴 5900원 식당은 어떨까?🤔 서울 한복판 10년째 같은가격?! 제육 돈까스 라면"
+    "id": "FVpGl_E1tbI",
+    "d": "2026-12-20",
+    "t": "굴이 200개가 넘는다고요?!😱 사장님이 다 못먹을거 같대요.. 역대급 산더미 굴찜 굴라면 굴밥 먹방"
    },
    "lastAdded": null,
    "items": 0
@@ -50,16 +50,16 @@
    "channel": "정육왕 MeatCreator",
    "ch": "UC1oXmhvYHVI2bApphh3IzuQ",
    "ok": true,
-   "checked": "2026-12-18",
-   "videos": 421,
-   "searches": "59/62",
+   "checked": "2026-12-20",
+   "videos": 412,
+   "searches": "60/62",
    "shopsSeen": 0,
-   "skippedAds": 206,
+   "skippedAds": 207,
    "skippedClosed": 2,
    "lastVideo": {
-    "id": "iyU1KNXLsfY",
-    "d": "2026-12-17",
-    "t": "이 스테이크 졸라 맛있다."
+    "id": "10mJQlfPLRE",
+    "d": "2026-12-19",
+    "t": "7천원 레어 스테이크"
    },
    "lastAdded": null,
    "items": 0
@@ -69,16 +69,16 @@
    "channel": "회사랑RawFishEater",
    "ch": "UCoLPofyAZuuq6v4EWrWRguw",
    "ok": true,
-   "checked": "2026-12-18",
-   "videos": 423,
-   "searches": "59/62",
-   "shopsSeen": 135,
-   "skippedAds": 23,
+   "checked": "2026-12-20",
+   "videos": 418,
+   "searches": "58/62",
+   "shopsSeen": 132,
+   "skippedAds": 22,
    "skippedClosed": 3,
    "lastVideo": {
-    "id": "vGuwHa00u6Q",
-    "d": "2026-12-16",
-    "t": "웨이팅을 위한 웨이팅을 해야 먹는 방어집"
+    "id": "bTrLpqUOcOU",
+    "d": "2026-12-20",
+    "t": "전국 최저가 연평도 암꽃게장 무한리필에 다녀왔습니다(시간 제한X)"
    },
    "lastAdded": {
     "id": "szc8gg9yWdc",
@@ -86,23 +86,23 @@
     "t": "요새 가장 핫한 대방어 맛집?? 이틀 연속으로 가서 겨우 먹고 왔습니다.. (+웨이팅 정보)",
     "n": "숙성회 화도"
    },
-   "items": 136
+   "items": 137
   },
   "ttogan": {
    "name": "또간집 · 풍자",
    "channel": "스튜디오 수제",
    "ch": "UC4ZA57iJrf73bJlApKFeLRw",
    "ok": true,
-   "checked": "2026-12-18",
-   "videos": 362,
-   "searches": "61/62",
+   "checked": "2026-12-20",
+   "videos": 356,
+   "searches": "60/62",
    "shopsSeen": 0,
    "skippedAds": 3,
    "skippedClosed": 1,
    "lastVideo": {
-    "id": "i5B-71PzQTo",
-    "d": "2026-12-18",
-    "t": "전국이 들썩인 완판템"
+    "id": "gJtuZwYm21I",
+    "d": "2026-12-20",
+    "t": "야장 국룰"
    },
    "lastAdded": null,
    "items": 0
@@ -112,16 +112,16 @@
    "channel": "더들리",
    "ch": "UCmJEpV4hLzGWLU5rrdOHMhQ",
    "ok": true,
-   "checked": "2026-12-18",
-   "videos": 407,
-   "searches": "60/62",
+   "checked": "2026-12-20",
+   "videos": 396,
+   "searches": "58/62",
    "shopsSeen": 0,
-   "skippedAds": 335,
+   "skippedAds": 320,
    "skippedClosed": 0,
    "lastVideo": {
-    "id": "VkrVBMKNTAs",
-    "d": "2026-12-17",
-    "t": "5만원 돈까스 대식가코스"
+    "id": "BMjR7KrXGMY",
+    "d": "2026-12-19",
+    "t": "1인 23만원 한식에 김밥추가"
    },
    "lastAdded": null,
    "items": 0
@@ -131,11 +131,11 @@
    "channel": "히밥heebab",
    "ch": "UCA6KBBX8cLwYZNepxlE_7SA",
    "ok": true,
-   "checked": "2026-12-18",
-   "videos": 494,
+   "checked": "2026-12-20",
+   "videos": 500,
    "searches": "57/62",
    "shopsSeen": 0,
-   "skippedAds": 20,
+   "skippedAds": 19,
    "skippedClosed": 0,
    "lastVideo": {
     "id": "_ct8DnjBtbc",
@@ -150,7 +150,7 @@
    "channel": "김사원세끼",
    "ch": "UC-x55HF1-IilhxZOzwJm7JA",
    "ok": true,
-   "checked": "2026-12-18",
+   "checked": "2026-12-20",
    "videos": 276,
    "searches": "58/62",
    "shopsSeen": 0,
@@ -169,16 +169,16 @@
    "channel": "비밀이야 bimirya",
    "ch": "UCaKQ7_GT0k8u_sL0nE2tgkA",
    "ok": true,
-   "checked": "2026-12-18",
-   "videos": 356,
+   "checked": "2026-12-20",
+   "videos": 362,
    "searches": "60/62",
    "shopsSeen": 1,
-   "skippedAds": 87,
+   "skippedAds": 90,
    "skippedClosed": 0,
    "lastVideo": {
-    "id": "18rs7A0U9Jw",
-    "d": "2026-12-16",
-    "t": "방어 이전엔 참치가 있었다🐟 다시 찾은 레전드 한국식 일식집 | 선릉역 몰타참치"
+    "id": "mow4N3Yzuew",
+    "d": "2026-12-20",
+    "t": "예약 난이도 극악🔥손종원 셰프의 한식 다이닝  | 이타닉가든"
    },
    "lastAdded": null,
    "items": 1
@@ -188,36 +188,36 @@
    "channel": "맛있겠다 Yummy",
    "ch": "UCQA89gPDjJ-1M1o9bwdGF-g",
    "ok": true,
-   "checked": "2026-12-18",
-   "videos": 726,
-   "searches": "61/62",
-   "shopsSeen": 203,
+   "checked": "2026-12-20",
+   "videos": 737,
+   "searches": "60/62",
+   "shopsSeen": 210,
    "skippedAds": 0,
    "skippedClosed": 1,
    "lastVideo": {
-    "id": "PJ5t9T2GxDo",
-    "d": "2026-12-17",
-    "t": "서울의 희귀템 35년 전통 통오징어찌개 전문점! 오징어무국 아님! [맛있겠다 Yummy]"
+    "id": "E-b7P6_xg98",
+    "d": "2026-12-19",
+    "t": "김치만 먹어도 본전 뽑는 광명 칼국수 대장집! 칼만두, 접시만두!"
    },
    "lastAdded": {
     "id": "PJ5t9T2GxDo",
     "d": "2026-12-17",
-    "t": "서울의 희귀템 35년 전통 통오징어찌개 전문점! 오징어무국 아님! [맛있겠다 Yummy]",
+    "t": "해물탕보다 100배 시원한 치명적인 악마의 국물! 서울 35년 된 통오징어찌개!",
     "n": "복정집"
    },
-   "items": 211
+   "items": 216
   },
   "chureup": {
    "name": "츄릅켠",
    "channel": "츄릅켠",
    "ch": "UCqVjsRNWQM-ZBl27Pp8qI5g",
    "ok": true,
-   "checked": "2026-12-18",
-   "videos": 356,
+   "checked": "2026-12-20",
+   "videos": 344,
    "searches": "25/25",
-   "shopsSeen": 216,
+   "shopsSeen": 210,
    "skippedAds": 10,
-   "skippedClosed": 22,
+   "skippedClosed": 23,
    "lastVideo": {
     "id": "irrHV9V046c",
     "d": "2026-12-16",
@@ -229,23 +229,23 @@
     "t": "라면 4개 분량 우동이 단돈 만원! 난 이럴때 도전을 해버려",
     "n": "겐로쿠우동"
    },
-   "items": 233
+   "items": 238
   },
   "hoontae": {
    "name": "섬마을훈태",
    "channel": "섬마을훈태TV",
    "ch": "UCkBoDzncl64EZ-Ggh4g5pCw",
    "ok": true,
-   "checked": "2026-12-18",
-   "videos": 314,
-   "searches": "60/62",
+   "checked": "2026-12-20",
+   "videos": 309,
+   "searches": "59/62",
    "shopsSeen": 3,
-   "skippedAds": 2,
-   "skippedClosed": 1,
+   "skippedAds": 1,
+   "skippedClosed": 2,
    "lastVideo": {
-    "id": "MdNPILoaziA",
-    "d": "2026-12-06",
-    "t": "진짜 역대급 삼겹살집입니다! 쏟아지는 서비스에 배터집니다. ㄷㄷㄷ"
+    "id": "hLKz1ouCa_g",
+    "d": "2026-12-20",
+    "t": "1인분 주문했는데 갈치회, 방어회, 연어회, 참치회에 12가지 요리들까지 전부 무한리필이라고요?"
    },
    "lastAdded": {
     "id": "-CCNaDTccGs",
@@ -260,11 +260,11 @@
    "channel": "떡볶퀸 Tteokbokqueen",
    "ch": "UCAoyR-sL6B0S93AMR-HVTvg",
    "ok": true,
-   "checked": "2026-12-18",
-   "videos": 382,
-   "searches": "59/62",
-   "shopsSeen": 97,
-   "skippedAds": 30,
+   "checked": "2026-12-20",
+   "videos": 386,
+   "searches": "61/62",
+   "shopsSeen": 94,
+   "skippedAds": 29,
    "skippedClosed": 1,
    "lastVideo": {
     "id": "T6-h3nHsrhM",
@@ -279,10 +279,10 @@
    "channel": "시골 언니 아유미田舎の姉あゆみch",
    "ch": "UCljC_51FZKtUBh7vn3yF-Og",
    "ok": true,
-   "checked": "2026-12-18",
-   "videos": 134,
-   "searches": "53/62",
-   "shopsSeen": 62,
+   "checked": "2026-12-20",
+   "videos": 136,
+   "searches": "52/62",
+   "shopsSeen": 65,
    "skippedAds": 0,
    "skippedClosed": 0,
    "lastVideo": {
@@ -1173,6 +1173,19 @@
   },
   {
    "c": "chureup",
+   "n": "가쯔렛",
+   "city": "busan",
+   "v": [
+    {
+     "id": "6cn6x5pk-Wo",
+     "t": "초..초코파이돈까스요? 부산에서 초돈 발견! 화명동 가쯔렛 츄릅로드 (Busan / Choco Pie Pork cutlet)",
+     "d": "2019-12"
+    }
+   ],
+   "near": "화명동"
+  },
+  {
+   "c": "chureup",
    "n": "갈비삼대정",
    "city": "busan",
    "v": [
@@ -1392,6 +1405,19 @@
     }
    ],
    "near": "재송동"
+  },
+  {
+   "c": "chureup",
+   "n": "금화원",
+   "city": "busan",
+   "v": [
+    {
+     "id": "xEX1iBEmuOM",
+     "t": "만원으로 보쌈과 꿀맛 갈치조림을 먹는 방법",
+     "d": "2022-12"
+    }
+   ],
+   "near": "광안동"
   },
   {
    "c": "chureup",
@@ -1655,6 +1681,19 @@
   },
   {
    "c": "chureup",
+   "n": "대판",
+   "city": "busan",
+   "v": [
+    {
+     "id": "LkW0HEQhyXM",
+     "t": "부산엔 사천간짜장에도 계란후라이가 올라갈까? 특면 (후식)",
+     "d": "2026-03"
+    }
+   ],
+   "near": "중화요리"
+  },
+  {
+   "c": "chureup",
    "n": "더채움김밥",
    "city": "busan",
    "v": [
@@ -1717,6 +1756,19 @@
     }
    ],
    "near": "중앙동"
+  },
+  {
+   "c": "chureup",
+   "n": "동양",
+   "city": "busan",
+   "v": [
+    {
+     "id": "zpzpYujlhBM",
+     "t": "씹기 전에 살살 녹는 부산 족발덮밥. 내돈내산 후기 (후식 찰떡)",
+     "d": "2026-09"
+    }
+   ],
+   "near": "양정동"
   },
   {
    "c": "chureup",
@@ -3061,6 +3113,19 @@
     }
    ],
    "near": "연산동"
+  },
+  {
+   "c": "chureup",
+   "n": "영덕대게생각",
+   "city": "busan",
+   "v": [
+    {
+     "id": "rWHACAGthfg",
+     "t": "생전 처음 보는 대게집. 30년 된 대게 이모카세(?)",
+     "d": "2023-12"
+    }
+   ],
+   "near": "용당동"
   },
   {
    "c": "chureup",
@@ -6019,6 +6084,19 @@
     }
    ],
    "a": "서울 마포구 독막로6길 5 1층 숙성회 화도"
+  },
+  {
+   "c": "hoesarang",
+   "n": "숙성회장",
+   "city": "seoul",
+   "v": [
+    {
+     "id": "AOOmKWEFX_0",
+     "t": "인당 37000원에 암꽃게장+성게+생참치+고급횟감을?? 강남 가성비 1티어 횟집에 다녀왔습니다!",
+     "d": "2022-12"
+    }
+   ],
+   "a": "서울 강남구 삼성로85길 32 동보빌딩 2층"
   },
   {
    "c": "hoesarang",
@@ -9908,6 +9986,19 @@
   },
   {
    "c": "yummy",
+   "n": "대하식당",
+   "city": "seoul",
+   "v": [
+    {
+     "id": "XcdbV1Kn2nQ",
+     "t": "단일메뉴 솥뚜껑삼겹살로 서촌 골목 평정한 식당! [맛있겠다 Yummy]",
+     "d": "2021-12"
+    }
+   ],
+   "a": "서울특별시 종로구 자하문로7길 27"
+  },
+  {
+   "c": "yummy",
    "n": "대한옥",
    "city": "seoul",
    "v": [
@@ -11241,6 +11332,19 @@
   },
   {
    "c": "yummy",
+   "n": "이화룡불짬뽕",
+   "city": "seoul",
+   "v": [
+    {
+     "id": "u2kSrgJu1O8",
+     "t": "뚝배기 불짬뽕, 돼지짬뽕! [맛있겠다 Yummy]",
+     "d": "2024-12"
+    }
+   ],
+   "a": "서울 금천구 시흥대로122길 15"
+  },
+  {
+   "c": "yummy",
    "n": "이화순대국",
    "city": "seoul",
    "v": [
@@ -11467,6 +11571,19 @@
   },
   {
    "c": "yummy",
+   "n": "종로등심",
+   "city": "seoul",
+   "v": [
+    {
+     "id": "PBhlzuFCZJg",
+     "t": "살다살다 이런 소고기집 처음 봤네요 / 종로 신진시장 소고기 성지 [맛있겠다 Yummy]",
+     "d": "2021-12"
+    }
+   ],
+   "a": "서울 종로구 종로40가길 24"
+  },
+  {
+   "c": "yummy",
    "n": "종암동멸치회보쌈",
    "city": "seoul",
    "v": [
@@ -11555,6 +11672,19 @@
     }
    ],
    "a": "서울 영등포구 영등포동3가 7-15"
+  },
+  {
+   "c": "yummy",
+   "n": "진영면옥",
+   "city": "seoul",
+   "v": [
+    {
+     "id": "7LvHyxkGGuU",
+     "t": "성시경 님이 몰래 살짝 먹고 인스타에 올렸다는 평양냉면(진영면옥)! 진짜 맛있는지 한번 가봤습니다  [맛있겠다 Yummy]",
+     "d": "2022-12"
+    }
+   ],
+   "a": "서울 금천구 가산로 22-5"
   },
   {
    "c": "yummy",
@@ -11688,6 +11818,19 @@
   },
   {
    "c": "yummy",
+   "n": "청진옥",
+   "city": "seoul",
+   "v": [
+    {
+     "id": "PwFqwpanUsQ",
+     "t": "서울 해장국의 기준점! Since1937 김구 선생님 단골집! 종로 청진옥! [맛있겠다 Yummy]",
+     "d": "2025-12"
+    }
+   ],
+   "a": "서울 종로구 청진동 183-1"
+  },
+  {
+   "c": "yummy",
    "n": "충남미림",
    "city": "seoul",
    "v": [
@@ -11778,6 +11921,11 @@
      "id": "bPu44Qh6HSE",
      "t": "(또 갈집) 연신내 한우 맛집, 태백산 생고기! 기름 싹 다 제거한 등심 새우살! 🤤👍🥰",
      "d": "2026-06"
+    },
+    {
+     "id": "UDWHL6rX8D0",
+     "t": "한우 단일 메뉴로 승부하는, 낡고 허름한 골목 깊숙이 숨은 인생 고기집! 서울 연신내 태백산! 숯불 한우 구이 [맛있다]",
+     "d": "2021-12"
     }
    ],
    "a": "서울 은평구 연서로 205 1층 태백산생고기"
