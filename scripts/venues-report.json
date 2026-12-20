@@ -1,7 +1,7 @@
 {
- "at": "2026-12-14T08:11:05.514Z",
- "indiego": "목록 167곳, 이번에 8곳 받음",
- "osm": "573개 받음, 426곳 사용",
+ "at": "2026-12-20T21:52:52.871Z",
+ "indiego": "목록 169곳, 이번에 2곳 받음",
+ "osm": "오류: 504 https://maps.mail.ru/osm/tools/overpass/api/interpreter",
  "curated": {
   "rollinghall": "indiego",
   "clubff": "indiego",
@@ -54,6 +54,8 @@
   "sac": 11,
   "olympic": 4,
   "inwangsan": 3,
+  "bukhansan": 0,
+  "eunpyeong": 0,
   "banpo": 3,
   "ttukseom": 1,
   "mangwon": 5,
