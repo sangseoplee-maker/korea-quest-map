@@ -1,5 +1,5 @@
 {
- "at": "2026-12-19T21:19:01.439Z",
+ "at": "2026-12-20T05:00:09.161Z",
  "report": {
   "culture-A": "331/331",
   "culture-B": "7/7",
@@ -12,15 +12,15 @@
   "translate": {
    "engine": "없음(저장된 번역만)",
    "en": {
-    "waiting": 1555,
+    "waiting": 1554,
     "done": 0
    },
    "zh": {
-    "waiting": 1770,
+    "waiting": 1769,
     "done": 0
    },
    "ja": {
-    "waiting": 1770,
+    "waiting": 1769,
     "done": 0
    }
   },
