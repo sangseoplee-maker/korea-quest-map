@@ -89,12 +89,29 @@ export interface SignupInput {
   country: string;
   interests: string[];
   prefs: TravelPrefs;
+  /** 사장님 페이지에서 가입하면 "merchant". 비우면 일반 회원 */
+  account_type?: AccountType;
 }
 /** 가입하고 바로 로그인 → 오류 코드 또는 null */
 export async function signUp(d: SignupInput) {
   const r = await signupFn(d);
   if (!r.ok) return r.error ?? "error";
   return signIn(d.username, d.password);
+}
+
+export type AccountType = "user" | "merchant";
+export interface MyAccount {
+  type: AccountType;
+  /** 관리자면 "owner"(총괄) 또는 "admin" */
+  admin: "owner" | "admin" | null;
+}
+/** 내 계정 종류와 관리자 여부 (로그인 안 했거나 실패하면 null) */
+export async function myAccount(): Promise<MyAccount | null> {
+  const c = await sb();
+  const { data, error } = await c.rpc("my_account");
+  if (error || !data) return null;
+  const d = data as { type?: string | null; admin?: string | null };
+  return { type: d.type === "merchant" ? "merchant" : "user", admin: d.admin === "owner" || d.admin === "admin" ? d.admin : null };
 }
 
 /** 이메일로 로그인 링크 + 6자리 코드 보내기 (예전 방식, 지금은 쓰지 않음) */
