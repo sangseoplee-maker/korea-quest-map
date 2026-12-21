@@ -1573,6 +1573,20 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     );
   };
 
+  // 지도 위 '내 위치' 버튼: 꺼져 있으면 위치를 켜고(첫 위치에서 내 자리로), 켜져 있으면 다시 내 자리로 — 다른 지역에 있으면 그 지역을 엶
+  const goMe = () => {
+    if (meModeRef.current === "off") return locate();
+    const g = gpsRef.current;
+    const there = meModeRef.current === "gps" && g ? AREAS.find((a) => inBbox(g, a.bbox)) : undefined;
+    if (there && there.id !== area.id) {
+      focusMeAfterLoad.current = true;
+      setAreaId(there.id);
+      flash(`📍 ${t("locHere")} ${there.name[L]}`, 3000);
+      return;
+    }
+    ctrlRef.current?.focusMe();
+  };
+
   /** 위치 설정 바꾸기: 이 기기 설정 + 로그인했으면 계정에도 */
   const setLocPrefs = (patch: { autoLoc?: boolean; share?: boolean }) => {
     if (patch.share !== undefined) toggleShare(patch.share);
@@ -2683,6 +2697,14 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         <button onClick={() => ctrlRef.current?.zoomBy(0.8)}>＋</button>
         <button onClick={() => ctrlRef.current?.zoomBy(1.25)}>－</button>
       </div>
+      {/* 내 위치: 오른쪽 아래 모서리에 늘 (메뉴를 숨겨도 남김) */}
+      <button className={`${s.hud} ${s.myLoc} ${meMode !== "off" ? s.myLocOn : ""}`} onClick={goMe} aria-label={t("myLoc")} title={t("myLoc")} aria-pressed={meMode !== "off"}>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <circle cx="12" cy="12" r="6.2" fill="none" stroke="currentColor" strokeWidth="2" />
+          <circle cx="12" cy="12" r="2.8" fill="currentColor" className={s.myLocDot} />
+          <path d="M12 1.8v3.4M12 18.8v3.4M1.8 12h3.4M18.8 12h3.4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      </button>
       </div>
 
       {panel === "settings" && (

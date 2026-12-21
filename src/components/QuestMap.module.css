@@ -4366,7 +4366,7 @@
 .hudOff .leftCol > :not(.keepRow),
 .hudOff .keepRow > :not(.keep),
 .hudOff .sideTools > :not(.compass),
-.hudOff .rightCol > :not(.ctlToggle) {
+.hudOff .rightCol > :not(.ctlToggle):not(.myLoc) {
   display: none !important;
 }
 .hudOff .bottomLeft {
@@ -4733,4 +4733,36 @@
 }
 .night .topLine {
   color: #ffd770;
+}
+
+/* 지도 위 '내 위치' 버튼: 오른쪽 아래 모서리 둥근 단추 (구글·네이버 지도처럼). 켜지면 파랑 */
+.myLoc {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #5f6368;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  -webkit-tap-highlight-color: transparent;
+}
+.night .myLoc {
+  color: var(--tx);
+}
+.myLoc .myLocDot {
+  opacity: 0;
+}
+.myLoc.myLocOn {
+  color: #1a73e8;
+}
+.night .myLoc.myLocOn {
+  color: #8ab4f8;
+}
+.myLoc.myLocOn .myLocDot {
+  opacity: 1;
+}
+.myLoc:active {
+  transform: scale(0.94);
 }
