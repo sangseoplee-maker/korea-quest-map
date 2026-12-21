@@ -50,7 +50,16 @@ const B = "http://localhost:8765";
     const p = await ctx.newPage();
     await p.goto(B + u, { waitUntil: "load" });
     await p.waitForTimeout(3000);
-    await shot(p, n, true);
+    await shot(p, n);
+    const sc = await p.evaluate(() => {
+      const el = [...document.querySelectorAll("body *")].find((e) => { const cs = getComputedStyle(e); return (cs.overflowY === "auto" || cs.overflowY === "scroll") && e.scrollHeight > e.clientHeight + 50; });
+      if (!el) return "no scroll box";
+      el.scrollTop = el.scrollHeight;
+      return `scroll ${el.clientHeight}/${el.scrollHeight} top=${el.scrollTop}`;
+    });
+    log.push(n + " " + sc);
+    await p.waitForTimeout(500);
+    await shot(p, n + "_끝까지");
     await p.close();
   }
   fs.writeFileSync("shots/log.txt", log.join("\n"));
