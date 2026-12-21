@@ -19,6 +19,7 @@ const B = "http://localhost:8765";
       await p.evaluate(() => window.dispatchEvent(new CustomEvent("kqm-pause", { detail: false }))).catch(() => {});
     }
   };
+  await ctx.addInitScript(() => { try { localStorage.setItem("kqm-guide-v1", "1"); } catch {} });
   const page = await ctx.newPage();
   page.setDefaultTimeout(60000);
   page.on("pageerror", (e) => log.push("pageerror: " + String(e).slice(0, 200)));
