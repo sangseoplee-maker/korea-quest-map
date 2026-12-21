@@ -1,0 +1,29 @@
+# 한 번만 쓰는 화면 캡처 작업 (PR #4·#5 정리 확인용). 결과를 받은 뒤 브랜치째 지움.
+name: Captures once
+on:
+  push:
+    branches: ["tmp/captures-*"]
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+      - run: |
+          python3 -m http.server 8765 -d out >/dev/null 2>&1 &
+          sleep 2
+          NODE_PATH=/tmp/pw/node_modules node scripts/tmp/captures.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots
