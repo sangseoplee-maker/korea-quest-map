@@ -1044,6 +1044,10 @@
   color: var(--mu);
   line-height: 1.5;
 }
+.note a {
+  color: inherit; /* 어두운 판에서 기본 파란 링크가 안 보여서 */
+  text-decoration: underline;
+}
 .warn {
   margin: 6px 0;
   font-size: var(--fs-sm);
