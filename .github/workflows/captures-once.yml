@@ -4,7 +4,7 @@ on:
   push:
     branches: ["tmp/captures-*"]
 permissions:
-  contents: read
+  contents: write
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -22,8 +22,10 @@ jobs:
           python3 -m http.server 8765 -d out >/dev/null 2>&1 &
           sleep 2
           NODE_PATH=/tmp/pw/node_modules node scripts/tmp/captures.cjs
-      - uses: actions/upload-artifact@v4
+      - name: 캡처를 임시 브랜치에 올림 (받은 뒤 지움)
         if: always()
-        with:
-          name: shots
-          path: shots
+        run: |
+          cd shots
+          git init -q -b shots && git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -A && git commit -qm shots
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" shots:tmp/shots-1221
