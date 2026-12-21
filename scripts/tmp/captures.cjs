@@ -5,13 +5,22 @@ const B = "http://localhost:8765";
 (async () => {
   fs.mkdirSync("shots", { recursive: true });
   const br = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-  const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: "ko-KR" });
+  const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true, locale: "ko-KR" });
   const log = [];
   const shot = async (p, name, full = false) => {
-    await p.screenshot({ path: `shots/${name}.png`, fullPage: full });
-    log.push(name);
+    try {
+      await p.evaluate(() => window.dispatchEvent(new CustomEvent("kqm-pause", { detail: true })));
+      await p.waitForTimeout(800);
+      await p.screenshot({ path: `shots/${name}.png`, fullPage: full, timeout: 120000, animations: "disabled" });
+      log.push(name);
+    } catch (e) {
+      log.push("FAIL " + name + ": " + String(e).slice(0, 150));
+    } finally {
+      await p.evaluate(() => window.dispatchEvent(new CustomEvent("kqm-pause", { detail: false }))).catch(() => {});
+    }
   };
   const page = await ctx.newPage();
+  page.setDefaultTimeout(60000);
   page.on("pageerror", (e) => log.push("pageerror: " + String(e).slice(0, 200)));
   // 1) 앱 화면: 아래 탭
   await page.goto(`${B}/ko/app/?area=gyeongbok`, { waitUntil: "load" });
