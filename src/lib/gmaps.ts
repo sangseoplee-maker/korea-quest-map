@@ -154,6 +154,8 @@ export async function miniMap(el: HTMLElement, lat: number, lon: number, lang: s
 
 export const TOP_MIN_RATING = 4.3;
 export const TOP_MIN_REVIEWS = 100;
+/** 구글 TOP 10 탭: 리뷰 30개 이상 중 평점순 (Places minRating은 0.5 단위로 올림이라 4.3 → 실제로 4.5↑만 옴) */
+export const TOP10_MIN_REVIEWS = 30;
 
 export interface TopSpot {
   id: string;
@@ -172,7 +174,7 @@ interface GPlaceX extends GPlace {
 
 /**
  * 한 번 검색 (Text Search, 최대 20곳): area = [남, 서, 북, 동] 안으로 제한하거나, near 반경 안을 우선.
- * 조건(평점·리뷰 수)에 맞고 지역 상자 안에 있는 곳만 돌려줌.
+ * 평점 조건과 리뷰 30개 이상(TOP 10 탭 기준)에 맞고 지역 상자 안에 있는 곳만 돌려줌 — 리뷰 100개 기준은 패널에서 거름.
  */
 export async function googleTopFood(q: string, lang: string, box: number[], near?: { lat: number; lon: number; r: number }): Promise<TopSpot[]> {
   const g = await loadGmaps(lang);
@@ -191,7 +193,7 @@ export async function googleTopFood(q: string, lang: string, box: number[], near
     ...(near ? { locationBias: { center: { lat: near.lat, lng: near.lon }, radius: near.r } } : { locationRestriction: { south: s, west: w, north: n, east: e } }),
   });
   return places
-    .filter((p) => p.id && p.location && (p.rating ?? 0) >= TOP_MIN_RATING && (p.userRatingCount ?? 0) >= TOP_MIN_REVIEWS)
+    .filter((p) => p.id && p.location && (p.rating ?? 0) >= TOP_MIN_RATING && (p.userRatingCount ?? 0) >= TOP10_MIN_REVIEWS)
     .map((p) => ({
       id: p.id!,
       name: p.displayName ?? "",

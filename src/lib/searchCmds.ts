@@ -25,6 +25,12 @@ const W = (s: string) => new RegExp(`^\\s*(?:${s})`, "i");
 
 export const SEARCH_CMDS: SearchCmd[] = [
   {
+    id: "top", icon: "👑", words: W("탑\\s?(텐|10)|top\\s?10|top\\s?ten|맛집\\s?(순위|랭킹|베스트)|베스트\\s?10|前十|排行|ベスト\\s?10|ランキング"),
+    label: { ko: "맛집 TOP 10", en: "Top 10 eats", zh: "美食TOP 10", ja: "グルメTOP 10" },
+    act: { ko: "이 지역 맛집 TOP 10만 지도에 보기", en: "Show this area's top 10 eats on the map", zh: "地图上只看本地区美食TOP 10", ja: "このエリアのグルメTOP 10だけ地図に表示" },
+    go: { cat: "food", sub: "top" },
+  },
+  {
     id: "bib", icon: "🍽️", words: W("빕\\s?구르망|bib\\s?gourmand|bib\\b|必比登|ビブグルマン"),
     label: { ko: "빕 구르망", en: "Bib Gourmand", zh: "必比登", ja: "ビブグルマン" },
     act: { ko: "미쉐린 식당만 지도에 보기", en: "Show only MICHELIN spots on the map", zh: "地图上只看米其林餐厅", ja: "ミシュランの店だけ地図に表示" },

@@ -174,3 +174,46 @@
     height: 180px;
   }
 }
+/* 구글 TOP 10 / 평점 4.3↑ 전체 탭 */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 12px 8px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.06);
+}
+.dark .tabs {
+  background: rgba(255, 255, 255, 0.08);
+}
+.tabs button {
+  flex: 1;
+  border: 0;
+  border-radius: 999px;
+  padding: 5px 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tabs button.tabOn {
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+.dark .tabs button.tabOn {
+  background: #3a4160;
+}
+/* TOP 10의 1~3위 */
+.num.medal1 {
+  background: linear-gradient(180deg, #ffd76a, #e0a400);
+  color: #4a3000;
+}
+.num.medal2 {
+  background: linear-gradient(180deg, #e9edf2, #a9b3bf);
+  color: #2b333d;
+}
+.num.medal3 {
+  background: linear-gradient(180deg, #f3c39a, #c07a3e);
+  color: #3d2210;
+}

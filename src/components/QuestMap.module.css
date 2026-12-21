@@ -4689,3 +4689,48 @@
   border-color: #33507a;
   color: #bcd8ff;
 }
+/* 지역 맛집 TOP 10 👑: 핀 왼쪽 가운데 금빛 순위 배지 + 카드 한 줄 (공개 자료 점수, Google 평점 아님) */
+.pinTop {
+  position: absolute;
+  left: -17px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0 3px 0 1px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(180deg, #ffe08a, #f0b429);
+  border: 1px solid #a86b00;
+  color: #5a3a00;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-x);
+  line-height: 1.35;
+  letter-spacing: -0.5px;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.topLine {
+  margin: 6px 0 2px;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-b);
+  color: #7a4f00;
+}
+.topTag {
+  display: inline-block;
+  padding: 0 7px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(180deg, #fff1c2, #ffd770);
+  border: 1px solid #c58a00;
+  color: #5a3a00;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-x);
+}
+.topSrc {
+  display: block;
+  margin-top: 2px;
+  font-weight: normal;
+  font-size: var(--fs-xs);
+  opacity: 0.7;
+}
+.night .topLine {
+  color: #ffd770;
+}

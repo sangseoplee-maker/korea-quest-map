@@ -78,7 +78,8 @@
 - 반포대교·잠수교·달빛무지개분수(`map/banpoBridge.ts`): 다리가 지역 네모에 드는 곳(반포·이촌)에 실물 크기로 — 모든 보기. 선형은 OSM 다리 위 길(남단에서 북북서로 곧게, 북쪽 강변 가까이서 북쪽으로 휨), 반포대교 바닥 18m·교각 42m 마다 잠수교 양옆 기둥 둘, 잠수교 물 위 5.4m(가운데 배 다니는 곳 솟음)·교각 14m, 달리는 차. 분수: 한강 물 위 구간 양옆 노즐 380개씩(`fountainJets`, GPU 셰이더 점 — 13초마다 물결·번갈이·가운데서 퍼짐·한꺼번에 높이 쇼, 밤엔 다리 따라 흐르는 무지개빛·덧셈 섞기, 낮엔 흰 물), LED 띠. 다리 위 OSM 길 띠는 뺌, 핀은 다리 위. 지도에선 rainbow-fountain 디오라마 모형·작은 fountain 랜드마크를 놓지 않음(엉뚱한 자리에 떠 보여서), 디오라마 창 모형도 같은 분수 쇼
 - 서울 위치 미니맵(`SeoulLocator.tsx`): 도구 줄 오른쪽 끝, 서울 윤곽·한강 위에 지금 지역 네모·맥동 점, 누르면 지역 고르기. 서울 모양 좌표는 `src/lib/seoulShape.ts`(AreaFlyIn과 같이 씀)
 - 핀 이름표 글씨: 지역 첫 화면 크기가 기준, 축소하면 지도 따라 작아짐(최소 0.6배), 확대하면 그대로(`SceneController.labelScale` → `--zs`)
-- 구글 평점 맛집(먹거리 칩 → '구글 평점 맛집'): 평점 4.3↑·리뷰 100↑ 식당을 열 때만 Places 검색, 패널 안 Google 지도·목록에만 표시(`GoogleTopFood.tsx`). 이 기준으로 우리 3D 지도 핀을 고르거나 저장하지 않음(약관)
+- 구글 평점 맛집(먹거리 칩 → '구글 평점 맛집'): 평점 4.3↑·리뷰 100↑ 식당을 열 때만 Places 검색, 패널 안 Google 지도·목록에만 표시(`GoogleTopFood.tsx`). 이 기준으로 우리 3D 지도 핀을 고르거나 저장하지 않음(약관). 패널 첫 탭 '구글 TOP 10'은 같은 검색 결과에서 리뷰 30↑를 평점순(같으면 리뷰 수) 10곳(검색을 더 하지 않음, Places minRating은 0.5 단위 올림이라 4.3 → 4.5↑)
+- 지역 맛집 TOP 10(👑, 먹거리 첫 세부 칩 '지역 TOP 10', 핀 왼쪽 금빛 순위 배지, 카드 줄, 검색 '탑텐'·'맛집 순위'): `src/lib/topPicks.ts` `rankTop`이 지도 안 먹거리·카페 핀을 공개 자료 점수(미쉐린·방문할 가치 명단·현지인 추천·유튜버·위키보야주 eat/drink·큐레이션·관광공사)로 매겨 10곳(카페·빵집은 3곳까지, 골목·거리·공원·시장 이름 뺌). Google 평점은 쓰지 않음. 사용자가 구글 지도에서 뽑은 지역 TOP 10 목록을 받아도 저장하지 않음(약관) — 구글 순위는 구글 패널 안에서만
 - build-buzz(6시간): 네이버·다음 검색 API로 블로그·카페·커뮤니티 글을 규칙으로 정리 → `public/buzz.json`(장소 카드 '요즘 이야기'), 관리자용 `scripts/buzz-report.json`(큐레이션 후보·⚠️). 검색 결과는 AI에 넣지 않음, 본문 저장 안 함. 자세히는 `docs/data-sources.md`
 - 비밀값: TOURAPI_KEY, NAVER_CLIENT_ID/SECRET, YOUTUBE_API_KEY, DEEPL_API_KEY, GOOGLE_TRANSLATE_KEY, KAKAO_JS_KEY, GOOGLE_MAPS_KEY, SEOUL_KEY, KAKAO_REST_KEY(다음 검색용)
 - 좌표 찾기·사이트 점검이 필요하면 한 번만 쓰는 workflow_dispatch 작업(geocode-once)을 main에 올려 돌리고 결과는 로그로만 본 뒤 지움 (이 작업 환경에서는 OSM·외부 사이트 접속이 막힘)
