@@ -134,7 +134,7 @@ const SUBS: Record<Sub, { icon: string; test: RegExp }> = {
   club: { icon: "🪩", test: /$^/ },
   stage: { icon: "🎭", test: /$^/ },
 };
-const SUB_OF: Partial<Record<CatFilter, Sub[]>> = { shop: ["mart"], food: ["top", "yt", "local", "worth", "mich", "a50", "t100", "heri", "h100"], cafe: ["yt", "worth", "d50", "heri", "h100"], show: ["live", "club", "stage"] };
+const SUB_OF: Partial<Record<CatFilter, Sub[]>> = { shop: ["mart"], food: ["top", "yt", "worth", "mich", "a50", "t100", "heri", "h100"], cafe: ["yt", "worth", "d50", "heri", "h100"], show: ["live", "club", "stage"] };
 const SEOUL_ONLY_SUB = new Set<Sub>(["a50", "t100", "d50", "heri"]); // 서울 명단(아시아 50·서울미식·디저트 50·서울미래유산)은 부산에서 숨김
 const SUB_LABEL: Record<Sub, DictKey> = { top: "subTop", yt: "subYt", local: "subLocal", worth: "subWorth", h100: "subH100", heri: "subHeri", t100: "subT100", d50: "subD50", a50: "subA50", mich: "subMich", market: "subMarket", mart: "subMart", live: "subLive", club: "subClub", stage: "subStage" };
 const liveSub = (k: LiveVenue["k"]): Sub => (k === "club" ? "club" : k === "theater" ? "stage" : "live");
