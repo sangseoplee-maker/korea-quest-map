@@ -1,4 +1,4 @@
-import json, urllib.request, urllib.parse, time, os, zipfile, io, glob
+import sys, json, urllib.request, urllib.parse, time, os, zipfile, io, glob
 UA={"User-Agent":"kqm-geocode-once/1.0"}
 def op(q):
     for u in ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter"]*2:
@@ -26,20 +26,31 @@ for sg in (110,130):
 r=tour("searchFestival2",eventStartDate="20261201",lDongRegnCd=50,numOfRows=100)
 for x in items(r): print("@@FEST",x.get("title"),x.get("eventstartdate"),x.get("eventenddate"),x.get("mapy"),x.get("mapx"),x.get("addr1"))
 names=os.environ["NAMES"].split(",")
+PART=os.environ.get("PART","")
 BB="33.05,126.10,33.60,127.00"
-for n in names:
+for n in (names if PART=="tour" else []):
     r=tour("searchKeyword2",keyword=n,lDongRegnCd=50,numOfRows=8)
     for x in items(r)[:8]:
         print("@@T",n,"|",x.get("title"),"|",x.get("contentid"),x.get("contenttypeid"),"|",x.get("mapy"),x.get("mapx"),"|",x.get("addr1"),"|",x.get("lDongSignguCd"),x.get("cat3"))
     time.sleep(0.3)
-for n in names:
-    j=op(f'[out:json][timeout:60];nwr["name"~"{n}"]({BB});out center tags 6;')
-    for e in j["elements"][:6]:
+import re
+if os.environ.get("PART")=="osm":
+  for i in range(0,len(names),15):
+    part=[n for n in names[i:i+15] if len(n)>=2]
+    j=op(f'[out:json][timeout:170];nwr["name"~"{"|".join(part)}"]["highway"!~"."]({BB});out center tags;')
+    for e in j["elements"]:
         c=e.get("center") or {"lat":e.get("lat"),"lon":e.get("lon")}
         t=e.get("tags",{})
-        kind=next((f"{k}={t[k]}" for k in ["tourism","leisure","amenity","natural","historic","man_made","shop","place","railway","bridge","highway","building","boundary","waterway"] if k in t),"")
-        print("@@G",n,"|",t.get("name"),"|",t.get("name:en",""),"|",t.get("name:zh",""),"|",t.get("name:ja",""),"|",e["type"],e["id"],round(c["lat"],5),round(c["lon"],5),kind)
-    time.sleep(1.5)
+        nm=t.get("name","")
+        hit=next((n for n in part if n in nm),"?")
+        kind=next((f"{k}={t[k]}" for k in ["tourism","leisure","amenity","natural","historic","man_made","shop","place","railway","bridge","building","boundary","waterway"] if k in t),"")
+        print("@@G",hit,"|",nm,"|",t.get("name:en",""),"|",t.get("name:zh",""),"|",t.get("name:ja",""),"|",e["type"],e["id"],round(c["lat"],5),round(c["lon"],5),kind)
+    j=op(f'[out:json][timeout:120];nwr["man_made"="lighthouse"]({BB});out center tags;') if i==0 else {"elements":[]}
+    for e in j["elements"]:
+        c=e.get("center") or {"lat":e.get("lat"),"lon":e.get("lon")}
+        print("@@LH",e.get("tags",{}).get("name",""),e["type"],e["id"],round(c["lat"],5),round(c["lon"],5))
+    time.sleep(2)
+if PART!="land": sys.exit(0)
 # 제주 섬 윤곽 (OSM 단순 육지)
 from shapely.geometry import box, shape
 from shapely.ops import unary_union
