@@ -1,0 +1,17 @@
+name: jeju food probe (temp)
+on:
+  push:
+    branches: [feat/jeju-food]
+    paths: [.github/probe/**, .github/workflows/jeju-food-probe.yml]
+jobs:
+  dgk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -u .github/probe/probe.py dgk
+  tour:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env: { TOURAPI_KEY: "${{ secrets.TOURAPI_KEY }}" }
+        run: python3 -u .github/probe/probe.py tour
