@@ -4,7 +4,7 @@
  *
  *  - 읽는 곳: 채널 공개 RSS(최근 15개, 설명 전체)와 채널 안 검색 결과(제목 + 설명 앞부분). 영상 페이지·댓글·다른 사이트는 안 읽음.
  *  - 뽑는 것: 유튜버가 설명란에 적어 둔 가게 정보 줄(상호·주소)과 영상 제목·아이디·올린 날만. 영상 내용·대사는 저장 안 함.
- *  - 광고(유료 광고 포함) 영상, 폐업이라고 적힌 영상은 뺌. 서울·부산 주소만.
+ *  - 광고(유료 광고 포함) 영상, 폐업이라고 적힌 영상은 뺌. 서울·부산·제주 주소만.
  *  - 전에 찾은 가게는 지우지 않고 쌓음. 채널을 못 읽은 날은 그 채널 기록을 그대로 둠.
  *  - channels.<유튜버>.lastVideo = 이번까지 반영한 그 채널의 가장 새 영상(날짜·제목) — 다음 점검 때 이 뒤로 올라온 영상만 보면 됨.
  *
@@ -61,7 +61,8 @@ function ago(s) {
 
 const SEOUL_Q = ["종로", "을지로", "명동", "충무로", "중구", "용산", "이태원", "성수", "성동", "광진", "동대문", "중랑", "성북", "강북", "도봉", "노원", "은평", "서대문", "신촌", "마포", "홍대", "망원", "연남", "양천", "강서", "구로", "금천", "영등포", "여의도", "동작", "관악", "서초", "강남", "송파", "잠실", "강동", "광장시장"];
 const BUSAN_Q = ["해운대", "수영", "광안리", "부산진", "서면", "동래", "연제", "연산동", "부산 남구", "대연동", "사하", "금정", "기장", "남포", "자갈치", "부평", "영도", "사상", "부산 북구", "초량"];
-const BASE_Q = ["주소", "상호", "서울", "부산", "맛집"];
+const JEJU_Q = ["제주", "제주시", "서귀포", "애월", "한림", "협재", "성산", "함덕", "중문", "표선", "구좌", "월정리", "조천", "모슬포", "우도"];
+const BASE_Q = ["주소", "상호", "서울", "부산", "제주", "맛집"];
 
 const PREV = await readFile(OUT, "utf8").then(JSON.parse).catch(() => ({ channels: {}, items: [] }));
 const items = new Map(PREV.items.map((x) => [`${x.c}:${norm(x.n)}:${(x.a ?? "").split(/\s+/)[1] ?? x.near ?? ""}`, x]));
@@ -81,7 +82,7 @@ for (const [c, conf] of Object.entries(AUTO_CHANNELS)) {
   }
   const rssNewest = [...vids.entries()].sort((a, b) => b[1].date.localeCompare(a[1].date))[0];
   // 2) 채널 안 검색: 동네 이름 등으로 옛 영상까지 (제목 + 설명 앞부분)
-  const qs = [...new Set([...(conf.q ?? []), ...BASE_Q, ...(conf.city === "busan" ? BUSAN_Q : [...SEOUL_Q, ...BUSAN_Q])])];
+  const qs = [...new Set([...(conf.q ?? []), ...BASE_Q, ...(conf.city === "busan" ? BUSAN_Q : [...SEOUL_Q, ...BUSAN_Q]), ...JEJU_Q])];
   let searched = 0;
   for (const q of qs) {
     const h = await get(`https://www.youtube.com/channel/${conf.ch}/search?query=${encodeURIComponent(q)}`);

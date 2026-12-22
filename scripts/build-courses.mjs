@@ -95,6 +95,13 @@ async function main() {
       { op: "areaBasedList2", p: { areaCode: 32 } },
       { op: "locationBasedList2", p: { mapX: 128.59, mapY: 38.2, radius: 20000 } },
       { op: "locationBasedList2", p: { mapX: 128.9, mapY: 37.77, radius: 20000 } },
+      // 제주 (제주시·서귀포시)
+      { op: "areaBasedList2", p: { lDongRegnCd: 50 } },
+      { op: "areaBasedList2", p: { areaCode: 39 } },
+      { op: "locationBasedList2", p: { mapX: 126.5, mapY: 33.46, radius: 20000 } },
+      { op: "locationBasedList2", p: { mapX: 126.48, mapY: 33.25, radius: 20000 } },
+      { op: "locationBasedList2", p: { mapX: 126.85, mapY: 33.45, radius: 20000 } },
+      { op: "locationBasedList2", p: { mapX: 126.25, mapY: 33.33, radius: 20000 } },
     ];
     report.ways = {};
     for (const w of ways) {

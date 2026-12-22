@@ -154,4 +154,23 @@ export const DIORAMA_PLACES = new Set([
   "hwajinpo-beach",
   "naksan-beach",
   "hajodae-beach",
+  // 제주 (블렌더 glb: components/map/dioramaModels10.ts)
+  "seongeup-village",
+  "gwandeokjeong",
+  "dongmun-market",
+  "bangju-church",
+  "osulloc",
+  "iho-horse-lighthouse",
+  "saeyeongyo",
+  "sinchang-windmills",
+  "yongduam",
+  "jusangjeolli",
+  "cheonjiyeon-falls",
+  "jeongbang-falls",
+  "cheonjeyeon-falls", // 천제연 선임교 (glb seonimgyo)
+  "seongsan-ilchulbong",
+  "baengnokdam",
+  "seopjikoji",
+  "yongmeori",
+  "soesokkak",
 ]);

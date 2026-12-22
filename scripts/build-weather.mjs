@@ -102,10 +102,13 @@ async function main() {
   // 강원 동해안 (강릉 격자 92,131 · 미세먼지 예보 권역 '영동')
   const gHours = await forecast(report, 92, 131, "kma-gangwon");
   const gDust = await dust(report, "영동");
+  // 제주 (제주시 격자 53,38 · 미세먼지 예보 권역 '제주')
+  const jHours = await forecast(report, 53, 38, "kma-jeju");
+  const jDust = await dust(report, "제주");
   console.log(JSON.stringify(report));
   await writeFile(join(ROOT, "scripts", "weather-report.json"), JSON.stringify({ at: new Date().toISOString(), report }, null, 1));
   if (!hours.length && !Object.keys(d).length) return console.warn("받은 날씨가 없어 기존 파일을 유지합니다.");
-  await writeFile(join(ROOT, "public", "weather.json"), JSON.stringify({ updated: ymdDash, hours, dust: d, cities: { busan: { hours: bHours, dust: bDust }, gangwon: { hours: gHours, dust: gDust } } }));
+  await writeFile(join(ROOT, "public", "weather.json"), JSON.stringify({ updated: ymdDash, hours, dust: d, cities: { busan: { hours: bHours, dust: bDust }, gangwon: { hours: gHours, dust: gDust }, jeju: { hours: jHours, dust: jDust } } }));
 }
 
 main().catch((e) => {

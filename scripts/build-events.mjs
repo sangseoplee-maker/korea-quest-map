@@ -144,8 +144,8 @@ async function tourFestivals(report) {
   for (const [lang, svc] of Object.entries(TOUR)) {
     byLang[lang] = [];
     try {
-      // 서울(11)·부산(26)·강원(51)
-      for (const regn of [11, 26, 51])
+      // 서울(11)·부산(26)·강원(51)·제주(50)
+      for (const regn of [11, 26, 51, 50])
       for (let page = 1; page <= 5; page++) {
         const url = `https://apis.data.go.kr/B551011/${svc}/searchFestival2?serviceKey=${keyParam}&MobileOS=ETC&MobileApp=KoreaQuestMap&_type=json&numOfRows=100&pageNo=${page}&arrange=A&eventStartDate=${SINCE}&lDongRegnCd=${regn}`;
         const text = await get(url);

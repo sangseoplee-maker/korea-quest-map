@@ -2427,4 +2427,711 @@ export const PLACES: Place[] = [
       ja: "天然記念物の海岸段丘の崖に沿って海の上を行く2.9kmの遊歩道。",
     },
   },
+  // ══════════════ 제주 ══════════════ (좌표: 한국관광공사 TourAPI 공공데이터, 등급은 임시)
+  // ── 제주 원도심·용두암
+  {
+    id: "yongduam", area: "jeju-oldtown", cat: "nature", tier: 1, lat: 33.514753, lon: 126.512498,
+    name: { ko: "용두암", en: "Yongduam Rock", zh: "龙头岩", ja: "竜頭岩" },
+    desc: {
+      ko: "바다에서 하늘로 치솟은 용 머리 모양의 현무암 바위. 해 질 녘 해안 산책로에서 보기 좋아요.",
+      en: "A basalt rock shaped like a dragon's head rising from the sea — best from the coastal path at sunset.",
+      zh: "形似从海中腾起的龙头的玄武岩，黄昏时从海岸步道观看最美。",
+      ja: "海から天へ伸びる竜の頭のような玄武岩。夕暮れの海岸遊歩道からの眺めが良い。",
+    },
+  },
+  {
+    id: "yongyeon", area: "jeju-oldtown", cat: "nature", tier: 2, lat: 33.515183, lon: 126.513901,
+    name: { ko: "용연 구름다리", en: "Yongyeon Gorge & Bridge", zh: "龙渊吊桥", ja: "龍淵の吊り橋" },
+    desc: {
+      ko: "용두암 옆 바다로 흘러드는 깊은 물웅덩이 위 출렁다리. 밤 조명이 예뻐요.",
+      en: "A suspension bridge over a deep emerald pool by Yongduam, lovely when lit at night.",
+      zh: "龙头岩旁深潭上的吊桥，夜间灯光很美。",
+      ja: "竜頭岩のそば、深い淵に架かる吊り橋。夜のライトアップがきれい。",
+    },
+  },
+  {
+    id: "gwandeokjeong", area: "jeju-oldtown", cat: "culture", tier: 1, lat: 33.513264, lon: 126.521958,
+    name: { ko: "관덕정·제주목 관아", en: "Gwandeokjeong & Jeju Mokgwana", zh: "观德亭·济州牧官衙", ja: "観徳亭・済州牧官衙" },
+    desc: {
+      ko: "제주에서 가장 오래된 조선 시대 정자와 옛 제주 관청 터. 앞마당에 돌하르방이 서 있어요.",
+      en: "Jeju's oldest Joseon pavilion beside the restored provincial office, guarded by dolhareubang statues.",
+      zh: "济州最古老的朝鲜时代亭子与复原的济州牧官衙，前院立着石头爷爷。",
+      ja: "済州最古の朝鮮時代の楼亭と復元された済州牧の役所。前庭にトルハルバンが立つ。",
+    },
+  },
+  {
+    id: "dongmun-market", area: "jeju-oldtown", cat: "food", tier: 1, lat: 33.511531, lon: 126.526046, also: ["shop"],
+    name: { ko: "동문재래시장", en: "Dongmun Traditional Market", zh: "东门传统市场", ja: "東門在来市場" },
+    desc: {
+      ko: "귤·갈치·오메기떡이 가득한 제주 최대 재래시장. 저녁엔 야시장 먹거리가 열려요.",
+      en: "Jeju's biggest traditional market — tangerines, hairtail and omegi rice cakes, plus a night food market.",
+      zh: "济州最大的传统市场，柑橘、带鱼、奥美基年糕应有尽有，晚上还有夜市。",
+      ja: "みかん・太刀魚・オメギ餅が並ぶ済州最大の在来市場。夜は屋台の夜市も。",
+    },
+  },
+  {
+    id: "heukdwaeji-street", area: "jeju-oldtown", cat: "food", tier: 2, lat: 33.515417, lon: 126.526861,
+    name: { ko: "제주 흑돼지거리", en: "Black Pork Street", zh: "黑猪肉一条街", ja: "黒豚通り" },
+    desc: {
+      ko: "숯불 흑돼지 구이집이 줄지어 있는 거리. 멜젓(멸치젓)에 찍어 먹어요.",
+      en: "A street of charcoal-grill restaurants serving Jeju black pork, dipped in anchovy sauce.",
+      zh: "炭烤济州黑猪肉餐厅林立的街道，蘸鳀鱼酱吃。",
+      ja: "炭火で焼く済州黒豚の店が並ぶ通り。カタクチイワシの塩辛につけて食べる。",
+    },
+  },
+  {
+    id: "samseonghyeol", area: "jeju-oldtown", cat: "culture", tier: 2, lat: 33.504146, lon: 126.528946,
+    name: { ko: "삼성혈", en: "Samseonghyeol", zh: "三姓穴", ja: "三姓穴" },
+    desc: {
+      ko: "탐라를 세운 세 신인이 땅에서 솟았다는 전설의 구멍과 숲.",
+      en: "The sacred site where three demigods who founded the Tamna kingdom are said to have emerged from the earth.",
+      zh: "传说中建立耽罗国的三位神人从地下涌出的洞穴与树林。",
+      ja: "耽羅を建てた三神人が地から湧き出たと伝わる穴と森。",
+    },
+  },
+  {
+    id: "jeju-folk-museum", area: "jeju-oldtown", cat: "culture", tier: 2, lat: 33.50639, lon: 126.531337,
+    name: { ko: "제주 민속자연사박물관", en: "Jeju Folklore & Natural History Museum", zh: "济州民俗自然史博物馆", ja: "済州民俗自然史博物館" },
+    desc: {
+      ko: "제주 화산 지형과 해녀·초가 생활을 한눈에 보는 박물관.",
+      en: "See Jeju's volcanic geology and the life of haenyeo divers and thatched villages in one place.",
+      zh: "一次了解济州火山地貌与海女、草屋生活的博物馆。",
+      ja: "済州の火山地形と海女・草葺き家の暮らしを一度に見られる博物館。",
+    },
+  },
+  {
+    id: "sarabong", area: "jeju-oldtown", cat: "hiking", tier: 2, lat: 33.517595, lon: 126.546139, also: ["view"],
+    name: { ko: "사라봉", en: "Sarabong Peak", zh: "纱罗峰", ja: "紗羅峰" },
+    desc: {
+      ko: "제주항과 시내를 내려다보는 낮은 오름. '사봉낙조'로 불리는 노을 명소.",
+      en: "A low volcanic cone above Jeju Port, famed for its sunset view.",
+      zh: "俯瞰济州港与市区的低矮火山丘，以晚霞闻名。",
+      ja: "済州港と市街を見下ろす低いオルム。夕焼けの名所。",
+    },
+  },
+  // ── 이호테우·도두봉
+  {
+    id: "iho-horse-lighthouse", area: "iho", cat: "view", tier: 1, lat: 33.501884, lon: 126.452066,
+    name: { ko: "이호테우 말등대", en: "Iho Tewoo Horse Lighthouses", zh: "梨湖海边木马灯塔", ja: "梨湖テウの馬の灯台" },
+    desc: {
+      ko: "방파제 끝에 선 빨간 말·흰 말 모양 등대. 제주 조랑말을 본떴어요.",
+      en: "A red and a white horse-shaped lighthouse at the breakwater tips, inspired by Jeju ponies.",
+      zh: "防波堤尽头的红白两座马形灯塔，以济州小马为原型。",
+      ja: "防波堤の先に立つ赤と白の馬の形の灯台。済州ポニーがモチーフ。",
+    },
+  },
+  {
+    id: "iho-beach", area: "iho", cat: "nature", tier: 2, lat: 33.497387, lon: 126.453145,
+    name: { ko: "이호테우해변", en: "Iho Tewoo Beach", zh: "梨湖海边", ja: "梨湖テウ海辺" },
+    desc: {
+      ko: "시내에서 가장 가까운 검은 모래 해변. 해 질 녘 말등대 실루엣이 예뻐요.",
+      en: "The closest beach to the city, with grey-black sand and horse-lighthouse silhouettes at sunset.",
+      zh: "离市区最近的海滩，黄昏时木马灯塔剪影很美。",
+      ja: "市街から一番近い黒っぽい砂浜。夕暮れの灯台のシルエットが美しい。",
+    },
+  },
+  {
+    id: "dodubong", area: "iho", cat: "view", tier: 2, lat: 33.5082, lon: 126.4688, also: ["hiking"],
+    name: { ko: "도두봉", en: "Dodubong Peak", zh: "道头峰", ja: "道頭峰" },
+    desc: {
+      ko: "공항 옆 작은 오름. 꼭대기에서 비행기 이착륙과 바다가 한눈에 보여요.",
+      en: "A small cone by the airport — watch planes land over the sea from the top.",
+      zh: "机场旁的小火山丘，山顶可看飞机起降与大海。",
+      ja: "空港脇の小さなオルム。頂上から飛行機の離着陸と海が見える。",
+    },
+  },
+  // ── 애월 한담·곽지
+  {
+    id: "handam-trail", area: "aewol", cat: "view", tier: 1, lat: 33.459198, lon: 126.310598,
+    name: { ko: "한담해안산책로", en: "Handam Coastal Walk", zh: "汉潭海岸步道", ja: "漢潭海岸散策路" },
+    desc: {
+      ko: "애월 바닷가 검은 바위 사이로 이어진 1.2km 산책길. 옥빛 바다와 카페 거리.",
+      en: "A 1.2 km path between black rocks and turquoise water, lined with seaside cafés.",
+      zh: "在涯月黑色礁石间延伸1.2公里的步道，碧绿海水与咖啡街。",
+      ja: "涯月の黒い岩の間を続く1.2kmの遊歩道。エメラルドの海とカフェ通り。",
+    },
+  },
+  {
+    id: "gwakji-beach", area: "aewol", cat: "nature", tier: 2, lat: 33.448506, lon: 126.303094,
+    name: { ko: "곽지해수욕장", en: "Gwakji Beach", zh: "郭支海水浴场", ja: "郭支海水浴場" },
+    desc: {
+      ko: "흰 모래와 얕은 물, 바닷가 용천수 노천탕 '과물'이 있는 해변.",
+      en: "White sand and shallow water, with an open-air spring bath fed by fresh groundwater.",
+      zh: "白沙浅水，海边还有涌泉露天浴池“果水”。",
+      ja: "白い砂と遠浅の海。海辺に湧水の露天風呂がある。",
+    },
+  },
+  // ── 협재·한림공원
+  {
+    id: "hyeopjae-beach", area: "hyeopjae", cat: "nature", tier: 1, lat: 33.394, lon: 126.2396,
+    name: { ko: "협재해수욕장", en: "Hyeopjae Beach", zh: "挟才海水浴场", ja: "挟才海水浴場" },
+    desc: {
+      ko: "눈앞에 비양도가 떠 있는 에메랄드빛 해변. 제주에서 가장 사랑받는 바다 중 하나.",
+      en: "An emerald-water beach facing Biyangdo island — one of Jeju's best-loved shores.",
+      zh: "正对飞扬岛的翡翠色海滩，是济州最受欢迎的海边之一。",
+      ja: "飛揚島を望むエメラルドの海。済州で最も愛される海辺のひとつ。",
+    },
+  },
+  {
+    id: "geumneung-beach", area: "hyeopjae", cat: "nature", tier: 2, lat: 33.390314, lon: 126.236024,
+    name: { ko: "금능해수욕장", en: "Geumneung Beach", zh: "金陵海水浴场", ja: "金陵海水浴場" },
+    desc: {
+      ko: "협재 옆 조용한 해변. 썰물이면 모래톱을 따라 멀리 걸어 나가요.",
+      en: "A quieter neighbour of Hyeopjae — at low tide you can walk far out on the sandbars.",
+      zh: "挟才旁的安静海滩，退潮时可沿沙洲走得很远。",
+      ja: "挟才の隣の静かな浜。干潮時は砂州を遠くまで歩ける。",
+    },
+  },
+  {
+    id: "hallim-park", area: "hyeopjae", cat: "nature", tier: 2, lat: 33.388635, lon: 126.241545,
+    name: { ko: "한림공원", en: "Hallim Park", zh: "翰林公园", ja: "翰林公園" },
+    desc: {
+      ko: "야자수길·용암동굴(협재굴·쌍용굴)·분재원이 있는 큰 식물원.",
+      en: "A large garden with palm avenues, lava caves and a bonsai garden.",
+      zh: "有椰子树大道、熔岩洞与盆景园的大型植物园。",
+      ja: "ヤシ並木・溶岩洞窟・盆栽園がある大きな植物園。",
+    },
+  },
+  // ── 신창 풍차해안
+  {
+    id: "sinchang-windmills", area: "sinchang", cat: "view", tier: 1, lat: 33.343417, lon: 126.173894, also: ["outdoor"],
+    name: { ko: "신창 풍차해안·싱계물공원", en: "Sinchang Windmill Coast", zh: "新昌风车海岸", ja: "新昌風車海岸" },
+    desc: {
+      ko: "바다 위 풍력발전기 사이로 걷는 나무 다리길. 노을 드라이브 명소.",
+      en: "A boardwalk over the sea among wind turbines — a classic sunset drive.",
+      zh: "在海上风力发电机之间行走的木栈道，看晚霞兜风的名所。",
+      ja: "海上の風車の間を歩く木の遊歩道。夕焼けドライブの名所。",
+    },
+  },
+  // ── 차귀도·수월봉
+  {
+    id: "chagwido", area: "suwolbong", cat: "nature", tier: 2, lat: 33.3116, lon: 126.1485,
+    name: { ko: "차귀도", en: "Chagwido Island", zh: "遮归岛", ja: "遮帰島" },
+    desc: {
+      ko: "제주 서쪽 끝 무인도. 자구내포구에서 배로 들어가 절벽 둘레길을 걸어요.",
+      en: "An uninhabited island off Jeju's western tip, reached by boat from Jagunae port.",
+      zh: "济州最西端的无人岛，从遮归内浦口乘船上岛，沿悬崖步道漫步。",
+      ja: "済州西端の無人島。チャグネ浦口から船で渡り崖の周遊路を歩く。",
+    },
+  },
+  {
+    id: "suwolbong", area: "suwolbong", cat: "nature", tier: 1, lat: 33.294759, lon: 126.16341, also: ["view"],
+    name: { ko: "수월봉", en: "Suwolbong", zh: "水月峰", ja: "水月峰" },
+    desc: {
+      ko: "화산재가 겹겹이 쌓인 해안 절벽(엉알길)과 노을이 멋진 지질 명소.",
+      en: "A geopark cliff where layers of volcanic ash are exposed — and a superb sunset spot.",
+      zh: "火山灰层层堆积的海岸悬崖地质名所，晚霞绝美。",
+      ja: "火山灰が幾重にも重なる海岸の崖が見られるジオパーク。夕日も絶景。",
+    },
+  },
+  // ── 저지예술인마을·환상숲
+  {
+    id: "jeju-moca", area: "jeoji", cat: "culture", tier: 2, lat: 33.339844, lon: 126.26566,
+    name: { ko: "제주현대미술관·저지예술인마을", en: "Jeju Museum of Contemporary Art", zh: "济州现代美术馆", ja: "済州現代美術館" },
+    desc: {
+      ko: "숲속 예술인 마을 안 미술관. 마을 길을 따라 작가 집과 갤러리가 이어져요.",
+      en: "A museum in a forest artists' village, with studios and galleries along the lanes.",
+      zh: "森林艺术家村里的美术馆，沿村路有艺术家工作室与画廊。",
+      ja: "森の芸術家村にある美術館。村の道沿いに作家の家やギャラリーが続く。",
+    },
+  },
+  {
+    id: "hwansang-forest", area: "jeoji", cat: "nature", tier: 2, lat: 33.322402, lon: 126.26292,
+    name: { ko: "환상숲곶자왈공원", en: "Hwansang Forest Gotjawal", zh: "幻想林树海公园", ja: "幻想の森コッチャワル公園" },
+    desc: {
+      ko: "용암 위에 자란 제주 숲 '곶자왈'을 해설과 함께 걷는 작은 숲.",
+      en: "Walk a 'gotjawal' — Jeju's unique forest growing on lava rubble — with a local guide.",
+      zh: "与讲解员一起漫步长在熔岩上的济州独特森林“树海”。",
+      ja: "溶岩の上に育つ済州独特の森コッチャワルを解説付きで歩く。",
+    },
+  },
+  {
+    id: "spirited-garden", area: "jeoji", cat: "nature", tier: 2, lat: 33.325885, lon: 126.255282,
+    name: { ko: "생각하는정원", en: "Spirited Garden", zh: "思考庭园", ja: "思索の庭" },
+    desc: {
+      ko: "한 농부가 수십 년 가꾼 분재 정원. 세계 정상들도 다녀간 곳.",
+      en: "A bonsai garden one farmer built over decades, visited by world leaders.",
+      zh: "一位农民数十年打造的盆景园，多国领导人曾到访。",
+      ja: "一人の農夫が数十年かけて造った盆栽庭園。各国首脳も訪れた。",
+    },
+  },
+  // ── 오설록 티뮤지엄
+  {
+    id: "osulloc", area: "osulloc", cat: "culture", tier: 1, lat: 33.306082, lon: 126.289392, also: ["cafe"],
+    name: { ko: "오설록 티뮤지엄", en: "O'sulloc Tea Museum", zh: "雪绿茶博物馆", ja: "オソルロク茶博物館" },
+    desc: {
+      ko: "넓은 녹차밭 옆 찻잔 모양 차 박물관. 녹차 아이스크림과 롤케이크가 인기.",
+      en: "A teacup-shaped museum beside vast green-tea fields — try the green-tea ice cream.",
+      zh: "广阔茶园旁茶杯造型的茶博物馆，绿茶冰淇淋很受欢迎。",
+      ja: "広い茶畑のそばの湯呑み形の茶博物館。抹茶アイスが人気。",
+    },
+  },
+  {
+    id: "aerospace-museum", area: "osulloc", cat: "culture", tier: 2, lat: 33.30435, lon: 126.299794, also: ["fun"],
+    name: { ko: "제주항공우주박물관", en: "Jeju Aerospace Museum", zh: "济州航空宇宙博物馆", ja: "済州航空宇宙博物館" },
+    desc: {
+      ko: "실물 비행기와 우주 체험관이 있는 큰 박물관. 아이와 가기 좋아요.",
+      en: "Real aircraft and space simulators in a large museum — great with kids.",
+      zh: "有实物飞机与太空体验馆的大型博物馆，适合亲子。",
+      ja: "実物の飛行機と宇宙体験館がある大きな博物館。子連れに良い。",
+    },
+  },
+  // ── 방주교회·본태박물관
+  {
+    id: "bangju-church", area: "bangju", cat: "culture", tier: 1, lat: 33.305159, lon: 126.38778,
+    name: { ko: "방주교회", en: "Bangju Church", zh: "方舟教会", ja: "方舟教会" },
+    desc: {
+      ko: "물 위에 뜬 노아의 방주를 본뜬 교회. 건축가 이타미 준의 작품으로 지붕이 하늘빛을 비춰요.",
+      en: "A church shaped like Noah's ark floating on water, by architect Itami Jun — its metal roof mirrors the sky.",
+      zh: "仿佛浮在水上的诺亚方舟造型教会，建筑师伊丹润作品，屋顶倒映天空。",
+      ja: "水に浮かぶノアの方舟を模した教会。建築家伊丹潤の作品で屋根に空が映る。",
+    },
+  },
+  {
+    id: "bonte-museum", area: "bangju", cat: "culture", tier: 2, lat: 33.30401, lon: 126.392545,
+    name: { ko: "본태박물관", en: "Bonte Museum", zh: "本态博物馆", ja: "本態博物館" },
+    desc: {
+      ko: "안도 다다오가 설계한 노출 콘크리트 박물관. 전통 공예와 현대 미술.",
+      en: "A concrete museum by Tadao Ando showing Korean crafts and contemporary art.",
+      zh: "安藤忠雄设计的清水混凝土博物馆，展示传统工艺与现代艺术。",
+      ja: "安藤忠雄設計のコンクリート打ち放しの博物館。伝統工芸と現代美術。",
+    },
+  },
+  {
+    id: "camellia-hill", area: "bangju", cat: "nature", tier: 2, lat: 33.289868, lon: 126.368255,
+    name: { ko: "카멜리아힐", en: "Camellia Hill", zh: "山茶花之丘", ja: "カメリアヒル" },
+    desc: {
+      ko: "겨울에 동백꽃이 피는 큰 정원. 12~2월이 가장 아름다워요.",
+      en: "A huge camellia garden at its best from December to February.",
+      zh: "冬季山茶花盛开的大型庭园，12月至2月最美。",
+      ja: "冬に椿が咲く大きな庭園。12〜2月が見ごろ。",
+    },
+  },
+  // ── 산방산·용머리해안
+  {
+    id: "sanbanggulsa", area: "sanbang", cat: "culture", tier: 1, lat: 33.237226, lon: 126.313336, also: ["hiking"],
+    name: { ko: "산방산·산방굴사", en: "Sanbangsan & Sanbanggulsa", zh: "山房山·山房窟寺", ja: "山房山・山房窟寺" },
+    desc: {
+      ko: "종 모양 거대한 용암 돔(395m) 중턱 동굴 절. 바다와 용머리해안이 내려다보여요.",
+      en: "A cave temple halfway up the 395 m bell-shaped lava dome, overlooking the sea.",
+      zh: "钟形巨大熔岩穹丘（395米）半山腰的洞窟寺，可俯瞰大海与龙头海岸。",
+      ja: "釣鐘形の巨大な溶岩ドーム(395m)中腹の洞窟寺。海と龍頭海岸を見下ろす。",
+    },
+  },
+  {
+    id: "yongmeori", area: "sanbang", cat: "nature", tier: 1, lat: 33.2317, lon: 126.3151,
+    name: { ko: "용머리해안·하멜상선", en: "Yongmeori Coast & Hamel Ship", zh: "龙头海岸·哈梅尔商船", ja: "龍頭海岸・ハメル商船" },
+    desc: {
+      ko: "수천만 년 쌓인 사암층 절벽 아래를 걷는 해안. 입구에 하멜이 탔던 배를 재현한 전시관.",
+      en: "Walk beneath cliffs of layered sandstone; a replica of Hamel's 17th-century ship stands at the entrance.",
+      zh: "在层层沙岩悬崖下行走的海岸，入口处有重现哈梅尔所乘船只的展馆。",
+      ja: "積み重なった砂岩層の崖下を歩く海岸。入口にハメルの船の復元展示館。",
+    },
+  },
+  {
+    id: "sagye-beach", area: "sanbang", cat: "nature", tier: 2, lat: 33.2285, lon: 126.3088,
+    name: { ko: "사계해변", en: "Sagye Beach", zh: "沙溪海边", ja: "沙渓海辺" },
+    desc: {
+      ko: "발자국 화석이 남은 바위와 형제섬이 보이는 해변. 산방산을 등지고 사진 찍기 좋아요.",
+      en: "A beach with fossil footprints in the rocks and views of Hyeongje Islets, backed by Sanbangsan.",
+      zh: "岩石上留有足迹化石、可望兄弟岛的海滩，背靠山房山拍照很美。",
+      ja: "足跡化石の残る岩と兄弟島が見える浜。山房山を背に写真を。",
+    },
+  },
+  // ── 송악산·알뜨르
+  {
+    id: "songaksan", area: "songaksan", cat: "hiking", tier: 1, lat: 33.1989, lon: 126.2903, also: ["view"],
+    name: { ko: "송악산 둘레길", en: "Songaksan Trail", zh: "松岳山环山步道", ja: "松岳山の周遊路" },
+    desc: {
+      ko: "바다 절벽 위를 걷는 둘레길. 마라도·가파도·형제섬과 산방산이 한눈에.",
+      en: "A cliff-top loop with views of Marado, Gapado, Hyeongje Islets and Sanbangsan.",
+      zh: "在海边悬崖上行走的环山步道，马罗岛、加波岛、兄弟岛与山房山尽收眼底。",
+      ja: "海の崖の上を歩く周遊路。馬羅島・加波島・兄弟島・山房山を一望。",
+    },
+  },
+  {
+    id: "alddreu", area: "songaksan", cat: "culture", tier: 2, lat: 33.2091, lon: 126.2785,
+    name: { ko: "알뜨르비행장", en: "Alddreu Airfield", zh: "阿尔德鲁机场遗址", ja: "アルトゥル飛行場跡" },
+    desc: {
+      ko: "일제강점기 비행기 격납고가 밭 사이에 남은 역사 유적.",
+      en: "Concrete hangars from the Japanese occupation era, still standing among farm fields.",
+      zh: "日据时期的飞机机库残存于田野间的历史遗址。",
+      ja: "日本統治時代の格納庫が畑の中に残る歴史遺跡。",
+    },
+  },
+  // ── 중문·주상절리
+  {
+    id: "jusangjeolli", area: "jungmun", cat: "nature", tier: 1, lat: 33.2371, lon: 126.4274, also: ["view"],
+    name: { ko: "대포 주상절리대", en: "Daepo Columnar Joints", zh: "大浦柱状节理带", ja: "大浦柱状節理" },
+    desc: {
+      ko: "용암이 식으며 생긴 육각 돌기둥 절벽에 파도가 부서지는 곳.",
+      en: "Hexagonal basalt columns formed by cooling lava, with waves crashing against them.",
+      zh: "熔岩冷却形成的六角形石柱悬崖，海浪拍打其间。",
+      ja: "溶岩が冷えてできた六角柱の崖に波が砕ける。",
+    },
+  },
+  {
+    id: "cheonjeyeon-falls", area: "jungmun", cat: "nature", tier: 1, lat: 33.252626, lon: 126.418418,
+    name: { ko: "천제연폭포·선임교", en: "Cheonjeyeon Falls & Seonimgyo", zh: "天帝渊瀑布·仙临桥", ja: "天帝淵瀑布・仙臨橋" },
+    desc: {
+      ko: "3단으로 떨어지는 폭포와 계곡 위 칠선녀 아치교.",
+      en: "A three-tier waterfall and the 'Seven Nymphs' arch bridge over the gorge.",
+      zh: "三段落下的瀑布与峡谷上的七仙女拱桥。",
+      ja: "三段に落ちる滝と渓谷に架かる七仙女のアーチ橋。",
+    },
+  },
+  {
+    id: "yeomiji", area: "jungmun", cat: "nature", tier: 2, lat: 33.25205, lon: 126.41457,
+    name: { ko: "여미지식물원", en: "Yeomiji Botanical Garden", zh: "如美地植物园", ja: "如美地植物園" },
+    desc: {
+      ko: "큰 유리 온실에 열대 식물이 가득한 식물원.",
+      en: "A botanical garden with a huge glass conservatory of tropical plants.",
+      zh: "大型玻璃温室里满是热带植物的植物园。",
+      ja: "大きなガラス温室に熱帯植物があふれる植物園。",
+    },
+  },
+  {
+    id: "saekdal-beach", area: "jungmun", cat: "nature", tier: 2, lat: 33.244169, lon: 126.405574, also: ["outdoor"],
+    name: { ko: "중문색달해수욕장", en: "Jungmun Saekdal Beach", zh: "中文穑达海水浴场", ja: "中文穡達海水浴場" },
+    desc: {
+      ko: "파도가 높아 서핑을 즐기는 모래 해변.",
+      en: "A sandy beach with strong waves, popular for surfing.",
+      zh: "浪大、适合冲浪的沙滩。",
+      ja: "波が高くサーフィンに人気の砂浜。",
+    },
+  },
+  // ── 한라산 백록담
+  {
+    id: "baengnokdam", area: "hallasan", cat: "hiking", tier: 1, lat: 33.3623, lon: 126.5334, also: ["nature"],
+    name: { ko: "한라산 백록담", en: "Hallasan Baengnokdam", zh: "汉拿山白鹿潭", ja: "漢拏山 白鹿潭" },
+    desc: {
+      ko: "남한에서 가장 높은 산(1,947m) 꼭대기 분화구 호수. 성판악·관음사 길로만 오르고 예약이 필요해요.",
+      en: "The crater lake atop South Korea's highest peak (1,947 m). Only the Seongpanak and Gwaneumsa trails reach it, and a reservation is needed.",
+      zh: "韩国最高峰（1947米）山顶的火山口湖，只能经城板岳或观音寺路线登顶，需预约。",
+      ja: "韓国最高峰(1,947m)山頂の火口湖。城板岳・観音寺コースのみで要予約。",
+    },
+  },
+  {
+    id: "witse-oreum", area: "hallasan", cat: "hiking", tier: 2, lat: 33.3608, lon: 126.5207,
+    name: { ko: "윗세오름", en: "Witse Oreum", zh: "威势岳", ja: "ウィッセオルム" },
+    desc: {
+      ko: "영실·어리목에서 오르는 한라산 고원. 겨울 눈꽃이 장관이에요.",
+      en: "A high plateau on Hallasan reached from Yeongsil or Eorimok — spectacular in winter snow.",
+      zh: "从灵室或御里牧登上的汉拿山高原，冬季雪景壮观。",
+      ja: "霊室・御里牧から登る漢拏山の高原。冬の樹氷が見事。",
+    },
+  },
+  // ── 서귀포 원도심·천지연
+  {
+    id: "cheonjiyeon-falls", area: "seogwipo", cat: "nature", tier: 1, lat: 33.244717, lon: 126.559551,
+    name: { ko: "천지연폭포", en: "Cheonjiyeon Falls", zh: "天地渊瀑布", ja: "天地淵瀑布" },
+    desc: {
+      ko: "난대림 골짜기 끝 22m 폭포. 밤 10시까지 조명을 켜 밤 산책도 좋아요.",
+      en: "A 22 m waterfall at the end of a subtropical gorge, lit until 10 pm for night walks.",
+      zh: "亚热带林峡谷尽头的22米瀑布，开灯至晚上10点，适合夜游。",
+      ja: "亜熱帯林の谷の奥の22mの滝。夜10時までライトアップされ夜散歩にも。",
+    },
+  },
+  {
+    id: "saeyeongyo", area: "seogwipo", cat: "view", tier: 1, lat: 33.239201, lon: 126.558424, heading: 31,
+    name: { ko: "새연교·새섬", en: "Saeyeongyo Bridge & Saeseom", zh: "新缘桥·鸟岛", ja: "セヨン橋・セ島" },
+    desc: {
+      ko: "서귀포항과 새섬을 잇는 돛 모양 다리. 밤 조명이 아름다워요.",
+      en: "A sail-shaped footbridge to Saeseom island, beautifully lit at night.",
+      zh: "连接西归浦港与鸟岛的帆形人行桥，夜景很美。",
+      ja: "西帰浦港とセ島を結ぶ帆の形の橋。夜のライトアップが美しい。",
+    },
+  },
+  {
+    id: "jeongbang-falls", area: "seogwipo", cat: "nature", tier: 1, lat: 33.244748, lon: 126.57305,
+    name: { ko: "정방폭포", en: "Jeongbang Falls", zh: "正房瀑布", ja: "正房瀑布" },
+    desc: {
+      ko: "바다로 곧장 떨어지는 23m 폭포. 아시아에서 드문 해안 폭포예요.",
+      en: "A 23 m waterfall that plunges straight into the sea — a rare coastal waterfall.",
+      zh: "直接落入大海的23米瀑布，亚洲罕见的海岸瀑布。",
+      ja: "海へ直接落ちる23mの滝。アジアでも珍しい海岸の滝。",
+    },
+  },
+  {
+    id: "oedolgae", area: "seogwipo", cat: "view", tier: 2, lat: 33.240262, lon: 126.546216, also: ["hiking"],
+    name: { ko: "외돌개", en: "Oedolgae Rock", zh: "外石", ja: "ウェドルゲ" },
+    desc: {
+      ko: "바다에 홀로 선 20m 바위기둥. 올레 7코스 시작점.",
+      en: "A lone 20 m sea stack at the start of Olle Trail 7.",
+      zh: "海中独立的20米石柱，偶来7号路线起点。",
+      ja: "海に一本立つ20mの岩柱。オルレ7コースの起点。",
+    },
+  },
+  {
+    id: "lee-jungseop-street", area: "seogwipo", cat: "culture", tier: 2, lat: 33.245491, lon: 126.564459,
+    name: { ko: "이중섭거리·미술관", en: "Lee Jung-seop Street", zh: "李仲燮街·美术馆", ja: "李仲燮通り・美術館" },
+    desc: {
+      ko: "화가 이중섭이 살던 초가와 미술관이 있는 예술 거리.",
+      en: "An art street with the thatched room where painter Lee Jung-seop lived and his museum.",
+      zh: "有画家李仲燮故居草屋与美术馆的艺术街。",
+      ja: "画家・李仲燮が暮らした草葺き家と美術館がある芸術通り。",
+    },
+  },
+  {
+    id: "olle-market", area: "seogwipo", cat: "food", tier: 1, lat: 33.25015, lon: 126.563232, also: ["shop"],
+    name: { ko: "서귀포매일올레시장", en: "Seogwipo Maeil Olle Market", zh: "西归浦每日偶来市场", ja: "西帰浦毎日オルレ市場" },
+    desc: {
+      ko: "서귀포 대표 시장. 흑돼지 꼬치·한라봉·회 포장이 인기.",
+      en: "Seogwipo's main market — black-pork skewers, hallabong oranges and sashimi to go.",
+      zh: "西归浦代表市场，黑猪肉串、汉拿峰橘子、生鱼片外带很受欢迎。",
+      ja: "西帰浦の代表的な市場。黒豚串・漢拏峰みかん・刺身の持ち帰りが人気。",
+    },
+  },
+  // ── 쇠소깍·보목
+  {
+    id: "soesokkak", area: "soesokkak", cat: "nature", tier: 1, lat: 33.253, lon: 126.6227, also: ["outdoor"],
+    name: { ko: "쇠소깍", en: "Soesokkak Gorge", zh: "牛沼口", ja: "ソェソッカク" },
+    desc: {
+      ko: "민물과 바닷물이 만나는 옥빛 계곡. 투명 카약과 전통 뗏목 '테우'를 타요.",
+      en: "A jade-green gorge where fresh and sea water meet — ride clear kayaks or a traditional 'tewoo' raft.",
+      zh: "淡水与海水交汇的碧绿峡谷，可乘透明皮划艇或传统木筏。",
+      ja: "淡水と海水が出会う翡翠色の渓谷。透明カヤックや伝統の筏テウに乗れる。",
+    },
+  },
+  // ── 위미·남원 큰엉
+  {
+    id: "wimi-camellia", area: "namwon", cat: "nature", tier: 2, lat: 33.272875, lon: 126.674999,
+    name: { ko: "위미 동백나무군락", en: "Wimi Camellia Grove", zh: "为美山茶树群落", ja: "為美の椿群落" },
+    desc: {
+      ko: "한 할머니가 심은 동백 숲. 12~2월 붉은 꽃길.",
+      en: "A camellia grove planted by one grandmother, red with blossoms Dec–Feb.",
+      zh: "一位奶奶种下的山茶林，12至2月红花满径。",
+      ja: "一人のおばあさんが植えた椿の森。12〜2月は赤い花の道。",
+    },
+  },
+  {
+    id: "keuneong", area: "namwon", cat: "view", tier: 2, lat: 33.27335, lon: 126.703712, also: ["hiking"],
+    name: { ko: "남원 큰엉해안", en: "Namwon Keuneong Coast", zh: "南元大岩洞海岸", ja: "南元クノン海岸" },
+    desc: {
+      ko: "바다 절벽 위 산책길. 나무 터널 사이로 한반도 모양 하늘이 보여요.",
+      en: "A cliff-top walk where a gap in the trees frames the sky in the shape of the Korean peninsula.",
+      zh: "海边悬崖上的步道，树林隧道中可见朝鲜半岛形状的天空。",
+      ja: "海の崖の上の散策路。木のトンネルの間に朝鮮半島の形の空が見える。",
+    },
+  },
+  // ── 표선·제주민속촌
+  {
+    id: "jeju-folk-village", area: "pyoseon", cat: "culture", tier: 2, lat: 33.321287, lon: 126.843088,
+    name: { ko: "제주민속촌", en: "Jeju Folk Village", zh: "济州民俗村", ja: "済州民俗村" },
+    desc: {
+      ko: "옛 제주 초가·관아·해녀 마을을 옮겨 놓은 야외 박물관.",
+      en: "An open-air museum of relocated thatched houses, offices and a haenyeo fishing village.",
+      zh: "搬来旧时济州草屋、官衙与海女村的露天博物馆。",
+      ja: "昔の済州の草葺き家や役所、海女村を移築した野外博物館。",
+    },
+  },
+  {
+    id: "pyoseon-beach", area: "pyoseon", cat: "nature", tier: 2, lat: 33.325634, lon: 126.842411,
+    name: { ko: "표선해수욕장", en: "Pyoseon Beach", zh: "表善海水浴场", ja: "表善海水浴場" },
+    desc: {
+      ko: "썰물이면 둥근 호수처럼 넓은 백사장이 드러나는 해변.",
+      en: "At low tide a vast round white-sand flat appears like a lagoon.",
+      zh: "退潮时露出如圆湖般宽阔白沙滩的海水浴场。",
+      ja: "干潮時に丸い湖のような広い白砂が現れる浜。",
+    },
+  },
+  // ── 성읍민속마을
+  {
+    id: "seongeup-village", area: "seongeup", cat: "culture", tier: 1, lat: 33.394343, lon: 126.801584,
+    name: { ko: "성읍민속마을", en: "Seongeup Folk Village", zh: "城邑民俗村", ja: "城邑民俗村" },
+    desc: {
+      ko: "돌담 골목과 초가가 그대로 남은 조선 시대 정의현 마을. 지금도 사람이 살아요.",
+      en: "A lived-in Joseon-era county town of thatched houses and basalt-walled lanes.",
+      zh: "石墙小巷与草屋原样保存的朝鲜时代旌义县村落，至今仍有人居住。",
+      ja: "石垣の路地と草葺き家が残る朝鮮時代の旌義県の村。今も人が暮らす。",
+    },
+  },
+  // ── 섭지코지
+  {
+    id: "seopjikoji", area: "seopjikoji", cat: "nature", tier: 1, lat: 33.423633, lon: 126.929731, also: ["view"],
+    name: { ko: "섭지코지", en: "Seopjikoji", zh: "涉地可支", ja: "ソプチコジ" },
+    desc: {
+      ko: "붉은 오름 위 하얀 등대와 바다의 선돌바위가 있는 초원 곶.",
+      en: "A grassy headland with a white lighthouse on a red cinder hill and a standing sea rock.",
+      zh: "红色火山丘上有白色灯塔、海中有立石的草原海岬。",
+      ja: "赤いオルムの上に白い灯台、海に立石がある草原の岬。",
+    },
+  },
+  {
+    id: "aqua-planet", area: "seopjikoji", cat: "fun", tier: 2, lat: 33.432802, lon: 126.927844,
+    name: { ko: "아쿠아플라넷 제주", en: "Aqua Planet Jeju", zh: "济州水族馆", ja: "アクアプラネット済州" },
+    desc: {
+      ko: "대형 수조와 해녀 공연이 있는 큰 아쿠아리움. 비 오는 날 좋아요.",
+      en: "A big aquarium with a giant tank and haenyeo shows — good on rainy days.",
+      zh: "有大型水槽与海女表演的大型水族馆，适合雨天。",
+      ja: "巨大水槽と海女ショーがある大きな水族館。雨の日に。",
+    },
+  },
+  // ── 성산일출봉·광치기
+  {
+    id: "seongsan-ilchulbong", area: "seongsan", cat: "hiking", tier: 1, lat: 33.45808, lon: 126.9415, also: ["view", "nature"],
+    name: { ko: "성산일출봉", en: "Seongsan Ilchulbong", zh: "城山日出峰", ja: "城山日出峰" },
+    desc: {
+      ko: "바다에서 솟은 응회구(182m). 유네스코 세계자연유산, 정상 분화구에서 해돋이를 봐요.",
+      en: "A 182 m tuff cone rising from the sea — UNESCO World Natural Heritage and Jeju's sunrise spot.",
+      zh: "从海中升起的182米凝灰岩丘，联合国教科文组织世界自然遗产，在山顶火山口看日出。",
+      ja: "海からそびえる182mの凝灰岩丘。ユネスコ世界自然遺産で、山頂火口から日の出を。",
+    },
+  },
+  {
+    id: "gwangchigi", area: "seongsan", cat: "nature", tier: 2, lat: 33.45151, lon: 126.924636,
+    name: { ko: "광치기해변", en: "Gwangchigi Beach", zh: "广峙其海边", ja: "クァンチギ海辺" },
+    desc: {
+      ko: "썰물에 초록 이끼 덮인 용암 바위가 드러나고 일출봉이 비치는 해변.",
+      en: "At low tide moss-green lava rocks appear, with Ilchulbong reflected behind.",
+      zh: "退潮时露出长满青苔的熔岩，映着日出峰的海滩。",
+      ja: "干潮に緑の苔むした溶岩が現れ、日出峰が映る浜。",
+    },
+  },
+  // ── 우도
+  {
+    id: "udobong", area: "udo", cat: "hiking", tier: 1, lat: 33.491532, lon: 126.965127, also: ["view"],
+    name: { ko: "우도봉·우도 등대", en: "Udobong & Udo Lighthouse", zh: "牛岛峰·牛岛灯塔", ja: "牛島峰・牛島灯台" },
+    desc: {
+      ko: "소가 누운 모양의 섬 우도에서 가장 높은 언덕. 등대공원과 검멀레 절벽.",
+      en: "The highest hill on cow-shaped Udo, with a lighthouse park and the black-sand Geommeolle cliffs.",
+      zh: "形似卧牛的牛岛最高的山丘，有灯塔公园与黑沙悬崖。",
+      ja: "牛が伏せた形の牛島で一番高い丘。灯台公園と黒砂の崖。",
+    },
+  },
+  {
+    id: "seobin-baeksa", area: "udo", cat: "nature", tier: 1, lat: 33.50265, lon: 126.943738,
+    name: { ko: "서빈백사(홍조단괴 해변)", en: "Seobin Baeksa Beach", zh: "西滨白沙", ja: "西浜白沙" },
+    desc: {
+      ko: "하얀 홍조단괴 알갱이 해변. 물빛이 열대 바다처럼 맑아요.",
+      en: "A beach of white rhodolith grains with tropical-clear water.",
+      zh: "由白色红藻团块颗粒构成的海滩，海水如热带般清澈。",
+      ja: "白い紅藻団塊の粒の浜。熱帯の海のように澄んだ水。",
+    },
+  },
+  {
+    id: "hagosudong", area: "udo", cat: "nature", tier: 2, lat: 33.514243, lon: 126.957442,
+    name: { ko: "하고수동해변", en: "Hagosudong Beach", zh: "下高水洞海边", ja: "下高水洞海辺" },
+    desc: {
+      ko: "우도 북쪽 얕고 잔잔한 옥빛 해변. 땅콩 아이스크림 가게가 모여 있어요.",
+      en: "A calm, shallow turquoise beach on Udo's north side, with peanut ice-cream stands.",
+      zh: "牛岛北边浅而平静的碧绿海滩，花生冰淇淋店聚集。",
+      ja: "牛島北側の浅く穏やかなエメラルドの浜。ピーナッツアイスの店が集まる。",
+    },
+  },
+  // ── 세화·평대
+  {
+    id: "sehwa-beach", area: "sehwa", cat: "nature", tier: 2, lat: 33.525289, lon: 126.861237,
+    name: { ko: "세화해변", en: "Sehwa Beach", zh: "细花海边", ja: "細花海辺" },
+    desc: {
+      ko: "하얀 모래와 옥빛 바다, 해안도로 카페가 이어지는 동쪽 해변.",
+      en: "A white-sand, turquoise beach on the east coast with cafés along the coastal road.",
+      zh: "白沙与碧海、海岸公路咖啡馆林立的东部海滩。",
+      ja: "白い砂とエメラルドの海、海岸道路のカフェが続く東の浜。",
+    },
+  },
+  {
+    id: "sehwa-market", area: "sehwa", cat: "food", tier: 2, lat: 33.526146, lon: 126.857326, also: ["shop"],
+    name: { ko: "세화민속오일시장", en: "Sehwa Five-day Market", zh: "细花民俗五日市场", ja: "細花民俗五日市" },
+    desc: {
+      ko: "5·10으로 끝나는 날 열리는 바닷가 오일장.",
+      en: "A seaside market held on days ending in 5 and 0.",
+      zh: "逢5、10号开市的海边五日集市。",
+      ja: "5と0のつく日に開かれる海辺の市。",
+    },
+  },
+  // ── 월정리·만장굴
+  {
+    id: "woljeong-beach", area: "woljeong", cat: "nature", tier: 1, lat: 33.555046, lon: 126.79823, also: ["cafe"],
+    name: { ko: "월정리해변", en: "Woljeong-ri Beach", zh: "月汀里海边", ja: "月汀里海辺" },
+    desc: {
+      ko: "하얀 모래와 투명한 바다 앞 카페 거리. 해안 풍차가 함께 보여요.",
+      en: "Clear water and white sand fronted by a café strip, with wind turbines along the shore.",
+      zh: "白沙清海前的咖啡街，可见海岸风车。",
+      ja: "白い砂と透明な海の前にカフェ通り。海岸の風車も見える。",
+    },
+  },
+  {
+    id: "manjanggul", area: "woljeong", cat: "nature", tier: 1, lat: 33.528016, lon: 126.770665,
+    name: { ko: "만장굴", en: "Manjanggul Lava Tube", zh: "万丈窟", ja: "萬丈窟" },
+    desc: {
+      ko: "세계에서 손꼽히는 긴 용암동굴. 1km 구간을 걸어 7.6m 용암석주까지. 유네스코 세계자연유산.",
+      en: "One of the world's great lava tubes — walk 1 km to the 7.6 m lava column. UNESCO World Heritage.",
+      zh: "世界数一数二的长熔岩洞，步行1公里可至7.6米熔岩柱，联合国教科文组织世界遗产。",
+      ja: "世界有数の長い溶岩洞窟。1km歩いて7.6mの溶岩石柱へ。ユネスコ世界遺産。",
+    },
+  },
+  // ── 비자림·다랑쉬오름
+  {
+    id: "bijarim", area: "bijarim", cat: "nature", tier: 1, lat: 33.486222, lon: 126.807476, also: ["hiking"],
+    name: { ko: "비자림", en: "Bijarim Forest", zh: "榧子林", ja: "榧子林" },
+    desc: {
+      ko: "500~800년 된 비자나무 2,800여 그루가 자라는 숲. 붉은 화산송이 길을 걸어요.",
+      en: "A forest of some 2,800 nutmeg-yew trees, 500–800 years old, on paths of red volcanic scoria.",
+      zh: "生长着约2800棵500至800年树龄榧树的森林，走在红色火山渣小径上。",
+      ja: "樹齢500〜800年の榧の木2,800本余りの森。赤い火山礫の道を歩く。",
+    },
+  },
+  {
+    id: "darangswi", area: "bijarim", cat: "hiking", tier: 1, lat: 33.475968, lon: 126.822817, also: ["view"],
+    name: { ko: "다랑쉬오름", en: "Darangswi Oreum", zh: "月朗峰", ja: "タランシオルム" },
+    desc: {
+      ko: "깊은 원형 분화구를 가진 '오름의 여왕'. 정상에서 성산일출봉과 동쪽 오름 군락이 보여요.",
+      en: "The 'queen of oreum' with a deep round crater; views to Ilchulbong and the eastern cones.",
+      zh: "拥有深圆形火山口的“火山丘女王”，山顶可望城山日出峰与东部火山丘群。",
+      ja: "深い円形の火口を持つ「オルムの女王」。頂上から日出峰と東のオルム群が見える。",
+    },
+  },
+  {
+    id: "yongnuni", area: "bijarim", cat: "hiking", tier: 2, lat: 33.458776, lon: 126.832041,
+    name: { ko: "용눈이오름", en: "Yongnuni Oreum", zh: "龙眼岳", ja: "ヨンヌニオルム" },
+    desc: {
+      ko: "부드러운 곡선의 분화구 셋이 겹친 오름. 사진가 김영갑이 사랑한 곳 (휴식년 여부 확인).",
+      en: "Soft curves of three overlapping craters, beloved by photographer Kim Young-gap (check if it is closed for rest).",
+      zh: "三个火山口重叠、曲线柔和的火山丘，摄影家金永甲的最爱（请确认是否休养封闭）。",
+      ja: "三つの火口が重なる柔らかな曲線のオルム。写真家キム・ヨンガプが愛した（休息年か要確認）。",
+    },
+  },
+  // ── 절물·돌문화공원
+  {
+    id: "jeolmul", area: "jeolmul", cat: "nature", tier: 2, lat: 33.440047, lon: 126.625202, also: ["hiking"],
+    name: { ko: "절물자연휴양림", en: "Jeolmul Natural Forest", zh: "节物自然休养林", ja: "節物自然休養林" },
+    desc: {
+      ko: "쭉 뻗은 삼나무 숲 산책로와 약수터가 있는 휴양림.",
+      en: "A recreation forest of tall cedars with walking trails and a mineral spring.",
+      zh: "有挺拔杉树林步道与药泉的自然休养林。",
+      ja: "まっすぐな杉林の遊歩道と湧き水がある休養林。",
+    },
+  },
+  {
+    id: "stone-park", area: "jeolmul", cat: "culture", tier: 2, lat: 33.446621, lon: 126.663993,
+    name: { ko: "제주돌문화공원", en: "Jeju Stone Park", zh: "济州石文化公园", ja: "済州石文化公園" },
+    desc: {
+      ko: "제주 창조 신화와 돌하르방·돌담·초가를 담은 넓은 공원과 박물관.",
+      en: "A vast park and museum on Jeju's creation myth, dolhareubang, stone walls and thatched houses.",
+      zh: "展现济州创世神话与石头爷爷、石墙、草屋的广阔公园与博物馆。",
+      ja: "済州の創世神話とトルハルバン・石垣・草葺き家を伝える広い公園と博物館。",
+    },
+  },
+  {
+    id: "ecoland", area: "jeolmul", cat: "fun", tier: 2, lat: 33.455349, lon: 126.668853,
+    name: { ko: "에코랜드 테마파크", en: "EcoLand Theme Park", zh: "生态乐园", ja: "エコランド" },
+    desc: {
+      ko: "곶자왈 숲속을 기차로 도는 테마파크.",
+      en: "A theme park where a little train loops through the gotjawal forest.",
+      zh: "乘小火车穿越树海森林的主题乐园。",
+      ja: "コッチャワルの森を汽車で巡るテーマパーク。",
+    },
+  },
+  // ── 함덕·서우봉
+  {
+    id: "hamdeok-beach", area: "hamdeok", cat: "nature", tier: 1, lat: 33.542827, lon: 126.67051,
+    name: { ko: "함덕해수욕장·서우봉", en: "Hamdeok Beach & Seoubong", zh: "咸德海水浴场·犀牛峰", ja: "咸徳海水浴場・犀牛峰" },
+    desc: {
+      ko: "얕고 맑은 에메랄드 바다와 서우봉 산책길. 봄엔 유채꽃이 덮어요.",
+      en: "Shallow emerald water beside the Seoubong hill path, yellow with rapeseed in spring.",
+      zh: "浅而清澈的翡翠色海水与犀牛峰步道，春天开满油菜花。",
+      ja: "浅く澄んだエメラルドの海と犀牛峰の散策路。春は菜の花に覆われる。",
+    },
+  },
 ];

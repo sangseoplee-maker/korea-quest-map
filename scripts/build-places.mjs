@@ -86,7 +86,7 @@ async function call(svc, op, params) {
  */
 const districtCache = new Map();
 // 도시별 관광공사 코드: 법정동 시도(국문) · 옛 지역코드(외국어)
-const CITY_CODE = { seoul: { regn: 11, area: 1 }, busan: { regn: 26, area: 6 }, gangwon: { regn: 51, area: 32 } }; // 강원특별자치도 법정동 51·관광공사 지역 32
+const CITY_CODE = { seoul: { regn: 11, area: 1 }, busan: { regn: 26, area: 6 }, gangwon: { regn: 51, area: 32 }, jeju: { regn: 50, area: 39 } }; // 강원특별자치도 법정동 51·관광공사 지역 32, 제주특별자치도 50·39 (제주시 110/4·서귀포시 130/3)
 async function fetchDistrict(lang, code, city = "seoul") {
   const cc = CITY_CODE[city] || CITY_CODE.seoul;
   const key = `${lang}-${city}-${code}`;
