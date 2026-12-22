@@ -3,8 +3,8 @@
  * - .ics 파일(iCalendar, RFC 5545): 아이폰은 Safari가 '캘린더에 추가' 창을 띄우고, 안드로이드·PC는 파일을 받아 열면 캘린더로
  * - Google 캘린더 추가 링크(calendar.google.com/calendar/render?action=TEMPLATE): 일정 하나만 실을 수 있어
  *   코스는 '코스 전체 한 일정 + 메모에 장소별 시각'으로 넣음
- * - 앱(Capacitor): window.Capacitor.Plugins.CapacitorCalendar(@ebarooni/capacitor-calendar)가 있으면
- *   운영체제 '일정 추가' 화면(아이폰 EventKitUI, 안드로이드 캘린더 앱)을 권한 요청 없이 띄움. 플러그인이 없으면 Google 링크만.
+ * - 앱(Capacitor): @ebarooni/capacitor-calendar로 운영체제 '일정 추가' 화면(아이폰 EventKitUI, 안드로이드 캘린더 앱의
+ *   일정 추가 인텐트)을 띄움. 권한 요청 없음(사용자가 화면에서 저장해야 들어감). Google 링크도 같이.
  * 시각은 모두 한국 시간(KST, UTC+9)으로 받고 UTC로 적음.
  */
 
@@ -112,20 +112,21 @@ export function openIcs(events: CalEvent[], fileName: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-/** 앱(Capacitor) 안인지, 기기 캘린더 플러그인이 있는지 */
+/** 앱(Capacitor) 안이면 기기 '일정 추가' 화면 플러그인 (@ebarooni/capacitor-calendar, 웹에서는 불러오지 않음) */
 interface CalPlugin {
   createEventWithPrompt(o: { title: string; location?: string; startDate?: number; endDate?: number; isAllDay?: boolean; description?: string; url?: string }): Promise<unknown>;
 }
 interface CapGlobal {
   isNativePlatform?: () => boolean;
-  Plugins?: Record<string, unknown>;
 }
 export function nativeCalendar(): CalPlugin | null {
-  if (typeof window === "undefined") return null;
-  const cap = (window as unknown as { Capacitor?: CapGlobal }).Capacitor;
-  if (!cap?.isNativePlatform?.()) return null;
-  const p = cap.Plugins?.CapacitorCalendar as CalPlugin | undefined;
-  return p && typeof p.createEventWithPrompt === "function" ? p : null;
+  if (!isNativeApp()) return null;
+  return {
+    async createEventWithPrompt(o) {
+      const { CapacitorCalendar } = await import("@ebarooni/capacitor-calendar");
+      return CapacitorCalendar.createEventWithPrompt(o);
+    },
+  };
 }
 export function isNativeApp() {
   if (typeof window === "undefined") return false;

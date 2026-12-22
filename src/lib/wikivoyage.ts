@@ -20,7 +20,6 @@ interface WvFile {
   areas: Record<string, string>;
 }
 
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
 let once: Promise<WvFile> | null = null;
 export function loadWikivoyage(): Promise<WvFile> {

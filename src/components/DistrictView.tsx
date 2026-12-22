@@ -16,7 +16,6 @@ import s from "./DistrictView.module.css";
  * 계절과 시각(해 위치·그림자·밤 불빛)을 바꿔 볼 수 있음.
  */
 
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
 
 export const DISTRICT_TEXT = {

@@ -34,7 +34,6 @@ export interface Youtubers {
   items: YtSpot[];
 }
 
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
 let once: Promise<Youtubers> | null = null;
 export function loadYoutubers(): Promise<Youtubers> {

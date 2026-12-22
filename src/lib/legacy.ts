@@ -26,7 +26,6 @@ export interface LegacyData {
   items: LegacySpot[];
 }
 
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
 let once: Promise<LegacyData> | null = null;
 export function loadLegacy(): Promise<LegacyData> {

@@ -4,6 +4,10 @@
 <dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>퀘스트 장소에 도착했는지 확인해 스탬프를 찍고, 가까운 퀘스트를 알려 드리는 데 씁니다. 정확한 위치는 기기 안에서만 비교하고 저장하지 않습니다. (Used to confirm you arrived at a quest spot and to tell you about nearby quests. Your exact location is compared on the device only and never stored.)</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>코스·행사 일정을 내 캘린더에 넣을 때 씁니다. 캘린더 내용은 읽지 않습니다. (Used to add course and event plans to your calendar. Your calendar is never read.)</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>코스·행사 일정을 내 캘린더에 넣을 때 씁니다. 캘린더 내용은 읽지 않습니다. (Used to add course and event plans to your calendar. Your calendar is never read.)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>

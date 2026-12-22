@@ -13,8 +13,9 @@ android {
     defaultConfig {
         applicationId "com.seoulquestmap.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // 스토어에 올릴 때마다 versionCode 가 커져야 함 → 빌드 서버(GitHub Actions)가 실행 번호를 넣어 줌
+        versionCode((System.getenv("KQM_VERSION_CODE") ?: "1").toInteger())
+        versionName(System.getenv("KQM_VERSION_NAME") ?: "1.0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,10 +23,24 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // 플레이 업로드 키: 키 파일과 비밀번호가 환경 변수(Actions 비밀값)로 들어올 때만 서명. 없으면 서명 안 한 AAB
+    def uploadStore = System.getenv("KQM_UPLOAD_STORE_FILE")
+    signingConfigs {
+        if (uploadStore) {
+            upload {
+                storeFile file(uploadStore)
+                storePassword System.getenv("KQM_UPLOAD_STORE_PASSWORD")
+                keyAlias System.getenv("KQM_UPLOAD_KEY_ALIAS")
+                keyPassword System.getenv("KQM_UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled true
+            // Capacitor 플러그인은 이름으로 찾아 부르는 부분이 있어 코드 줄이기(R8)를 끔 (Capacitor 기본값)
+            minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (uploadStore) signingConfig signingConfigs.upload
         }
     }
 }
