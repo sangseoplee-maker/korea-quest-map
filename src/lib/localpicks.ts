@@ -1,3 +1,4 @@
+import { dataFetch } from "@/lib/offline";
 import type { Locale } from "./i18n";
 
 /**
@@ -35,7 +36,7 @@ const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
 let once: Promise<LocalPicks> | null = null;
 export function loadLocalPicks(): Promise<LocalPicks> {
-  return (once ??= fetch(`${BASE}/localpicks.json?v=${VER}`)
+  return (once ??= dataFetch(`/localpicks.json?v=${VER}`)
     .then((r) => (r.ok ? r.json() : {}))
     .then((j: Partial<LocalPicks>) => ({ updated: j.updated, items: (j.items ?? []).filter((v) => Number.isFinite(v.lat) && Number.isFinite(v.lon)), lists: j.lists ?? {} }))
     .catch(() => ({ items: [], lists: {} })));

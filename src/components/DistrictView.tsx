@@ -1,5 +1,6 @@
 "use client";
 
+import { dataFetch } from "@/lib/offline";
 import { useEffect, useRef, useState } from "react";
 import type { Locale } from "@/lib/i18n";
 import { DISTRICT_OPEN, DISTRICTS } from "@/lib/district";
@@ -77,7 +78,7 @@ export default function DistrictView({
       setStatus(T("noGl"));
       return;
     }
-    Promise.all([fetch(`${BASE}/districts/${districtId}.json?v=${VER}`).then((r) => (r.ok ? (r.json() as Promise<DistrictData>) : Promise.reject(new Error(String(r.status))))), loadNature()])
+    Promise.all([dataFetch(`/districts/${districtId}.json?v=${VER}`).then((r) => (r.ok ? (r.json() as Promise<DistrictData>) : Promise.reject(new Error(String(r.status))))), loadNature()])
       .then(async ([data, trees]) => {
         if (!alive) return;
         setStatus(T("building"));

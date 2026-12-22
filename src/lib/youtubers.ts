@@ -1,3 +1,4 @@
+import { dataFetch } from "@/lib/offline";
 import type { Locale } from "./i18n";
 
 /**
@@ -37,7 +38,7 @@ const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
 let once: Promise<Youtubers> | null = null;
 export function loadYoutubers(): Promise<Youtubers> {
-  return (once ??= fetch(`${BASE}/youtubers.json?v=${VER}`)
+  return (once ??= dataFetch(`/youtubers.json?v=${VER}`)
     .then((r) => (r.ok ? r.json() : {}))
     .then((j: Partial<Youtubers>) => ({ updated: j.updated, src: j.src, creators: j.creators ?? {}, items: (j.items ?? []).filter((v) => Number.isFinite(v.lat) && Number.isFinite(v.lon)) }))
     .catch(() => ({ creators: {}, items: [] })));

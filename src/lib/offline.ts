@@ -141,6 +141,8 @@ export const SHARED_FILES = [
   "/courses.json",
   "/events.json",
   "/weather.json",
+  "/legacy.json",
+  "/wikivoyage.json",
 ];
 
 export interface OfflineArea {
