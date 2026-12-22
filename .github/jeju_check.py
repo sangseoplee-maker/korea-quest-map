@@ -9,7 +9,7 @@ def op(q):
     return {"elements":[]}
 K=os.environ.get("TOURAPI_KEY","")
 def tour(op_,svc="KorService2",**p):
-    q=urllib.parse.urlencode(dict(MobileOS="ETC",MobileApp="KQM",_type="json",numOfRows=50,pageNo=1,**p))
+    q=urllib.parse.urlencode({**dict(MobileOS="ETC",MobileApp="KQM",_type="json",numOfRows=50,pageNo=1),**p})
     for i in range(3):
         try: return json.load(urllib.request.urlopen(f"https://apis.data.go.kr/B551011/{svc}/{op_}?serviceKey={K}&{q}",timeout=60))
         except Exception as e: err=str(e)[:100]; time.sleep(3)
@@ -18,9 +18,9 @@ def items(j):
     it=(((j or {}).get("response") or {}).get("body") or {}).get("items") or {}
     it=it.get("item") if isinstance(it,dict) else []
     return it if isinstance(it,list) else ([it] if it else [])
-print("@@AREA39",json.dumps(tour("areaCode2",areaCode=39),ensure_ascii=False)[:1500])
-print("@@AREA39EN",json.dumps(tour("areaCode2",svc="EngService2",areaCode=39),ensure_ascii=False)[:1500])
-print("@@LDONG50",json.dumps(tour("ldongCode2",lDongRegnCd=50),ensure_ascii=False)[:1500])
+#print("@@AREA39",json.dumps(tour("areaCode2",areaCode=39),ensure_ascii=False)[:1500])
+#print("@@AREA39EN",json.dumps(tour("areaCode2",svc="EngService2",areaCode=39),ensure_ascii=False)[:1500])
+#print("@@LDONG50",json.dumps(tour("ldongCode2",lDongRegnCd=50),ensure_ascii=False)[:1500])
 for sg in (110,130):
     r=tour("areaBasedList2",lDongRegnCd=50,lDongSignguCd=sg,numOfRows=1); print("@@CNT",sg,(r.get("response") or {}).get("body",{}).get("totalCount"), str(r)[:200] if "err" in r else "")
 r=tour("searchFestival2",eventStartDate="20261201",lDongRegnCd=50,numOfRows=100)
