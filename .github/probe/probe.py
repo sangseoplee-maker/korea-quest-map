@@ -28,10 +28,11 @@ elif mode == "tour":
     allf = []
     for sig in (4, 3):
         for page in range(1, 20):
-            u = "https://apis.data.go.kr/B551011/KorService2/areaBasedList2?" + urllib.parse.urlencode({"serviceKey": key, "MobileOS": "ETC", "MobileApp": "kqm", "_type": "json", "numOfRows": 200, "pageNo": page, "areaCode": 39, "sigunguCode": sig, "contentTypeId": 39})
+            kp = key if "%" in key else urllib.parse.quote(key, safe="")
+            u = "https://apis.data.go.kr/B551011/KorService2/areaBasedList2?serviceKey=" + kp + "&" + urllib.parse.urlencode({"MobileOS": "ETC", "MobileApp": "kqm", "_type": "json", "numOfRows": 200, "pageNo": page, "areaCode": 39, "sigunguCode": sig, "contentTypeId": 39})
             d = get(u)
             try: it = json.loads(d)["response"]["body"]["items"]
-            except Exception: print("bad", d[:200]); break
+            except Exception: print("bad", d[:300]); break
             if not it: break
             it = it["item"]; allf += it
             if len(it) < 200: break
