@@ -130,6 +130,84 @@ const nightGlow = (night: boolean, o: WinOpt, k: number): THREE.MeshStandardMate
   night ? { emissive: new THREE.Color("#ffffff"), emissiveMap: litOnly(o), emissiveIntensity: k } : {};
 
 function shinsegaeMain(night: boolean): DioModel {
+  let ledM: ReturnType<typeof ledMaterial> | undefined, ledP: ReturnType<typeof ledMaterial> | undefined;
+  const { group, ready, oldModel } = lmGroup("shinsegae", night, [-43, -26, 64, 26, 67], shinsegaeMainOld, (g) => {
+    // 셰이더 화면(곡면 LED·신관 LED 판)과 SHINSEGAE 글자는 three.js
+    const kit = makeKit(night);
+    const P = (x: number, z: number): P2 => [x - CX, z - CZ];
+    const ledPath = smoothPath([[-5.5, -21.8], [24, -20], [27, -19], [29, -17], [44, 8]]);
+    const led = ribbon(ledPath, 1.15, 6.4, 25.3);
+    const back = ribbon(ledPath, 0.8, 6.0, 25.9);
+    g.add(new THREE.Mesh(back.geo, kit.M("#1c1e22", undefined, { roughness: 0.6, side: THREE.DoubleSide })));
+    ledM = ledMaterial(led.len / 17, night);
+    g.add(new THREE.Mesh(led.geo, ledM.mat));
+    const [ax, az] = P(-57, -26), [bx, bz] = P(-16, -23);
+    const fl = Math.hypot(bx - ax, bz - az), fux = (bx - ax) / fl, fuz = (bz - az) / fl;
+    const fnx = fuz, fnz = -fux;
+    const onN = (s: number, out: number): [number, number] => [ax + fux * s + fnx * out, az + fuz * s + fnz * out];
+    const [lx, lz] = onN(fl * 0.52, 0.7);
+    ledP = ledMaterial(12 / 16, night);
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(12, 16), ledP.mat);
+    panel.rotation.y = Math.atan2(fnx, fnz);
+    panel.position.set(lx, 37, lz);
+    g.add(panel);
+    const txt = ctex(1024, 128, (x, w, h) => {
+      x.clearRect(0, 0, w, h);
+      x.fillStyle = "#f4f1ea";
+      x.font = "700 92px 'Helvetica Neue', Arial, sans-serif";
+      x.textAlign = "center";
+      x.textBaseline = "middle";
+      x.fillText("SHINSEGAE", w / 2, h / 2 + 4);
+    }, false);
+    const txtM = new THREE.MeshStandardMaterial({ map: txt, transparent: true, roughness: 0.5, emissive: new THREE.Color(night ? "#ffffff" : "#000"), emissiveMap: txt, emissiveIntensity: night ? 0.6 : 0, depthWrite: false });
+    const word = new THREE.Mesh(new THREE.PlaneGeometry(18, 2.25), txtM);
+    const [wx, wz] = onN(fl * 0.45, 0.45);
+    word.position.set(wx, 60 - 3.2, wz);
+    word.rotation.y = Math.atan2(fnx, fnz);
+    g.add(word);
+  }, ssMats(night));
+  return {
+    group,
+    ready,
+    off: [CX, CZ],
+    keep: [56, 26],
+    screen: true,
+    walk: [[-58, -27, 50, -24, 0.12], [-7, -24, -4, 14, 0.12]],
+    path: 0,
+    cam: { yaw: 2.45, dist: 0.9, lift: 0.45 },
+    noTree: (x, z) => x > -58 && x < 70 && z > -34 && z < 34,
+    update: (t) => {
+      const o = oldModel();
+      if (o) return o.update?.(t);
+      if (ledM) ledM.uni.uTime.value = t;
+      if (ledP) ledP.uni.uTime.value = t + 7;
+    },
+  };
+}
+
+/** 신관 짙은 화강석 판 (큰 네모 판 + 세로 홈, 한 장 4.2m — glb UV는 4m 단위) */
+function ssMats(night: boolean): Record<string, THREE.Material> {
+  const kit = makeKit(night);
+  const graniteT = ctex(256, 256, (x, w, h) => {
+    x.fillStyle = "#55575b";
+    x.fillRect(0, 0, w, h);
+    const r = rng(17);
+    for (let i = 0; i < 1400; i++) {
+      const v = 70 + r() * 40;
+      x.fillStyle = `rgba(${v},${v},${v + 4},0.18)`;
+      x.fillRect(r() * w, r() * h, 2, 2);
+    }
+    x.fillStyle = "#3b3d41";
+    x.fillRect(0, 0, w, 5);
+    x.fillRect(0, 0, 5, h);
+    x.fillStyle = "#2e3034";
+    x.fillRect(w * 0.47, 0, w * 0.06, h);
+  });
+  return { GB_ssGranite: kit.M("#ffffff", graniteT, { roughness: 0.55, metalness: 0.15 }) };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function shinsegaeMainOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();

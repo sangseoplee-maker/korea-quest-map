@@ -3,7 +3,7 @@ import { Batch, balustrade, beam, eaveY, gateBase, glassTex, hall, lathe, makeKi
 import { V, addLights, centered, ctex, pavilion, placed, sign, water, type DioModel } from "./dioramaModels";
 import { bigTree, rock, stoneMats, templeHall } from "./dioramaModels2";
 import { pine } from "./sights";
-import { lmGroup } from "./landmarkGlb";
+import { lmGroup, lmInto } from "./landmarkGlb";
 
 /**
  * 디오라마 4차: 선정릉·코엑스 별마당도서관·서울시청·서울중앙성원, 부산 바닷가(해운대·동백섬·태종대·오륙도·자갈치·흰여울·블루라인파크·송도·동래읍성),
@@ -132,6 +132,16 @@ function stoneBeast(b: Batch, mat: THREE.Material, x: number, y: number, z: numb
 
 // ───────────────── 선정릉 (선릉): 홍살문 → 참도 → 정자각 → 사초지 → 봉분(병풍석·난간석·석물) ─────────────────
 function seonjeongneung(night: boolean): DioModel {
+  const HZ = -26;
+  const { group, ready } = lmGroup("seonjeongneung", night, [-32, -53, 32, 51, 14], seonjeongneungOld, (g) => {
+    sign(g, "宣陵", false, 1.6, 0, 4.6, 2.4);
+    addLights(g, night, [[-6, 0.3, 14, 0, 4, 0], [6, 0.3, 14, 0, 4, 0]], "#ffd39a", 0.8);
+  });
+  return { group, ready, walk: [[-6, 14, 6, 52, 0.2]], path: 0, keep: [16, 54], noTree: (x, z) => (Math.abs(x) < 9 && z > -6) || Math.hypot(x, (z - HZ) * 1.25) < 30 };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function seonjeongneungOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
@@ -383,6 +393,14 @@ function coexOld(night: boolean): DioModel {
 
 // ───────────────── 서울시청: 옛 청사(1926, 돌 4층 + 가운데 시계탑) 뒤로 파도처럼 굽은 유리 새 청사 + 타원 잔디 서울광장 ─────────────────
 function seoulPlaza(night: boolean): DioModel {
+  const { group, ready } = lmGroup("seoul-plaza", night, [-55, -53, 55, 50, 52], seoulPlazaOld, (g) => {
+    addLights(g, night, [[-20, 0.3, 20, -10, 10, -4], [20, 0.3, 20, 10, 10, -4], [0, 0.3, 40, 0, 30, -20]], "#ffd39a", 1.4);
+  });
+  return { group, ready, walk: [[-48, 10, 48, 46, 0.12]], path: 0, keep: [40, 48] };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function seoulPlazaOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
@@ -445,6 +463,14 @@ function seoulPlaza(night: boolean): DioModel {
 
 // ───────────────── 서울중앙성원 (이태원): 흰 벽 · 큰 아치 입구 · 미나렛 둘 · 둥근 지붕 ─────────────────
 function seoulMosque(night: boolean): DioModel {
+  const { group, ready } = lmGroup("seoul-mosque", night, [-30, -25, 30, 25, 36], seoulMosqueOld, (g) => {
+    addLights(g, night, [[-8, 0.3, 10, 0, 14, -4], [8, 0.3, 10, 0, 14, -4]], "#ffe8c0", 1.3);
+  });
+  return { group, ready, walk: [[-20, 6, 20, 22, 0.1]], path: 8, keep: [22, 20] };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function seoulMosqueOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
@@ -541,6 +567,22 @@ function haeundae(night: boolean): DioModel {
 
 // ───────────────── 동백섬: 바위 해안 산책 데크 · 누리마루 APEC하우스 · 등대 · 동백나무 ─────────────────
 function dongbaekseom(night: boolean): DioModel {
+  const H = 9;
+  const { group, ready } = lmGroup("dongbaekseom", night, [-40, -46, 40, 12, 30], dongbaekseomOld, (g) => {
+    // 바다·뭍 받침과 물가 바위는 예전 그대로 (지도에선 넓은 판을 걷어냄), 인어상도 그대로
+    const kit = makeKit(night);
+    const sm = stoneMats(kit, night);
+    const b = new Batch();
+    seaLand(g, b, sm, night, H, 4, { seed: 9 });
+    statue(b, sm.bronze, kit.m.granite, 26, 4.5, 10, 2.2, 0.4);
+    b.build(g);
+    addLights(g, night, [[-12, H, 2, -12, H + 6, -21], [18, H, 6, 18, H + 6, -4]], "#ffd39a", 1.2);
+  });
+  return { group, ready, clip: true, keep: [34, 24], ground: (_x, z) => (z < 4 ? H : 0.25), noTree: (_x, z) => z > 1, walk: [[-36, 5.6, 36, 7.3, 3.95], [-30, -2, 10, 2, H]] };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function dongbaekseomOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
@@ -687,6 +729,21 @@ function oryukdoOld(night: boolean): DioModel {
 
 // ───────────────── 자갈치시장: 갈매기 날개 지붕 건물 · 항구 어선 · 바깥 좌판 ─────────────────
 function jagalchi(night: boolean): DioModel {
+  const Y = 2.3;
+  const { group, ready } = lmGroup("jagalchi", night, [-62, -27, 62, 29, 40], jagalchiOld, (g) => {
+    const kit = makeKit(night);
+    g.add(new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2).translate(0, 0.25, 0), water(night)));
+    const b = new Batch();
+    b.box(400, 2.2, 200, kit.m.granite, 0, 0, -100 + 10, 0, [40, 1]);
+    b.box(400, 0.1, 200, kit.M("#b9b4aa", undefined, { roughness: 1 }), 0, 2.2, -90);
+    b.build(g);
+    addLights(g, night, [[-30, Y, 12, -20, 14, -10], [30, Y, 12, 20, 14, -10]], "#ffd39a", 1.4);
+  });
+  return { group, ready, clip: true, keep: [40, 30], ground: (_x, z) => (z < 10 ? Y : 0.25), noTree: () => true, walk: [[-62, 2, 62, 9, Y]] };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function jagalchiOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
@@ -1112,6 +1169,46 @@ function jeongdongjinOld(night: boolean): DioModel {
 
 // ───────────────── 속초해수욕장 · 속초아이 대관람차 (65m) ─────────────────
 function sokchoBeach(night: boolean): DioModel {
+  // 받침·다리·매표소는 glb(sokcho-eye), 도는 바퀴는 따로 glb(sokcho-eye-wheel), 칸은 three.js
+  const X = -10, Z = -26, R = 30, N = 36, hub = R + 5;
+  const cols = ["#8e1f2c", "#c8a64a", "#1f3f6e"];
+  let upd: ((t: number) => void) | undefined;
+  const { group, ready, oldModel } = lmGroup("sokcho-eye", night, [-30, -48, 90, 14, 66], sokchoBeachOld, (g) => {
+    const kit = makeKit(night);
+    const sm = stoneMats(kit, night);
+    g.add(new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2).translate(0, 0.25, 0), water(night)));
+    const b = new Batch();
+    b.box(400, 0.6, 50, sm.sand, 0, 0, -10);
+    b.box(400, 0.8, 30, kit.M("#cfc8bb"), 0, 0, -50);
+    b.build(g);
+    const wheel = new THREE.Group();
+    wheel.position.set(X, hub, Z);
+    g.add(wheel);
+    const wready = lmInto(wheel, "sokcho-eye-wheel", night, [-R - 1, -3, R + 1, 3, 1]);
+    void wready;
+    const cabs: THREE.Mesh[] = [];
+    for (let i = 0; i < N; i++) {
+      const col = cols[Math.floor((i / N) * cols.length)];
+      const c = new THREE.Mesh(new THREE.SphereGeometry(1.1, 14, 10).translate(0, -0.9, 0), new THREE.MeshStandardMaterial({ color: col, roughness: 0.25, metalness: 0.3, emissive: new THREE.Color(night ? col : "#000"), emissiveIntensity: night ? 0.5 : 0 }));
+      c.add(new THREE.Mesh(new THREE.SphereGeometry(1.12, 14, 6, 0, Math.PI * 2, Math.PI * 0.3, Math.PI * 0.25).translate(0, -0.9, 0), new THREE.MeshStandardMaterial({ color: "#1c2836", roughness: 0.1, metalness: 0.5 })));
+      g.add(c);
+      cabs.push(c);
+    }
+    upd = (t: number) => {
+      const rot = t * 0.05;
+      wheel.rotation.z = rot;
+      cabs.forEach((c, i) => {
+        const a = (i / N) * Math.PI * 2 + rot;
+        c.position.set(X + Math.cos(a) * (R + 1.3), hub + Math.sin(a) * (R + 1.3), Z);
+      });
+    };
+    upd(0);
+  });
+  return { group, ready, clip: true, keep: [40, 36], noTree: (_x, z) => z > -48, ground: (_x, z) => (z > -35 ? 0.6 : 0.8), walk: [[-60, -32, 70, 10, 0.6]], path: 0, update: (t) => (oldModel()?.update ?? upd)?.(t) };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function sokchoBeachOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
@@ -1192,6 +1289,34 @@ function abai(night: boolean): DioModel {
 
 // ───────────────── 화진포의 성: 소나무 언덕 위 돌집 (둥근 탑 + 2층) · 아래 바다 ─────────────────
 function hwajinpoCastle(night: boolean): DioModel {
+  const H = 16;
+  const stone = (kit: Kit) =>
+    kit.M("#ffffff", ctex(128, 128, (c, w) => {
+      c.fillStyle = "#8f8778";
+      c.fillRect(0, 0, w, w);
+      const r = rng(4);
+      for (let i = 0; i < 60; i++) {
+        const l = 120 + r() * 60;
+        c.fillStyle = `rgb(${l},${l - 8},${l - 18})`;
+        c.beginPath();
+        c.ellipse(r() * w, r() * w, 6 + r() * 7, 4 + r() * 4, 0, 0, Math.PI * 2);
+        c.fill();
+      }
+    }), { roughness: 0.95 });
+  const kit0 = makeKit(night);
+  const { group, ready } = lmGroup("hwajinpo-castle", night, [-42, -42, 42, 9, 32], hwajinpoCastleOld, (g) => {
+    const kit = makeKit(night);
+    const sm = stoneMats(kit, night);
+    const b = new Batch();
+    seaLand(g, b, sm, night, H, 8, { seed: 51 });
+    b.build(g);
+    addLights(g, night, [[-2, H, 0, 0, H + 6, -10]], "#ffd39a", 1.0);
+  }, { GB_hjStone: stone(kit0) });
+  return { group, ready, clip: true, keep: [20, 18], ground: (_x, z) => (z < 8 ? H : 0.25), noTree: (_x, z) => z > 2, walk: [[-14, -4, 14, 4, H]] };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function hwajinpoCastleOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
@@ -1226,6 +1351,16 @@ function hwajinpoCastle(night: boolean): DioModel {
 
 // ───────────────── 임영관 삼문 (국보): 고려 말 주심포 맞배 문 · 배흘림 기둥 + 뒤 객사 전대청 ─────────────────
 function imyeonggwan(night: boolean): DioModel {
+  const { group, ready } = lmGroup("imyeonggwan", night, [-35, -30, 35, 30, 13], imyeonggwanOld, (g) => {
+    sign(g, "臨瀛館", false, 2.2, 0, 3.4, 12.8);
+    sign(g, "殿大廳", false, 2.0, 0, 4.7, -10.1);
+    addLights(g, night, [[-6, 0.3, 20, 0, 4, 10], [6, 0.3, 20, 0, 4, 10]], "#ffd39a", 1.1);
+  });
+  return { group, ready, walk: [[-20, -6, 20, 6, 0.1], [-3, 14, 3, 30, 0.1]], path: 6, keep: [32, 26] };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function imyeonggwanOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();

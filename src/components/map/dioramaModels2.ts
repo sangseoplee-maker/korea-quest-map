@@ -620,6 +620,46 @@ function yonggungsaOld(night: boolean): DioModel {
 
 // ───────────────── 감천문화마을: 산비탈 계단식 파스텔 집 · 미로 골목 계단 · 전망대 ─────────────────
 function gamcheon(night: boolean): DioModel {
+  const TD = 7, TH = 3.4, NT = 9, z0 = 18, W = 46;
+  const terr = (z: number) => (z >= z0 ? 0 : Math.min(NT, Math.ceil((z0 - z) / TD)) * TH);
+  const { group, ready } = lmGroup("gamcheon", night, [-46, -78, 47, 29, 41], gamcheonOld, (g) => {
+    addLights(g, night, [[-20, 0.3, z0 + 10, -10, 18, -10], [20, 0.3, z0 + 10, 10, 18, -10]], "#ffd39a", 1.4);
+  }, { GB_fishWall: fishWall(night) });
+  return {
+    group,
+    ready,
+    ground: (_x, z) => terr(z),
+    noTree: (_x, z) => z > -NT * TD + z0 + TD,
+    walk: [[-40, z0 + 1, 40, z0 + 7, 0.08]],
+    path: 0,
+    clip: true,
+    keep: [W, 32],
+  };
+}
+
+/** 감천 골목 담 물고기 그림 */
+function fishWall(night: boolean) {
+  const kit = makeKit(night);
+  return kit.M("#ffffff", ctex(256, 64, (c, w, hh) => {
+    c.fillStyle = "#fdfaf2";
+    c.fillRect(0, 0, w, hh);
+    const cols = ["#3c8dde", "#e8505b", "#f9a826", "#46b07a"];
+    for (let k = 0; k < 6; k++) {
+      c.fillStyle = cols[k % 4];
+      c.beginPath();
+      c.ellipse(20 + k * 42, 32, 14, 8, 0, 0, Math.PI * 2);
+      c.fill();
+      c.beginPath();
+      c.moveTo(6 + k * 42, 32);
+      c.lineTo(-2 + k * 42, 24);
+      c.lineTo(-2 + k * 42, 40);
+      c.fill();
+    }
+  }), { roughness: 0.9 });
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function gamcheonOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
@@ -984,6 +1024,7 @@ function gwanganBridge(night: boolean): DioModel {
     noTree: (_x, z) => z < BZ + 50 || z > BZ + 58, // 모래사장 뒤 산책로 가 한 줄만 (바다 위에 나무가 서지 않게)
     ground: (_x, z) => (z > BZ && z < BZ + 60 ? 0.6 : 0.25),
     walk: [[-150, BZ + 23, 150, BZ + 29, 0.7]],
+    ready: core.ready,
     update: (t) => {
       core.update?.(t);
       fireworks?.(t);
@@ -999,6 +1040,79 @@ function gwanganBridge(night: boolean): DioModel {
 
 // ───────────────── 롯데월드 어드벤처 (실내): 유리 지붕 · 회전목마 · 풍선비행 · 해적선 ─────────────────
 function lotteWorld(night: boolean): DioModel {
+  const HX = 52, HZ = 30;
+  let upd: ((t: number) => void) | undefined;
+  const { group, ready, oldModel } = lmGroup("lotte-world", night, [-53, -31, 53, 30, 37], lotteWorldOld, (g) => {
+    // 움직이는 것만 three.js: 회전목마 · 풍선비행(원 레일·풍선) · 해적선 · 풍차 날개
+    const kit = makeKit(night);
+    const ribs = kit.M("#e8edf2", undefined, { metalness: 0.5, roughness: 0.35 });
+    const rot = carousel(kit, g, night, -38, 12, 7);
+    const balloon = new THREE.Group();
+    balloon.position.set(18, 0, -8);
+    const bb = new Batch();
+    const cols = ["#e8505b", "#f9a826", "#46b07a", "#3c8dde", "#ff7eb6", "#9b59b6", "#f1c40f", "#1abc9c"];
+    bb.add(new THREE.TorusGeometry(12, 0.3, 6, 48).rotateX(Math.PI / 2).translate(0, 19, 0), ribs);
+    cols.forEach((c, i) => {
+      const a = (i / cols.length) * Math.PI * 2;
+      const x = Math.cos(a) * 12, z = Math.sin(a) * 12;
+      bb.add(new THREE.SphereGeometry(1.8, 14, 10).scale(1, 1.2, 1).translate(x, 15.4, z), kit.M(c, undefined, { roughness: 0.4 }));
+      bb.add(new THREE.BoxGeometry(1.4, 0.9, 1.4).translate(x, 12.2, z), kit.M("#8a5a33"));
+      bb.add(new THREE.BoxGeometry(0.05, 3.4, 0.05).translate(x, 17.3, z), ribs);
+    });
+    bb.build(balloon);
+    g.add(balloon);
+    const ship = new THREE.Group();
+    ship.position.set(36, 16, 16);
+    const sb = new Batch();
+    const hull = new THREE.CylinderGeometry(3, 1.4, 16, 8, 1, false, 0, Math.PI);
+    hull.rotateZ(Math.PI / 2);
+    hull.rotateX(Math.PI);
+    hull.translate(0, -12, 0);
+    sb.add(hull, kit.M("#7a3e1d"));
+    sb.add(new THREE.BoxGeometry(0.3, 6, 0.3).translate(0, -9, 0), kit.M("#5a3a22"));
+    sb.add(new THREE.PlaneGeometry(4, 3.4).translate(0, -7.5, 0.2), kit.M("#f3efe4", undefined, { side: THREE.DoubleSide }));
+    for (const sx of [-1, 1]) sb.add(new THREE.BoxGeometry(0.25, 12, 0.25).translate(sx * 1.5, -6, 0), ribs);
+    sb.build(ship);
+    g.add(ship);
+    const bulbs = kit.M("#ffd27a", undefined, { emissive: new THREE.Color("#ffb347"), emissiveIntensity: night ? 1.4 : 0.3 });
+    const wind = new THREE.Group();
+    wind.position.set(-40, 13, -16.4);
+    const wb = new Batch();
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2;
+      wb.add(new THREE.BoxGeometry(1.8, 8, 0.15).translate(0, 4.6, 0).rotateZ(a), kit.M("#e0a64b"));
+      wb.add(new THREE.BoxGeometry(0.15, 8.4, 0.2).translate(0.95, 4.6, 0.05).rotateZ(a), bulbs);
+    }
+    wb.build(wind);
+    g.add(wind);
+    addLights(g, night, [[-30, 1, 26, -38, 4, 12], [20, 1, 20, 18, 14, -8], [0, 1, 25, 0, 10, -20]], "#ffd39a", 1.4);
+    upd = (t) => {
+      rot.rotation.y = t * 0.5;
+      balloon.rotation.y = -t * 0.18;
+      ship.rotation.z = Math.sin(t * 0.9) * 0.75;
+      wind.rotation.z = -t * 0.4;
+    };
+  }, { GB_lwShop: lwShop(night) });
+  return {
+    group,
+    ready,
+    keep: [HX + 2, HZ + 2],
+    noTree: (x, z) => Math.abs(x) < HX + 3 && Math.abs(z) < HZ + 3,
+    walk: [[-HX + 4, 12, HX - 4, HZ - 3, 0.2], [-8, -HZ + 4, 8, 10, 0.2]],
+    path: 8,
+    update: (t) => (oldModel()?.update ?? upd)?.(t),
+  };
+}
+
+/** 롯데월드 발코니 가게 줄 (창 무늬, 늘 불빛) */
+function lwShop(night: boolean) {
+  const kit = makeKit(night);
+  const shopT = windowTex({ bg: "#efe2cc", frame: "#8d5a3c", win: "#ffd9a0", lit: "#ffe3b0", cols: 3, rows: 1, ww: 0.7, wh: 0.75, seed: 9 });
+  return kit.M("#ffffff", shopT, { emissive: new THREE.Color("#ffffff"), emissiveMap: shopT, emissiveIntensity: night ? 0.7 : 0.25 });
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function lotteWorldOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
@@ -1112,6 +1226,46 @@ function lotteWorld(night: boolean): DioModel {
 
 // ───────────────── 롯데월드 어드벤처 부산: 성 · 롤러코스터 · 드롭타워 · 회전목마 ─────────────────
 function lotteWorldBusan(night: boolean): DioModel {
+  const cz = -22;
+  let upd: ((t: number) => void) | undefined;
+  const { group, ready, oldModel } = lmGroup("lotteworld-busan", night, [-55, -45, 55, 45, 68], lotteWorldBusanOld, (g) => {
+    // 움직이는 것만 three.js: 드롭타워 고리 · 코스터 열차(블렌더 궤도와 같은 곡선) · 회전목마
+    const kit = makeKit(night);
+    const ctrl: [number, number, number][] = [[-44, 4, 30], [-20, 4, 36], [0, 6, 34], [20, 30, 34], [34, 32, 26], [42, 10, 14], [44, 6, 0], [36, 18, -10], [22, 6, 0], [10, 12, 14], [-6, 22, 18], [-24, 8, 14], [-40, 16, 20], [-48, 8, 26]];
+    const curve = new THREE.CatmullRomCurve3(ctrl.map(([x, y, z]) => V(x, y, z)), true, "catmullrom", 0.4);
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.4, 2.6, 20), kit.M("#3c8dde"));
+    ring.position.set(-36, 10, -22);
+    g.add(ring);
+    const carM = kit.M("#f9d423", undefined, { roughness: 0.4 });
+    const train = Array.from({ length: 5 }, () => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.0, 2.4), carM);
+      g.add(m);
+      return m;
+    });
+    const rot = carousel(kit, g, night, 24, -24, 6.5);
+    addLights(g, night, [[0, 0.3, cz + 18, 0, 20, cz], [-10, 0.3, cz + 16, -6, 14, cz], [10, 0.3, cz + 16, 6, 14, cz]], "#ffd8f0", 1.5);
+    const tmp = new THREE.Vector3();
+    upd = (t) => {
+      rot.rotation.y = t * 0.5;
+      const ph = (t * 3) % 24;
+      ring.position.y = ph < 18 ? 6 + (ph / 18) * 50 : 56 - ((ph - 18) / 6) ** 0.5 * 50;
+      const s0 = (t * 0.045) % 1;
+      train.forEach((m, i) => {
+        const s = (s0 + 1 - i * 0.006) % 1;
+        curve.getPointAt(s, m.position);
+        curve.getPointAt((s + 0.003) % 1, tmp);
+        m.position.y += 0.9;
+        tmp.y += 0.9;
+        m.lookAt(tmp);
+      });
+    };
+    upd(0);
+  });
+  return { group, ready, keep: [50, 40], walk: [[-30, -8, 30, 8, 0.12], [-4, 8, 4, 44, 0.12]], path: 8, update: (t) => (oldModel()?.update ?? upd)?.(t) };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function lotteWorldBusanOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
@@ -1350,6 +1504,17 @@ function ojukheonOld(night: boolean): DioModel {
 
 // ───────────────── 선교장: 연못 위 활래정(ㄱ자 정자) · 열화당 · 긴 행랑채 ─────────────────
 function seongyojang(night: boolean): DioModel {
+  const px = -14, pz = 12, pd = 18;
+  const hm = houseMats(makeKit(night), night);
+  const { group, ready } = lmGroup("seongyojang", night, [-35, -28, 35, 28, 12], seongyojangOld, (g) => {
+    sign(g, "活來亭", false, 1.6, px + 6, 4.5, pz - pd / 2 + 4.5);
+    addLights(g, night, [[px, 0.4, pz + 10, px + 6, 3, pz - 7], [14, 0.4, 2, 14, 3, -6]], "#ffd39a", 1.0);
+  }, { GB_hWall: hm.wall });
+  return { group, ready, walk: [[-4, -14, 28, -9, 0.08], [6, -2, 30, 20, 0.08]], path: 4, keep: [30, 24] };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function seongyojangOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();

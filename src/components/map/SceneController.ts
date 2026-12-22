@@ -1377,7 +1377,7 @@ export class SceneController {
       const mb = new THREE.Box3();
       g.traverse((o) => {
         const m = o as THREE.Mesh;
-        if (!m.isMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh) return;
+        if (!m.isMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh || m.userData.lmPart) return;
         mb.setFromObject(m);
         const sx = mb.max.x - mb.min.x, sz = mb.max.z - mb.min.z, sy = mb.max.y - mb.min.y;
         if (Math.max(sx, sz) > 150 && sy < 8) drop.push(m);
@@ -1971,6 +1971,10 @@ export class SceneController {
       dimNightGlow(br.group, night);
       this.landmarksGroup.add(br.group);
       if (br.update) this.animators.push(br.update);
+      br.ready?.then(() => {
+        dimNightGlow(br.group, night);
+        this.wake();
+      });
       const pin = at.get("gwangan-bridge");
       if (pin) this.anchors.set("gwangan-bridge", this.gwangan.anchorNear(pin.x, pin.z));
     }

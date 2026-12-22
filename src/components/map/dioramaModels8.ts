@@ -30,6 +30,86 @@ const slab = (r: number[], y0: number, y1: number, f = 0) => flare(r[1] - r[0], 
 const grow = (r: number[], d: number) => [r[0] - d, r[1] + d, r[2] - d, r[3] + d];
 
 function sejongCenter(night: boolean): DioModel {
+  const OX = 62, OZ = 31;
+  const kit0 = makeKit(night);
+  const { group, ready } = lmGroup("sejong-center", night, [-64, -71, 70, 71, 33], sejongCenterOld, (g) => {
+    // 핀(정문 앞 광장) 기준 s 좌표: 비천상 부조 판 · 현판 · 조명
+    const kit = makeKit(night);
+    const s = new THREE.Group();
+    s.position.set(OX, 0, OZ);
+    g.add(s);
+    const rf = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 8), kit.M("#ffffff", reliefTex(), { roughness: 0.9 }));
+    rf.position.set((-11.5 + 0.6) / 2, 9.6, -26.4 + 0.2);
+    s.add(rf);
+    sign(s, "세종문화회관", false, 4.6, -5.4, 1.6, -26.1);
+    addLights(s, night, [[6, 0.3, -50, -1, 14, -55], [6, 0.3, -78, -1, 14, -75], [4, 0.3, -18, -5, 12, -28], [-12, 4.4, -18, -24, 14, -29]], "#ffd8a0", 1.4);
+  }, sejongMats(kit0, night));
+  const P = (x: number, z: number) => [x + OX, z + OZ] as const;
+  const w0 = P(-36, -26), w1 = P(4, 0);
+  return { group, ready, walk: [[w0[0], w0[1], w1[0], w1[1], 0.15]], path: 0, keep: [67, 72], off: [-OX, -OZ] };
+}
+
+/** 세종문화회관 무늬 재질: 밝은 화강석 판(줄눈) · 남쪽 별관 창 */
+function sejongMats(kit: Kit, night: boolean): Record<string, THREE.Material> {
+  const panel = ctex(256, 256, (x, w, h) => {
+    x.fillStyle = "#d8d0c1";
+    x.fillRect(0, 0, w, h);
+    const r = (k: number) => ((Math.sin(k * 12.9898) * 43758.5453) % 1 + 1) % 1;
+    for (let i = 0; i < 900; i++) {
+      x.fillStyle = `rgba(${90 + r(i) * 60},${85 + r(i + 1) * 50},${70 + r(i + 2) * 40},0.08)`;
+      x.fillRect(r(i + 3) * w, r(i + 4) * h, 2, 2);
+    }
+    x.strokeStyle = "rgba(90,82,70,0.35)";
+    x.lineWidth = 2;
+    for (let i = 0; i <= 4; i++) {
+      x.beginPath();
+      x.moveTo(0, (i * h) / 4);
+      x.lineTo(w, (i * h) / 4);
+      x.stroke();
+    }
+    for (let i = 0; i <= 2; i++) {
+      x.beginPath();
+      x.moveTo((i * w) / 2, 0);
+      x.lineTo((i * w) / 2, h);
+      x.stroke();
+    }
+  });
+  const winT = windowTex({ bg: "#d6cebf", frame: "#c4baa8", win: "#30383f", lit: night ? "#ffd99a" : undefined, cols: 2, rows: 1, ww: 0.22, wh: 0.34, seed: 5 });
+  return {
+    GB_sgStoneT: kit.M("#ffffff", panel, { roughness: 0.9 }),
+    GB_annex: kit.M("#ffffff", winT, night ? { emissive: new THREE.Color("#ffffff"), emissiveMap: winT, emissiveIntensity: 0.35 } : {}),
+  };
+}
+
+/** 비천상 부조 (동남 돌탑 남쪽 면) */
+function reliefTex() {
+  return ctex(256, 320, (x, w, h) => {
+    x.fillStyle = "#d8d0c1";
+    x.fillRect(0, 0, w, h);
+    x.lineCap = "round";
+    const sw = (c: string, lw: number, dx: number, dy: number) => {
+      x.strokeStyle = c;
+      x.lineWidth = lw;
+      x.beginPath();
+      x.moveTo(60 + dx, 260 + dy);
+      x.bezierCurveTo(20 + dx, 180 + dy, 120 + dx, 150 + dy, 150 + dx, 110 + dy);
+      x.bezierCurveTo(175 + dx, 75 + dy, 150 + dx, 40 + dy, 118 + dx, 50 + dy);
+      x.stroke();
+      x.beginPath();
+      x.moveTo(150 + dx, 110 + dy);
+      x.bezierCurveTo(210 + dx, 140 + dy, 200 + dx, 220 + dy, 140 + dx, 250 + dy);
+      x.stroke();
+      x.beginPath();
+      x.arc(118 + dx, 70 + dy, 16, 0, Math.PI * 2);
+      x.stroke();
+    };
+    sw("rgba(255,255,255,0.55)", 9, -3, -3);
+    sw("rgba(80,70,55,0.55)", 9, 3, 3);
+  }, false);
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function sejongCenterOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const sm = stoneMats(kit, night);
   const g = new THREE.Group();

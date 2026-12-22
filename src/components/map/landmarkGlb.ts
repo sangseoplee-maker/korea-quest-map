@@ -81,7 +81,91 @@ export function lmMaterials(night: boolean): Record<string, THREE.Material> {
     GB_bronzeG: M("#3f3d36", undefined, { roughness: 0.42, metalness: 0.65 }),
     GB_bridge: M("#d5d9dd", undefined, { roughness: 0.7 }),
     GB_pier: M("#bfc3c6", undefined, { roughness: 0.8 }),
+    // 4차 (scripts/blender/landmarks4_*.py): 무늬가 있는 것(GB_sgStoneT·GB_annex·GB_ssGranite·GB_hjStone·GB_fishWall·GB_hWall)은 장소마다 extra 로
+    ...lm4(night, M),
   };
+}
+
+/** 4차 재질 (서울시청·중앙성원·선정릉·롯데월드·세종문화회관·신세계·더현대·누리마루·자갈치·감천·화진포·임영관·속초아이) */
+function lm4(night: boolean, M: ReturnType<typeof makeKit>["M"]): Record<string, THREE.Material> {
+  const glow = (c: string, i: number) => (night ? { emissive: new THREE.Color(c), emissiveIntensity: i } : {});
+  // 유리: 밤에도 바탕은 짙은 유리, 불빛은 발광으로만 약하게
+  const win = (c: string, lit: string, i: number, o: THREE.MeshStandardMaterialParameters = {}) => M(c, undefined, { roughness: 0.18, metalness: 0.35, ...glow(lit, i), ...o });
+  const out: Record<string, THREE.Material> = {
+    GB_chStone: M("#d2c8b1", undefined, { roughness: 0.9 }),
+    GB_chGlass: win("#7398ae", "#ffe2b0", 0.35, { roughness: 0.12, metalness: 0.45 }),
+    GB_mull: M("#e6eaec", undefined, { roughness: 0.45, metalness: 0.3 }),
+    GB_winDark: win("#2a3138", "#ffd99a", 0.45),
+    GB_clock: M("#f2efe6", undefined, { roughness: 0.5, ...glow("#fff2c8", 0.8) }),
+    GB_mosque: M("#f4f2ec", undefined, { roughness: 0.75, ...glow("#3a3428", 0.3) }),
+    GB_mosqueBlue: M("#2f6ca8", undefined, { roughness: 0.4, metalness: 0.15 }),
+    GB_dome: M("#e7eef1", undefined, { roughness: 0.3, metalness: 0.35 }),
+    GB_sod: M("#7a8a45", undefined, { roughness: 1 }),
+    GB_tombStone: M("#aaa69c", undefined, { roughness: 0.95 }),
+    GB_hongsal: M("#a8352b", undefined, { roughness: 0.7 }),
+    GB_lwFloor: M("#d9c9a8", undefined, { roughness: 0.6 }),
+    GB_lwF1: M("#f2d9b5", undefined, { roughness: 0.85 }),
+    GB_lwF2: M("#eec2a3", undefined, { roughness: 0.85 }),
+    GB_lwF3: M("#dbe0cc", undefined, { roughness: 0.85 }),
+    GB_lwF4: M("#f7eed4", undefined, { roughness: 0.85 }),
+    GB_lwTrim: M("#b05a4a", undefined, { roughness: 0.7 }),
+    GB_lwRoof: M("#3d4f7a", undefined, { roughness: 0.6 }),
+    GB_lwShop: M("#f0e4cc", undefined, { roughness: 0.6, ...glow("#ffcf86", 0.7) }),
+    GB_ice: M("#eef6fa", undefined, { roughness: 0.08, metalness: 0.1 }),
+    GB_pinkWall: M("#f6d6e3", undefined, { roughness: 0.75, ...glow("#3a2030", 0.35) }),
+    GB_violet: M("#6b5fd1", undefined, { roughness: 0.45, metalness: 0.15 }),
+    GB_coaster: M("#d63b3b", undefined, { roughness: 0.4, metalness: 0.3, ...glow("#ff3b4a", 0.4) }),
+    GB_sgUnder: M("#8e877c", undefined, { roughness: 0.95 }),
+    GB_sgRoof: M("#a9a398", undefined, { roughness: 0.9 }),
+    GB_sgLat: M("#2a241d", undefined, { roughness: 0.8, ...glow("#ffc47a", 0.9) }),
+    GB_ssStone: M("#cfc6b5", undefined, { roughness: 0.85 }),
+    GB_ledBack: M("#1c1e22", undefined, { roughness: 0.6 }),
+    GB_hdRib: M("#cdc8d4", undefined, { roughness: 0.55, metalness: 0.15 }),
+    GB_hdGrill: M("#d9d5dd", undefined, { roughness: 0.6 }),
+    GB_hdShop: M(night ? "#ffe3a8" : "#e2cfa4", undefined, night ? { emissive: new THREE.Color("#ffcf8a"), emissiveIntensity: 1.1, roughness: 0.2 } : { emissive: new THREE.Color("#fff0d0"), emissiveIntensity: 0.12, roughness: 0.2 }),
+    GB_hdShopIn: M("#efe9df", undefined, { roughness: 0.3, ...glow("#ffd8a0", 0.8) }),
+    GB_hdCur: win("#56707e", "#ffe9c2", 0.5, { roughness: 0.15 }),
+    GB_hdCore: M("#7fc2c8", undefined, { roughness: 0.15, metalness: 0.3, ...glow("#bff6ff", 0.8) }),
+    GB_hdPier: M("#e6e2ec", undefined, { roughness: 0.6 }),
+    GB_hdRed: M("#d8322b", undefined, { roughness: 0.45, metalness: 0.3, ...glow("#ff3b4a", 0.6) }),
+    GB_hdStrip: M("#fff2d8", undefined, night ? { emissive: new THREE.Color("#ffd99a"), emissiveIntensity: 1.3 } : { emissive: new THREE.Color("#fff0d0"), emissiveIntensity: 0.25 }),
+    GB_hdRoof: M("#b3b5b8", undefined, { roughness: 0.9 }),
+    GB_hdWall: M("#f3f2ef", undefined, { roughness: 0.8 }),
+    GB_hdUnder: M("#fff4dc", undefined, night ? { emissive: new THREE.Color("#ffd89a"), emissiveIntensity: 1.1, side: THREE.DoubleSide } : { side: THREE.DoubleSide }),
+    GB_hdFloor: M("#e3d8c4", undefined, { roughness: 0.6 }),
+    GB_tent: M("#f7f5ef", undefined, { roughness: 0.9, side: THREE.DoubleSide }),
+    GB_iron: M("#5d6670", undefined, { metalness: 0.5, roughness: 0.45 }),
+    GB_fall: new THREE.MeshStandardMaterial({ color: "#eef8ff", transparent: true, opacity: 0.8, roughness: 0.2, emissive: new THREE.Color(night ? "#7cc0ff" : "#000"), emissiveIntensity: night ? 0.8 : 0 }),
+    GB_asphalt: M("#6a6d72", undefined, { roughness: 0.95 }),
+    GB_roofFlat: M("#8f8a80", undefined, { roughness: 0.95 }),
+    // 광안대교 조각(gwangan.glb)은 gwanganBridge.ts 가 다리 재질로 바꿔 씀 — 여기는 대신 쓸 것
+    GB_nrGlass: win("#4f6f86", "#ffe2a8", 0.5, { roughness: 0.15 }),
+    GB_nrWhite: M("#eef0ee", undefined, { roughness: 0.6 }),
+    GB_nrRoof: M("#c5cbcf", undefined, { roughness: 0.35, metalness: 0.55 }),
+    GB_camellia: M("#1f5a33", undefined, { roughness: 0.9, flatShading: true }),
+    GB_jgGlass: win("#58788f", "#ffe2a8", 0.45, { roughness: 0.15 }),
+    GB_wing: M("#f8f8f6", undefined, { roughness: 0.4, side: THREE.DoubleSide }),
+    GB_basin: M("#d6312b", undefined, { roughness: 0.5 }),
+    GB_tray: M("#9aa6b0", undefined, { roughness: 0.6 }),
+    GB_retain: M("#aaa59c", undefined, { roughness: 1 }),
+    GB_tank: M("#3c8dde", undefined, { roughness: 0.5 }),
+    GB_hjRoof: M("#5a4a3a", undefined, { roughness: 0.8 }),
+    GB_lotus: M("#4f8a3c", undefined, { roughness: 0.8, side: THREE.DoubleSide }),
+    GB_lotusF: M("#ff9ec4", undefined, { roughness: 0.7 }),
+    GB_ymWood: M("#8a6a4a", undefined, { roughness: 0.85 }),
+    GB_ymDoor: M("#5a3a2a", undefined, { roughness: 0.85 }),
+    GB_ymBeam: M("#7a5a3a", undefined, { roughness: 0.85 }),
+    GB_eyeFrame: M("#f4f5f7", undefined, { metalness: 0.35, roughness: 0.4 }),
+    GB_eyeRim: M("#f4f5f7", undefined, { metalness: 0.35, roughness: 0.4, ...glow("#c9a0ff", 1.0) }),
+    GB_eyeBase: M("#d9dde1", undefined, { roughness: 0.7 }),
+  };
+  ["#2f6fd6", "#e8505b", "#1f9d6a", "#f2a51a"].forEach((c, i) => (out[`GB_hull${i + 1}`] = M(c, undefined, { roughness: 0.55 })));
+  // 감천: 집 칠 17가지 + 지붕 4가지 (밤엔 창만 불빛, 벽은 아주 조금)
+  ["#3fb8b0", "#4fa3d9", "#5cbf7a", "#f2c94c", "#ec7fa9", "#f08a5d", "#9b8fd6", "#f2f2ee", "#7fd6c2", "#2f6fb5", "#c8553d", "#e6d3b3", "#58c4dd", "#f4f1e6", "#a0452e", "#d9c7a5", "#b5533c"].forEach(
+    (c, i) => (out[`GB_gc${i}`] = M(c, undefined, { roughness: 0.85 })),
+  );
+  ["#2f7fc1", "#3e9e6b", "#c0453a", "#9aa0a6"].forEach((c, i) => (out[`GB_gr${i}`] = M(c, undefined, { roughness: 0.75 })));
+  return out;
 }
 
 function rockMat(color: string) {
@@ -108,7 +192,10 @@ export function lmInto(g: THREE.Object3D, id: string, night: boolean, box: LmBox
   const file = `lm/${id}.glb`;
   const fill = (parts: GlbPart[]) => {
     const mats = { ...gbMaterials(night), ...lmMaterials(night), ...extra };
+    const n0 = g.children.length;
     gbMeshes(parts, id, mats, g);
+    // 지도에 놓을 때 넓고 낮은 판(바다판·땅판)을 걷어내는 규칙(placeDio)에 건물 조각(긴 지붕·띠)이 걸리지 않게 표시
+    for (let i = n0; i < g.children.length; i++) g.children[i].userData.lmPart = true;
   };
   const have = glbCached(file);
   if (have) {
@@ -124,16 +211,19 @@ export function lmInto(g: THREE.Object3D, id: string, night: boolean, box: LmBox
  * 장소 하나를 통째로 glb 모형으로: deco(g) = 현판·조명 등 three.js 쪽 장식.
  * 받지 못하면 old(night)(예전 three.js 모형)의 내용으로 g 를 바꿔 채움 (장식은 예전 것에 들어 있음)
  */
-export function lmGroup(id: string, night: boolean, box: LmBox, old: (night: boolean) => { group: THREE.Group }, deco: (g: THREE.Group) => void, extra?: Record<string, THREE.Material>) {
+export function lmGroup<O extends { group: THREE.Group; update?: (t: number) => void }>(id: string, night: boolean, box: LmBox, old: (night: boolean) => O, deco: (g: THREE.Group) => void, extra?: Record<string, THREE.Material>) {
   const g = new THREE.Group();
   const keep = new Set<THREE.Object3D>();
+  let fb: O | undefined;
   const fallback = () => {
     for (const c of [...g.children]) if (!keep.has(c)) g.remove(c);
-    const o = old(night).group;
-    for (const c of [...o.children]) g.add(c);
+    fb = old(night);
+    for (const c of [...fb.group.children]) g.add(c);
   };
   const ready = lmInto(g, id, night, box, extra, fallback);
   keep.add(g.children[0]);
   deco(g);
-  return { group: g, ready };
+  /** 받지 못해 예전 모형으로 바꿨으면 그 모형 (움직임 update 는 예전 것을 씀) */
+  const oldModel = () => fb;
+  return { group: g, ready, oldModel };
 }

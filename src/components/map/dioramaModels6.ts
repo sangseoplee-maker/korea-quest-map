@@ -4,6 +4,7 @@ import { BUILD, V, addLights, ctex, hanokHouse, houseMats, placed, sign, water, 
 import { bigTree, lanterns, rock, stoneMats, templeHall } from "./dioramaModels2";
 import { keepFor, polyPavilion, ribbon, smooth, soilSide, terrain } from "./dioramaModels4";
 import { pine, standingGuanyin } from "./sights";
+import { lmGroup } from "./landmarkGlb";
 
 /**
  * 디오라마 7차: 남대문시장(뒤 숭례문)·더현대 서울(사운즈 포레스트)·연트럴파크·봉은사 미륵대불·코엑스 파도 전광판·동대문 패션타운·
@@ -124,6 +125,80 @@ function namdaemun(night: boolean): DioModel {
 // 칸마다 1층 유리 매장 → 가로 줄눈 판 → 유리 띠(세로 핀) → 불빛 띠 → 네모 그릴 상자 줄(THE HYUNDAI 글자). 지붕 가운데 긴 유리 천창 아래
 // 서쪽은 1층까지 뚫린 곡선 회랑 빈 마당 + 12m 폭포, 동쪽은 5층 사운즈 포레스트(흰 천막 역피라미드 천장·온실 정자·나무·카페) ─────────────────
 function thehyundai(night: boolean): DioModel {
+  const HX = 82.5, HZ = 49, AX = 65, GY = 26;
+  const { group, ready } = lmGroup("thehyundai", night, [-90, -62, 90, 62, 46], thehyundaiOld, (g) => {
+    // THE HYUNDAI 글자 (양쪽 긴 면 가운데 칸 위 띠) + 조명
+    for (const s of [1, -1]) {
+      const zf = s * HZ;
+      const lt = ctex(1024, 128, (x, w, h) => {
+        x.clearRect(0, 0, w, h);
+        x.fillStyle = "#ffffff";
+        x.textAlign = "center";
+        x.textBaseline = "middle";
+        x.font = "600 100px 'Helvetica Neue', Arial, sans-serif";
+        x.shadowColor = "rgba(0,0,0,0.45)";
+        x.shadowBlur = 6;
+        x.fillText("THE HYUNDAI", w / 2, h / 2 + 4);
+      }, false);
+      const lm = new THREE.MeshStandardMaterial({ map: lt, transparent: true, depthWrite: false, emissive: new THREE.Color(night ? "#ffffff" : "#000000"), emissiveMap: lt, emissiveIntensity: night ? 1.4 : 0 });
+      const lp = new THREE.Mesh(new THREE.PlaneGeometry(27, 3.4), lm);
+      lp.position.set(s * 20.5, 36.2, zf + s * 0.75);
+      if (s < 0) lp.rotation.y = Math.PI;
+      g.add(lp);
+    }
+    addLights(g, night, [[20, 10, HZ + 30, 20, 12, HZ], [-40, 10, HZ + 30, -40, 12, HZ], [38, 52, 0, 38, GY, 0], [-35, 52, 0, -40, 0, 0]], "#fff1d0", 1.4);
+  }, hdMats(night));
+  return {
+    group,
+    ready,
+    keep: [HX + 3, HZ + 3],
+    walk: [[-HX, HZ + 4, HX, HZ + 12, 0.1], [-58, -6, -8, 6, 0.4], [6, -12, AX - 4, 12, GY]],
+    path: 14,
+    off: [-4.7, -5.8],
+    cam: { yaw: 0.5, lift: 0.75 },
+  };
+}
+
+/** 더현대 무늬 재질: 루버 판(가로 날개 26개) · 지붕 판 · 빈 마당 흰 줄눈 벽 */
+function hdMats(night: boolean): Record<string, THREE.Material> {
+  const kit = makeKit(night);
+  const ribT = ctex(256, 512, (x, w, h) => {
+    x.fillStyle = "#cdc8d4";
+    x.fillRect(0, 0, w, h);
+    x.fillStyle = "#6f7c8a";
+    x.fillRect(0, h * 0.36, w, h * 0.3);
+    for (let i = 0; i < 26; i++) {
+      const y = (i + 0.5) * (h / 26);
+      x.fillStyle = "#e4e0e8";
+      x.fillRect(0, y - 6, w, 8);
+      x.fillStyle = "rgba(60,55,70,0.35)";
+      x.fillRect(0, y + 2, w, 3);
+    }
+    x.fillStyle = "rgba(80,75,90,0.5)";
+    x.fillRect(w - 3, 0, 3, h);
+  });
+  const roofT = ctex(256, 256, (x, w, h) => {
+    x.fillStyle = "#b3b5b8";
+    x.fillRect(0, 0, w, h);
+    x.fillStyle = "rgba(90,92,96,0.35)";
+    for (let i = 0; i < w; i += 32) x.fillRect(i, 0, 2, h);
+    for (let j = 0; j < h; j += 64) x.fillRect(0, j, w, 2);
+  });
+  const wallT = ctex(256, 256, (x, w, h) => {
+    x.fillStyle = "#f3f2ef";
+    x.fillRect(0, 0, w, h);
+    x.fillStyle = "rgba(150,150,150,0.25)";
+    for (let i = 0; i < w; i += 8) x.fillRect(i, 0, 2, h);
+  });
+  return {
+    GB_hdRib: kit.M("#ffffff", ribT, { roughness: 0.55, metalness: 0.15 }),
+    GB_hdRoof: kit.M("#ffffff", roofT, { roughness: 0.9 }),
+    GB_hdWall: kit.M("#ffffff", wallT, { roughness: 0.8 }),
+  };
+}
+
+/** 예전 three.js 모형 (glb를 받지 못할 때) */
+function thehyundaiOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();

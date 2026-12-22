@@ -13,6 +13,8 @@
  */
 import * as THREE from "three";
 import { Batch, strut as bar } from "./dioramaKit";
+import { glbCached, loadGlb, type GlbPart } from "./glbModel";
+import { gbMeshes } from "./gyeongbokHalls";
 
 type XZ = (lat: number, lon: number) => [number, number];
 
@@ -233,6 +235,50 @@ export interface BridgeCore {
   group: THREE.Group;
   update?: (t: number) => void;
   mats: Mats;
+  /** 블렌더 주탑·앵커리지(lm/gwangan.glb)를 받아 바꿔 끼우면 끝남 */
+  ready?: Promise<void>;
+}
+
+const GW_GLB = "lm/gwangan.glb";
+
+/**
+ * 주탑·앵커리지: 블렌더 모형(scripts/blender/landmarks4_busan_gangwon.py, 노드 GwTower = 주탑 가운데 원점, GwAnchor = 북동쪽 것 절대 좌표)을
+ * 받으면 바꿔 끼우고, 받기 전·못 받으면 three.js 판 모형. 재질은 다리 재질 그대로(디오라마 창의 밤 색 바뀜이 같이 가게)
+ */
+function towersAndAnchors(g: THREE.Group, M: Mats, towers: number[], anchors: number[]): Promise<void> | undefined {
+  if (!towers.length && !anchors.length) return undefined;
+  const piece = new THREE.Group();
+  g.add(piece);
+  const fill = (parts: GlbPart[]) => {
+    const red = new THREE.MeshStandardMaterial({ color: "#ff3b30", emissive: new THREE.Color("#ff2a1a"), emissiveIntensity: 1.2 });
+    const map: Record<string, THREE.Material> = { GB_gwTower: M.tower, GB_gwSteel: M.steel, GB_gwConc: M.conc, GB_gwBase: M.base, GB_gwBand: M.band, GB_gwDeck: M.deck, GB_gwAsphalt: M.asphalt, GB_lamp: M.lamp, GB_red: red, GB_granite: M.conc };
+    piece.clear();
+    for (const sx of towers) {
+      const t = new THREE.Group();
+      t.position.x = sx;
+      gbMeshes(parts, "GwTower", map, t);
+      piece.add(t);
+    }
+    for (const sg of anchors) {
+      const a = new THREE.Group();
+      a.scale.x = sg; // 남서쪽 것은 거울로 (three.js 가 앞뒤 면을 알아서 뒤집음)
+      gbMeshes(parts, "GwAnchor", map, a);
+      piece.add(a);
+    }
+    piece.traverse((o) => (o.userData.lmPart = true));
+  };
+  const have = glbCached(GW_GLB);
+  if (have) {
+    fill(have);
+    return undefined;
+  }
+  const b = new Batch();
+  for (const sx of towers) tower(b, M, sx);
+  for (const sg of anchors) anchorage(b, M, sg);
+  b.build(piece);
+  return loadGlb(GW_GLB)
+    .then(fill)
+    .catch(() => undefined);
 }
 
 /**
@@ -244,8 +290,7 @@ export function buildGwanganCore(night: boolean, s0: number, s1: number, groundA
   const g = new THREE.Group();
   const b = new Batch();
   const inR = (s: number, pad = 0) => s >= s0 - pad && s <= s1 + pad;
-  for (const sx of [-TX, TX]) if (inR(sx, 30)) tower(b, M, sx);
-  for (const sg of [-1, 1]) if (inR(sg * AX, 50)) anchorage(b, M, sg);
+  const ready = towersAndAnchors(g, M, [-TX, TX].filter((sx) => inR(sx, 30)), [-1, 1].filter((sg) => inR(sg * AX, 50)));
   // 현수교 구간 트러스 (앵커리지 주탑 쪽 수직면 사이)
   const sus0 = Math.max(s0, -(AX - 17)), sus1 = Math.min(s1, AX - 17);
   if (sus1 > sus0) trussDeck(b, M, sus0, sus1, [], true);
@@ -303,7 +348,7 @@ export function buildGwanganCore(night: boolean, s0: number, s1: number, groundA
     };
     update(0);
   }
-  return { group: g, update, mats: M };
+  return { group: g, update, mats: M, ready };
 }
 
 /** 굽는 접속로 (곧은 구간 북동 끝 → 센텀 쪽으로 돌아 나감): OSM 위층(way 382760156·382760168·511890774)·아래층(164606888·382760148·382760145) [위도, 경도, ...] */
@@ -394,15 +439,17 @@ export function gwanganFrame(toXZ: XZ, hw: number, hd: number): GwanganFrame | n
 }
 
 /** 지도(지역 좌표)에 놓는 광안대교 */
-export function buildGwanganMap(f: GwanganFrame, night: boolean, heightAt: (x: number, z: number) => number): { group: THREE.Group; update?: (t: number) => void } {
+export function buildGwanganMap(f: GwanganFrame, night: boolean, heightAt: (x: number, z: number) => number): { group: THREE.Group; update?: (t: number) => void; ready?: Promise<void> } {
   const group = new THREE.Group();
   let update: ((t: number) => void) | undefined;
+  let ready: Promise<void> | undefined;
   if (f.s0 <= f.s1) {
     const core = buildGwanganCore(night, f.s0, f.s1, (s) => heightAt(f.cx + f.ux * s, f.cz + f.uz * s));
     core.group.rotation.y = Math.atan2(-f.uz, f.ux);
     core.group.position.set(f.cx, 0, f.cz);
     group.add(core.group);
     update = core.update;
+    ready = core.ready;
   }
   // 굽는 접속로: 상자형 고가 + 기둥 40m 마다, 끝에서 땅으로 내려앉음
   if (f.tailIn) {
@@ -440,5 +487,5 @@ export function buildGwanganMap(f: GwanganFrame, night: boolean, heightAt: (x: n
     }
     b.build(group);
   }
-  return { group, update };
+  return { group, update, ready };
 }
