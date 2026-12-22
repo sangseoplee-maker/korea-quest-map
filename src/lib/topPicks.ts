@@ -42,7 +42,7 @@ export interface WvLite {
   lon: number;
 }
 
-const LEG_W: Record<LegacyKind, number> = { a50: 10, t100: 8, d50: 6, heri: 6, h100: 6 };
+const LEG_W: Record<LegacyKind, number> = { a50: 10, t100: 8, d50: 6, heri: 6, h100: 6, vj: 6, jhy: 5, jmo: 4 };
 const MAX = 10;
 const MAX_CAFE = 3; // 맛집 순위라 카페·디저트는 10곳 중 3곳까지
 // 가게가 아닌 곳(먹자골목·커피거리·공원·시장)은 빼고, 이름이 카페·빵집이면 카페 몫으로 셈

@@ -126,7 +126,7 @@ type CatFilter = "all" | "must" | "market" | Category;
 // 시장·음식거리(재래시장 + 먹자골목·음식문화거리)는 먹거리·쇼핑에 걸쳐 있어 따로 한 칸 (이름으로 판별)
 const CATS: CatFilter[] = ["must", "all", "culture", "food", "cafe", "shop", "fun", "market", "view", "show", "nature", "hiking", "outdoor", "souvenir", "service"];
 // 세부 분류: 쇼핑·먹거리를 고르면 한 줄 더 나옴. 이름으로 판별 (TourAPI·가맹점 공통)
-type Sub = "market" | "mart" | "live" | "club" | "stage" | "mich" | "worth" | "local" | "yt" | "top" | "h100" | "heri" | "t100" | "d50" | "a50";
+type Sub = "market" | "mart" | "live" | "club" | "stage" | "mich" | "worth" | "local" | "yt" | "top" | "h100" | "heri" | "t100" | "d50" | "a50" | "vj" | "jhy" | "jmo";
 const SUBS: Record<Sub, { icon: string; test: RegExp }> = {
   market: { icon: "🧺", test: /시장|market|市场|市場/i },
   top: { icon: "👑", test: /$^/ }, // 지역 맛집 TOP 10: 공개 자료 점수로 매긴 10곳 (lib/topPicks, Google 평점 아님)
@@ -139,15 +139,19 @@ const SUBS: Record<Sub, { icon: string; test: RegExp }> = {
   t100: { icon: "🍽️", test: /$^/ },
   d50: { icon: "🍰", test: /$^/ },
   a50: { icon: "🏆", test: /$^/ },
+  vj: { icon: "🍊", test: /$^/ }, // 비짓제주 맛집 (제주관광공사)
+  jhy: { icon: "🥘", test: /$^/ }, // 제주 향토음식점 (제주도 지정)
+  jmo: { icon: "✅", test: /$^/ }, // 제주 모범음식점 (제주도 지정)
   mart: { icon: "🛒", test: /(?<!스)마트|슈퍼|수퍼|이마트|홈플러스|편의점|GS25|CU |세븐일레븐|이마트24|supermarket|mart\b|超市|スーパー|コンビニ/i },
   // 공연·전시 세부: 이름이 아니라 데이터 종류로 정함
   live: { icon: "🎸", test: /$^/ },
   club: { icon: "🪩", test: /$^/ },
   stage: { icon: "🎭", test: /$^/ },
 };
-const SUB_OF: Partial<Record<CatFilter, Sub[]>> = { shop: ["mart"], food: ["top", "yt", "worth", "mich", "a50", "t100", "heri", "h100"], cafe: ["yt", "worth", "d50", "heri", "h100"], show: ["live", "club", "stage"] };
+const SUB_OF: Partial<Record<CatFilter, Sub[]>> = { shop: ["mart"], food: ["top", "yt", "worth", "mich", "a50", "t100", "heri", "h100", "vj", "jhy", "jmo"], cafe: ["yt", "worth", "d50", "heri", "h100", "vj"], show: ["live", "club", "stage"] };
 const SEOUL_ONLY_SUB = new Set<Sub>(["a50", "t100", "d50", "heri"]); // 서울 명단(아시아 50·서울미식·디저트 50·서울미래유산)은 부산에서 숨김
-const SUB_LABEL: Record<Sub, DictKey> = { top: "subTop", yt: "subYt", local: "subLocal", worth: "subWorth", h100: "subH100", heri: "subHeri", t100: "subT100", d50: "subD50", a50: "subA50", mich: "subMich", market: "subMarket", mart: "subMart", live: "subLive", club: "subClub", stage: "subStage" };
+const JEJU_ONLY_SUB = new Set<Sub>(["vj", "jhy", "jmo"]); // 제주 명단(비짓제주·향토음식점·모범음식점)은 제주에서만
+const SUB_LABEL: Record<Sub, DictKey> = { top: "subTop", yt: "subYt", local: "subLocal", worth: "subWorth", h100: "subH100", heri: "subHeri", t100: "subT100", d50: "subD50", a50: "subA50", vj: "subVj", jhy: "subJhy", jmo: "subJmo", mich: "subMich", market: "subMarket", mart: "subMart", live: "subLive", club: "subClub", stage: "subStage" };
 const liveSub = (k: LiveVenue["k"]): Sub => (k === "club" ? "club" : k === "theater" ? "stage" : "live");
 // 시장 안의 가게·지점(○○시장점, ○○시장약국, ○○상가)은 시장으로 치지 않음
 const NOT_MARKET = /시장\s*\S*(점|약국|매장|상가|지점)$|시장점\b|branch/i;
@@ -839,7 +843,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     const v = pins.filter(
       (p) =>
         stepOf.has(p.id) ||
-        (sub ? (sub === "top" ? !!p.top : sub === "yt" ? !!p.yt && (!ytWho || p.yt.v.some((x) => x.c === ytWho)) && (cat !== "cafe" || p.cat === "cafe") : sub === "local" ? !!p.local : sub === "mich" ? !!p.mich : sub === "worth" ? !!(p.mich || p.legacy) && (cat !== "cafe" || p.cat === "cafe") : sub === "h100" || sub === "heri" || sub === "t100" || sub === "d50" || sub === "a50" ? !!p.legacy?.k.includes(sub) && (cat !== "cafe" || p.cat === "cafe") : p.sub === sub) : cat === "all" || (cat === "must" ? p.tier === 1 : cat === "market" ? p.sub === "market" || !!p.street : p.cat === cat || !!p.also?.includes(cat))),
+        (sub ? (sub === "top" ? !!p.top : sub === "yt" ? !!p.yt && (!ytWho || p.yt.v.some((x) => x.c === ytWho)) && (cat !== "cafe" || p.cat === "cafe") : sub === "local" ? !!p.local : sub === "mich" ? !!p.mich : sub === "worth" ? !!(p.mich || p.legacy) && (cat !== "cafe" || p.cat === "cafe") : sub === "h100" || sub === "heri" || sub === "t100" || sub === "d50" || sub === "a50" || sub === "vj" || sub === "jhy" || sub === "jmo" ? !!p.legacy?.k.includes(sub) && (cat !== "cafe" || p.cat === "cafe") : p.sub === sub) : cat === "all" || (cat === "must" ? p.tier === 1 : cat === "market" ? p.sub === "market" || !!p.street : p.cat === cat || !!p.also?.includes(cat))),
     );
     // 겹칠 때 남길 순서: 큐레이션 → 사진 있는 곳 → 나머지
     return v.sort((a, b) => Number(stepOf.has(b.id)) - Number(stepOf.has(a.id)) || (hotRank.get(a.id) ?? hotRank.get(a.hall?.id ?? "") ?? 9) - (hotRank.get(b.id) ?? hotRank.get(b.hall?.id ?? "") ?? 9) || (a.tier ?? 9) - (b.tier ?? 9) || (a.top?.r ?? 99) - (b.top?.r ?? 99) || Number(b.curated) - Number(a.curated) || Number(!!b.street) - Number(!!a.street) || Number(!!b.img) - Number(!!a.img));
@@ -2713,7 +2717,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         </div>
         {SUB_OF[cat] && (
           <div className={`${s.hud} ${s.chips} ${s.subChips}`}>
-            {SUB_OF[cat]!.filter((k) => !area.city || !SEOUL_ONLY_SUB.has(k)).map((k) => (
+            {SUB_OF[cat]!.filter((k) => (!area.city || !SEOUL_ONLY_SUB.has(k)) && (area.city === "jeju" || !JEJU_ONLY_SUB.has(k))).map((k) => (
               <button key={k} className={sub === k ? s.on : ""} onClick={() => setSub(sub === k ? null : k)}>
                 {SUBS[k].icon} {t(SUB_LABEL[k])}
               </button>
