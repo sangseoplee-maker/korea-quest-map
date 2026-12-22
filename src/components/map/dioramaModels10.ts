@@ -23,7 +23,7 @@ function glb(id: string, box: LmBox, opt: Omit<DioModel, "group">, deco?: (g: TH
 
 // ───────── 지도에 얹는 것 (사람이 지은 것)
 const seongeup = (n: boolean) => glb("seongeup-village", [-42, -38, 42, 46, 16], { keep: [42, 42], path: 0, walk: [[-2, -38, 2, 46, 0]], cam: { yaw: -0.7 } }, undefined, n);
-const gwandeokjeong = (n: boolean) => glb("gwandeokjeong", [-22, -13, 22, 24, 13], { keep: [22, 18], path: 0, walk: [[-20, 8, 20, 24, 0]] }, undefined, n);
+const gwandeokjeong = (n: boolean) => glb("gwandeokjeong", [-14, -10, 14, 16, 13], { keep: [14, 13], path: 0, walk: [[-13, 7, 13, 16, 0]] }, undefined, n);
 const dongmun = (n: boolean) => glb("dongmun-market", [-52, -20, 52, 24, 10], { keep: [52, 22], path: 0, walk: [[-46, -11, 46, -7, 0], [-38, 10, 38, 14, 0]] }, undefined, n);
 const bangju = (n: boolean) => glb("bangju-church", [-45, -30, 45, 30, 11], { keep: [34, 18], path: 0 }, undefined, n);
 const osulloc = (n: boolean) => glb("osulloc", [-60, -60, 60, 60, 12], { keep: [30, 18], path: 0, walk: [[-2, 14, 2, 45, 0]] }, undefined, n);
@@ -63,7 +63,14 @@ function sinchang(night: boolean): DioModel {
 }
 
 // ───────── 창에서만 (실제 지형이 이미 있는 자연 명소)
-const nat = (id: string, box: LmBox, opt: Omit<DioModel, "group"> = {}) => (n: boolean) => glb(id, box, { noMap: true, clip: true, path: 0, ...opt }, undefined, n);
+// 창의 받침 잔디 윗면(y 0)이 바다판(-1~0)을 덮지 않게 모형을 1.2m 올려 둠 (지도엔 안 얹으니 창에서만 보임)
+const nat = (id: string, box: LmBox, opt: Omit<DioModel, "group"> = {}) => (n: boolean): DioModel => {
+  const m = glb(id, box, { noMap: true, clip: true, path: 0, ...opt }, undefined, n);
+  const w = new THREE.Group();
+  m.group.position.y = 1.2;
+  w.add(m.group);
+  return { ...m, group: w };
+};
 
 export const BUILD11: Record<string, (night: boolean) => DioModel> = {
   "seongeup-village": seongeup,

@@ -270,7 +270,7 @@ def seongeup():
 # ═════════════════ 관덕정 (원점 = 정자 가운데, 정면 = 남 +z, 앞마당 쪽) ═════════════════
 def gwandeokjeong():
     P = Part("gwandeokjeong")
-    P.box(44, 0.1, 40, "GB_paving", 0, -0.1, 4, 0, (11, 10))
+    P.box(28, 0.1, 26, "GB_paving", 0, -0.1, 3, 0, (7, 6.5))
     # 정면 5칸·옆 4칸 팔작지붕, 낮은 기단, 사방이 트인 큰 정자 (처마가 아주 깊음)
     W, D = 17.8, 12.0
     xs, zs = bays(W - 4.2, 5), bays(D - 4.2, 4, 1.0)
@@ -297,10 +297,9 @@ def gwandeokjeong():
     for sx in (-1, 1):
         for dz in (0, 3.2):
             dolhareubang(P, sx * 6.5, 0, zs[-1] + 5 + dz, 1.05, 0)
-    # 뒤쪽 제주목 관아 담 (현무암)
-    batdam(P, [(-22, -12), (22, -12)], 2.2, 0.8, None, 5)
+    # 뒤쪽 제주목 관아는 지도 건물(OSM)이 이미 그려서 담은 두지 않음 (길을 가로지름)
     P.finish()
-    INFO["gwandeokjeong"] = [-22, -13, 22, 24, 13]
+    INFO["gwandeokjeong"] = [-14, -10, 14, 16, 13]
 
 
 
