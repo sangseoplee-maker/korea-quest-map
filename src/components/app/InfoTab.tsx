@@ -5,27 +5,26 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { loadTourPlaces, newSince, type TourPlace } from "@/components/map/areaData";
 import { getArea } from "@/lib/areas";
 import { CG_COLOR, cgLevel, fetchCityLive, type CityItem } from "@/lib/cityLive";
-import { isOn, loadEvents, period, todayKST, type CultureEvent } from "@/lib/events";
+import { eventPlace, eventTitle, isOn, loadEvents, period, todayKST, type CultureEvent } from "@/lib/events";
 import { CAT_ICON, PLACES, type Category } from "@/lib/places";
 import { currentWeather, loadWeather, type WeatherData } from "@/lib/weather";
 import { DirectionsChip } from "../Directions";
 import { Ico } from "../Ico";
-import { AREA_OPTS, placeFocus, type Focus } from "./shared";
+import { areaOptsL, pickL, placeNameL, useAppText } from "./appText";
+import { placeFocus, type Focus } from "./shared";
 import type { PlaceRef } from "./links";
 import { distM } from "./route";
 import a from "./App.module.css";
 
-const WX = { clear: ["☀️", "맑음"], cloudy: ["☁️", "흐림"], rain: ["🌧️", "비"], snow: ["❄️", "눈"] } as const;
-const DUST = ["좋음", "보통", "나쁨", "매우 나쁨"];
-const CG = ["여유", "보통", "약간 붐빔", "붐빔"];
+const WX_ICO = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️" } as const;
 type Pick = "sight" | "food" | "shop" | "nature";
-const PICKS: { k: Pick | "events" | "live"; label: string; icon: string; bg: string; cats?: Category[] }[] = [
-  { k: "sight", label: "명소·역사", icon: "🏯", bg: "#fde2cf", cats: ["culture", "view", "fun"] },
-  { k: "food", label: "맛집·시장", icon: "🍜", bg: "#fbe9a9", cats: ["food"] },
-  { k: "events", label: "공연·축제", icon: "🎤", bg: "#efe4ff" },
-  { k: "shop", label: "쇼핑", icon: "🛍️", bg: "#dcefff", cats: ["shop"] },
-  { k: "nature", label: "자연·산책", icon: "🌳", bg: "#e4f6dc", cats: ["nature", "hiking", "outdoor"] },
-  { k: "live", label: "실시간 혼잡", icon: "🚦", bg: "#e6e9f2" },
+const PICKS: { k: Pick | "events" | "live"; icon: string; bg: string; cats?: Category[] }[] = [
+  { k: "sight", icon: "🏯", bg: "#fde2cf", cats: ["culture", "view", "fun"] },
+  { k: "food", icon: "🍜", bg: "#fbe9a9", cats: ["food"] },
+  { k: "events", icon: "🎤", bg: "#efe4ff" },
+  { k: "shop", icon: "🛍️", bg: "#dcefff", cats: ["shop"] },
+  { k: "nature", icon: "🌳", bg: "#e4f6dc", cats: ["nature", "hiking", "outdoor"] },
+  { k: "live", icon: "🚦", bg: "#e6e9f2" },
 ];
 
 export default function InfoTab({
@@ -47,6 +46,8 @@ export default function InfoTab({
   postCount?: (r: PlaceRef) => number;
   openPosts?: (r: PlaceRef) => void;
 }) {
+  const { l, t } = useAppText();
+  const CG = t.cg;
   const [wx, setWx] = useState<WeatherData | null>(null);
   const [events, setEvents] = useState<CultureEvent[]>([]);
   const [city, setCity] = useState<CityItem[] | null>(null);
@@ -134,10 +135,10 @@ export default function InfoTab({
     <div className={a.page}>
       <div className={a.scroll}>
         <header className={a.head}>
-          <h1 className={a.h1}>관광정보</h1>
+          <h1 className={a.h1}>{t.info}</h1>
           <span className={a.grow} />
-          <select className={a.areaSel} value={area} onChange={(e) => setArea(e.target.value)} aria-label="지역">
-            {AREA_OPTS.map((o) => (
+          <select className={a.areaSel} value={area} onChange={(e) => setArea(e.target.value)} aria-label={t.area}>
+            {areaOptsL(l).map((o) => (
               <option key={o.id} value={o.id}>
                 {o.name}
               </option>
@@ -148,21 +149,21 @@ export default function InfoTab({
         {near && near.area === area && (
           <section className={`${a.sec} ${a.nearBox}`}>
             <div className={a.secHead}>
-              <h3 className={a.h3}>📍 {near.name} 주변</h3>
+              <h3 className={a.h3}>{t.near(placeNameL(near.name, l, near.area, near.id))}</h3>
               <span className={a.grow} />
-              <button className={a.mini} onClick={() => setNear?.(null)} aria-label="주변 보기 닫기">
+              <button className={a.mini} onClick={() => setNear?.(null)} aria-label={t.closeNear}>
                 ✕
               </button>
             </div>
             <div className={a.row}>
               {at && (
                 <button className={a.mini} onClick={() => goMap({ id: near.id ?? `ref-${near.name}`, area: near.area, lat: at.lat, lon: at.lon, name: near.name })}>
-                  🗺️ 지도로 돌아가기
+                  {t.backMap}
                 </button>
               )}
               {openPosts && (
                 <button className={a.mini} onClick={() => openPosts(near)}>
-                  💬 이곳 이야기 {nearTalk}
+                  {t.talkHere(nearTalk)}
                 </button>
               )}
             </div>
@@ -184,16 +185,16 @@ export default function InfoTab({
             )}
             {nearEvs.length > 0 && (
               <>
-                <h4 className={a.nearH}>🎤 가까운 공연·축제</h4>
+                <h4 className={a.nearH}>{t.nearEv}</h4>
                 <div className={a.box}>
                   {nearEvs.map(({ e, d }) => {
-                    const title = e.t.ko || e.t.en || "";
+                    const title = eventTitle(e, l);
                     return (
                       <button key={e.id} className={a.freshRow} onClick={() => goMap({ id: `ev-${e.id}`, area: e.area ?? area, lat: e.lat!, lon: e.lon!, name: title })}>
                         <b>{title}</b>
                         <span className={a.grow} />
                         <small className={a.muted}>
-                          {isOn(e, today) ? "진행 중" : period(e)} · {mStr(d)}
+                          {isOn(e, today) ? t.onNow : period(e)} · {mStr(d)}
                         </small>
                       </button>
                     );
@@ -203,18 +204,18 @@ export default function InfoTab({
             )}
             {nearPlaces.length > 0 && (
               <>
-                <h4 className={a.nearH}>🧭 같이 가 볼 만한 곳</h4>
+                <h4 className={a.nearH}>{t.nearPlaces}</h4>
                 <div className={a.box}>
                   {nearPlaces.map(({ p, d }) => {
                     const n = postCount ? postCount(toRef(p)) : 0;
                     return (
                       <div key={p.id} className={a.freshRow}>
                         <button className={a.nearGo} onClick={() => goMap(placeFocus(p))}>
-                          <Ico i={CAT_ICON[p.cat]} /> <b>{p.name.ko}</b>
+                          <Ico i={CAT_ICON[p.cat]} /> <b>{pickL(p.name, l)}</b>
                         </button>
                         <span className={a.grow} />
                         {n > 0 && openPosts && (
-                          <button className={a.talk} onClick={() => openPosts(toRef(p))} aria-label={`${p.name.ko} 이야기 ${n}개`}>
+                          <button className={a.talk} onClick={() => openPosts(toRef(p))} aria-label={t.talkAria(pickL(p.name, l), n)}>
                             💬 {n}
                           </button>
                         )}
@@ -225,18 +226,18 @@ export default function InfoTab({
                 </div>
               </>
             )}
-            {!nearLive.length && !nearEvs.length && !nearPlaces.length && <p className={a.muted}>이 장소 둘레 1.2km 안 정보가 아직 없어요.</p>}
+            {!nearLive.length && !nearEvs.length && !nearPlaces.length && <p className={a.muted}>{t.nearNone}</p>}
           </section>
         )}
 
         {w && (
           <div className={a.wx}>
-            <span className={a.wxIco}>{WX[w.weather][0]}</span>
+            <span className={a.wxIco}>{WX_ICO[w.weather]}</span>
             <b>
-              {WX[w.weather][1]}
-              {w.tmp != null && ` ${w.tmp}°C`} · 미세먼지 {DUST[w.dust] ?? "보통"}
+              {t.wx[w.weather]}
+              {w.tmp != null && ` ${w.tmp}°C`} · {t.dust} {t.dustLv[w.dust] ?? t.dustLv[1]}
             </b>
-            <span className={a.muted}>{w.weather === "rain" || w.weather === "snow" ? "실내 코스 추천" : w.dust >= 2 ? "마스크 챙기세요" : "걷기 좋은 날"}</span>
+            <span className={a.muted}>{w.weather === "rain" || w.weather === "snow" ? t.tipIndoor : w.dust >= 2 ? t.tipMask : t.tipWalk}</span>
           </div>
         )}
 
@@ -256,19 +257,19 @@ export default function InfoTab({
               }}
             >
               <span>{p.icon}</span>
-              {p.label}
+              {t.pick[p.k]}
             </button>
           ))}
         </div>
 
         <section className={a.sec} ref={liveRef}>
           <div className={a.secHead}>
-            <h3 className={a.h3}>🚦 지금 붐비는 곳</h3>
+            <h3 className={a.h3}>{t.liveH}</h3>
             <span className={a.grow} />
-            <small className={a.muted}>서울시 실시간 · 5분마다</small>
+            <small className={a.muted}>{t.liveSrc}</small>
           </div>
-          {city === null && <p className={a.muted}>불러오는 중…</p>}
-          {city !== null && live.length === 0 && <p className={a.muted}>이 지역에는 실시간 측정 장소가 없어요.</p>}
+          {city === null && <p className={a.muted}>{t.loading}</p>}
+          {city !== null && live.length === 0 && <p className={a.muted}>{t.liveNone}</p>}
           <div className={a.box}>
             {live.slice(0, 6).map((c) => {
               const lv = cgLevel(c.cg);
@@ -278,8 +279,8 @@ export default function InfoTab({
                   <b>{c.name}</b>
                   <span style={{ color: lv >= 0 ? CG_COLOR[lv] : undefined }}>{lv >= 0 ? CG[lv] : c.cg}</span>
                   <span className={a.grow} />
-                  {c.pMin != null && <small className={a.muted}>{Math.round(c.pMin / 1000)}~{Math.round((c.pMax ?? c.pMin) / 1000)}천 명</small>}
-                  {c.acc > 0 && <span title="사고·통제">⚠️</span>}
+                  {c.pMin != null && <small className={a.muted}>{t.crowd(Math.round(c.pMin / 1000), Math.round((c.pMax ?? c.pMin) / 1000))}</small>}
+                  {c.acc > 0 && <span title={t.accident}>⚠️</span>}
                 </button>
               );
             })}
@@ -288,22 +289,22 @@ export default function InfoTab({
 
         <section className={a.sec} ref={evRef}>
           <div className={a.secHead}>
-            <h3 className={a.h3}>🎤 이번 주 공연·축제</h3>
+            <h3 className={a.h3}>{t.evH}</h3>
             <span className={a.grow} />
-            <small className={a.muted}>{evs.length}건</small>
+            <small className={a.muted}>{t.count(evs.length)}</small>
           </div>
-          {evs.length === 0 && <p className={a.muted}>이번 주 이 지역 행사가 아직 없어요.</p>}
+          {evs.length === 0 && <p className={a.muted}>{t.evNone}</p>}
           <div className={a.hscroll}>
             {evs.map((e) => {
-              const title = e.t.ko || e.t.en || "";
+              const title = eventTitle(e, l);
               return (
                 <div key={e.id} className={a.ev}>
                   <div className={a.evTop} style={e.img ? { backgroundImage: `url(${e.img})` } : undefined}>
-                    <span>{isOn(e, today) ? "진행 중" : period(e)}</span>
+                    <span>{isOn(e, today) ? t.onNow : period(e)}</span>
                   </div>
                   <button className={a.evBody} onClick={() => e.lat && e.lon && goMap({ id: `ev-${e.id}`, area, lat: e.lat, lon: e.lon, name: title })}>
                     <b>{title}</b>
-                    <small className={a.muted}>{e.place}</small>
+                    <small className={a.muted}>{eventPlace(e, l)}</small>
                     <small className={a.muted}>{period(e)}</small>
                   </button>
                 </div>
@@ -314,16 +315,16 @@ export default function InfoTab({
 
         <section className={a.sec} ref={placeRef}>
           <div className={a.secHead}>
-            <h3 className={a.h3}>📍 {PICKS.find((p) => p.k === pick)?.label} 추천</h3>
+            <h3 className={a.h3}>{t.recH(t.pick[pick])}</h3>
           </div>
           <div className={a.chips}>
             {PICKS.filter((p) => p.cats).map((p) => (
               <button key={p.k} className={p.k === pick ? a.on : ""} onClick={() => setPick(p.k as Pick)}>
-                {p.icon} {p.label}
+                {p.icon} {t.pick[p.k]}
               </button>
             ))}
           </div>
-          {places.length === 0 && <p className={a.muted}>이 지역의 추천 장소가 아직 없어요.</p>}
+          {places.length === 0 && <p className={a.muted}>{t.recNone}</p>}
           <div className={a.list}>
             {places.map((p) => {
               return (
@@ -334,19 +335,19 @@ export default function InfoTab({
                   <div className={a.placeBody}>
                     <b>
                       {p.tier === 1 && "⭐ "}
-                      {p.name.ko}
-                      <DirectionsChip name={p.name.ko} lat={p.lat} lon={p.lon} />
+                      {pickL(p.name, l)}
+                      <DirectionsChip name={p.name.ko} lat={p.lat} lon={p.lon} locale={l} />
                     </b>
-                    <p className={a.clamp}>{p.desc.ko}</p>
+                    <p className={a.clamp}>{pickL(p.desc, l)}</p>
                     <div className={a.row}>
                       <button className={a.mini} onClick={() => goMap(placeFocus(p))}>
-                        🗺️ 지도
+                        {t.mapBtn}
                       </button>
                       {(() => {
                         const n = postCount ? postCount(toRef(p)) : 0;
                         return n > 0 && openPosts ? (
                           <button className={a.mini} onClick={() => openPosts(toRef(p))}>
-                            💬 이야기 {n}
+                            {t.talk(n)}
                           </button>
                         ) : null;
                       })()}
@@ -361,15 +362,15 @@ export default function InfoTab({
         {fresh.length > 0 && (
           <section className={`${a.sec} ${a.box}`}>
             <div className={a.secHead}>
-              <h3 className={a.h3}>새로 생긴 곳</h3>
+              <h3 className={a.h3}>{t.freshH}</h3>
               <span className={a.newTag}>NEW</span>
               <span className={a.grow} />
-              <small className={a.muted}>매일 업데이트</small>
+              <small className={a.muted}>{t.daily}</small>
             </div>
-            {fresh.map(({ t, d }) => (
-              <button key={t.id} className={a.freshRow} onClick={() => goMap({ id: t.id, area, lat: t.lat, lon: t.lon, name: t.n.ko })}>
+            {fresh.map(({ t: tp, d }) => (
+              <button key={tp.id} className={a.freshRow} onClick={() => goMap({ id: tp.id, area, lat: tp.lat, lon: tp.lon, name: tp.n.ko })}>
                 <i />
-                <b>{t.n.ko || t.n.en}</b>
+                <b>{pickL(tp.n, l) || tp.n.ko}</b>
                 <span className={a.grow} />
                 <small className={a.muted}>{d!.slice(5).replace("-", "/")}</small>
               </button>

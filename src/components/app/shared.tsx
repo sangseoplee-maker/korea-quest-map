@@ -5,6 +5,7 @@ import { AREAS, getArea } from "@/lib/areas";
 import { PLACES, type Place } from "@/lib/places";
 import type { ProtoPost } from "@/lib/protoData";
 import { proto } from "@/lib/protoStore";
+import { useAppText } from "./appText";
 import a from "./App.module.css";
 
 export type Tab = "map" | "community" | "info" | "me";
@@ -44,8 +45,9 @@ export function postFocus(p: ProtoPost): Focus {
 }
 
 export function Stars({ n, size = 13 }: { n: number; size?: number }) {
+  const { t } = useAppText();
   return (
-    <span className={a.stars} style={{ fontSize: size }} aria-label={`별점 ${n}점`}>
+    <span className={a.stars} style={{ fontSize: size }} aria-label={t.stars(n)}>
       {"★★★★★".slice(0, n)}
       <i>{"★★★★★".slice(n)}</i>
     </span>
@@ -56,6 +58,7 @@ const FLAGS = ["🇰🇷", "🇺🇸", "🇯🇵", "🇨🇳", "🇬🇧", "🇫
 
 /** 가짜 로그인 시트 (프로토타입: 닉네임·국기만, 실제 계정 아님) */
 export function LoginSheet({ why, onClose }: { why?: string; onClose: () => void }) {
+  const { t } = useAppText();
   const [name, setName] = useState("");
   const [flag, setFlag] = useState("🇰🇷");
   const ok = name.trim().length >= 2;
@@ -72,17 +75,17 @@ export function LoginSheet({ why, onClose }: { why?: string; onClose: () => void
         }}
       >
         <div className={a.grab} />
-        <button type="button" className={a.sheetX} onClick={onClose} aria-label="닫기">
+        <button type="button" className={a.sheetX} onClick={onClose} aria-label={t.close}>
           ✕
         </button>
-        <h3 className={a.h3}>로그인하고 시작하기</h3>
+        <h3 className={a.h3}>{t.loginTitle}</h3>
         {why && <p className={a.muted}>{why}</p>}
         <label className={a.field}>
-          <span>닉네임</span>
-          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="2~14자" maxLength={14} />
+          <span>{t.nick}</span>
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t.nickPh} maxLength={14} />
         </label>
         <div className={a.field}>
-          <span>어디에서 왔나요?</span>
+          <span>{t.from}</span>
           <div className={a.flags}>
             {FLAGS.map((f) => (
               <button type="button" key={f} className={f === flag ? a.flagOn : ""} onClick={() => setFlag(f)} aria-pressed={f === flag}>
@@ -92,9 +95,9 @@ export function LoginSheet({ why, onClose }: { why?: string; onClose: () => void
           </div>
         </div>
         <button className={a.primary} disabled={!ok}>
-          시작하기
+          {t.start}
         </button>
-        <p className={a.fine}>프로토타입이라 실제 계정은 만들지 않아요. 이 기기에만 저장됩니다.</p>
+        <p className={a.fine}>{t.protoNote}</p>
       </form>
     </div>
   );
