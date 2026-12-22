@@ -1,6 +1,6 @@
 import json, re, sys, time, urllib.request, os
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"}
-def get(u, t=90, raw=False):
+def get(u, t=40, raw=False):
     for i in range(3):
         try:
             b = urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=t).read()
