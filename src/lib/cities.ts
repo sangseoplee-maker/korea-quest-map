@@ -4,8 +4,9 @@ import type { L10n } from "./i18n";
 import { HAN_PTS, SEOUL_H, SEOUL_PTS, SEOUL_W, seoulPx } from "./seoulShape";
 import { BUSAN_LAND, BUSAN_FRAME } from "./busanShape";
 import { GANGWON_LAND, GANGWON_FRAME } from "./gangwonShape";
+import { JEJU_LAND, JEJU_FRAME } from "./jejuShape";
 
-export type CityId = "seoul" | "busan" | "gangwon";
+export type CityId = "seoul" | "busan" | "gangwon" | "jeju";
 
 export interface CityShape {
   id: CityId;
@@ -33,11 +34,13 @@ function shape(fr: [number, number, number, number], polys: [number, number][][]
 }
 const busan = shape(BUSAN_FRAME, BUSAN_LAND, 400);
 const gangwon = shape(GANGWON_FRAME, GANGWON_LAND, 300);
+const jeju = shape(JEJU_FRAME, JEJU_LAND, 400);
 
 export const CITIES: CityShape[] = [
   { id: "seoul", name: { ko: "서울", en: "Seoul", zh: "首尔", ja: "ソウル" }, W: SEOUL_W, H: SEOUL_H, px: seoulPx, land: [SEOUL_PTS], river: HAN_PTS },
   { id: "busan", name: { ko: "부산", en: "Busan", zh: "釜山", ja: "釜山" }, W: busan.W, H: busan.H, px: busan.px, land: busan.land, sea: true },
   { id: "gangwon", name: { ko: "강원 동해안", en: "Gangwon East Coast", zh: "江原东海岸", ja: "江原東海岸" }, W: gangwon.W, H: gangwon.H, px: gangwon.px, land: gangwon.land, sea: true },
+  { id: "jeju", name: { ko: "제주", en: "Jeju", zh: "济州", ja: "済州" }, W: jeju.W, H: jeju.H, px: jeju.px, land: jeju.land, sea: true },
 ];
 
 export const cityShape = (id: CityId): CityShape => CITIES.find((c) => c.id === id) ?? CITIES[0];

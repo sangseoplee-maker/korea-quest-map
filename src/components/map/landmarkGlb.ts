@@ -83,6 +83,34 @@ export function lmMaterials(night: boolean): Record<string, THREE.Material> {
     GB_pier: M("#bfc3c6", undefined, { roughness: 0.8 }),
     // 4차 (scripts/blender/landmarks4_*.py): 무늬가 있는 것(GB_sgStoneT·GB_annex·GB_ssGranite·GB_hjStone·GB_fishWall·GB_hWall)은 장소마다 extra 로
     ...lm4(night, M),
+    // 제주 (scripts/blender/landmarks_jeju.py)
+    ...lmJeju(night, M),
+  };
+}
+
+/** 제주 재질 (초가·현무암·응회암·녹차밭·말등대·방주교회·오설록·하멜상선·풍차·시장) */
+function lmJeju(night: boolean, M: ReturnType<typeof makeKit>["M"]): Record<string, THREE.Material> {
+  const glow = (c: string, i: number) => (night ? { emissive: new THREE.Color(c), emissiveIntensity: i } : {});
+  return {
+    GB_basalt: rockMat(night ? "#3a3836" : "#55524e"), // 구멍 숭숭한 검은 현무암
+    GB_basaltL: rockMat(night ? "#5a5753" : "#7d7871"),
+    GB_thatch: M("#b9a072", undefined, { roughness: 1 }),
+    GB_rope: M("#7a5f3c", undefined, { roughness: 1 }),
+    GB_jjWood: M("#7f5d3d", undefined, { roughness: 0.9 }),
+    GB_tuff: rockMat(night ? "#7a6550" : "#a88a68"),
+    GB_tuff2: rockMat(night ? "#64503e" : "#8a6c50"),
+    GB_tea: M("#3f7a35", undefined, { roughness: 0.95, flatShading: true }),
+    GB_horseRed: M("#d0302a", undefined, { roughness: 0.5, ...glow("#ff4a3a", 0.25) }),
+    GB_horseWhite: M("#f4f4f2", undefined, { roughness: 0.5, ...glow("#fff6e0", 0.2) }),
+    GB_sea: M(night ? "#173c55" : "#2f8fb0", undefined, { roughness: 0.15, metalness: 0.2 }),
+    GB_sea2: M(night ? "#1f5a58" : "#5cc6bd", undefined, { roughness: 0.12, metalness: 0.15 }),
+    GB_arkRoof: M("#a9b0b5", undefined, { roughness: 0.25, metalness: 0.75 }),
+    GB_arkWood: M("#6e5038", undefined, { roughness: 0.85, ...glow("#2a1a10", 0.3) }),
+    GB_osConc: M("#d6d2ca", undefined, { roughness: 0.85 }),
+    GB_shipHull: M("#5c3a22", undefined, { roughness: 0.8 }),
+    GB_sail: M("#ece6d6", undefined, { roughness: 0.9, side: THREE.DoubleSide }),
+    GB_turbine: M("#f1f3f4", undefined, { roughness: 0.45 }),
+    GB_marketRoof: new THREE.MeshStandardMaterial({ color: "#cfe2ea", transparent: true, opacity: 0.55, roughness: 0.3, depthWrite: false, side: THREE.DoubleSide }),
   };
 }
 

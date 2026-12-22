@@ -1542,5 +1542,631 @@
     ],
     "city": "gangwon",
     "dem": true
+  },
+  {
+    "id": "jeju-oldtown",
+    "bbox": [
+      33.498,
+      126.505,
+      33.524,
+      126.548
+    ],
+    "hills": [],
+    "name": {
+      "ko": "제주 원도심·용두암",
+      "en": "Jeju Old Town & Yongduam",
+      "zh": "济州旧城·龙头岩",
+      "ja": "済州旧市街・竜頭岩"
+    },
+    "sigungu": [
+      4
+    ],
+    "ldong": [
+      110
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "iho",
+    "bbox": [
+      33.489,
+      126.44,
+      33.514,
+      126.478
+    ],
+    "hills": [],
+    "name": {
+      "ko": "이호테우·도두봉",
+      "en": "Iho Tewoo & Dodubong",
+      "zh": "梨湖海边·道头峰",
+      "ja": "梨湖テウ・道頭峰"
+    },
+    "sigungu": [
+      4
+    ],
+    "ldong": [
+      110
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "aewol",
+    "bbox": [
+      33.44,
+      126.293,
+      33.474,
+      126.335
+    ],
+    "hills": [],
+    "name": {
+      "ko": "애월 한담·곽지",
+      "en": "Aewol Handam & Gwakji",
+      "zh": "涯月 汉潭·郭支",
+      "ja": "涯月 漢潭・郭支"
+    },
+    "sigungu": [
+      4
+    ],
+    "ldong": [
+      110
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "hyeopjae",
+    "bbox": [
+      33.378,
+      126.218,
+      33.42,
+      126.265
+    ],
+    "hills": [],
+    "name": {
+      "ko": "협재·한림공원",
+      "en": "Hyeopjae & Hallim Park",
+      "zh": "挟才·翰林公园",
+      "ja": "挟才・翰林公園"
+    },
+    "sigungu": [
+      4
+    ],
+    "ldong": [
+      110
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "sinchang",
+    "bbox": [
+      33.322,
+      126.15,
+      33.355,
+      126.192
+    ],
+    "hills": [],
+    "name": {
+      "ko": "신창 풍차해안",
+      "en": "Sinchang Windmill Coast",
+      "zh": "新昌风车海岸",
+      "ja": "新昌風車海岸"
+    },
+    "sigungu": [
+      4
+    ],
+    "ldong": [
+      110
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "suwolbong",
+    "bbox": [
+      33.287,
+      126.135,
+      33.322,
+      126.18
+    ],
+    "hills": [],
+    "name": {
+      "ko": "차귀도·수월봉",
+      "en": "Chagwido & Suwolbong",
+      "zh": "遮归岛·水月峰",
+      "ja": "遮帰島・水月峰"
+    },
+    "sigungu": [
+      4
+    ],
+    "ldong": [
+      110
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "jeoji",
+    "bbox": [
+      33.315,
+      126.24,
+      33.348,
+      126.28
+    ],
+    "hills": [],
+    "name": {
+      "ko": "저지예술인마을·환상숲",
+      "en": "Jeoji Artists Village",
+      "zh": "楮旨艺术村",
+      "ja": "楮旨芸術村"
+    },
+    "sigungu": [
+      4
+    ],
+    "ldong": [
+      110
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "osulloc",
+    "bbox": [
+      33.29,
+      126.272,
+      33.322,
+      126.312
+    ],
+    "hills": [],
+    "name": {
+      "ko": "오설록 티뮤지엄",
+      "en": "O'sulloc Tea Museum",
+      "zh": "雪绿茶博物馆",
+      "ja": "オソルロク茶博物館"
+    },
+    "sigungu": [
+      3
+    ],
+    "ldong": [
+      130
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "bangju",
+    "bbox": [
+      33.282,
+      126.36,
+      33.315,
+      126.4
+    ],
+    "hills": [],
+    "name": {
+      "ko": "방주교회·본태박물관",
+      "en": "Bangju Church & Bonte Museum",
+      "zh": "方舟教会·本态博物馆",
+      "ja": "方舟教会・本態博物館"
+    },
+    "sigungu": [
+      3
+    ],
+    "ldong": [
+      130
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "sanbang",
+    "bbox": [
+      33.222,
+      126.29,
+      33.256,
+      126.34
+    ],
+    "hills": [],
+    "name": {
+      "ko": "산방산·용머리해안",
+      "en": "Sanbangsan & Yongmeori Coast",
+      "zh": "山房山·龙头海岸",
+      "ja": "山房山・龍頭海岸"
+    },
+    "sigungu": [
+      3
+    ],
+    "ldong": [
+      130
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "songaksan",
+    "bbox": [
+      33.19,
+      126.262,
+      33.222,
+      126.305
+    ],
+    "hills": [],
+    "name": {
+      "ko": "송악산·알뜨르",
+      "en": "Songaksan & Alddreu",
+      "zh": "松岳山·阿尔德鲁",
+      "ja": "松岳山・アルトゥル"
+    },
+    "sigungu": [
+      3
+    ],
+    "ldong": [
+      130
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "jungmun",
+    "bbox": [
+      33.23,
+      126.398,
+      33.264,
+      126.445
+    ],
+    "hills": [],
+    "name": {
+      "ko": "중문·주상절리",
+      "en": "Jungmun & Columnar Joints",
+      "zh": "中文·柱状节理带",
+      "ja": "中文・柱状節理"
+    },
+    "sigungu": [
+      3
+    ],
+    "ldong": [
+      130
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "hallasan",
+    "bbox": [
+      33.345,
+      126.505,
+      33.38,
+      126.55
+    ],
+    "hills": [],
+    "name": {
+      "ko": "한라산 백록담",
+      "en": "Hallasan Baengnokdam",
+      "zh": "汉拿山白鹿潭",
+      "ja": "漢拏山 白鹿潭"
+    },
+    "sigungu": [
+      4,
+      3
+    ],
+    "ldong": [
+      110,
+      130
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "seogwipo",
+    "bbox": [
+      33.232,
+      126.538,
+      33.258,
+      126.582
+    ],
+    "hills": [],
+    "name": {
+      "ko": "서귀포 원도심·천지연",
+      "en": "Seogwipo & Cheonjiyeon",
+      "zh": "西归浦·天地渊",
+      "ja": "西帰浦・天地淵"
+    },
+    "sigungu": [
+      3
+    ],
+    "ldong": [
+      130
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "soesokkak",
+    "bbox": [
+      33.233,
+      126.598,
+      33.264,
+      126.635
+    ],
+    "hills": [],
+    "name": {
+      "ko": "쇠소깍·보목",
+      "en": "Soesokkak & Bomok",
+      "zh": "牛沼口·甫木",
+      "ja": "ソェソッカク・甫木"
+    },
+    "sigungu": [
+      3
+    ],
+    "ldong": [
+      130
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "namwon",
+    "bbox": [
+      33.26,
+      126.662,
+      33.288,
+      126.712
+    ],
+    "hills": [],
+    "name": {
+      "ko": "위미·남원 큰엉",
+      "en": "Wimi & Namwon Keuneong",
+      "zh": "为美·南元大岩",
+      "ja": "為美・南元クノン"
+    },
+    "sigungu": [
+      3
+    ],
+    "ldong": [
+      130
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "pyoseon",
+    "bbox": [
+      33.305,
+      126.818,
+      33.34,
+      126.86
+    ],
+    "hills": [],
+    "name": {
+      "ko": "표선·제주민속촌",
+      "en": "Pyoseon & Jeju Folk Village",
+      "zh": "表善·济州民俗村",
+      "ja": "表善・済州民俗村"
+    },
+    "sigungu": [
+      3
+    ],
+    "ldong": [
+      130
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "seongeup",
+    "bbox": [
+      33.372,
+      126.78,
+      33.405,
+      126.82
+    ],
+    "hills": [],
+    "name": {
+      "ko": "성읍민속마을",
+      "en": "Seongeup Folk Village",
+      "zh": "城邑民俗村",
+      "ja": "城邑民俗村"
+    },
+    "sigungu": [
+      3
+    ],
+    "ldong": [
+      130
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "seopjikoji",
+    "bbox": [
+      33.41,
+      126.905,
+      33.445,
+      126.945
+    ],
+    "hills": [],
+    "name": {
+      "ko": "섭지코지",
+      "en": "Seopjikoji",
+      "zh": "涉地可支",
+      "ja": "ソプチコジ"
+    },
+    "sigungu": [
+      3
+    ],
+    "ldong": [
+      130
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "seongsan",
+    "bbox": [
+      33.44,
+      126.912,
+      33.478,
+      126.952
+    ],
+    "hills": [],
+    "name": {
+      "ko": "성산일출봉·광치기",
+      "en": "Seongsan Ilchulbong",
+      "zh": "城山日出峰",
+      "ja": "城山日出峰"
+    },
+    "sigungu": [
+      3
+    ],
+    "ldong": [
+      130
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "udo",
+    "bbox": [
+      33.484,
+      126.93,
+      33.527,
+      126.978
+    ],
+    "hills": [],
+    "name": {
+      "ko": "우도",
+      "en": "Udo Island",
+      "zh": "牛岛",
+      "ja": "牛島"
+    },
+    "sigungu": [
+      4
+    ],
+    "ldong": [
+      110
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "sehwa",
+    "bbox": [
+      33.51,
+      126.835,
+      33.54,
+      126.875
+    ],
+    "hills": [],
+    "name": {
+      "ko": "세화·평대",
+      "en": "Sehwa & Pyeongdae",
+      "zh": "细花·坪岱",
+      "ja": "細花・坪岱"
+    },
+    "sigungu": [
+      4
+    ],
+    "ldong": [
+      110
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "woljeong",
+    "bbox": [
+      33.522,
+      126.76,
+      33.565,
+      126.808
+    ],
+    "hills": [],
+    "name": {
+      "ko": "월정리·만장굴",
+      "en": "Woljeong-ri & Manjanggul",
+      "zh": "月汀里·万丈窟",
+      "ja": "月汀里・萬丈窟"
+    },
+    "sigungu": [
+      4
+    ],
+    "ldong": [
+      110
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "bijarim",
+    "bbox": [
+      33.452,
+      126.79,
+      33.495,
+      126.845
+    ],
+    "hills": [],
+    "name": {
+      "ko": "비자림·다랑쉬오름",
+      "en": "Bijarim & Darangswi Oreum",
+      "zh": "榧子林·月朗峰",
+      "ja": "榧子林・タランシ岳"
+    },
+    "sigungu": [
+      4
+    ],
+    "ldong": [
+      110
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "jeolmul",
+    "bbox": [
+      33.43,
+      126.618,
+      33.462,
+      126.676
+    ],
+    "hills": [],
+    "name": {
+      "ko": "절물·돌문화공원",
+      "en": "Jeolmul & Stone Park",
+      "zh": "节物·石文化公园",
+      "ja": "節物・石文化公園"
+    },
+    "sigungu": [
+      4
+    ],
+    "ldong": [
+      110
+    ],
+    "city": "jeju",
+    "dem": true
+  },
+  {
+    "id": "hamdeok",
+    "bbox": [
+      33.528,
+      126.645,
+      33.558,
+      126.69
+    ],
+    "hills": [],
+    "name": {
+      "ko": "함덕·서우봉",
+      "en": "Hamdeok & Seoubong",
+      "zh": "咸德·犀牛峰",
+      "ja": "咸徳・犀牛峰"
+    },
+    "sigungu": [
+      4
+    ],
+    "ldong": [
+      110
+    ],
+    "city": "jeju",
+    "dem": true
   }
 ]

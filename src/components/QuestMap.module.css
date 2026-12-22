@@ -324,7 +324,11 @@
 }
 .cityTabs button {
   flex: 1;
-  padding: 6px 0;
+  min-width: 0; /* 도시 탭 넷(서울·부산·강원·제주): 긴 영어 이름은 말줄임 */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 6px 4px;
   font-size: var(--fs-md);
   font-weight: var(--fw-b);
   background: rgba(127, 135, 170, 0.16);

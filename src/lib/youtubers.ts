@@ -17,7 +17,7 @@ export interface YtSpot {
   lat: number;
   lon: number;
   area: string | null;
-  city: "seoul" | "busan" | "gangwon";
+  city: "seoul" | "busan" | "gangwon" | "jeju";
   cat: "food" | "cafe";
   addr?: string;
   v: YtVideo[];

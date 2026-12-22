@@ -53,8 +53,13 @@ const HINT = {
   종로5가: [37.5709, 127.002, 1200], 장충동: [37.557, 127.006, 1000], 잠실: [37.512, 127.1, 2500],
   광안리: [35.154, 129.118, 2500], 남천동: [35.141, 129.112, 1500], 서면: [35.157, 129.059, 1500],
   해운대: [35.163, 129.16, 3000], 중앙역: [35.104, 129.036, 1200], 부산: [35.16, 129.06, 22000], 속초: [38.207, 128.592, 9000],
+  // 제주: 찾을 때 둘레로 쓰는 대략 가운데·반경 (저장 좌표 아님)
+  제주: [33.38, 126.55, 45000], 제주시: [33.5, 126.53, 12000], 서귀포: [33.25, 126.56, 12000], 서귀포시: [33.25, 126.56, 12000],
+  애월: [33.46, 126.33, 7000], 한림: [33.41, 126.27, 6000], 협재: [33.394, 126.24, 3000], 성산: [33.46, 126.92, 6000], 함덕: [33.543, 126.67, 3000],
+  중문: [33.25, 126.42, 4000], 표선: [33.33, 126.83, 5000], 구좌: [33.52, 126.85, 8000], 월정리: [33.556, 126.795, 2500], 조천: [33.53, 126.64, 6000],
+  모슬포: [33.22, 126.25, 4000], 대정: [33.23, 126.26, 6000], 우도: [33.505, 126.955, 4000], 노형: [33.483, 126.48, 2500], 연동: [33.488, 126.49, 2500],
 };
-const CITY_BOX = { seoul: [37.413, 126.734, 37.716, 127.27], busan: [34.88, 128.76, 35.4, 129.32], gangwon: [37.483, 128.199, 38.632, 129.195] };
+const CITY_BOX = { seoul: [37.413, 126.734, 37.716, 127.27], busan: [34.88, 128.76, 35.4, 129.32], gangwon: [37.483, 128.199, 38.632, 129.195], jeju: [33.1, 126.1, 33.6, 127.0] };
 const inBox = (p, [s, w, n, e]) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e;
 
 const norm = (s) =>
@@ -125,7 +130,7 @@ async function overpass(q) {
 }
 const esc = (s) => s.replace(/[\\"^$.|?*+()[\]{}]/g, (c) => `\\${c}`);
 /** 도시마다 한 번: 명단의 모든 이름을 한 번에 OSM 식당·카페에서 찾아 둠 (가게마다 물으면 너무 느림) */
-const osmPool = { seoul: [], busan: [], gangwon: [] };
+const osmPool = { seoul: [], busan: [], gangwon: [], jeju: [] };
 const osmCount = {};
 const osmFailed = []; // 이름이 많은데 OSM이 한 곳도 안 준 도시 = 서버 실패
 async function osmPrefetch() {
@@ -313,7 +318,7 @@ for (const [c, list] of Object.entries(YT_FOOD)) {
       videos = ok;
     }
     const city = o.city ?? "seoul";
-    const h = HINT[near] ?? (city === "busan" ? HINT["부산"] : city === "gangwon" ? HINT["속초"] : null);
+    const h = HINT[near] ?? (city === "busan" ? HINT["부산"] : city === "gangwon" ? HINT["속초"] : city === "jeju" ? HINT["제주"] : null);
     if (!h) {
       report.missing.push(`${who.name.ko.split(" · ")[0]} · ${name} (${near}) — 동네 힌트 없음`);
       continue;
@@ -398,7 +403,7 @@ for (const it of AUTO.items) {
     report.auto.skippedCurated++;
     continue;
   }
-  const city = it.city === "busan" ? "busan" : "seoul";
+  const city = it.city === "busan" || it.city === "jeju" ? it.city : "seoul";
   const keys = [norm(it.n)];
   const o = { addr: it.a };
   const tk = (it.a ?? "").split(/\s+/);
@@ -411,7 +416,7 @@ for (const it of AUTO.items) {
   let center = exact ?? (hint ? { lat: hint[0], lon: hint[1] } : null);
   let radius = exact ? 350 : hint ? hint[2] : 1500;
   if (!center) {
-    const cityKo = city === "busan" ? "부산" : "서울";
+    const cityKo = { busan: "부산", jeju: "제주특별자치도" }[city] ?? "서울";
     const g = await geocode(it.a ? tk.slice(0, 3).join(" ") : `${cityKo} ${it.near}`);
     if (g && inBox(g, CITY_BOX[city])) center = g;
   }

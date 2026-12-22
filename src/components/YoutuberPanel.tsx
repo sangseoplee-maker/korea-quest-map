@@ -19,7 +19,7 @@ export interface YoutuberPanelProps {
   onClose: () => void;
 }
 
-const CITY_ORDER = { seoul: 0, busan: 1, gangwon: 2 } as const;
+const CITY_ORDER = { seoul: 0, busan: 1, gangwon: 2, jeju: 3 } as const;
 
 /** 유튜버 맛집 목록: 유튜버별 → 지역별 가게, 누르면 지도에서 그 핀을 엶. 영상은 유튜브로 링크만 */
 export default function YoutuberPanel({ data, locale: L, areaId, areaName, T, who, onWho, onGo, onClose }: YoutuberPanelProps) {

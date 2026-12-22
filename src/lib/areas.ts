@@ -15,7 +15,7 @@ export interface AreaMeta {
   name: L10n;
   sigungu?: number[]; // TourAPI 서울 시군구 코드 (외국어 관광지 수집용)
   ldong?: number[]; // 법정동 시군구 코드 (국문 관광지 수집용)
-  city?: "busan" | "gangwon"; // 없으면 서울
+  city?: "busan" | "gangwon" | "jeju"; // 없으면 서울
   dem?: boolean; // 실제 지형 높이 격자를 씀 (산·바위 지역, scripts/lib/dem.mjs)
 }
 

@@ -131,7 +131,7 @@ async function main() {
   await mkdir(OUT, { recursive: true });
   const files = (await readdir(PLACES)).filter((f) => f.endsWith(".json"));
   const areas = JSON.parse(await readFile(join(ROOT, "src", "data", "areas.json"), "utf8"));
-  const gangwon = new Set(areas.filter((a) => a.city === "gangwon").map((a) => a.id));
+  const gangwon = new Set(areas.filter((a) => a.city === "gangwon" || a.city === "jeju").map((a) => a.id)); // 강원·제주: 소개정보 먼저 (새로 넣은 지역)
   const all = [];
   for (const f of files) {
     const data = JSON.parse(await readFile(join(PLACES, f), "utf8"));
@@ -198,7 +198,7 @@ async function main() {
     }),
   );
 
-  // 소개정보: 국문 한도에서 남은 만큼 (강원 동해안 먼저, 그다음 우선순위 순서)
+  // 소개정보: 국문 한도에서 남은 만큼 (강원 동해안·제주 먼저, 그다음 우선순위 순서)
   const left = report.langs.ko.stopped ? 0 : Math.max(0, BUDGET - report.langs.ko.called);
   const introJobs = all
     .filter((p) => /^t\d+$/.test(p.id) && INTRO[p.ct] && !(existing.get(p.id)?.done || []).includes("i"))

@@ -2,7 +2,7 @@
 /**
  * 외국인 여행자 시각의 장소 소개 — 영어 위키보야주(en.wikivoyage.org) → public/wikivoyage.json
  *
- * - 지역마다 가운데 10km 안의 위키보야주 문서(geosearch) + 서울·부산 구별 문서(Seoul/…, Busan/…)를 모아
+ * - 지역마다 가운데 10km 안의 위키보야주 문서(geosearch) + 서울·부산 구별 문서(Seoul/…, Busan/…)·강원·제주 도시 문서를 모아
  *   문서 속 장소 목록 틀({{see}}·{{do}}·{{eat}}·{{drink}}·{{buy}}·{{listing}})에서 좌표가 있는 것만 뽑음 (숙소 제외)
  * - 지역 네모 안에 있는 것만 저장: 이름·다른 이름(한글)·종류·좌표·설명(영어)·영업시간·가격·문서 제목
  * - 앱은 장소 카드를 열면 가까운(150m 안) 같은 이름의 항목을 찾아 '외국인 여행 가이드'로 보여 줌
@@ -39,7 +39,7 @@ async function api(params) {
 }
 
 // ───────── 1) 문서 고르기
-const titles = new Set(["Seoul", "Busan", "Sokcho", "Gangneung", "Seoraksan National Park", "Yangyang", "Goseong (Gangwon)"]);
+const titles = new Set(["Seoul", "Busan", "Sokcho", "Gangneung", "Seoraksan National Park", "Yangyang", "Goseong (Gangwon)", "Jeju", "Jeju City", "Seogwipo", "Hallasan National Park"]);
 for (const prefix of ["Seoul/", "Busan/"]) {
   const j = await api({ action: "query", list: "allpages", apprefix: prefix, apnamespace: "0", aplimit: "200", apfilterredir: "nonredirects" });
   for (const p of j.query?.allpages ?? []) titles.add(p.title);
