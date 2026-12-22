@@ -1,3 +1,4 @@
+import { dataFetch } from "@/lib/offline";
 import type { Locale } from "./i18n";
 
 /**
@@ -25,11 +26,10 @@ export interface LegacyData {
   items: LegacySpot[];
 }
 
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
 let once: Promise<LegacyData> | null = null;
 export function loadLegacy(): Promise<LegacyData> {
-  return (once ??= fetch(`${BASE}/legacy.json?v=${VER}`)
+  return (once ??= dataFetch(`/legacy.json?v=${VER}`)
     .then((r) => (r.ok ? r.json() : { items: [] }))
     .then((j: { ed?: LegacyData["ed"]; items?: LegacySpot[] }) => ({ ed: j.ed ?? {}, items: (j.items ?? []).filter((v) => Number.isFinite(v.lat) && Number.isFinite(v.lon) && v.k?.length) }))
     .catch(() => ({ ed: {}, items: [] })));

@@ -1,3 +1,4 @@
+import { dataFetch } from "@/lib/offline";
 /**
  * 외국인 여행자 시각의 장소 소개 — 영어 위키보야주 장소 목록 (scripts/build-wikivoyage.mjs → public/wikivoyage.json)
  * 글은 CC BY-SA 4.0: 문서 링크와 라이선스를 함께 보여 줌.
@@ -19,11 +20,10 @@ interface WvFile {
   areas: Record<string, string>;
 }
 
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
 let once: Promise<WvFile> | null = null;
 export function loadWikivoyage(): Promise<WvFile> {
-  return (once ??= fetch(`${BASE}/wikivoyage.json?v=${VER}`)
+  return (once ??= dataFetch(`/wikivoyage.json?v=${VER}`)
     .then((r) => (r.ok ? r.json() : {}))
     .then((j: Partial<WvFile>) => ({ items: j.items ?? [], areas: j.areas ?? {} }))
     .catch(() => ({ items: [], areas: {} })));

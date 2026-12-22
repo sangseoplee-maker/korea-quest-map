@@ -1,5 +1,6 @@
 "use client";
 
+import { dataFetch } from "@/lib/offline";
 import { useState } from "react";
 import type { Locale } from "@/lib/i18n";
 import s from "./QuestMap.module.css";
@@ -12,11 +13,9 @@ export interface Food {
   d: Partial<Record<Locale, string>>;
 }
 
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
-
 export async function loadFoods(): Promise<Food[]> {
   try {
-    const res = await fetch(`${BASE}/foods.json?v=${process.env.NEXT_PUBLIC_BUILD_ID || ""}`);
+    const res = await dataFetch(`/foods.json?v=${process.env.NEXT_PUBLIC_BUILD_ID || ""}`);
     if (!res.ok) return [];
     return ((await res.json()) as { foods?: Food[] }).foods ?? [];
   } catch {

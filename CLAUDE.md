@@ -33,6 +33,12 @@
 - 지역 순서 = areas.json 순서(지역 고르기 목록). 스크립트의 `areaOf`는 첫 번째로 맞는 지역에 넣지만, 앱은 지역끼리 겹친 곳의 장소·카페·공연장·행사를 지도 네모(bbox) 안이면 양쪽 지도에 다 보여 줌(`inBbox`)
 - 생성 데이터(`public/*.json`, `public/areas`, `public/places`)는 GitHub Actions가 만듦 — 손으로 고치지 말 것
 
+## 스토어용 앱 (Capacitor 9)
+- 웹 빌드를 앱 안에 넣는 방식(`webDir: out`, `npm run app:build` = 하위 경로 없이 빌드). 앱은 켜질 때 배포 사이트에서 최신 데이터를 받고 못 받으면 앱 안 사본(`src/lib/offline.ts` `dataFetch`). 새 데이터 파일을 읽을 땐 `fetch(BASE…)` 대신 `dataFetch`
+- 휴대폰 고유 기능: 위치 `@capacitor/geolocation`(`lib/geo.ts`, 도착 체크인 `lib/checkin.ts`), 기기 알림 `@capacitor/local-notifications`(`lib/notify.ts`), 캘린더 '일정 추가' 화면 `@ebarooni/capacitor-calendar`(`lib/calendar.ts`, 권한 요청 없음). 웹에서는 동적 import 안 함(`lib/native.ts` isNative)
+- 앱 ID `com.seoulquestmap.app`(임시, 스토어에 한 번 올리면 못 바꿈). 플러그인을 더하면 `npx cap sync`(Node 24) 후 android/ios 바뀐 파일도 커밋
+- 빌드: `.github/workflows/app-store-build.yml` — 디버그 APK + AAB(업로드 키 비밀값 있으면 서명), 아이폰은 시뮬레이터 컴파일 확인만(서명은 애플 계정 필요). Capacitor 앱은 확장자 없는 주소를 루트 index.html로 돌려주므로 앱 안 이동은 Next 라우터로(전체 새로 고침 금지)
+
 ## GitHub Actions
 - deploy.yml: main 푸시·데이터 갱신 후 자동 배포 (수동: Actions › Deploy to GitHub Pages › Run workflow)
 - build-places(하루 2번, TourAPI) · build-events(3시간) · build-areas(areas.json 바뀌면) · build-venues · build-city-places(주 1회, 서울 실시간 도시데이터 장소 + SEOUL_KEY를 OIDC로 citylive에 전달)

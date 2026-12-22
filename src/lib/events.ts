@@ -1,3 +1,4 @@
+import { dataFetch } from "@/lib/offline";
 import venuesJson from "@/data/venues.json";
 import type { L10n, Locale } from "./i18n";
 import type { LandmarkKind } from "./places";
@@ -46,12 +47,11 @@ export const VENUE_ICON: Record<VenueKind, string> = {
   theater: "🎭",
 };
 
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
 
 export async function loadEvents(): Promise<CultureEvent[]> {
   try {
-    const res = await fetch(`${BASE}/events.json?v=${VER}`);
+    const res = await dataFetch(`/events.json?v=${VER}`);
     if (!res.ok) return [];
     return ((await res.json()) as { events?: CultureEvent[] }).events ?? [];
   } catch {
