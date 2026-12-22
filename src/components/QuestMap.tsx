@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AREAS, DEFAULT_AREA, getArea, areaOrigin, areaExtent, toLocal, fromLocal } from "@/lib/areas";
 import { DICT, LOCALES, LOCALE_LABEL, type DictKey, type Locale } from "@/lib/i18n";
-import { CAFE_NAME, CAT_COLOR, CAT_ICON, HIKE_NAME, PLACES, type Category, type LandmarkKind } from "@/lib/places";
+import { CAFE_NAME, CAT_COLOR, CAT_ICON, HIKE_NAME, PLACES, type Category, type LandmarkKind, type Place } from "@/lib/places";
 import { loadAreaData, loadTourPlaces, newSince, type TourPlace } from "./map/areaData";
 import type { MapPoint, SceneController, ViewMode } from "./map/SceneController";
 import type { Style, TimeMode, Weather } from "./map/environment";
@@ -27,6 +27,8 @@ import { claimDrop, dropPos, myCoupons, PICK_RANGE, redeem, type DropItem, type 
 import CouponWallet from "./CouponWallet";
 import SearchPanel from "./SearchPanel";
 import { Ico } from "./Ico";
+import TripPlan from "./TripPlan";
+import { eventArea, type TripDay } from "@/lib/trip";
 import StampLog, { loadStampLog, mergeStampLog, saveStampLog, type StampLogMap, type StampRow } from "./StampLog";
 import type { Entry as SearchHit } from "@/lib/search";
 import CommunityPanel, { type CommunityOpen } from "./CommunityPanel";
@@ -1353,6 +1355,28 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       setSel(null);
       setAreaId(r.areaId);
     }
+  };
+
+  // 내 정보 › 내 여행 일정: 추천 장소·행사 → 그 지역 지도로 가서 핀 카드, '이날 동선' → 지도에 그날 코스
+  const goTripPlace = (p: Place) =>
+    onSearchPick({ key: `trip-${p.id}`, kind: "place", id: p.id, area: p.area, lat: p.lat, lon: p.lon, names: p.name, icon: "", norm: "", cho: "", boost: 0 } as SearchHit);
+  const goTripEvent = (e: CultureEvent) => {
+    if (!e.lat || !e.lon) {
+      goEvent(e);
+      return;
+    }
+    const id = e.venue ? `v-${e.venue}` : `e-${e.id}`;
+    onSearchPick({ key: `trip-${id}`, kind: "place", id, area: eventArea(e) ?? "", lat: e.lat, lon: e.lon, names: { ko: e.t.ko || e.place, ...e.t }, icon: "", norm: "", cho: "", boost: 0 } as SearchHit);
+  };
+  const goTripDay = (d: TripDay, title: string) => {
+    const c: AnyCourse = { id: `trip-${d.date}`, area: d.area, emoji: "🧳", kind: "pick", name: { [L]: title, ko: title }, stops: d.places.map((p) => ({ id: p.id, lat: p.lat, lon: p.lon, name: p.name, stay: 40 })) };
+    setPanel("none");
+    setCat("all");
+    setSub(null);
+    setSel(null);
+    setExtCourse(c);
+    routeReq.current = c.id;
+    if (d.area !== area.id) setAreaId(d.area);
   };
 
   // 유튜버 맛집 목록에서 고른 가게: 우리 지도에 이미 있던 핀(배지만 붙은 곳)이든 새 핀이든 찾아서 엶
@@ -3393,7 +3417,22 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           t={t}
           email={email}
           profile={profile}
-          extra={<StampLog rows={stampRows()} locale={L} onOpen={openStamp} />}
+          extra={
+            <>
+              <TripPlan
+                locale={L}
+                t={t}
+                events={events}
+                yts={yts.items}
+                defaultLikes={profile?.interests}
+                onPlace={goTripPlace}
+                onEvent={goTripEvent}
+                onYt={goYt}
+                onDay={goTripDay}
+              />
+              <StampLog rows={stampRows()} locale={L} onOpen={openStamp} />
+            </>
+          }
           onSave={async (info) => {
             const uid = uidRef.current;
             if (!uid) return null;
