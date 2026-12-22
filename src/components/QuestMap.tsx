@@ -79,6 +79,8 @@ import s from "./QuestMap.module.css";
 import cl from "./CityLive.module.css";
 import { CityLiveCard, cgText } from "./CityLiveCard";
 import { DirectionsChip } from "./Directions";
+import { EssentialsButton, EssentialsChip } from "./Essentials";
+import CalendarAdd from "./CalendarAdd";
 import { MapGuide, type GuideTab } from "./MapGuide";
 import MapCompass from "./MapCompass";
 import { CG_COLOR, CL, cgLevel, fetchCityLive, type CityItem } from "@/lib/cityLive";
@@ -165,6 +167,7 @@ interface Pin {
   nameKo: string;
   desc?: string;
   addr?: string;
+  addrKo?: string; // 한국어 주소 (택시 기사에게 보여 주기·복사)
   img?: string;
   tel?: string;
   curated: boolean;
@@ -568,7 +571,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       const t = f.tour ? tour.find((x) => x.id === f.tour) : undefined;
       return {
         id: f.id, cat: "food", lat: f.lat, lon: f.lon, name: f.name[L], nameKo: f.name.ko, desc: f.desc[L], curated: true, street: true,
-        img: t?.img, addr: t ? pickName(t.a, L) : undefined, tourId: f.tour, enCid: t?.f?.en,
+        img: t?.img, addr: t ? pickName(t.a, L) : undefined, addrKo: t?.a.ko, tourId: f.tour, enCid: t?.f?.en,
       };
     });
     cur.push(...fs);
@@ -583,7 +586,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         const hallK = !street && t.c !== "food" && t.c !== "cafe" && t.c !== "shop" && isVenueName(nm) ? venueKind(nm) : null;
         return {
           id: t.id, cat: street ? "food" : hallK ? "show" : t.c, lat: t.lat, lon: t.lon, name: pickName(t.n, L), nameKo: t.n.ko || pickName(t.n, L),
-          addr: pickName(t.a, L), img: t.img, tel: t.tel, curated: false, tourId: t.id, enCid: t.f?.en, street, fresh: newSince(t) ?? undefined,
+          addr: pickName(t.a, L), addrKo: t.a.ko, img: t.img, tel: t.tel, curated: false, tourId: t.id, enCid: t.f?.en, street, fresh: newSince(t) ?? undefined,
           // 관광공사 '자연' 중 산·봉우리·탐방로 → 등산·하이킹 칩에도
           ...(t.c === "nature" && HIKE_NAME.test((t.n.ko ?? "").replace(/\s*\(.*?\)\s*$/, "").trim()) ? { also: ["hiking" as Category] } : {}),
           ...(hallK ? { icon: hallK === "live" ? LIVE_ICON.live : LIVE_ICON.theater, sub: hallK === "live" ? "live" : "stage", hallEvents: true } : {}),
@@ -2644,6 +2647,11 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
               </div>
               )}
               {cur.tip && <small className={s.courseTip}>💡 {pickName(cur.tip, L)}</small>}
+              {curStops.length > 0 && (
+                <div>
+                  <CalendarAdd kind="course" locale={L} id={cur.id} name={pickName(cur.name, L)} emoji={cur.emoji} tip={cur.tip ? pickName(cur.tip, L) : undefined} stops={curStops} />
+                </div>
+              )}
               {cur.kind === "kto" && <small className={s.courseTip}>{t("ktoSrc")}</small>}
             </div>
           );
@@ -2655,6 +2663,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         <button className={`${s.hud} ${s.helpBtn}`} onClick={() => setGuide("legend")} aria-label={GUIDE_LABEL[L]} title={GUIDE_LABEL[L]}>
           ❓
         </button>
+        <EssentialsButton locale={L} className={`${s.hud} ${s.helpBtn}`} />
         <button className={`${s.hud} ${s.compass}`} onClick={() => ctrlRef.current?.faceNorth()} title={t("north")} aria-label={t("north")}>
           <MapCompass roseRef={compassRef} roseClass={s.rose} night={night} />
         </button>
@@ -3007,6 +3016,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           <h3>
             <Ico i={sel.icon ?? CAT_ICON[sel.cat]} /> {sel.name}
             <DirectionsChip name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} />
+            <EssentialsChip locale={L} place={{ name: sel.name, nameKo: sel.nameKo, addrKo: sel.addrKo ?? (sel.tourId ? undefined : sel.addr), lat: sel.lat, lon: sel.lon }} />
           </h3>
           {(() => {
             // 걸어보기 · 동네 디오라마(없으면 디오라마로 보기) · 평점 보기를 한 줄로
