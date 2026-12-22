@@ -1,11 +1,11 @@
 {
- "at": "2026-12-15T14:27:44.912Z",
- "osm": "76개 받음",
+ "at": "2026-12-22T01:00:14.991Z",
+ "osm": "오류: 504 https://maps.mail.ru/osm/tools/overpass/api/interpreter",
  "curated": {
-  "smss-tourplaza": "osm n11802625754",
-  "smss-cityhall": "osm n12234253836",
-  "smss-myeongdong": "osm n4416261498",
-  "kcdf-shop": "osm w468931596"
+  "smss-tourplaza": "osm",
+  "smss-cityhall": "osm",
+  "smss-myeongdong": "osm",
+  "kcdf-shop": "osm"
  },
  "kept": 46,
  "byArea": {
@@ -21,6 +21,8 @@
   "sac": 0,
   "olympic": 0,
   "inwangsan": 0,
+  "bukhansan": 0,
+  "eunpyeong": 0,
   "banpo": 0,
   "ttukseom": 0,
   "mangwon": 1,
@@ -127,6 +129,8 @@
   "sac": [],
   "olympic": [],
   "inwangsan": [],
+  "bukhansan": [],
+  "eunpyeong": [],
   "banpo": [],
   "ttukseom": [],
   "mangwon": [
