@@ -360,15 +360,18 @@ def yongduam():
     P.box(140, 3.2, 26, "GB_basalt", 0, -3.0, 11, 0, (30, 2))  # 해안 현무암 언덕 (산책길 높이 0)
     P.box(140, 0.12, 10, "GB_paving", 0, 0.2, 14, 0, (30, 2))
     lava_shore(P, -60, 60, -4, 6, 7, -1.0)
-    # 용 머리 바위: 물속 몸통에서 하늘로 치솟은 목 + 입 벌린 머리 (높이 약 10m, 길이 30m)
-    cx, cz = -4, -22
-    rockm(P, cx + 6, 0.5, cz + 2, 9, 3.0, 5, 31, "GB_basalt", 3, 0.32)
-    rockm(P, cx + 1, 2.6, cz, 4.2, 3.8, 3.4, 32, "GB_basalt", 3, 0.3)
-    rockm(P, cx - 2.5, 5.6, cz - 1.2, 3.0, 3.2, 2.6, 33, "GB_basalt", 3, 0.32)
-    rockm(P, cx - 5.2, 8.0, cz - 2.2, 3.0, 1.6, 1.9, 34, "GB_basalt", 3, 0.28)  # 머리
-    rockm(P, cx - 7.8, 8.6, cz - 2.6, 1.6, 0.7, 1.2, 35, "GB_basalt", 2, 0.25)  # 윗입술
-    rockm(P, cx - 7.4, 6.9, cz - 2.2, 1.5, 0.55, 1.0, 36, "GB_basalt", 2, 0.25)  # 아래턱
-    rockm(P, cx - 3.6, 9.6, cz - 1.6, 0.8, 0.9, 0.7, 37, "GB_basalt", 2, 0.3)  # 뿔
+    # 용 머리 바위: 물속 몸통(동쪽)에서 활처럼 휜 목이 솟고, 머리는 하늘(북서)을 향해 입을 벌림 — 높이 약 10m, 길이 30m
+    cx, cz = 0.0, -22.0
+    spine = [(14, 0.2, 2, 6.0, 2.2, 4.0), (9, 1.0, 1, 4.6, 2.6, 3.6), (4.5, 2.4, 0, 3.6, 2.8, 3.0), (1.0, 4.4, -0.6, 2.9, 2.6, 2.6),
+             (-1.6, 6.5, -1.2, 2.4, 2.3, 2.2), (-3.4, 8.2, -1.8, 2.1, 1.9, 1.9)]
+    for i, (x, y, z, sx, sy, sz) in enumerate(spine):  # 몸통 → 목 (점점 가늘게 솟음)
+        rockm(P, cx + x, y, cz + z, sx, sy, sz, 31 + i, "GB_basalt", 3, 0.3, 0.12)
+    hx, hy, hz = cx - 5.6, 9.2, cz - 2.6
+    rockm(P, hx, hy, hz, 2.0, 1.4, 1.6, 40, "GB_basalt", 3, 0.26)  # 머리
+    rockm(P, hx - 2.3, hy + 1.2, hz - 0.8, 1.9, 0.55, 1.0, 41, "GB_basalt", 2, 0.22, 0.0, False)  # 위턱 (하늘로)
+    rockm(P, hx - 2.2, hy - 0.4, hz - 0.7, 1.7, 0.5, 0.9, 42, "GB_basalt", 2, 0.22, 0.0, False)  # 아래턱
+    rockm(P, hx + 0.4, hy + 1.6, hz + 0.3, 0.6, 0.9, 0.5, 43, "GB_basalt", 2, 0.3)  # 뿔
+    rockm(P, hx + 0.2, hy + 1.5, hz - 0.9, 0.5, 0.8, 0.45, 44, "GB_basalt", 2, 0.3)
     rock_row(P, 8, -45, 40, -14, 10, -0.6, 2.2, 1.2, 1.8, 38, "GB_basalt")
     for i in range(6):
         palm(P, -50 + i * 20, 20, 7 + (i % 2), 50 + i, 0.2)
@@ -687,17 +690,40 @@ def yongmeori():
     P = Part("yongmeori")
     sea(P, -140, 20, 140, 160, -1.0)
     P.box(280, 1.0, 120, "GB_grass", 0, -1.0, -40, 0, (20, 10))
-    # 층층이 쌓인 사암 벼랑 (용이 바다로 들어가는 머리, 높이 약 20m): 결마다 색이 다른 얇은 판을 비스듬히
-    for i in range(18):
-        t = i / 17
-        x0 = -130 + 150 * t
-        h = 6 + 14 * math.sin(t * math.pi) ** 0.7
-        for k in range(int(h / 1.2)):
-            yy = k * 1.2
-            w = 16 - k * 0.35
-            P.box(w, 1.2, 22 - k * 0.6, "GB_tuff" if k % 2 else "GB_tuff2", x0 + math.sin(k * 0.7) * 0.8, yy - 0.8, 30 + math.cos(k * 0.9 + i) * 0.8, 0.15 * math.sin(i), (w / 3, 0.4))
+    # 층층이 쌓인 사암 벼랑 (용이 바다로 들어가는 머리, 높이 약 20m): 결마다 조금씩 들고 나는 얇은 층 (물결 결)
+    X0, X1, N = -135.0, 30.0, 56
+
+    def hx(x):  # 벼랑 높이 (가운데가 용 머리처럼 높고 바다 쪽 끝은 낮게)
+        t = (x - X0) / (X1 - X0)
+        return 4 + 18 * math.sin(t * math.pi) ** 0.8
+
+    def front(x, k):  # 층 k 의 바다 쪽 면 z (층마다 결이 다르게 굽이침)
+        return 32 + 2.2 * math.sin(x * 0.06 + k * 0.9) + 1.2 * math.sin(x * 0.17 + k * 2.1) - k * 0.12
+
+    LAY = 1.1
+    for k in range(int(22 / LAY)):
+        y0, y1 = k * LAY - 0.6, (k + 1) * LAY - 0.6
+        mat = "GB_tuff" if k % 2 else "GB_tuff2"
+        for i in range(N):
+            xa, xb = X0 + (X1 - X0) * i / N, X0 + (X1 - X0) * (i + 1) / N
+            ha, hb = hx(xa), hx(xb)
+            if y1 > min(ha, hb):
+                continue
+            za, zb = front(xa, k), front(xb, k)
+            P.face([(xa, y0, za), (xb, y0, zb), (xb, y1, zb), (xa, y1, za)][::-1], mat, [(xa / 3, y0 / 2), (xb / 3, y0 / 2), (xb / 3, y1 / 2), (xa / 3, y1 / 2)][::-1])
+            za2, zb2 = front(xa, k + 1), front(xb, k + 1)
+            P.faceup([(xa, y1, za), (xb, y1, zb), (xb, y1, zb2), (xa, y1, za2)], mat)  # 층 사이 턱
+        # 층 꼭대기 (벼랑 윗면): 맨 윗층에서 뒤로 덮음
+    for i in range(N):
+        xa, xb = X0 + (X1 - X0) * i / N, X0 + (X1 - X0) * (i + 1) / N
+        ha, hb = hx(xa), hx(xb)
+        ka, kb = int((ha + 0.6) / LAY), int((hb + 0.6) / LAY)
+        ya, yb = ka * LAY - 0.6, kb * LAY - 0.6
+        P.faceup([(xa, ya, front(xa, ka)), (xb, yb, front(xb, kb)), (xb, yb, 6), (xa, ya, 6)], "GB_grass")
+        P.face([(xa, -0.6, 6), (xb, -0.6, 6), (xb, yb, 6), (xa, ya, 6)], "GB_tuff2")
     # 바닷가 산책로 (벼랑 아래 나무·돌길)
-    P.box(150, 0.3, 3.0, "GB_paving", -55, 0.2, 44, 0, (30, 1))
+    P.box(165, 0.5, 9, "GB_tuff2", -52, -0.8, 38, 0, (30, 2))  # 물가 너럭바위 (썰물 때 걷는 길)
+    P.box(150, 0.3, 2.4, "GB_floorWood", -55, -0.3, 39, 0, (30, 1))
     # 하멜상선 전시관 (실물 크기 재현선, 길이 약 36m) + 받침 + 하멜 기념비
     P.box(44, 1.6, 14, "GB_conc", 0, 0, 0, 0, (8, 1))
     ship(P, 0, 1.6, 0, 36, 7.6, 5.2, 0.0)
