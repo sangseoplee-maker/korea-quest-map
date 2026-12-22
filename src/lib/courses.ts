@@ -268,3 +268,23 @@ export function courseStats(stops: CourseStop[]) {
   const minutes = walk / 67 + stops.reduce((n, s) => n + s.stay, 0); // 시속 4km ≈ 분당 67m
   return { meters: Math.round(walk / 100) * 100, minutes: Math.round(minutes / 30) * 30 };
 }
+
+/** 관광공사 코스 소요시간 글(예: "6시간", "1박 2일", "당일여행")을 언어별로 */
+export function courseTime(time: string, l: "ko" | "en" | "zh" | "ja"): string {
+  if (l === "ko" || !time) return time;
+  const U = {
+    en: { h: (n: string) => `${n} h`, m: (n: string) => `${n} min`, d: (n: string) => `${n} day${n === "1" ? "" : "s"}`, n: (n: string) => `${n} night${n === "1" ? "" : "s"}`, day: "Day trip", about: "about ", plus: "+" },
+    zh: { h: (n: string) => `${n}小时`, m: (n: string) => `${n}分钟`, d: (n: string) => `${n}天`, n: (n: string) => `${n}晚`, day: "一日游", about: "约", plus: "以上" },
+    ja: { h: (n: string) => `${n}時間`, m: (n: string) => `${n}分`, d: (n: string) => `${n}日`, n: (n: string) => `${n}泊`, day: "日帰り", about: "約", plus: "以上" },
+  }[l];
+  if (/^당일/.test(time)) return U.day;
+  let out = time
+    .replace(/약\s*/g, U.about)
+    .replace(/([\d.]+)\s*박/g, (_, n) => U.n(n))
+    .replace(/([\d.]+)\s*시간/g, (_, n) => U.h(n))
+    .replace(/([\d.]+)\s*분/g, (_, n) => U.m(n))
+    .replace(/([\d.]+)\s*일/g, (_, n) => U.d(n))
+    .replace(/이상/g, U.plus);
+  if (/[가-힣]/.test(out)) out = time;
+  return out;
+}

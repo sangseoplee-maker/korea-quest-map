@@ -48,7 +48,7 @@ import TravelerView from "./TravelerView";
 import HotPanel from "./HotPanel";
 import { hotPlaces, likePlace, myPlaceLikes, placeLikeCount } from "@/lib/trending";
 import { AREA_LIVE_MS, everyVisible, fetchAreaLive } from "@/lib/areaLive";
-import { COURSES, courseStats, fromCurated, loadKtoCourses, type AnyCourse } from "@/lib/courses";
+import { COURSES, courseStats, courseTime, fromCurated, loadKtoCourses, type AnyCourse } from "@/lib/courses";
 import { loadSaved, moveSaved, storeSaved, type Saved } from "@/lib/saved";
 import { FOOD_STREET } from "@/data/foodStreet.mjs";
 import { isVenueName, venueKind } from "@/data/venueName.mjs";
@@ -2581,7 +2581,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
                 {cur.kind === "kto" && <span className={s.ktoTag}>🏛️ {t("ktoCourse")}</span>}
               </b>
               <small>
-                ⏱ {cur.time || t("hoursFmt").replace("{h}", h)} · 🚶 {(st.meters / 1000).toFixed(1)}km · ⭐ {done}/{curStops.length}
+                ⏱ {cur.time ? courseTime(cur.time, L) : t("hoursFmt").replace("{h}", h)} · 🚶 {(st.meters / 1000).toFixed(1)}km · ⭐ {done}/{curStops.length}
                 {done === curStops.length && ` · 🏅 ${t("courseDone")}`}
               </small>
               {cur.kind === "mine" && (

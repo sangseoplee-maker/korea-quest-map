@@ -2,10 +2,11 @@
 // 커뮤니티 탭: 리뷰·팁·같이 가요·질문 피드, 상세·댓글, 글쓰기 (더미데이터 + 내 글)
 import { AuthorFace } from "./StoryAvatar";
 import { useMemo, useState } from "react";
-import { fmtAgo, KIND_COLOR, KIND_LABEL, SEED_POSTS, type PostKind, type ProtoPost } from "@/lib/protoData";
+import { KIND_COLOR, SEED_POSTS, type PostKind, type ProtoPost } from "@/lib/protoData";
 import { isScrapped, proto, useProto, type ProtoState } from "@/lib/protoStore";
 import { PLACES } from "@/lib/places";
-import { AREA_OPTS, areaName, findPlace, LoginSheet, postFocus, Stars, useLoginGate, type Focus } from "./shared";
+import { agoL, areaNameL, areaOptsL, pickL, placeNameL, useAppText } from "./appText";
+import { areaName, findPlace, LoginSheet, postFocus, Stars, useLoginGate, type Focus } from "./shared";
 import { postIndex, postsAbout, type PlaceRef } from "./links";
 import { DirectionsChip } from "../Directions";
 import a from "./App.module.css";
@@ -27,10 +28,11 @@ export function usePosts(st: ProtoState): ProtoPost[] {
 }
 
 export function KindBadge({ k }: { k: PostKind }) {
+  const { t } = useAppText();
   const [fg, bg] = KIND_COLOR[k];
   return (
     <span className={a.kind} style={{ color: fg, background: bg }}>
-      {KIND_LABEL[k]}
+      {t.kind[k]}
     </span>
   );
 }
@@ -42,13 +44,15 @@ export function postRef(p: ProtoPost): PlaceRef {
 }
 
 export function PostCard({ p, st, onOpen, goMap }: { p: ProtoPost; st: ProtoState; onOpen: () => void; goMap?: (f: Focus) => void }) {
+  const { l, t } = useAppText();
+  const pn = placeNameL(p.placeName, l, p.area, p.placeId);
   return (
     <article className={a.card} onClick={onOpen} role="button" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && onOpen()}>
       <div className={a.row}>
         <KindBadge k={p.kind} />
         <span className={a.muted}>
-          {areaName(p.area)}
-          {p.placeName && ` · ${p.placeName}`}
+          {areaNameL(p.area, l)}
+          {pn && ` · ${pn}`}
         </span>
         {goMap && (
           <>
@@ -59,9 +63,9 @@ export function PostCard({ p, st, onOpen, goMap }: { p: ProtoPost; st: ProtoStat
                 e.stopPropagation(); // 글을 열지 않고 지도로
                 goMap(postFocus(p));
               }}
-              aria-label={`${p.placeName ?? areaName(p.area)} 지도에서 보기`}
+              aria-label={t.seeOnMap(pn || areaNameL(p.area, l))}
             >
-              📍 지도
+              {t.mapChip}
             </button>
           </>
         )}
@@ -73,7 +77,7 @@ export function PostCard({ p, st, onOpen, goMap }: { p: ProtoPost; st: ProtoStat
         <div className={a.meet}>
           <i style={{ width: `${Math.min(100, ((p.joined ?? 0) / p.cap) * 100)}%` }} />
           <span>
-            👥 {p.joined}/{p.cap}명 {st.joined.includes(p.id) && "· 참여함"}
+            {t.people(p.joined ?? 0, p.cap)} {st.joined.includes(p.id) && t.joinedTag}
           </span>
         </div>
       )}
@@ -82,7 +86,7 @@ export function PostCard({ p, st, onOpen, goMap }: { p: ProtoPost; st: ProtoStat
           <AuthorFace name={p.author} mine={p.mine} />
           {p.flag} {p.author}
         </span>
-        <span className={a.muted}>{fmtAgo(p.at)}</span>
+        <span className={a.muted}>{agoL(p.at, l)}</span>
         <span className={a.grow} />
         <span className={st.likes.includes(p.id) ? a.liked : ""}>♥ {p.likes}</span>
         <span>💬 {p.comments.length}</span>
@@ -109,6 +113,8 @@ function PostDetail({
   openInfo?: (r: PlaceRef) => void;
   openAbout?: (r: PlaceRef) => void;
 }) {
+  const { l, t } = useAppText();
+  const pn = placeNameL(p.placeName, l, p.area, p.placeId);
   const gate = useLoginGate(!!st.user);
   const [text, setText] = useState("");
   const liked = st.likes.includes(p.id);
@@ -117,7 +123,7 @@ function PostDetail({
   return (
     <div className={a.page}>
       <header className={a.bar}>
-        <button className={a.back} onClick={onBack} aria-label="뒤로">
+        <button className={a.back} onClick={onBack} aria-label={t.back}>
           ‹
         </button>
         <KindBadge k={p.kind} />
@@ -127,11 +133,11 @@ function PostDetail({
             className={a.ghost}
             onClick={() => {
               proto.removePost(p.id);
-              toast("글을 지웠어요");
+              toast(t.deleted);
               onBack();
             }}
           >
-            삭제
+            {t.del}
           </button>
         )}
       </header>
@@ -143,29 +149,29 @@ function PostDetail({
               <AuthorFace name={p.author} mine={p.mine} size={28} />
               {p.flag} <b>{p.author}</b>
             </span>
-            <span className={a.muted}>· {fmtAgo(p.at)}</span>
+            <span className={a.muted}>· {agoL(p.at, l)}</span>
           </div>
           {p.rating && <Stars n={p.rating} size={18} />}
           <p className={a.body}>{p.body}</p>
           <div className={a.placeRow}>
             <button className={a.placeChip} onClick={() => goMap(postFocus(p))}>
-              📍 {p.placeName ?? areaName(p.area)} <b>지도 ›</b>
+              📍 {pn || areaNameL(p.area, l)} <b>{t.mapArrow}</b>
             </button>
             {(() => {
               const f = postFocus(p);
-              return f.kind === "area" ? null : <DirectionsChip name={f.name ?? p.placeName ?? ""} lat={f.lat} lon={f.lon} />;
+              return f.kind === "area" ? null : <DirectionsChip name={f.name ?? p.placeName ?? ""} lat={f.lat} lon={f.lon} locale={l} />;
             })()}
           </div>
           {(openInfo || (openAbout && p.placeName)) && (
             <div className={a.placeRow}>
               {openAbout && p.placeName && (
                 <button className={a.linkChip} onClick={() => openAbout(postRef(p))}>
-                  💬 {p.placeName} 이야기 더 보기
+                  {t.moreTalk(pn)}
                 </button>
               )}
               {openInfo && (
                 <button className={a.linkChip} onClick={() => openInfo(postRef(p))}>
-                  ℹ️ 주변 관광정보
+                  {t.nearInfo}
                 </button>
               )}
             </div>
@@ -175,52 +181,54 @@ function PostDetail({
               className={joined ? a.secondary : a.primary}
               disabled={!joined && (p.joined ?? 0) >= p.cap}
               onClick={() =>
-                gate.need("같이 가요에 참여하려면 로그인이 필요해요", () => {
+                gate.need(t.needJoin, () => {
                   proto.join(p.id);
-                  toast(joined ? "참여를 취소했어요" : "참여했어요! 댓글로 인사해 보세요");
+                  toast(joined ? t.joinOff : t.joinOn);
                 })
               }
             >
-              {joined ? `참여 취소 (${p.joined}/${p.cap})` : (p.joined ?? 0) >= p.cap ? "모집 마감" : `👥 참여하기 (${p.joined}/${p.cap})`}
+              {joined ? t.joinCancel(p.joined ?? 0, p.cap) : (p.joined ?? 0) >= p.cap ? t.full : t.join(p.joined ?? 0, p.cap)}
             </button>
           )}
           <div className={a.actions}>
-            <button className={liked ? a.on : ""} onClick={() => gate.need("좋아요는 로그인 후에 누를 수 있어요", () => proto.like(p.id))}>
-              ♥ 좋아요 {p.likes}
+            <button className={liked ? a.on : ""} onClick={() => gate.need(t.needLike, () => proto.like(p.id))}>
+              ♥ {t.like} {p.likes}
             </button>
             <button
               className={scr ? a.on : ""}
               onClick={() =>
-                gate.need("스크랩하려면 로그인이 필요해요", () => {
-                  proto.scrap({ type: "post", id: p.id, title: p.title, sub: `${KIND_LABEL[p.kind]} · ${areaName(p.area)}`, area: p.area });
-                  toast(scr ? "스크랩을 해제했어요" : "내 정보 › 스크랩에 담았어요");
+                gate.need(t.needScrap, () => {
+                  proto.scrap({ type: "post", id: p.id, title: p.title, sub: `${t.kind[p.kind]} · ${areaNameL(p.area, l)}`, area: p.area });
+                  toast(scr ? t.scrapOff : t.scrapOn);
                 })
               }
             >
-              🔖 {scr ? "스크랩됨" : "스크랩"}
+              🔖 {scr ? t.scrapped : t.scrap}
             </button>
             <button
               onClick={() => {
                 void navigator.clipboard?.writeText(`${location.origin}${location.pathname}#post-${p.id}`).catch(() => {});
-                toast("링크를 복사했어요");
+                toast(t.copied);
               }}
             >
-              🔗 공유
+              🔗 {t.share}
             </button>
           </div>
         </div>
         <section className={a.comments}>
-          <h5>댓글 {p.comments.length}</h5>
-          {p.comments.length === 0 && <p className={a.muted}>첫 댓글을 남겨 보세요.</p>}
+          <h5>
+            {t.comments} {p.comments.length}
+          </h5>
+          {p.comments.length === 0 && <p className={a.muted}>{t.firstComment}</p>}
           {p.comments.map((c) => (
             <div key={c.id} className={a.cmt}>
               <b>
                 <AuthorFace name={c.author} mine={c.mine} size={20} />
                 {c.flag} {c.author}
-                {c.mine && <em> 나</em>}
+                {c.mine && <em> {t.me}</em>}
               </b>
               <p>{c.body}</p>
-              <small>{fmtAgo(c.at)}</small>
+              <small>{agoL(c.at, l)}</small>
             </div>
           ))}
         </section>
@@ -229,16 +237,16 @@ function PostDetail({
         className={a.cmtBox}
         onSubmit={(e) => {
           e.preventDefault();
-          const t = text.trim();
-          if (!t) return;
-          gate.need("댓글을 쓰려면 로그인이 필요해요", () => {
-            proto.comment(p.id, t.slice(0, 300));
+          const body = text.trim();
+          if (!body) return;
+          gate.need(t.needComment, () => {
+            proto.comment(p.id, body.slice(0, 300));
             setText("");
           });
         }}
       >
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={st.user ? "댓글 달기…" : "로그인하고 댓글 달기"} maxLength={300} />
-        <button disabled={!text.trim()}>등록</button>
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={st.user ? t.cmtPh : t.cmtPhOut} maxLength={300} />
+        <button disabled={!text.trim()}>{t.send}</button>
       </form>
       {gate.sheet}
     </div>
@@ -258,11 +266,12 @@ export function Compose({
   onClose: () => void;
   toast: (s: string) => void;
 }) {
+  const { l, t } = useAppText();
   const [kind, setKind] = useState<PostKind>(initKind);
   const [area, setArea] = useState(initPlace?.area ?? initArea);
-  const [place, setPlace] = useState(initPlace?.name ?? "");
-  // 장소 이름 고르기: 이 지역 큐레이션 장소 (적은 이름이 맞으면 장소 id도 같이 저장 → 지도 핀과 정확히 이어짐)
-  const areaPlaces = useMemo(() => PLACES.filter((x) => x.area === area).map((x) => x.name.ko), [area]);
+  const [place, setPlace] = useState(initPlace ? placeNameL(initPlace.name, l, initPlace.area, initPlace.id) : "");
+  // 장소 이름 고르기: 이 지역 큐레이션 장소, 이 언어 이름 (적은 이름이 맞으면 장소 id도 같이 저장 → 지도 핀과 정확히 이어짐)
+  const areaPlaces = useMemo(() => PLACES.filter((x) => x.area === area).map((x) => pickL(x.name, l)), [area, l]);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [rating, setRating] = useState(5);
@@ -276,8 +285,12 @@ export function Compose({
         onSubmit={(e) => {
           e.preventDefault();
           if (!ok) return;
-          const pn = place.trim();
-          const from = initPlace && pn === initPlace.name && initPlace.area === area ? initPlace : null;
+          const typed = place.trim();
+          // 다른 언어 이름으로 고른 큐레이션 장소는 한국어 이름으로 저장 (지도·관광정보 링크가 한국어 이름으로 짝지음)
+          const sq = (s: string) => s.replace(/\s/g, "").toLowerCase();
+          const byL = l !== "ko" && typed ? PLACES.find((x) => x.area === area && sq(pickL(x.name, l)) === sq(typed)) : undefined;
+          const pn = byL ? byL.name.ko : typed;
+          const from = initPlace && (pn === initPlace.name || typed === placeNameL(initPlace.name, l, initPlace.area, initPlace.id)) && initPlace.area === area ? initPlace : null;
           const pl = pn ? findPlace(pn, area) : undefined;
           // 지도에서 고른 큐레이션 장소면 그 id, 아니면 이름이 꼭 맞는 장소의 id
           const placeId = from?.id && PLACES.some((x) => x.id === from.id) ? from.id : pl && pl.name.ko.replace(/\s/g, "") === pn.replace(/\s/g, "") ? pl.id : undefined;
@@ -285,33 +298,33 @@ export function Compose({
             kind,
             area,
             placeId,
-            placeName: pn || undefined,
+            placeName: (from ? from.name : pn) || undefined,
             title: title.trim(),
             body: body.trim(),
             rating: kind === "review" ? rating : undefined,
             cap: kind === "meetup" ? cap : undefined,
           });
-          toast("글을 올렸어요");
+          toast(t.posted);
           onClose();
         }}
       >
         <div className={a.grab} />
-        <button type="button" className={a.sheetX} onClick={onClose} aria-label="닫기">
+        <button type="button" className={a.sheetX} onClick={onClose} aria-label={t.close}>
           ✕
         </button>
-        <h3 className={a.h3}>글쓰기</h3>
+        <h3 className={a.h3}>{t.write}</h3>
         <div className={a.seg}>
           {KINDS.map((k) => (
             <button type="button" key={k} className={k === kind ? a.on : ""} onClick={() => setKind(k)}>
-              {KIND_LABEL[k]}
+              {t.kind[k]}
             </button>
           ))}
         </div>
         <div className={a.two}>
           <label className={a.field}>
-            <span>지역</span>
+            <span>{t.area}</span>
             <select value={area} onChange={(e) => setArea(e.target.value)}>
-              {AREA_OPTS.map((o) => (
+              {areaOptsL(l).map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.name}
                 </option>
@@ -319,8 +332,8 @@ export function Compose({
             </select>
           </label>
           <label className={a.field}>
-            <span>장소 (선택)</span>
-            <input value={place} onChange={(e) => setPlace(e.target.value)} placeholder="예: 경복궁" maxLength={30} list="kqm-compose-places" />
+            <span>{t.placeOpt}</span>
+            <input value={place} onChange={(e) => setPlace(e.target.value)} placeholder={t.placePh} maxLength={30} list="kqm-compose-places" />
             <datalist id="kqm-compose-places">
               {areaPlaces.map((n) => (
                 <option key={n} value={n} />
@@ -330,10 +343,10 @@ export function Compose({
         </div>
         {kind === "review" && (
           <div className={a.field}>
-            <span>별점</span>
+            <span>{t.rating}</span>
             <div className={a.rate}>
               {[1, 2, 3, 4, 5].map((n) => (
-                <button type="button" key={n} onClick={() => setRating(n)} className={n <= rating ? a.on : ""} aria-label={`${n}점`}>
+                <button type="button" key={n} onClick={() => setRating(n)} className={n <= rating ? a.on : ""} aria-label={t.points(n)}>
                   ★
                 </button>
               ))}
@@ -342,20 +355,20 @@ export function Compose({
         )}
         {kind === "meetup" && (
           <label className={a.field}>
-            <span>모집 인원 {cap}명</span>
+            <span>{t.cap(cap)}</span>
             <input type="range" min={2} max={10} value={cap} onChange={(e) => setCap(Number(e.target.value))} />
           </label>
         )}
         <label className={a.field}>
-          <span>제목</span>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="4자 이상" maxLength={60} />
+          <span>{t.title}</span>
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t.titlePh} maxLength={60} />
         </label>
         <label className={a.field}>
-          <span>내용</span>
-          <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={5} placeholder="10자 이상 — 팁, 시간, 가는 길 등을 적어 주세요" maxLength={1000} />
+          <span>{t.body}</span>
+          <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={5} placeholder={t.bodyPh} maxLength={1000} />
         </label>
         <button className={a.primary} disabled={!ok}>
-          올리기
+          {t.submit}
         </button>
       </form>
     </div>
@@ -388,9 +401,11 @@ export default function CommunityTab({
   /** 글 → 관광정보 탭(그 장소 주변) */
   openInfo?: (r: PlaceRef) => void;
 }) {
+  const { l, t } = useAppText();
   const st = useProto();
   const posts = usePosts(st);
   const gate = useLoginGate(!!st.user);
+  const aboutName = about ? placeNameL(about.name, l, about.area, about.id) : "";
   const [kind, setKind] = useState<PostKind | "all">("all");
   const [area, setArea] = useState("all");
   const [sort, setSort] = useState<"new" | "hot">("new");
@@ -425,11 +440,11 @@ export default function CommunityTab({
     <div className={a.page}>
       <div className={a.scroll}>
         <header className={a.head}>
-          <h1 className={a.h1}>커뮤니티</h1>
+          <h1 className={a.h1}>{t.community}</h1>
           <span className={a.grow} />
-          <select className={a.areaSel} value={area} onChange={(e) => setArea(e.target.value)} aria-label="지역">
-            <option value="all">전체 지역 ▾</option>
-            {AREA_OPTS.map((o) => (
+          <select className={a.areaSel} value={area} onChange={(e) => setArea(e.target.value)} aria-label={t.area}>
+            <option value="all">{t.allAreas}</option>
+            {areaOptsL(l).map((o) => (
               <option key={o.id} value={o.id}>
                 {o.name}
               </option>
@@ -438,22 +453,22 @@ export default function CommunityTab({
         </header>
         {about && (
           <div className={a.aboutBar}>
-            <b>📍 {about.name}</b>
-            <span>이야기 {list.length}개</span>
+            <b>📍 {aboutName}</b>
+            <span>{t.talkN(list.length)}</span>
             <span className={a.grow} />
             {about.lat != null && about.lon != null && (
               <button className={a.mini} onClick={() => goMap({ id: about.id ?? `ref-${about.name}`, area: about.area, lat: about.lat!, lon: about.lon!, name: about.name })}>
-                🗺️ 지도
+                {t.mapBtn}
               </button>
             )}
-            <button className={a.mini} onClick={() => setAbout?.(null)} aria-label="장소 거르기 풀기">
-              전체 글 ✕
+            <button className={a.mini} onClick={() => setAbout?.(null)} aria-label={t.clearAbout}>
+              {t.allPosts}
             </button>
           </div>
         )}
         {!about && (
         <div className={a.hot}>
-          <b>🔥 지금 인기</b>
+          <b>{t.hot}</b>
           {hot.map((p, i) => (
             <button key={p.id} onClick={() => setOpenId(p.id)}>
               <em>{i + 1}</em> {p.title}
@@ -465,31 +480,31 @@ export default function CommunityTab({
         <div className={a.chips}>
           {(["all", ...KINDS] as const).map((k) => (
             <button key={k} className={k === kind ? a.on : ""} onClick={() => setKind(k)}>
-              {k === "all" ? "전체" : KIND_LABEL[k]}
+              {k === "all" ? t.all : t.kind[k]}
             </button>
           ))}
           <span className={a.grow} />
           <button className={a.sortBtn} onClick={() => setSort(sort === "new" ? "hot" : "new")}>
-            {sort === "new" ? "최신순" : "인기순"} ⇅
+            {sort === "new" ? t.newest : t.popular} ⇅
           </button>
         </div>
         )}
         <div className={a.list}>
-          {list.length === 0 && <p className={a.empty}>{about ? `${about.name} 이야기가 아직 없어요. 첫 글을 써 보세요!` : "아직 글이 없어요. 첫 글을 써 보세요!"}</p>}
+          {list.length === 0 && <p className={a.empty}>{about ? t.emptyAbout(aboutName) : t.empty}</p>}
           {list.map((p) => (
             <PostCard key={p.id} p={p} st={st} onOpen={() => setOpenId(p.id)} goMap={goMap} />
           ))}
         </div>
       </div>
-      <button className={a.fab} onClick={() => gate.need("글을 쓰려면 로그인이 필요해요", () => setCompose(kind === "all" ? "review" : kind))}>
-        ✏️ {about ? "이곳 글쓰기" : "글쓰기"}
+      <button className={a.fab} onClick={() => gate.need(t.needWrite, () => setCompose(kind === "all" ? "review" : kind))}>
+        ✏️ {about ? t.writeHere : t.write}
       </button>
       {compose &&
         (st.user ? (
           <Compose initKind={compose} initArea={about?.area ?? (area === "all" ? "gyeongbok" : area)} initPlace={composePlace ?? about} onClose={() => setCompose(null)} toast={toast} />
         ) : (
           // 지도에서 바로 '글쓰기'를 눌렀는데 로그인 전이면 먼저 로그인 (닫으면 글쓰기도 취소)
-          <LoginSheet why="글을 쓰려면 로그인이 필요해요" onClose={() => !proto.loggedIn() && setCompose(null)} />
+          <LoginSheet why={t.needWrite} onClose={() => !proto.loggedIn() && setCompose(null)} />
         ))}
       {gate.sheet}
     </div>
