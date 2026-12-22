@@ -2,17 +2,16 @@ name: jeju food probe (temp)
 on:
   push:
     branches: [feat/jeju-food]
-    paths: [.github/probe/**, .github/workflows/jeju-food-probe.yml]
+    paths: [.github/probe/*.py, .github/workflows/jeju-food-probe.yml]
+permissions:
+  contents: write
 jobs:
-  dgk:
-    if: false
+  dl:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -u .github/probe/probe.py titles
-  tour:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - env: { TOURAPI_KEY: "${{ secrets.TOURAPI_KEY }}" }
-        run: python3 -u .github/probe/probe.py tour
+      - run: python3 -u .github/probe/dl.py 15041984 15043694 15043695 15110846 15041982 15108271 15049995 15041983
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/probe/data && git commit -m "임시: 받은 파일" && git push origin HEAD:feat/jeju-food || true
