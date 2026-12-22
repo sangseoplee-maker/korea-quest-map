@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { getArea } from "@/lib/areas";
 import { eventPlace, eventTitle, isOn, period, realmLabel, todayKST, VENUES, type CultureEvent } from "@/lib/events";
 import type { Locale } from "@/lib/i18n";
+import CalendarAdd from "./CalendarAdd";
 import s from "./QuestMap.module.css";
 
 export interface EventLabels {
@@ -53,6 +54,7 @@ export function EventRow({ e, locale, labels, onMap }: { e: CultureEvent; locale
               🎟️ {labels.more}
             </a>
           )}
+          {!ended && <CalendarAdd kind="event" locale={locale} e={e} />}
         </span>
       </div>
     </li>
