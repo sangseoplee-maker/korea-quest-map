@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pk: [15041984, 15043694, 15043695, 15110846, 15041982, 15108271]
+        pk: [15049999, 15049995, 15050001, 15109342]
     steps:
       - uses: actions/checkout@v4
       - run: timeout 1200 python3 -u .github/probe/dl.py ${{ matrix.pk }}
