@@ -46,3 +46,14 @@ elif mode == "tour":
     cats = {}
     for x in allf: cats[x.get("cat3")] = cats.get(x.get("cat3"), 0) + 1
     print("cat3", cats)
+if mode == "titles":
+    for line in open(".github/probe/ids.txt"):
+        pk, ty = line.strip().split(":")
+        h = get(f"https://www.data.go.kr/data/{pk}/{ty}.do")
+        t = re.search(r"<title>(.*?)</title>", h, re.S)
+        t = re.sub(r"\s+", " ", t.group(1)).strip() if t else ""
+        def field(name):
+            m = re.search(name + r"\s*</th>\s*<td[^>]*>(.*?)</td>", h, re.S)
+            return re.sub(r"<[^>]+>|\s+", " ", m.group(1)).strip()[:60] if m else ""
+        print(f"@@T {pk} | {ty} | {t} | {field('제공기관')} | {field('수정일')} | {field('이용허락범위')} | {field('확장자')} | {field('데이터 한계')}")
+        time.sleep(0.5)
