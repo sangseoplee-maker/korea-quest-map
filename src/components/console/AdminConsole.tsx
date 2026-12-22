@@ -11,7 +11,7 @@ import PinPicker from "./PinPicker";
 import EmailLogin from "./EmailLogin";
 import c from "./console.module.css";
 
-type Tab = "merchants" | "coupons" | "notice" | "log" | "reports";
+type Tab = "merchants" | "coupons" | "notice" | "log" | "reports" | "users" | "audit";
 const STATUS: Record<string, string> = { pending: "심사 중", approved: "승인", rejected: "반려", suspended: "정지", ended: "종료", sent: "발송됨", draft: "임시" };
 const areaName = (id: string | null) => (id ? (AREAS.find((a) => a.id === id)?.name.ko ?? id) : "지도 밖");
 
@@ -31,6 +31,7 @@ interface NoticeRow {
 export default function AdminConsole() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [admin, setAdmin] = useState<boolean | null>(null);
+  const [role, setRole] = useState<"owner" | "admin" | null>(null);
   const [tab, setTab] = useState<Tab>("merchants");
   const [stats, setStats] = useState<Record<string, number> | null>(null);
   const [client, setClient] = useState<SupabaseClient | null>(null);
@@ -50,7 +51,10 @@ export default function AdminConsole() {
     if (!session || !client) return;
     client.rpc("is_admin").then(({ data }) => {
       setAdmin(!!data);
-      if (data) void loadStats();
+      if (data) {
+        void loadStats();
+        void client.rpc("my_account").then(({ data: a }) => setRole((a as { admin?: "owner" | "admin" } | null)?.admin ?? "admin"));
+      }
     });
   }, [session, client, loadStats]);
 
@@ -91,7 +95,10 @@ export default function AdminConsole() {
             <>
               {stats && (
                 <div className={c.stats}>
-                  <Stat n={stats.users} label="회원" />
+                  <Stat n={stats.users} label="전체 회원" />
+                  <Stat n={stats.users_user ?? 0} label="일반 회원" />
+                  <Stat n={stats.users_merchant ?? 0} label="가맹점 회원" />
+                  <Stat n={stats.new_users_7d ?? 0} label="최근 7일 가입" />
                   <Stat n={stats.subs_info} label="정보 알림 구독" />
                   <Stat n={stats.subs_ads} label="광고 알림 동의" />
                   <Stat n={stats.merchants_pending} label="가맹점 심사 대기" />
@@ -99,6 +106,9 @@ export default function AdminConsole() {
                   <Stat n={stats.merchants_approved} label="승인된 가맹점" />
                   <Stat n={stats.coupons_pending} label="쿠폰 심사 대기" />
                   <Stat n={stats.presence_now} label="지금 공유 중인 여행자" />
+                  <Stat n={stats.reports_open ?? 0} label="처리할 신고" />
+                  <Stat n={stats.posts_7d ?? 0} label="최근 7일 게시글" />
+                  <Stat n={stats.live_reports_now ?? 0} label="지금 현장 제보" />
                 </div>
               )}
               <div className={c.tabs}>
@@ -109,6 +119,8 @@ export default function AdminConsole() {
                     ["notice", "📢 소식 보내기"],
                     ["log", "📜 발송 기록"],
                     ["reports", "🚩 커뮤니티 신고"],
+                    ["users", "👥 회원 관리"],
+                    ["audit", "🗂️ 관리 기록"],
                   ] as [Tab, string][]
                 ).map(([k, l]) => (
                   <button key={k} className={tab === k ? c.on : ""} onClick={() => setTab(k)}>
@@ -121,6 +133,8 @@ export default function AdminConsole() {
               {tab === "notice" && <NoticeForm db={client} onSent={() => setTab("log")} />}
               {tab === "log" && <NoticeLog db={client} />}
               {tab === "reports" && <Reports db={client} />}
+              {tab === "users" && <Users db={client} me={session.user.id} owner={role === "owner"} onChange={loadStats} />}
+              {tab === "audit" && <Audit db={client} />}
             </>
           )
         )}
@@ -558,6 +572,180 @@ function Reports({ db }: { db: SupabaseClient }) {
                 </button>
               )}
             </div>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+interface UserRow {
+  id: string;
+  username: string | null;
+  nickname: string | null;
+  account_type: "user" | "merchant";
+  country: string | null;
+  resident: string | null;
+  created_at: string;
+  last_sign_in_at: string | null;
+  banned: boolean;
+  admin_role: "owner" | "admin" | null;
+  merchants: number;
+  posts: number;
+}
+const TYPE_KO = { user: "일반", merchant: "가맹점" };
+const ROLE_KO = { owner: "총괄 관리자", admin: "관리자" };
+const ERR_KO: Record<string, string> = {
+  forbidden: "권한이 없어요",
+  last_owner: "마지막 총괄 관리자는 내릴 수 없어요. 먼저 다른 사람을 총괄 관리자로 정해 주세요",
+  is_admin: "관리자 계정은 먼저 관리자에서 내린 뒤 지울 수 있어요",
+};
+const errKo = (m: string) => ERR_KO[Object.keys(ERR_KO).find((k) => m.includes(k)) ?? ""] ?? m;
+
+/** 회원 관리: 일반·가맹점 구분, 계정 종류 바꾸기, 관리자 임명(총괄만), 이용 정지, 탈퇴 처리 */
+function Users({ db, me, owner, onChange }: { db: SupabaseClient; me: string; owner: boolean; onChange: () => void }) {
+  const [q, setQ] = useState("");
+  const [type, setType] = useState<"" | "user" | "merchant">("");
+  const [rows, setRows] = useState<UserRow[] | null>(null);
+  const [msg, setMsg] = useState("");
+  const load = useCallback(async () => {
+    const { data, error } = await db.rpc("admin_users", { p_q: q.trim() || null, p_type: type || null, p_limit: 100, p_offset: 0 });
+    if (error) setMsg(errKo(error.message));
+    setRows((data as UserRow[]) ?? []);
+  }, [db, q, type]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 목록
+    void load();
+  }, [load]);
+  const act = async (fn: string, args: Record<string, unknown>) => {
+    setMsg("");
+    const { error } = await db.rpc(fn, args);
+    if (error) setMsg(errKo(error.message));
+    void load();
+    onChange();
+  };
+  return (
+    <>
+      <div className={c.card}>
+        <div className={c.row} style={{ marginTop: 0 }}>
+          <input placeholder="아이디·이름 검색" value={q} onChange={(e) => setQ(e.target.value)} />
+          {(["", "user", "merchant"] as const).map((t) => (
+            <button key={t || "all"} className={type === t ? c.btnPrimary : c.btn} onClick={() => setType(t)}>
+              {t ? TYPE_KO[t] : "전체"}
+            </button>
+          ))}
+        </div>
+        <p className={c.hint}>
+          일반 회원은 지도 앱에서, 가맹점 회원은 사장님 페이지에서 가입해요. 가맹점 회원은 가게·쿠폰을 등록할 수 있고 커뮤니티 글쓰기는 못 해요. 관리자 임명·해제는 총괄 관리자만 할 수 있어요.
+        </p>
+        {msg && <p className={`${c.hint} ${c.warn}`}>⚠️ {msg}</p>}
+      </div>
+      {rows && rows.length === 0 && <p className={c.hint}>찾는 회원이 없어요.</p>}
+      {rows?.map((u) => (
+        <div key={u.id} className={c.card}>
+          <div className={c.split}>
+            <div>
+              <h3>
+                {u.nickname || u.username || "(이름 없음)"} <small>@{u.username ?? "?"}</small>
+                <span className={c.badge}>{TYPE_KO[u.account_type]}</span>
+                {u.admin_role && <span className={`${c.badge} ${c.approved}`}>{ROLE_KO[u.admin_role]}</span>}
+                {u.banned && <span className={`${c.badge} ${c.rejected}`}>커뮤니티 정지</span>}
+              </h3>
+              <div className={c.meta}>
+                가입 {new Date(u.created_at).toLocaleDateString("ko-KR")}
+                {u.last_sign_in_at && ` · 최근 로그인 ${new Date(u.last_sign_in_at).toLocaleDateString("ko-KR")}`}
+                {u.country && ` · ${u.country}`}
+                {u.resident && ` · ${u.resident === "local" ? "거주자" : "여행자"}`} · 가게 {u.merchants} · 글 {u.posts}
+              </div>
+            </div>
+            <div className={c.row}>
+              {u.account_type === "user" ? (
+                <button className={c.btn} onClick={() => act("admin_set_account_type", { p_user: u.id, p_type: "merchant" })}>
+                  가맹점으로
+                </button>
+              ) : (
+                <button
+                  className={c.btn}
+                  onClick={() => window.confirm("일반 회원으로 바꾸면 이 계정의 가게가 모두 정지돼요. 바꿀까요?") && act("admin_set_account_type", { p_user: u.id, p_type: "user" })}
+                >
+                  일반으로
+                </button>
+              )}
+              <button
+                className={u.banned ? c.btn : c.btnDanger}
+                onClick={() => {
+                  if (u.banned) return act("mod_ban", { p_user: u.id, p_ban: false, p_reason: null });
+                  const why = window.prompt("커뮤니티 이용 정지 이유를 적어 주세요.");
+                  if (why !== null) void act("mod_ban", { p_user: u.id, p_ban: true, p_reason: why });
+                }}
+              >
+                {u.banned ? "정지 풀기" : "이용 정지"}
+              </button>
+              {owner && u.id !== me && (
+                <select
+                  value={u.admin_role ?? ""}
+                  onChange={(e) => {
+                    const r = e.target.value || null;
+                    if (window.confirm(r ? `${ROLE_KO[r as "owner" | "admin"]}로 정할까요?` : "관리자에서 내릴까요?")) void act("admin_set_admin", { p_user: u.id, p_role: r, p_note: null });
+                  }}
+                >
+                  <option value="">관리자 아님</option>
+                  <option value="admin">관리자</option>
+                  <option value="owner">총괄 관리자</option>
+                </select>
+              )}
+              {!u.admin_role && (
+                <button
+                  className={c.btnDanger}
+                  onClick={() => {
+                    const why = window.prompt(`@${u.username} 계정을 지울까요? 되돌릴 수 없어요. 이유를 적어 주세요.`);
+                    if (why !== null) void act("admin_delete_user", { p_user: u.id, p_reason: why });
+                  }}
+                >
+                  탈퇴 처리
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+interface AuditRow {
+  id: number;
+  admin: string | null;
+  action: string;
+  target: string | null;
+  detail: Record<string, unknown> | null;
+  at: string;
+}
+
+/** 관리 기록: 관리자가 바꾼 것 (최근 100건) */
+function Audit({ db }: { db: SupabaseClient }) {
+  const [rows, setRows] = useState<AuditRow[] | null>(null);
+  useEffect(() => {
+    db.from("admin_log")
+      .select("*")
+      .order("id", { ascending: false })
+      .limit(100)
+      .then(({ data }) => setRows((data as AuditRow[]) ?? []));
+  }, [db]);
+  return (
+    <>
+      <p className={c.hint}>관리자가 승인·정지·삭제·권한 변경한 기록이에요. 2년 지나면 자동으로 지워져요.</p>
+      {rows && rows.length === 0 && <p className={c.hint}>아직 기록이 없어요.</p>}
+      {rows?.map((r) => (
+        <div key={r.id} className={c.card}>
+          <div className={c.meta}>
+            {new Date(r.at).toLocaleString("ko-KR")} · <b>{r.action}</b> {r.target && `· ${r.target}`}
+            {r.detail && (
+              <>
+                <br />
+                <code>{JSON.stringify(r.detail)}</code>
+              </>
+            )}
           </div>
         </div>
       ))}

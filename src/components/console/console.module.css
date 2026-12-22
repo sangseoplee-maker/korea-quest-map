@@ -1,5 +1,6 @@
 .page {
-  min-height: 100dvh;
+  height: 100dvh; /* 앱 전체 CSS가 body 스크롤을 막아 두어서(지도용) 콘솔이 스스로 스크롤함 */
+  overflow-y: auto;
   background: #f6f4ee;
   color: #1f2328;
   padding: 16px 16px 60px;
