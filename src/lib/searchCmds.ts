@@ -61,6 +61,24 @@ export const SEARCH_CMDS: SearchCmd[] = [
     go: { cat: "food", sub: "h100" },
   },
   {
+    id: "vj", icon: "🍊", words: W("비짓\\s?제주|visit\\s?jeju|제주\\s?관광공사\\s?맛집"),
+    label: { ko: "비짓제주 맛집", en: "VISIT JEJU picks", zh: "VISIT JEJU推荐", ja: "VISIT JEJU推し" },
+    act: { ko: "제주관광공사가 소개한 식당만 지도에 보기", en: "Show restaurants featured by Jeju Tourism Organization", zh: "地图上只看济州观光公社介绍的餐厅", ja: "済州観光公社が紹介した店だけ表示" },
+    go: { cat: "food", sub: "vj" },
+  },
+  {
+    id: "jhy", icon: "🥘", words: W("향토\\s?음식|제주\\s?향토|jeju\\s?local\\s?food|乡土|郷土"),
+    label: { ko: "제주 향토음식점", en: "Jeju local food", zh: "济州乡土美食店", ja: "済州郷土料理店" },
+    act: { ko: "제주도 지정 향토음식점만 지도에 보기", en: "Show Jeju-designated local food restaurants", zh: "地图上只看济州指定乡土美食店", ja: "済州指定の郷土料理店だけ表示" },
+    go: { cat: "food", sub: "jhy" },
+  },
+  {
+    id: "jmo", icon: "✅", words: W("모범\\s?음식점|model\\s?restaurant|模范餐厅|模範飲食店"),
+    label: { ko: "제주 모범음식점", en: "Jeju model restaurants", zh: "济州模范餐厅", ja: "済州模範飲食店" },
+    act: { ko: "제주도 지정 모범음식점만 지도에 보기", en: "Show Jeju-designated model restaurants", zh: "地图上只看济州指定模范餐厅", ja: "済州指定の模範飲食店だけ表示" },
+    go: { cat: "food", sub: "jmo" },
+  },
+  {
     id: "heri", icon: "🏛️", words: W("서울\\s?미래\\s?유산|미래\\s?유산|노포|heritage|未来遗产|未来遺産"),
     label: { ko: "서울미래유산", en: "Seoul Future Heritage", zh: "首尔未来遗产", ja: "ソウル未来遺産" },
     act: { ko: "서울미래유산 노포만 지도에 보기", en: "Show only Seoul Future Heritage eateries", zh: "地图上只看首尔未来遗产老店", ja: "ソウル未来遺産の老舗だけ表示" },

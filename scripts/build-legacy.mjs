@@ -5,11 +5,13 @@
  *  - 백년가게 (중소벤처기업부·소상공인시장진흥공단 지정, 공공데이터포털 파일 15132695, 이용 제한 없음)
  *      매번 최신 CSV를 받아 서울·부산·강원 동해안(강릉·속초·양양·고성) 업체만. 업종 칸이 없어 OSM 음식점 점과 맞거나 이름이 음식점다운 곳만 남김
  *  - 서울미래유산 식당 (src/data/heritageFood.mjs, 서울시 공개 명단을 옮겨 적음)
+ *  - 제주 (공공데이터포털 파일, 제주 동네 네모 안만): 비짓제주 음식점(제주관광공사 VISIT JEJU 콘텐츠 15049999, 좌표 있음),
+ *    제주특별자치도 모범음식점 현황(15043694)·향토음식점 지정 현황(15043695, 좌표는 2022년 판 15110846·비짓제주·OSM·주소)
  * 좌표는 OpenStreetMap 식당·카페 점과 이름으로 맞춤(ODbL, 앱에 출처 표시). 못 찾으면 도로명 주소 → OSM 주소·Nominatim.
  * 구글·카카오·네이버 정보는 쓰지 않음. 결과·못 찾은 곳은 scripts/legacy-report.json.
  *
  *   node scripts/build-legacy.mjs
- *   node scripts/build-legacy.mjs --input osm.json --csv h100.csv   # 오프라인 시험 (주소 변환 없이)
+ *   node scripts/build-legacy.mjs --input osm.json --csv h100.csv --files dir   # 오프라인 시험 (주소 변환 없이, dir/<번호>.csv)
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -28,6 +30,7 @@ const arg = (k) => (process.argv.includes(k) ? process.argv[process.argv.indexOf
 const INPUT = arg("--input");
 const CSV_IN = arg("--csv");
 const OFFLINE = !!INPUT;
+const FILE_DIR = arg("--files"); // 공공데이터포털 파일을 미리 받아 둔 폴더 (시험용)
 const SEOUL = [37.413, 126.734, 37.716, 127.27];
 const BUSAN = [34.88, 128.76, 35.4, 129.32];
 const GANGWON = [37.483, 128.199, 38.632, 129.195]; // 강원 동해안 (고성·속초·양양·강릉)
@@ -36,6 +39,7 @@ const BOX = { seoul: SEOUL, busan: BUSAN, gangwon: GANGWON, jeju: JEJU };
 const inBox = (p, [s, w, n, e]) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e;
 const cityOfAddr = (addr) => (/^\s*부산/.test(addr || "") ? "busan" : /^\s*강원/.test(addr || "") ? "gangwon" : /^\s*제주/.test(addr || "") ? "jeju" : "seoul");
 const H100_PK = "15132695";
+const JEJU_PK = { vj: "15049999", jmo: "15043694", jhy: "15043695", jhy22: "15110846" };
 const r6 = (v) => +Number(v).toFixed(6);
 const distM = (a, b) => Math.hypot((a.lon - b.lon) * 88300, (a.lat - b.lat) * 110540);
 const areaOf = (p) => AREAS.find(({ bbox: [s, w, n, e] }) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e)?.id;
@@ -217,19 +221,44 @@ function parseCsv(text) {
 }
 
 async function downloadH100() {
+  return downloadFile(H100_PK, /업체명/, "백년가게");
+}
+/** 공공데이터포털 파일데이터 받기 (최신 판, CSV는 UTF-8·EUC-KR 둘 다) */
+async function downloadFile(pk, mustHave, label) {
+  // 공공데이터포털이 가끔 느려 끊김 → 세 번까지
+  for (let i = 0; ; i++) {
+    try {
+      return await downloadOnce(pk, mustHave, label);
+    } catch (e) {
+      if (i >= 2 || /칸 이름/.test(e.message)) throw e;
+      console.warn(`${label} 다시 받기 (${e.message})`);
+      await sleep(15000 * (i + 1));
+    }
+  }
+}
+async function downloadOnce(pk, mustHave, label) {
+  if (FILE_DIR) {
+    // 오프라인 시험: --files <폴더>/<번호>.csv
+    const buf = new Uint8Array(await readFile(join(FILE_DIR, `${pk}.csv`)));
+    let text = new TextDecoder("utf-8", { fatal: false }).decode(buf);
+    if (!mustHave.test(text)) text = new TextDecoder("euc-kr").decode(buf);
+    return { text, file: `${pk}.csv` };
+  }
+  const H100_PK = pk;
   const page = await (await fetch(`https://www.data.go.kr/data/${H100_PK}/fileData.do`, { headers: { "User-Agent": BROWSER_UA }, signal: AbortSignal.timeout(60000) })).text();
   const uddi = page.match(/fn_fileDataDown\('\d+',\s*'(uddi:[^']+)'/)?.[1];
-  if (!uddi) throw new Error("백년가게 파일 id를 못 찾음");
+  if (!uddi) throw new Error(`${label} 파일 id를 못 찾음`);
   const info = await (await fetch(`https://www.data.go.kr/tcs/dss/selectFileDataDownload.do?publicDataPk=${H100_PK}&fileDetailSn=1&publicDataDetailPk=${uddi}`, { headers: { "User-Agent": BROWSER_UA }, signal: AbortSignal.timeout(60000) })).json();
   const v = info.fileDataRegistVO ?? info.dataSetFileDetailInfo ?? info;
   const atch = v.atchFileId ?? JSON.stringify(info).match(/"atchFileId":"([^"]+)"/)?.[1];
   const sn = v.fileDetailSn ?? 1;
-  if (!atch) throw new Error("백년가게 첨부 파일 id를 못 찾음");
+  if (!atch) throw new Error(`${label} 첨부 파일 id를 못 찾음`);
   const res = await fetch(`https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=${atch}&fileDetailSn=${sn}&insertDataPrcus=N`, { headers: { "User-Agent": BROWSER_UA }, signal: AbortSignal.timeout(90000) });
-  if (!res.ok) throw new Error(`백년가게 파일 ${res.status}`);
+  if (!res.ok) throw new Error(`${label} 파일 ${res.status}`);
   const buf = new Uint8Array(await res.arrayBuffer());
   let text = new TextDecoder("utf-8", { fatal: false }).decode(buf);
-  if (!/업체명/.test(text)) text = new TextDecoder("euc-kr").decode(buf);
+  if (!mustHave.test(text)) text = new TextDecoder("euc-kr").decode(buf);
+  if (!mustHave.test(text)) throw new Error(`${label} 파일 칸 이름이 바뀜`);
   return { text, file: v.orginlFileNm ?? v.dataNm ?? "" };
 }
 
@@ -245,6 +274,14 @@ function h100Rows(text) {
     .filter((r) => r.ko && (/^\s*(서울|부산)/.test(r.addr) || (/^\s*강원/.test(r.addr) && /강릉시|속초시|양양군|고성군/.test(r.addr)) || /^\s*제주/.test(r.addr)));
 }
 
+/** CSV → [{칸 이름: 값}] */
+function csvObjects(text) {
+  const rows = parseCsv(text.replace(/^\uFEFF/, ""));
+  const head = rows[0].map((h) => h.trim());
+  return rows.slice(1).map((r) => Object.fromEntries(head.map((h, i) => [h, (r[i] ?? "").trim()])));
+}
+const JEJU_FOOD_EN = { 한식: "Korean", 중식: "Chinese", 일식: "Japanese", 양식: "Western", 경양식: "Western", 기타: "Other", 기타외국식: "Other", 분식: "Snacks", 향토: "Jeju local dishes" };
+
 // ───────── 맞추기
 
 async function main() {
@@ -253,7 +290,7 @@ async function main() {
   const els = INPUT ? JSON.parse(await readFile(INPUT, "utf8")).elements ?? [] : [...(await overpass(`[out:json][timeout:180];(${q(SEOUL)});out center tags;`)), ...(await overpass(`[out:json][timeout:180];(${q(BUSAN)});out center tags;`)), ...(await overpass(`[out:json][timeout:180];(${q(GANGWON)});out center tags;`)), ...(await overpass(`[out:json][timeout:180];(${q(JEJU)});out center tags;`))];
   const pois = els.map((x) => ({ id: `${x.type}/${x.id}`, lat: x.lat ?? x.center?.lat, lon: x.lon ?? x.center?.lon, t: x.tags || {} })).filter((p) => p.lat && p.lon);
   const prev = JSON.parse(await readFile(OUT, "utf8").catch(() => "{}"));
-  const report = { at: new Date().toISOString(), osmFood: pois.length, h100: { file: "", seoul: 0, busan: 0, gangwon: 0, jeju: 0, kept: 0, dropped: [], missing: [] }, heritage: { list: HERITAGE_FOOD.length, kept: 0, ambiguous: [], missing: [] }, lists: { t100: { list: TASTE100.length, kept: 0, missing: [] }, d50: { list: DESSERT50.length, kept: 0, missing: [] }, a50: { list: ASIA50.length, kept: 0, missing: [] } }, picked: [] };
+  const report = { at: new Date().toISOString(), osmFood: pois.length, h100: { file: "", seoul: 0, busan: 0, gangwon: 0, jeju: 0, kept: 0, dropped: [], missing: [] }, heritage: { list: HERITAGE_FOOD.length, kept: 0, ambiguous: [], missing: [] }, lists: { t100: { list: TASTE100.length, kept: 0, missing: [] }, d50: { list: DESSERT50.length, kept: 0, missing: [] }, a50: { list: ASIA50.length, kept: 0, missing: [] } }, jeju: { vj: { file: "", rows: 0, kept: 0 }, jmo: { file: "", rows: 0, kept: 0, outside: 0, missing: [] }, jhy: { file: "", rows: 0, kept: 0, outside: 0, missing: [] } }, picked: [] };
 
   await prefetchAddrs([...HERITAGE_FOOD.map((h) => h.addr), ...TASTE100.map((t) => t.addr), ...DESSERT50.map((t) => t.addr), ...ASIA50.map((t) => t.addr)]);
 
@@ -440,6 +477,99 @@ async function main() {
     add({ id: `lg-${slug(e.en)}`, n: { ko: e.ko, en: e.en }, enOk: true, lat: r6(hits[0].lat), lon: r6(hits[0].lon), cat: "food", d, osm: hits[0].id }, "a50", hits[0].id);
   }
 
+  // 5) 제주 — 비짓제주 음식점(좌표 있음) · 모범음식점 · 향토음식점. 제주 동네 네모 안만 (밖은 앱이 안 씀)
+  const inJeju = (p) => AREAS.some((a) => a.city === "jeju" && inBox(p, [a.bbox[0] - 0.003, a.bbox[1] - 0.003, a.bbox[2] + 0.003, a.bbox[3] + 0.003]));
+  const keep = (k, why) => {
+    console.error(`! ${k} 파일 실패: ${why} → 지난 결과 유지`);
+    for (const it of prev.items ?? []) if (it.k?.includes(k)) add({ ...it, k: undefined }, k, "지난 결과");
+  };
+  const roadOf = (a) => roadNo(cleanAddr(a || ""))?.slice(1, 3).join(" ") ?? "";
+  // 비짓제주: 국문·공개·사용 중인 '음식점' 콘텐츠
+  let vj = [];
+  try {
+    const { text, file } = await downloadFile(JEJU_PK.vj, /콘텐츠분류/, "비짓제주 콘텐츠");
+    report.jeju.vj.file = file;
+    vj = csvObjects(text)
+      .filter((r) => r["콘텐츠분류"] === "음식점" && r["언어"] === "국문" && r["공개여부"] === "y" && r["사용여부"] !== "n")
+      .map((r) => ({ ko: (r["제목"] || r["타이틀"]).replace(/\s+/g, " ").trim(), addr: r["도로명주소"] || r["지번주소"], lat: Number(r["위도"]), lon: Number(r["경도"]), pop: Number(r["인기점수"]) || 0 }))
+      .filter((r) => r.ko && Number.isFinite(r.lat) && Number.isFinite(r.lon) && inBox(r, JEJU));
+    report.jeju.vj.rows = vj.length;
+  } catch (e) {
+    report.jeju.vj.file = `실패: ${e.message}`;
+    keep("vj", e.message);
+  }
+  for (const r of vj) {
+    if (!inJeju(r)) continue;
+    const keys = [norm(r.ko)].filter((k) => k.length >= 2);
+    const poi = hitsFor(keys, "jeju").filter((p) => distM(p, r) < 120).sort((a, b) => distM(a, r) - distM(b, r))[0];
+    report.jeju.vj.kept++;
+    add({ id: `lg-${slug(romanize(r.ko)) || slug(r.ko)}`, n: { ko: r.ko, en: romanize(r.ko) }, lat: r6(r.lat), lon: r6(r.lon), cat: isCafe(r.ko, poi) ? "cafe" : "food", ...(poi ? { osm: poi.id } : {}) }, "vj", "비짓제주 좌표");
+  }
+  // 이름(+같은 도로)으로 비짓제주·2022년 향토음식점 좌표 찾기
+  const byName = (list, ko, addr) => {
+    const k = norm(ko.replace(/\s*\(.*?\)\s*/g, ""));
+    if (k.length < 2) return null;
+    const hits = list.filter((x) => norm(x.ko.replace(/\s*\(.*?\)\s*/g, "")) === k);
+    const rd = roadOf(addr).split(" ")[0];
+    return hits.find((x) => rd && roadOf(x.addr).startsWith(rd)) ?? (hits.length === 1 ? hits[0] : null);
+  };
+  const locate = async (ko, addr, extra = []) => {
+    const hit = byName([...extra, ...vj], ko, addr);
+    if (hit) return { at: hit, how: "같은 이름 공공 좌표" };
+    const ref = await geocode(addr);
+    const keys = [norm(ko.replace(/\s*\(.*?\)\s*/g, ""))].filter((k) => k.length >= 2);
+    const near = ref && hitsFor(keys, "jeju").filter((p) => distM(p, ref) < 400).sort((a, b) => distM(a, ref) - distM(b, ref))[0];
+    if (near) return { at: near, poi: near, how: near.id };
+    return ref ? { at: ref, how: ref.how } : null;
+  };
+  // 모범음식점
+  let jmo = [];
+  try {
+    const { text, file } = await downloadFile(JEJU_PK.jmo, /업소명/, "제주 모범음식점");
+    report.jeju.jmo.file = file;
+    jmo = csvObjects(text).map((r) => ({ ko: r["업소명"], addr: r["소재지(도로명)"] || r["소재지"] || "", g: r["구분"] })).filter((r) => r.ko && /^\s*제주/.test(r.addr));
+    report.jeju.jmo.rows = jmo.length;
+  } catch (e) {
+    report.jeju.jmo.file = `실패: ${e.message}`;
+    keep("jmo", e.message);
+  }
+  // 향토음식점 (지금 판 + 좌표 있는 2022년 판)
+  let jhy = [], jhy22 = [];
+  try {
+    const { text, file } = await downloadFile(JEJU_PK.jhy, /업소명/, "제주 향토음식점");
+    report.jeju.jhy.file = file;
+    jhy = csvObjects(text).map((r) => ({ ko: r["업소명"], addr: r["소재지"] || "", menu: r["향토음식 주메뉴"] || "" })).filter((r) => r.ko);
+    report.jeju.jhy.rows = jhy.length;
+  } catch (e) {
+    report.jeju.jhy.file = `실패: ${e.message}`;
+    keep("jhy", e.message);
+  }
+  try {
+    const { text } = await downloadFile(JEJU_PK.jhy22, /위도/, "제주 향토음식점 2022");
+    jhy22 = csvObjects(text).map((r) => ({ ko: r["일반정보"] || r["업소명"] || "", addr: r["소재지 도로명주소"] || "", lat: Number(r["위도"]), lon: Number(r["경도"]) })).filter((r) => r.ko && Number.isFinite(r.lat) && inBox(r, JEJU));
+  } catch (e) {
+    console.error(`! 향토음식점 2022 좌표 파일 실패: ${e.message}`);
+  }
+  await prefetchAddrs([...jmo, ...jhy].map((r) => r.addr), "jeju");
+  for (const [k, rows] of [["jhy", jhy], ["jmo", jmo]]) {
+    const rep = report.jeju[k];
+    for (const r of rows) {
+      const ko = r.ko.replace(/\s+/g, " ").trim();
+      const got = await locate(ko, r.addr, k === "jhy" ? jhy22 : []);
+      if (!got) {
+        rep.missing.push(`${ko} · ${r.addr}`);
+        continue;
+      }
+      if (!inJeju(got.at)) {
+        rep.outside++;
+        continue;
+      }
+      rep.kept++;
+      const cu = k === "jhy" ? (r.menu ? [r.menu.replace(/\s*[·,]\s*/g, "·"), JEJU_FOOD_EN.향토] : undefined) : r.g ? [r.g, JEJU_FOOD_EN[r.g] ?? romanize(r.g)] : undefined;
+      add({ id: `lg-${slug(romanize(ko)) || slug(ko)}`, n: { ko, en: romanize(ko) }, lat: r6(got.at.lat), lon: r6(got.at.lon), cat: isCafe(ko, got.poi) ? "cafe" : "food", ...(cu ? { cu } : {}), ...(got.poi ? { osm: got.poi.id } : {}) }, k, got.how);
+    }
+  }
+
   // 같은 id가 겹치지 않게
   const ids = new Set();
   for (const it of items) {
@@ -451,7 +581,7 @@ async function main() {
   await writeFile(OUT, JSON.stringify(out) + "\n");
   await writeFile(REPORT, JSON.stringify(report, null, 1) + "\n");
   if (!OFFLINE) await writeFile(CACHE_F, "{\n" + Object.entries(CACHE).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n") + "\n}\n");
-  console.log(`미래유산 ${report.heritage.kept}/${HERITAGE_FOOD.length}, 백년가게 ${report.h100.kept}/${rows.length}, 미식100 ${report.lists.t100.kept}, 디저트50 ${report.lists.d50.kept}, 아시아50 ${report.lists.a50.kept} → 핀 ${items.length}곳 (지역 안 ${items.filter((x) => areaOf(x)).length})`);
+  console.log(`미래유산 ${report.heritage.kept}/${HERITAGE_FOOD.length}, 백년가게 ${report.h100.kept}/${rows.length}, 미식100 ${report.lists.t100.kept}, 디저트50 ${report.lists.d50.kept}, 아시아50 ${report.lists.a50.kept}, 비짓제주 ${report.jeju.vj.kept}/${report.jeju.vj.rows}, 제주 모범 ${report.jeju.jmo.kept}/${report.jeju.jmo.rows}, 제주 향토 ${report.jeju.jhy.kept}/${report.jeju.jhy.rows} → 핀 ${items.length}곳 (지역 안 ${items.filter((x) => areaOf(x)).length})`);
   console.log(JSON.stringify(report, null, 1));
 }
 

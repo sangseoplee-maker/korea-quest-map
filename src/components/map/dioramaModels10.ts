@@ -63,11 +63,11 @@ function sinchang(night: boolean): DioModel {
 }
 
 // ───────── 창에서만 (실제 지형이 이미 있는 자연 명소)
-// 창의 받침 잔디 윗면(y 0)이 바다판(-1~0)을 덮지 않게 모형을 1.2m 올려 둠 (지도엔 안 얹으니 창에서만 보임)
-const nat = (id: string, box: LmBox, opt: Omit<DioModel, "group"> = {}) => (n: boolean): DioModel => {
+// 창의 받침 잔디 윗면(y 0)이 바다판을 덮지 않게 모형을 dy만큼 올려 둠 (보통 1.2m, 벼랑 위가 원점인 주상절리는 바다가 -20m라 21.2m) — 지도엔 안 얹으니 창에서만
+const nat = (id: string, box: LmBox, opt: Omit<DioModel, "group"> = {}, dy = 1.2) => (n: boolean): DioModel => {
   const m = glb(id, box, { noMap: true, clip: true, path: 0, ...opt }, undefined, n);
   const w = new THREE.Group();
-  m.group.position.y = 1.2;
+  m.group.position.y = dy;
   w.add(m.group);
   return { ...m, group: w };
 };
@@ -82,7 +82,7 @@ export const BUILD11: Record<string, (night: boolean) => DioModel> = {
   saeyeongyo,
   "sinchang-windmills": sinchang,
   yongduam: nat("yongduam", [-60, -40, 60, 24, 12], { cam: { yaw: Math.PI * 0.9 } }),
-  jusangjeolli: nat("jusangjeolli", [-110, -44, 110, 40, 12], { ground: () => 0, cam: { yaw: Math.PI * 0.15, lift: 0.5 } }),
+  jusangjeolli: nat("jusangjeolli", [-110, -44, 110, 40, 12], { ground: () => 0, cam: { yaw: Math.PI * 0.15, lift: 0.5 } }, 21.2),
   "cheonjiyeon-falls": nat("cheonjiyeon-falls", [-44, -53, 44, 55, 30], { cam: { yaw: 0.1 } }),
   "jeongbang-falls": nat("jeongbang-falls", [-80, -42, 80, 40, 32], { cam: { yaw: 0.2 } }),
   "cheonjeyeon-falls": nat("seonimgyo", [-70, -60, 70, 60, 10], { cam: { yaw: 0.6 } }),
