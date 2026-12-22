@@ -12,10 +12,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pk: [15049999, 15049995, 15050001, 15109342]
+        pk: [15049999]
     steps:
       - uses: actions/checkout@v4
-      - run: timeout 1200 python3 -u .github/probe/dl.py ${{ matrix.pk }}
+      - run: python3 -u .github/probe/lic.py 15049999 15043694 15043695 15110846 15041984
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
