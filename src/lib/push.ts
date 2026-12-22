@@ -1,3 +1,4 @@
+import { isNative } from "./native";
 import { SUPABASE_KEY, SUPABASE_URL } from "./supabaseConfig";
 
 /**
@@ -14,8 +15,10 @@ export const NO_PUSH: PushPrefs = { info: false, ads: false, adsNight: false };
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
-export function pushSupport(): "ok" | "ios-install" | "no" {
+export function pushSupport(): "ok" | "ios-install" | "no" | "app" {
   if (typeof window === "undefined") return "no";
+  // 앱 안(웹뷰)에서는 웹 푸시를 못 씀. 앱 서버 알림(FCM·APNs)은 따로 붙여야 함 → 그동안은 기기 알림(notify.ts)과 앱 안 '최근 소식'
+  if (isNative()) return "app";
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
   const standalone = window.matchMedia?.("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone;
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return ios && !standalone ? "ios-install" : "no";
