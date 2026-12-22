@@ -32,8 +32,8 @@ const ICONS: Record<Tab, React.ReactNode> = {
     </>
   ),
 };
-/** 커뮤니티 탭 보이기 (실제 커뮤니티 DB에 붙이기 전까지 false) */
-const COMMUNITY_ON = false;
+/** 커뮤니티 탭 보이기 (2026-12-21 사용자 결정: 출시 앱에 남김) */
+const COMMUNITY_ON = true;
 const LABEL: Partial<Record<Tab, string>> = COMMUNITY_ON ? { map: "지도", community: "커뮤니티", info: "관광정보", me: "내 정보" } : { map: "지도", info: "관광정보", me: "내 정보" };
 
 export default function AppShell({ locale }: { locale: Locale }) {
