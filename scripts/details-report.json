@@ -1,43 +1,43 @@
 {
- "at": "2026-12-22T15:06:46.734Z",
+ "at": "2026-12-22T16:38:29.978Z",
  "budget": 700,
- "places": 4640,
+ "places": 5464,
  "langs": {
   "ko": {
-   "waiting": 0,
-   "called": 0,
-   "withText": 0,
+   "waiting": 812,
+   "called": 300,
+   "withText": 299,
    "errors": 0,
-   "stopped": ""
+   "stopped": "ko 하루 한도 도달"
   },
   "en": {
-   "waiting": 0,
-   "called": 0,
-   "withText": 0,
+   "waiting": 14,
+   "called": 14,
+   "withText": 13,
    "errors": 0,
    "stopped": ""
   },
   "zh": {
-   "waiting": 0,
-   "called": 0,
-   "withText": 0,
+   "waiting": 44,
+   "called": 44,
+   "withText": 44,
    "errors": 0,
    "stopped": ""
   },
   "ja": {
-   "waiting": 0,
-   "called": 0,
-   "withText": 0,
+   "waiting": 46,
+   "called": 46,
+   "withText": 46,
    "errors": 0,
    "stopped": ""
   }
  },
  "intro": {
-  "waiting": 0,
+  "waiting": 812,
   "called": 0,
   "withInfo": 0,
   "errors": 0,
   "stopped": ""
  },
- "written": 0
+ "written": 320
 }
