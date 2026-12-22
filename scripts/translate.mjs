@@ -5,12 +5,14 @@
  * - 번역기: DEEPL_API_KEY(DeepL, 무료 키는 끝이 ':fx') → 없으면 GOOGLE_TRANSLATE_KEY(Google Cloud Translation)
  * - 키가 없으면 저장된 번역만 사용 (새 문장은 한국어로 남음)
  * - 한 번 실행에 언어마다 TRANSLATE_CHAR_BUDGET 글자까지만 (기본 60,000)
+ * - scripts/translations-manual.json: 사람이 직접 옮긴 번역 (키 없이도 쓰임, 자동 번역 캐시가 없을 때 씀, 다시 번역하지 않음)
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const CACHE = join(dirname(fileURLToPath(import.meta.url)), "translations.json");
+const MANUAL = join(dirname(fileURLToPath(import.meta.url)), "translations-manual.json");
 const BUDGET = Number(process.env.TRANSLATE_CHAR_BUDGET || 60000);
 const DEEPL = process.env.DEEPL_API_KEY || "";
 const GOOGLE = process.env.GOOGLE_TRANSLATE_KEY || "";
@@ -39,12 +41,18 @@ function decodeAccent(n) {
 const hasHangul = (s) => /[가-힣]/.test(s);
 
 let cache = null;
+let manual = {};
 export async function loadCache() {
   if (cache) return cache;
   try {
     cache = JSON.parse(await readFile(CACHE, "utf8"));
   } catch {
     cache = {};
+  }
+  try {
+    manual = JSON.parse(await readFile(MANUAL, "utf8"));
+  } catch {
+    manual = {};
   }
   return cache;
 }
@@ -58,7 +66,7 @@ export async function saveCache() {
 export function lookup(text, lang) {
   if (!text) return "";
   if (!hasHangul(text)) return text;
-  return cache?.[text]?.[lang] || "";
+  return cache?.[text]?.[lang] || manual[text]?.[lang] || "";
 }
 
 async function deepl(texts, lang) {
@@ -96,7 +104,7 @@ export async function translateMissing(texts, langs = ["en", "zh", "ja"]) {
   const engine = DEEPL ? deepl : GOOGLE ? google : null;
   const uniq = [...new Set(texts.map((t) => decodeEntities(t)).filter((t) => t && hasHangul(t) && t.length <= 500))];
   for (const lang of langs) {
-    const todo = uniq.filter((t) => !cache[t]?.[lang]);
+    const todo = uniq.filter((t) => !cache[t]?.[lang] && !manual[t]?.[lang]);
     out[lang] = { waiting: todo.length, done: 0 };
     if (!engine || !todo.length) continue;
     let used = 0;

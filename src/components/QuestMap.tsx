@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AREAS, DEFAULT_AREA, getArea, areaOrigin, areaExtent, toLocal, fromLocal } from "@/lib/areas";
 import { DICT, LOCALES, LOCALE_LABEL, type DictKey, type Locale } from "@/lib/i18n";
-import { CAFE_NAME, CAT_COLOR, CAT_ICON, HIKE_NAME, PLACES, type Category, type LandmarkKind } from "@/lib/places";
+import { CAFE_NAME, CAT_COLOR, CAT_ICON, HIKE_NAME, PLACES, type Category, type LandmarkKind, type Place } from "@/lib/places";
 import { loadAreaData, loadTourPlaces, newSince, type TourPlace } from "./map/areaData";
 import type { MapPoint, SceneController, ViewMode } from "./map/SceneController";
 import type { Style, TimeMode, Weather } from "./map/environment";
@@ -27,6 +27,8 @@ import { claimDrop, dropPos, myCoupons, PICK_RANGE, redeem, type DropItem, type 
 import CouponWallet from "./CouponWallet";
 import SearchPanel from "./SearchPanel";
 import { Ico } from "./Ico";
+import TripPlan from "./TripPlan";
+import { eventArea, type TripDay } from "@/lib/trip";
 import StampLog, { loadStampLog, mergeStampLog, saveStampLog, type StampLogMap, type StampRow } from "./StampLog";
 import type { Entry as SearchHit } from "@/lib/search";
 import CommunityPanel, { type CommunityOpen } from "./CommunityPanel";
@@ -48,7 +50,7 @@ import TravelerView from "./TravelerView";
 import HotPanel from "./HotPanel";
 import { hotPlaces, likePlace, myPlaceLikes, placeLikeCount } from "@/lib/trending";
 import { AREA_LIVE_MS, everyVisible, fetchAreaLive } from "@/lib/areaLive";
-import { COURSES, courseStats, fromCurated, loadKtoCourses, type AnyCourse } from "@/lib/courses";
+import { COURSES, courseStats, courseTime, fromCurated, loadKtoCourses, type AnyCourse } from "@/lib/courses";
 import { loadSaved, moveSaved, storeSaved, type Saved } from "@/lib/saved";
 import { FOOD_STREET } from "@/data/foodStreet.mjs";
 import { isVenueName, venueKind } from "@/data/venueName.mjs";
@@ -77,6 +79,8 @@ import s from "./QuestMap.module.css";
 import cl from "./CityLive.module.css";
 import { CityLiveCard, cgText } from "./CityLiveCard";
 import { DirectionsChip } from "./Directions";
+import { EssentialsButton, EssentialsChip } from "./Essentials";
+import CalendarAdd from "./CalendarAdd";
 import { MapGuide, type GuideTab } from "./MapGuide";
 import MapCompass from "./MapCompass";
 import { CG_COLOR, CL, cgLevel, fetchCityLive, type CityItem } from "@/lib/cityLive";
@@ -163,6 +167,7 @@ interface Pin {
   nameKo: string;
   desc?: string;
   addr?: string;
+  addrKo?: string; // 한국어 주소 (택시 기사에게 보여 주기·복사)
   img?: string;
   tel?: string;
   curated: boolean;
@@ -566,7 +571,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       const t = f.tour ? tour.find((x) => x.id === f.tour) : undefined;
       return {
         id: f.id, cat: "food", lat: f.lat, lon: f.lon, name: f.name[L], nameKo: f.name.ko, desc: f.desc[L], curated: true, street: true,
-        img: t?.img, addr: t ? pickName(t.a, L) : undefined, tourId: f.tour, enCid: t?.f?.en,
+        img: t?.img, addr: t ? pickName(t.a, L) : undefined, addrKo: t?.a.ko, tourId: f.tour, enCid: t?.f?.en,
       };
     });
     cur.push(...fs);
@@ -581,7 +586,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         const hallK = !street && t.c !== "food" && t.c !== "cafe" && t.c !== "shop" && isVenueName(nm) ? venueKind(nm) : null;
         return {
           id: t.id, cat: street ? "food" : hallK ? "show" : t.c, lat: t.lat, lon: t.lon, name: pickName(t.n, L), nameKo: t.n.ko || pickName(t.n, L),
-          addr: pickName(t.a, L), img: t.img, tel: t.tel, curated: false, tourId: t.id, enCid: t.f?.en, street, fresh: newSince(t) ?? undefined,
+          addr: pickName(t.a, L), addrKo: t.a.ko, img: t.img, tel: t.tel, curated: false, tourId: t.id, enCid: t.f?.en, street, fresh: newSince(t) ?? undefined,
           // 관광공사 '자연' 중 산·봉우리·탐방로 → 등산·하이킹 칩에도
           ...(t.c === "nature" && HIKE_NAME.test((t.n.ko ?? "").replace(/\s*\(.*?\)\s*$/, "").trim()) ? { also: ["hiking" as Category] } : {}),
           ...(hallK ? { icon: hallK === "live" ? LIVE_ICON.live : LIVE_ICON.theater, sub: hallK === "live" ? "live" : "stage", hallEvents: true } : {}),
@@ -1353,6 +1358,28 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       setSel(null);
       setAreaId(r.areaId);
     }
+  };
+
+  // 내 정보 › 내 여행 일정: 추천 장소·행사 → 그 지역 지도로 가서 핀 카드, '이날 동선' → 지도에 그날 코스
+  const goTripPlace = (p: Place) =>
+    onSearchPick({ key: `trip-${p.id}`, kind: "place", id: p.id, area: p.area, lat: p.lat, lon: p.lon, names: p.name, icon: "", norm: "", cho: "", boost: 0 } as SearchHit);
+  const goTripEvent = (e: CultureEvent) => {
+    if (!e.lat || !e.lon) {
+      goEvent(e);
+      return;
+    }
+    const id = e.venue ? `v-${e.venue}` : `e-${e.id}`;
+    onSearchPick({ key: `trip-${id}`, kind: "place", id, area: eventArea(e) ?? "", lat: e.lat, lon: e.lon, names: { ko: e.t.ko || e.place, ...e.t }, icon: "", norm: "", cho: "", boost: 0 } as SearchHit);
+  };
+  const goTripDay = (d: TripDay, title: string) => {
+    const c: AnyCourse = { id: `trip-${d.date}`, area: d.area, emoji: "🧳", kind: "pick", name: { [L]: title, ko: title }, stops: d.places.map((p) => ({ id: p.id, lat: p.lat, lon: p.lon, name: p.name, stay: 40 })) };
+    setPanel("none");
+    setCat("all");
+    setSub(null);
+    setSel(null);
+    setExtCourse(c);
+    routeReq.current = c.id;
+    if (d.area !== area.id) setAreaId(d.area);
   };
 
   // 유튜버 맛집 목록에서 고른 가게: 우리 지도에 이미 있던 핀(배지만 붙은 곳)이든 새 핀이든 찾아서 엶
@@ -2581,7 +2608,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
                 {cur.kind === "kto" && <span className={s.ktoTag}>🏛️ {t("ktoCourse")}</span>}
               </b>
               <small>
-                ⏱ {cur.time || t("hoursFmt").replace("{h}", h)} · 🚶 {(st.meters / 1000).toFixed(1)}km · ⭐ {done}/{curStops.length}
+                ⏱ {cur.time ? courseTime(cur.time, L) : t("hoursFmt").replace("{h}", h)} · 🚶 {(st.meters / 1000).toFixed(1)}km · ⭐ {done}/{curStops.length}
                 {done === curStops.length && ` · 🏅 ${t("courseDone")}`}
               </small>
               {cur.kind === "mine" && (
@@ -2620,6 +2647,11 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
               </div>
               )}
               {cur.tip && <small className={s.courseTip}>💡 {pickName(cur.tip, L)}</small>}
+              {curStops.length > 0 && (
+                <div>
+                  <CalendarAdd kind="course" locale={L} id={cur.id} name={pickName(cur.name, L)} emoji={cur.emoji} tip={cur.tip ? pickName(cur.tip, L) : undefined} stops={curStops} />
+                </div>
+              )}
               {cur.kind === "kto" && <small className={s.courseTip}>{t("ktoSrc")}</small>}
             </div>
           );
@@ -2631,6 +2663,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         <button className={`${s.hud} ${s.helpBtn}`} onClick={() => setGuide("legend")} aria-label={GUIDE_LABEL[L]} title={GUIDE_LABEL[L]}>
           ❓
         </button>
+        <EssentialsButton locale={L} className={`${s.hud} ${s.helpBtn}`} />
         <button className={`${s.hud} ${s.compass}`} onClick={() => ctrlRef.current?.faceNorth()} title={t("north")} aria-label={t("north")}>
           <MapCompass roseRef={compassRef} roseClass={s.rose} night={night} />
         </button>
@@ -2983,6 +3016,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           <h3>
             <Ico i={sel.icon ?? CAT_ICON[sel.cat]} /> {sel.name}
             <DirectionsChip name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} />
+            <EssentialsChip locale={L} place={{ name: sel.name, nameKo: sel.nameKo, addrKo: sel.addrKo ?? (sel.tourId ? undefined : sel.addr), lat: sel.lat, lon: sel.lon }} />
           </h3>
           {(() => {
             // 걸어보기 · 동네 디오라마(없으면 디오라마로 보기) · 평점 보기를 한 줄로
@@ -3393,7 +3427,22 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           t={t}
           email={email}
           profile={profile}
-          extra={<StampLog rows={stampRows()} locale={L} onOpen={openStamp} />}
+          extra={
+            <>
+              <TripPlan
+                locale={L}
+                t={t}
+                events={events}
+                yts={yts.items}
+                defaultLikes={profile?.interests}
+                onPlace={goTripPlace}
+                onEvent={goTripEvent}
+                onYt={goYt}
+                onDay={goTripDay}
+              />
+              <StampLog rows={stampRows()} locale={L} onOpen={openStamp} />
+            </>
+          }
           onSave={async (info) => {
             const uid = uidRef.current;
             if (!uid) return null;

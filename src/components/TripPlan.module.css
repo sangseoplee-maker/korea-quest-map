@@ -1,0 +1,214 @@
+/* 내 정보 › 🧳 내 여행 일정 (TripPlan.tsx) — 색·크기 변수는 QuestMap.module.css 루트 것을 물려받음 */
+.box {
+  margin: 4px 0 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-sm);
+  background: rgba(78, 168, 222, 0.1);
+}
+.box h5 {
+  margin: 0 0 6px;
+  font-size: var(--fs-base);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.box h6 {
+  margin: 8px 0 4px;
+  font-size: var(--fs-md);
+}
+.badge {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: #4ea8de;
+  color: #fff;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-b);
+}
+.addBtn {
+  width: 100%;
+  border: 1px dashed #4ea8de;
+  background: transparent;
+  color: var(--tx);
+  border-radius: var(--r-sm);
+  padding: 9px;
+  font-weight: var(--fw-b);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0;
+  min-width: 0;
+}
+.field > span {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-b);
+  color: var(--mu);
+}
+.field small {
+  font-weight: 400;
+}
+.field input,
+.field select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-sm);
+  padding: 6px 8px;
+  background: var(--panel-solid);
+  color: var(--tx);
+  font-size: var(--fs-md);
+}
+.dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.warn {
+  margin: 0;
+  color: #d63031;
+  font-size: var(--fs-sm);
+}
+.fine {
+  margin: 4px 0;
+  color: var(--mu);
+  font-size: var(--fs-sm);
+}
+.sum {
+  margin: 0 0 6px;
+  font-size: var(--fs-md);
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tools button {
+  border: 1px solid var(--bd);
+  background: transparent;
+  color: var(--tx);
+  border-radius: var(--r-sm);
+  padding: 4px 9px;
+  font-size: var(--fs-sm);
+}
+.days {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.days > li {
+  border-top: 1px solid var(--bd);
+}
+.days > li.today {
+  background: rgba(78, 168, 222, 0.12);
+  border-radius: var(--r-sm);
+}
+.dayHead {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  padding: 7px 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font-size: var(--fs-md);
+}
+.dayHead span {
+  color: var(--mu);
+  font-size: var(--fs-sm);
+}
+.dayHead em {
+  flex: 1;
+  font-style: normal;
+  font-weight: var(--fw-b);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dayHead i {
+  font-style: normal;
+  color: var(--mu);
+}
+.dayBody {
+  padding: 0 2px 8px;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.list li + li {
+  border-top: 1px dashed var(--bd);
+}
+.list li > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 6px 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+.list li > button > i {
+  font-style: normal;
+  color: var(--mu);
+}
+.ico {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #dff1fb;
+  font-size: 14px;
+}
+.txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.txt b {
+  font-size: var(--fs-md);
+}
+.txt small {
+  color: var(--mu);
+  font-size: var(--fs-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ext {
+  flex: none;
+  padding: 3px 7px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-pill);
+  color: var(--tx);
+  font-size: var(--fs-xs);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.route {
+  width: 100%;
+  margin-top: 6px;
+  border: 0;
+  border-radius: var(--r-sm);
+  padding: 8px;
+  background: #4ea8de;
+  color: #fff;
+  font-weight: var(--fw-b);
+  font-size: var(--fs-md);
+}
