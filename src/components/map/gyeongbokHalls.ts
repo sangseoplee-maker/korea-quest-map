@@ -14,13 +14,18 @@
  * 창덕궁 후원 부용지 일곽·창경궁 대온실은 `public/models/changdeok-garden.glb` (`scripts/blender/changdeok_garden.py`):
  *  - Buyongji: 부용지 호안·섬·부용정·영화당·어수문·화계·주합루·서향각 (원점 = 연못 가운데)
  *  - Daeonsil: 대온실·앞뜰 분수·화단 (원점 = OSM 본채 가운데)
+ *
+ * 운현궁은 `public/models/unhyeongung.glb` (`scripts/blender/unhyeongung.py`): 노안당·노락당·이로당·행각·대문·담·양관을 한 노드로.
+ * 단청 없는 집이라 재질은 hanokMaterials.ts (GB_h*)
  */
 import * as THREE from "three";
 import { makeKit } from "./dioramaKit";
 import { glbCached, loadGlb, type GlbPart } from "./glbModel";
+import { hanokMaterials } from "./hanokMaterials";
 
 export const GB_GLB = "gyeongbok-pavilions.glb";
 export const CG_GLB = "changdeok-garden.glb";
+export const UH_GLB = "unhyeongung.glb";
 
 /** 노드마다 지도 자리 (OSM 윤곽 가운데) · 돌린 각(three rotation.y) · 나무를 비울 반너비 · 꼭대기 높이 */
 interface Spot {
@@ -41,6 +46,8 @@ interface Spot {
   ground?: boolean;
   /** 나무 비울 네모 가운데 (노드 좌표 [x, z], 기본 원점) */
   feetAt?: [number, number];
+  /** 나무 비울 네모를 여럿으로 (노드 좌표 [x, z, 반너비, 반깊이]) — 있으면 hx·hz·feetAt 대신 */
+  feets?: [number, number, number, number][];
   /** 지울 OSM 건물 원 (노드 좌표 [x, z, 반지름]) — 없으면 원점에 한 원 */
   clr?: [number, number, number][];
   /** 핀 자리 (노드 좌표 [x, z], 기본 원점) */
@@ -64,6 +71,16 @@ export const GB_SPOTS: Spot[] = [
   {
     node: "Daeonsil", pin: "daeonsil", glb: CG_GLB, lat: 37.582982, lon: 126.994045, ry: 0.2558,
     hx: 20, hz: 22, feetAt: [0, 5], top: 11.5, ground: true, clr: [[0, -1, 19]],
+  },
+  // 운현궁: OSM엔 경내 전체가 한옥 한 채로 들어 있어(큰 지붕 하나로 그려짐) 그 상자와 안의 건물·양관·임시 무대를 지움. 핀은 노락당 위
+  {
+    node: "Unhyeongung", pin: "t127454", glb: UH_GLB, lat: 37.576155, lon: 126.987193, ry: 0.27145,
+    hx: 60, hz: 62, top: 9.5, ground: true, pinAt: [9.5, 6],
+    feets: [[-11, 3, 39, 47], [4.5, -60, 18, 15], [48, 7, 20, 43]],
+    clr: [
+      [3.3, -26.1, 3], [-4.7, -9.4, 3], [0.9, 16.6, 3], [-26.9, -33.1, 4], [47.5, 15.8, 6], [-31.6, 42.9, 4], [1.4, -54.7, 4],
+      [2.6, -68.6, 4], [-46.1, 8.4, 6], [-30.8, -19, 5], [7.5, 3.5, 5],
+    ],
   },
 ];
 
@@ -158,7 +175,7 @@ export function buildGyeongbokHallsMap(o: {
     const at = (lx: number, lz: number): [number, number] => [x + lx * c + lz * sn, z - lx * sn + lz * c];
     if (s.clr) for (const [lx, lz, r] of s.clr) clears.push({ ...xz(at(lx, lz)), r });
     else clears.push({ x, z, r: s.hall ? Math.hypot(s.hx, s.hz) * 0.8 : s.node === "Gyeonghoeru" ? 24 : 9 });
-    feet.push({ ...xz(at(...(s.feetAt ?? [0, 0]))), ry: s.ry, hx: s.hx, hz: s.hz });
+    for (const [fx, fz, hx, hz] of s.feets ?? [[...(s.feetAt ?? [0, 0]), s.hx, s.hz]]) feet.push({ ...xz(at(fx, fz)), ry: s.ry, hx, hz });
     if (s.pin) {
       const [px, pz] = at(...(s.pinAt ?? [0, 0]));
       tops.set(s.pin, new THREE.Vector3(px, y + s.top + 3, pz));
@@ -166,6 +183,7 @@ export function buildGyeongbokHallsMap(o: {
   }
   if (!placed.length) return null;
   const mats = gbMaterials(o.night);
+  if (placed.some(([s]) => s.glb === UH_GLB)) Object.assign(mats, hanokMaterials(o.night));
   const readies: Promise<void>[] = [];
   for (const file of new Set(placed.map(([s]) => s.glb ?? GB_GLB))) {
     const mine = placed.filter(([s]) => (s.glb ?? GB_GLB) === file);
