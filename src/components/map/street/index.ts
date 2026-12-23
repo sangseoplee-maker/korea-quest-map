@@ -488,6 +488,7 @@ export class StreetWorld {
 
   // ───────── 들어오고 나가기
   enter(x: number, z: number, look: AvatarLook | null) {
+    this.foot.x = 1e9; // 새로 시작: 다리 위·밑은 자리로 다시 가림
     const st = this.h.stream?.group;
     for (const o of st ? [...this.h.landmarks, st] : this.h.landmarks) {
       if (this.home.has(o) || !o.parent) continue;
