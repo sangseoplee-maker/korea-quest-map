@@ -96,3 +96,24 @@
     transform: translateX(-50%) scale(1.06);
   }
 }
+
+/* 휴대폰 첫 화면: '골목 걷기'를 왼쪽 아래 둥근 🚶 단추로 (아래 띠가 세 겹으로 쌓이던 것) */
+@media (max-width: 520px) {
+  .start:not(.next) {
+    left: 10px;
+    right: auto;
+    transform: none;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    border-radius: 50%;
+  }
+  .start:not(.next) .startTxt {
+    display: none;
+  }
+}

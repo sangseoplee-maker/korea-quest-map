@@ -421,6 +421,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const pinsLayerRef = useRef<HTMLDivElement>(null);
   // 서울시 실시간 도시데이터 (혼잡도·교통) — 지도에서 켜고 끌 수 있음
   const [cityOn, setCityOn] = useState(true);
+  // 휴대폰 첫 화면: 3줄(실시간 혼잡·추천 코스)은 접어 두고 2줄의 '추천 코스 ▾' 칩으로 펼침 (지도를 덜 가리게)
+  const [row3Open, setRow3Open] = useState(false);
   // 오른쪽 메뉴 막대 펼침 (브라우저에 기억)
   const [ctlOpen, setCtlOpen] = useState(true);
   // 전체 메뉴 보이기·숨기기: 지도 빈 곳을 한 손가락으로 톡 누를 때마다 (네이버 지도처럼, 지역·검색·언어·나침반·☰은 남김)
@@ -2690,6 +2692,12 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         {/* 2줄: 카테고리 | 날씨 */}
         <div className={s.hudRow}>
         <div className={`${s.hud} ${s.chips}`}>
+          {(areaCourses.length > 0 || !area.city) && (
+            <button className={`${s.row3Btn} ${row3Open || cur ? s.row3BtnOn : ""}`} aria-expanded={row3Open || !!cur} onClick={() => setRow3Open(!row3Open)}>
+              🚶 {t("course")}
+              {!area.city && " · 🚦"} <span aria-hidden>{row3Open || cur ? "▴" : "▾"}</span>
+            </button>
+          )}
           {CATS.map((c) => (
             <button
               key={c}
@@ -2755,8 +2763,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
             )}
           </div>
         )}
-        {/* 3줄: 실시간 혼잡 토글 | 추천 코스 */}
-        <div className={s.hudRow}>
+        {/* 3줄: 실시간 혼잡 토글 | 추천 코스 — 휴대폰에선 2줄 '추천 코스 ▾'를 누르거나 코스를 고르면 보임 */}
+        <div className={`${s.hudRow} ${row3Open || cur ? "" : s.row3Folded}`}>
         {/* 서울시 실시간 도시데이터라 부산 지역에선 숨김 */}
         <div className={`${s.hud} ${cl.toggleRow}`} style={area.city ? { display: "none" } : undefined}>
           <button className={cl.toggle} role="switch" aria-checked={cityOn} onClick={toggleCity} aria-label={CL[L].toggle} title={CL[L].toggle}>
