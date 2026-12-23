@@ -14,11 +14,46 @@ const CPAL: [string, string][] = [["#4a3324", "#f3e7cc"], ["#efe6d2", "#33261c"]
 const FONT = '"Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif';
 const SERIF = '"Apple Myungjo", "Noto Serif KR", "Nanum Myeongjo", Batang, "Apple SD Gothic Neo", serif';
 
+/**
+ * 동네마다 다른 가게 이름 (모두 지어낸 이름). 지역 이름 → 묶음, 묶음에서 섞어 뽑음.
+ */
+const POOL: Record<string, string[]> = {
+  young: ["네컷사진 찰칵", "코인노래방 별", "타로 달빛", "빈티지 서랍", "소품샵 콩콩", "마라탕 홍홍", "탕후루 반짝", "버블티 몽글", "떡볶이 연구소", "수제버거 두툼", "라멘 온", "이자카야 밤결", "포차 달밤", "안경점 또렷", "헤어 살롱 결", "방탈출 열쇠", "보드게임 주사위", "크로플 바삭", "치킨 공방", "곱창 이야기"],
+  tour: ["K-뷰티 마루", "화장품 물빛", "면세 기념품", "환전 EXCHANGE", "명품 칼국수", "인삼·홍삼 가게", "김 선물세트", "양말 천국", "캐리어 백화점", "길거리 토스트", "비빔밥 한상", "삼계탕 마당", "숯불갈비 정원", "한류 굿즈", "호텔 다온", "면옥 하늘"],
+  market: ["할매 빈대떡", "꼬마김밥 순이네", "만물상회", "은혜 수예", "삼거리 방앗간", "시장 손칼국수", "족발 골목집", "건어물 큰손", "그릇도매 한빛", "이불나라 포근", "청과 싱싱", "정육 한우마을", "반찬 엄마손", "떡집 보름달", "모자 도매", "원단 금실"],
+  gangnam: ["편집숍 여백", "피부과 맑음", "성형외과 라인", "쥬얼리 온빛", "플라워 살롱", "브런치 테라스", "와인바 저녁", "오마카세 결", "필라테스 숨", "갤러리 흰벽", "향수 공방", "가죽 공방 손", "디저트 바 설탕", "커피 로스터 재", "네일 살롱 톡", "부티크 하루"],
+  brick: ["수제화 구두골", "가죽시장 한일", "공장 커피", "로스터리 굴뚝", "베이커리 밀밭", "팝업 스토어", "철공소 옆 카페", "인쇄소 책방", "디자인 창고", "플랜트 숍 초록", "수제맥주 톱니", "감자탕 큰솥", "편집숍 붉은벽", "목공방 나이테"],
+  office: ["직장인 백반", "김치찌개 점심", "국밥 든든", "샐러드 한그릇", "커피 스탠드", "문서복사 빠른", "은행 옆 카페", "제본 바로", "우동 한그릇", "초밥 정오", "회의실 대여", "약국 바른"],
+  home: ["우리동네 마트", "세탁소 하얀", "태권도 용기", "피아노 도레미", "미술학원 물감", "수학학원 정답", "철물점 만능", "치킨 온동네", "부동산 우리집", "과일 가게 새벽", "반찬가게 오늘", "소아과 튼튼", "꽈배기 달인", "김밥 한줄", "문방구 삼총사", "이발관 단정"],
+  busan: ["갈매기 돼지국밥", "동백 밀면", "파도소리 횟집", "오륙도 조개구이", "해무 커피", "등대 빵집", "씨앗호떡 고소", "어묵 공방 바다", "곰장어 불꽃", "부두 식당", "할매 재첩국", "완당 구름", "냉채족발 골목", "낙곱새 큰불", "영도다리 분식", "물떡 아지매", "부둣가 선술집", "아귀찜 갯마을", "고등어 백반", "사투리 책방"],
+  beach: ["서핑스쿨 물결", "튜브·파라솔 대여", "오션뷰 카페 수평선", "조개찜 모래톱", "수상레저 바람", "펜션 바다창", "아이스크림 파도", "선셋 바", "해변 버거", "게스트하우스 돛단배", "회센터 갯바람", "대게 만선"],
+  hill: ["골목 점방", "어린 화가 공방", "엽서 가게", "하늘 전망 카페", "계단집 국수", "지붕 위 책방", "사진관 옛날", "물고기 공예", "담벼락 갤러리", "고양이 찻집", "감자전 언덕", "스탬프 가게"],
+  china: ["만리장성 반점", "홍등 만두", "향원 짜장", "월병 가게", "용문각 요리", "차이나 식료품", "오향장육 명가", "꽃빵 마당"],
+  temple: ["산채비빔밥 솔숲", "산마을 막걸리", "파전 산마루", "등산용품 정상", "두부 요리 맷돌", "사찰음식 연꽃", "도토리묵 다람쥐", "염소불고기 산장", "약초 찻집", "칼국수 계곡"],
+};
+const THEME: Record<string, string> = {
+  jongno: "market,tour,office", myeongdong: "tour,tour,market,young", dongdaemun: "market,market,tour,home", hongdae: "young,young,brick,home", seongsu: "brick,brick,young,home", jamsil: "young,home,tour", yeouido: "office,office,home", yongsan: "office,young,home", sac: "gangnam,office,home", olympic: "home,young", inwangsan: "home,hill,market", bukhansan: "temple,home", eunpyeong: "temple,hill,home", banpo: "gangnam,home", ttukseom: "home,young", mangwon: "home,market,brick", coex: "gangnam,office,young", haebangchon: "hill,young,brick", cheongdam: "gangnam,gangnam,young", hannam: "gangnam,brick,young", jamwon: "gangnam,home", gwangnaru: "home", yanghwa: "home,brick", nanji: "home,office", gangseo: "home,office",
+  haeundae: "busan,beach,tour", dalmaji: "busan,beach,gangnam", songjeong: "beach,busan", osiria: "busan,beach,tour", gwangalli: "beach,busan,young", centum: "office,busan,gangnam", igidae: "busan,home", seomyeon: "young,busan,tour", busanstation: "china,busan,market", nampo: "busan,market,tour", gamcheon: "hill,busan", songdo: "beach,busan", yeongdo: "hill,busan,beach", taejongdae: "beach,busan", dongnae: "busan,young,home", beomeosa: "temple,busan", dadaepo: "beach,busan,home",
+};
+/** 지역의 가게 이름 줄 (앞에서부터 씀) */
+function namesOf(area: string) {
+  const pick_ = (THEME[area] ?? "home,office").split(",").flatMap((k, j) => POOL[k].map((n, i) => ({ n, h: hash(i * 13 + j * 71 + area.length * 7 + area.charCodeAt(0)) + j * 0.12 })));
+  const seen = new Set<string>();
+  const out = [...pick_.sort((a, b) => a.h - b.h).map((q) => q.n), ...CITY].filter((n) => !seen.has(n) && !!seen.add(n));
+  return out;
+}
+
 const S = 2048, HW = 512, HH = 96, COLS = 4, ROWS = 14; // 가로 간판 56장
 const VW = 96, VH = 512, VY = ROWS * HH; // 세로 간판 21장
-const NC = 32; // 앞 32장은 일반, 뒤 24장은 공방 거리
+let NC = 32; // 앞 32장은 일반, 뒤 24장은 공방 거리 (경복궁 말고는 48장·8장)
+let NV = 13; // 세로 간판도 같은 방식 (13·8장, 다른 곳은 17·4장)
 
-export function signAtlas(aniso: number) {
+export function signAtlas(aniso: number, area = "gyeongbok") {
+  const home = area === "gyeongbok";
+  NC = home ? 32 : 48;
+  NV = home ? 13 : 17;
+  const names = home ? CITY : namesOf(area);
+  const SUB = home ? EN2 : [...EN2.filter((s) => s !== "INSADONG"), "TEA"];
   const c = document.createElement("canvas");
   c.width = c.height = S;
   const x = c.getContext("2d")!;
@@ -48,7 +83,7 @@ export function signAtlas(aniso: number) {
   for (let i = 0; i < COLS * ROWS; i++) {
     const craft = i >= NC;
     const [bg, fg] = craft ? CPAL[i % CPAL.length] : PAL[(i * 7) % PAL.length];
-    const name = craft ? CRAFT[(i - NC) % CRAFT.length] : CITY[i % CITY.length];
+    const name = craft ? CRAFT[(i - NC) % CRAFT.length] : names[i % names.length];
     const X = (i % COLS) * HW, Y = Math.floor(i / COLS) * HH;
     board(X, Y, HW, HH, bg, craft, i);
     x.fillStyle = fg;
@@ -63,14 +98,14 @@ export function signAtlas(aniso: number) {
     if (sub) {
       x.font = `600 22px ${FONT}`;
       x.globalAlpha = 0.85;
-      x.fillText(craft ? EN2[(i * 5) % EN2.length] : EN[(i * 3) % EN.length], X + 415, Y + HH * 0.55, 170);
+      x.fillText(craft ? SUB[(i * 5) % SUB.length] : EN[(i * 3) % EN.length], X + 415, Y + HH * 0.55, 170);
       x.globalAlpha = 1;
     }
   }
   for (let i = 0; i < 21; i++) {
-    const craft = i >= 13;
+    const craft = i >= NV;
     const [bg, fg] = craft ? CPAL[i % CPAL.length] : PAL[(i * 3 + 1) % PAL.length];
-    const name = (craft ? CRAFT[(i * 3) % CRAFT.length] : CITY[(i * 5 + 2) % CITY.length]).replace(/ /g, "").slice(0, 6);
+    const name = (craft ? CRAFT[(i * 3) % CRAFT.length] : names[(i * 5 + 2) % (home ? CITY.length : 48)]).replace(/ /g, "").slice(0, 6);
     const X = i * VW;
     board(X, VY, VW, VH, bg, craft, i + 60);
     x.fillStyle = fg;
@@ -145,7 +180,7 @@ export function buildSigns(shops: ShopSpot[], mat: THREE.Material, awnMat: THREE
     }
     if (h(3) < (o.craft ? 0.3 : 0.42) && o.H > 4.5) {
       // 돌출 간판 (세로)
-      const id = o.craft ? 13 + Math.floor(h(4) * 8) : Math.floor(h(4) * 13);
+      const id = o.craft ? NV + Math.floor(h(4) * (21 - NV)) : Math.floor(h(4) * NV);
       const ht = o.tall && h(5) < 0.6 ? 2.6 : 1.5;
       const off = (h(6) < 0.5 ? -1 : 1) * o.w * 0.46;
       const y = Math.min(o.y + 0.85 + ht / 2 + h(7) * 0.8, o.y + o.H - 4.2 + ht / 2);

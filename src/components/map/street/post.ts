@@ -30,23 +30,27 @@ void main(){ vec3 c = texture2D(t, vUv).rgb * 0.227;
   );
   private mAO = mk(
     `varying vec2 vUv; uniform sampler2D tD; uniform vec2 uT; uniform vec4 uP; uniform vec2 uNF;
-float z(vec2 u){ float d = texture2D(tD, u).r; return uNF.x * uNF.y / (uNF.y - d * (uNF.y - uNF.x)); }
-vec3 pos(vec2 u){ u = (floor(u / uT) + 0.5) * uT; float k = z(u); return vec3((u * 2.0 - 1.0) * uP.xy * k, -k); }
+// 칸 번호(정수)로 읽음: 반 크기 그림의 칸 가운데는 원본 칸 경계라, 좌표로 읽으면 반올림이 흔들려 먼 땅에 세로줄이 생김
+float z(ivec2 i){ float d = texelFetch(tD, i, 0).r; return uNF.x * uNF.y / (uNF.y - d * (uNF.y - uNF.x)); }
+vec3 pos(ivec2 i){ float k = z(i); return vec3(((vec2(i) + 0.5) * uT * 2.0 - 1.0) * uP.xy * k, -k); }
 float bay(vec2 p){ vec2 q = floor(mod(p, 4.0)); return fract((q.x * 5.0 + q.y * 7.0 + q.x * q.y * 3.0) / 16.0 + q.y * 0.03125); }
 void main(){
-  vec2 c0 = (floor(vUv / uT) + 0.5) * uT;
-  vec3 p = pos(c0);
+  ivec2 i0 = ivec2(gl_FragCoord.xy) * 2;
+  vec2 c0 = (vec2(i0) + 0.5) * uT;
+  vec3 p = pos(i0);
   if (-p.z > 42.0) { gl_FragColor = vec4(1.0); return; }
-  vec3 r = pos(c0 + vec2(uT.x, 0.0)) - p, l = p - pos(c0 - vec2(uT.x, 0.0)), u = pos(c0 + vec2(0.0, uT.y)) - p, b = p - pos(c0 - vec2(0.0, uT.y));
+  vec3 r = pos(i0 + ivec2(1, 0)) - p, l = p - pos(i0 - ivec2(1, 0)), u = pos(i0 + ivec2(0, 1)) - p, b = p - pos(i0 - ivec2(0, 1));
   vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(b.z) ? u : b));
   float R = 0.85, a = bay(gl_FragCoord.xy) * 6.283, o = 0.0;
   float sr = min(R / (-p.z) / uP.y * 0.5, 0.16);
   for (int i = 0; i < 9; i++) {
     float f = (float(i) + 0.6) / 9.0;
     a += 2.399;
-    vec2 su = vUv + vec2(cos(a) * uP.y / uP.x, sin(a)) * sr * f;
+    vec2 su = c0 + vec2(cos(a) * uP.y / uP.x, sin(a)) * sr * f;
     if (su.x < 0.0 || su.x > 1.0 || su.y < 0.0 || su.y > 1.0) continue;
-    vec3 q = pos(su) - p;
+    ivec2 si = ivec2(su / uT);
+    if (si == i0) continue;
+    vec3 q = pos(si) - p;
     float d = length(q);
     o += max(0.0, dot(q / d, n) - 0.09) * smoothstep(R * 1.6, 0.0, d);
   }

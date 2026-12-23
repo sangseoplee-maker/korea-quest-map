@@ -68,7 +68,9 @@ export function placeStreet(f: StreetField, stops: Stop[], heightAt: (x: number,
   const wires: Placed["wires"] = [];
   const r = new Float64Array(4);
   const floor = (x: number, z: number) => y0 + heightAt(x, z) + f.step(x, z);
-  const put = (k: string, x: number, z: number, ry: number, s = 1, o: Partial<Item> = {}) => props.add({ k, x, y: floor(x, z), z, ry, s, a: [0, 0, hash(Math.round(x * 7) + Math.round(z * 131)), 0], t: [1, 1, 1], ...o });
+  // 청계천 다리·물길 자리와 물 위에는 물건을 놓지 않음
+  const dry = (x: number, z: number) => f.land(x, z, false) > 0.8 && (!f.opt.stream || f.opt.stream.floorY(x, z) === null);
+  const put = (k: string, x: number, z: number, ry: number, s = 1, o: Partial<Item> = {}) => (dry(x, z) || (k === "s_lamp" && f.deck(x, z) < -0.1)) && props.add({ k, x, y: floor(x, z), z, ry, s, a: [0, 0, hash(Math.round(x * 7) + Math.round(z * 131)), 0], t: [1, 1, 1], ...o });
   const nearStop = (x: number, z: number, d: number) => stops.some((s) => Math.abs(s.x - x) < d && Math.abs(s.z - z) < d);
   /** 연석 자리: 선에서 옆으로 나가며 차도가 끝나는 곳 (없으면 -1) */
   const curb = (px: number, pz: number, nx: number, nz: number, hw: number) => {
@@ -81,6 +83,7 @@ export function placeStreet(f: StreetField, stops: Stop[], heightAt: (x: number,
     return -1;
   };
   const tree = (kind: string, x: number, z: number, s: number) => {
+    if (!dry(x, z) || f.sandy(x, z)) return;
     const h = hash(Math.round(x * 10) * 31 + Math.round(z * 10));
     const v = kind === "zelkova" ? 0 : h < 0.5 ? 0 : 1;
     trees.add({ k: "t_" + kind + v, x, y: y0 + heightAt(x, z) + f.step(x, z) - 0.02, z, ry: h * 40, s: s * (0.86 + 0.26 * hash(Math.round(h * 1e5))), a: [kind === "ginkgo" ? 0 : kind === "zelkova" ? 1 : 2, h, 1, 0], t: [1, 1, 1] });
@@ -157,7 +160,7 @@ export function placeStreet(f: StreetField, stops: Stop[], heightAt: (x: number,
               const x = p.x + p.dz * sd * d, z = p.z - p.dx * sd * d;
               if (f.wall(x, z) < 0.32 || f.building(x, z) >= 0 || f.carriage(x, z) < 0.35) continue;
               put("s_pole", x, z, ang, 1, { r: 0.2 });
-              wires.push({ x, y: floor(x, z), z, ry: ang, line: li * 2 + (sd > 0 ? 1 : 0) });
+              if (dry(x, z)) wires.push({ x, y: floor(x, z), z, ry: ang, line: li * 2 + (sd > 0 ? 1 : 0) });
               ok = true;
             }
             if (ok) break;
@@ -176,7 +179,7 @@ export function placeStreet(f: StreetField, stops: Stop[], heightAt: (x: number,
       }
       if (s >= nextCar) {
         nextCar = s + 5.4 + hash(li * 47 + s) * (zn.poles ? 16 : 40);
-        if (zn.craft || l.cls < 1) continue;
+        if (zn.craft || zn.nocar || l.cls < 1) continue;
         const h = hash(li * 53 + s);
         const sd = h < 0.72 ? -psd : psd;
         const nm = h < 0.36 ? "c_sedan" : h < 0.66 ? "c_suv" : h < 0.86 ? "c_kei" : "c_truck";
@@ -211,7 +214,7 @@ export function placeStreet(f: StreetField, stops: Stop[], heightAt: (x: number,
         const c = curb(cx, cz, rx * sd, rz * sd, sd > 0 ? s.hw : Math.max(2, s.hw));
         if (c < 0) continue;
         const bx = cx + rx * sd * (c + 0.45), bz = cz + rz * sd * (c + 0.45);
-        if (f.wall(bx, bz) > 0.5 && f.building(bx, bz) < 0) put(f.zone(bx, bz).id === "city" ? "s_bollard2" : "s_bollard", bx, bz, 0, 1, { r: 0.16 });
+        if (f.wall(bx, bz) > 0.5 && f.building(bx, bz) < 0) put(["city", "home", "shops", "works", "school"].includes(f.zone(bx, bz).id) ? "s_bollard2" : "s_bollard", bx, bz, 0, 1, { r: 0.16 });
       }
   }
   // 공원·궁 안 나무 (지도와 같은 자리)
@@ -223,6 +226,49 @@ export function placeStreet(f: StreetField, stops: Stop[], heightAt: (x: number,
     tree(t.pine || h < 0.42 ? "pine" : h < 0.8 ? "zelkova" : "ginkgo", t.x, t.z, 0.8 + 0.3 * h);
   }
   return { props, trees, wires };
+}
+
+/**
+ * 휑한 빈터 채우기 (144m 칸마다, 걷는 사람이 가까워지면): 주차장엔 줄 맞춰 세운 차, 넓은 포장 마당엔 나무·벤치·세워 둔 차.
+ * 지도에 아무것도 없는 넓은 콘크리트 땅이 실제로는 대개 주차장·조경 마당이라.
+ */
+export function dressLots(f: StreetField, x0: number, z0: number, T: number, heightAt: (x: number, z: number) => number, y0: number, P: Placed) {
+  const r = new Float64Array(4), pt = new Float64Array(2);
+  const free = (x: number, z: number, m: number) => {
+    if (Math.abs(x) > f.hw - 3 || Math.abs(z) > f.hd - 3 || f.wall(x, z) < m || f.building(x, z) >= 0 || f.cleared(x, z)) return false;
+    f.roads(x, z, r);
+    if (r[0] < m + 1.2 || r[1] < m + 0.6 || f.land(x, z, false) < m + 1 || (f.opt.stream && f.opt.stream.floorY(x, z) !== null)) return false;
+    f.path(x, z, pt);
+    return pt[0] > m * 0.6 && !f.inside("g", x, z) && !f.inside("h", x, z) && !f.sandy(x, z);
+  };
+  const y = (x: number, z: number) => y0 + heightAt(x, z) + f.step(x, z);
+  const car = (x: number, z: number, a: number, s: number) => {
+    const h = hash(s), nm = h < 0.42 ? "c_sedan" : h < 0.74 ? "c_suv" : h < 0.92 ? "c_kei" : "c_truck", q = hash(s + 7);
+    P.props.add({ k: nm, x, y: y(x, z), z, ry: a + (q < 0.5 ? 0 : Math.PI), s: 1, a: [q * 6, 0, q, CAR[nm].f], t: nm === "c_truck" ? [0.72, 0.74, 0.76] : paint(hash(s + 3)), r: 1.0 });
+  };
+  const seed = (x: number, z: number) => Math.abs(Math.round(x * 3) * 7919 + Math.round(z * 3));
+  const G_ = 13;
+  for (let x = x0 + G_ / 2; x < x0 + T; x += G_)
+    for (let z = z0 + G_ / 2; z < z0 + T; z += G_) {
+      const s = seed(x, z), px = x + (hash(s) - 0.5) * 5, pz = z + (hash(s + 1) - 0.5) * 5;
+      const park = f.inside("p", px, pz);
+      if (!free(px, pz, park ? 2.6 : 3.7)) continue;
+      const u = f.use(px, pz), zn = f.zone(px, pz), h = hash(s + 2);
+      if (!park && (u === 5 || (u === 4 && h < 0.8))) continue; // 공사장·운동장은 비워 둠
+      if (park || (h > 0.74 && !zn.nocar && zn.id !== "museum" && !f.inside("q", px, pz))) {
+        // 두세 대씩 나란히 (둘레 길 방향이 아니라 네모 격자에 맞춤)
+        const a = hash(Math.round(px / 60) * 31 + Math.round(pz / 60)) < 0.5 ? 0 : Math.PI / 2;
+        const cx = Math.cos(a), cz = -Math.sin(a);
+        for (let q = -1; q <= 1; q++) {
+          const qx = px + cx * q * 2.55, qz = pz + cz * q * 2.55;
+          if (hash(s + 11 + q) < (park ? 0.74 : 0.6) && free(qx, qz, 1.9)) car(qx, qz, a, s + 20 + q);
+        }
+      } else if (h < 0.46) {
+        const kd = h < 0.2 ? "zelkova" : h < 0.34 ? "ginkgo" : "pine", v = hash(s + 4);
+        P.trees.add({ k: "t_" + kd + (kd === "zelkova" || v < 0.5 ? 0 : 1), x: px, y: y(px, pz) - 0.02, z: pz, ry: v * 40, s: 0.62 + 0.3 * hash(s + 5), a: [kd === "ginkgo" ? 0 : kd === "zelkova" ? 1 : 2, v, 1, 0], t: [1, 1, 1] });
+        if (hash(s + 6) < 0.3) P.props.add({ k: "s_bench", x: px + 1.7, y: y(px + 1.7, pz), z: pz, ry: Math.PI / 2, s: 1, a: [0, 0, v, 0], t: [1, 1, 1], r: 0.6 });
+      } else if (h < 0.52) P.props.add({ k: "s_planter", x: px, y: y(px, pz), z: pz, ry: 0, s: 1, a: [0, 0, h, 0], t: [1, 1, 1], r: 0.5 });
+    }
 }
 
 /** 가게 앞 물건·실외기 (건물 벽을 지을 때마다) */

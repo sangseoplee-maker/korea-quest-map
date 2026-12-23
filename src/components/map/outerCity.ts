@@ -24,7 +24,7 @@ export interface OuterPart {
 }
 
 /** build-areas가 만든 지도 바깥 둘레 (public/areas/ring/<id>.json) */
-interface RingData {
+export interface RingData {
   v: number;
   d: number;
   b: number[];
@@ -46,7 +46,7 @@ const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
 const cache = new Map<string, Promise<AreaData | null>>();
 const ringCache = new Map<string, Promise<RingData | null>>();
 
-function fetchRing(id: string): Promise<RingData | null> {
+export function fetchRing(id: string): Promise<RingData | null> {
   let p = ringCache.get(id);
   if (!p) {
     p = dataFetch(`/areas/ring/${id}.json?v=${VER}`)

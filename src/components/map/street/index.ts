@@ -14,14 +14,19 @@ import type { AvatarLook } from "@/lib/avatar";
 import { HAIR_COLORS, OUTFIT_COLORS } from "@/lib/avatar";
 import { holdAssets, loadAssets, releaseAssets, type Assets } from "./assets";
 import { StreetFall } from "./fall";
+import { fetchRing, type RingData } from "../outerCity";
+import { cityOf } from "@/lib/cities";
+import type { AreaMeta } from "@/lib/areas";
+import { buildBridges } from "./bridge";
+import { buildWater } from "./water";
 import { buildBackdrop } from "./backdrop";
 import { Life, phase, type Ped } from "./crowd";
 import { buildWalls, facadeMaterial, patchFacadeHead, type AcSpot, type ShopSpot } from "./facade";
-import { hash, StreetField } from "./field";
+import { hash, StreetField, type Stream } from "./field";
 import { buildHanok, hanokMaterial } from "./hanok";
 import { buildChunk, CH, chunkSteps, FAR, groundMaterial, setSeason } from "./ground";
 import { billboardMaterial, crowdDepth, crowdMaterial, objectMaterial, Pool, treeDepth, treeMaterial } from "./kitmat";
-import { CAR, placeShops, placeStreet, type Item, type Placed } from "./layout";
+import { CAR, dressLots, placeShops, placeStreet, type Item, type Placed } from "./layout";
 import { U } from "./lit";
 import { buildMarks, marksMaterial, type Stop } from "./marks";
 import { StreetPost } from "./post";
@@ -45,6 +50,11 @@ export interface StreetHost {
   season: "spring" | "summer" | "autumn" | "winter";
   /** 설정에서 가벼운 화질을 골랐는지 */
   low: boolean;
+  area: AreaMeta;
+  /** 청계천 물길 모형 (있으면 그 자리 땅을 파냄) */
+  stream: Stream | null;
+  /** 실제 지형(산) 지역 */
+  dem: boolean;
 }
 export const Y0 = 0.5; // 거리 바닥 높이 (지도의 길 띠 높이와 맞춤)
 const TILE = 128;
@@ -72,6 +82,7 @@ export class StreetWorld {
   private propsAt = new THREE.Vector2(1e9, 0);
   private propHits: { x: number; z: number; r: number }[] = [];
   private signals: { it: Item; pool: Pool; i: number }[] = [];
+  private H: (x: number, z: number) => number;
   private envAt = new THREE.Vector3(1e9, 0, 0);
   private envDirty = true;
   private envN = 0;
@@ -92,8 +103,8 @@ export class StreetWorld {
 
   /** alive: 받는 사이 걷기를 끝냈으면 짓지 않고 null */
   static async create(h: StreetHost, alive: () => boolean): Promise<StreetWorld | null> {
-    const a = await loadAssets(Math.min(8, h.renderer.capabilities.getMaxAnisotropy()));
-    return alive() ? new StreetWorld(h, a) : null;
+    const [a, ring] = await Promise.all([loadAssets(Math.min(8, h.renderer.capabilities.getMaxAnisotropy())), fetchRing(h.area.id)]);
+    return alive() ? new StreetWorld(h, a, ring) : null;
   }
 
   private makeMats(a: Assets) {
@@ -108,7 +119,7 @@ export class StreetWorld {
       hanok: hanokMaterial(a),
       roof: roofMaterial(),
       wall: palaceWallMaterial(a),
-      sign: signMaterial(signAtlas(Math.min(8, this.h.renderer.capabilities.getMaxAnisotropy()))),
+      sign: signMaterial(signAtlas(Math.min(8, this.h.renderer.capabilities.getMaxAnisotropy()), this.h.area.id)),
       awn: awningMaterial(),
       crowd: crowdMaterial(),
       crowdD: crowdDepth(),
@@ -121,6 +132,7 @@ export class StreetWorld {
   private constructor(
     private h: StreetHost,
     private a: Assets,
+    ring: RingData | null,
   ) {
     holdAssets();
     const r = h.renderer;
@@ -140,20 +152,31 @@ export class StreetWorld {
     this.q = h.low ? 3 : small ? 1 : 0;
     this.best = h.low ? 2 : 0;
 
-    const f = (this.field = new StreetField(h.data, h.hw, h.hd, h.origin, h.cleared));
+    const f = (this.field = new StreetField(h.data, h.hw, h.hd, h.origin, h.cleared, { y0: Y0, heightAt: h.heightAt, stream: h.stream, dem: h.dem, city: cityOf(h.area), plain: h.area.id === "gyeongbok" }));
+    this.H = (x, z) => f.level(x, z);
     // 궁궐 담 (부딪힘·바닥 때를 함께 셈하도록 가장 먼저)
-    this.scene.add(buildPalaceWalls(f, h.heightAt, Y0, this.mats.wall, h.cleared));
-    const mk = buildMarks(f, h.heightAt, Y0, this.mats.marks);
+    this.scene.add(buildPalaceWalls(f, this.H, Y0, this.mats.wall, h.cleared));
+    const mk = buildMarks(f, this.H, Y0, this.mats.marks);
     this.stops = mk.stops;
     this.scene.add(mk.group);
-    this.placed = placeStreet(f, this.stops, h.heightAt, Y0, h.trees);
+    this.placed = placeStreet(f, this.stops, this.H, Y0, h.trees);
     const wires = buildWires(this.placed.wires);
     if (wires) this.scene.add(wires);
-    this.life = new Life(f, a, this.stops, h.heightAt, Y0, h.season === "winter", this.mats);
+    this.life = new Life(f, a, this.stops, this.H, Y0, h.season === "winter", this.mats);
     this.scene.add(this.life.group);
-    this.scene.add(buildBackdrop(h.origin, h.hw, h.hd, h.season === "winter"));
+    if (f.shore) this.extra(buildWater(f.shore, cityOf(h.area) === "busan"));
+    const br = buildBridges(f, Y0, this.mats.roof);
+    if (br) this.extra(br);
+    this.extra(buildBackdrop({ origin: h.origin, hw: h.hw, hd: h.hd, winter: h.season === "winter", city: cityOf(h.area), dem: h.dem, edgeY: (x, z) => Y0 + h.heightAt(x, z), water: !!f.shore, ring }));
     this.makePools();
     this.plan();
+  }
+
+  /** 물·다리·바깥 풍경처럼 제 재질을 가진 덩어리 */
+  private extras: THREE.Object3D[] = [];
+  private extra(o: THREE.Object3D) {
+    this.extras.push(o);
+    this.scene.add(o);
   }
 
   // ───────── 짓기 (조금씩)
@@ -164,13 +187,16 @@ export class StreetWorld {
     for (let cx = Math.floor(-h.hw / FAR); cx <= Math.floor(h.hw / FAR); cx++)
       for (let cz = Math.floor(-h.hd / FAR); cz <= Math.floor(h.hd / FAR); cz++)
         job((cx + 0.5) * FAR, (cz + 0.5) * FAR, () => {
-          const m = buildChunk(f, cx, cz, h.heightAt, Y0, mats.ground, true);
+          const m = buildChunk(f, cx, cz, this.H, Y0, mats.ground, true);
           if (m) this.scene.add(m);
+          if (f.opt.plain) return;
+          dressLots(f, cx * FAR, cz * FAR, FAR, this.H, Y0, this.placed);
+          this.built.walls++;
         });
     // 건물: 96m 칸. 전통 건물·한옥 동네의 낮은 집은 한옥 부품으로
     const seen = new Set<string>();
     const tiles = new Map<string, { w: number[]; k: number[]; x: number; z: number }>();
-    h.data.b.forEach((b, i) => {
+    f.data.b.forEach((b, i) => {
       if (b[1] === 2) return;
       let cx = 0, cz = 0, a = 0;
       const n = (b.length - 2) / 2;
@@ -195,15 +221,15 @@ export class StreetWorld {
     });
     const walls = (ids: number[], tx: number, tz: number) => {
       const shops: ShopSpot[] = [], acs: AcSpot[] = [];
-      const m = buildWalls(f, ids, h.heightAt, Y0, mats.facade, shops, acs);
+      const m = buildWalls(f, ids, this.H, Y0, mats.facade, shops, acs);
       if (m) this.scene.add(m);
-      const rf = buildRoofs(f, ids, h.heightAt, Y0, mats.roof);
+      const rf = buildRoofs(f, ids, this.H, Y0, mats.roof);
       if (rf) this.scene.add(rf);
       for (const o of buildSigns(shops, mats.sign, mats.awn)) {
         this.scene.add(o);
         this.small.push({ o, x: tx, z: tz, d: 230 });
       }
-      placeShops(f, shops, acs, h.heightAt, Y0, this.placed.props);
+      placeShops(f, shops, acs, this.H, Y0, this.placed.props);
     };
     for (const t of tiles.values()) {
       if (t.w.length)
@@ -213,7 +239,7 @@ export class StreetWorld {
         });
       if (t.k.length)
         job(t.x, t.z, () => {
-          const { mesh, rest } = buildHanok(f, t.k, h.heightAt, Y0, mats.hanok);
+          const { mesh, rest } = buildHanok(f, t.k, this.H, Y0, mats.hanok);
           if (mesh) this.scene.add(mesh);
           if (rest.length) walls(rest, t.x, t.z);
         });
@@ -247,7 +273,7 @@ export class StreetWorld {
           if (Math.max(Math.abs(i), Math.abs(j)) !== ring) continue;
           const cx = c0 + i, cz = c1 + j, k = cx + "," + cz;
           if (this.near.has(k) || Math.hypot((cx + 0.5) * CH - x, (cz + 0.5) * CH - z) > R + 24) continue;
-          this.making = { k, g: chunkSteps(this.field, cx, cz, this.h.heightAt, Y0, this.mats.ground) };
+          this.making = { k, g: chunkSteps(this.field, cx, cz, this.H, Y0, this.mats.ground) };
           if (!go()) return;
         }
     if (this.near.size > 90)
@@ -507,11 +533,11 @@ export class StreetWorld {
 
   // ───────── 걷기에 쓰는 셈
   floor(x: number, z: number) {
-    return Y0 + this.h.heightAt(x, z) + this.field.step(x, z);
+    return Y0 + this.H(x, z) + this.field.step(x, z);
   }
   /** 담·기둥·나무·차에 부딪히는가 */
   blocked(x: number, z: number) {
-    if (this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.3) return true;
+    if (this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.3 || !this.field.open(x, z)) return true;
     for (const p of this.propHits) if (Math.hypot(p.x - x, p.z - z) < p.r + 0.18) return true;
     return this.life.hit(x, z);
   }
@@ -534,7 +560,7 @@ export class StreetWorld {
         z += (gz / g) * (0.345 - w);
       }
     }
-    if (this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.25 || this.life.hit(x, z)) return null;
+    if (this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.25 || !this.field.open(x, z, 0.3) || this.life.hit(x, z)) return null;
     return [x, z];
   }
   /** 카메라가 벽에 박히는가 */
@@ -690,6 +716,7 @@ export class StreetWorld {
     });
     this.sun.dispose();
     this.scene.clear();
+    for (const o of this.extras) (o.userData.dispose as (() => void) | undefined)?.();
     for (const m of Object.values(this.mats)) m.dispose();
     releaseAssets(this.a);
   }

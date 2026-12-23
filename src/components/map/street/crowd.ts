@@ -147,7 +147,7 @@ export class Life {
       const o0 = l.cls >= 2 ? l.hw - 1 : 0.35, o1 = l.cls >= 2 ? l.hw + 9 : l.cls < 0 ? 1.6 : l.hw + 0.8;
       for (let o = o0; o <= o1; o += 0.35) {
         const x = p.x + nx * o, z = p.z + nz * o;
-        const ok = f.carriage(x, z) > (l.cls >= 2 ? 1.25 : 0.4) && f.wall(x, z) > 0.55 && f.building(x, z) < 0;
+        const ok = f.carriage(x, z) > (l.cls >= 2 ? 1.25 : 0.4) && f.wall(x, z) > 0.55 && f.building(x, z) < 0 && f.open(x, z, 0.6);
         if (ok) {
           if (lo < 0) lo = o;
           hi = o;
@@ -193,7 +193,7 @@ export class Life {
         // 인사동길·익선동·북촌 골목엔 차를 다니게 하지 않음
         if ([0.05, 0.3, 0.5, 0.7, 0.95].some((k) => {
           const p = at(l, l.len * k), zn = this.f.zone(p.x, p.z);
-          return zn.craft || (l.cls === 1 && zn.hanok > 0.3);
+          return zn.craft || (l.cls === 1 && zn.hanok > 0.3) || (l.cls < 2 && zn.nocar);
         })) return;
         const dirs = l.dual ? [l.dual > 0 ? 1 : -1] : [1, -1];
         const w = l.cls === 3 ? 3 : l.cls === 2 ? 2 : 1;
@@ -347,7 +347,7 @@ export class Life {
       p.vx += (wx - p.vx) * j;
       p.vz += (wz - p.vz) * j;
       const nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
-      if (d > 60 || f.building(nx, nz) < 0) {
+      if (d > 60 || (f.building(nx, nz) < 0 && f.open(nx, nz, 0.4))) {
         p.x = nx;
         p.z = nz;
       } else {

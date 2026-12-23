@@ -23,6 +23,7 @@ import { HueSaturationShader } from "three/examples/jsm/shaders/HueSaturationSha
 import { VignetteShader } from "three/examples/jsm/shaders/VignetteShader.js";
 import { BrightnessContrastShader } from "three/examples/jsm/shaders/BrightnessContrastShader.js";
 import { areaExtent, areaOrigin, fromLocal, toLocal, type AreaMeta } from "@/lib/areas";
+import { cityOf } from "@/lib/cities";
 import type { LandmarkKind } from "@/lib/places";
 import { dropModernInHeritage, type AreaData } from "./areaData";
 import { buildLandmark, LANDMARK_SCALE } from "./landmarks";
@@ -419,6 +420,7 @@ export class SceneController {
   private gwangan: GwanganFrame | null = null; // 광안대교 (실물 크기, 모든 보기)
   private banpo: BanpoFrame | null = null; // 반포대교·잠수교·달빛무지개분수 (실물 크기, 모든 보기)
   private sightTops = new Map<string, THREE.Vector3>(); // 명소 핀을 모형 꼭대기 위로
+  private rocks: THREE.Group[] = []; // 바위·명소 모형 묶음 (걸어보기 장면이 빌려 감)
   private rockCovers?: (x: number, z: number) => boolean; // 바위가 덮은 곳 (나무 안 심음) // 실제 지형 높이 격자 (산·바위 지역)
 
   private pointers = new Map<number, { x: number; y: number }>();
@@ -1201,10 +1203,12 @@ export class SceneController {
       // 정자·불상·흔들바위·계곡 절벽 (실물 크기)
       const sg = meta ? buildSights(this.dem, (la, lo) => toLocal(la, lo, areaOrigin(meta))) : null;
       if (sg) this.world.add(sg.group);
+      this.rocks = [rock?.group, sg?.group].filter((g) => !!g);
       this.sightClears = sg?.clears ?? [];
       this.sightTops = sg?.tops ?? new Map();
       this.rockCovers = rock || sg ? (x: number, z: number) => !!rock?.covers(x, z) || !!sg?.covers(x, z) : undefined;
     } else {
+      this.rocks = [];
       this.sightClears = [];
       this.sightTops = new Map();
       this.rockCovers = undefined;
@@ -1567,9 +1571,9 @@ export class SceneController {
     this.startStreet();
   }
 
-  // ───────── 실제 거리 장면 (street/): 지금은 경복궁 지역만
+  // ───────── 실제 거리 장면 (street/): 서울·부산 모든 지역
   private startStreet() {
-    if (this.meta?.id !== "gyeongbok" || !this.data || this.dem) return;
+    if (!this.meta || !["seoul", "busan"].includes(cityOf(this.meta)) || !this.data) return;
     window.clearTimeout(this.streetDrop);
     const gen = ++this.streetGen;
     const alive = () => gen === this.streetGen && !!this.walk && !this.disposed;
@@ -1605,10 +1609,13 @@ export class SceneController {
           heightAt: (x, z) => this.heightAt(x, z),
           // 모형이 선 자리는 네모 발자국만 비우고, 발자국이 없는 옛 모형은 둥근 자리로
           cleared: (x, z) => this.onDioFoot(x, z) || rounds.some((c) => Math.hypot(c.x - x, c.z - z) < c.r),
-          landmarks: [this.landmarksGroup],
+          landmarks: [this.landmarksGroup, ...(this.stream ? [this.stream.group] : []), ...this.rocks],
           trees: this.treeAt,
           season: season(),
           low: this.env.quality === "low",
+          area: this.meta!,
+          stream: this.stream,
+          dem: !!this.dem,
         }, alive),
       )
       .then((w) => w && (alive() ? go(w) : w.dispose()))

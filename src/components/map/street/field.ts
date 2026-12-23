@@ -7,7 +7,26 @@
  */
 import type { AreaData } from "../areaData";
 import { G, W } from "./assets";
+import { infill } from "./infill";
+import { Shore, WATER_Y } from "./shore";
 import { zoneAt, type StreetZone } from "./zones";
+
+/** 청계천 물길처럼 땅을 파낸 곳 (map/cheonggyeStream) */
+export interface Stream {
+  gap(x: number, z: number): number;
+  blocks(x: number, z: number): boolean;
+  floorY(x: number, z: number): number | null;
+}
+export interface FieldOpt {
+  y0: number;
+  heightAt: (x: number, z: number) => number;
+  stream?: Stream | null;
+  /** 실제 지형(산) 지역 */
+  dem?: boolean;
+  city: string;
+  /** 토지 용도로 거리 성격을 나누지 않음 (경복궁 지역: 거리마다 이미 정해 둠) */
+  plain?: boolean;
+}
 
 export type Cls = -1 | 0 | 1 | 2 | 3; // 보도 / 골목(5) / 이면도로(6~8) / 2차로(11) / 큰길(14·18)
 export interface Line {
@@ -68,6 +87,16 @@ export class StreetField {
   private walls: number[] = [];
   private bG = new Map<number, number[]>();
   private sets: Record<"g" | "h" | "q" | "p" | "w", PolySet>;
+  private uses: PolySet; // 토지 용도 (첫 값이 종류)
+  readonly shore: Shore | null;
+  /** 물 위를 지나는 길 (다리 상판): 선분과 반너비 */
+  private deckG = new Map<number, number[]>();
+  private decks: number[] = []; // ax, az, bx, bz, 반너비
+  /** 다리 놓인 길 번호 → 반너비 */
+  readonly bridges = new Map<number, number>();
+  /** 산책로·자전거길 (차도가 아닌 좁은 길): ax, az, bx, bz, 반너비, 종류(0 포장 1 자전거 2 흙길) */
+  private pathG = new Map<number, number[]>();
+  private paths: number[] = [];
   /** 건물 높이 칸 (하늘이 얼마나 보이나) */
   private hc = 4;
   private hw2: number;
@@ -77,11 +106,12 @@ export class StreetField {
   private hgt: Float32Array;
 
   constructor(
-    readonly data: AreaData,
+    public data: AreaData,
     readonly hw: number,
     readonly hd: number,
     readonly origin: [number, number],
     readonly cleared: (x: number, z: number) => boolean,
+    readonly opt: FieldOpt,
   ) {
     this.hw2 = hw + 8;
     this.hd2 = hd + 8;
@@ -89,7 +119,6 @@ export class StreetField {
     this.hm = Math.ceil((this.hd2 * 2) / this.hc);
     this.hgt = new Float32Array(this.hn * this.hm);
     this.buildLines();
-    this.buildWalls();
     const set = (polys: number[][] | undefined): PolySet => {
       const s: PolySet = { polys: polys ?? [], grid: new Map() };
       s.polys.forEach((p, i) => {
@@ -105,6 +134,221 @@ export class StreetField {
       return s;
     };
     this.sets = { g: set(data.g), h: set(data.h), q: set(data.q), p: set(data.p), w: set(data.w) };
+    const U = (data.u ?? []).filter((u) => u[0] !== 6 && u.length > 6);
+    this.uses = set(U.map((u) => u.slice(1)));
+    this.kinds = U.map((u) => u[0]);
+    this.sands = set((data.u ?? []).filter((u) => u[0] === 6 && opt.city === "busan").map((u) => u.slice(1))); // 서울의 '모래'는 궁궐 마사토 마당
+    const st = opt.stream;
+    // 모형으로 지은 물길(청계천) 자리의 물 다각형은 빼고
+    const mid = (p: number[]) => {
+      let n = 0, c = 0;
+      for (let i = 0; i + 1 < p.length; i += 2) {
+        if (Math.abs(p[i]) > hw || Math.abs(p[i + 1]) > hd) continue;
+        n++;
+        if (st!.gap(p[i], p[i + 1]) < 6) c++;
+      }
+      return n > 0 && c > n * 0.5;
+    };
+    this.shore = opt.dem ? null : Shore.make(data, hw, hd, (p) => !!st && mid(p), opt.city === "busan");
+    if (!opt.plain) {
+      this.data = { ...data, b: data.b.map((b, i) => this.fit(b, i)) };
+      if (!opt.dem) this.data.b.push(...infill(this));
+    }
+    this.buildWalls();
+    if (this.shore) this.buildDecks();
+    this.buildPaths();
+    this.buildStrolls();
+  }
+  /** 모래사장을 거니는 사람들의 길 (지도엔 없는 선, 바닥에 그리지 않음): 물가를 따라 8m·22m 안쪽 */
+  private buildStrolls() {
+    const S = this.shore;
+    if (!S?.beach.length) return;
+    for (const D of [8, 22, 40]) {
+      let pts: number[] = [];
+      const flush = () => {
+        const cum = [0];
+        for (let i = 2; i + 1 < pts.length; i += 2) cum.push(cum[cum.length - 1] + Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]));
+        if (cum[cum.length - 1] > 30) this.lines.push({ pts, cum, len: cum[cum.length - 1], w: 3, cls: -1, hw: 1.3, dual: 0 });
+        pts = [];
+      };
+      for (const [ax, az, bx, bz, nx, nz] of S.beach) {
+        const x = (ax + bx) / 2 + nx * D, z = (az + bz) / 2 + nz * D, n = pts.length;
+        const d = n ? Math.hypot(x - pts[n - 2], z - pts[n - 1]) : 99;
+        if (n && d > 45) flush();
+        if (d < 9 || S.d(x, z) < D * 0.6 || S.sand(x, z) < 0.5 || Math.abs(x) > this.hw || Math.abs(z) > this.hd) continue;
+        pts.push(x, z);
+        if (pts.length >= 14) {
+          flush(); // 60m 안팎 토막으로 (끝점을 나눠 가져 이어서 걸음)
+          pts.push(x, z);
+        }
+      }
+      flush();
+    }
+  }
+  private kinds: number[] = [];
+  /** 건물 높이 다듬기: 동네마다 정한 작은 집 높이 한도, 물 위에 떠 있는 건물은 두 층까지 */
+  private fit(b: number[], i: number) {
+    if (b[1] !== 0 || b[0] < 8) return b;
+    let cx = 0, cz = 0, a = 0;
+    const n = (b.length - 2) / 2;
+    for (let k = 2, j = b.length - 2; k + 1 < b.length; j = k, k += 2) {
+      cx += b[k] / n;
+      cz += b[k + 1] / n;
+      a += b[j] * b[k + 1] - b[k] * b[j + 1];
+    }
+    let H = b[0];
+    const m = this.zone(cx, cz).maxH;
+    if (m && Math.abs(a) < 520) H = Math.min(H, m * (0.62 + 0.38 * hash(i * 17 + 3)));
+    if (this.shore && this.shore.d(cx, cz) < -4) H = Math.min(H, 7.5);
+    return H === b[0] ? b : [H, ...b.slice(1)];
+  }
+  /** 토지 용도: 1 주거 2 상업 3 공업 4 학교 5 공사장, 모르면 0 */
+  use(x: number, z: number) {
+    const s = this.uses, l = s.grid.get(key(Math.floor(x / 32), Math.floor(z / 32)));
+    if (l) for (const i of l) if (inPoly(s.polys[i], x, z)) return this.kinds[i];
+    return 0;
+  }
+
+  private buildDecks() {
+    const S = this.shore!;
+    this.lines.forEach((l, li) => {
+      let over = 0, deep = 0;
+      const n = Math.max(1, Math.ceil(l.len / 4));
+      for (let i = 0; i <= n; i++) {
+        const p = at(l, (l.len * i) / n), d = S.d(p.x, p.z);
+        if (d < -0.8) over++;
+        deep = Math.min(deep, d);
+      }
+      if (!over || (l.cls < 1 && over * 4 < 5 && deep > -1.5)) return;
+      const hw = l.cls >= 2 ? l.hw + 2.3 : l.cls >= 0 ? l.hw + 1 : 1.7;
+      this.bridges.set(li, hw);
+      for (let i = 0; i + 3 < l.pts.length; i += 2) {
+        const ax = l.pts[i], az = l.pts[i + 1], bx = l.pts[i + 2], bz = l.pts[i + 3];
+        const id = this.decks.length;
+        this.decks.push(ax, az, bx, bz, hw);
+        this.reg(this.deckG, id, ax, az, bx, bz, hw + 8);
+      }
+    });
+  }
+  private reg(m: Map<number, number[]>, id: number, ax: number, az: number, bx: number, bz: number, r: number) {
+    for (let gx = Math.floor((Math.min(ax, bx) - r) / GC); gx <= Math.floor((Math.max(ax, bx) + r) / GC); gx++) for (let gz = Math.floor((Math.min(az, bz) - r) / GC); gz <= Math.floor((Math.max(az, bz) + r) / GC); gz++) push(m, key(gx, gz), id);
+  }
+  private buildPaths() {
+    const add = (p: number[], hw: number, k: number) => {
+      for (let i = 0; i + 3 < p.length; i += 2) {
+        if (Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]) < 0.05) continue;
+        const id = this.paths.length;
+        this.paths.push(p[i], p[i + 1], p[i + 2], p[i + 3], hw, k);
+        this.reg(this.pathG, id, p[i], p[i + 1], p[i + 2], p[i + 3], hw + 3);
+      }
+    };
+    for (const l of this.lines) if (l.cls < 0) add(l.pts, 1.25, 0);
+    for (const l of this.data.c ?? []) add(l, 1.7, 1);
+    for (const l of this.data.k ?? []) add(l, 0.9, 2);
+  }
+  /** 가까운 산책로 [가장자리까지 거리(안쪽 -, 3m까지), 종류] */
+  path(x: number, z: number, out: Float64Array) {
+    out[0] = 3;
+    out[1] = 0;
+    const l = this.pathG.get(key(Math.floor(x / GC), Math.floor(z / GC)));
+    if (!l) return;
+    const P = this.paths;
+    for (const i of l) {
+      const dx = P[i + 2] - P[i], dz = P[i + 3] - P[i + 1];
+      const t = Math.max(0, Math.min(1, ((x - P[i]) * dx + (z - P[i + 1]) * dz) / (dx * dx + dz * dz)));
+      const d = Math.hypot(P[i] + dx * t - x, P[i + 1] + dz * t - z) - P[i + 4];
+      if (d < out[0]) {
+        out[0] = d;
+        out[1] = P[i + 5];
+      }
+    }
+  }
+  /** 다리 상판 가장자리까지 (상판 위가 음수, 없으면 8). skip: 이 길의 상판은 빼고 */
+  deck(x: number, z: number, skip = -1) {
+    const l = this.deckG.get(key(Math.floor(x / GC), Math.floor(z / GC)));
+    let q = 8;
+    const P = this.decks;
+    if (l)
+      for (const i of l) {
+        if (skip >= 0 && this.deckLine(i) === skip) continue;
+        const dx = P[i + 2] - P[i], dz = P[i + 3] - P[i + 1];
+        const t = Math.max(0, Math.min(1, ((x - P[i]) * dx + (z - P[i + 1]) * dz) / (dx * dx + dz * dz || 1)));
+        q = Math.min(q, Math.hypot(P[i] + dx * t - x, P[i + 1] + dz * t - z) - P[i + 4]);
+      }
+    return q;
+  }
+  private owner: Map<number, number> | null = null;
+  private deckLine(id: number) {
+    if (!this.owner) {
+      this.owner = new Map();
+      let i = 0;
+      for (const li of this.bridges.keys()) for (let k = 0; k + 3 < this.lines[li].pts.length; k += 2) this.owner.set(5 * i++, li);
+    }
+    return this.owner.get(id)!;
+  }
+
+  private sands: PolySet | null = null;
+  /** 지도에 적힌 모래사장 안인가 */
+  sandy(x: number, z: number) {
+    const s = this.sands!, l = s.grid.get(key(Math.floor(x / 32), Math.floor(z / 32)));
+    return !!l && l.some((i) => inPoly(s.polys[i], x, z));
+  }
+
+  /** 땅이 있는 정도 (양수 = 땅, 0 = 땅이 끊기는 자리). 모래사장은 물속까지 조금 이어짐 */
+  land(x: number, z: number, deck = true) {
+    let w = 99;
+    const S = this.shore;
+    if (S) {
+      const d = S.d(x, z);
+      if (d < 20) {
+        w = d + 0.5 + 15 * S.sand(x, z);
+        if (deck && w < 6) w = Math.max(w, -this.deck(x, z));
+      }
+    }
+    const st = this.opt.stream;
+    return st ? Math.min(w, st.gap(x, z)) : w;
+  }
+  /** 걸어 들어갈 수 있는 곳인가 (물·물길 안이 아닌 곳). pad: 가장자리에서 떨어질 거리 */
+  open(x: number, z: number, pad = 0.35) {
+    const S = this.shore;
+    if (S) {
+      const d = S.d(x, z);
+      if (d < pad - 0.5 + 0.0001 && d < pad - 2 * S.sand(x, z) && -this.deck(x, z) < pad) return false;
+    }
+    return !this.opt.stream?.blocks(x, z);
+  }
+  /** 물 위로 다리가 떠 있는 높이: 물가에서 멀어질수록 솟음 (작은 개울은 거의 평평) */
+  private rise(d: number) {
+    return 9.5 * sm(2, 150, d);
+  }
+  /** 거리 바닥 높이 (y0에서 위로, 턱은 빼고): 지도 언덕 + 모래사장 비탈 + 다리 솟음 + 물길 위 다리 */
+  level(x: number, z: number) {
+    const { heightAt, stream, y0 } = this.opt;
+    const f = stream?.floorY(x, z);
+    if (f !== null && f !== undefined) return f - y0;
+    let h = heightAt(x, z);
+    const S = this.shore;
+    if (!S) return h;
+    const d = S.d(x, z);
+    if (d < 0 && this.deck(x, z) < 1.2) return h * (1 - sm(0, 60, -d)) + this.rise(-d);
+    if (d > 30) return h;
+    const s = S.sand(x, z);
+    if (s > 0.01) {
+      // 마른 모래는 완만히, 물가에 다가갈수록 물 높이로
+      const t = Math.min(1, Math.max(0, 1 - (d + 0.6) / 28));
+      const dn = (y0 - WATER_Y) * Math.pow(t, 1.5) + Math.max(0, -0.6 - d) * 0.075;
+      h = h * (1 - s * t) - dn * s;
+    }
+    return h;
+  }
+  /** 산자락(숲 바닥)인가 */
+  wild(x: number, z: number, hy: number, c: number, wall: number) {
+    if (!this.opt.dem) return hy > 9 && c > 5 && wall > 5;
+    if (c < 6 || wall < 3.9) return false;
+    const e = 9, H = this.opt.heightAt;
+    if (Math.hypot(H(x + e, z) - H(x - e, z), H(x, z + e) - H(x, z - e)) / (2 * e) > 0.2) return true;
+    for (const [a, b] of [[14, 0], [-14, 0], [0, 14], [0, -14]]) if (this.building(x + a, z + b) >= 0) return false;
+    return c > 14;
   }
 
   inside(kind: "g" | "h" | "q" | "p" | "w", x: number, z: number) {
@@ -212,6 +456,43 @@ export class StreetField {
       for (let gz = Math.floor((Math.min(az, bz) - 4) / 8); gz <= Math.floor((Math.max(az, bz) + 4) / 8); gz++) push(this.wallG, key(gx, gz), id);
   }
 
+  private bases = new Map<number, number>();
+  /** 건물 1층 바닥 높이 (y0 위로): 비탈에선 길을 보는 쪽 땅에 맞춤 */
+  base(i: number, H: (x: number, z: number) => number) {
+    const m = this.bases.get(i);
+    if (m !== undefined) return m;
+    const b = this.data.b[i], n = (b.length - 2) / 2;
+    let cx = 0, cz = 0;
+    for (let k = 2; k + 1 < b.length; k += 2) {
+      cx += b[k] / n;
+      cz += b[k + 1] / n;
+    }
+    let y = H(cx, cz);
+    if (!this.opt.plain) {
+      let lo = y, hi = y, best = 0, at_ = y;
+      const r = new Float64Array(4);
+      for (let k = 0; k < n; k++) {
+        const e = (k + 1) % n, ax = b[2 + k * 2], az = b[3 + k * 2], bx = b[2 + e * 2], bz = b[3 + e * 2];
+        const L = Math.hypot(bx - ax, bz - az), mx = (ax + bx) / 2, mz = (az + bz) / 2, h = H(ax, az);
+        lo = Math.min(lo, h);
+        hi = Math.max(hi, h);
+        if (L < 2.5) continue;
+        const s = Math.hypot(mx - cx, mz - cz) || 1, qx = mx + ((mx - cx) / s) * 1.6, qz = mz + ((mz - cz) / s) * 1.6;
+        this.roads(qx, qz, r);
+        const d = Math.min(r[0], r[1]), w = L * (d < 5 ? 3 : d < 12 ? 1.5 : 0.4);
+        if (w > best && this.building(qx, qz) < 0) {
+          best = w;
+          at_ = H(qx, qz);
+        }
+      }
+      if (hi - lo > 0.5) y = Math.max(at_, hi - Math.max(2.6, b[0] * 0.55));
+      // 물 위 건물은 물에서 조금 떠 있는 배다리 높이
+      if (this.shore && this.shore.d(cx, cz) < -4) y = Math.max(y, WATER_Y - this.opt.y0 + 0.9);
+    }
+    this.bases.set(i, y);
+    return y;
+  }
+
   /** 가장 가까운 벽까지 거리 (4m 넘으면 4) */
   wall(x: number, z: number) {
     const l = this.wallG.get(key(Math.floor(x / 8), Math.floor(z / 8)));
@@ -284,6 +565,7 @@ export class StreetField {
     return 0.14 * (1 - sm(9, 17, fM)) * sm(0.1, 2.6, fm);
   }
   step(x: number, z: number) {
+    if (this.opt.stream && this.opt.stream.floorY(x, z) !== null) return 0; // 청계천 다리·보도는 모형이 제 높이로 가지고 있음
     const c = this.carriage(x, z);
     if (c < 0) return 0;
     return this.raise(this.tmp[0], this.tmp[1]);
@@ -308,7 +590,7 @@ export class StreetField {
   }
 
   zone(x: number, z: number): StreetZone {
-    return zoneAt(x, z, this.origin);
+    return zoneAt(x, z, this);
   }
 }
 

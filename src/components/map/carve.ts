@@ -44,6 +44,15 @@ export function inBand(b: Band, x: number, z: number, pad = 0) {
   return z > b.n[i] * (1 - t) + b.n[i + 1] * t - pad && z < b.s[i] * (1 - t) + b.s[i + 1] * t + pad;
 }
 
+/** 띠 가장자리까지 거리 (남북 방향, 안쪽이 음수). 띠가 없는 곳이면 1e9 */
+export function bandGap(b: Band, x: number, z: number) {
+  const x1 = b.x0 + b.dx * (b.n.length - 1);
+  const f = Math.max(0, Math.min(b.n.length - 1.0001, (x - b.x0) / b.dx)), i = Math.floor(f), t = f - i;
+  const v = Math.max(b.n[i] * (1 - t) + b.n[i + 1] * t - z, z - (b.s[i] * (1 - t) + b.s[i + 1] * t));
+  const e = Math.max(b.x0 - x, x - x1);
+  return e > 0 && v < 0 ? e : e > 0 ? Math.max(e, v) : v < 0 ? Math.max(e, v) : v;
+}
+
 type Vtx = number[]; // x y z + 나머지 속성
 
 /** 볼록 다각형을 반평면 f(v) >= 0 쪽만 남기고 자름 */
