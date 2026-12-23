@@ -344,6 +344,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const [sub, setSub] = useState<Sub | null>(null);
   const [sel, setSel] = useState<Pin | null>(null);
   const [walking, setWalking] = useState(false); // 디오라마 보기: 골목 걷기 (거리 높이 3인칭)
+  const [streetLoad, setStreetLoad] = useState(false); // 걸어보기 거리 풍경을 받는 중
   const [walkEdge, setWalkEdge] = useState<{ id: string; lat: number; lon: number; face: number } | null>(null); // 지도 끝 → 이웃 지역
   const walkNext = useRef<{ lat: number; lon: number; face?: number; look?: boolean } | null>(null); // 이어 걷기: 새 지역이 뜨면 이 자리에서 걷기 시작
   const [dist, setDist] = useState<{ id: string; place: { name: string; lat: number; lon: number }; night: boolean } | null>(null);
@@ -983,6 +984,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       if (disposed || !hostRef.current) return;
       const c = new SceneController(hostRef.current);
       c.onWalk = (on) => setWalking(on);
+      c.onStreetLoad = setStreetLoad;
       c.onWalkEdge = (p, cur) => {
         const nb = p ? AREAS.find((a) => a.id !== cur && inBbox(p, a.bbox)) : undefined;
         setWalkEdge(p && nb ? { id: nb.id, lat: p.lat, lon: p.lon, face: p.face } : null);
@@ -3243,7 +3245,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           }}
         />
       )}
-      {walking && <WalkPad locale={L} onMove={(x, y, run) => ctrlRef.current?.setWalkInput(x, y, run)} onStop={() => ctrlRef.current?.setWalk(false)} />}
+      {walking && <WalkPad locale={L} onMove={(x, y, run) => ctrlRef.current?.setWalkInput(x, y, run)} onStop={() => ctrlRef.current?.setWalk(false)} loading={streetLoad} />}
       {dist && (
         <DistrictView
           districtId={dist.id}

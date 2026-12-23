@@ -1,0 +1,142 @@
+/**
+ * 걸어보기 자산 받기: 재질 띠 그림(webp) → 텍스처 배열, 모형 묶음(kit.gz) → 인스턴싱용 geometry.
+ * 모두 scripts/street/*.py 로 직접 만든 것 (public/street/, 출처는 public/street/README.md). 걷기를 처음 시작할 때만 받음.
+ */
+import * as THREE from "three";
+
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
+const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
+const url = (f: string) => `${BASE}/street/${f}?v=${VER}`;
+
+/** 재질 한 칸의 실제 크기(m) — scripts/street/textures.py의 S와 같아야 함 */
+export const GROUND_SIZE = [3.0, 2.4, 2.4, 1.84, 3.0, 2.4, 2.0, 2.4];
+export const WALL_SIZE = [2.0, 2.0, 2.4, 1.8, 2.4, 1.6, 2.4, 2.0, 1.8, 1.6];
+/** 바닥 번호 */
+export const G = { asphalt: 0, paver: 1, slab: 2, brick: 3, concrete: 4, flag: 5, grass: 6, masato: 7 } as const;
+/** 벽 번호 */
+export const W = { red: 0, ivory: 1, panel: 2, exposed: 3, stucco: 4, mosaic: 5, palace: 6, hanok: 7, wood: 8, metal: 9 } as const;
+
+export interface Lod {
+  geo: THREE.BufferGeometry;
+  tris: number;
+  bark: number; // 나무: 줄기 번호 수 (뒤는 잎 판)
+}
+export interface Assets {
+  groundC: THREE.DataArrayTexture;
+  groundN: THREE.DataArrayTexture;
+  wallC: THREE.DataArrayTexture;
+  wallN: THREE.DataArrayTexture;
+  winC: THREE.DataArrayTexture;
+  winM: THREE.DataArrayTexture;
+  shopC: THREE.DataArrayTexture;
+  shopM: THREE.DataArrayTexture;
+  room: THREE.DataArrayTexture;
+  leaf: THREE.DataArrayTexture;
+  kit: Map<string, Lod[]>;
+  bytes: number;
+}
+
+async function strip(file: string, srgb: boolean, tally: { n: number }, aniso: number, clamp = false): Promise<THREE.DataArrayTexture> {
+  const r = await fetch(url(file));
+  if (!r.ok) throw new Error(`${file} ${r.status}`);
+  const blob = await r.blob();
+  tally.n += blob.size;
+  const bmp = await createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+  const w = bmp.width, n = Math.round(bmp.height / w);
+  const cv = document.createElement("canvas");
+  cv.width = w;
+  cv.height = w;
+  const x = cv.getContext("2d", { willReadFrequently: true })!;
+  const data = new Uint8Array(w * w * 4 * n);
+  for (let i = 0; i < n; i++) {
+    // 그림은 위가 0행, 텍스처는 아래가 v=0 → 뒤집어 넣음
+    x.setTransform(1, 0, 0, -1, 0, w);
+    x.clearRect(0, 0, w, w);
+    x.drawImage(bmp, 0, i * w, w, w, 0, 0, w, w);
+    data.set(x.getImageData(0, 0, w, w).data, i * w * w * 4);
+  }
+  bmp.close();
+  const t = new THREE.DataArrayTexture(data, w, w, n);
+  t.format = THREE.RGBAFormat;
+  t.type = THREE.UnsignedByteType;
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.wrapS = t.wrapT = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = aniso;
+  t.needsUpdate = true;
+  // GPU에 올라가면 메모리 사본은 버림 (휴대폰 메모리)
+  t.onUpdate = () => {
+    (t.image as { data: Uint8Array | null }).data = null as unknown as Uint8Array;
+    t.onUpdate = null;
+  };
+  return t;
+}
+
+async function kit(tally: { n: number }): Promise<Map<string, Lod[]>> {
+  const r = await fetch(url("kit.gz"));
+  if (!r.ok) throw new Error(`kit ${r.status}`);
+  const z = await r.blob();
+  tally.n += z.size;
+  // 압축해 둔 묶음을 풂 (서버가 이미 풀어 준 경우엔 그대로)
+  const m = new Uint8Array(await z.slice(0, 2).arrayBuffer());
+  const buf = await new Response(m[0] === 0x1f && m[1] === 0x8b ? z.stream().pipeThrough(new DecompressionStream("gzip")) : z).arrayBuffer();
+  const dv = new DataView(buf);
+  if (dv.getUint32(0, true) !== 0x4b515354) throw new Error("kit magic");
+  const hl = dv.getUint32(4, true);
+  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hl))) as { m: Record<string, number[][]>; v: number };
+  const v0 = 8 + hl;
+  const i0 = v0 + head.v * 20;
+  const out = new Map<string, Lod[]>();
+  for (const [name, rows] of Object.entries(head.m)) {
+    out.set(
+      name,
+      rows.map(([vs, vn, is, inn, sc, bark]) => {
+        const ib = new THREE.InterleavedBuffer(new Int8Array(buf, v0 + vs * 20, vn * 20), 20);
+        const g = new THREE.BufferGeometry();
+        // int16 자리는 따로 풀어 둠 (실수 배율이 곱해져 그림자·충돌 계산이 쉬움)
+        const p16 = new Int16Array(buf, v0 + vs * 20, vn * 10);
+        const pos = new Float32Array(vn * 3);
+        for (let k = 0; k < vn; k++) for (let a = 0; a < 3; a++) pos[k * 3 + a] = p16[k * 10 + a] * sc;
+        g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+        g.setAttribute("normal", new THREE.InterleavedBufferAttribute(ib, 3, 8, true));
+        const u8 = new Uint8Array(buf, v0 + vs * 20, vn * 20);
+        const col = new Uint8Array(vn * 4), lim = new Uint8Array(vn * 4);
+        for (let k = 0; k < vn; k++)
+          for (let a = 0; a < 4; a++) {
+            col[k * 4 + a] = u8[k * 20 + 12 + a];
+            lim[k * 4 + a] = u8[k * 20 + 16 + a];
+          }
+        g.setAttribute("aCol", new THREE.BufferAttribute(col, 4, false));
+        g.setAttribute("aLimb", new THREE.BufferAttribute(lim, 4, false));
+        g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf.slice(i0 + is * 2, i0 + (is + inn) * 2)), 1));
+        return { geo: g, tris: inn / 3, bark: bark ?? 0 };
+      }),
+    );
+  }
+  return out;
+}
+
+let cache: Promise<Assets> | null = null;
+export function loadAssets(aniso: number): Promise<Assets> {
+  cache ??= (async () => {
+    const t = { n: 0 };
+    const [groundC, groundN, wallC, wallN, winC, winM, shopC, shopM, room, leaf, k] = await Promise.all([
+      strip("ground-c.webp", true, t, aniso),
+      strip("ground-n.webp", false, t, aniso),
+      strip("wall-c.webp", true, t, aniso),
+      strip("wall-n.webp", false, t, Math.min(4, aniso)),
+      strip("win-c.webp", true, t, aniso, true),
+      strip("win-m.webp", false, t, Math.min(4, aniso), true),
+      strip("shop-c.webp", true, t, aniso, true),
+      strip("shop-m.webp", false, t, Math.min(4, aniso), true),
+      strip("room.webp", true, t, 1, true),
+      strip("leaf.webp", true, t, Math.min(4, aniso), true),
+      kit(t),
+    ]);
+    return { groundC, groundN, wallC, wallN, winC, winM, shopC, shopM, room, leaf, kit: k, bytes: t.n };
+  })();
+  cache.catch(() => (cache = null));
+  return cache;
+}

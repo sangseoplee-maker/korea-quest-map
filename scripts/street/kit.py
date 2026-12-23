@@ -1,0 +1,64 @@
+"""걸어보기 모형 묶음 만들기: 사람·차·나무·소품을 한 파일로 → public/street/kit.gz (머리 JSON + 이진)
+  python3 scripts/street/kit.py            (전부, 1~2분)
+정점 20바이트: 자리 int16×3(+빈칸) · 법선 int8×3(+빈칸) · 색 uint8×4(rgb는 sRGB, a는 물들임 번호) · 무게 uint8×4
+머리: {"m": {이름: [[정점 시작, 정점 수, 번호 시작, 번호 수, 자리 배율], …LOD]}, "v": 정점 수}. 번호는 uint16(LOD 안 기준)."""
+import gzip, json, os, struct, sys, time
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+OUT = os.path.join(HERE, "..", "..", "public", "street")
+import people, cars, trees, props
+
+
+def main():
+    t0 = time.time()
+    items = {}
+    for n in people.KINDS:
+        items["p_" + n] = people.build(n, [6000, 1500, 420])
+    for n in cars.ALL:
+        items["c_" + n] = cars.build(n)
+    for n, sd in (("ginkgo", (3, 8)), ("zelkova", (3,)), ("pine", (3, 6))):
+        for i, s in enumerate(sd):
+            items[f"t_{n}{i}"] = [trees.build(n, s)]
+    for n, f in props.ALL.items():
+        items["s_" + n] = f()
+    vb, ib, meta = [], [], {}
+    nv = ni = 0
+    for name, lods in items.items():
+        rows = []
+        for l in lods:
+            P, N, C, L, T = l["pos"], l["nor"], l["col"], l["limb"], l["idx"]
+            N = np.nan_to_num(N)
+            sc = float(np.abs(P).max()) / 32000
+            v = np.zeros(len(P), dtype=[("p", "<i2", 4), ("n", "i1", 4), ("c", "u1", 4), ("l", "u1", 4)])
+            v["p"][:, :3] = np.round(P / sc)
+            v["n"][:, :3] = np.clip(np.round(N * 127), -127, 127)
+            v["c"][:, :3] = np.clip(np.round(C[:, :3] * 255), 0, 255)
+            v["c"][:, 3] = np.round(C[:, 3]).astype(int)
+            w = L.copy()
+            if name.startswith("p_"):
+                w[:, 1:] = np.round(np.clip(w[:, 1:], 0, 1) * 255)
+            elif name.startswith("t_"):
+                w = np.round(np.clip(w, 0, 1) * 255)
+            else:  # 차·소품: [바퀴, 재질, 그늘, 0]
+                w[:, 2] = np.round(np.clip(w[:, 2], 0, 1) * 255)
+            v["l"] = np.clip(w, 0, 255).astype(np.uint8)
+            assert len(P) < 65536
+            vb.append(v.tobytes())
+            ib.append(T.astype("<u2").tobytes())
+            rows.append([nv, len(P), ni, T.size, sc] + ([l["bark"] * 3] if "bark" in l else []))
+            nv += len(P)
+            ni += T.size
+        meta[name] = rows
+    head = json.dumps({"m": meta, "v": nv}, separators=(",", ":")).encode()
+    head += b" " * (-len(head) % 4)
+    os.makedirs(OUT, exist_ok=True)
+    f = os.path.join(OUT, "kit.gz")
+    with open(f, "wb") as o:
+        o.write(gzip.compress(struct.pack("<II", 0x4B515354, len(head)) + head + b"".join(vb) + b"".join(ib), 9, mtime=0))
+    trees.cards(os.path.join(OUT, "leaf.webp"))
+    print("kit.gz", os.path.getsize(f), "verts", nv, "tris", ni // 3, "leaf", os.path.getsize(os.path.join(OUT, "leaf.webp")), round(time.time() - t0), "s")
+
+
+main()
