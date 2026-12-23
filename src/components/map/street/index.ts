@@ -56,6 +56,8 @@ export interface StreetHost {
   area: AreaMeta;
   /** 실제 지형(산) 지역 */
   dem: boolean;
+  /** 실물 크기 다리(광안·반포·잠수교)가 이 자리를 덮는 상판들 */
+  decks: (x: number, z: number, ground: number) => { y: number; lo: number }[];
 }
 export const Y0 = 0.5; // 거리 바닥 높이 (지도의 길 띠 높이와 맞춤)
 const DROP = 0.12; // 청계천 모형은 지도의 길 높이(0.62)에 맞춰져 있어 그만큼 내려 거리 바닥에 맞춤
@@ -181,7 +183,7 @@ export class StreetWorld {
     if (f.shore) this.extra(buildWater(f.shore, cityOf(h.area) === "busan"));
     const br = buildBridges(f, Y0, this.mats.roof);
     if (br) this.extra(br);
-    this.extra(buildBackdrop({ origin: h.origin, hw: h.hw, hd: h.hd, winter: h.season === "winter", city: cityOf(h.area), dem: h.dem, edgeY: (x, z) => Y0 + h.heightAt(x, z), water: !!f.shore, ring }));
+    this.extra(buildBackdrop({ origin: h.origin, hw: h.hw, hd: h.hd, winter: h.season === "winter", city: cityOf(h.area), dem: h.dem, soft: !f.opt.plain, edgeY: (x, z) => Y0 + h.heightAt(x, z), water: !!f.shore, ring }));
     this.makePools();
     this.plan();
   }
@@ -570,17 +572,46 @@ export class StreetWorld {
   }
 
   // ───────── 걷기에 쓰는 셈
-  floor(x: number, z: number) {
-    return Y0 + this.H(x, z) + this.field.step(x, z);
+  floor(x: number, z: number, from?: number) {
+    return this.surface(x, z, from).y;
+  }
+  /** 걷는 사람 자리 (다리 위인지 밑인지 가리려고) */
+  private foot = { x: 1e9, z: 0, y: 0 };
+  /** 발 디딜 높이. 실물 크기 다리에선 지금 높이에서 올라설 수 있는 가장 높은 상판, wall = 앞을 막는 다리 몸통·난간 */
+  private surface(x: number, z: number, from?: number) {
+    const g = Y0 + this.H(x, z) + this.field.step(x, z), out = { y: g, on: false, wall: false };
+    const D = this.h.decks(x, z, g - Y0);
+    const near = Math.hypot(this.foot.x - x, this.foot.z - z) < 4;
+    if (!D.length && !(near && this.foot.y > g + 1.2)) return out;
+    let y0 = from ?? (near ? this.foot.y : g);
+    // 강·바다 위에서 걷기를 시작하면 가장 낮은 상판(잠수교)에 섬
+    if (!near && D.length && y0 < g + 1 && !this.field.open(x, z)) y0 = Math.min(...D.map((d) => d.y));
+    for (const d of D) {
+      if (d.y <= y0 + 1) {
+        if (d.y > out.y - 0.3 && (!out.on || d.y > out.y)) {
+          out.y = d.y;
+          out.on = true;
+        }
+      } else if (d.lo < y0 + 1.9) out.wall = true;
+    }
+    if (near && y0 - out.y > 1.2) out.wall = true; // 난간 너머 허공
+    return out;
   }
   /** 담·기둥·나무·차에 부딪히는가 */
   blocked(x: number, z: number) {
-    if (this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.3 || !this.field.open(x, z)) return true;
+    const s = this.surface(x, z);
+    if (s.wall) return true;
+    if (!s.on && (this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.3 || !this.field.open(x, z))) return true;
     for (const p of this.propHits) if (Math.hypot(p.x - x, p.z - z) < p.r + 0.18) return true;
     return this.life.hit(x, z);
   }
   /** 가려는 자리를 벽·기둥 겉으로 밀어냄 (못 가면 null) */
   slide(x: number, z: number): [number, number] | null {
+    const deck = this.surface(x, z);
+    if (deck.wall || (deck.on && deck.y > Y0 + this.H(x, z) + 0.6)) {
+      if (deck.wall) return this.nudge(x, z, (a, b) => this.surface(a, b).wall);
+      return this.life.hit(x, z) ? null : [x, z];
+    }
     for (let k = 0; k < 2; k++) {
       for (const p of this.propHits) {
         const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), R = p.r + 0.24;
@@ -601,17 +632,21 @@ export class StreetWorld {
     // 청계천 난간: 가장 가까운 바깥으로
     const o = this.field.over;
     if (o?.blocks(x, z)) {
-      let b: [number, number] | null = null;
-      for (let r = 0.06; r < 0.5 && !b; r += 0.06)
-        for (let k = 0; k < 16 && !b; k++) {
-          const px = x + Math.cos(k * 0.3927) * r, pz = z + Math.sin(k * 0.3927) * r;
-          if (!o.blocks(px, pz)) b = [px, pz];
-        }
+      const b = this.nudge(x, z, (p, q) => o.blocks(p, q));
       if (!b) return null;
       [x, z] = b;
     }
     if (this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.25 || !this.field.open(x, z, 0.3) || this.life.hit(x, z)) return null;
     return [x, z];
+  }
+  /** 막힌 자리에서 0.5m 안의 가장 가까운 트인 자리 */
+  private nudge(x: number, z: number, bad: (x: number, z: number) => boolean): [number, number] | null {
+    for (let r = 0.06; r < 0.5; r += 0.06)
+      for (let k = 0; k < 16; k++) {
+        const px = x + Math.cos(k * 0.3927) * r, pz = z + Math.sin(k * 0.3927) * r;
+        if (!bad(px, pz)) return [px, pz];
+      }
+    return null;
   }
   /** 카메라가 벽에 박히는가 */
   camBlocked(x: number, z: number) {
@@ -622,6 +657,9 @@ export class StreetWorld {
   update(t: number, dt: number, p: { x: number; y: number; z: number; face: number; speed: number; camYaw: number; hide?: boolean }, cam: THREE.PerspectiveCamera) {
     this.t0 += dt;
     U.uTime.value = t;
+    this.foot.x = p.x;
+    this.foot.y = p.y;
+    this.foot.z = p.z;
     this.nearGround(p.x, p.z, 4);
     this.work(p.x, p.z, this.t0 < 1 ? 14 : 4);
     if (!this.far) this.bakeTrees();

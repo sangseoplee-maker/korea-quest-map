@@ -105,7 +105,7 @@ export function signAtlas(aniso: number, area = "gyeongbok") {
   for (let i = 0; i < 21; i++) {
     const craft = i >= NV;
     const [bg, fg] = craft ? CPAL[i % CPAL.length] : PAL[(i * 3 + 1) % PAL.length];
-    const name = (craft ? CRAFT[(i * 3) % CRAFT.length] : names[(i * 5 + 2) % (home ? CITY.length : 48)]).replace(/ /g, "").slice(0, 6);
+    const name = (craft ? CRAFT[(i * 3) % CRAFT.length] : names[(i * 5 + 2) % (home ? CITY.length : Math.min(48, names.length))]).replace(/ /g, "").slice(0, 6);
     const X = i * VW;
     board(X, VY, VW, VH, bg, craft, i + 60);
     x.fillStyle = fg;

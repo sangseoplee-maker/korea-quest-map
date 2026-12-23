@@ -105,6 +105,8 @@ export class Shore {
     for (const p of [...polys, ...this.land]) {
       const b = box(p);
       big = Math.max(big, (b.x1 - b.x0) * (b.z1 - b.z0));
+      // 바다는 늘 지도 끝에 닿음 — 공원 연못가의 모래밭(부산시민공원)은 해변이 아님
+      const sea = b.x0 < 3 - hw || b.x1 > hw - 3 || b.z0 < 3 - hd || b.z1 > hd - 3 || !polys.includes(p);
       for (let i = 0, j = p.length - 2; i + 1 < p.length; j = i, i += 2) {
         const ax = p[j], az = p[j + 1], bx = p[i], bz = p[i + 1];
         const L = Math.hypot(bx - ax, bz - az);
@@ -119,7 +121,7 @@ export class Shore {
         for (let q = 0; q < k; q++) {
           const cx = ax + ((bx - ax) * q) / k, cz = az + ((bz - az) * q) / k, dx = ax + ((bx - ax) * (q + 1)) / k, dz = az + ((bz - az) * (q + 1)) / k;
           const ex = (cx + dx) / 2, ez = (cz + dz) / 2;
-          const sd = [3, 8, 14].some((t) => onSand(ex + nx * s * t, ez + nz * s * t));
+          const sd = sea && [3, 8, 14].some((t) => onSand(ex + nx * s * t, ez + nz * s * t));
           if (sd) this.beach.push([cx, cz, dx, dz, nx * s, nz * s]);
           this.add(cx, cz, dx, dz, sd ? 1 : 0, D, F);
         }

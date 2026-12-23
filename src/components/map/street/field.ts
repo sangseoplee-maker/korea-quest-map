@@ -299,10 +299,12 @@ export class StreetField {
   }
 
   private sands: PolySet | null = null;
-  /** 지도에 적힌 모래사장 안인가 */
+  /** 모래사장인가 (나무·차·가로등을 두지 않음) */
   sandy(x: number, z: number) {
     const s = this.sands!, l = s.grid.get(key(Math.floor(x / 32), Math.floor(z / 32)));
-    return !!l && l.some((i) => inPoly(s.polys[i], x, z));
+    if (l && l.some((i) => inPoly(s.polys[i], x, z))) return true;
+    const S = this.shore; // 지도에 적힌 모래보다 물가 쪽으로 조금 더 넓게 그려짐
+    return !!S && S.beach.length > 0 && S.d(x, z) < 30 && S.sand(x, z) > 0.12;
   }
 
   /** 땅이 있는 정도 (양수 = 땅, 0 = 땅이 끊기는 자리). 모래사장은 물속까지 조금 이어짐 */

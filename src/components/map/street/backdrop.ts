@@ -50,6 +50,8 @@ export interface BackdropOpt {
   winter: boolean;
   city: string;
   dem: boolean;
+  /** 지도 끝에 바로 붙은 높은 산은 벼랑처럼 서지 않게 멀리서부터 올라감 */
+  soft: boolean;
   /** 지도 끝에서 땅 높이 (바깥 땅이 이어지게) */
   edgeY: (x: number, z: number) => number;
   /** 물이 있는 지역이면 바깥에서도 바다·강 자리를 비움 */
@@ -118,7 +120,7 @@ export function buildBackdrop(q: BackdropOpt) {
     const r = Math.hypot(x, z) || 1, c = x / r, s = z / r;
     const rb = Math.min(hw / Math.max(1e-4, Math.abs(c)), hd / Math.max(1e-4, Math.abs(s))) - 6;
     const [h, rock] = height(x, z);
-    const e = Math.max(0, Math.min(1, (r - rb) / RAMP)), t = e * e * (3 - 2 * e);
+    const e = Math.max(0, Math.min(1, (r - rb) / (q.soft ? Math.max(RAMP, Math.min(1100, h * 2.4)) : RAMP))), t = e * e * (3 - 2 * e);
     const y = (q.edgeY(c * rb, s * rb) - 0.25) * (1 - t) + (h + 0.3) * t;
     const l = landAt(x, z);
     return [l >= 1 ? y : (WATER_Y - 5) * (1 - l) + Math.max(y, 0.3) * l, rock];

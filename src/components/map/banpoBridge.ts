@@ -8,6 +8,7 @@
  * 한꺼번에 높이 같은 쇼 장면이 바뀌며, 밤엔 무지개빛이 다리를 따라 흐름. 물방울은 GPU(셰이더)에서 계산.
  */
 import * as THREE from "three";
+import { bridgeCarGeometry, bridgeCarMaterial } from "./bridgeCar";
 import { Batch, strut } from "./dioramaKit";
 
 type XZ = (lat: number, lon: number) => [number, number];
@@ -56,6 +57,8 @@ export interface BanpoFrame {
   t0: number;
   t1: number;
   onDeck: (x: number, z: number) => boolean;
+  /** 이 자리를 덮는 상판들의 윗면·밑면 높이 (걸어보기: 잠수교·반포대교 위를 걸음) */
+  decks: (x: number, z: number) => { y: number; lo: number }[];
   /** 핀 근처 다리 위 점 */
   anchorNear: (x: number, z: number) => THREE.Vector3;
 }
@@ -105,6 +108,12 @@ export function banpoFrame(toXZ: XZ, hw: number, hd: number): BanpoFrame | null 
     onDeck: (x, z) => {
       const n = nearT(x, z);
       return n.d < 16 && n.t > T_UP0 + 20 && n.t < T_END - 30;
+    },
+    decks: (x, z) => {
+      const n = nearT(x, z), out: { y: number; lo: number }[] = [];
+      if (n.d < HW - 0.6 && n.t > T_UP0 - 10 && n.t < T_END + 10) out.push({ y: banpoY(n.t) + 0.06, lo: banpoY(n.t) - 2.9 });
+      if (n.d < JW - 0.3 && n.t > JAM0 && n.t < JAM1) out.push({ y: jamsuY(n.t) + (n.d > JW - 2.5 ? 0.16 : 0.06), lo: jamsuY(n.t) - 1.4 });
+      return out;
     },
     anchorNear: (x, z) => {
       const t = Math.max(t0, Math.min(t1, nearT(x, z).t));
@@ -236,6 +245,8 @@ function mats(night: boolean) {
     led: M("#ffffff", { emissive: new THREE.Color(night ? "#c08cff" : "#000"), emissiveIntensity: night ? 1.4 : 0 }),
     jamsu: M("#bdb7aa"),
     walk: M("#9c8f7d", { roughness: 0.95 }),
+    white: M("#dfe1e0", { roughness: 0.9 }),
+    yellow: M("#d9a520", { roughness: 0.9 }),
   };
 }
 
@@ -266,6 +277,17 @@ export function buildBanpoMap(f: BanpoFrame, night: boolean): BanpoMap {
       if (t >= WATER0 - 30 && t < WATER1 + 30) strut(b, M.led, p.x + nx * (HW + 0.15), y1 - 1.2, p.z + nz * (HW + 0.15), q.x + nx * (HW + 0.15), y2 - 1.2, q.z + nz * (HW + 0.15), 0.3, 0.5);
     }
   }
+  // 차선: 가운데 노란 두 줄, 흰 점선(3m 긋고 5m 비움), 가장자리 흰 실선
+  const line = (m: THREE.Material, Y: (t: number) => number, a: number, c: number, o: number, w = 0.15) => {
+    const p = f.at(a), q = f.at(c);
+    strut(b, m, p.x - p.uz * o, Y(a) + 0.065, p.z + p.ux * o, q.x - q.uz * o, Y(c) + 0.065, q.z + q.ux * o, w, 0.02);
+  };
+  for (let t = ta; t < tb - 1; t += STEP) {
+    const e = Math.min(tb, t + STEP);
+    for (const o of [-0.16, 0.16]) line(M.yellow, banpoY, t, e, o, 0.12);
+    for (const o of [-10.9, 10.9]) line(M.white, banpoY, t, e, o);
+  }
+  for (let t = Math.ceil(ta / 8) * 8; t < tb - 3; t += 8) for (const o of [-7.3, -3.9, 3.9, 7.3]) line(M.white, banpoY, t, t + 3, o);
   // 반포대교 교각 (42m 마다): 잠수교 양옆 기둥 둘 + 머리 들보
   for (let t = Math.ceil(ta / 42) * 42; t < tb; t += 42) {
     const y = banpoY(t);
@@ -296,6 +318,11 @@ export function buildBanpoMap(f: BanpoFrame, night: boolean): BanpoMap {
       strut(b, M.walk, p.x + nx * (JW - 1.3), y1 + 0.08, p.z + nz * (JW - 1.3), q.x + nx * (JW - 1.3), y2 + 0.08, q.z + nz * (JW - 1.3), 2.4, 0.16);
       strut(b, M.rail, p.x + nx * (JW - 0.1), y1 + 1.0, p.z + nz * (JW - 0.1), q.x + nx * (JW - 0.1), y2 + 1.0, q.z + nz * (JW - 0.1), 0.15, 0.15);
     }
+  }
+  for (let t = ja; t < jb - 1; t += STEP / 2) {
+    const e = Math.min(jb, t + STEP / 2);
+    for (const o of [-0.13, 0.13]) line(M.yellow, jamsuY, t, e, o, 0.1);
+    for (const o of [-6.2, 6.2]) line(M.white, jamsuY, t, e, o, 0.12);
   }
   for (let t = Math.ceil(ja / 14) * 14; t < jb; t += 14) {
     const y = jamsuY(t);
@@ -333,7 +360,7 @@ export function buildBanpoMap(f: BanpoFrame, night: boolean): BanpoMap {
 
 function carLayer(f: BanpoFrame, night: boolean, ta: number, tb: number, ja: number, jb: number) {
   const N = 110;
-  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.5, 1.5, 1.9), new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.3, emissive: new THREE.Color(night ? "#ffe9b0" : "#000"), emissiveIntensity: night ? 0.25 : 0 }), N);
+  const mesh = new THREE.InstancedMesh(bridgeCarGeometry(), bridgeCarMaterial(night), N);
   const pal = ["#f1f3f5", "#212529", "#868e96", "#c92a2a", "#1c7ed6", "#e9ecef", "#495057"];
   let seed = 5;
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -355,7 +382,7 @@ function carLayer(f: BanpoFrame, night: boolean, ta: number, tb: number, ja: num
         const lat = c.dir * (c.jam ? 2.3 : 2.2 + c.lane * 3.4); // 오른쪽 통행
         const y = (c.jam ? jamsuY(t) : banpoY(t)) + 0.8;
         o.position.set(p.x - p.uz * lat, y, p.z + p.ux * lat);
-        o.rotation.y = Math.atan2(-p.uz, p.ux);
+        o.rotation.y = Math.atan2(-p.uz, p.ux) + (c.dir > 0 ? 0 : Math.PI);
       }
       o.updateMatrix();
       mesh.setMatrixAt(i, o.matrix);

@@ -1615,6 +1615,7 @@ export class SceneController {
           low: this.env.quality === "low",
           area: this.meta!,
           stream: this.stream,
+          decks: (x, z, g) => [...(this.banpo?.decks(x, z) ?? []), ...(this.gwangan?.decks(x, z, g) ?? [])],
           dem: !!this.dem,
         }, alive),
       )
@@ -1937,7 +1938,7 @@ export class SceneController {
     const st = this.walk && this.street;
     const cg = st ? null : this.stream?.floorY(x, z); // 청계천 다리·보도·광장 (거리 장면은 제 바닥 셈에 들어 있음)
     if (cg !== undefined && cg !== null) return cg;
-    const g = st ? st.floor(x, z) : this.heightAt(x, z) + 0.62 + (this.dem ? 0.9 : 0); // 길 띠 높이 (addRoads)
+    const g = st ? st.floor(x, z, from) : this.heightAt(x, z) + 0.62 + (this.dem ? 0.9 : 0); // 길 띠 높이 (addRoads)
     if (!this.onDioFoot(x, z)) return g;
     this.walkRay.set(tmpA.set(x, from + 1.3, z), tmpB.set(0, -1, 0));
     this.walkRay.far = from + 1.3 - g + 30;
@@ -1994,7 +1995,7 @@ export class SceneController {
     this.camY += (w.pos.y - this.camY) * 0.2; // 턱을 오르내릴 때 덜컥이지 않게
     const y = this.camY + 1.56, k = Math.min(1, this.camD / 1.2);
     const ex = w.pos.x + sx * k - fx * this.camD * cp, ez = w.pos.z + sz * k - fz * this.camD * cp;
-    const ey = Math.max(st.floor(ex, ez) + 0.25, y + this.camD * Math.sin(w.pitch));
+    const ey = Math.max(st.floor(ex, ez, y) + 0.25, y + this.camD * Math.sin(w.pitch));
     const c = this.persp;
     c.aspect = this.w / this.h;
     c.fov = c.aspect < 0.8 ? 66 : 52;

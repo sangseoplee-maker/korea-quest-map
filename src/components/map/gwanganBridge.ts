@@ -12,6 +12,7 @@
  * 다리 좌표계: x = 다리 축(가운데 0, 북동 +), z = 가로(남동 +), y = 바다 위 높이.
  */
 import * as THREE from "three";
+import { bridgeCarGeometry, bridgeCarMaterial } from "./bridgeCar";
 import { Batch, strut as bar } from "./dioramaKit";
 import { glbCached, loadGlb, type GlbPart } from "./glbModel";
 import { gbMeshes } from "./gyeongbokHalls";
@@ -320,12 +321,21 @@ export function buildGwanganCore(night: boolean, s0: number, s1: number, groundA
       b.box(0.6, 0.4, 1.8, M.steel, s, bot - 0.4, z - Math.sign(z) * 0.9); // 행어 받침
     }
   }
+  if (cars) {
+    // 차선: 한 방향 4차로 — 흰 점선(3m 긋고 5m 비움), 가장자리 실선(왼쪽은 노랑)
+    const wh = new THREE.MeshStandardMaterial({ color: "#dfe1e0", roughness: 0.9 }), ye = new THREE.MeshStandardMaterial({ color: "#d9a520", roughness: 0.9 });
+    const lo = Math.max(s0, S_SW), hi = Math.min(s1, S_NE);
+    for (const [Y, left] of [[upperY, 7.1], [lowerY, -7.1]] as const) {
+      for (let s = lo; s < hi - 1; s += 14) for (const o of [-7.1, 7.1]) bar(b, o === left ? ye : wh, s, Y(s) + 0.07, o, Math.min(hi, s + 14), Y(Math.min(hi, s + 14)) + 0.07, o, 0.15, 0.02);
+      for (let s = Math.ceil(lo / 8) * 8; s < hi - 3; s += 8) for (const o of [-3.5, 0, 3.5]) bar(b, wh, s, Y(s) + 0.07, o, s + 3, Y(s + 3) + 0.07, o, 0.15, 0.02);
+    }
+  }
   b.build(g);
   let update: ((t: number) => void) | undefined;
   if (cars) {
     // 달리는 차: 위층은 남서쪽으로, 아래층은 북동쪽으로 (OSM 일방통행 방향)
     const N = 90;
-    const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(4.5, 1.5, 1.9), new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.3, emissive: new THREE.Color(night ? "#ffe9b0" : "#000"), emissiveIntensity: night ? 0.25 : 0 }), N);
+    const inst = new THREE.InstancedMesh(bridgeCarGeometry(), bridgeCarMaterial(night), N);
     const pal = ["#f1f3f5", "#212529", "#868e96", "#c92a2a", "#1c7ed6", "#e9ecef", "#495057"];
     let seed = 11;
     const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -340,6 +350,7 @@ export function buildGwanganCore(night: boolean, s0: number, s1: number, groundA
         const d = (((c.off + t * c.v) % L) + L) % L;
         const s = c.up ? s1 - d : s0 + d;
         const y = (c.up ? upperY(s) : lowerY(s)) + 0.8;
+        o.rotation.y = c.up ? Math.PI : 0;
         o.position.set(s, y, -5.25 + c.lane * 3.5); // 4차로 (위층 남서행·아래층 북동행)
         o.updateMatrix();
         inst.setMatrixAt(i, o.matrix);
@@ -363,6 +374,9 @@ const TAILS: { pts: number[]; y0: number }[] = [
   },
 ];
 
+/** 굽는 접속로 높이: 시작 높이에서 완만히, 끝에서 땅으로 내려앉음 */
+const tailY = (y0: number, L: number, d: number, g: number) => Math.max(g + 0.6, Math.min(y0 - 0.006 * d, g + (L - d) * 0.05));
+
 /** 지역 좌표에서 본 광안대교 자리 (지역 네모 안에 다리가 없으면 null) — 길 띠 거르기·건물 지우기·핀 자리 */
 export interface GwanganFrame {
   cx: number;
@@ -377,6 +391,8 @@ export interface GwanganFrame {
   clears: { x: number; z: number; r: number }[];
   /** 지도 길(납작한 띠) 중 다리 위 길인지 */
   onDeck: (x: number, z: number) => boolean;
+  /** 이 자리를 덮는 상판들의 윗면·밑면 높이 (걸어보기) */
+  decks: (x: number, z: number, ground: number) => { y: number; lo: number }[];
   /** 핀 자리 근처 위층 도로 위 점 */
   anchorNear: (x: number, z: number) => THREE.Vector3;
 }
@@ -428,6 +444,29 @@ export function gwanganFrame(toXZ: XZ, hw: number, hd: number): GwanganFrame | n
   };
   return {
     cx, cz, ux, uz, s0, s1, tails, tailIn, inside, clears,
+    decks: (x, z, g) => {
+      const out: { y: number; lo: number }[] = [];
+      const s = (x - cx) * ux + (z - cz) * uz;
+      if (s > S_SW && s < S_NE && distAxis(x, z) < HW - 0.6) out.push({ y: upperY(s) + 0.06, lo: upperY(s) - 2.5 }, { y: lowerY(s) + 0.06, lo: lowerY(s) - 2.5 });
+      for (const t of tails) {
+        let cum = 0, bd = 5.6, at_ = -1;
+        for (let i = 1; i < t.p.length; i++) {
+          const [x1, z1] = t.p[i - 1], [x2, z2] = t.p[i];
+          const vx = x2 - x1, vz = z2 - z1, L = Math.hypot(vx, vz) || 1;
+          const k = Math.max(0, Math.min(1, ((x - x1) * vx + (z - z1) * vz) / (L * L))), d = Math.hypot(x - x1 - vx * k, z - z1 - vz * k);
+          if (d < bd) {
+            bd = d;
+            at_ = cum + L * k;
+          }
+          cum += L;
+        }
+        if (at_ >= 0) {
+          const y = tailY(t.y0, cum, at_, g);
+          out.push({ y: y + 0.06, lo: y - 3.1 });
+        }
+      }
+      return out;
+    },
     onDeck: (x, z) => distAxis(x, z) < 16 || distTail(x, z) < 12,
     anchorNear: (x, z) => {
       const lo = Math.max(s0, S_SW), hi = Math.min(s1, S_NE);
@@ -459,10 +498,7 @@ export function buildGwanganMap(f: GwanganFrame, night: boolean, heightAt: (x: n
       const cum = [0];
       for (let i = 1; i < t.p.length; i++) cum.push(cum[i - 1] + Math.hypot(t.p[i][0] - t.p[i - 1][0], t.p[i][1] - t.p[i - 1][1]));
       const L = cum[cum.length - 1];
-      const yAt = (d: number, x: number, z: number) => {
-        const g = heightAt(x, z);
-        return Math.max(g + 0.6, Math.min(t.y0 - 0.006 * d, g + (L - d) * 0.05));
-      };
+      const yAt = (d: number, x: number, z: number) => tailY(t.y0, L, d, heightAt(x, z));
       let nextPier = 20;
       for (let i = 1; i < t.p.length; i++) {
         const [x1, z1] = t.p[i - 1], [x2, z2] = t.p[i];

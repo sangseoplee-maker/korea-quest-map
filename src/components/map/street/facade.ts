@@ -223,7 +223,7 @@ function lookOf(h: number, area: number, i: number, z: StreetZone): Style | null
     case "china":
       return { wall: r < 0.5 ? W.red : r < 0.8 ? W.stucco : W.ivory, win: r2 < 0.5 ? 10 : 2, bw: 2.6, fh: 3.2, gh: 3.7, shop: 0, tint: r < 0.5 ? [1.1, 0.7, 0.62] : r < 0.8 ? [1.15, 0.42, 0.34] : [1.05, 0.95, 0.74] };
     case "glass":
-      if (low) return { wall: r < 0.5 ? W.panel : W.metal, win: r2 < 0.5 ? 6 : 4, bw: r2 < 0.5 ? 1.8 : 3.4, fh: 3.8, gh: 4.4, shop: 0, tint: r < 0.5 ? [1.05, 1.05, 1.06] : [1.5, 1.55, 1.6] };
+      if (low) return { wall: r < 0.5 ? W.panel : r < 0.72 ? W.exposed : r < 0.86 ? W.ivory : W.metal, win: r2 < 0.5 ? 6 : 4, bw: r2 < 0.5 ? 1.8 : 3.4, fh: 3.8, gh: 4.4, shop: 0, tint: r < 0.86 ? [1.05, 1.05, 1.06] : [1.9, 1.95, 2.0] };
   }
   return null;
 }
