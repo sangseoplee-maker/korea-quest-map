@@ -1,0 +1,21 @@
+# 걸어보기 거리 자산 (public/street/)
+
+걷기를 시작할 때만 받는 파일입니다 (합계 약 4.9MB, 지도만 볼 때는 받지 않음).
+
+| 파일 | 내용 | 만든 방법 |
+| --- | --- | --- |
+| `ground-c/n.webp` | 바닥 8가지 (아스팔트·보도블록·판석·전돌·콘크리트·돌판·잔디·마사토) 색 / 요철·거칠기 | `scripts/street/textures.py` (numpy로 계산해서 그림) |
+| `wall-c/n.webp` | 벽 10가지 (붉은·상아 벽돌, 석재 판, 노출 콘크리트, 사괴석, 전돌, 나무널 등) | 위와 같음 |
+| `win-c/m.webp`, `shop-c/m.webp` | 창 12가지, 가게 앞면 12가지 색 / 유리·불빛 자리 | `scripts/street/windows.py` (PIL로 그림) |
+| `room.webp` | 유리창 안으로 보이는 가게 속 8가지 | `scripts/street/interiors.py` (블렌더로 직접 만든 방을 렌더) |
+| `kit.pack`, `leaf.webp` | 사람·차·나무·거리 물건 모형과 잎 그림 | `scripts/street/kit.py` (people·cars·trees·props.py) |
+
+## 출처
+
+- 모두 이 저장소의 스크립트로 직접 만든 것입니다. 사진, 스캔, 내려받은 모형, 거리뷰 이미지는 쓰지 않았습니다.
+- 간판 이름은 지어낸 것이고 실제 상호·상표·로고를 쓰지 않았습니다 (`src/components/map/street/signs.ts`).
+- 거리 모양(길·건물 바닥·녹지)은 앱이 이미 쓰는 OpenStreetMap 자료(`public/areas/`)에서 셈합니다.
+- 은행나무길과 궁궐 돌담 등 거리 성격은 서울시 "내 손안에 서울" 글(2019918, 2000609)을 참고했고, 바닥 색 같은 세부는 흔한 모습으로 정한 것입니다 (현장 실측 아님).
+
+다시 만들기: `python3 scripts/street/textures.py && python3 scripts/street/windows.py && python3 scripts/street/interiors.py && python3 scripts/street/kit.py`
+(numpy·Pillow·bpy 필요)

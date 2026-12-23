@@ -1,0 +1,716 @@
+/**
+ * 걸어보기 거리 세계 (경복궁 지역부터): 지도 장면과 따로 둔 장면 하나.
+ * 걷기를 시작할 때만 받아서(dynamic import) 짓고, 끝내면 지도로 그대로 돌아감 — 지도 화면은 하나도 안 바뀜.
+ *
+ * 짓는 순서: 받기(assets) → 땅 셈(field) → 둘레 가까운 것부터 조금씩(jobs) → 멀리.
+ * 매 프레임: 사람·차 움직임(crowd) → 둘레 물건 채우기 → 그림자·하늘 → 마무리(post).
+ */
+import * as THREE from "three";
+import { SunLight } from "three/examples/jsm/lights/SunLight.js";
+import type { AreaData } from "../areaData";
+import type { EnvLook, EnvState } from "../environment";
+import { envDate, sunPosition } from "../environment";
+import type { AvatarLook } from "@/lib/avatar";
+import { HAIR_COLORS, OUTFIT_COLORS } from "@/lib/avatar";
+import { holdAssets, loadAssets, releaseAssets, type Assets } from "./assets";
+import { StreetFall } from "./fall";
+import { buildBackdrop } from "./backdrop";
+import { Life, phase, type Ped } from "./crowd";
+import { buildWalls, facadeMaterial, patchFacadeHead, type AcSpot, type ShopSpot } from "./facade";
+import { hash, StreetField } from "./field";
+import { buildHanok, hanokMaterial } from "./hanok";
+import { buildChunk, CH, chunkSteps, FAR, groundMaterial, setSeason } from "./ground";
+import { billboardMaterial, crowdDepth, crowdMaterial, objectMaterial, Pool, treeDepth, treeMaterial } from "./kitmat";
+import { CAR, placeShops, placeStreet, type Item, type Placed } from "./layout";
+import { U } from "./lit";
+import { buildMarks, marksMaterial, type Stop } from "./marks";
+import { StreetPost } from "./post";
+import { awningMaterial, buildSigns, signAtlas, signMaterial } from "./signs";
+import { StreetSky } from "./sky";
+import { buildPalaceWalls, buildWires, palaceWallMaterial } from "./walls";
+import { buildRoofs, roofMaterial } from "./roofs";
+
+export interface StreetHost {
+  renderer: THREE.WebGLRenderer;
+  data: AreaData;
+  hw: number;
+  hd: number;
+  origin: [number, number];
+  heightAt: (x: number, z: number) => number;
+  /** 명소 모형이 이미 서 있어 건물·담을 짓지 않는 자리 */
+  cleared: (x: number, z: number) => boolean;
+  /** 걷는 동안 빌려 오는 명소 모형 묶음 (끝나면 돌려줌) */
+  landmarks: THREE.Object3D[];
+  trees: { x: number; z: number; pine?: boolean }[];
+  season: "spring" | "summer" | "autumn" | "winter";
+  /** 설정에서 가벼운 화질을 골랐는지 */
+  low: boolean;
+}
+export const Y0 = 0.5; // 거리 바닥 높이 (지도의 길 띠 높이와 맞춤)
+const TILE = 128;
+const tmpV = new THREE.Vector3();
+
+export class StreetWorld {
+  readonly scene = new THREE.Scene();
+  readonly field: StreetField;
+  private sun = new SunLight(0xffffff, 6);
+  private fill = new THREE.HemisphereLight(0xffffff, 0x888888, 0);
+  private fog = new THREE.FogExp2(0xbfd0dd, 0.0004);
+  private sky: StreetSky;
+  private fall = new StreetFall();
+  private post: StreetPost;
+  private mats: ReturnType<StreetWorld["makeMats"]>;
+  private jobs: { d: number; run: () => void }[] = [];
+  private jobsAt = new THREE.Vector2(1e9, 0);
+  private life!: Life;
+  private placed!: Placed;
+  private stops: Stop[] = [];
+  private props = new Map<string, Pool>();
+  private trees = new Map<string, Pool>();
+  private far?: Pool;
+  private atlas?: THREE.WebGLRenderTarget;
+  private propsAt = new THREE.Vector2(1e9, 0);
+  private propHits: { x: number; z: number; r: number }[] = [];
+  private signals: { it: Item; pool: Pool; i: number }[] = [];
+  private envAt = new THREE.Vector3(1e9, 0, 0);
+  private envDirty = true;
+  private envN = 0;
+  private home = new Map<THREE.Object3D, { p: THREE.Object3D; v: boolean }>();
+  private me: Ped | null = null;
+  private night = 0;
+  private sunDir = new THREE.Vector3(0, 1, 0);
+  private cloud = 0;
+  private exposure = 1;
+  private fade = 0;
+  private ft: number[] = [];
+  private lastT = 0;
+  private q = 0; // 화질 단계 (0이 가장 좋음)
+  /** 화질을 자동으로 바꾸지 않기 (화면 찍기용) */
+  static fixed: number | null = null;
+  private built = { walls: 0 };
+  private t0 = 0;
+
+  /** alive: 받는 사이 걷기를 끝냈으면 짓지 않고 null */
+  static async create(h: StreetHost, alive: () => boolean): Promise<StreetWorld | null> {
+    const a = await loadAssets(Math.min(8, h.renderer.capabilities.getMaxAnisotropy()));
+    return alive() ? new StreetWorld(h, a) : null;
+  }
+
+  private makeMats(a: Assets) {
+    const fac = facadeMaterial(a);
+    patchFacadeHead(fac);
+    const ground = groundMaterial(a);
+    setSeason(ground, this.h.season === "winter" ? 1 : this.h.season === "autumn" ? 0.45 : 0);
+    return {
+      ground,
+      marks: marksMaterial(),
+      facade: fac,
+      hanok: hanokMaterial(a),
+      roof: roofMaterial(),
+      wall: palaceWallMaterial(a),
+      sign: signMaterial(signAtlas(Math.min(8, this.h.renderer.capabilities.getMaxAnisotropy()))),
+      awn: awningMaterial(),
+      crowd: crowdMaterial(),
+      crowdD: crowdDepth(),
+      obj: objectMaterial(),
+      tree: treeMaterial(a),
+      treeD: treeDepth(a),
+    };
+  }
+
+  private constructor(
+    private h: StreetHost,
+    private a: Assets,
+  ) {
+    holdAssets();
+    const r = h.renderer;
+    this.sky = new StreetSky(r);
+    this.post = new StreetPost(r);
+    this.mats = this.makeMats(a);
+    this.scene.fog = this.fog;
+    this.scene.add(this.sky.dome, this.sun, this.fill, this.fall.group);
+    this.sun.castShadow = true;
+    this.sun.shadow.camera.far = 150;
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.12;
+    this.sun.shadow.radius = 1.6;
+    const small = Math.min(screen.width, screen.height) < 700;
+    this.sun.shadow.mapSize.setScalar(small ? 1536 : 2048);
+    this.post.useAO = true;
+    this.q = h.low ? 3 : small ? 1 : 0;
+    this.best = h.low ? 2 : 0;
+
+    const f = (this.field = new StreetField(h.data, h.hw, h.hd, h.origin, h.cleared));
+    // 궁궐 담 (부딪힘·바닥 때를 함께 셈하도록 가장 먼저)
+    this.scene.add(buildPalaceWalls(f, h.heightAt, Y0, this.mats.wall, h.cleared));
+    const mk = buildMarks(f, h.heightAt, Y0, this.mats.marks);
+    this.stops = mk.stops;
+    this.scene.add(mk.group);
+    this.placed = placeStreet(f, this.stops, h.heightAt, Y0, h.trees);
+    const wires = buildWires(this.placed.wires);
+    if (wires) this.scene.add(wires);
+    this.life = new Life(f, a, this.stops, h.heightAt, Y0, h.season === "winter", this.mats);
+    this.scene.add(this.life.group);
+    this.scene.add(buildBackdrop(h.origin, h.hw, h.hd, h.season === "winter"));
+    this.makePools();
+    this.plan();
+  }
+
+  // ───────── 짓기 (조금씩)
+  private plan() {
+    const { h, field: f, mats } = this;
+    const job = (x: number, z: number, run: () => void) => this.jobs.push({ d: 0, run, x, z } as (typeof this.jobs)[number]);
+    // 멀리 보이는 성긴 땅은 지도 전체에, 촘촘한 땅은 둘레에만 (nearGround)
+    for (let cx = Math.floor(-h.hw / FAR); cx <= Math.floor(h.hw / FAR); cx++)
+      for (let cz = Math.floor(-h.hd / FAR); cz <= Math.floor(h.hd / FAR); cz++)
+        job((cx + 0.5) * FAR, (cz + 0.5) * FAR, () => {
+          const m = buildChunk(f, cx, cz, h.heightAt, Y0, mats.ground, true);
+          if (m) this.scene.add(m);
+        });
+    // 건물: 96m 칸. 전통 건물·한옥 동네의 낮은 집은 한옥 부품으로
+    const seen = new Set<string>();
+    const tiles = new Map<string, { w: number[]; k: number[]; x: number; z: number }>();
+    h.data.b.forEach((b, i) => {
+      if (b[1] === 2) return;
+      let cx = 0, cz = 0, a = 0;
+      const n = (b.length - 2) / 2;
+      for (let k = 2, j = b.length - 2; k + 1 < b.length; j = k, k += 2) {
+        cx += b[k];
+        cz += b[k + 1];
+        a += b[j] * b[k + 1] - b[k] * b[j + 1];
+      }
+      cx /= n;
+      cz /= n;
+      if (f.cleared(cx, cz)) return;
+      const id = b.slice(2).map(Math.round).join();
+      if (seen.has(id)) return;
+      seen.add(id);
+      const A = Math.abs(a) / 2;
+      const hk = (b[1] === 1 || (b[0] <= 11 && A > 24 && A < 420 && hash(i * 71 + 5) < f.zone(cx, cz).hanok));
+      const T = hk ? TILE * 1.5 : TILE;
+      const key = (hk ? "h" : "") + Math.floor(cx / T) + "," + Math.floor(cz / T);
+      let t = tiles.get(key);
+      if (!t) tiles.set(key, (t = { w: [], k: [], x: (Math.floor(cx / T) + 0.5) * T, z: (Math.floor(cz / T) + 0.5) * T }));
+      (hk ? t.k : t.w).push(i);
+    });
+    const walls = (ids: number[], tx: number, tz: number) => {
+      const shops: ShopSpot[] = [], acs: AcSpot[] = [];
+      const m = buildWalls(f, ids, h.heightAt, Y0, mats.facade, shops, acs);
+      if (m) this.scene.add(m);
+      const rf = buildRoofs(f, ids, h.heightAt, Y0, mats.roof);
+      if (rf) this.scene.add(rf);
+      for (const o of buildSigns(shops, mats.sign, mats.awn)) {
+        this.scene.add(o);
+        this.small.push({ o, x: tx, z: tz, d: 230 });
+      }
+      placeShops(f, shops, acs, h.heightAt, Y0, this.placed.props);
+    };
+    for (const t of tiles.values()) {
+      if (t.w.length)
+        job(t.x, t.z, () => {
+          walls(t.w, t.x, t.z);
+          this.built.walls++;
+        });
+      if (t.k.length)
+        job(t.x, t.z, () => {
+          const { mesh, rest } = buildHanok(f, t.k, h.heightAt, Y0, mats.hanok);
+          if (mesh) this.scene.add(mesh);
+          if (rest.length) walls(rest, t.x, t.z);
+        });
+    }
+  }
+  /** 둘레 150m 안은 촘촘한 땅 (한 번에 몇 칸씩), 멀어지면 버림 */
+  private near = new Map<string, THREE.Mesh | null>();
+  private making: { k: string; g: ReturnType<typeof chunkSteps> } | null = null;
+  private small: { o: THREE.Object3D; x: number; z: number; d: number }[] = [];
+  private nearGround(x: number, z: number, ms: number) {
+    const t = performance.now();
+    // 짓다 만 칸부터 마저
+    const go = () => {
+      const c = this.making!;
+      while (performance.now() - t < ms) {
+        const r = c.g.next();
+        if (!r.done) continue;
+        if (r.value) this.scene.add(r.value);
+        this.near.set(c.k, r.value);
+        this.making = null;
+        return true;
+      }
+      return false;
+    };
+    if (this.making && !go()) return;
+    const R = this.q >= 3 ? 90 : 135;
+    const c0 = Math.floor(x / CH), c1 = Math.floor(z / CH), n = Math.ceil(R / CH);
+    for (let ring = 0; ring <= n; ring++)
+      for (let i = -ring; i <= ring; i++)
+        for (let j = -ring; j <= ring; j++) {
+          if (Math.max(Math.abs(i), Math.abs(j)) !== ring) continue;
+          const cx = c0 + i, cz = c1 + j, k = cx + "," + cz;
+          if (this.near.has(k) || Math.hypot((cx + 0.5) * CH - x, (cz + 0.5) * CH - z) > R + 24) continue;
+          this.making = { k, g: chunkSteps(this.field, cx, cz, this.h.heightAt, Y0, this.mats.ground) };
+          if (!go()) return;
+        }
+    if (this.near.size > 90)
+      for (const [k, m] of this.near) {
+        const [cx, cz] = k.split(",").map(Number);
+        if (Math.hypot((cx + 0.5) * CH - x, (cz + 0.5) * CH - z) < R + 90) continue;
+        if (m) {
+          this.scene.remove(m);
+          m.geometry.dispose();
+        }
+        this.near.delete(k);
+      }
+  }
+  private work(x: number, z: number, ms: number, R = 1e9) {
+    if (!this.jobs.length) return;
+    if (Math.hypot(this.jobsAt.x - x, this.jobsAt.y - z) > 40) {
+      this.jobsAt.set(x, z);
+      for (const j of this.jobs as ((typeof this.jobs)[number] & { x: number; z: number })[]) j.d = Math.hypot(j.x - x, j.z - z);
+      this.jobs.sort((a, b) => b.d - a.d);
+    }
+    const t = performance.now();
+    while (this.jobs.length && performance.now() - t < ms && this.jobs[this.jobs.length - 1].d < R) this.jobs.pop()!.run();
+  }
+
+  // ───────── 물건·나무 통
+  private makePools() {
+    const { a, mats } = this;
+    const cap: Record<string, number> = { s_bollard: 90, s_bollard2: 90, s_ac: 260, s_bike: 60, s_pole: 40, s_lamp: 40, s_lantern: 70, s_planter: 90, s_aframe: 70 };
+    for (const [k, l] of a.kit) {
+      if (k.startsWith("s_") && k !== "s_taxisign") {
+        let g = l[0].geo;
+        if (k === "s_signal") g = mirrorX(g);
+        const p = new Pool(g, mats.obj, cap[k] ?? 40, { iA: 4, iT: 3, iW: 3 }, k !== "s_ac");
+        this.props.set(k, p);
+        this.scene.add(p.mesh);
+      }
+      if (k === "c_scooter") {
+        const p = new Pool(l[0].geo, mats.obj, 30, { iA: 4, iT: 3, iW: 3 }, true);
+        this.props.set(k, p);
+        this.scene.add(p.mesh);
+      }
+      if (k.startsWith("t_")) {
+        const p = new Pool(l[0].geo, mats.tree, 60, { iA: 4, iT: 3 }, true, mats.treeD);
+        this.trees.set(k, p);
+        this.scene.add(p.mesh);
+      }
+    }
+  }
+
+  /** 가까운 나무를 한 번씩 찍어 멀리 있는 나무 그림판으로 */
+  private bakeTrees() {
+    const r = this.h.renderer;
+    const N = 256;
+    const rt = new THREE.WebGLRenderTarget(N * 4, N, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+    const s = new THREE.Scene();
+    s.add(new THREE.HemisphereLight(0xffffff, 0xb8b4a8, 3.1));
+    const cam = new THREE.OrthographicCamera(-6, 6, 12, 0, 0.1, 40);
+    cam.position.set(0, 0, 20);
+    const old = r.getRenderTarget(), cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha();
+    r.setClearColor(0x000000, 0);
+    r.setRenderTarget(rt);
+    r.clear();
+    const night = U.uNight.value;
+    U.uNight.value = 0;
+    const W = this.leafSet();
+    ["t_ginkgo0", "t_zelkova0", "t_pine0", "t_pine1"].forEach((k, i) => {
+      const p = new Pool(this.a.kit.get(k)![0].geo, this.mats.tree, 1, { iA: 4, iT: 3 }, false);
+      const w = W(k, 0.4);
+      p.add(k.startsWith("t_pine") ? -1 : 0, 0.15, 0, 0.7, 1, { iA: w.a, iT: w.t });
+      p.flush();
+      s.add(p.mesh);
+      rt.viewport.set(i * N, 0, N, N);
+      rt.scissor.set(i * N, 0, N, N);
+      rt.scissorTest = true;
+      r.setRenderTarget(rt);
+      const ac = r.autoClear;
+      r.autoClear = false;
+      r.render(s, cam);
+      r.autoClear = ac;
+      s.remove(p.mesh);
+      p.dispose();
+    });
+    U.uNight.value = night;
+    rt.scissorTest = false;
+    r.setRenderTarget(old);
+    r.setClearColor(cc, ca);
+    this.atlas = rt;
+    const q = new THREE.PlaneGeometry(12, 12).translate(0, 6, 0);
+    this.far = new Pool(q, billboardMaterial(rt.texture), 700, { iA: 4 }, false);
+    this.far.mesh.renderOrder = 2;
+    this.scene.add(this.far.mesh);
+  }
+
+  /** 계절마다 잎 그림·빛깔 */
+  private leafSet() {
+    const s = this.h.season;
+    return (k: string, h: number): { a: [number, number, number, number]; t: [number, number, number] } => {
+      const pine = k.startsWith("t_pine"), gk = k.startsWith("t_ginkgo");
+      if (pine) return { a: [2, h, 1, 0], t: [0.42 + h * 0.12, 0.56, 0.34] };
+      if (s === "winter") return { a: [3, h, 1, 0], t: [1, 1, 1] };
+      if (s === "autumn") return gk ? { a: [0, h, 1, 0], t: [2.6 + h * 0.5, 1.9 + h * 0.25, 0.4] } : { a: [1, h, 1, 0], t: [2.3 - h * 0.5, 0.95 + h * 0.35, 0.45] };
+      const v = s === "spring" ? 1.18 : 1;
+      return { a: [gk ? 0 : 1, h, 1, 0], t: [v * (0.9 + h * 0.25), v, v * 0.85] };
+    };
+  }
+
+  private fillProps(x: number, z: number) {
+    this.propsAt.set(x, z);
+    for (const p of this.props.values()) p.reset();
+    for (const p of this.trees.values()) p.reset();
+    this.far?.reset();
+    this.propHits = [];
+    this.signals = [];
+    this.parked = [];
+    const R = this.q >= 3 ? 90 : 130;
+    this.placed.props.near(x, z, R, (i, d) => {
+      const lim = i.k === "s_ac" ? 60 : i.k.startsWith("s_bollard") || i.k === "s_bike" || i.k === "s_aframe" ? 75 : R;
+      if (d > lim) return;
+      if (i.r && d < 40) this.propHits.push({ x: i.x, z: i.z, r: i.r });
+      if (i.k in CAR) {
+        this.parked.push(i);
+        return;
+      }
+      const p = this.props.get(i.k);
+      if (!p) return;
+      const n = p.add(i.x, i.y, i.z, i.ry, i.s, { iA: i.a, iT: i.t, iW: [0, 0.3, 0] });
+      if (i.ns !== undefined && n >= 0) this.signals.push({ it: i, pool: p, i: n });
+    });
+    const W = this.leafSet();
+    const nearR = this.q >= 2 ? 34 : 52;
+    this.placed.trees.near(x, z, 620, (i, d) => {
+      const pine = i.k.startsWith("t_pine");
+      if (d < nearR) {
+        if (d < 30) this.propHits.push({ x: i.x, z: i.z, r: 0.28 });
+        const w = W(i.k, i.a[1]);
+        if (this.trees.get(i.k)!.add(i.x, i.y, i.z, i.ry, i.s, { iA: w.a, iT: w.t }) >= 0) return;
+      }
+      this.far?.add(i.x, i.y, i.z, 0, i.s, { iA: [pine ? (i.k.endsWith("0") ? 2 : 3) : i.k.startsWith("t_g") ? 0 : 1, 0, 0, 0] });
+    });
+    for (const p of this.props.values()) p.flush();
+    for (const p of this.trees.values()) p.flush();
+    this.far?.flush();
+    // 멀리 있는 명소 모형은 그리지 않음 (모형 하나가 수천 조각)
+    for (const g of this.home.keys())
+      for (const c of g.children) {
+        let b = this.lmBox.get(c);
+        if (!b) {
+          b = new THREE.Box3().setFromObject(c).getBoundingSphere(new THREE.Sphere());
+          if (b.radius > 0) {
+            this.lmBox.set(c, b);
+            this.thin(c);
+          }
+          let n = 0;
+          c.traverse(() => n++);
+          c.userData.streetFar = n > 200 ? 230 : n > 80 ? 420 : 800; // 조각이 많은 모형일수록 가까이서만
+        }
+        c.visible = Math.hypot(b.center.x - x, b.center.z - z) - b.radius < c.userData.streetFar;
+      }
+    for (const s of this.small) s.o.visible = Math.hypot(s.x - x, s.z - z) < s.d + TILE * 0.7;
+    // 밤 가로등 8개
+    const L: { x: number; y: number; z: number; w: number; d: number }[] = [];
+    this.placed.props.near(x, z, 70, (i, d) => {
+      if (i.k === "s_lamp") L.push({ x: i.x + Math.sin(i.ry) * 2.2, y: i.y + 8.9, z: i.z + Math.cos(i.ry) * 2.2, w: 46, d });
+      else if (i.k === "s_lantern") L.push({ x: i.x, y: i.y + 3.75, z: i.z, w: 13, d });
+    });
+    L.sort((p, q) => p.d - q.d);
+    U.uLamp.value.forEach((v, i) => (L[i] ? v.set(L[i].x, L[i].y, L[i].z, L[i].w) : v.set(0, -999, 0, 0)));
+  }
+  private parked: Item[] = [];
+  private lmBox = new Map<THREE.Object3D, THREE.Sphere>();
+
+  // ───────── 들어오고 나가기
+  enter(x: number, z: number, look: AvatarLook | null) {
+    for (const o of this.h.landmarks) {
+      if (this.home.has(o) || !o.parent) continue;
+      this.home.set(o, { p: o.parent, v: o.visible });
+      this.scene.add(o);
+      o.visible = true;
+    }
+    this.setMe(look);
+    this.nearGround(x, z, 900);
+    this.work(x, z, 900, 120);
+    this.propsAt.set(1e9, 0);
+    this.envDirty = true;
+    this.envN = 0;
+    this.fade = 0;
+    this.t0 = 0;
+  }
+  /** 모형의 작은 조각(반지름 0.7m 아래)은 그림자를 따로 그리지 않음 — 수백 조각이라 휴대폰에 부담 */
+  private noCast: THREE.Object3D[] = [];
+  private thin(o: THREE.Object3D) {
+    o.traverse((c) => {
+      const m = c as THREE.Mesh;
+      if (!m.isMesh || !m.castShadow) return;
+      if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+      const s = m.getWorldScale(tmpV);
+      if (m.geometry.boundingSphere!.radius * Math.max(s.x, s.y, s.z) > 0.7) return;
+      m.castShadow = false;
+      this.noCast.push(m);
+    });
+  }
+  exit() {
+    this.noCast.forEach((o) => (o.castShadow = true));
+    this.noCast = [];
+    for (const [o, s] of this.home) {
+      for (const c of o.children) c.visible = true;
+      s.p.add(o);
+      o.visible = s.v;
+    }
+    this.home.clear();
+  }
+  setMe(look: AvatarLook | null) {
+    const hanbok = look?.outfit === "hanbok";
+    const kind = !look ? 8 : hanbok ? (look.hat === "gat" ? 6 : 5) : ({ tee: 8, hoodie: 4, dress: 7, suit: 2, hanbok: 5 } as const)[look.outfit];
+    const c = new THREE.Color(OUTFIT_COLORS[look?.outfitColor ?? 7] ?? "#2f3542");
+    const hsl = { h: 0, s: 0, l: 0 };
+    c.getHSL(hsl);
+    c.setHSL(hsl.h, hsl.s * 0.55, Math.min(0.78, hsl.l * 0.72)); // 옷감답게 가라앉힌 색
+    const hair = look && look.hairColor < 4 ? ["#120e0c", "#33231a", "#6b4a2a", "#9a8250"][look.hairColor] : (HAIR_COLORS[look?.hairColor ?? 0] ?? "#120e0c");
+    this.me = this.life.me(kind, "#" + c.getHexString(), hair, hanbok ? "#34406e" : undefined);
+  }
+
+  /** 하늘·해·날씨 */
+  setEnv(L: EnvLook, env: EnvState) {
+    const { el, dir } = sunPosition(envDate(env.time));
+    const cloud = env.weather === "clear" ? 0.12 : env.weather === "cloudy" ? 0.72 : 1;
+    this.cloud = cloud;
+    const day = THREE.MathUtils.smoothstep(el, -4, 9);
+    this.night = 1 - THREE.MathUtils.smoothstep(el, -7, 3);
+    U.uNight.value = this.night;
+    U.uWet.value = env.weather === "rain" ? 1 : 0;
+    U.uSnow.value = env.weather === "snow" ? 1 : 0;
+    this.fall.set(env.weather === "rain" || env.weather === "snow" ? env.weather : "none", this.h.renderer.domElement.height);
+    const warm = 1 - THREE.MathUtils.smoothstep(el, 3, 30);
+    const moon = el < -2;
+    this.sunDir.copy(moon ? tmpV.set(-0.45, 0.72, 0.4).normalize() : dir);
+    if (!moon && this.sunDir.y < 0.05) this.sunDir.setY(0.05).normalize();
+    const c = new THREE.Color(1, 0.955, 0.885).lerp(new THREE.Color(1, 0.6, 0.3), warm * warm * 0.85);
+    if (moon) c.set(0.55, 0.66, 1);
+    this.sun.color.copy(c);
+    const k = cloud > 0.5 ? 0.12 : 1;
+    this.sun.intensity = moon ? 0.1 : (1.2 + 8.6 * THREE.MathUtils.smoothstep(el, 0, 26)) * k;
+    this.sun.shadow.intensity = cloud > 0.5 ? 0.6 : 1;
+    this.sun.position.copy(this.sunDir);
+    if (this.sky.set(L, this.sunDir, moon ? new THREE.Color(0.02, 0.025, 0.04) : c, cloud)) this.envDirty = true;
+    this.fog.color.copy(this.sky.horizon);
+    const dust = Math.max(0, env.dust - 1);
+    this.fog.density = (0.00024 + dust * 0.0004) * (env.weather === "rain" ? 3 : env.weather === "snow" ? 5 : cloud > 0.5 ? 1.7 : 1) * (0.6 + 0.4 * day);
+    this.exposure = 0.92 + 1.15 * (1 - day) + (cloud > 0.5 ? 0.28 : 0) + 0.25 * warm * day;
+    const b = 0.09 * this.sun.intensity * Math.max(0.12, this.sunDir.y);
+    U.uBounce.value.setRGB(b * c.r + 0.05 * day, b * c.g * 0.97 + 0.05 * day, b * c.b * 0.92 + 0.05 * day);
+    this.scene.environmentIntensity = 1.32;
+    this.fill.intensity = 0.05 + 0.16 * this.night;
+    this.fill.color.setRGB(0.5, 0.58, 0.8);
+    this.fill.groundColor.setRGB(0.5, 0.42, 0.32);
+  }
+
+  // ───────── 걷기에 쓰는 셈
+  floor(x: number, z: number) {
+    return Y0 + this.h.heightAt(x, z) + this.field.step(x, z);
+  }
+  /** 담·기둥·나무·차에 부딪히는가 */
+  blocked(x: number, z: number) {
+    if (this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.3) return true;
+    for (const p of this.propHits) if (Math.hypot(p.x - x, p.z - z) < p.r + 0.18) return true;
+    return this.life.hit(x, z);
+  }
+  /** 가려는 자리를 벽·기둥 겉으로 밀어냄 (못 가면 null) */
+  slide(x: number, z: number): [number, number] | null {
+    for (let k = 0; k < 2; k++) {
+      for (const p of this.propHits) {
+        const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), R = p.r + 0.24;
+        if (d >= R) continue;
+        const a = Math.atan2(dz, dx) + 0.35; // 정면으로 부딪쳐도 옆으로 돌아가게 조금 틀어 밀기
+        x = p.x + Math.cos(a) * R;
+        z = p.z + Math.sin(a) * R;
+      }
+      const w = this.field.wall(x, z);
+      if (w < 0.34) {
+        const gx = this.field.wall(x + 0.04, z) - this.field.wall(x - 0.04, z), gz = this.field.wall(x, z + 0.04) - this.field.wall(x, z - 0.04);
+        const g = Math.hypot(gx, gz);
+        if (g < 1e-4) return null;
+        x += (gx / g) * (0.345 - w);
+        z += (gz / g) * (0.345 - w);
+      }
+    }
+    if (this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.25 || this.life.hit(x, z)) return null;
+    return [x, z];
+  }
+  /** 카메라가 벽에 박히는가 */
+  camBlocked(x: number, z: number) {
+    return this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.35;
+  }
+
+  // ───────── 프레임
+  update(t: number, dt: number, p: { x: number; y: number; z: number; face: number; speed: number; camYaw: number; hide?: boolean }, cam: THREE.PerspectiveCamera) {
+    this.t0 += dt;
+    U.uTime.value = t;
+    this.nearGround(p.x, p.z, 4);
+    this.work(p.x, p.z, this.t0 < 1 ? 14 : 4);
+    if (!this.far) this.bakeTrees();
+    if (Math.hypot(this.propsAt.x - p.x, this.propsAt.y - p.z) > 7 || (this.jobs.length && this.built.walls !== this.lastWalls)) {
+      this.lastWalls = this.built.walls;
+      this.fillProps(p.x, p.z);
+    }
+    const ph = phase(t);
+    let dirty: Pool | null = null;
+    for (const s of this.signals) {
+      const g = (s.it.ns ? ph.ns : ph.ew) ? 1 : 0;
+      if (s.it.a[1] !== g) {
+        s.it.a[1] = g;
+        const at = s.pool.mesh.geometry.getAttribute("iA") as THREE.InstancedBufferAttribute;
+        at.setY(s.i, g);
+        at.needsUpdate = true;
+        dirty = s.pool;
+      }
+    }
+    void dirty;
+    const m = this.me;
+    if (m) {
+      m.x = p.x;
+      m.y = p.y;
+      m.z = p.z;
+      m.ry = p.face;
+      const want = p.speed < 0.1 ? 0 : Math.min(1.6, 0.55 + p.speed * 0.18);
+      m.am += (want - m.am) * Math.min(1, dt * 7);
+      m.ph += dt * (p.speed < 0.1 ? 0 : 3.6 + 1.25 * p.speed);
+    }
+    this.life.maxPeds = [120, 90, 64, 44][Math.min(3, this.q)];
+    this.life.umbrella = U.uWet.value > 0.5;
+    this.life.maxCars = [36, 28, 20, 14][Math.min(3, this.q)];
+    this.life.update(t, dt, p.x, p.z, p.camYaw, p.hide ? null : m, cam.position, () => {
+      for (const i of this.parked) this.life.parked(i.k, i.x, i.y, i.z, i.ry, i.a, i.t, Math.hypot(i.x - p.x, i.z - p.z));
+    });
+  }
+  private lastWalls = -1;
+  private adapt = 0;
+
+  render(cam: THREE.PerspectiveCamera, dt: number) {
+    const r = this.h.renderer;
+    U.uEye.value.copy(cam.position);
+    this.sky.dome.position.copy(cam.position);
+    this.sky.dome.updateMatrixWorld();
+    // 둘레 반사: 첫 프레임은 하늘만으로, 그다음 실제 거리까지 찍음. 70m 옮기면 다시
+    const far = this.envAt.distanceTo(cam.position) > 70;
+    if (this.envDirty || far) {
+      const at = tmpV.set(cam.position.x, cam.position.y + 7, cam.position.z);
+      const sh = r.shadowMap.autoUpdate;
+      r.shadowMap.autoUpdate = false; // 그림자는 화면용 것을 그대로 (면마다 다시 그리지 않게)
+      if (this.envN === 0) {
+        const s = new THREE.Scene();
+        s.add(this.sky.dome);
+        this.scene.environment = this.sky.capture(s, at);
+        this.scene.add(this.sky.dome);
+      } else {
+        const hide = [this.life.group, this.fall.group, ...this.home.keys()].filter((o) => o.visible);
+        hide.forEach((o) => (o.visible = false));
+        this.scene.environment = this.sky.capture(this.scene, at);
+        hide.forEach((o) => (o.visible = true));
+        this.envDirty = false;
+        this.envAt.copy(cam.position);
+      }
+      this.envN++;
+      r.shadowMap.autoUpdate = sh;
+    }
+    // 눈이 그늘에 익듯: 좁은 골목·그늘에선 조금 밝게
+    const open = this.field.sky(cam.position.x, cam.position.z, cam.position.y - 1.5);
+    const want = 1.62 - 0.62 * THREE.MathUtils.smoothstep(open, 0.25, 0.85);
+    this.adapt += (want - this.adapt) * (this.adapt ? Math.min(1, dt * 1.2) : 1);
+    this.fade = Math.min(1, this.fade + Math.min(0.1, dt) * 2.4);
+    this.tune(performance.now());
+    r.toneMapping = THREE.NoToneMapping;
+    this.post.render(this.scene, cam, this.exposure * this.adapt * (0.02 + 0.98 * this.fade * this.fade), this.night);
+  }
+
+  /** 기기가 버거워하면 안쪽 그림 크기·사람 수·그림자를 한 단계씩 낮춤 (넉넉하면 되돌림) */
+  private tune(now: number) {
+    const v = this.h.renderer.getDrawingBufferSize(new THREE.Vector2());
+    const cap = Math.min(1, Math.sqrt((this.touch ? 1.35e6 : 2.6e6) / (v.x * v.y)));
+    if (StreetWorld.fixed !== null) this.q = StreetWorld.fixed;
+    else if (this.lastT && this.t0 > 2 && !document.hidden) {
+      this.ft.push(now - this.lastT);
+      if (this.ft.length >= 50) {
+        const s = [...this.ft].sort((a, b) => a - b)[25];
+        this.ft = [];
+        if (now < this.hold) {
+          // 낮춰도 빨라지지 않던 기기(절전 모드로 초당 30장에 묶인 경우 등): 잠시 그대로 둠
+        } else if (s > 27 && this.q < 4) {
+          this.fail = this.prev && s > this.prev * 0.94 ? this.fail + 1 : 0;
+          this.prev = s;
+          if (this.fail >= 2) {
+            this.q = Math.max(this.best, this.q - 2);
+            this.hold = now + 60_000;
+            this.fail = this.prev = 0;
+          } else this.q++;
+        }
+        else if (s < 14.5 && this.q > this.best && this.good++ > 5) {
+          this.q--;
+          this.good = 0;
+        } else if (s >= 14.5) this.good = 0;
+      }
+    }
+    this.lastT = now;
+    this.post.scale = cap * [1, 0.9, 0.78, 0.68, 0.58][this.q];
+    this.post.samples = this.q >= 3 ? 2 : 4;
+    this.post.useAO = this.q < 4;
+    const far = [150, 130, 100, 80, 60][this.q];
+    if (this.sun.shadow.camera.far !== far) this.sun.shadow.camera.far = far;
+  }
+  private good = 0;
+  private touch = matchMedia("(pointer: coarse)").matches;
+  private prev = 0;
+  private fail = 0;
+  private hold = 0;
+  private best = 0;
+
+  /** 직접 만든 효과를 켜고 끄기 (넣은 화면과 뺀 화면 비교용): wet 젖은 길 반사, room 유리 안 가게 속 */
+  effect(k: "wet" | "room", on: boolean) {
+    if (k === "wet") this.post.useWet = on;
+    else U.uRoom.value = on ? 1 : 0;
+  }
+  get stats() {
+    return { q: this.q, jobs: this.jobs.length, night: +this.night.toFixed(2), scale: +this.post.scale.toFixed(2), bytes: this.a.bytes, props: this.placed.props.n, trees: this.placed.trees.n, ...this.life.stats };
+  }
+
+  dispose() {
+    this.exit();
+    this.life.dispose();
+    this.sky.dispose();
+    this.fall.dispose();
+    this.post.dispose();
+    this.atlas?.dispose();
+    this.far?.dispose();
+    for (const p of [...this.props.values(), ...this.trees.values()]) p.dispose();
+    this.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      m.geometry.dispose();
+      if ((m as unknown as THREE.InstancedMesh).isInstancedMesh) (m as unknown as THREE.InstancedMesh).dispose();
+    });
+    this.sun.dispose();
+    this.scene.clear();
+    for (const m of Object.values(this.mats)) m.dispose();
+    releaseAssets(this.a);
+  }
+}
+
+function mirrorX(g: THREE.BufferGeometry) {
+  const o = g.clone();
+  const p = o.getAttribute("position"), n = o.getAttribute("normal");
+  const N = new Float32Array(n.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    p.setX(i, -p.getX(i));
+    N[i * 3] = -n.getX(i);
+    N[i * 3 + 1] = n.getY(i);
+    N[i * 3 + 2] = n.getZ(i);
+  }
+  o.setAttribute("normal", new THREE.BufferAttribute(N, 3));
+  const ix = o.index!.array;
+  for (let i = 0; i < ix.length; i += 3) {
+    const t = ix[i];
+    ix[i] = ix[i + 1];
+    ix[i + 1] = t;
+  }
+  return o;
+}

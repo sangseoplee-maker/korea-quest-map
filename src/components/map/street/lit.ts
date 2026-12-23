@@ -1,0 +1,92 @@
+/** 걸어보기 재질이 함께 쓰는 값과 셰이더 조각 */
+import * as THREE from "three";
+
+export const U = {
+  uTime: { value: 0 },
+  uNight: { value: 0 }, // 0 낮 ~ 1 밤
+  uWet: { value: 0 },
+  uRoom: { value: 1 }, // 가게 안 보이기 (비교해 볼 때 0)
+  uSnow: { value: 0 },
+  uEye: { value: new THREE.Vector3() },
+  uBounce: { value: new THREE.Color(0.2, 0.19, 0.17) }, // 햇빛 받은 땅·벽에서 되튄 빛
+  uLamp: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -999, 0, 0)) }, // 밤: 가까운 가로등 8개 (자리, 세기)
+};
+
+export const NOISE = `
+float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+vec2 h22(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0)), f.x), f.y); }
+float fbm(vec2 p){ return vn(p) * 0.55 + vn(p * 2.3 + 7.1) * 0.29 + vn(p * 5.1 + 3.7) * 0.16; }
+`;
+
+/** 둘레가 막힌 만큼 주변광을 줄이고(sAO), 햇빛이 되튀는 빛을 조금 더함 */
+export const AO = `
+  reflectedLight.indirectDiffuse *= sAO;
+  reflectedLight.indirectDiffuse += diffuseColor.rgb * uBounce * (1.0 - 0.55 * sAO) * sBounce;
+  reflectedLight.indirectSpecular *= sRefl * mix(1.0, sAO, clamp(roughnessFactor * 1.6, 0.0, 1.0));
+  if (uNight > 0.03) {
+    vec3 Lk = vec3(0.0), Ls = vec3(0.0);
+    vec3 nW = normalize((vec4(normal, 0.0) * viewMatrix).xyz), vWd = normalize(uEye - vW);
+    for (int i = 0; i < 8; i++) {
+      vec3 q = uLamp[i].xyz - vW; float d2 = dot(q, q);
+      if (d2 > 900.0) continue;
+      vec3 qn = q * inversesqrt(d2);
+      float at = uLamp[i].w / (d2 + 3.0) * smoothstep(900.0, 300.0, d2) * smoothstep(-0.15, 0.55, qn.y);
+      Lk += vec3(1.0, 0.80, 0.56) * at * max(0.0, dot(nW, qn));
+      Ls += vec3(1.0, 0.80, 0.56) * at * pow(max(0.0, dot(nW, normalize(qn + vWd))), mix(160.0, 8.0, roughnessFactor)) * (1.0 - roughnessFactor);
+    }
+    reflectedLight.directDiffuse += (diffuseColor.rgb * Lk * mix(0.6, 1.0, sAO) + Ls * 0.5) * uNight;
+  }
+`;
+
+type Patch = {
+  key: string;
+  vertHead?: string;
+  /** #include <begin_vertex> 뒤 (transformed) */
+  vert?: string;
+  /** #include <beginnormal_vertex> 뒤 (objectNormal) */
+  vertN?: string;
+  /** #include <project_vertex> 뒤 */
+  vertEnd?: string;
+  fragHead?: string;
+  /** 색·거칠기·금속·법선(nView)·발광 정하기: diffuseColor, sRough, sMetal, sAO, sBounce, sEmis, sSpec 사용 */
+  frag: string;
+  uniforms?: Record<string, THREE.IUniform>;
+};
+
+/** MeshStandardMaterial에 거리 셰이더를 끼움 (그림자·안개·환경 반사는 three 것을 그대로 씀) */
+export function streetMaterial(p: Patch, params: THREE.MeshStandardMaterialParameters = {}) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, ...params });
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U, p.uniforms);
+    sh.vertexShader = (p.vertHead ?? "") + "\nvarying vec3 vW;\n" + sh.vertexShader;
+    if (p.vertN) sh.vertexShader = sh.vertexShader.replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\n" + p.vertN);
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\n" + (p.vert ?? ""))
+      .replace(
+        "#include <project_vertex>",
+        `#include <project_vertex>
+  vec4 sW = vec4(transformed, 1.0);
+  #ifdef USE_INSTANCING
+    sW = instanceMatrix * sW;
+  #endif
+  vW = (modelMatrix * sW).xyz;
+${p.vertEnd ?? ""}`,
+      );
+    sh.fragmentShader =
+      "precision highp sampler2DArray;\nvarying vec3 vW;\nuniform float uTime;\nuniform float uNight;\nuniform float uWet;\nuniform float uRoom;\nuniform float uSnow;\nuniform vec3 uEye;\nuniform vec3 uBounce;\nuniform vec4 uLamp[8];\n" +
+      NOISE +
+      (p.fragHead ?? "") + "\n" +
+      sh.fragmentShader
+        .replace("#include <color_fragment>", "float sRough = roughness, sMetal = metalness, sAO = 1.0, sBounce = 1.0, sSpec = 0.04, sRefl = 1.0;\nvec3 sEmis = vec3(0.0);\nvec3 sN = vec3(0.0);\n")
+        .replace("#include <roughnessmap_fragment>", "")
+        .replace("#include <metalnessmap_fragment>", "")
+        .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${p.frag}\n  float roughnessFactor = sRough;\n  float metalnessFactor = sMetal;`)
+        .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += sEmis;")
+        .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n  material.specularColor = mix(vec3(sSpec), diffuseColor.rgb, sMetal);")
+        .replace("#include <aomap_fragment>", AO);
+  };
+  m.customProgramCacheKey = () => "kqm-street-" + p.key;
+  return m;
+}

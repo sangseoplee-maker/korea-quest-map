@@ -30,6 +30,7 @@ import { buildGyeongbokHallsMap, GB_SPOTS } from "./gyeongbokHalls";
 import { DEFAULT_ENV, envLook, palette, season, type EnvLook, type EnvState } from "./environment";
 import { FACADE, Fireworks, patchFacade, Precipitation, SkyBackground, treeSpots } from "./effects";
 import { buildAvatar, type AvatarModel } from "./avatar3d";
+import type { StreetWorld } from "./street"; // 걸어보기 거리 세계 — 걷기 시작할 때만 받아 옴 (startStreet)
 import { buildShop } from "./shop3d";
 import { buildGift, PickupBurst, type GiftModel } from "./drop3d";
 import type { ShopDeco } from "@/lib/shopDeco";
@@ -1099,6 +1100,7 @@ export class SceneController {
   private disposed = false;
   dispose() {
     this.disposed = true;
+    this.stopStreet(true);
     cancelAnimationFrame(this.raf);
     this.ro.disconnect();
     disposeTree(this.world);
@@ -1125,6 +1127,9 @@ export class SceneController {
   }
 
   private clearWorld() {
+    const again = !!this.walk && !!this.street;
+    this.stopStreet(true);
+    if (again) window.setTimeout(() => this.walk && this.startStreet()); // 지도 스타일만 바뀐 것: 새로 지은 뒤 다시
     for (const g of [this.buildingsGroup, this.landmarksGroup, this.treesGroup, this.animGroup]) {
       disposeTree(g);
       g.clear();
@@ -1491,8 +1496,15 @@ export class SceneController {
   private walkKeys = new Set<string>();
   private walkGrid = new Map<string, number[]>();
   private walkRoot = new THREE.Group();
+  /** 실제 거리처럼 지은 걷기 장면 (street/). 받기 전·못 받았을 때는 null이고 예전 걷기 화면 그대로 */
+  private street: StreetWorld | null = null;
+  private streetGen = 0;
+  private streetDrop = 0;
+  private treeAt: { x: number; z: number; pine?: boolean }[] = [];
   /** 골목 걷기를 켜고 끈 걸 화면(UI)에 알림 */
   onWalk?: (on: boolean) => void;
+  /** 거리 풍경을 받기 시작/끝 (걸어보기 화면에 안내) */
+  onStreetLoad?: (on: boolean) => void;
   /** 걷다가 지도 끝에 닿으면 그 바깥 점(이웃 지역 찾기용)과 걷던 방향, 떨어지면 null */
   onWalkEdge?: (p: { lat: number; lon: number; face: number } | null, areaId: string) => void;
   private walkEdge = false;
@@ -1507,6 +1519,7 @@ export class SceneController {
     if (!on) {
       const w = this.walk!;
       this.walk = null;
+      this.stopStreet();
       if (this.walkEdge) {
         this.walkEdge = false;
         this.onWalkEdge?.(null, "");
@@ -1551,6 +1564,76 @@ export class SceneController {
     this.avatarRoot.visible = false;
     this.wake();
     this.onWalk?.(true);
+    this.startStreet();
+  }
+
+  // ───────── 실제 거리 장면 (street/): 지금은 경복궁 지역만
+  private startStreet() {
+    if (this.meta?.id !== "gyeongbok" || !this.data || this.dem) return;
+    window.clearTimeout(this.streetDrop);
+    const gen = ++this.streetGen;
+    const alive = () => gen === this.streetGen && !!this.walk && !this.disposed;
+    const go = (w: StreetWorld) => {
+      if (!this.walk) return;
+      this.street = w;
+      w.enter(this.walk.pos.x, this.walk.pos.z, this.avatarLook ?? DEFAULT_LOOK);
+      w.setEnv(this.look, this.env);
+      // 새 거리에서 막힌 자리(담·나무)면 가까운 빈자리로
+      const p = this.walk.pos;
+      for (let r = 0; r < 14 && w.blocked(p.x, p.z); r += 0.7) {
+        const a = r * 2.4;
+        if (!w.blocked(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r)) p.set(p.x + Math.cos(a) * r, p.y, p.z + Math.sin(a) * r);
+      }
+      p.y = this.floorAt(p.x, p.z, p.y);
+      this.walk.dist = 3.6;
+      this.walk.pitch = 0.05;
+      this.wake();
+    };
+    if (this.street) return go(this.street);
+    const { hw, hd } = this.extent;
+    const data = this.data;
+    const rounds = this.landmarkClears.filter((c) => !this.dioFeet.some((f) => Math.hypot(f.x - c.x, f.z - c.z) < 1));
+    this.onStreetLoad?.(true);
+    void import("./street")
+      .then((m) =>
+        m.StreetWorld.create({
+          renderer: this.renderer,
+          data,
+          hw,
+          hd,
+          origin: areaOrigin(this.meta!),
+          heightAt: (x, z) => this.heightAt(x, z),
+          // 모형이 선 자리는 네모 발자국만 비우고, 발자국이 없는 옛 모형은 둥근 자리로
+          cleared: (x, z) => this.onDioFoot(x, z) || rounds.some((c) => Math.hypot(c.x - x, c.z - z) < c.r),
+          landmarks: [this.landmarksGroup],
+          trees: this.treeAt,
+          season: season(),
+          low: this.env.quality === "low",
+        }, alive),
+      )
+      .then((w) => w && (alive() ? go(w) : w.dispose()))
+      .catch((e) => console.warn("거리 장면을 받지 못해 기본 걷기로 보여 줌", e))
+      .finally(() => this.onStreetLoad?.(false));
+  }
+  /** 걷기를 끝내면 빌린 모형을 지도로 돌려놓고, 잠시 뒤 메모리를 비움 (바로 다시 걸으면 그대로 씀) */
+  private stopStreet(now = false) {
+    this.streetGen++;
+    window.clearTimeout(this.streetDrop);
+    const w = this.street;
+    if (!w) return;
+    w.exit();
+    if (this.festGroup) this.festGroup.visible = true;
+    const drop = () => {
+      if (this.street !== w || (this.walk && !now)) return;
+      this.street = null;
+      w.dispose();
+    };
+    if (now) drop();
+    else this.streetDrop = window.setTimeout(drop, 60_000);
+    this.applyEnv();
+  }
+  get streetStats() {
+    return this.street?.stats;
   }
 
   /** 조이스틱 입력 (x: 오른쪽 +, y: 앞 +, 길이 1 이하) */
@@ -1591,6 +1674,7 @@ export class SceneController {
   private blocked(x: number, z: number) {
     const { hw, hd } = this.extent;
     if (Math.abs(x) > hw - 2 || Math.abs(z) > hd - 2 || this.stream?.blocks(x, z)) return true;
+    if (this.street && this.walk) return this.street.blocked(x, z);
     const ids = this.walkGrid.get(Math.floor(x / 20) + "," + Math.floor(z / 20));
     if (ids) {
       const b = this.data!.b;
@@ -1778,7 +1862,8 @@ export class SceneController {
       const fx = Math.sin(w.camYaw), fz = Math.cos(w.camYaw);
       const mx = fx * iy - fz * ix, mz = fz * iy + fx * ix; // 오른쪽 = (-cos, sin)
       const ml = Math.hypot(mx, mz) || 1;
-      const sp = (run ? 9 : 4.2) * mag * dt;
+      const st = this.street;
+      const sp = (st ? (run ? 6 : 2.7) : run ? 9 : 4.2) * mag * dt; // 실제 거리에선 사람 걸음에 가깝게
       const nx = w.pos.x + (mx / ml) * sp, nz = w.pos.z + (mz / ml) * sp;
       // 벽에 닿으면 미끄러지듯 (x만·z만). 모형 위에선 1.3m 넘는 턱도 벽
       const tryAt = (x: number, z: number) => {
@@ -1788,7 +1873,17 @@ export class SceneController {
         w.pos.set(x, y, z);
         return true;
       };
-      if (!tryAt(nx, nz) && !tryAt(nx, w.pos.z)) tryAt(w.pos.x, nz);
+      if (st) {
+        // 25cm씩 나눠 걸으며 벽·기둥 겉을 따라 비켜 감
+        const n = Math.ceil(sp / 0.25);
+        for (let i = 0; i < n; i++) {
+          const p = st.slide(w.pos.x + ((mx / ml) * sp) / n, w.pos.z + ((mz / ml) * sp) / n);
+          if (!p || Math.abs(p[0]) > this.extent.hw - 2 || Math.abs(p[1]) > this.extent.hd - 2) break;
+          const y = this.floorAt(p[0], p[1], w.pos.y);
+          if (y - w.pos.y > 1.3) break;
+          w.pos.set(p[0], y, p[1]);
+        }
+      } else if (!tryAt(nx, nz) && !tryAt(nx, w.pos.z)) tryAt(w.pos.x, nz);
       const want = Math.atan2(mx, mz);
       let d = want - w.face;
       d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -1816,6 +1911,11 @@ export class SceneController {
         } else this.onWalkEdge?.(null, this.meta.id);
       }
     }
+    if (this.street) {
+      const sp = mag > 0.08 ? (run ? 6 : 2.7) * mag : 0;
+      this.street.update(t, dt, { x: w.pos.x, y: w.pos.y, z: w.pos.z, face: w.face, speed: sp, camYaw: w.camYaw, hide: this.camD < 0.95 }, this.persp);
+      return;
+    }
     const g = w.model.group;
     g.position.copy(w.pos);
     g.rotation.y = w.face;
@@ -1828,7 +1928,7 @@ export class SceneController {
   private floorAt(x: number, z: number, from: number) {
     const cg = this.stream?.floorY(x, z); // 청계천 다리·보도·광장
     if (cg !== undefined && cg !== null) return cg;
-    const g = this.heightAt(x, z) + 0.62 + (this.dem ? 0.9 : 0); // 길 띠 높이 (addRoads)
+    const g = this.street && this.walk ? this.street.floor(x, z) : this.heightAt(x, z) + 0.62 + (this.dem ? 0.9 : 0); // 길 띠 높이 (addRoads)
     if (!this.onDioFoot(x, z)) return g;
     this.walkRay.set(tmpA.set(x, from + 1.3, z), tmpB.set(0, -1, 0));
     this.walkRay.far = from + 1.3 - g + 30;
@@ -1840,6 +1940,7 @@ export class SceneController {
   private walkCamera() {
     const w = this.walk!;
     const fx = Math.sin(w.camYaw), fz = Math.cos(w.camYaw);
+    if (this.street) return this.streetCamera(fx, fz);
     let d = w.dist;
     for (; d > 1.6; d -= 0.4) if (!this.blocked(w.pos.x - fx * d * Math.cos(w.pitch), w.pos.z - fz * d * Math.cos(w.pitch))) break;
     const eye = new THREE.Vector3(w.pos.x - fx * d * Math.cos(w.pitch), w.pos.y + 1.7 + d * Math.sin(w.pitch), w.pos.z - fz * d * Math.cos(w.pitch));
@@ -1856,6 +1957,47 @@ export class SceneController {
     this.az = this.azGoal = w.camYaw + Math.PI;
     this.fog.near = 120;
     this.fog.far = 120 + 900 * Math.min(1.2, this.look.fogK);
+  }
+
+  private camD = 3;
+  private camO = 0.42;
+  private camY = 0;
+  /** 거리 장면 카메라: 오른쪽 어깨 뒤, 눈높이에 가깝게 (벽에 막히면 바로 당기고, 풀리면 천천히 물러남) */
+  private streetCamera(fx: number, fz: number) {
+    const w = this.walk!, st = this.street!;
+    const cp = Math.cos(w.pitch);
+    const reach = (o: number) => {
+      let d = 0.3;
+      while (d < w.dist && !st.camBlocked(w.pos.x - fz * o - fx * (d + 0.2) * cp, w.pos.z + fx * o - fz * (d + 0.2) * cp)) d += 0.15;
+      return d;
+    };
+    // 어깨 오른쪽이 좁으면 가운데·왼쪽으로
+    let off = 0.42, d = reach(off);
+    for (const o of [0.1, -0.3]) {
+      if (d > 1.6) break;
+      const e = reach(o);
+      if (e > d + 0.4) [off, d] = [o, e];
+    }
+    this.camO += (off - this.camO) * 0.12;
+    const sx = -fz * this.camO, sz = fx * this.camO;
+    this.camD = d < this.camD ? d : this.camD + (d - this.camD) * 0.08;
+    if (Math.abs(this.camY - w.pos.y) > 3) this.camY = w.pos.y;
+    this.camY += (w.pos.y - this.camY) * 0.2; // 턱을 오르내릴 때 덜컥이지 않게
+    const y = this.camY + 1.56, k = Math.min(1, this.camD / 1.2);
+    const ex = w.pos.x + sx * k - fx * this.camD * cp, ez = w.pos.z + sz * k - fz * this.camD * cp;
+    const ey = Math.max(st.floor(ex, ez) + 0.25, y + this.camD * Math.sin(w.pitch));
+    const c = this.persp;
+    c.aspect = this.w / this.h;
+    c.fov = c.aspect < 0.8 ? 66 : 52;
+    c.near = 0.12;
+    c.far = 14000;
+    c.updateProjectionMatrix();
+    c.position.set(ex, ey, ez);
+    c.lookAt(ex + fx * 10 * cp, ey - 10 * Math.sin(w.pitch) - 0.2, ez + fz * 10 * cp);
+    this.target.set(w.pos.x, w.pos.y, w.pos.z);
+    this.targetGoal.copy(this.target);
+    this.viewH = this.viewHGoal = 70;
+    this.az = this.azGoal = w.camYaw + Math.PI;
   }
 
   private onDioFoot(x: number, z: number) {
@@ -1900,9 +2042,11 @@ export class SceneController {
     if (!fx) return;
     dimNightGlow(fx.group, night);
     this.landmarksGroup.add(fx.group);
+    this.festGroup = fx.group;
     this.animators.push((t) => fx.update(t));
   }
 
+  private festGroup: THREE.Object3D | null = null;
   /** 랜드마크 (밤에는 조명이 켜진 모델로 교체) */
   private landmarkClears: { x: number; z: number; r: number }[] = [];
   private buildLandmarks() {
@@ -2791,6 +2935,7 @@ export class SceneController {
     const onWater = (x: number, z: number) => wbox.some((w) => x > w.x0 - 3 && x < w.x1 + 3 && z > w.z0 - 3 && z < w.z1 + 3 && inPoly(x, z, w.f));
     // 지도 판 밖으로 삐져나온 나무는 빼기
     const spots = treeSpots(green, this.hills, (x, z) => this.heightAt(x, z) + 0.3).filter((t) => Math.abs(t.x) < hw - 2 && Math.abs(t.z) < hd - 2 && !onWater(t.x, t.z) && (!this.dem || demSlope(this.dem, t.x, t.z) < 0.7) && !this.rockCovers?.(t.x, t.z) && !this.onDioFoot(t.x, t.z) && !this.stream?.inside(t.x, t.z, 3));
+    this.treeAt = spots;
     if (!spots.length) return;
     const s = season();
     const n = spots.length;
@@ -3121,6 +3266,7 @@ export class SceneController {
 
     const kind = this.env.weather === "rain" ? "rain" : this.env.weather === "snow" ? "snow" : "none";
     this.precip.set(kind, Math.min(1800, this.viewH * 0.9));
+    if (this.street && this.walk) this.street.setEnv(L, this.env);
     this.onDaylight?.(L.dayF);
   }
 
@@ -3278,7 +3424,7 @@ export class SceneController {
     this.updateWalk(now / 1000, Math.min(0.25, rawDt)); // 느린 기기에서도 걷는 속도는 실제 시간대로
     this.updateCamera(dt);
     this.watchCamera(now);
-    if (this.view === "anim" || this.walk) this.updateAnim(dt);
+    if (this.view === "anim" || (this.walk && !this.street)) this.updateAnim(dt);
     this.precip.update(dt, this.target);
     const t = now / 1000;
     for (const a of this.animators) a(t, dt);
@@ -3287,6 +3433,21 @@ export class SceneController {
     this.updateOthers(t);
     this.updateDrops(t, dt);
     this.fireworks?.update(dt, this.look.dayF < 0.45 || this.view === "anim");
+    if (this.street && this.walk) {
+      if (this.festGroup) this.festGroup.visible = false; // 지도에서 멀리 보라고 세운 빛기둥은 거리에선 숨김
+      this.street.render(this.persp, dt);
+      this.updateRoute();
+      if (this.others.size > 0 || this.drops.size > 0 || this.bursts.length > 0 || this.routeRoot.children.length > 0) {
+        // 다른 여행자·선물·길 안내선은 거리 위에 겹쳐 그림
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.autoClear = false;
+        this.renderer.clearDepth();
+        this.renderer.render(this.avScene, this.camera);
+        this.renderer.autoClear = true;
+      }
+      this.onFrame?.();
+      return;
+    }
 
     const mini = this.deskLike; // 미니어처(틸트시프트로 주위 흐림)는 미니어처 보기만 — 디오라마 보기는 화면 전체를 또렷하게
     const hi = this.env.quality === "high";

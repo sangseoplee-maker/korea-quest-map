@@ -1,0 +1,245 @@
+/**
+ * 거리 물건 자리 잡기: 가로수·가로등·신호등·볼라드·전봇대·벤치·버스 정류장·세워 둔 차…
+ * 지도 데이터엔 없는 것들이라 "연석에서 0.7m, 7m 간격" 같은 실제 거리의 규칙으로 놓음 (같은 자리는 늘 같은 물건).
+ * 자리는 한 번에 다 정해 칸(32m)에 담아 두고, 걷는 사람 둘레 것만 인스턴스로 그림.
+ */
+import { at, hash, type Line, type StreetField } from "./field";
+import type { Stop } from "./marks";
+import type { AcSpot, ShopSpot } from "./facade";
+
+export interface Item {
+  k: string; // 모형 이름
+  x: number;
+  y: number;
+  z: number;
+  ry: number;
+  s: number;
+  a: [number, number, number, number]; // iA
+  t: [number, number, number]; // iT
+  ns?: boolean; // 신호등: 남북 방향 차로를 보는가
+  r?: number; // 부딪히는 반지름
+}
+const CELL = 32;
+export class Spots {
+  private g = new Map<number, Item[]>();
+  n = 0;
+  add(i: Item) {
+    const k = (Math.floor(i.x / CELL) + 512) * 1024 + Math.floor(i.z / CELL) + 512;
+    const l = this.g.get(k);
+    if (l) l.push(i);
+    else this.g.set(k, [i]);
+    this.n++;
+  }
+  near(x: number, z: number, R: number, cb: (i: Item, d: number) => void) {
+    for (let gx = Math.floor((x - R) / CELL); gx <= Math.floor((x + R) / CELL); gx++)
+      for (let gz = Math.floor((z - R) / CELL); gz <= Math.floor((z + R) / CELL); gz++) {
+        const l = this.g.get((gx + 512) * 1024 + gz + 512);
+        if (!l) continue;
+        for (const i of l) {
+          const d = Math.hypot(i.x - x, i.z - z);
+          if (d < R) cb(i, d);
+        }
+      }
+  }
+}
+
+/** 차 색: 한국 길에 흔한 흰·검·회·은색이 대부분 */
+export const PAINT: [number, number, number][] = [
+  [0.78, 0.78, 0.76], [0.8, 0.8, 0.79], [0.72, 0.72, 0.7], [0.012, 0.012, 0.014], [0.018, 0.019, 0.022], [0.09, 0.095, 0.1], [0.19, 0.2, 0.21], [0.42, 0.43, 0.44], [0.02, 0.035, 0.09], [0.24, 0.02, 0.02], [0.05, 0.08, 0.07], [0.3, 0.27, 0.22],
+];
+export const paint = (h: number) => PAINT[Math.floor(h * h * 0.999 * PAINT.length)];
+/** 차마다 앞바퀴 z, 뒷바퀴 z, 바퀴 반지름, 앞뒤 반길이 */
+export const CAR: Record<string, { f: number; r: number; R: number; L: number }> = {
+  c_sedan: { f: 1.44, r: -1.42, R: 0.338, L: 2.45 },
+  c_suv: { f: 1.36, r: -1.32, R: 0.362, L: 2.25 },
+  c_kei: { f: 1.24, r: -1.24, R: 0.29, L: 1.8 },
+  c_truck: { f: 1.72, r: -1.05, R: 0.33, L: 2.55 },
+  c_bus: { f: 3.0, r: -2.75, R: 0.48, L: 5.5 },
+};
+
+export interface Placed {
+  props: Spots;
+  trees: Spots;
+  wires: { x: number; y: number; z: number; ry: number; line: number }[];
+}
+
+export function placeStreet(f: StreetField, stops: Stop[], heightAt: (x: number, z: number) => number, y0: number, treeSpots: { x: number; z: number; pine?: boolean }[]): Placed {
+  const props = new Spots(), trees = new Spots();
+  const wires: Placed["wires"] = [];
+  const r = new Float64Array(4);
+  const floor = (x: number, z: number) => y0 + heightAt(x, z) + f.step(x, z);
+  const put = (k: string, x: number, z: number, ry: number, s = 1, o: Partial<Item> = {}) => props.add({ k, x, y: floor(x, z), z, ry, s, a: [0, 0, hash(Math.round(x * 7) + Math.round(z * 131)), 0], t: [1, 1, 1], ...o });
+  const nearStop = (x: number, z: number, d: number) => stops.some((s) => Math.abs(s.x - x) < d && Math.abs(s.z - z) < d);
+  /** 연석 자리: 선에서 옆으로 나가며 차도가 끝나는 곳 (없으면 -1) */
+  const curb = (px: number, pz: number, nx: number, nz: number, hw: number) => {
+    let prev = f.carriage(px + nx * (hw - 1.5), pz + nz * (hw - 1.5));
+    for (let o = hw - 1.2; o < hw + 4; o += 0.3) {
+      const c = f.carriage(px + nx * o, pz + nz * o);
+      if (prev < 0 && c >= 0) return o - 0.3 * (c / (c - prev));
+      prev = c;
+    }
+    return -1;
+  };
+  const tree = (kind: string, x: number, z: number, s: number) => {
+    const h = hash(Math.round(x * 10) * 31 + Math.round(z * 10));
+    const v = kind === "zelkova" ? 0 : h < 0.5 ? 0 : 1;
+    trees.add({ k: "t_" + kind + v, x, y: y0 + heightAt(x, z) + f.step(x, z) - 0.02, z, ry: h * 40, s: s * (0.86 + 0.26 * hash(Math.round(h * 1e5))), a: [kind === "ginkgo" ? 0 : kind === "zelkova" ? 1 : 2, h, 1, 0], t: [1, 1, 1] });
+  };
+
+  f.lines.forEach((l, li) => {
+    if (l.len < 10) return;
+    if (l.cls >= 2) {
+      const sides = l.dual ? [l.dual > 0 ? -1 : 1] : [-1, 1]; // +1 = 왼쪽
+      for (const sd of sides) {
+        let nextTree = 3 + hash(li * 3 + sd) * 5, nextLamp = 8 + hash(li * 5 + sd) * 12, nextMisc = 14 + hash(li * 7 + sd) * 30, nextBus = 60 + hash(li * 11 + sd) * 160;
+        for (let s = 1; s < l.len - 1; s += 1) {
+          const wantT = s >= nextTree, wantL = s >= nextLamp, wantM = s >= nextMisc, wantB = l.cls === 3 && s >= nextBus;
+          if (!wantT && !wantL && !wantM && !wantB) continue;
+          const p = at(l, s);
+          const nx = p.dz * sd, nz = -p.dx * sd;
+          const o = curb(p.x, p.z, nx, nz, l.hw);
+          if (o < 0) continue;
+          const zn = f.zone(p.x + nx * o, p.z + nz * o);
+          const X = (d: number) => p.x + nx * (o + d), Z = (d: number) => p.z + nz * (o + d);
+          f.roads(X(0.7), Z(0.7), r);
+          const free = f.wall(X(0.7), Z(0.7)) > 1.3 && r[1] > 2.2 && f.building(X(0.7), Z(0.7)) < 0;
+          const toRoad = Math.atan2(-nx, -nz);
+          const corner = nearStop(X(0), Z(0), 9);
+          if (!free) continue;
+          if (wantB && !corner && f.wall(X(2), Z(2)) > 2.2) {
+            put("s_busstop", X(1.75), Z(1.75), toRoad, 1, { r: 0 });
+            nextBus = s + 320;
+            nextTree = Math.max(nextTree, s + 6);
+            continue;
+          }
+          if (wantL && !corner) {
+            put(zn.lamp === "lantern" ? "s_lantern" : "s_lamp", X(0.55), Z(0.55), toRoad, 1, { r: 0.15 });
+            nextLamp = s + (zn.lamp === "lantern" ? 20 : 29);
+            nextTree = Math.max(nextTree, s + 2.6);
+            continue;
+          }
+          if (wantT) {
+            nextTree = s + 6.4 + hash(li * 97 + s) * 1.8;
+            if (zn.tree !== "none" && !corner && hash(li * 31 + s * 7) > 0.07) {
+              tree(zn.tree, X(0.8), Z(0.8), zn.tree === "pine" ? 0.8 : l.cls === 3 ? 0.98 : 0.8);
+              continue;
+            }
+          }
+          if (wantM && !corner) {
+            nextMisc = s + 16 + hash(li * 13 + s) * 34;
+            const h = hash(li * 41 + s * 3);
+            const wide = f.wall(X(2.6), Z(2.6)) > 2.4;
+            if (h < 0.24 && wide) put("s_bench", X(1.0), Z(1.0), toRoad + Math.PI, 1, { r: 0.6 });
+            else if (h < 0.4) put("s_bin", X(0.6), Z(0.6), toRoad, 1, { r: 0.4 });
+            else if (h < 0.56) put("s_cabinet", X(0.75), Z(0.75), toRoad, 1, { r: 0.6 });
+            else if (h < 0.7 && wide) for (let q = 0; q < 5; q++) put("s_bike", X(0.95) + p.dx * (q * 0.62), Z(0.95) + p.dz * (q * 0.62), toRoad + 0.25, 1, { t: q % 2 ? [0.1, 0.42, 0.2] : [0.7, 0.72, 0.7], r: 0.3 });
+            else if (h < 0.8) put("s_planter", X(0.7), Z(0.7), toRoad, 1, { r: 0.5 });
+          }
+        }
+      }
+      return;
+    }
+    if (l.cls < 0) return;
+    // 이면도로·골목: 전봇대, 세워 둔 차, 돌벤치
+    let nextPole = 6 + hash(li * 19) * 14, nextCar = 8 + hash(li * 23) * 10, nextLan = 10 + hash(li * 29) * 8;
+    const psd = hash(li * 37) < 0.5 ? 1 : -1;
+    for (let s = 2; s < l.len - 2; s += 1) {
+      if (s < nextPole && s < nextCar && s < nextLan) continue;
+      const p = at(l, s);
+      const zn = f.zone(p.x, p.z);
+      const ang = Math.atan2(p.dx, p.dz);
+      if (s >= nextPole) {
+        nextPole = s + 27 + hash(li * 43 + s) * 7;
+        if (zn.poles) {
+          let ok = false;
+          for (const sd of [psd, -psd]) {
+            for (let d = l.hw + 0.5; d > l.hw - 1.6 && !ok; d -= 0.35) {
+              const x = p.x + p.dz * sd * d, z = p.z - p.dx * sd * d;
+              if (f.wall(x, z) < 0.32 || f.building(x, z) >= 0 || f.carriage(x, z) < 0.35) continue;
+              put("s_pole", x, z, ang, 1, { r: 0.2 });
+              wires.push({ x, y: floor(x, z), z, ry: ang, line: li * 2 + (sd > 0 ? 1 : 0) });
+              ok = true;
+            }
+            if (ok) break;
+          }
+        }
+      }
+      if (s >= nextLan) {
+        nextLan = s + 17;
+        if (!zn.poles && zn.lamp === "lantern")
+          for (const sd of [psd, -psd]) {
+            const d = l.hw + 0.15, x = p.x + p.dz * sd * d, z = p.z - p.dx * sd * d;
+            if (f.wall(x, z) < 0.35 || f.building(x, z) >= 0 || f.carriage(x, z) < 0.5) continue;
+            put("s_lantern", x, z, ang, zn.craft ? 1 : 0.9, { r: 0.15 });
+            break;
+          }
+      }
+      if (s >= nextCar) {
+        nextCar = s + 5.4 + hash(li * 47 + s) * (zn.poles ? 16 : 40);
+        if (zn.craft || l.cls < 1) continue;
+        const h = hash(li * 53 + s);
+        const sd = h < 0.72 ? -psd : psd;
+        const nm = h < 0.36 ? "c_sedan" : h < 0.66 ? "c_suv" : h < 0.86 ? "c_kei" : "c_truck";
+        const C = CAR[nm];
+        let ok = true;
+        const d = l.hw - 0.75;
+        const x = p.x + p.dz * sd * d, z = p.z - p.dx * sd * d;
+        for (const e of [-C.L, 0, C.L]) {
+          const qx = x + p.dx * e, qz = z + p.dz * e;
+          if (f.wall(qx, qz) < 1.12 || f.building(qx, qz) >= 0 || f.carriage(qx, qz) < 1.5) ok = false;
+        }
+        if (!ok) continue;
+        const q = hash(li * 59 + s);
+        put(nm, x, z, ang + (q < 0.5 ? 0 : Math.PI), 1, { a: [q * 6, 0, q, C.f], t: nm === "c_truck" ? [0.72, 0.74, 0.76] : paint(hash(li * 61 + s)), r: 1.0 });
+      }
+    }
+  });
+
+  // 신호등·횡단보도 볼라드
+  const done: [number, number][] = [];
+  for (const s of stops) {
+    const rx = -s.dz, rz = s.dx;
+    const o = curb(s.x, s.z, rx, rz, s.hw);
+    if (o < 0) continue;
+    const x = s.x + rx * (o + 0.75) + s.dx * 5.6, z = s.z + rz * (o + 0.75) + s.dz * 5.6;
+    if (f.wall(x, z) < 0.7 || f.carriage(x, z) < 0.35 || done.some((d) => Math.hypot(d[0] - x, d[1] - z) < 5)) continue;
+    done.push([x, z]);
+    put("s_signal", x, z, Math.atan2(-rx, -rz), 1, { ns: s.ns, r: 0.2 });
+    for (const sd of [1, -1])
+      for (const e of [0.4, 2.0, 3.6, 5.2]) {
+        const cx = s.x + s.dx * e, cz = s.z + s.dz * e;
+        const c = curb(cx, cz, rx * sd, rz * sd, sd > 0 ? s.hw : Math.max(2, s.hw));
+        if (c < 0) continue;
+        const bx = cx + rx * sd * (c + 0.45), bz = cz + rz * sd * (c + 0.45);
+        if (f.wall(bx, bz) > 0.5 && f.building(bx, bz) < 0) put(f.zone(bx, bz).id === "city" ? "s_bollard2" : "s_bollard", bx, bz, 0, 1, { r: 0.16 });
+      }
+  }
+  // 공원·궁 안 나무 (지도와 같은 자리)
+  for (const t of treeSpots) {
+    if (f.building(t.x, t.z) >= 0 || f.wall(t.x, t.z) < 1.6) continue;
+    f.roads(t.x, t.z, r);
+    if (Math.min(r[0], r[1]) < 1.2) continue;
+    const h = hash(Math.round(t.x * 3) * 17 + Math.round(t.z * 3));
+    tree(t.pine || h < 0.42 ? "pine" : h < 0.8 ? "zelkova" : "ginkgo", t.x, t.z, 0.8 + 0.3 * h);
+  }
+  return { props, trees, wires };
+}
+
+/** 가게 앞 물건·실외기 (건물 벽을 지을 때마다) */
+export function placeShops(f: StreetField, shops: ShopSpot[], acs: AcSpot[], heightAt: (x: number, z: number) => number, y0: number, props: Spots) {
+  for (const a of acs) props.add({ k: "s_ac", x: a.x + a.nx * 0.27, y: a.y, z: a.z + a.nz * 0.27, ry: Math.atan2(a.nx, a.nz), s: 1, a: [0, 0, 0, 0], t: [1, 1, 1] });
+  for (const o of shops) {
+    const h = (j: number) => hash(Math.floor(o.seed * 1e6) + j * 211);
+    const ry = Math.atan2(o.nx, o.nz), ux = o.nz, uz = -o.nx;
+    const place = (k: string, along: number, out: number, extra: Partial<Item> = {}) => {
+      const x = o.x + ux * along + o.nx * out, z = o.z + uz * along + o.nz * out;
+      if (f.building(x, z) >= 0 || f.carriage(x, z) < 0.5) return;
+      props.add({ k, x, y: y0 + heightAt(x, z) + f.step(x, z), z, ry: ry + (h(9) - 0.5) * 0.3, s: 1, a: [0, 0, h(7), 0], t: [1, 1, 1], r: 0.4, ...extra });
+    };
+    if (h(1) < (o.craft ? 0.4 : 0.18)) place("s_planter", (h(2) - 0.5) * o.w * 0.8, 0.42);
+    if (h(3) < (o.craft ? 0.3 : 0.16)) place("s_aframe", (h(4) - 0.5) * o.w * 0.7, 0.85, { r: 0.3 });
+    if (o.craft && h(5) < 0.1) place("s_stonebench", (h(6) - 0.5) * o.w * 0.5, 0.5, { r: 0.5 });
+    if (!o.craft && h(8) < 0.12) place("c_scooter", (h(6) - 0.5) * o.w * 0.6, 0.75, { ry: ry + 1.3, r: 0.4 });
+  }
+}
+export type { Line };
