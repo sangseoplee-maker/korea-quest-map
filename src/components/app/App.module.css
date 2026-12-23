@@ -1252,3 +1252,71 @@
   font-weight: 800;
   cursor: pointer;
 }
+
+/* ═════════ 출시 다듬기 (2026-12-23): 지도 화면과 같은 인주색·움직임 값 (globals.css :root) */
+.shell {
+  --ac: var(--ink-red, #d9383a);
+  --mu: #5f6484;
+}
+/* 아래 탭: 지금 탭은 글씨+아이콘 위 작은 막대로 (색만으로 구분하지 않게), 누르면 살짝 눌림 */
+.tabbar {
+  box-shadow: 0 -1px 0 var(--line), 0 -6px 18px rgba(20, 24, 50, 0.05);
+  border-top: 0;
+}
+.tabbar button {
+  min-height: 48px;
+  color: #6f7590;
+  transition:
+    scale var(--dur-press, 140ms) var(--ease-out, ease-out),
+    color var(--dur-ui, 200ms) ease;
+}
+.tabbar button:active {
+  scale: 0.94;
+}
+.tabbar button::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: 22px;
+  height: 3px;
+  margin-left: -11px;
+  border-radius: 0 0 3px 3px;
+  background: var(--ac);
+  opacity: 0;
+  scale: 0.4 1;
+  transition:
+    opacity var(--dur-ui, 200ms) ease,
+    scale var(--dur-ui, 200ms) var(--ease-out, ease-out);
+}
+.tabbar .tabOn::before {
+  opacity: 1;
+  scale: 1 1;
+}
+/* 탭 화면 버튼·카드 공통 눌림 (:where로 우선순위 0 → 따로 정한 값이 있으면 그쪽) */
+:where(.page) :where(button, a, [role="button"]) {
+  transition:
+    scale var(--dur-press, 140ms) var(--ease-out, ease-out),
+    background-color var(--dur-ui, 200ms) ease,
+    color var(--dur-ui, 200ms) ease;
+}
+:where(.page) :where(button:not(:disabled), a, [role="button"]):active {
+  scale: 0.98;
+}
+:where(.shell) :where(button, a, input, select, textarea, [role="button"], [role="tab"]):focus-visible {
+  outline: 2px solid var(--focus-ring, #1c7ed6);
+  outline-offset: 2px;
+}
+/* 지도 안 카드·창 제목도 탭 화면 제목과 같은 글꼴(Jua)로: 앱 전체가 한 목소리 */
+.mapWrap h3,
+.mapWrap h4 {
+  font-family: "Jua", "Gothic A1", system-ui, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabbar button:active,
+  :where(.page) :where(button, a, [role="button"]):active {
+    scale: none;
+  }
+}
