@@ -158,7 +158,7 @@ export function dropModernInHeritage(d: AreaData): AreaData {
   const b: typeof d.b = [];
   for (const v of d.b) {
     const inGround =
-      v[1] !== 1 &&
+      v[1] === 0 &&
       hs.some((p) => {
         for (let i = 2; i < v.length; i += 2) if (!inside(v[i], v[i + 1], p)) return false;
         return true;
