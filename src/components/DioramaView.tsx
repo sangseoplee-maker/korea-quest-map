@@ -148,7 +148,7 @@ function buildScene(placeId: string, night: boolean, name: string, sub: string, 
   if (!lm) return null;
   lm.group.traverse((o) => {
     if ((o as THREE.Mesh).isMesh) {
-      o.castShadow = true;
+      o.castShadow = !o.userData.noCast; // 물처럼 비치는 것은 그림자를 만들지 않음
       o.receiveShadow = true;
     }
   });

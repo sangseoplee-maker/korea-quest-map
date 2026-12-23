@@ -1,3 +1,4 @@
+import { cheonggyecheonDio } from "./cheonggyeDio";
 import * as THREE from "three";
 import { Batch, beam, dioCtx, glassTex, makeKit, rng, type Kit } from "./dioramaKit";
 import { V, addLights, ctex, hanokHouse, houseMats, placed, sign, water, type DioModel } from "./dioramaModels";
@@ -274,45 +275,6 @@ function ttukseom(night: boolean): DioModel {
     walk: [[-90, 0, 90, 3, 0], [-60, -30, 60, -4, 0]],
     cam: { yaw: 0.5, lift: 0.75 },
     update: bk,
-  };
-}
-
-// ───────────────── 청계천: 길보다 낮은 물길 + 양옆 산책로·돌벽 + 징검다리 + 다리 둘, 위로 도심 빌딩 ─────────────────
-function cheonggyecheon(night: boolean): DioModel {
-  const kit = makeKit(night);
-  const g = new THREE.Group();
-  const b = new Batch();
-  const sm = stoneMats(kit, night);
-  const SL = 5.5, L = 70, CW = 12;
-  for (const sx of [-1, 1]) {
-    b.box(50, SL, L * 2, kit.M("#b9b2a6", undefined, { roughness: 1 }), sx * (CW + 25), 0, 0);
-    b.box(0.5, SL, L * 2, kit.m.ashlar, sx * (CW - 0.25), 0, 0, 0, [30, 1.2]);
-    b.box(6.5, 0.45, L * 2, kit.m.paving, sx * 8.2, 0, 0, 0, [1, 14]);
-    b.box(1.2, 0.5, L * 2, kit.M("#6f9a4a"), sx * 4.6, 0, 0);
-    b.box(10, 0.12, L * 2, kit.M("#4f5357"), sx * 22, SL, 0);
-    shopRow(b, kit, night, sx * 32, -L, L, sx > 0 ? -1 : 1, [5, 9], 120 + sx, ["#d6d2cb", "#c8cfd2", "#bfc6cc", "#e2dccf"], 10, SL);
-    for (let z = -L + 4; z < L; z += 8) b.add(new THREE.CylinderGeometry(0.08, 0.08, 4, 6).translate(sx * 14.5, SL + 2, z), kit.M("#333"));
-    for (let z = -L + 4; z < L; z += 6) b.box(0.15, 0.4, 0.8, glowM(kit, night, "#ffd98a", 1.8), sx * (CW - 0.6), 1.5, z);
-  }
-  b.box(8.4, 0.32, L * 2, water(night), 0, 0.05, 0);
-  // 징검다리
-  for (const zc of [-10, 40]) for (let x = -3.6; x <= 3.6; x += 1.2) rock(b, kit.m.granite, x, 0.35, zc, 0.5, 0.3, 0.5, 50 + Math.round(x * 10) + zc);
-  // 다리 둘 (하나는 옛 돌다리처럼 무지개 기둥)
-  for (const [zc, old] of [[-40, false], [20, true]] as const) {
-    b.box(CW * 2 + 1, 0.8, 9, old ? kit.m.granite : kit.m.stoneLight, 0, SL - 0.8, zc);
-    for (const sx of [-1, 1]) b.box(CW * 2 + 1, 0.9, 0.3, old ? kit.m.granite : kit.M("#7f8a93"), 0, SL, zc + sx * 4.3);
-    if (old) for (const x of [-6, 0, 6]) b.box(1.4, SL - 0.8, 7, kit.m.granite, x, 0, zc);
-  }
-  for (let z = -L + 6; z < L; z += 9) for (const sx of [-1, 1]) bigTree(b, sm.bark, kit.M("#8fbf5a", undefined, { flatShading: true }), sx * 10.4, z + (sx > 0 ? 4 : 0), 5, 2.4, z + sx, 0.45);
-  b.build(g);
-  addLights(g, night, [[0, 10, 50, 0, 0, 10], [0, 10, -30, 0, 0, -40]], "#ffd8a8", 1.2);
-  return {
-    group: g,
-    keep: [60, L],
-    ground: (x) => (Math.abs(x) > CW ? SL : Math.abs(x) > 5.2 ? 0.45 : 0.1),
-    noTree: (x) => Math.abs(x) < 44,
-    walk: [[-11, -L + 2, -6, L - 2, 0.45], [6, -L + 2, 11, L - 2, 0.45], [-16, -L + 2, -13, L - 2, SL], [13, -L + 2, 16, L - 2, SL]],
-    cam: { yaw: 0.35, lift: 0.95 },
   };
 }
 
@@ -998,7 +960,7 @@ export const BUILD7: Record<string, (night: boolean) => DioModel> = {
   "yeouido-bike": hangangPark,
   "mangwon-park": hangangPark,
   "ttukseom-park": ttukseom,
-  cheonggyecheon,
+  cheonggyecheon: cheonggyecheonDio, // 실물 크기 물길 (cheonggyeStream)
   ihwa,
   seochon,
   "tongin-market": seochon,

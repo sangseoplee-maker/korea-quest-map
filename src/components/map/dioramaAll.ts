@@ -15,3 +15,6 @@ export function buildDioramaAny(id: string, night: boolean): DioModel | null {
   const f = BUILD[id] ?? BUILD2[id] ?? BUILD3[id] ?? BUILD4[id] ?? BUILD5[id] ?? BUILD6[id] ?? BUILD7[id] ?? BUILD8[id] ?? BUILD9[id] ?? BUILD10[id] ?? BUILD11[id];
   return f ? f(night) : null;
 }
+
+/** 디오라마 보기 지도의 청계천 물길 (cheonggyeStream) */
+export { buildCheonggye } from "./cheonggyeStream";
