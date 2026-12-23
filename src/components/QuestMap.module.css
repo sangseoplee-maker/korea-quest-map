@@ -5328,3 +5328,43 @@
     font-size: 9.5px;
   }
 }
+
+/* ═════════ 나침반을 오른쪽 미니지도 아래로 (2026-12-23 밤, 사용자 요청)
+   미니지도와 가운데를 맞춰 세로로 쌓음. 메뉴를 숨겨도(지도 톡) 나침반은 남고 미니지도는 숨김 */
+.locTools {
+  margin-left: auto;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.locTools > * {
+  pointer-events: auto;
+}
+.locTools > .hud {
+  position: relative;
+  right: auto;
+  top: auto;
+  bottom: auto;
+}
+.locTools > .locator {
+  margin-left: 0;
+}
+.locTools > .compass {
+  width: 46px;
+  height: 46px;
+}
+.hudOff .locTools > :not(.compass) {
+  display: none !important;
+}
+@media (max-width: 520px) {
+  .locTools {
+    gap: 5px;
+  }
+  .locTools > .compass {
+    width: 38px;
+    height: 38px;
+  }
+}
