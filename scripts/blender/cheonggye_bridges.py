@@ -361,14 +361,14 @@ def samil(p, w, n, s):
         prof = [(x, 0.72), (x + sx * 0.38, 0.45), (x + sx * 0.5, 0.0), (x + sx * 0.36, -0.42), (x, -0.62), (x - sx * 0.6, -0.68)]
         for a, b in zip(prof, prof[1:]):
             p.strip("steelL", [(a[0], a[1], n - 0.4), (a[0], a[1], s + 0.4)], [(b[0], b[1], n - 0.4), (b[0], b[1], s + 0.4)], (sx * 0.9, 0.2 if a[1] > 0 else -0.5, 0), True)
-        R, cy, cx = 1.55, 1.62, x - sx * 1.15
+        R, cy, cx = 2.05, 1.95, x - sx * 1.6
         ang = [math.radians(d) for d in range(-52, 151, 14)]
         ribs = [(cx + sx * R * math.cos(t), cy + R * math.sin(t)) for t in ang]
         for i in range(k + 1):
             z = n + 0.3 + (s - n - 0.6) * i / k
-            p.tube("steelL", [(a, b, z) for a, b in ribs], 0.075, 5)
+            p.tube("steelL", [(a, b, z) for a, b in ribs], 0.125, 6)
         for a, b in ribs[1::3]:
-            p.tube("steelL", [(a, b, n + 0.3), (a, b, s - 0.3)], 0.045, 5)
+            p.tube("steelL", [(a, b, n + 0.3), (a, b, s - 0.3)], 0.06, 5)
         for a, b in zip(ribs, ribs[1:]):
             p.strip("glassC", [(a[0], a[1], n + 0.3), (a[0], a[1], s - 0.3)], [(b[0], b[1], n + 0.3), (b[0], b[1], s - 0.3)], (sx, 0.2, 0))
         p.face("glassG", [(x - sx * 0.1, WALKY, n), (x - sx * 0.1, WALKY, s), (x - sx * 0.1, 1.75, s), (x - sx * 0.1, 1.75, n)])

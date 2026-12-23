@@ -31,7 +31,7 @@ function loadParts(): Promise<Part[]> {
           v.fromBufferAttribute(p, i).applyMatrix4(me.matrixWorld).toArray(pos, i * 3);
           v.fromBufferAttribute(n, i).normalize().toArray(nor, i * 3);
           const a = c ? c.getX(i) : 1;
-          col.fill(a, i * 3, i * 3 + 3);
+          col.fill(0.3 + 0.7 * a, i * 3, i * 3 + 3);
         }
         const q = Array.isArray(me.material) ? me.material[0] : me.material;
         let top: THREE.Object3D = me;
@@ -52,17 +52,17 @@ function bridgeMats(mats: CgMats) {
   const S = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
   const lamp = S({ color: "#fff4d8", roughness: 0.4, emissive: "#ffd99a", emissiveIntensity: 0 });
   const out: Record<string, THREE.Material> = {
-    stoneN: m.wallU,
+    stoneN: stoneWall({ row: 0.55, len: 1.5, joint: 0.006, color: "#b7b2a7", jointColor: "#7d786d", vary: 0.14, rough: 0, damp: { from: -3.2, to: -4.6, k: 0.6 } }), // 모전교 다듬은 화강석
     stoneP: S({ color: "#bdb7aa", roughness: 0.92 }), // 민무늬 화강석 (난간·기둥)
-    stoneO: stoneWall({ row: 0.62, len: 1.5, joint: 0.012, color: "#978b78", jointColor: "#574f43", vary: 0.4, rough: 0.8, warm: 0.3, damp: { from: -2.6, to: -4.4, k: 0.8 } }, { roughness: 0.97 }), // 광통교 옛 돌
+    stoneO: stoneWall({ row: 1.7, len: 2.4, joint: 0.012, color: "#978b78", jointColor: "#6a6154", vary: 0.3, rough: 0.7, warm: 0.12, damp: { from: -2.6, to: -4.4, k: 0.8 } }, { roughness: 0.97 }), // 광통교 옛 돌
     deckS: S({ map: m.gran.map, normalMap: m.gran.normalMap, color: "#f0ebe0", roughness: 0.95 }),
-    conc: S({ color: "#b4b5b3", roughness: 0.9 }),
+    conc: S({ color: "#c6c7c4", roughness: 0.9 }),
     concD: S({ color: "#8b8d8c", roughness: 0.92 }),
     concB: S({ color: "#d5c8b0", roughness: 0.85 }),
-    orange: S({ color: "#e4562c", roughness: 0.6 }),
+    orange: S({ color: "#f2602f", roughness: 0.6 }),
     steelG: S({ color: "#8f979c", roughness: 0.45, metalness: 0.35 }),
     steelL: S({ color: "#d6dbdd", roughness: 0.38, metalness: 0.2 }),
-    steelD: S({ color: "#565d63", roughness: 0.55, metalness: 0.3 }),
+    steelD: S({ color: "#7c878e", roughness: 0.55, metalness: 0.3 }),
     shell: S({ color: "#9b9a93", roughness: 0.42, metalness: 0.4 }),
     white: S({ color: "#f1f2ef", roughness: 0.45, metalness: 0.05 }),
     fabric: S({ color: "#f3efe4", roughness: 0.8, side: THREE.DoubleSide }),

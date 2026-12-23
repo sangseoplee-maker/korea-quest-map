@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import { rng } from "./dioramaKit";
 import { season } from "./environment";
-import { stoneWall } from "./fx/stoneWall";
+import { stoneWall, wash } from "./fx/stoneWall";
 import { streamWater } from "./fx/streamWater";
 
 type Px = { r: number; g: number; b: number; h: number };
@@ -329,7 +329,7 @@ export function cheonggyeMats(plain = "") {
     return { r: 92 + t, g: 94 + t * 0.96, b: 78 + t * 0.86, h: a };
   });
   // 둔치 풀밭
-  const gc: Record<string, [number, number, number]> = { spring: [116, 152, 74], summer: [92, 134, 62], autumn: [150, 138, 78], winter: [156, 144, 100] };
+  const gc: Record<string, [number, number, number]> = { spring: [98, 124, 62], summer: [78, 106, 52], autumn: [150, 138, 78], winter: [156, 144, 100] };
   const G = gc[se] ?? gc.summer, gN = noise2(81, 96), gM = noise2(82, 10);
   const gr = relief(256, 256, [6, 6], 0.09, (u, v) => {
     const a = gN(u, v) - 0.5, b = gM(u, v) - 0.5, t = a * 58 + b * 30;
@@ -340,8 +340,8 @@ export function cheonggyeMats(plain = "") {
   const wv = relief(256, 256, [9, 6], 0.1, (u, v) => ({ r: 255, g: 255, b: 255, h: wA(u, v) * 0.55 + wB(u, v) * 0.7 + wC(u, v) * 0.22 }));
 
   const winter = se === "winter", autumn = se === "autumn";
-  const reedCols = winter ? ["#8a7347", "#9c8757", "#71603a", "#ad986a"] : autumn ? ["#a08f4e", "#8b8a48", "#b79c58"] : ["#5f8a3c", "#76a04a", "#4c7433", "#8aae58"];
-  const leafCols = winter ? ["#686746", "#56583b", "#786f4f"] : autumn ? ["#c07a35", "#b5562f", "#c99a3f", "#8a8a42"] : se === "spring" ? ["#7faa4c", "#96bd5e", "#6a953f"] : ["#4f7f36", "#639545", "#3f6a2c", "#78a653"];
+  const reedCols = winter ? ["#8a7347", "#9c8757", "#71603a", "#ad986a"] : autumn ? ["#a08f4e", "#8b8a48", "#b79c58"] : ["#4a6a30", "#5a7a3a", "#3c5a2a", "#6c8746"];
+  const leafCols = winter ? ["#686746", "#56583b", "#786f4f"] : autumn ? ["#c07a35", "#b5562f", "#c99a3f", "#8a8a42"] : se === "spring" ? ["#5f8239", "#719147", "#4f7030"] : ["#3a5c2a", "#466c33", "#2f4d23", "#557a3c"];
 
   const V = { vertexColors: true };
   // 물결 무늬는 셰이더가 미터 좌표로 직접 읽음 (repeat 는 무늬 그림만 쓸 때)
@@ -349,10 +349,10 @@ export function cheonggyeMats(plain = "") {
   const m = {
     wallU: plain.includes("stone")
       ? std({ ...up, ...V, roughness: 0.92 })
-      : stoneWall({ row: 0.5, len: 1.25, joint: 0.006, color: "#a7a195", jointColor: "#6d675d", vary: 0.3, rough: 0, warm: 0.12, damp: { from: -2.6, to: -4.1, k: 0.85 }, streak: { top: 0.7, k: 0.34 } }),
+      : stoneWall({ row: 0.5, len: 1.25, joint: 0.006, color: "#99938a", jointColor: "#6d675d", vary: 0.3, rough: 0, warm: 0.12, damp: { from: -2.6, to: -4.1, k: 0.85 }, streak: { top: 0.7, k: 0.34 }, wash: [-3.9, 0.2] }),
     wallL: plain.includes("stone")
       ? std({ ...lo, ...V, roughness: 0.95 })
-      : stoneWall({ row: 0.34, len: 0.62, joint: 0.012, color: "#948b7b", jointColor: "#4e483e", vary: 0.42, rough: 1, warm: 0.22, damp: { from: -3.0, to: -4.0, k: 0.8 } }, { roughness: 0.96 }),
+      : stoneWall({ row: 0.34, len: 0.62, joint: 0.012, color: "#948b7b", jointColor: "#4e483e", vary: 0.42, rough: 1, warm: 0.22, damp: { from: -3.0, to: -4.0, k: 0.8 }, wash: [-3.9, -1.6] }, { roughness: 0.96 }),
     cap: std({ color: "#b8b2a5", roughness: 0.9, ...V }),
     paveG: std({ ...pg, ...V, roughness: 0.95 }),
     paveR: std({ ...pr, ...V, roughness: 0.95 }),
@@ -389,6 +389,7 @@ export function cheonggyeMats(plain = "") {
   glow(m.mural, "#ffffff", 0.35).emissiveMap = m.mural.map;
   glow(m.fall, "#3f7dff", 0.9);
   glow(m.foam, "#7fb0ff", 0.35);
+  for (const q of [m.paveG, m.paveR, m.gran, m.seat]) glow(q, "#ffcf98", 0.22).emissiveMap = q.map; // 산책로를 비추는 낮은 등
   return {
     m,
     /** 잎 진 계절 (나무를 옆모습 그림 석 장으로) */
@@ -402,6 +403,8 @@ export function cheonggyeMats(plain = "") {
     setNight(n: boolean) {
       for (const q of lit) q.m.emissiveIntensity = n ? q.k : 0;
       flow.setNight(n);
+      wash(m.wallU, n ? 0.75 : 0);
+      wash(m.wallL, n ? 1.1 : 0);
       if (!plain.includes("water")) return;
       m.water.color.set(n ? "#27424c" : "#5b7f7c");
       m.water.opacity = n ? 0.82 : 0.62;

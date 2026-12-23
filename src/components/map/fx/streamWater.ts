@@ -21,6 +21,8 @@ export interface StreamWaterOpt {
   shallow?: THREE.ColorRepresentation;
   deep?: THREE.ColorRepresentation;
   sky?: THREE.ColorRepresentation;
+  /** 낮은 눈높이에서 물에 비치는 물가(벽·풀) 색 */
+  bank?: THREE.ColorRepresentation;
 }
 
 export function streamWater(o: StreamWaterOpt) {
@@ -29,12 +31,13 @@ export function streamWater(o: StreamWaterOpt) {
     uSpd: { value: o.speed ?? 0.9 },
     uTile: { value: new THREE.Vector2(1 / o.tile[0], 1 / o.tile[1]) },
     uShallow: { value: new THREE.Color(o.shallow ?? "#6d8072") },
-    uDeep: { value: new THREE.Color(o.deep ?? "#2f4a45") },
+    uDeep: { value: new THREE.Color(o.deep ?? "#2d413c") },
     uSky: { value: new THREE.Color(o.sky ?? "#93aab6") },
+    uBank: { value: new THREE.Color(o.bank ?? "#555a50") },
   };
   const m = new THREE.MeshStandardMaterial({ color: "#ffffff", normalMap: o.normalMap, roughness: 0.2, metalness: 0, transparent: true, depthWrite: false });
   m.defines = { ...m.defines, USE_UV: "" };
-  m.customProgramCacheKey = () => "streamWater1";
+  m.customProgramCacheKey = () => "streamWater3";
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader
@@ -45,7 +48,7 @@ export function streamWater(o: StreamWaterOpt) {
         "#include <common>",
         `#include <common>
 varying vec2 vFlow; varying vec2 vM;
-uniform float uT, uSpd; uniform vec2 uTile; uniform vec3 uShallow, uDeep, uSky;
+uniform float uT, uSpd; uniform vec2 uTile; uniform vec3 uShallow, uDeep, uSky, uBank;
 vec3 swN; float swFoam;`,
       )
       .replace(
@@ -66,7 +69,8 @@ vec2 swWave(vec2 q, vec2 d, float r) {
   float mid = smoothstep(0.0, 0.6, vFlow.x), rip = vFlow.y;
   float v = uSpd * mix(0.3, 1.0, mid) * (1.0 + 1.3 * rip);
   vec2 big = swWave(vM, vec2(v, 0.0), 0.16);
-  vec2 fine = swWave(vM * vec2(2.3, 3.4) + 7.0, vec2(v * 2.9, v * 0.12), 0.31);
+  // 잔물결은 고른 빠르기로 한 번만 읽음 (휴대폰에서 그림 읽기 한 번 아낌)
+  vec2 fine = texture2D(normalMap, (vM * vec2(2.3, 3.4) + 7.0 - vec2(uT * uSpd * 1.9, uT * 0.06)) * uTile).xy * 2.0 - 1.0;
   vec2 n = big * mix(0.22, 0.5, mid) + fine * (0.22 + 0.85 * rip);
   swN = normalize(vec3(n * 0.8, 1.0));
   // 흰 물살: 물살이 센 곳에서 잔물결 마루만
@@ -84,7 +88,9 @@ vec2 swWave(vec2 q, vec2 d, float r) {
   // 해가 정면일 때 물이 통째로 하얗게 뜨지 않게 반짝임을 눌러 줌
   outgoingLight = totalDiffuse + min(totalSpecular, vec3(0.6)) * 0.4 + totalEmissiveRadiance;
   float fr = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.2);
-  outgoingLight = mix(outgoingLight, uSky, fr * 0.5 * (1.0 - swFoam));
+  // 비친 방향이 낮으면 물가 벽·풀, 높으면 하늘 → 눈높이에서 물결마다 밝고 어두운 줄이 생김
+  float ry = dot(reflect(-normalize(vViewPosition), normal), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
+  outgoingLight = mix(outgoingLight, mix(uBank, uSky, smoothstep(0.1, 0.5, ry)), fr * 0.72 * (1.0 - swFoam));
   diffuseColor.a = mix(diffuseColor.a, 1.0, fr * 0.8);
 }
 #include <opaque_fragment>`,
@@ -93,8 +99,9 @@ vec2 swWave(vec2 q, vec2 d, float r) {
   let night = false, gain = 1;
   const paint = () => {
     uniforms.uSky.value.set(night ? "#2a3a4c" : (o.sky ?? "#93aab6")).multiplyScalar(gain);
-    uniforms.uDeep.value.set(night ? "#182c33" : (o.deep ?? "#2f4a45")).multiplyScalar(gain);
-    uniforms.uShallow.value.set(night ? "#33494c" : (o.shallow ?? "#6d8072")).multiplyScalar(gain);
+    uniforms.uBank.value.set(night ? "#1c2422" : (o.bank ?? "#555a50")).multiplyScalar(gain);
+    uniforms.uDeep.value.set(night ? "#1f3a42" : (o.deep ?? "#2d413c")).multiplyScalar(gain);
+    uniforms.uShallow.value.set(night ? "#3d5553" : (o.shallow ?? "#6d8072")).multiplyScalar(gain);
   };
   return {
     material: m,

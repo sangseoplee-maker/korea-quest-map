@@ -24,6 +24,8 @@ export interface StoneWallOpt {
   warm?: number;
   /** 이끼·젖은 자국: [시작 높이, 끝 높이](m, 아래로 갈수록 짙음)와 세기 */
   damp?: { from: number; to: number; k: number };
+  /** 밤에 아래에서 비추는 불빛: [바닥 높이, 빛이 닿는 높이](m) — 세기는 wash(재질, 값) */
+  wash?: [number, number];
   /** 빗물 자국이 시작하는 윗선 높이(m)와 세기 */
   streak?: { top: number; k: number };
 }
@@ -62,17 +64,18 @@ export function stoneWall(o: StoneWallOpt, extra: THREE.MeshStandardMaterialPara
     swD: { value: new THREE.Vector3(o.damp?.from ?? 0, o.damp?.to ?? 1, o.damp?.k ?? 0) },
     swS: { value: new THREE.Vector2(o.streak?.top ?? 0, o.streak?.k ?? 0) },
     swG: { value: grainTex() },
+    swL: { value: new THREE.Vector3(o.wash?.[0] ?? 0, o.wash?.[1] ?? 1, 0) },
   };
   const m = new THREE.MeshStandardMaterial({ roughness: 0.94, vertexColors: true, ...extra });
   m.defines = { ...m.defines, USE_UV: "" };
-  m.customProgramCacheKey = () => "stoneWall1";
+  m.customProgramCacheKey = () => "stoneWall3";
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
     s.fragmentShader = s.fragmentShader
       .replace(
         "#include <common>",
         `#include <common>
-uniform vec4 swB; uniform vec3 swC, swJ, swD; uniform vec2 swV, swS; uniform sampler2D swG;
+uniform vec4 swB; uniform vec3 swC, swJ, swD; uniform vec2 swV, swS; uniform sampler2D swG; uniform vec3 swL; vec3 swLit;
 vec2 swSlope;
 float swH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }`,
       )
@@ -95,7 +98,7 @@ float swH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33
   vec4 g = texture2D(swG, q * 0.55 + t * 3.0), g2 = texture2D(swG, q * 0.09);
   float tone = 1.0 + (t - 0.5) * swV.x * mix(0.35, 1.0, fade) + (g.r - 0.5) * 0.16 + (g.b - 0.5) * 0.12 + (g2.a - 0.5) * 0.14;
   vec3 c = swC * tone;
-  c = mix(c, c * vec3(1.1, 0.97, 0.8), step(1.0 - swV.y, h2));
+  c = mix(c, c * vec3(1.05, 0.98, 0.88), step(1.0 - swV.y, h2));
   c = mix(c, mix(swJ, c, body), 0.18 + 0.82 * fade);
   // 빗물 자국: 윗선에서 아래로 길게
   float run = texture2D(swG, vec2(q.x * 0.31, q.y * 0.012)).g;
@@ -104,6 +107,9 @@ float swH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33
   float wet = smoothstep(swD.x, swD.y, q.y + (g2.b - 0.5) * 0.9) * swD.z;
   c = mix(c, c * vec3(0.62, 0.68, 0.52), wet * (0.55 + 0.45 * g.b));
   diffuseColor.rgb *= c;
+  // 벽 아래 등에서 위로 퍼지는 빛 (4m마다 밝은 자리)
+  float up = clamp((q.y - swL.x) / (swL.y - swL.x), 0.0, 1.0), sp = abs(fract(q.x * 0.25) - 0.5) * 2.0;
+  swLit = c * vec3(1.0, 0.78, 0.5) * swL.z * pow(1.0 - up, 1.6) * (0.45 + 0.8 * exp(-sp * sp * mix(9.0, 1.5, up)));
   // 모서리가 둥글게 죽은 돌 + 혹두기 불룩함 → 기울기
   float w = mix(0.035, 0.12, swB.w);
   vec2 sg = vec2(l < r ? -1.0 : 1.0, fy < 0.5 ? -1.0 : 1.0);
@@ -112,6 +118,7 @@ float swH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33
   swSlope = sl * fade;
 }`,
       )
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += swLit;")
       .replace(
         "#include <normal_fragment_maps>",
         `{
@@ -124,5 +131,12 @@ float swH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33
 }`,
       );
   };
+  m.userData.wash = uniforms.swL.value;
   return m;
+}
+
+/** 밤 불빛 세기 (0 = 끔) */
+export function wash(m: THREE.Material, k: number) {
+  const v = m.userData.wash as THREE.Vector3 | undefined;
+  if (v) v.z = k;
 }

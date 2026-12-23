@@ -1885,7 +1885,7 @@ export class SceneController {
           // 외벽 화면까지 지은 디오라마 모형(신세계 본점 등) 자리에는 빛기둥을 세우지 않음
           .filter((q) => q.kind !== "media" || !this.dioFeet.some((f) => f.screen && Math.hypot(f.x - q.x, f.z - q.z) < Math.max(f.hx, f.hz) + 20)),
       },
-      { heightAt: (x, z) => this.stream?.waterY(x, z) ?? this.heightAt(x, z), water: this.data?.w, night, inArea: (x, z) => Math.abs(x) < hw - 10 && Math.abs(z) < hd - 10, lanternK: this.stream ? 0.45 : 1 },
+      { heightAt: (x, z) => this.stream?.waterY(x, z) ?? this.heightAt(x, z), water: this.data?.w, night, inArea: (x, z) => Math.abs(x) < hw - 10 && Math.abs(z) < hd - 10 && !this.stream?.under(x, z), lanternK: this.stream ? 0.36 : 1 },
     );
     if (!fx) return;
     dimNightGlow(fx.group, night);

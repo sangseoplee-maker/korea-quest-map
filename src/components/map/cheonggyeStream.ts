@@ -184,6 +184,8 @@ export interface CgStream {
   inside(x: number, z: number, pad?: number): boolean;
   /** 걷기: 물길 안인데 다리 위가 아니면 막음 */
   blocks(x: number, z: number): boolean;
+  /** 다리 밑 (축제 등불이 다리를 뚫지 않게) */
+  under(x: number, z: number): boolean;
   /** 물길 안이면 물 높이, 아니면 null */
   waterY(x: number, z: number): number | null;
   /** 지도 건물을 지울 자리 (다리 위에 겹친 것) */
@@ -594,7 +596,7 @@ export function buildCheonggye(o: CgOpt): CgStream | null {
     const t = fr.at(b.x);
     for (const k of [-0.5, 0, 0.5]) {
       const q = pt(t, k * 11, 0, b.k * k * 11);
-      clears.push({ x: q.x, z: q.z, r: 6 });
+      clears.push({ x: q.x, z: q.z, r: b.id === "beodeul" ? 11 : 6 }); // 버들다리: 지도 자료엔 다리 위 그늘 지붕이 건물로 들어 있음
     }
   }
 
@@ -625,6 +627,11 @@ export function buildCheonggye(o: CgOpt): CgStream | null {
     const t = fr.at(b.x);
     return { t, hw: b.w / 2, k: b.k };
   });
+  const onBr = (x: number, z: number, pad: number) =>
+    deck.some(({ t, hw, k }) => {
+      const dx = x - t.x, dz = z - t.z, off = -dx * t.tz + dz * t.tx, a = dx * t.tx + dz * t.tz;
+      return Math.abs(a - k * off) < hw + pad && Math.abs(off) < 40;
+    });
   let near = true, midr = true;
   return {
     group,
@@ -647,13 +654,8 @@ export function buildCheonggye(o: CgOpt): CgStream | null {
       }
     },
     inside: (x, z, pad = 0) => inBand(band, x, z, pad),
-    blocks: (x, z) => {
-      if (!inBand(band, x, z, 0.4)) return false;
-      return !deck.some(({ t, hw, k }) => {
-        const dx = x - t.x, dz = z - t.z, off = -dx * t.tz + dz * t.tx, a = dx * t.tx + dz * t.tz;
-        return Math.abs(a - k * off) < hw - 0.6 && Math.abs(off) < 40;
-      });
-    },
+    blocks: (x, z) => inBand(band, x, z, 0.4) && !onBr(x, z, -0.6),
+    under: (x, z) => onBr(x, z, 2),
     waterY: (x, z) => (inBand(band, x, z, 0) ? Y.water : null),
     update(t, viewH) {
       const n2 = viewH < 640, m2 = viewH < 1500;
