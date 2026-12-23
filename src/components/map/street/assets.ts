@@ -12,7 +12,7 @@ const url = (f: string) => `${BASE}/street/${f}?v=${VER}`;
 export const GROUND_SIZE = [3.0, 2.4, 2.4, 1.84, 3.0, 2.4, 2.0, 2.4];
 export const WALL_SIZE = [2.0, 2.0, 2.4, 1.8, 2.4, 1.6, 2.4, 2.0, 1.8, 1.6];
 /** 바닥 번호 */
-export const G = { asphalt: 0, paver: 1, slab: 2, brick: 3, concrete: 4, flag: 5, grass: 6, masato: 7, bak: 8 } as const; // 8은 그림 없이 셰이더가 그리는 박석
+export const G = { asphalt: 0, paver: 1, slab: 2, brick: 3, concrete: 4, flag: 5, grass: 6, masato: 7, sand: 8, bak: 9 } as const; // 8 모래·9 박석은 셰이더가 그림
 /** 벽 번호 */
 export const W = { red: 0, ivory: 1, panel: 2, exposed: 3, stucco: 4, mosaic: 5, palace: 6, hanok: 7, wood: 8, metal: 9 } as const;
 

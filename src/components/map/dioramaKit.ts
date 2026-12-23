@@ -122,7 +122,11 @@ export function strut(b: Batch, m: THREE.Material, x1: number, y1: number, z1: n
   if (len < 1e-3) return;
   d.normalize();
   const g = new THREE.BoxGeometry(len, h, w);
-  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), d));
+  if (Math.abs(d.y) < 0.95) {
+    // 비스듬히 가며 오르는 판(다리 상판)이 옆으로 기울지 않게 윗면을 늘 수평으로
+    const up = new THREE.Vector3(0, 1, 0).addScaledVector(d, -d.y).normalize();
+    g.applyMatrix4(new THREE.Matrix4().makeBasis(d, up, new THREE.Vector3().crossVectors(d, up)));
+  } else g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), d));
   g.translate((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
   b.add(g, m);
 }

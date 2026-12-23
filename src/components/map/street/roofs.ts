@@ -16,6 +16,8 @@ export function roofMaterial() {
   sRough = 0.92; sSpec = 0.03;`,
   }, { side: THREE.DoubleSide });
 }
+// 달동네 지붕: 파랑·청록·주황·분홍 방수 페인트
+const PAS = [[0.05, 0.19, 0.4], [0.06, 0.27, 0.36], [0.07, 0.24, 0.16], [0.42, 0.14, 0.06], [0.34, 0.33, 0.31], [0.09, 0.3, 0.45], [0.4, 0.2, 0.18]];
 export function buildRoofs(f: StreetField, ids: number[], heightAt: (x: number, z: number) => number, y0: number, mat: THREE.Material) {
   const pos: number[] = [], nor: number[] = [], col: number[] = [], idx: number[] = [];
   const C = [[0.045, 0.16, 0.085], [0.05, 0.17, 0.10], [0.24, 0.235, 0.225], [0.3, 0.295, 0.28], [0.19, 0.185, 0.18]];
@@ -32,14 +34,15 @@ export function buildRoofs(f: StreetField, ids: number[], heightAt: (x: number, 
     if (P.length < 3) continue;
     cx /= P.length;
     cz /= P.length;
-    const y = y0 + heightAt(cx, cz) + H - (H > 7 ? 0.75 : 0.02);
+    const y = y0 + f.base(i, heightAt) + H - (H > 7 ? 0.75 : 0.02);
     let tri: number[][];
     try {
       tri = THREE.ShapeUtils.triangulateShape(P, []);
     } catch {
       continue;
     }
-    const c = H < 24 ? C[Math.floor(hash(i * 7) * 5)] : C[2 + Math.floor(hash(i * 7) * 3)];
+    const lk = f.zone(cx, cz).look;
+    const c = lk === "pastel" || lk === "white" ? PAS[Math.floor(hash(i * 7) * PAS.length)] : H < 24 ? C[Math.floor(hash(i * 7) * 5)] : C[2 + Math.floor(hash(i * 7) * 3)];
     const v = pos.length / 3;
     for (const p of P) {
       pos.push(p.x, y, p.y);

@@ -12,7 +12,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import DATA from "@/data/cheonggye.json";
 import { fromLocal } from "@/lib/areas";
 import { rng } from "./dioramaKit";
-import { carveGeometry, inBand, makeBand, type Band } from "./carve";
+import { bandGap, carveGeometry, inBand, makeBand, type Band } from "./carve";
 import { cheonggyeMats, flatMats, type CgMats } from "./cheonggyeMats";
 import { addBridges } from "./cheonggyeBridges";
 import { addPlaza } from "./cheonggyePlaza";
@@ -182,6 +182,8 @@ export interface CgStream {
   carve(objs: THREE.Object3D[], skip?: (THREE.Object3D | null | undefined)[], wide?: (THREE.Object3D | null | undefined)[]): void;
   /** 물길 안 (옹벽 안쪽, 다리 아래 포함) */
   inside(x: number, z: number, pad?: number): boolean;
+  /** 옹벽 윗선까지 거리 (물길 안쪽이 음수) — 걸어보기 땅을 물길 자리에서 끊을 때 */
+  gap(x: number, z: number): number;
   /** 걷기: 물길 안인데 다리 위가 아니면 막음 */
   blocks(x: number, z: number): boolean;
   /** 다리 밑 (축제 등불이 다리를 뚫지 않게) */
@@ -668,6 +670,7 @@ export function buildCheonggye(o: CgOpt): CgStream | null {
       }
     },
     inside: (x, z, pad = 0) => inBand(band, x, z, pad),
+    gap: (x, z) => bandGap(band, x, z),
     blocks: (x, z) => inBand(band, x, z, 0.4) && !onBr(x, z, -0.6),
     under: (x, z) => onBr(x, z, 2),
     floorY: (x, z) => {

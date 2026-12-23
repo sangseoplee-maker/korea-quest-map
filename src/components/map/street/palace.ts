@@ -314,6 +314,7 @@ export function buildPads(f: StreetField, pads: Pad[], heightAt: (x: number, z: 
   g.setAttribute("aA", new THREE.Float32BufferAttribute(A, 4));
   g.setAttribute("aB", new THREE.Float32BufferAttribute(B, 4));
   g.setAttribute("aC", new THREE.Uint8BufferAttribute(Cc, 4));
+  g.setAttribute("aP", new THREE.Float32BufferAttribute(Array.from({ length: pos.length / 3 }, () => [30, 0, 40, 0]).flat(), 4)); // 산책로·모래 없음
   g.setIndex(idx);
   g.computeBoundingSphere();
   const m = new THREE.Mesh(g, mat);

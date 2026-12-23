@@ -23,6 +23,7 @@ import { HueSaturationShader } from "three/examples/jsm/shaders/HueSaturationSha
 import { VignetteShader } from "three/examples/jsm/shaders/VignetteShader.js";
 import { BrightnessContrastShader } from "three/examples/jsm/shaders/BrightnessContrastShader.js";
 import { areaExtent, areaOrigin, fromLocal, toLocal, type AreaMeta } from "@/lib/areas";
+import { cityOf } from "@/lib/cities";
 import type { LandmarkKind } from "@/lib/places";
 import { dropModernInHeritage, type AreaData } from "./areaData";
 import { buildLandmark, LANDMARK_SCALE } from "./landmarks";
@@ -419,6 +420,7 @@ export class SceneController {
   private gwangan: GwanganFrame | null = null; // 광안대교 (실물 크기, 모든 보기)
   private banpo: BanpoFrame | null = null; // 반포대교·잠수교·달빛무지개분수 (실물 크기, 모든 보기)
   private sightTops = new Map<string, THREE.Vector3>(); // 명소 핀을 모형 꼭대기 위로
+  private rocks: THREE.Group[] = []; // 바위·명소 모형 묶음 (걸어보기 장면이 빌려 감)
   private rockCovers?: (x: number, z: number) => boolean; // 바위가 덮은 곳 (나무 안 심음) // 실제 지형 높이 격자 (산·바위 지역)
 
   private pointers = new Map<number, { x: number; y: number }>();
@@ -1201,10 +1203,12 @@ export class SceneController {
       // 정자·불상·흔들바위·계곡 절벽 (실물 크기)
       const sg = meta ? buildSights(this.dem, (la, lo) => toLocal(la, lo, areaOrigin(meta))) : null;
       if (sg) this.world.add(sg.group);
+      this.rocks = [rock?.group, sg?.group].filter((g) => !!g);
       this.sightClears = sg?.clears ?? [];
       this.sightTops = sg?.tops ?? new Map();
       this.rockCovers = rock || sg ? (x: number, z: number) => !!rock?.covers(x, z) || !!sg?.covers(x, z) : undefined;
     } else {
+      this.rocks = [];
       this.sightClears = [];
       this.sightTops = new Map();
       this.rockCovers = undefined;
@@ -1568,9 +1572,9 @@ export class SceneController {
     this.startStreet();
   }
 
-  // ───────── 실제 거리 장면 (street/): 지금은 경복궁 지역만
+  // ───────── 실제 거리 장면 (street/): 서울·부산 모든 지역
   private startStreet() {
-    if (this.meta?.id !== "gyeongbok" || !this.data || this.dem) return;
+    if (!this.meta || !["seoul", "busan"].includes(cityOf(this.meta)) || !this.data) return;
     window.clearTimeout(this.streetDrop);
     const gen = ++this.streetGen;
     const alive = () => gen === this.streetGen && !!this.walk && !this.disposed;
@@ -1581,11 +1585,11 @@ export class SceneController {
       w.setEnv(this.look, this.env);
       // 새 거리에서 막힌 자리(담·나무)면 가까운 빈자리로
       const p = this.walk.pos;
-      for (let r = 0; r < 14 && w.blocked(p.x, p.z); r += 0.7) {
-        const a = r * 2.4;
+      for (let k = 1; k < 900 && w.blocked(p.x, p.z); k++) {
+        const a = k * 2.4, r = 1.1 * Math.sqrt(k); // 해바라기 씨 모양으로 33m까지
         if (!w.blocked(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r)) p.set(p.x + Math.cos(a) * r, p.y, p.z + Math.sin(a) * r);
       }
-      p.y = this.floorAt(p.x, p.z, Math.max(p.y, w.floor(p.x, p.z)));
+      p.y = this.floorAt(p.x, p.z, w.firm ? Math.max(p.y, w.floor(p.x, p.z)) : p.y);
       this.walk.dist = 3.6;
       this.walk.pitch = 0.05;
       this.wake();
@@ -1606,11 +1610,14 @@ export class SceneController {
           heightAt: (x, z) => this.heightAt(x, z),
           // 모형이 선 자리는 네모 발자국만 비우고, 발자국이 없는 옛 모형은 둥근 자리로
           cleared: (x, z, but) => this.onDioFoot(x, z, but) || rounds.some((c) => Math.hypot(c.x - x, c.z - z) < c.r),
-          landmarks: [this.landmarksGroup],
-          stream: this.stream,
+          landmarks: [this.landmarksGroup, ...this.rocks],
           trees: this.treeAt,
           season: season(),
           low: this.env.quality === "low",
+          area: this.meta!,
+          stream: this.stream,
+          decks: (x, z, g) => [...(this.banpo?.decks(x, z) ?? []), ...(this.gwangan?.decks(x, z, g) ?? [])],
+          dem: !!this.dem,
         }, alive),
       )
       .then((w) => w && (alive() ? go(w) : w.dispose()))
@@ -1876,10 +1883,20 @@ export class SceneController {
         w.pos.set(x, y, z);
         return true;
       };
-      if (st) {
-        // 12cm씩 나눠 걸으며 벽·기둥 겉을 따라 비켜 가고 계단은 딛고 오르내림
+      if (st && st.firm) {
+        // 12cm씩 나눠 걸으며 모형 벽·기둥 겉까지 따라 비켜 가고 계단은 딛고 오르내림
         const n = Math.ceil(sp / 0.12);
         for (let i = 0; i < n; i++) if (!st.move(w.pos, ((mx / ml) * sp) / n, ((mz / ml) * sp) / n)) break;
+      } else if (st) {
+        // 25cm씩 나눠 걸으며 벽·기둥 겉을 따라 비켜 감
+        const n = Math.ceil(sp / 0.25);
+        for (let i = 0; i < n; i++) {
+          const p = st.slide(w.pos.x + ((mx / ml) * sp) / n, w.pos.z + ((mz / ml) * sp) / n);
+          if (!p || Math.abs(p[0]) > this.extent.hw - 2 || Math.abs(p[1]) > this.extent.hd - 2) break;
+          const y = this.floorAt(p[0], p[1], w.pos.y);
+          if (y - w.pos.y > 1.3) break;
+          w.pos.set(p[0], y, p[1]);
+        }
       } else if (!tryAt(nx, nz) && !tryAt(nx, w.pos.z)) tryAt(w.pos.x, nz);
       const want = Math.atan2(mx, mz);
       let d = want - w.face;
@@ -1923,10 +1940,11 @@ export class SceneController {
   private walkRay = new THREE.Raycaster();
   /** 발밑 높이: 디오라마 모형 안이면 모형 바닥(계단·마당·다리)을 위에서 쏘아 찾음, 밖이면 지도 땅 */
   private floorAt(x: number, z: number, from: number) {
-    if (this.walk && this.street) return this.street.foot(x, z, from);
-    const cg = this.stream?.floorY(x, z); // 청계천 다리·보도·광장
+    const st = this.walk && this.street;
+    if (st && st.firm) return st.foot(x, z, from);
+    const cg = st ? null : this.stream?.floorY(x, z); // 청계천 다리·보도·광장 (거리 장면은 제 바닥 셈에 들어 있음)
     if (cg !== undefined && cg !== null) return cg;
-    const g = this.heightAt(x, z) + 0.62 + (this.dem ? 0.9 : 0); // 길 띠 높이 (addRoads)
+    const g = st ? st.floor(x, z, from) : this.heightAt(x, z) + 0.62 + (this.dem ? 0.9 : 0); // 길 띠 높이 (addRoads)
     if (!this.onDioFoot(x, z)) return g;
     this.walkRay.set(tmpA.set(x, from + 1.3, z), tmpB.set(0, -1, 0));
     this.walkRay.far = from + 1.3 - g + 30;
@@ -1988,7 +2006,7 @@ export class SceneController {
     this.camY += (w.pos.y - this.camY) * 0.2; // 턱을 오르내릴 때 덜컥이지 않게
     const y = this.camY + 1.56, k = Math.min(1, this.camD / 1.2);
     const ex = w.pos.x + sx * k - fx * this.camD * cp, ez = w.pos.z + sz * k - fz * this.camD * cp;
-    const ey = Math.max(st.foot(ex, ez, y - 0.3) + 0.25, y + this.camD * Math.sin(w.pitch));
+    const ey = Math.max((st.firm ? st.foot(ex, ez, y - 0.3) : st.floor(ex, ez, y)) + 0.25, y + this.camD * Math.sin(w.pitch));
     const c = this.persp;
     c.aspect = this.w / this.h;
     c.fov = c.aspect < 0.8 ? 66 : 52;

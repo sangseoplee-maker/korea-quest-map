@@ -67,6 +67,11 @@ vec3 roomView(vec2 p, vec3 rd, vec2 size, float lay, float seed, float lod){
     float cap = smoothstep(H - 0.17, H - 0.16, v);
     col = mix(col * 0.96, vec3(0.42, 0.41, 0.39), cap);
     cavity *= 1.0 - 0.35 * smoothstep(par + 0.12, par, v);
+  } else if (v < 0.0) {
+    // 비탈에 드러난 밑단: 거친 콘크리트 기초
+    col = vec3(0.30, 0.295, 0.28) * (0.7 + 0.5 * n1) * (1.0 - 0.3 * smoothstep(0.3, 0.7, st));
+    rough = 0.92;
+    cavity *= 1.0 - 0.3 * smoothstep(-0.12, 0.0, v);
   } else if (v < gh) {
     float cu = u / sw, ci = floor(cu);
     vec2 cuv = vec2(fract(cu), v / (gh - 0.62));
@@ -176,11 +181,68 @@ export interface AcSpot {
   nz: number;
 }
 
-type Style = { wall: number; win: number; bw: number; fh: number; gh: number; shop: number; tint: [number, number, number] };
+type Style = { wall: number; win: number; bw: number; fh: number; gh: number; shop: number; tint: [number, number, number]; pilotis?: boolean; apt?: boolean };
 
 const T1: [number, number, number][] = [[1, 1, 1], [0.93, 0.91, 0.88], [0.84, 0.84, 0.86], [1.04, 0.99, 0.9], [0.9, 0.95, 0.96]];
-function styleOf(h: number, area: number, i: number, z: StreetZone): Style {
+const APT: [number, number, number][] = [[1.02, 1.0, 0.95], [0.98, 0.99, 1.0], [1.04, 0.97, 0.86], [0.9, 0.92, 0.94], [1.0, 0.94, 0.9]];
+const PASTEL: [number, number, number][] = [[1.12, 0.72, 0.7], [0.6, 0.86, 1.06], [0.64, 1.0, 0.86], [1.16, 1.0, 0.6], [0.82, 0.76, 1.05], [1.16, 0.84, 0.62], [1.05, 1.03, 0.98], [0.5, 0.74, 0.92], [1.0, 1.0, 1.0]];
+const HIP: [number, number, number][] = [[1.05, 1.04, 1.0], [0.5, 0.5, 0.52], [1.0, 0.86, 0.66], [0.62, 0.7, 0.66], [0.95, 0.62, 0.52], [0.82, 0.84, 0.88]];
+/** 동네 결이 정해진 낮은 건물 (없으면 null → 기본) */
+function lookOf(h: number, area: number, i: number, z: StreetZone): Style | null {
+  const r = hash(i * 7 + 1), r2 = hash(i * 11 + 5), r3 = hash(i * 5 + 2);
+  const low = h < 13;
+  switch (z.look) {
+    case "villa": {
+      const wall = r < 0.56 ? W.red : r < 0.74 ? W.ivory : r < 0.86 ? W.stucco : r < 0.94 ? W.exposed : W.hanok;
+      return { wall, win: r2 < 0.6 ? 0 : r2 < 0.85 ? 2 : 11, bw: 2.7, fh: 2.95, gh: 3.2, shop: 0, tint: [0.94 + r3 * 0.12, 0.94 + r3 * 0.08, 0.92 + r3 * 0.06], pilotis: h > 9 && area < 330 };
+    }
+    case "brick": {
+      const wall = r < 0.6 ? W.red : r < 0.76 ? W.exposed : r < 0.9 ? W.ivory : W.metal;
+      return { wall, win: r2 < 0.4 ? 11 : r2 < 0.7 ? 9 : 2, bw: 3.1, fh: 3.6, gh: 4.1, shop: 0, tint: wall === W.metal ? [1.6, 1.6, 1.6] : [0.92 + r3 * 0.14, 0.9 + r3 * 0.1, 0.88 + r3 * 0.08] };
+    }
+    case "luxe": {
+      const wall = r < 0.34 ? W.stucco : r < 0.56 ? W.exposed : r < 0.72 ? W.panel : r < 0.86 ? W.metal : r < 0.94 ? W.ivory : W.wood;
+      return { wall, win: r2 < 0.4 ? 9 : r2 < 0.75 ? 11 : 7, bw: r2 < 0.75 ? 2.8 : 1.8, fh: 3.6, gh: 4.4, shop: 0, tint: wall === W.stucco ? [1.08, 1.07, 1.04] : wall === W.metal ? [1.5, 1.5, 1.5] : [1, 1, 1] };
+    }
+    case "pastel":
+      return { wall: W.stucco, win: r2 < 0.6 ? 0 : r2 < 0.85 ? 2 : 11, bw: 2.5, fh: 2.7, gh: 2.8, shop: 0, tint: PASTEL[Math.floor(r3 * PASTEL.length)] };
+    case "white":
+      return { wall: r < 0.82 ? W.stucco : W.exposed, win: r2 < 0.5 ? 0 : 11, bw: 2.5, fh: 2.7, gh: 2.8, shop: 0, tint: r3 < 0.66 ? [1.1, 1.1, 1.08] : r3 < 0.86 ? [0.55, 0.78, 1.02] : [1.1, 1.0, 0.84] };
+    case "market": {
+      const wall = r < 0.3 ? W.mosaic : r < 0.5 ? W.ivory : r < 0.72 ? W.stucco : r < 0.88 ? W.red : W.panel;
+      return { wall, win: r2 < 0.5 ? 2 : 0, bw: 2.6, fh: 3.1, gh: 3.6, shop: 0, tint: [0.82 + r3 * 0.12, 0.8 + r3 * 0.12, 0.76 + r3 * 0.12] };
+    }
+    case "young": {
+      const wall = r < 0.3 ? W.stucco : r < 0.46 ? W.panel : r < 0.6 ? W.exposed : r < 0.74 ? W.red : r < 0.88 ? W.metal : W.mosaic;
+      return { wall, win: r2 < 0.3 ? 9 : r2 < 0.6 ? 4 : r2 < 0.8 ? 11 : 6, bw: r2 < 0.3 ? 2.7 : r2 < 0.8 ? 3.1 : 1.7, fh: 3.5, gh: 4.1, shop: 0, tint: wall === W.metal ? [1.5, 1.5, 1.5] : HIP[Math.floor(r3 * HIP.length)] };
+    }
+    case "old": {
+      const wall = r < 0.34 ? W.mosaic : r < 0.54 ? W.red : r < 0.72 ? W.ivory : r < 0.88 ? W.exposed : W.stucco;
+      return { wall, win: r2 < 0.55 ? 2 : 0, bw: 2.6, fh: 3.2, gh: 3.6, shop: 0, tint: [0.86 + r3 * 0.12, 0.84 + r3 * 0.12, 0.8 + r3 * 0.12] };
+    }
+    case "china":
+      return { wall: r < 0.5 ? W.red : r < 0.8 ? W.stucco : W.ivory, win: r2 < 0.5 ? 10 : 2, bw: 2.6, fh: 3.2, gh: 3.7, shop: 0, tint: r < 0.5 ? [1.1, 0.7, 0.62] : r < 0.8 ? [1.15, 0.42, 0.34] : [1.05, 0.95, 0.74] };
+    case "glass":
+      if (low) return { wall: r < 0.5 ? W.panel : r < 0.72 ? W.exposed : r < 0.86 ? W.ivory : W.metal, win: r2 < 0.5 ? 6 : 4, bw: r2 < 0.5 ? 1.8 : 3.4, fh: 3.8, gh: 4.4, shop: 0, tint: r < 0.86 ? [1.05, 1.05, 1.06] : [1.9, 1.95, 2.0] };
+  }
+  return null;
+}
+function styleOf(h: number, area: number, i: number, z: StreetZone, use: number): Style {
   const r = hash(i * 7 + 1), r2 = hash(i * 11 + 5), tint = T1[Math.floor(hash(i * 5 + 2) * T1.length)];
+  if (h >= 24 && (use === 1 || (z.id === "home" && h >= 30)) && !z.craft) {
+    // 아파트: 발코니 새시가 줄지은 긴 면, 새 단지는 유리와 흰 틀
+    const c = APT[Math.floor(hash(i * 5 + 2) * APT.length)];
+    return h >= 70 && r < 0.7 ? { wall: W.panel, win: r2 < 0.5 ? 4 : 11, bw: 3.3, fh: 2.95, gh: 4.2, shop: 8, tint: [1.12, 1.12, 1.12], apt: true } : { wall: W.stucco, win: 8, bw: 3.4, fh: 2.8, gh: 3.1, shop: 0, tint: c, apt: true };
+  }
+  if (h < 24 || (h < 34 && area < 500)) {
+    const l = lookOf(h, area, i, z);
+    if (l) return l;
+  }
+  if (z.look === "glass" && h >= 24) {
+    const k = r < 0.4 ? [1.3, 1.5, 1.7] : r < 0.7 ? [1.6, 1.62, 1.62] : [1.25, 1.4, 1.38];
+    if (r2 < 0.72) return { wall: W.metal, win: r2 < 0.5 ? 6 : 7, bw: 1.6, fh: 3.9, gh: 5.6, shop: 8, tint: k as [number, number, number] };
+    return { wall: W.panel, win: 4, bw: 3.4, fh: 3.7, gh: 5.2, shop: 8, tint: [1.08, 1.08, 1.08] };
+  }
   if (h >= 40 || (h >= 24 && area > 900)) {
     // 도심 큰 건물
     if (r < 0.36) return { wall: W.metal, win: 6, bw: 1.6, fh: 3.9, gh: 5.2, shop: 8, tint: [1.4, 1.45, 1.5] };
@@ -228,8 +290,11 @@ export function buildWalls(f: StreetField, ids: number[], heightAt: (x: number, 
     const sg = area > 0 ? 1 : -1;
     const A = Math.abs(area) / 2;
     const zn = f.zone(cx, cz);
-    const st = styleOf(H0, A, i, zn);
-    const g0 = y0 + heightAt(cx, cz);
+    const st = styleOf(H0, A, i, zn, f.opt.plain && H0 < 40 ? 0 : f.use(cx, cz));
+    // 아파트는 긴 면에만 발코니 창, 짧은 옆면은 거의 민벽
+    let mL = 0;
+    if (st.apt) for (let k = 0; k < n; k++) mL = Math.max(mL, Math.hypot(b[2 + ((k + 1) % n) * 2] - b[2 + k * 2], b[3 + ((k + 1) % n) * 2] - b[3 + k * 2]));
+    const g0 = y0 + f.base(i, heightAt);
     const par = H0 > 7 ? 0.85 : 0.35;
     const gh = Math.min(st.gh, H0 - par);
     const nf = Math.max(0, Math.round((H0 - par - gh) / st.fh));
@@ -254,19 +319,24 @@ export function buildWalls(f: StreetField, ids: number[], heightAt: (x: number, 
       f.roads(mx + nx * 2.5, mz + nz * 2.5, r);
       const face = !shut && L > 3 && (r[0] < 13 || r[1] < 5);
       const big = st.shop === 8;
-      const shop = face && (big || H0 < 60) && st.win !== 8 && (zn.craft || r[0] < 13 || hash(i * 31 + 1) < 0.62);
-      const flag = shop ? (big ? 4 : 1) : 0;
+      const lively = zn.craft || zn.look === "market" || (zn.look === "young" && zn.nocar);
+      const pk = !!st.pilotis && face && r[0] > 9 && hash(i * 37 + 9) < 0.5; // 빌라 1층 주차 필로티
+      const rise = f.opt.plain ? 0 : y0 + heightAt(mx + nx, mz + nz) - g0; // 비탈: 이 벽 앞 땅이 1층 바닥보다 얼마나 높은가
+      const shop = !pk && face && rise > -0.6 && rise < 0.45 && !st.apt && (big || H0 < 60) && st.win !== 8 && (lively || r[0] < 13 || hash(i * 31 + 1) < (zn.look === "villa" ? (zn.id === "home" ? 0.2 : 0.5) : zn.look === "pastel" || zn.look === "white" ? 0.24 : 0.62));
+      const flag = pk ? 2 : shop || (st.apt && big && face) ? (big ? 4 : 1) : 0;
+      const blind = st.apt && L < mL * 0.42 && L < 16;
       const v0 = pos.length / 3;
       const s0 = f.sky(mx + nx * 1.6, mz + nz * 1.6, 1.5), s1 = f.sky(mx + nx * 1.6, mz + nz * 1.6, H0);
-      const ns = Math.max(1, Math.round(L / (big ? 6 : zn.craft ? 4.2 : 4.6)));
+      const ns = Math.max(1, Math.round(L / (big ? 6 : pk ? 3.6 : zn.craft || zn.look === "market" ? 4.2 : 4.6)));
       const P = sg > 0 ? [[bx, bz, 0], [ax, az, L]] : [[ax, az, 0], [bx, bz, L]]; // 밖에서 볼 때 왼쪽 → 오른쪽
       for (const [px, pz, pu] of P)
         for (const top of [0, 1]) {
-          pos.push(px, top ? g0 + H0 : g0 - 0.6, pz);
+          const lo = f.opt.plain ? -1.6 : Math.min(-1.6, y0 + heightAt(px, pz) - g0 - 0.8);
+          pos.push(px, top ? g0 + H0 : g0 + lo, pz);
           nor.push(nx, 0, nz);
-          U.push(pu, top ? H0 : -0.6, L, H0);
+          U.push(pu, top ? H0 : lo, L, H0);
           Gm.push(st.bw, fh, gh, L / ns);
-          S.push(st.wall, shut ? 30 : st.win, zn.craft ? 1 : st.shop, flag);
+          S.push(st.wall, shut || blind ? 30 : st.win, pk ? 11 : zn.craft ? 1 : st.shop, flag);
           T.push(st.tint[0], st.tint[1], st.tint[2], seed);
           V.push(0.5 * (top ? s1 : s0) + (top ? 0.5 * s1 : 0.5 * s0));
         }
@@ -277,7 +347,7 @@ export function buildWalls(f: StreetField, ids: number[], heightAt: (x: number, 
           const x = P[0][0] + (P[1][0] - P[0][0]) * t, z = P[0][1] + (P[1][1] - P[0][1]) * t;
           shops.push({ x, z, y: g0 + gh - 0.62, nx, nz, w: L / ns, seed: hash(i * 97 + k * 13 + q), tall: H0 > 7, craft: zn.craft, H: H0 });
         }
-      if (!shop && !shut && H0 > 6 && H0 < 30 && L > 4 && r[1] < 9 && !big) {
+      if (!shop && !shut && H0 > 6 && H0 < 30 && L > 4 && r[1] < 9 && !big && !st.apt) {
         const m = Math.min(3, Math.floor(L / 5));
         for (let q = 0; q < m; q++) {
           if (hash(i * 41 + k * 7 + q) > 0.5) continue;

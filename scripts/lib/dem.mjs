@@ -49,6 +49,27 @@ export function decodePng(buf) {
   return { w, h, bpp, data: out };
 }
 
+/**
+ * 원본의 빈 줄 메우기: 고도 자료 두 장이 만나는 자리(예: 동경 127도, 북한산)에 0으로 빈 가는 줄이 있어
+ * 산 한가운데가 골짜기처럼 꺼졌음 → 양옆이 모두 25m 넘게 높은 6칸 이하의 0 이하 구간만 양옆 높이로 이음.
+ */
+export function fillHoles(hgt, w, h) {
+  const run = (n, at) => {
+    for (let i = 0; i < n; i++) {
+      if (hgt[at(i)] > 0.5) continue;
+      let j = i;
+      while (j < n && hgt[at(j)] <= 0.5) j++;
+      if (i > 0 && j < n && j - i <= 6) {
+        const a = hgt[at(i - 1)], b = hgt[at(j)];
+        if (a > 25 && b > 25) for (let k = i; k < j; k++) hgt[at(k)] = a + ((b - a) * (k - i + 1)) / (j - i + 1);
+      }
+      i = j;
+    }
+  };
+  for (let y = 0; y < h; y++) run(w, (i) => y * w + i);
+  for (let x = 0; x < w; x++) run(h, (i) => i * w + x);
+}
+
 const tiles = new Map();
 async function tile(x, y) {
   const k = `${x}/${y}`;
@@ -63,6 +84,7 @@ async function tile(x, y) {
             const t = decodePng(Buffer.from(await res.arrayBuffer()));
             const hgt = new Float32Array(t.w * t.h);
             for (let j = 0; j < t.w * t.h; j++) hgt[j] = t.data[j * t.bpp] * 256 + t.data[j * t.bpp + 1] + t.data[j * t.bpp + 2] / 256 - 32768;
+            fillHoles(hgt, t.w, t.h);
             return { w: t.w, h: t.h, hgt };
           } catch (e) {
             if (i === 3) throw e;

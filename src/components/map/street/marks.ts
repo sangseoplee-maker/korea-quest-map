@@ -79,11 +79,21 @@ export function buildMarks(f: StreetField, heightAt: (x: number, z: number) => n
     }
   };
   const r = new Float64Array(4);
+  const bigs = f.lines.filter((o) => o.cls >= 2).map((o) => {
+    const e = { o, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 };
+    for (let i = 0; i + 1 < o.pts.length; i += 2) {
+      e.x0 = Math.min(e.x0, o.pts[i] - 80);
+      e.x1 = Math.max(e.x1, o.pts[i] + 80);
+      e.z0 = Math.min(e.z0, o.pts[i + 1] - 80);
+      e.z1 = Math.max(e.z1, o.pts[i + 1] + 80);
+    }
+    return e;
+  });
   /** 이 선과 방향이 다른 연석 길의 차도까지 거리 */
   const others = (l: Line, x: number, z: number, dx: number, dz: number) => {
     let d = 60;
-    for (const o of f.lines) {
-      if (o === l || o.cls < 2) continue;
+    for (const { o, x0, x1, z0, z1 } of bigs) {
+      if (o === l || x < x0 || x > x1 || z < z0 || z > z1) continue;
       for (let i = 0; i + 3 < o.pts.length; i += 2) {
         const ax = o.pts[i], az = o.pts[i + 1], ex = o.pts[i + 2] - ax, ez = o.pts[i + 3] - az;
         const L2 = ex * ex + ez * ez;

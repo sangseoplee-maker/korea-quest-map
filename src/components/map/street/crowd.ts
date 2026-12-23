@@ -76,6 +76,8 @@ export function phase(t: number) {
 export class Life {
   private peds: Ped[] = [];
   private cars: Car[] = [];
+  /** 세워 둔 차 (행인이 비켜 감) */
+  solid: { x: number; z: number; r: number }[] = [];
   private pools = new Map<string, Pool[]>();
   readonly group = new THREE.Group();
   private bands = new Map<string, Float32Array>();
@@ -151,7 +153,7 @@ export class Life {
       const o0 = l.cls >= 2 ? l.hw - 1 : 0.35, o1 = l.cls >= 2 ? l.hw + 9 : l.cls < 0 ? 1.6 : l.hw + 0.8;
       for (let o = o0; o <= o1; o += 0.35) {
         const x = p.x + nx * o, z = p.z + nz * o;
-        const ok = f.carriage(x, z) > (l.cls >= 2 ? 1.25 : 0.4) && f.wall(x, z) > 0.55 && f.building(x, z) < 0 && !f.over?.blocks(x, z);
+        const ok = f.carriage(x, z) > (l.cls >= 2 ? 1.25 : 0.4) && f.wall(x, z) > 0.55 && f.building(x, z) < 0 && f.open(x, z, 0.6);
         if (ok) {
           if (lo < 0) lo = o;
           hi = o;
@@ -197,7 +199,7 @@ export class Life {
         // 인사동길·익선동·북촌 골목엔 차를 다니게 하지 않음
         if ([0.05, 0.3, 0.5, 0.7, 0.95].some((k) => {
           const p = at(l, l.len * k), zn = this.f.zone(p.x, p.z);
-          return zn.craft || (l.cls === 1 && zn.hanok > 0.3);
+          return zn.craft || (l.cls === 1 && zn.hanok > 0.3) || (l.cls < 2 && zn.nocar);
         })) return;
         const dirs = l.dual ? [l.dual > 0 ? 1 : -1] : [1, -1];
         const w = l.cls === 3 ? 3 : l.cls === 2 ? 2 : 1;
@@ -237,6 +239,7 @@ export class Life {
       p.side = l.dual ? (l.dual > 0 ? -1 : 1) : this.rnd() < 0.5 ? 1 : -1;
       p.k = this.rnd();
       if (!this.spot(p, p.s, o)) continue;
+      if (this.solid.some((c) => Math.hypot(c.x - o.x, c.z - o.z) < c.r + 0.3)) continue;
       const d = Math.hypot(o.x - x, o.z - z);
       if (d > 88 || d < (first ? 3.5 : 40)) continue;
       // 눈앞에서 갑자기 생기지 않게: 가까우면 등 뒤에서만
@@ -250,7 +253,7 @@ export class Life {
       const zn = this.f.zone(o.x, o.z);
       const h = this.rnd();
       const palace = zn.id === "hyoja" || zn.id === "samcheong" || zn.id === "sejong" || zn.id === "bukchon";
-      const hb = palace ? 0.2 : zn.craft ? 0.1 : 0.02;
+      const hb = palace ? 0.2 : zn.craft ? 0.1 : this.f.opt.plain ? 0.02 : zn.hanok > 0.3 ? 0.06 : 0.002; // 한복은 궁궐·한옥 동네에서만
       const kind = h < hb * 0.7 ? 5 : h < hb ? 6 : pick(this.winter ? [0, 0, 1, 1, 2, 3, 3, 4, 8] : [2, 4, 4, 7, 7, 8, 8, 2], this.rnd());
       this.dress(p, kind);
       p.v = (kind === 8 || zn.craft || kind === 5 ? 0.85 : 1.15) + this.rnd() * 0.4;
@@ -350,8 +353,15 @@ export class Life {
       const j = Math.min(1, dt * 3.5);
       p.vx += (wx - p.vx) * j;
       p.vz += (wz - p.vz) * j;
-      const nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
-      if (d > 60 || f.building(nx, nz) < 0) {
+      let nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
+      if (d < 50)
+        for (const c of this.solid) {
+          const ex = nx - c.x, ez = nz - c.z, e = Math.hypot(ex, ez), R = c.r + 0.28;
+          if (e >= R || e < 0.001) continue;
+          nx = c.x + (ex / e) * R;
+          nz = c.z + (ez / e) * R;
+        }
+      if (d > 60 || (f.building(nx, nz) < 0 && f.open(nx, nz, 0.4))) {
         p.x = nx;
         p.z = nz;
       } else {

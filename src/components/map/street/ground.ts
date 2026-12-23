@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { GROUND_SIZE, G, type Assets } from "./assets";
 import { sm, type StreetField } from "./field";
+import { WATER_Y } from "./shore";
 import { carveGeometry, type Band } from "../carve";
 import { streetMaterial } from "./lit";
 
@@ -18,12 +19,13 @@ export function groundMaterial(a: Assets) {
     vertHead: `
 attribute vec4 aA; // 차도까지, 골목까지, 벽까지, 하늘
 attribute vec4 aB; // 잔디, 마사토, 광장, 보도
-attribute vec4 aC; // 보도·골목·빈땅 바닥 번호, 종류(0 차도 1 보도 2 연석 옆면)
-varying vec4 vA; varying vec4 vB; flat varying vec4 vC;`,
-    vertEnd: "vA = aA; vB = aB; vC = aC;",
+attribute vec4 aC; // 보도·골목·빈땅 바닥 번호, 종류(0 차도 1 보도 2 연석 옆면 3 물가 옹벽·벼랑)
+attribute vec4 aP; // 산책로까지, 산책로 종류, 물가까지, 모래사장
+varying vec4 vA; varying vec4 vB; flat varying vec4 vC; varying vec4 vP; flat varying float vPk;`,
+    vertEnd: "vA = aA; vB = aB; vC = aC; vP = aP; vPk = aP.y;",
     fragHead: `
 uniform sampler2DArray tC; uniform sampler2DArray tN;
-varying vec4 vA; varying vec4 vB; flat varying vec4 vC;
+varying vec4 vA; varying vec4 vB; flat varying vec4 vC; varying vec4 vP; flat varying float vPk;
 // 박석: 크기가 제각각인 넓적한 화강석. xy 돌 번호, z 이음까지 거리(m)
 vec3 bak(vec2 p){
   p += vec2(vn(p * 0.9 + 3.0), vn(p * 0.9 + 17.0)) * 0.2;
@@ -38,7 +40,7 @@ float gSize(float l){ return l < 0.5 ? ${GROUND_SIZE[0].toFixed(2)} : l < 2.5 ? 
   float px = max(length(dFdx(P)), length(dFdy(P)));
   vec2 ddx = dFdx(P), ddy = dFdy(P);
   float n1 = fbm(P * 0.21), n2 = vn(P * 1.7);
-  float lay = 0.0, gut = 0.0, curb = 0.0, tact = 0.0;
+  float lay = 0.0, gut = 0.0, curb = 0.0, tact = 0.0, wetS = 0.0;
   vec3 tint = vec3(1.0);
   if (kind < 0.5) {
     lay = 0.0;
@@ -50,20 +52,35 @@ float gSize(float l){ return l < 0.5 ? ${GROUND_SIZE[0].toFixed(2)} : l < 2.5 ? 
     if (vA.y < 0.0 && vA.x > 0.0) { lay = vC.y; gut = (lay < 0.5) ? smoothstep(-0.42, -0.40, vA.y) : 0.0; }
     if (vB.z > 0.5) lay = 2.0;
     if (vB.x + vB.y > 0.5 + e * 0.5) lay = vB.x + e > vB.y ? 6.0 : 7.0; // 잔디와 마사토가 만나는 곳은 둘 중 하나로
+    float sandy = step(0.5, vP.w + e * 0.7);
+    if (vP.x + (n2 - 0.5) * (vPk > 1.5 ? 0.5 : 0.06) < 0.0 && (lay > 5.5 || sandy > 0.5)) lay = vPk < 0.5 ? 1.0 : vPk < 1.5 ? 0.0 : 7.0; // 공원 산책로·자전거길·흙길
+    else if (sandy > 0.5) { lay = 8.0; wetS = 1.0 - smoothstep(1.5, 6.5, vP.z + e * 2.0); }
     curb = 1.0 - smoothstep(0.17, 0.18, vA.x);
     // 점자블록 줄 (보도 가운데쯤)
     if (vB.w > 0.6 && lay < 2.5 && vA.y > 1.2) tact = step(2.35, vA.x) * step(vA.x, 2.65);
   } else curb = 2.0;
   if (gut > 0.5) lay = 4.0;
   vec3 base; vec3 nr;
-  if (curb > 0.5) {
+  if (kind > 2.5) {
+    // 물가 돌 옹벽 · 높으면 갯바위 벼랑
+    vec3 nw = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+    float al = dot(vW, normalize(vec3(nw.z, 0.0, -nw.x) + vec3(1e-4)));
+    vec2 uv = vec2(al, vW.y);
+    base = texture(tC, vec3(uv / 2.0, 5.0)).rgb;
+    base = mix(vec3(dot(base, vec3(0.33))), base, 0.4) * (0.62 + 0.4 * fbm(uv * 0.7));
+    float cr = fbm(vec2(al * 0.16, vW.y * 0.42 + al * 0.05)), c2 = vn(vec2(al * 0.9, vW.y * 2.6 + al * 0.4));
+    vec3 rock = mix(vec3(0.13, 0.115, 0.095), vec3(0.34, 0.31, 0.265), cr * 0.75 + c2 * 0.35) * (0.55 + 0.75 * smoothstep(0.25, 0.6, vn(vec2(al * 0.34 + vW.y * 0.2, vW.y * 0.9))));
+    base = mix(base, rock, smoothstep(2.5, 4.5, vA.x));
+    base *= 0.42 + 0.58 * smoothstep(${(WATER_Y + 0.05).toFixed(2)}, ${(WATER_Y + 0.7).toFixed(2)}, vW.y); // 물때
+    nr = vec3(0.5, 0.5, 0.8);
+  } else if (curb > 0.5) {
     // 화강석 연석: 1m 토막 이음
     vec2 uv = curb > 1.5 ? vec2(P.x + P.y, vW.y) : P;
     base = texture(tC, vec3(uv / 2.4 * 0.97 + 0.013, 2.0)).rgb;
     base = mix(vec3(dot(base, vec3(0.33))), base, 0.7) * 1.06;
     nr = vec3(0.5, 0.5, 0.75);
     if (curb > 1.5) base *= 0.78 + 0.22 * smoothstep(0.0, 0.1, vA.y);
-  } else if (lay > 7.5) {
+  } else if (lay > 8.5) {
     // 정전 마당의 박석
     vec3 k = bak(P);
     float id = h21(k.xy + 0.5), e = k.z + (n2 - 0.5) * 0.03;
@@ -81,8 +98,8 @@ float gSize(float l){ return l < 0.5 ? ${GROUND_SIZE[0].toFixed(2)} : l < 2.5 ? 
     float S = gSize(lay);
     vec2 uv = P / S;
     vec2 dx = ddx / S, dy = ddy / S;
-    base = textureGrad(tC, vec3(uv, lay), dx, dy).rgb;
-    nr = textureGrad(tN, vec3(uv, lay), dx, dy).rgb;
+    base = textureGrad(tC, vec3(uv, min(lay, 7.0)), dx, dy).rgb;
+    nr = textureGrad(tN, vec3(uv, min(lay, 7.0)), dx, dy).rgb;
     if (lay < 0.5) {
       // 같은 무늬가 되풀이돼 보이지 않게 돌려 겹침 + 땜질·기름때·실금
       vec2 r2 = vec2(P.y, -P.x) * 0.31;
@@ -111,6 +128,12 @@ float gSize(float l){ return l < 0.5 ? ${GROUND_SIZE[0].toFixed(2)} : l < 2.5 ? 
       float cn = vn(P * 0.16) * 0.6 + vn(P * 0.37 + 5.0) * 0.4;
       vec3 fo = mix(mix(vec3(0.050, 0.085, 0.028), vec3(0.125, 0.100, 0.075), uDry), vec3(0.034, 0.047, 0.025), smoothstep(0.45, 0.6, fbm(P * 0.012 + 3.0)));
       base = mix(base, fo * (0.35 + 1.25 * cn), wood);
+    } else if (lay > 7.5) {
+      // 바닷모래: 밟힌 자국과 바람 결, 물가는 젖어 짙고 번들거림
+      float gr = dot(base, vec3(0.33)) * 2.6;
+      float foot = smoothstep(0.35, 0.75, vn(P * 2.3)) * smoothstep(0.3, 0.6, vn(P * 0.6 + 9.0));
+      base = mix(vec3(0.44, 0.36, 0.255), vec3(0.53, 0.45, 0.335), n1) * (0.7 + 0.32 * gr) * (1.0 - 0.16 * foot);
+      base *= mix(1.0, 0.46, wetS);
     } else {
       base *= (0.84 + 0.3 * n1) * (lay < 2.5 ? 0.86 : 1.0);
       if (lay > 4.5 && lay < 5.5) base = mix(vec3(dot(base, vec3(0.33))) * vec3(1.02, 1.0, 0.97), base, 0.5); // 돌판 색 얼룩은 차분하게
@@ -131,7 +154,7 @@ float gSize(float l){ return l < 0.5 ? ${GROUND_SIZE[0].toFixed(2)} : l < 2.5 ? 
   float wall = vA.z;
   float con = 1.0 - smoothstep(0.0, 1.1, wall);
   base *= 1.0 - 0.24 * con * (0.6 + 0.8 * n2);
-  if (kind > 0.5 && kind < 1.5) base *= 1.0 - 0.12 * (1.0 - smoothstep(0.0, 0.5, abs(vA.y))) * step(0.3, vA.x);
+  if (kind > 0.5 && kind < 1.5 && lay < 7.5) base *= 1.0 - 0.12 * (1.0 - smoothstep(0.0, 0.5, abs(vA.y))) * step(0.3, vA.x);
   // 눈·비
   float up = clamp(normal.y, 0.0, 1.0);
   float pud = smoothstep(0.52, 0.64, fbm(P * 0.5 + 21.0)) * uWet;
@@ -142,12 +165,16 @@ float gSize(float l){ return l < 0.5 ? ${GROUND_SIZE[0].toFixed(2)} : l < 2.5 ? 
   diffuseColor.rgb = base;
   sRough = mix(nr.b, 0.92, snow);
   sRough = mix(sRough, mix(0.34, 0.05, pud), uWet);
+  sRough = mix(sRough, 0.2, wetS * wetS * (1.0 - snow));
   sSpec = mix(0.035, 0.025, uWet);
   sRefl = mix(1.0, 0.5 + 0.25 * (1.0 - uNight), uWet); // 나머지는 젖은 길 반사(wet.ts)가 채움
   float nk = (1.0 - smoothstep(0.012, 0.09, px)) * (1.0 - pud) * (1.0 - snow * 0.8);
   if (curb < 0.5) {
-    vec2 nn = (nr.xy * 2.0 - 1.0) * nk * 1.15;
-    vec3 wn = normalize(vec3(nn.x, 1.0, -nn.y));
+    vec2 nn = (nr.xy * 2.0 - 1.0) * nk * 1.15 * (1.0 - 0.8 * wetS);
+    if (lay > 7.5 && lay < 8.5) nn += (vec2(vn(P * 2.3 + 0.35), vn(P.yx * 2.3 + 3.1)) - 0.5) * 0.5 * (1.0 - wetS) * nk; // 울퉁불퉁한 모래
+    // 비탈(모래사장·산길·다리 어귀)은 땅 기울기를 따름
+    vec3 gn = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+    vec3 wn = normalize(gn + vec3(nn.x, 0.0, -nn.y));
     normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);
   }
   sAO = vA.w * (1.0 - 0.5 * con * con);
@@ -188,15 +215,16 @@ export function* chunkSteps(f: StreetField, cx: number, cz: number, heightAt: (x
   const FC = new Float32Array(n1 * n1);
   const RY = new Float32Array(n1 * n1);
   const HY = new Float32Array(n1 * n1);
-  const water = new Uint8Array(n1 * n1);
-  const r = new Float64Array(4);
+  const D = new Float32Array(n1 * n1 * 4);
+  const LD = new Float32Array(n1 * n1); // 땅이 있는 정도 (0보다 작으면 물·물길)
+  const r = new Float64Array(4), pt = new Float64Array(2);
   let any = false;
   for (let j = 0; j < n1; j++) {
     if (j % 3 === 2) yield;
     for (let i = 0; i < n1; i++) {
       const x = x0 + i * CELL, z = z0 + j * CELL, k = j * n1 + i;
       if (Math.abs(x) > f.hw + CELL || Math.abs(z) > f.hd + CELL) {
-        water[k] = 1;
+        LD[k] = -9;
         continue;
       }
       f.roads(x, z, r);
@@ -211,12 +239,21 @@ export function* chunkSteps(f: StreetField, cx: number, cz: number, heightAt: (x
       const zn = f.zone(x, z);
       const major = r[0] < (r[3] >= 3 ? 11 : 6.5);
       const hy = heightAt(x, z);
-      const green = ((f.inside("g", x, z) && c > 1.2) || (hy > 9 && c > 5 && wall > 5)) && r[1] > 0.4; // 산자락은 숲 바닥
+      const sh = f.shore?.d(x, z) ?? 60;
+      const sand = f.shore ? (f.sandy(x, z) ? 1 : sh < 20 ? f.shore.sand(x, z) : 0) : 0;
+      const green = ((f.inside("g", x, z) && c > 1.2) || f.wild(x, z, hy, c, wall)) && r[1] > 0.4; // 산자락은 숲 바닥
       const yard = f.yards.length > 0 && f.yard(x, z); // 정전 마당은 돌판
       const her = !green && !yard && f.inside("h", x, z);
       const plaza = !green && !yard && !her && f.inside("q", x, z);
       const park = !green && !yard && !her && !plaza && f.inside("p", x, z);
-      if (f.inside("w", x, z)) water[k] = 1;
+      LD[k] = f.land(x, z, !far);
+      if (far) pt[0] = 3;
+      else f.path(x, z, pt);
+      if (yard || c < 0.6 || r[1] < 0.3) pt[0] = 3; // 돌마당과 찻길 위로는 산책로를 긋지 않음
+      D[k * 4] = pt[0];
+      D[k * 4 + 1] = pt[1];
+      D[k * 4 + 2] = Math.min(40, sh);
+      D[k * 4 + 3] = c > 1 && r[1] > 0.5 ? sand : 0;
       B[k * 4] = green ? 255 : 0;
       B[k * 4 + 1] = her ? 255 : 0;
       B[k * 4 + 2] = plaza ? 255 : 0;
@@ -230,7 +267,7 @@ export function* chunkSteps(f: StreetField, cx: number, cz: number, heightAt: (x
     }
   }
   if (!any) return null;
-  const pos: number[] = [], aA: number[] = [], aB: number[] = [], aC: number[] = [], nor: number[] = [], idx: number[] = [];
+  const pos: number[] = [], aA: number[] = [], aB: number[] = [], aC: number[] = [], aP: number[] = [], nor: number[] = [], idx: number[] = [];
   type P = { u: number; v: number };
   const vtx = (p: P, kind: number, k0: number) => {
     const i = Math.min(N - 1, Math.floor(p.u)), j = Math.min(N - 1, Math.floor(p.v)), fu = p.u - i, fv = p.v - j;
@@ -243,8 +280,55 @@ export function* chunkSteps(f: StreetField, cx: number, cz: number, heightAt: (x
     aA.push(L(A, 4, 0), L(A, 4, 1), L(A, 4, 2), L(A, 4, 3));
     aB.push(L(B, 4, 0), L(B, 4, 1), L(B, 4, 2), L(B, 4, 3));
     aC.push(C[k0 * 3], C[k0 * 3 + 1], C[k0 * 3 + 2], kind);
-    nor.push(0, 1, 0);
+    aP.push(L(D, 4, 0), D[k0 * 4 + 1], L(D, 4, 2), L(D, 4, 3));
+    // 땅 기울기 (비탈에서 빛이 맞게)
+    const gx = (HY[b] - HY[a]) * (1 - fv) + (HY[d] - HY[c]) * fv, gz = (HY[c] - HY[a]) * (1 - fu) + (HY[d] - HY[b]) * fu;
+    const gl = Math.hypot(gx, CELL, gz);
+    nor.push(-gx / gl, CELL / gl, -gz / gl);
     return pos.length / 3 - 1;
+  };
+  const bil = (A2: Float32Array, p: P) => {
+    const i = Math.min(N - 1, Math.floor(p.u)), j = Math.min(N - 1, Math.floor(p.v)), fu = p.u - i, fv = p.v - j, a = j * n1 + i;
+    return (A2[a] * (1 - fu) + A2[a + 1] * fu) * (1 - fv) + (A2[a + n1] * (1 - fu) + A2[a + n1 + 1] * fu) * fv;
+  };
+  /** 옆면 하나: 위 두 점(p, s), 아래 두 점, 보는 쪽 = 값이 작아지는 쪽 (-gx, -gz) */
+  const side4 = (p: P, s: P, lo: number[], hi: number[], gx: number, gz: number, kind: number) => {
+    const gl = Math.hypot(gx, gz) || 1;
+    for (const id of [...lo, ...hi]) {
+      nor[id * 3] = -gx / gl;
+      nor[id * 3 + 1] = 0;
+      nor[id * 3 + 2] = -gz / gl;
+      aC[id * 4 + 3] = kind;
+    }
+    const dx = s.u - p.u, dz = s.v - p.v;
+    if (dx * gz - dz * gx > 0) idx.push(lo[0], hi[1], lo[1], lo[0], hi[0], hi[1]);
+    else idx.push(lo[0], lo[1], hi[1], lo[0], hi[1], hi[0]);
+  };
+  /** 땅이 끊기는 자리(물가)에서 자르고, 물 쪽엔 옹벽을 세움 */
+  const clip = (ps: P[], kind: number, k0: number, q: number[]) => {
+    const out: P[] = [], cut: P[] = [];
+    for (let e = 0; e < ps.length; e++) {
+      const a = ps[e], b = ps[(e + 1) % ps.length], va = bil(LD, a), vb = bil(LD, b);
+      if (va > 0) out.push(a);
+      if (va > 0 !== vb > 0) {
+        const t = va / (va - vb), p = { u: a.u + (b.u - a.u) * t, v: a.v + (b.v - a.v) * t };
+        out.push(p);
+        cut.push(p);
+      }
+    }
+    if (out.length > 2) poly(out, kind, k0);
+    for (let e = 0; e + 1 < cut.length; e += 2) {
+      const p = cut[e], s = cut[e + 1];
+      const x = x0 + ((p.u + s.u) / 2) * CELL, z = z0 + ((p.v + s.v) / 2) * CELL;
+      if (!f.shore || (f.over && f.over.gap(x, z) < 2) || (f.shore.d(x, z) < -0.9 && f.deck(x, z) < 1.2)) continue; // 청계천 옹벽·다리 옆면은 따로 지음
+      const hi = [vtx(p, kind, k0), vtx(s, kind, k0)], lo = [vtx(p, kind, k0), vtx(s, kind, k0)];
+      for (const [h, l] of [[hi[0], lo[0]], [hi[1], lo[1]]]) {
+        const y = pos[h * 3 + 1];
+        pos[l * 3 + 1] = Math.min(y - 0.1, WATER_Y - 1.4);
+        aA[h * 4] = aA[l * 4] = y - WATER_Y;
+      }
+      side4(p, s, lo, hi, LD[q[1]] + LD[q[2]] - LD[q[0]] - LD[q[3]], LD[q[2]] + LD[q[3]] - LD[q[0]] - LD[q[1]], 3);
+    }
   };
   const poly = (ps: P[], kind: number, k0: number) => {
     const ids = ps.map((p) => vtx(p, kind, k0));
@@ -263,11 +347,16 @@ export function* chunkSteps(f: StreetField, cx: number, cz: number, heightAt: (x
     for (let i = 0; i < N; i++) {
       const k = j * n1 + i;
       const q = [k, k + 1, k + 1 + n1, k + n1];
-      if (water[q[0]] && water[q[1]] && water[q[2]] && water[q[3]]) continue;
+      const dry = q.filter((t) => LD[t] > 0).length;
+      if (!dry) continue;
       const c = q.map((t) => FC[t]);
       const inn = c.filter((t) => t < 0).length;
       if (inn === 0 || inn === 4) {
         const kind = inn === 4 ? 0 : 1;
+        if (dry < 4) {
+          clip([{ u: i, v: j }, { u: i + 1, v: j }, { u: i + 1, v: j + 1 }, { u: i, v: j + 1 }], kind, k, q);
+          continue;
+        }
         const a = gv(i, j, kind, k), b = gv(i + 1, j, kind, k), d = gv(i + 1, j + 1, kind, k), e = gv(i, j + 1, kind, k);
         idx.push(a, d, b, a, e, d);
         continue;
@@ -286,26 +375,22 @@ export function* chunkSteps(f: StreetField, cx: number, cz: number, heightAt: (x
           cut.push(p);
         }
       }
-      if (road.length > 2) poly(road, 0, k);
-      if (side.length > 2) poly(side, 1, k);
+      if (dry < 4) {
+        if (road.length > 2) clip(road, 0, k, q);
+        if (side.length > 2) clip(side, 1, k, q);
+        if (cut.some((p) => bil(LD, p) <= 0)) continue;
+      } else {
+        if (road.length > 2) poly(road, 0, k);
+        if (side.length > 2) poly(side, 1, k);
+      }
       for (let e = 0; e + 1 < cut.length; e += 2) {
         const p = cut[e], s = cut[e + 1];
         const lo = [vtx(p, 0, k), vtx(s, 0, k)], hi = [vtx(p, 1, k), vtx(s, 1, k)];
         // 옆면 법선: 차도 쪽 (거리값이 작아지는 쪽)
         const gx = c[1] + c[2] - c[0] - c[3], gz = c[2] + c[3] - c[0] - c[1];
-        const gl = Math.hypot(gx, gz) || 1;
-        for (const id of [...lo, ...hi]) {
-          nor[id * 3] = -gx / gl;
-          nor[id * 3 + 1] = 0;
-          nor[id * 3 + 2] = -gz / gl;
-          aC[id * 4 + 3] = 2;
-        }
         aA[lo[0] * 4 + 1] = aA[lo[1] * 4 + 1] = 0; // 옆면 높이 (아래 0, 위 0.14)
         aA[hi[0] * 4 + 1] = aA[hi[1] * 4 + 1] = 0.14;
-        const dx = s.u - p.u, dz = s.v - p.v;
-        const front = dx * gz - dz * gx > 0; // 보는 쪽이 차도가 되게
-        if (front) idx.push(lo[0], hi[1], lo[1], lo[0], hi[0], hi[1]);
-        else idx.push(lo[0], lo[1], hi[1], lo[0], hi[1], hi[0]);
+        side4(p, s, lo, hi, gx, gz, 2); // 보는 쪽이 차도가 되게
       }
     }
   if (!idx.length) return null;
@@ -315,6 +400,7 @@ export function* chunkSteps(f: StreetField, cx: number, cz: number, heightAt: (x
   g.setAttribute("normal", new THREE.Int8BufferAttribute(new Int8Array(nor.map((v) => Math.round(v * 127))), 3, true));
   g.setAttribute("aA", new THREE.Float32BufferAttribute(aA, 4));
   g.setAttribute("aB", new THREE.Uint8BufferAttribute(new Uint8Array(aB.map((v) => Math.round(v))), 4, true));
+  g.setAttribute("aP", new THREE.Float32BufferAttribute(aP, 4));
   g.setAttribute("aC", new THREE.Uint8BufferAttribute(new Uint8Array(aC), 4));
   g.setIndex(pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
   let cut = f.over ? carve(g, f.over.band) : g;
