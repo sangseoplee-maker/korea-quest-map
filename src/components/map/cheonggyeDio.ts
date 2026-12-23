@@ -1,6 +1,6 @@
 /**
  * 청계천 디오라마 창 둘: 청계광장(폭포·스프링·모전교), 청계천(나래교~버들다리)
- * 지도와 같은 물길(cheonggyeStream)을 실물 크기로 짓고, 둘레 길·건물은 OpenStreetMap 윤곽을 네모로 오려 세움.
+ * 지도와 같은 물길(cheonggyeStream)을 실물 크기로 짓고, 둘레 길·건물은 OpenStreetMap 윤곽을 길쭉한 네모로 오려 세움.
  * 건물 높이는 지역 자료(public/areas)의 값 그대로 — 실측이 없는 건물은 추정값. 외벽 무늬는 창 간격만 맞춘 일반 무늬이고 간판엔 상호를 넣지 않음.
  */
 import * as THREE from "three";
@@ -12,7 +12,8 @@ import { dioCtx, rng } from "./dioramaKit";
 import { relief } from "./cheonggyeMats";
 import { buildCheonggye, FALL_G, pt, Y } from "./cheonggyeStream";
 
-type Town = { g: number; z: number; h: number; b: number[][]; r: number[][] };
+/** g·z 가운데, h 물길 방향 반길이, w 가로 반너비, b 건물, r 길 */
+type Town = { g: number; z: number; h: number; w: number; b: number[][]; r: number[][] };
 
 const TOP = 0.55, BASE = -5.7; // 거리 바닥 · 받침 바닥 (지도와 같은 기준: 거리 0.55)
 
@@ -202,8 +203,8 @@ function inside(p: [number, number][], x: number, z: number) {
 }
 
 function build(T: Town, night: boolean): DioModel {
-  const H = T.h, C = fromLocal(T.g, T.z, CG.o as [number, number]);
-  const cg = buildCheonggye({ toXZ: (la, lo) => toLocal(la, lo, C), hw: H, hd: H, range: [T.g - H - 14, T.g + H + 14], night, road: "#6c7074", fine: true, open: true })!;
+  const H = T.h, W = T.w, C = fromLocal(T.g, T.z, CG.o as [number, number]);
+  const cg = buildCheonggye({ toXZ: (la, lo) => toLocal(la, lo, C), hw: H, hd: W, range: [T.g - H - 14, T.g + H + 14], night, road: "#6c7074", fine: true, open: true })!;
   const g = new THREE.Group();
   g.add(cg.group);
 
@@ -215,23 +216,23 @@ function build(T: Town, night: boolean): DioModel {
   }), roughness: 0.95, vertexColors: true });
   const road = new THREE.MeshStandardMaterial({ color: "#6c7074", roughness: 0.96, vertexColors: true });
   const soil = new THREE.MeshStandardMaterial({ color: "#9a6b45", roughness: 1, vertexColors: true });
-  const rc = H * 0.13, ring: [number, number][] = [];
+  const rc = H * 0.13, rw = rc * (W / H), ring: [number, number][] = [];
   for (const [sx, sz, a0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]] as const)
     for (let i = 0; i <= 6; i++) {
       const a = ((a0 + i / 6) * Math.PI) / 2;
-      ring.push([sx * (H - rc) + Math.cos(a) * rc, sz * (H - rc) + Math.sin(a) * rc]);
+      ring.push([sx * (H - rc) + Math.cos(a) * rc, sz * (W - rw) + Math.sin(a) * rw]);
     }
   const G = new Bag();
   G.flat(land, ring, TOP, WHITE);
   const inRing = (x: number, z: number) => {
-    const ex = Math.abs(x) - (H - rc), ez = Math.abs(z) - (H - rc);
-    return Math.max(Math.abs(x), Math.abs(z)) <= H && (ex <= 0 || ez <= 0 || Math.hypot(ex, ez) <= rc);
+    const ex = (Math.abs(x) - (H - rc)) / rc, ez = (Math.abs(z) - (W - rw)) / rw;
+    return ex <= 1 && ez <= 1 && (ex <= 0 || ez <= 0 || Math.hypot(ex, ez) <= 1);
   };
   for (const [w, x0, z0, x1, z1] of T.r) {
     const l = Math.hypot(x1 - x0, z1 - z0);
     if (l < 0.3 || !inRing(x0 * 0.999, z0 * 0.999) || !inRing(x1 * 0.999, z1 * 0.999)) continue;
     const ux = ((x1 - x0) / l) * (w / 2), uz = ((z1 - z0) / l) * (w / 2);
-    const K = (x: number, z: number): [number, number] => [Math.max(-H, Math.min(H, x)), Math.max(-H, Math.min(H, z))];
+    const K = (x: number, z: number): [number, number] => [Math.max(-H, Math.min(H, x)), Math.max(-W, Math.min(W, z))];
     G.flat(road, [K(x0 - uz, z0 + ux), K(x1 - uz, z1 + ux), K(x1 + uz, z1 - ux), K(x0 + uz, z0 - ux)], TOP + 0.04, WHITE);
     for (const [x, z] of [[x0, z0], [x1, z1]]) G.flat(road, Array.from({ length: 10 }, (_, i) => K(x + Math.cos(i * 0.628) * w * 0.5, z + Math.sin(i * 0.628) * w * 0.5)), TOP + 0.04, WHITE);
   }
@@ -253,7 +254,7 @@ function build(T: Town, night: boolean): DioModel {
   };
   const cut = new THREE.MeshStandardMaterial({ color: night ? "#22383d" : "#6f938c", roughness: 0.25, transparent: true, opacity: 0.9 });
   ring.forEach((a, i) => {
-    const d = ring[(i + 1) % ring.length], l = Math.hypot(d[0] - a[0], d[1] - a[1]), n = l > rc ? Math.ceil(l / 0.8) : 1;
+    const d = ring[(i + 1) % ring.length], l = Math.hypot(d[0] - a[0], d[1] - a[1]), n = i % 14 === 6 || i % 7 !== 6 ? 1 : Math.ceil(l / 0.8);
     let s = 0;
     for (let k = 0; k < n; k++) {
       const L = (t: number): [number, number] => [a[0] + (d[0] - a[0]) * t, a[1] + (d[1] - a[1]) * t];
@@ -286,6 +287,7 @@ function build(T: Town, night: boolean): DioModel {
   return {
     group: root,
     keep: [H * 0.835, H * 0.835],
+    slim: W / H,
     ground: () => TOP - BASE,
     noTree: () => true,
     walk,
@@ -300,13 +302,13 @@ const pinOnly = (): DioModel => ({ group: new THREE.Group(), noMap: true });
 export function cheonggyePlazaDio(night: boolean): DioModel {
   if (dioCtx.map) return pinOnly();
   const m = build(TOWN.plaza as Town, night);
-  m.cam = { yaw: 0.06, lift: 1.3, dist: 0.74 };
+  m.cam = { yaw: 0.1, lift: 1.55, dist: 0.56 };
   return m;
 }
 
 export function cheonggyecheonDio(night: boolean): DioModel {
   if (dioCtx.map) return pinOnly();
   const m = build(TOWN.stream as Town, night);
-  m.cam = { yaw: 0.2, lift: 1.25, dist: 0.74 };
+  m.cam = { yaw: 0.16, lift: 1.4, dist: 0.66 };
   return m;
 }

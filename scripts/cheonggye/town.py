@@ -27,8 +27,9 @@ def axis_z(g):
     return A[i][1] + (A[i + 1][1] - A[i][1]) * (f - i)
 
 
-def clip(poly, H):
+def clip(poly, lim):
     for ax, sg in ((0, 1), (0, -1), (1, 1), (1, -1)):
+        H = lim[ax]
         out = []
         for i in range(len(poly)):
             a, b = poly[i], poly[(i + 1) % len(poly)]
@@ -44,12 +45,12 @@ def clip(poly, H):
     return poly
 
 
-def seg(a, b, H):
+def seg(a, b, lim):
     t0, t1 = 0.0, 1.0
     for ax in (0, 1):
         d = b[ax] - a[ax]
         for s in (1, -1):
-            p, q = s * d, H - s * a[ax]
+            p, q = s * d, lim[ax] - s * a[ax]
             if abs(p) < 1e-9:
                 if q < 0:
                     return None
@@ -63,7 +64,8 @@ def seg(a, b, H):
     return L(t0), L(t1)
 
 
-def town(area, g, H):
+def town(area, g, H, W):
+    """물길을 따라 ±H, 가로로 ±W 미터"""
     a = AREAS[area]
     la, lo = origin(a)
     k = math.cos(math.radians(O[0]))
@@ -77,7 +79,7 @@ def town(area, g, H):
         p = P(v[2:])
         if any(abs(z - (axis_z(x + g) - zc)) < 13 for x, z in p):
             continue  # 물길·다리에 걸친 윤곽
-        p = clip(p, H - 3)
+        p = clip(p, (H - 3, W - 2))
         ar = abs(sum(p[i][0] * p[(i + 1) % len(p)][1] - p[(i + 1) % len(p)][0] * p[i][1] for i in range(len(p)))) / 2 if p else 0
         if ar < 30:
             continue
@@ -85,12 +87,12 @@ def town(area, g, H):
     for v in j["r"]:
         p = P(v[1:])
         for i in range(len(p) - 1):
-            s = seg(p[i], p[i + 1], H)
+            s = seg(p[i], p[i + 1], (H, W))
             if s:
                 r.append([v[0], *[round(c, 1) for q in s for c in q]])
-    print(area, g, H, "건물", len(b), "길", len(r), "높이", sorted(x[0] for x in b)[-6:])
-    return {"g": g, "z": round(zc, 2), "h": H, "b": b, "r": r}
+    print(area, g, H, W, "건물", len(b), "길", len(r), "높이", sorted(x[0] for x in b)[-6:])
+    return {"g": g, "z": round(zc, 2), "h": H, "w": W, "b": b, "r": r}
 
 
-out = {"plaza": town("jongno", -840, 96), "stream": town("dongdaemun", 1553, 104)}
+out = {"plaza": town("jongno", -770, 168, 62), "stream": town("dongdaemun", 1553, 126, 62)}
 json.dump(out, open(os.path.join(R, "src/data/cheonggyeTown.json"), "w"), separators=(",", ":"))
