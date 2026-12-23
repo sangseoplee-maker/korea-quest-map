@@ -25,12 +25,15 @@ interface Hall {
   yard?: [number, number, number, number];
   /** 전각 가운데에서 잰, 모형이 차지하는 자리 (지도의 옆 건물·나무를 비움) */
   foot?: [number, number, number, number];
+  /** 모형의 왼쪽·오른쪽이 실제와 뒤바뀌어 있음 */
+  flip?: boolean;
 }
 const HALLS: Hall[] = [
   { id: "gyeongbokgung", at: [37.578544, 126.976991], mid: [0, -10], keep: [-38, -34, 38, 41], rail: [[25.8, 19.8, 1.45, 2.6], [20.3, 15.3, 2.85, 3.9]], yard: [-48, -32, 46.5, 85] },
   { id: "changdeokgung", at: [37.579448, 126.991092], mid: [0, -13.3], keep: [-31, -31, 31, 32], rail: [[18.8, 13.8, 1.15, 2.2], [15.3, 10.8, 2.35, 3.4]], yard: [-32, -18, 34, 65] },
-  // 종묘 정전: 양쪽 월랑과 월대까지 모형 그대로, 방향만 실제대로 (지도 모형은 정남향으로 놓여 있음)
-  { id: "jongmyo", at: [37.574904, 126.993974], mid: [0, -18], keep: [-52, -31, 52, 37.5], rail: [], foot: [-54, -13, 54, 53] },
+  // 종묘 정전: 양쪽 월랑과 월대까지 모형 그대로, 방향만 실제대로 (지도 모형은 정남향으로 놓여 있음).
+  // 트인 월랑은 동쪽, 벽으로 막힌 월랑은 서쪽인데 모형은 거꾸로라 좌우를 뒤집어 세움
+  { id: "jongmyo", at: [37.574904, 126.993974], mid: [0, -18], keep: [-52, -31, 52, 37.5], rail: [], foot: [-54, -13, 54, 53], flip: true },
 ];
 /**
  * 담으로 둘러싸인 전각: 전각 안의 한 점, 전각 가운데에서 잰 담 자리 [왼쪽, 뒤, 오른쪽, 앞], 앞마당 돌바닥(월대)과 신로.
@@ -223,6 +226,7 @@ export function realModels(roots: THREE.Object3D[], halls: RealHall[], doorMat: 
     });
     g.position.set(...worldOf(frame, -mx, -mz, src.position.y));
     g.rotation.y = -Math.atan2(frame.sn, frame.cs);
+    if (spec.flip) g.scale.x = -1;
     g.name = "real:" + spec.id;
     out.push({ src, g });
   }

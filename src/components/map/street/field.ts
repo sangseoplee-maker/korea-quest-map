@@ -476,7 +476,7 @@ export class StreetField {
         }
       let ps: Pass[] = [];
       if (this.opt.palace && this.heritage(b)) {
-        const l = unitsOf(b).map((u) => passOf(u, ways, this.yards));
+        const l = unitsOf(b, true).map((u) => passOf(u, ways, this.yards));
         ps = l.filter((p): p is Pass => !!p);
         if (ps.length) this.passes.set(i, l);
       }

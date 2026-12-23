@@ -184,7 +184,7 @@ export function buildHanok(f: StreetField, ids: number[], heightAt: (x: number, 
   const rest: number[] = [];
   for (const i of ids) {
     const b = f.data.b[i];
-    const units = unitsOf(b), her = f.heritage(b);
+    const her = f.heritage(b), units = unitsOf(b, her && !!f.opt.palace);
     if (!units.length) {
       rest.push(i);
       continue;
