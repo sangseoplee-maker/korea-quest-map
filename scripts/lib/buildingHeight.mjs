@@ -120,6 +120,9 @@ export function estimateHeights(out, meta) {
     hanoks.add((x0 + x1) / 2, (z0 + z1) / 2, (x0 + x1) / 2, (z0 + z1) / 2, [(x0 + x1) / 2, (z0 + z1) / 2]);
   });
   const palaces = (out.h ?? []).map((p) => ({ p, bb: bboxOf(p) }));
+  const waters = (out.w ?? []).map((p) => ({ p, bb: bboxOf(p) }));
+  const isles = (out.l ?? []).map((p) => ({ p, bb: bboxOf(p) }));
+  const inAny = (l, x, z) => l.some(({ p, bb }) => x >= bb[0] && x <= bb[2] && z >= bb[1] && z <= bb[3] && inRing(p, x, z));
   const zones = (out.u ?? []).map((u) => ({ z: u[0], f: u, bb: bboxOf(u, 1) }));
 
   return out.b.map((b, i) => {
@@ -190,6 +193,8 @@ export function estimateHeights(out, meta) {
     else if (hn >= 5) fl = Math.min(fl, area > 500 ? 4 : 3);
     if (nearPalace) fl = Math.min(fl, 4);
     if (zone === 1 && !typed) fl = Math.min(fl, area < 300 ? 4 : 7); // 주거지: 빌라·다세대
+    // 물 위(한강 유람선 선착장·물 위 식당 같은 떠 있는 건물): 2층까지
+    if (inAny(waters, cx, cz) && !inAny(isles, cx, cz)) fl = Math.min(fl, 2);
     // 같은 줄 건물이 똑같지 않게 ±0.4층
     fl = Math.max(1, fl + (seed - 0.5) * 0.8);
     const flr = Math.max(1, Math.round(fl));
