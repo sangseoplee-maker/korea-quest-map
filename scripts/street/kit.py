@@ -1,4 +1,4 @@
-"""걸어보기 모형 묶음 만들기: 사람·차·나무·소품을 한 파일로 → public/street/kit.gz (머리 JSON + 이진)
+"""걸어보기 모형 묶음 만들기: 사람·차·나무·소품을 한 파일로 → public/street/kit.pack (머리 JSON + 이진)
   python3 scripts/street/kit.py            (전부, 1~2분)
 정점 20바이트: 자리 int16×3(+빈칸) · 법선 int8×3(+빈칸) · 색 uint8×4(rgb는 sRGB, a는 물들임 번호) · 무게 uint8×4
 머리: {"m": {이름: [[정점 시작, 정점 수, 번호 시작, 번호 수, 자리 배율], …LOD]}, "v": 정점 수}. 번호는 uint16(LOD 안 기준)."""
@@ -54,11 +54,11 @@ def main():
     head = json.dumps({"m": meta, "v": nv}, separators=(",", ":")).encode()
     head += b" " * (-len(head) % 4)
     os.makedirs(OUT, exist_ok=True)
-    f = os.path.join(OUT, "kit.gz")
+    f = os.path.join(OUT, "kit.pack")
     with open(f, "wb") as o:
         o.write(gzip.compress(struct.pack("<II", 0x4B515354, len(head)) + head + b"".join(vb) + b"".join(ib), 9, mtime=0))
     trees.cards(os.path.join(OUT, "leaf.webp"))
-    print("kit.gz", os.path.getsize(f), "verts", nv, "tris", ni // 3, "leaf", os.path.getsize(os.path.join(OUT, "leaf.webp")), round(time.time() - t0), "s")
+    print("kit.pack", os.path.getsize(f), "verts", nv, "tris", ni // 3, "leaf", os.path.getsize(os.path.join(OUT, "leaf.webp")), round(time.time() - t0), "s")
 
 
 main()

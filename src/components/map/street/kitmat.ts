@@ -1,4 +1,4 @@
-/** 모형(kit.gz) 재질: 사람(걷는 몸짓)·차·소품(바퀴·등·신호)·나무(잎 판) + 그림자용 깊이 재질 */
+/** 모형(kit.pack) 재질: 사람(걷는 몸짓)·차·소품(바퀴·등·신호)·나무(잎 판) + 그림자용 깊이 재질 */
 import * as THREE from "three";
 import type { Assets } from "./assets";
 import { streetMaterial, U } from "./lit";

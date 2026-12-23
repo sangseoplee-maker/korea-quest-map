@@ -8,7 +8,7 @@
 | `wall-c/n.webp` | 벽 10가지 (붉은·상아 벽돌, 석재 판, 노출 콘크리트, 사괴석, 전돌, 나무널 등) | 위와 같음 |
 | `win-c/m.webp`, `shop-c/m.webp` | 창 12가지, 가게 앞면 12가지 색 / 유리·불빛 자리 | `scripts/street/windows.py` (PIL로 그림) |
 | `room.webp` | 유리창 안으로 보이는 가게 속 8가지 | `scripts/street/interiors.py` (블렌더로 직접 만든 방을 렌더) |
-| `kit.gz`, `leaf.webp` | 사람·차·나무·거리 물건 모형과 잎 그림 | `scripts/street/kit.py` (people·cars·trees·props.py) |
+| `kit.pack`, `leaf.webp` | 사람·차·나무·거리 물건 모형과 잎 그림 | `scripts/street/kit.py` (people·cars·trees·props.py) |
 
 ## 출처
 

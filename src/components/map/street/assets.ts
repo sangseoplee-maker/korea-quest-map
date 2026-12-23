@@ -1,5 +1,5 @@
 /**
- * 걸어보기 자산 받기: 재질 띠 그림(webp) → 텍스처 배열, 모형 묶음(kit.gz) → 인스턴싱용 geometry.
+ * 걸어보기 자산 받기: 재질 띠 그림(webp) → 텍스처 배열, 모형 묶음(kit.pack) → 인스턴싱용 geometry.
  * 모두 scripts/street/*.py 로 직접 만든 것 (public/street/, 출처는 public/street/README.md). 걷기를 처음 시작할 때만 받음.
  */
 import * as THREE from "three";
@@ -75,11 +75,12 @@ async function strip(file: string, srgb: boolean, tally: { n: number }, aniso: n
 }
 
 async function kit(tally: { n: number }): Promise<Map<string, Lod[]>> {
-  const r = await fetch(url("kit.gz"));
+  const r = await fetch(url("kit.pack"));
   if (!r.ok) throw new Error(`kit ${r.status}`);
   const z = await r.blob();
   tally.n += z.size;
-  // 압축해 둔 묶음을 풂 (서버가 이미 풀어 준 경우엔 그대로)
+  // 압축해 둔 묶음을 풂 (서버가 이미 풀어 준 경우엔 그대로).
+  // 이름을 .gz로 두면 안드로이드 포장이 멋대로 풀고 이름을 바꿔 앱에서 못 찾으므로 .pack
   const m = new Uint8Array(await z.slice(0, 2).arrayBuffer());
   const buf = await new Response(m[0] === 0x1f && m[1] === 0x8b ? z.stream().pipeThrough(new DecompressionStream("gzip")) : z).arrayBuffer();
   const dv = new DataView(buf);
