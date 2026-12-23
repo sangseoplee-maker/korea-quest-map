@@ -102,6 +102,7 @@ interface Settings {
   fx: "off" | "glow"; // 화면 효과 (예전에 저장된 "paint"는 은은한 빛으로)
   fxs?: Partial<FxOpts>; // 더하는 화면 효과 (또렷하게·건물 틈 그늘·구름 그림자 …)
   labels: boolean;
+  labelSize?: number; // 장소 이름표 글씨 배율 (0.85 작게 · 1 보통 · 1.2 크게 · 1.4 아주 크게)
   buildings: boolean;
   landmarks: boolean;
   shadows: boolean;
@@ -116,6 +117,12 @@ const DEFAULTS: Settings = {
   view: "dio", time: "auto", weather: "auto", dust: -1, style: "real", quality: true, fx: "glow",
   labels: true, buildings: true, landmarks: true, shadows: true, speed: 1, bike: true, trails: true, share: false, autoLoc: false,
 };
+const LABEL_SIZES = [
+  { v: 0.85, k: "lblS" },
+  { v: 1, k: "lblM" },
+  { v: 1.2, k: "lblL" },
+  { v: 1.4, k: "lblXL" },
+] as const;
 const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️" };
 const WalkPad = dynamic(() => import("./WalkPad"), { ssr: false }); // 골목 걷기 조작판
 const DioramaView = dynamic(() => import("./DioramaView"), { ssr: false }); // 주요 랜드마크 디오라마 창 (열 때만 받음)
@@ -1298,6 +1305,11 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     c.setOptions({ buildings: settings.buildings, landmarks: settings.landmarks, shadows: settings.shadows, speed: settings.speed, bike: settings.bike, trails: settings.trails });
   }, [ready, settings, weatherNow, dustNow]);
 
+  // 이름표 글씨 크기를 바꾸면 겹침 계산에 쓰던 이름표 크기를 다시 잼
+  useEffect(() => {
+    lblSize.current.clear();
+  }, [settings.labelSize]);
+
   const update = (patch: Partial<Settings>) => {
     setSettings((prev) => {
       const next = { ...prev, ...patch };
@@ -2472,7 +2484,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       )}
 
       {/* 관광지 핀 */}
-      <div className={s.pins} ref={pinsLayerRef}>
+      <div className={s.pins} ref={pinsLayerRef} style={{ "--ls": settings.labelSize ?? 1 } as React.CSSProperties}>
         {visible.map((p) => {
           const done = stamps.includes(p.id);
           return (
@@ -3049,7 +3061,23 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
               </div>
             </div>
           )}
-          {(["labels", "buildings", "landmarks", "bike", "trails", "shadows"] as const).map((k) => (
+          <label className={s.row}>
+            <span>{t("labels")}</span>
+            <input type="checkbox" checked={settings.labels} onChange={(e) => update({ labels: e.target.checked })} />
+          </label>
+          {settings.labels && (
+            <div className={s.row}>
+              <span>{t("lblSize")}</span>
+              <div className={s.seg}>
+                {LABEL_SIZES.map(({ v, k }) => (
+                  <button key={k} className={(settings.labelSize ?? 1) === v ? s.on : ""} aria-pressed={(settings.labelSize ?? 1) === v} onClick={() => update({ labelSize: v })}>
+                    {t(k)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {(["buildings", "landmarks", "bike", "trails", "shadows"] as const).map((k) => (
             <label key={k} className={s.row}>
               <span>{t(k)}</span>
               <input type="checkbox" checked={settings[k]} onChange={(e) => update({ [k]: e.target.checked })} />
