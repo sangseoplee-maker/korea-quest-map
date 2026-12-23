@@ -34,7 +34,7 @@ interface Pal {
   lime: string;
 }
 const DAY: Pal = {
-  wood: "#3b271d", wood2: "#51382a", dark: "#1c1512", paper: "#f3efe4", lattice: "#d8cdbb", plaster: "#efe9dc",
+  wood: "#3b271d", wood2: "#4a3326", dark: "#1c1512", paper: "#f3efe4", lattice: "#d8cdbb", plaster: "#efe9dc",
   stone: "#b4aea2", joint: "#f1ede4", brick: "#5b5753", glass: "#39424a", lime: "#d9d2c3",
 };
 const GLOW: Pal = {
@@ -728,14 +728,14 @@ export function hanokMaterials(night: boolean): Record<string, THREE.Material> {
     GB_hEave: M(eaveTex()),
     GB_hSoffit: M(soffitTex()),
     GB_hRidge: M(ridgeTex(), { roughness: 0.85 }),
-    GB_hWood: M(woodTex(), { roughness: 0.75 }),
+    GB_hWood: M(woodTex(), { roughness: 0.75, color: "#d8ccc2" }),
     GB_hPanel: M(panelAtlas(DAY, 1024), lit),
-    GB_hStone: M(stoneTex(), { roughness: 0.95 }),
-    GB_hTop: M(speckle("#cfc3ad", "#a4967c", "#e6dcc8", 51), { roughness: 1 }),
-    GB_hWall: M(wallTex(), { roughness: 0.95 }),
+    GB_hStone: M(stoneTex(), { roughness: 0.95, color: "#d9d2c5" }),
+    GB_hTop: M(speckle("#cfc3ad", "#a4967c", "#e6dcc8", 51), { roughness: 1, color: "#e4dccd" }),
+    GB_hWall: M(wallTex(), { roughness: 0.95, color: "#e2dbd0" }),
     GB_hMetal: M(metalTex(), { roughness: 0.5, metalness: 0.35 }),
-    GB_hSand: M(speckle("#d8c7aa", "#b39c78", "#eee0c8", 53, 1400), { roughness: 1 }),
-    GB_hLime: M(limeTex(), { roughness: 0.92 }),
+    GB_hSand: M(speckle("#d8c7aa", "#b39c78", "#eee0c8", 53, 1400), { roughness: 1, color: "#e8dfcd" }),
+    GB_hLime: M(limeTex(), { roughness: 0.92, color: "#dad3c5" }),
     GB_hSlate: M(slateTex(), { roughness: 0.6, metalness: 0.15 }),
     GB_hSlope: M(speckle("#a8a673", "#858a55", "#c9bd94", 57, 1600), { roughness: 1 }),
     GB_hPine: new THREE.MeshStandardMaterial({ color: "#4c6f43", roughness: 0.95, flatShading: true }),
