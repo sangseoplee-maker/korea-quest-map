@@ -79,9 +79,10 @@
 /* 좁은 화면: 실시간 소식 띠(아래 44px~) 위로 올려 겹치지 않게, 조금 작게 */
 @media (max-width: 520px) {
   .start {
-    bottom: calc(90px + env(safe-area-inset-bottom));
-    padding: 8px 15px;
-    font-size: 13px;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    padding: 6px 13px;
+    font-size: 12.5px;
+    min-height: 32px;
   }
 }
 .next {

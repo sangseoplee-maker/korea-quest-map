@@ -2864,7 +2864,12 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           const onN = festSpots.filter((x) => x.st.on.length).length;
           const dn = Math.round((Date.parse(fest.s) - Date.parse(festToday)) / 864e5);
           return (
-            <button className={`${s.hud} ${s.festChip} ${panel === "fest" ? s.on : ""}`} onClick={() => setPanel(panel === "fest" ? "none" : "fest")}>
+            <button
+              className={`${s.hud} ${s.festChip} ${panel === "fest" ? s.on : ""}`}
+              onClick={() => setPanel(panel === "fest" ? "none" : "fest")}
+              aria-label={`${fest.name[L]} ${dn > 0 ? `D-${dn}` : FEST_ON[L](onN)}`}
+              title={fest.name[L]}
+            >
               <span aria-hidden>{fest.emoji}</span>
               <b>{fest.name[L]}</b>
               <em>{dn > 0 ? `D-${dn}` : FEST_ON[L](onN)}</em>
