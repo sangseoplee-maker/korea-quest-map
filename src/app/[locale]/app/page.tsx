@@ -12,7 +12,8 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/[locale]/app">): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
-  return { title: `${DICT[locale].title} — App`, robots: { index: false } };
+  const d = DICT[locale];
+  return { title: `${d.title} — ${d.tagline}`, description: d.tagline };
 }
 
 export default async function Page({ params }: PageProps<"/[locale]/app">) {

@@ -11,8 +11,9 @@
 
 ## 구조
 - Next.js 16 정적 내보내기(trailingSlash, basePath) + React 19 + three.js. `npm run build` → `out/`
-- `src/app/[locale]/page.tsx` 본 지도 앱(`src/components/QuestMap.tsx`, 매우 큼)
-- `src/app/[locale]/app|app-b|app-c` 앱 시안 A(탭형)·B(친화형)·C(카드 퀘스트). 더미 상태는 `src/lib/protoStore.ts`(localStorage `kqm-proto-v2`)
+- 기본 주소 `/`(`src/app/page.tsx`)는 탭 화면 `/[locale]/app/`으로 보냄(웹·스토어용 앱 같음, `?area=` 등은 그대로 넘김)
+- `src/app/[locale]/page.tsx` 탭 없는 지도(`src/components/QuestMap.tsx`, 매우 큼) — 예전 링크용으로 남김
+- `src/app/[locale]/app` 출시 화면(탭형, 시안 A)·`app-b`(친화형)·`app-c`(카드 퀘스트) 시안. 더미 상태는 `src/lib/protoStore.ts`(localStorage `kqm-proto-v2`)
 - `src/app/biz` 가맹점 콘솔, `src/app/admin` 관리자 콘솔 (`src/components/console/*`)
 - 3D: `src/components/map/SceneController.ts`, 랜드마크 모형 `landmarks.ts`, 밝기 `environment.ts`
 - 그리기 횟수: 만지거나 카메라가 움직이는 동안(+1.5초)·자동 회전·아바타 걷기·불꽃놀이는 매 프레임, 가만히 두면 초당 12장(비·눈 올 땐 24장) — `SceneController.loop`의 `wake()`·`busy()`·`watchCamera()`. 장면을 바꾸는 새 기능이 즉시 보여야 하면 `wake()` 호출

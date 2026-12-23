@@ -315,6 +315,7 @@ const APP_LINK: Record<Locale, { talk: (n: number) => string; write: string; inf
 export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLinks }) {
   const t = useCallback((k: DictKey) => DICT[locale][k], [locale]);
   const router = useRouter();
+  const appSeg = app ? "app/" : ""; // 언어를 바꿔도 탭 화면은 탭 화면으로
   const hostRef = useRef<HTMLDivElement>(null);
   const ctrlRef = useRef<SceneController | null>(null);
   const compassRef = useRef<HTMLDivElement>(null);
@@ -2652,7 +2653,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           </button>
           <nav className={s.langs} aria-label="language">
             {LOCALES.map((l) => (
-              <Link key={l} href={`/${l}/?area=${area.id}`} className={l === locale ? s.on : ""} prefetch={false}>
+              <Link key={l} href={`/${l}/${appSeg}?area=${area.id}`} className={l === locale ? s.on : ""} prefetch={false}>
                 {LOCALE_LABEL[l]}
               </Link>
             ))}
@@ -2663,7 +2664,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
             <select
               aria-label="language"
               value={locale}
-              onChange={(e) => router.push(`/${e.target.value}/?area=${area.id}`)}
+              onChange={(e) => router.push(`/${e.target.value}/${appSeg}?area=${area.id}`)}
             >
               {LOCALES.map((l) => (
                 <option key={l} value={l}>

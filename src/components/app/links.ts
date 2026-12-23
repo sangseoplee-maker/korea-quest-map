@@ -1,7 +1,7 @@
 // 앱 셸의 탭(커뮤니티·관광정보) ↔ 지도(QuestMap)를 잇는 약속
 // - 탭 → 지도: goMap(Focus) → kqm-focus 이벤트 (shared.tsx)
 // - 지도 → 탭: QuestMap에 app(AppLinks)을 넘기면 장소 카드에 '이곳 이야기·글쓰기·주변 관광정보' 줄이 생김
-// 웹 지도(/ko 등, 탭 없음)에서는 app을 넘기지 않으므로 아무것도 안 보임
+// 탭 없는 지도(/ko 등)에서는 app을 넘기지 않으므로 아무것도 안 보임
 import type { ProtoPost } from "@/lib/protoData";
 import { distM } from "./route";
 import { findPlace } from "./shared";
