@@ -1,0 +1,326 @@
+/**
+ * 걸어보기 땅: 48m 조각마다 차도(낮음)와 보도·골목(턱만큼 높음)을 나눠 짓고 사이에 화강석 연석을 세움.
+ * 바닥 재질(아스팔트·보도블록·판석·전돌·콘크리트·잔디·마사토)은 셰이더가 자리마다 골라 입힘.
+ */
+import * as THREE from "three";
+import { GROUND_SIZE, G, type Assets } from "./assets";
+import { sm, type StreetField } from "./field";
+import { carveGeometry, type Band } from "../carve";
+import { streetMaterial } from "./lit";
+
+export const CH = 48;
+export const FAR = 144;
+
+export function groundMaterial(a: Assets) {
+  return streetMaterial({
+    key: "ground",
+    uniforms: { tC: { value: a.groundC }, tN: { value: a.groundN } },
+    vertHead: `
+attribute vec4 aA; // 차도까지, 골목까지, 벽까지, 하늘
+attribute vec4 aB; // 잔디, 마사토, 광장, 보도
+attribute vec4 aC; // 보도·골목·빈땅 바닥 번호, 종류(0 차도 1 보도 2 연석 옆면)
+varying vec4 vA; varying vec4 vB; flat varying vec4 vC;`,
+    vertEnd: "vA = aA; vB = aB; vC = aC;",
+    fragHead: `
+uniform sampler2DArray tC; uniform sampler2DArray tN;
+varying vec4 vA; varying vec4 vB; flat varying vec4 vC;
+float gSize(float l){ return l < 0.5 ? ${GROUND_SIZE[0].toFixed(2)} : l < 2.5 ? 2.40 : l < 3.5 ? 1.84 : l < 4.5 ? 3.0 : l < 5.5 ? 2.4 : l < 6.5 ? 2.0 : 2.4; }`,
+    frag: `
+  float kind = vC.w;
+  vec2 P = vW.xz;
+  float px = max(length(dFdx(P)), length(dFdy(P)));
+  vec2 ddx = dFdx(P), ddy = dFdy(P);
+  float n1 = fbm(P * 0.21), n2 = vn(P * 1.7);
+  float lay = 0.0, gut = 0.0, curb = 0.0, tact = 0.0;
+  vec3 tint = vec3(1.0);
+  if (kind < 0.5) {
+    lay = 0.0;
+    gut = smoothstep(-0.46, -0.44, vA.x); // 차도 가장자리 콘크리트 측구
+  } else if (kind < 1.5) {
+    float e = (n2 - 0.5) * 0.35;
+    lay = vC.z;
+    if (vB.w + e * 0.2 > 0.5) lay = vC.x;
+    if (vA.y < 0.0 && vA.x > 0.0) { lay = vC.y; gut = (lay < 0.5) ? smoothstep(-0.42, -0.40, vA.y) : 0.0; }
+    if (vB.z > 0.5) lay = 2.0;
+    if (vB.y + e > 0.5) lay = 7.0;
+    if (vB.x + e > 0.5) lay = 6.0;
+    curb = 1.0 - smoothstep(0.17, 0.18, vA.x);
+    // 점자블록 줄 (보도 가운데쯤)
+    if (vB.w > 0.6 && lay < 2.5 && vA.y > 1.2) tact = step(2.35, vA.x) * step(vA.x, 2.65);
+  } else curb = 2.0;
+  if (gut > 0.5) lay = 4.0;
+  vec3 base; vec3 nr;
+  if (curb > 0.5) {
+    // 화강석 연석: 1m 토막 이음
+    vec2 uv = curb > 1.5 ? vec2(P.x + P.y, vW.y) : P;
+    base = texture(tC, vec3(uv / 2.4 * 0.97 + 0.013, 2.0)).rgb;
+    base = mix(vec3(dot(base, vec3(0.33))), base, 0.7) * 1.06;
+    nr = vec3(0.5, 0.5, 0.75);
+    if (curb > 1.5) base *= 0.78 + 0.22 * smoothstep(0.0, 0.1, vA.y);
+  } else {
+    float S = gSize(lay);
+    vec2 uv = P / S;
+    vec2 dx = ddx / S, dy = ddy / S;
+    base = textureGrad(tC, vec3(uv, lay), dx, dy).rgb;
+    nr = textureGrad(tN, vec3(uv, lay), dx, dy).rgb;
+    if (lay < 0.5) {
+      // 같은 무늬가 되풀이돼 보이지 않게 돌려 겹침 + 땜질·기름때·실금
+      vec2 r2 = vec2(P.y, -P.x) * 0.31;
+      vec3 b2 = textureGrad(tC, vec3(r2, 0.0), ddx * 0.31, ddy * 0.31).rgb;
+      base = mix(base, b2, 0.4) * (0.86 + 0.3 * n1);
+      vec2 pc = floor(P / vec2(7.0, 4.6)), pf = fract(P / vec2(7.0, 4.6)) * vec2(7.0, 4.6);
+      vec2 ph = h22(pc);
+      if (ph.x < 0.16) {
+        vec2 lo = vec2(0.6, 0.5) + ph * 0.8, hi = vec2(3.2, 2.0) + h22(pc + 3.3) * vec2(3.0, 2.0);
+        float dE = min(min(pf.x - lo.x, hi.x - pf.x), min(pf.y - lo.y, hi.y - pf.y));
+        base *= dE > 0.0 ? 0.78 : 1.0;
+        base *= 1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.035, abs(dE)));
+      }
+      float ck = abs(fbm(P * 0.55 + 4.0) - 0.5);
+      base *= 1.0 - 0.26 * (1.0 - smoothstep(0.001, 0.006 + px * 0.4, ck)) * smoothstep(0.56, 0.74, vn(P * 0.11 + 9.0)) * smoothstep(0.35, 0.6, vn(P * 0.9 + 2.0));
+      base *= 1.0 - 0.22 * smoothstep(0.62, 0.8, vn(P * 0.8 + 31.0)) * smoothstep(0.5, 0.7, vn(P * 0.13));
+      base *= 1.0 - 0.18 * smoothstep(-1.6, -0.45, vA.x) * step(kind, 0.5);
+    } else if (lay > 5.5 && lay < 6.5) {
+      vec3 gA = mix(vec3(0.33, 0.29, 0.17), vec3(0.40, 0.36, 0.22), n1); // 겨울 잔디
+      vec3 gB = mix(vec3(0.11, 0.19, 0.05), vec3(0.17, 0.25, 0.08), n1);
+      base = base * 2.6 * mix(gB, gA, uDry);
+      float bare = smoothstep(0.62, 0.78, fbm(P * 0.33 + 12.0));
+      base = mix(base, vec3(0.30, 0.24, 0.17) * (0.8 + 0.4 * n2), bare * 0.6);
+      // 산자락: 멀리서는 나무 우듬지로 덮인 숲
+      float wood = smoothstep(9.0, 15.0, vW.y) * smoothstep(60.0, 220.0, length(vW - uEye));
+      float cn = vn(P * 0.16) * 0.6 + vn(P * 0.37 + 5.0) * 0.4;
+      vec3 fo = mix(mix(vec3(0.050, 0.085, 0.028), vec3(0.125, 0.100, 0.075), uDry), vec3(0.034, 0.047, 0.025), smoothstep(0.45, 0.6, fbm(P * 0.012 + 3.0)));
+      base = mix(base, fo * (0.35 + 1.25 * cn), wood);
+    } else {
+      base *= (0.84 + 0.3 * n1) * (lay < 2.5 ? 0.86 : 1.0);
+      if (lay > 4.5 && lay < 5.5) base = mix(vec3(dot(base, vec3(0.33))) * vec3(1.02, 1.0, 0.97), base, 0.5); // 돌판 색 얼룩은 차분하게
+      // 껌 자국·물때
+      vec2 gc = floor(P * 2.1); vec2 gh = h22(gc);
+      float gum = 1.0 - smoothstep(0.012, 0.022, length(fract(P * 2.1) - 0.2 - gh * 0.6) / 2.1);
+      base *= 1.0 - 0.35 * gum * step(gh.x, 0.16) * (1.0 - smoothstep(0.004, 0.02, px));
+      if (gut > 0.5) { float jt = abs(fract((P.x + P.y) * 0.5) - 0.5); base *= (0.86 + 0.14 * smoothstep(0.0, 0.01 + px, jt)) * 0.92; }
+    }
+    if (tact > 0.5) {
+      vec2 q = fract(P / 0.3) - 0.5;
+      float bar = smoothstep(0.02, 0.0, abs(abs(fract(P.x / 0.075 + P.y / 0.075) - 0.5) - 0.25) - 0.1);
+      base = mix(vec3(0.46, 0.315, 0.07), vec3(0.56, 0.40, 0.10), bar) * (0.72 + 0.4 * n1) * (0.85 + 0.15 * step(max(abs(q.x), abs(q.y)), 0.485));
+      nr = vec3(0.5, 0.5, 0.8);
+    }
+  }
+  // 벽 밑·연석 밑 때와 그늘
+  float wall = vA.z;
+  float con = 1.0 - smoothstep(0.0, 1.1, wall);
+  base *= 1.0 - 0.24 * con * (0.6 + 0.8 * n2);
+  if (kind > 0.5 && kind < 1.5) base *= 1.0 - 0.12 * (1.0 - smoothstep(0.0, 0.5, abs(vA.y))) * step(0.3, vA.x);
+  // 눈·비
+  float up = clamp(normal.y, 0.0, 1.0);
+  float pud = smoothstep(0.52, 0.64, fbm(P * 0.5 + 21.0)) * uWet;
+  float snow = uSnow * smoothstep(0.25, 0.55, fbm(P * 0.6 + 5.0) + 0.25 * smoothstep(-1.0, 1.0, vA.x) + 0.2 * smoothstep(0.0, 1.5, 1.6 - wall));
+  if (kind < 0.5) snow *= 0.55;
+  base = mix(base, vec3(0.82, 0.85, 0.9), snow);
+  base *= 1.0 - 0.42 * uWet;
+  diffuseColor.rgb = base;
+  sRough = mix(nr.b, 0.92, snow);
+  sRough = mix(sRough, mix(0.34, 0.05, pud), uWet);
+  sSpec = mix(0.035, 0.025, uWet);
+  sRefl = mix(1.0, 0.5 + 0.25 * (1.0 - uNight), uWet); // 나머지는 젖은 길 반사(wet.ts)가 채움
+  float nk = (1.0 - smoothstep(0.012, 0.09, px)) * (1.0 - pud) * (1.0 - snow * 0.8);
+  if (curb < 0.5) {
+    vec2 nn = (nr.xy * 2.0 - 1.0) * nk * 1.15;
+    vec3 wn = normalize(vec3(nn.x, 1.0, -nn.y));
+    normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);
+  }
+  sAO = vA.w * (1.0 - 0.5 * con * con);
+  if (kind < 0.5) sAO *= 0.72 + 0.28 * smoothstep(0.0, -0.35, vA.x);
+  sBounce = 0.6;`,
+  });
+}
+
+/** uDry(겨울 잔디)는 계절마다 한 번 정함 */
+export function setSeason(m: THREE.MeshStandardMaterial, dry: number) {
+  const f = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    f.call(m, sh, r);
+    sh.uniforms.uDry = { value: dry };
+    sh.fragmentShader = "uniform float uDry;\n" + sh.fragmentShader;
+  };
+}
+
+/** 조각 하나 짓기. (cx, cz) = 조각 번호. 물 위 칸은 비움 */
+/** 한 번에 끝까지 짓기 */
+export function buildChunk(f: StreetField, cx: number, cz: number, heightAt: (x: number, z: number) => number, y0: number, mat: THREE.Material, far = false): THREE.Mesh | null {
+  const g = chunkSteps(f, cx, cz, heightAt, y0, mat, far);
+  for (;;) {
+    const r = g.next();
+    if (r.done) return r.value;
+  }
+}
+/** 몇 줄씩 나눠 짓기 (걷는 중 화면이 멈칫하지 않게) */
+export function* chunkSteps(f: StreetField, cx: number, cz: number, heightAt: (x: number, z: number) => number, y0: number, mat: THREE.Material, far = false): Generator<void, THREE.Mesh | null> {
+  // 멀리(far): 144m 칸을 6m 격자로 성기게, 16cm 낮춰 깔아 가까운 촘촘한 칸에 가려지게
+  const size = far ? FAR : CH, N = far ? 24 : 32, CELL = size / N;
+  const x0 = cx * size, z0 = cz * size;
+  y0 -= far ? 0.16 : 0;
+  const n1 = N + 1;
+  const A = new Float32Array(n1 * n1 * 4);
+  const B = new Uint8Array(n1 * n1 * 4);
+  const C = new Uint8Array(n1 * n1 * 3);
+  const FC = new Float32Array(n1 * n1);
+  const RY = new Float32Array(n1 * n1);
+  const HY = new Float32Array(n1 * n1);
+  const water = new Uint8Array(n1 * n1);
+  const r = new Float64Array(4);
+  let any = false;
+  for (let j = 0; j < n1; j++) {
+    if (j % 3 === 2) yield;
+    for (let i = 0; i < n1; i++) {
+      const x = x0 + i * CELL, z = z0 + j * CELL, k = j * n1 + i;
+      if (Math.abs(x) > f.hw + CELL || Math.abs(z) > f.hd + CELL) {
+        water[k] = 1;
+        continue;
+      }
+      f.roads(x, z, r);
+      const wall = f.wall(x, z);
+      const c = Math.max(r[0], 1.9 - wall);
+      const inB = wall > 3.9 && f.building(x, z) >= 0;
+      FC[k] = c;
+      A[k * 4] = c;
+      A[k * 4 + 1] = r[1];
+      A[k * 4 + 2] = wall;
+      A[k * 4 + 3] = inB ? 0.3 : f.sky(x, z);
+      const zn = f.zone(x, z);
+      const major = r[0] < (r[3] >= 3 ? 11 : 6.5);
+      const hy = heightAt(x, z);
+      const green = ((f.inside("g", x, z) && c > 1.2) || (hy > 9 && c > 5 && wall > 5)) && r[1] > 0.4; // 산자락은 숲 바닥
+      const her = !green && f.inside("h", x, z);
+      const plaza = !green && !her && f.inside("q", x, z);
+      const park = !green && !her && !plaza && f.inside("p", x, z);
+      if (f.inside("w", x, z)) water[k] = 1;
+      B[k * 4] = green ? 255 : 0;
+      B[k * 4 + 1] = her ? 255 : 0;
+      B[k * 4 + 2] = plaza ? 255 : 0;
+      B[k * 4 + 3] = major && !green && !her ? 255 : 0;
+      C[k * 3] = zn.side;
+      C[k * 3 + 1] = r[2] >= 1 ? zn.road : zn.alley;
+      C[k * 3 + 2] = park ? G.asphalt : zn.lot;
+      RY[k] = f.over?.sunk(x, z) ? 0 : green || her ? f.raise(r[0], r[1]) + 0.04 : f.raise(r[0], r[1]);
+      HY[k] = heightAt(x, z);
+      any = true;
+    }
+  }
+  if (!any) return null;
+  const pos: number[] = [], aA: number[] = [], aB: number[] = [], aC: number[] = [], nor: number[] = [], idx: number[] = [];
+  type P = { u: number; v: number };
+  const vtx = (p: P, kind: number, k0: number) => {
+    const i = Math.min(N - 1, Math.floor(p.u)), j = Math.min(N - 1, Math.floor(p.v)), fu = p.u - i, fv = p.v - j;
+    const a = j * n1 + i, b = a + 1, c = a + n1, d = c + 1;
+    const wa = (1 - fu) * (1 - fv), wb = fu * (1 - fv), wc = (1 - fu) * fv, wd = fu * fv;
+    const L = (arr: Float32Array | Uint8Array, s: number, o: number) => arr[a * s + o] * wa + arr[b * s + o] * wb + arr[c * s + o] * wc + arr[d * s + o] * wd;
+    const h = L(HY, 1, 0);
+    const y = y0 + h + (kind === 0 ? 0 : L(RY, 1, 0));
+    pos.push(x0 + p.u * CELL, y, z0 + p.v * CELL);
+    aA.push(L(A, 4, 0), L(A, 4, 1), L(A, 4, 2), L(A, 4, 3));
+    aB.push(L(B, 4, 0), L(B, 4, 1), L(B, 4, 2), L(B, 4, 3));
+    aC.push(C[k0 * 3], C[k0 * 3 + 1], C[k0 * 3 + 2], kind);
+    nor.push(0, 1, 0);
+    return pos.length / 3 - 1;
+  };
+  const poly = (ps: P[], kind: number, k0: number) => {
+    const ids = ps.map((p) => vtx(p, kind, k0));
+    for (let i = 1; i + 1 < ids.length; i++) idx.push(ids[0], ids[i + 1], ids[i]);
+  };
+  // 같은 칸 꼭짓점을 나눠 쓰기: 통짜 칸은 격자 번호를 기억
+  const share = [new Int32Array(n1 * n1).fill(-1), new Int32Array(n1 * n1).fill(-1)];
+  const gv = (i: number, j: number, kind: number, k0: number) => {
+    const k = j * n1 + i;
+    const s = share[kind][k];
+    if (s >= 0 && aC[s * 4] === C[k0 * 3] && aC[s * 4 + 1] === C[k0 * 3 + 1] && aC[s * 4 + 2] === C[k0 * 3 + 2]) return s;
+    return (share[kind][k] = vtx({ u: i, v: j }, kind, k0));
+  };
+  yield;
+  for (let j = 0; j < N; j++)
+    for (let i = 0; i < N; i++) {
+      const k = j * n1 + i;
+      const q = [k, k + 1, k + 1 + n1, k + n1];
+      if (water[q[0]] && water[q[1]] && water[q[2]] && water[q[3]]) continue;
+      const c = q.map((t) => FC[t]);
+      const inn = c.filter((t) => t < 0).length;
+      if (inn === 0 || inn === 4) {
+        const kind = inn === 4 ? 0 : 1;
+        const a = gv(i, j, kind, k), b = gv(i + 1, j, kind, k), d = gv(i + 1, j + 1, kind, k), e = gv(i, j + 1, kind, k);
+        idx.push(a, d, b, a, e, d);
+        continue;
+      }
+      // 경계 칸: 0인 곳을 이어 차도·보도로 나누고 연석 세움
+      const cs: P[] = [{ u: i, v: j }, { u: i + 1, v: j }, { u: i + 1, v: j + 1 }, { u: i, v: j + 1 }];
+      const road: P[] = [], side: P[] = [], cut: P[] = [];
+      for (let e = 0; e < 4; e++) {
+        const a = cs[e], b = cs[(e + 1) % 4], va = c[e], vb = c[(e + 1) % 4];
+        (va < 0 ? road : side).push(a);
+        if (va < 0 !== vb < 0) {
+          const t = va / (va - vb);
+          const p = { u: a.u + (b.u - a.u) * t, v: a.v + (b.v - a.v) * t };
+          road.push(p);
+          side.push(p);
+          cut.push(p);
+        }
+      }
+      if (road.length > 2) poly(road, 0, k);
+      if (side.length > 2) poly(side, 1, k);
+      for (let e = 0; e + 1 < cut.length; e += 2) {
+        const p = cut[e], s = cut[e + 1];
+        const lo = [vtx(p, 0, k), vtx(s, 0, k)], hi = [vtx(p, 1, k), vtx(s, 1, k)];
+        // 옆면 법선: 차도 쪽 (거리값이 작아지는 쪽)
+        const gx = c[1] + c[2] - c[0] - c[3], gz = c[2] + c[3] - c[0] - c[1];
+        const gl = Math.hypot(gx, gz) || 1;
+        for (const id of [...lo, ...hi]) {
+          nor[id * 3] = -gx / gl;
+          nor[id * 3 + 1] = 0;
+          nor[id * 3 + 2] = -gz / gl;
+          aC[id * 4 + 3] = 2;
+        }
+        aA[lo[0] * 4 + 1] = aA[lo[1] * 4 + 1] = 0; // 옆면 높이 (아래 0, 위 0.14)
+        aA[hi[0] * 4 + 1] = aA[hi[1] * 4 + 1] = 0.14;
+        const dx = s.u - p.u, dz = s.v - p.v;
+        const front = dx * gz - dz * gx > 0; // 보는 쪽이 차도가 되게
+        if (front) idx.push(lo[0], hi[1], lo[1], lo[0], hi[0], hi[1]);
+        else idx.push(lo[0], lo[1], hi[1], lo[0], hi[1], hi[0]);
+      }
+    }
+  if (!idx.length) return null;
+  yield;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Int8BufferAttribute(new Int8Array(nor.map((v) => Math.round(v * 127))), 3, true));
+  g.setAttribute("aA", new THREE.Float32BufferAttribute(aA, 4));
+  g.setAttribute("aB", new THREE.Uint8BufferAttribute(new Uint8Array(aB.map((v) => Math.round(v))), 4, true));
+  g.setAttribute("aC", new THREE.Uint8BufferAttribute(new Uint8Array(aC), 4));
+  g.setIndex(pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
+  const cut = f.over ? carve(g, f.over.band) : g;
+  if (!cut.getAttribute("position").count) return null;
+  cut.computeBoundingSphere();
+  const m = new THREE.Mesh(cut, mat);
+  m.receiveShadow = true;
+  m.matrixAutoUpdate = false;
+  return m;
+}
+
+/** 물길 자리를 도려냄 (정수로 줄여 담은 속성은 되돌려 담음) */
+function carve(g: THREE.BufferGeometry, b: Band) {
+  const c = carveGeometry(g, b);
+  if (!c) return g;
+  for (const k of Object.keys(g.attributes)) {
+    const o = g.getAttribute(k) as THREE.BufferAttribute, n = c.getAttribute(k) as THREE.BufferAttribute;
+    if (o.array instanceof Float32Array) continue;
+    const T = o.array.constructor as Uint8ArrayConstructor | Int8ArrayConstructor;
+    c.setAttribute(k, new THREE.BufferAttribute(new T(n.array.length).map((_, i) => Math.round(n.array[i])), n.itemSize, o.normalized));
+  }
+  g.dispose();
+  return c;
+}
+
+/** 바닥 높이 (걷는 사람 발밑) */
+export function floorY(f: StreetField, x: number, z: number, h: number, y0: number) {
+  return y0 + h + f.step(x, z);
+}
+export { sm };
