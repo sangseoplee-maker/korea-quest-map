@@ -37,7 +37,7 @@ const ICONS: Record<Tab, React.ReactNode> = {
 const COMMUNITY_ON = true;
 const TABS: Tab[] = COMMUNITY_ON ? ["map", "community", "info", "me"] : ["map", "info", "me"];
 
-export default function AppShell({ locale }: { locale: Locale }) {
+export default function AppShell({ locale, seg }: { locale: Locale; seg?: string }) {
   const st = useProto();
   const T = APP_TEXT[locale] ?? APP_TEXT.ko;
   const LABEL: Record<Tab, string> = { map: T.tabMap, community: T.tabCommunity, info: T.tabInfo, me: T.tabMe };
@@ -67,6 +67,7 @@ export default function AppShell({ locale }: { locale: Locale }) {
   const postCount = useCallback((r: PlaceRef) => postsAbout(idx, r).size, [idx]);
   const app = useMemo<AppLinks>(
     () => ({
+      seg,
       ...(COMMUNITY_ON
         ? {
             postCount,
@@ -93,7 +94,7 @@ export default function AppShell({ locale }: { locale: Locale }) {
         setNear((n) => (n && n.area !== id ? null : n));
       },
     }),
-    [postCount],
+    [postCount, seg],
   );
   useEffect(() => {
     (window as Window & { __kqmPaused?: boolean }).__kqmPaused = tab !== "map";
