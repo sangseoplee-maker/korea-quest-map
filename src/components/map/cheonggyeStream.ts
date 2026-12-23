@@ -13,7 +13,7 @@ import DATA from "@/data/cheonggye.json";
 import { fromLocal } from "@/lib/areas";
 import { rng } from "./dioramaKit";
 import { carveGeometry, inBand, makeBand, type Band } from "./carve";
-import { cheonggyeMats, type CgMats } from "./cheonggyeMats";
+import { cheonggyeMats, flatMats, type CgMats } from "./cheonggyeMats";
 import { addBridges } from "./cheonggyeBridges";
 import { addPlaza } from "./cheonggyePlaza";
 
@@ -186,6 +186,8 @@ export interface CgStream {
   blocks(x: number, z: number): boolean;
   /** 다리 밑 (축제 등불이 다리를 뚫지 않게) */
   under(x: number, z: number): boolean;
+  /** 걷는 사람이 딛는 높이: 다리·옹벽 옆 보도·광장·물가 산책로. 물길과 상관없는 곳이면 null */
+  floorY(x: number, z: number): number | null;
   /** 물길 안이면 물 높이, 아니면 null */
   waterY(x: number, z: number): number | null;
   /** 지도 건물을 지울 자리 (다리 위에 겹친 것) */
@@ -208,6 +210,8 @@ export interface CgOpt {
   road?: THREE.ColorRepresentation;
   /** 디오라마 창처럼 가까이서 볼 때 바위를 더 곱게 */
   fine?: boolean;
+  /** 만화풍·동화 애니 화풍: 무늬 없이 색만 */
+  flat?: boolean;
   /** 양 끝을 막지 않음 (디오라마 창: 단면이 보이게) */
   open?: boolean;
   wake?: () => void;
@@ -246,7 +250,7 @@ export function buildCheonggye(o: CgOpt): CgStream | null {
   const gA = st[0].g, gB = st[st.length - 1].g;
   const has = (g: number, pad = 0) => g > gA - pad && g < gB + pad;
 
-  const cg = cheonggyeMats((globalThis as { __cgPlain?: string }).__cgPlain); // 시험용: 셰이더 넣고 뺀 화면 비교
+  const cg = o.flat ? flatMats() : cheonggyeMats((globalThis as { __cgPlain?: string }).__cgPlain); // 시험용: 셰이더 넣고 뺀 화면 비교
   const lay = new Lay(), sc = new Scatter(), group = new THREE.Group();
   group.name = "cheonggye";
   const R = rng(20051001);
@@ -465,6 +469,7 @@ export function buildCheonggye(o: CgOpt): CgStream | null {
   // ── 바위·풀·나무
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3(), E3 = new THREE.Euler(), CL = new THREE.Color();
   const put = (key: string, t: St, off: number, y: number, a: number, sx: number, sy: number, sz: number, ry: number, col: THREE.Color, tilt = 0) => {
+    if (cg.flat && (key === "reed" || key === "bush")) return;
     const p = pt(t, off, y, a);
     if (Math.abs(p.x) > o.hw - 0.5 || Math.abs(p.z) > o.hd - 0.5) return; // 지역 밖
     M.compose(p, Q.setFromEuler(E3.set(tilt, ry, tilt * 0.6)), S3.set(sx, sy, sz));
@@ -546,6 +551,7 @@ export function buildCheonggye(o: CgOpt): CgStream | null {
     return m;
   };
   const crownGeo = () => {
+    if (cg.flat) return new THREE.IcosahedronGeometry(1.9, 1).scale(1, 1.1, 1).translate(0, 4.6, 0);
     if (cg.bare) return cards(3, 5.6, 5.6, 4.0); // 겨울: 줄기 위로 갈라진 가지
     const r = rng(77), gs: THREE.BufferGeometry[] = [];
     for (let i = 0; i < 9; i++) {
@@ -617,7 +623,7 @@ export function buildCheonggye(o: CgOpt): CgStream | null {
     lay.quad("wallU", t.s, [pt(t, t.n - 0.5, 0.6), pt(t, t.so + 0.5, 0.6), pt(t, t.so + 0.5, Y.bed), pt(t, t.n - 0.5, Y.bed)], [[t.n, 0.6], [t.so, 0.6], [t.so, Y.bed], [t.n, Y.bed]], [0.8, 0.8, 0.6, 0.6], new THREE.Vector3(t.tx * dir, 0, t.tz * dir));
   }
   group.add(...lay.build(cg.m, cutX));
-  cg.setNight(o.night);
+  cg.setNight(o.night, o.open ? 1 : 0.5);
   if (o.open) cg.waterGain(1.9); // 창에는 주변 반사가 없음
 
   const band = makeBand(st.map((t) => { const p = pt(t, t.n - 0.02, 0); return [p.x, p.z] as [number, number]; }), st.map((t) => { const p = pt(t, t.so + 0.02, 0); return [p.x, p.z] as [number, number]; }));
@@ -625,13 +631,15 @@ export function buildCheonggye(o: CgOpt): CgStream | null {
   const bandW: Band = { ...band, n: band.n.map((v) => v - 14), s: band.s.map((v) => v + 14), zmin: band.zmin - 14, zmax: band.zmax + 14 };
   const deck = brs.map((b) => {
     const t = fr.at(b.x);
-    return { t, hw: b.w / 2, k: b.k };
+    return { t, hw: b.w / 2, k: b.k, car: b.car };
   });
-  const onBr = (x: number, z: number, pad: number) =>
-    deck.some(({ t, hw, k }) => {
-      const dx = x - t.x, dz = z - t.z, off = -dx * t.tz + dz * t.tx, a = dx * t.tx + dz * t.tz;
-      return Math.abs(a - k * off) < hw + pad && Math.abs(off) < 40;
-    });
+  type Deck = (typeof deck)[number];
+  /** 다리 가운데 줄에서 하류로 잰 거리 (다리에서 멀면 1e9) */
+  const along = (x: number, z: number, { t, k }: Deck) => {
+    const dx = x - t.x, dz = z - t.z, off = -dx * t.tz + dz * t.tx;
+    return Math.abs(off) < 40 ? dx * t.tx + dz * t.tz - k * off : 1e9;
+  };
+  const onBr = (x: number, z: number, pad: number, one?: Deck) => (one ? [one] : deck).some((d) => Math.abs(along(x, z, d)) < d.hw + pad);
   let near = true, midr = true;
   return {
     group,
@@ -656,6 +664,13 @@ export function buildCheonggye(o: CgOpt): CgStream | null {
     inside: (x, z, pad = 0) => inBand(band, x, z, pad),
     blocks: (x, z) => inBand(band, x, z, 0.4) && !onBr(x, z, -0.6),
     under: (x, z) => onBr(x, z, 2),
+    floorY: (x, z) => {
+      if (pavedX && x > band.x0 - 100 && x < band.x0 && z > band.n[0] - 1.4 && z < band.s[0] + 1.4) return 0.7; // 청계광장
+      if (!inBand(band, x, z, 2.5)) return null;
+      const d = deck.find((q) => onBr(x, z, 0, q));
+      if (d) return !d.car || Math.abs(along(x, z, d)) > d.hw - 3.3 ? 0.8 : 0.65;
+      return inBand(band, x, z) ? Y.path : Y.side;
+    },
     waterY: (x, z) => (inBand(band, x, z, 0) ? Y.water : null),
     update(t, viewH) {
       const n2 = viewH < 640, m2 = viewH < 1500;
@@ -668,7 +683,7 @@ export function buildCheonggye(o: CgOpt): CgStream | null {
       for (const u of ups) u(t);
     },
     setNight: (n) => {
-      cg.setNight(n);
+      cg.setNight(n, o.open ? 1 : 0.5);
       bridges.setNight(n);
     },
   };

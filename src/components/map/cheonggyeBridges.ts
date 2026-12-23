@@ -52,9 +52,9 @@ function bridgeMats(mats: CgMats) {
   const S = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
   const lamp = S({ color: "#fff4d8", roughness: 0.4, emissive: "#ffd99a", emissiveIntensity: 0 });
   const out: Record<string, THREE.Material> = {
-    stoneN: stoneWall({ row: 0.55, len: 1.5, joint: 0.006, color: "#b7b2a7", jointColor: "#7d786d", vary: 0.14, rough: 0, damp: { from: -3.2, to: -4.6, k: 0.6 } }), // 모전교 다듬은 화강석
+    stoneN: mats.flat ? S({ color: "#d8d0c0" }) : stoneWall({ row: 0.55, len: 1.5, joint: 0.006, color: "#b7b2a7", jointColor: "#7d786d", vary: 0.14, rough: 0, damp: { from: -3.2, to: -4.6, k: 0.6 } }), // 모전교 다듬은 화강석
     stoneP: S({ color: "#bdb7aa", roughness: 0.92 }), // 민무늬 화강석 (난간·기둥)
-    stoneO: stoneWall({ row: 1.7, len: 2.4, joint: 0.012, color: "#978b78", jointColor: "#6a6154", vary: 0.3, rough: 0.7, warm: 0.12, damp: { from: -2.6, to: -4.4, k: 0.8 } }, { roughness: 0.97 }), // 광통교 옛 돌
+    stoneO: mats.flat ? S({ color: "#b8a68c" }) : stoneWall({ row: 1.7, len: 2.4, joint: 0.012, color: "#978b78", jointColor: "#6a6154", vary: 0.3, rough: 0.7, warm: 0.12, damp: { from: -2.6, to: -4.4, k: 0.8 } }, { roughness: 0.97 }), // 광통교 옛 돌
     deckS: S({ map: m.gran.map, normalMap: m.gran.normalMap, color: "#f0ebe0", roughness: 0.95 }),
     conc: S({ color: "#c6c7c4", roughness: 0.9 }),
     concD: S({ color: "#8b8d8c", roughness: 0.92 }),

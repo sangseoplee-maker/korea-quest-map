@@ -1247,8 +1247,9 @@ export class SceneController {
     this.trailMesh = this.addRibbons(data.k ?? [], "#e8590c", 2.4, 0.85, "#ffa94d");
     if (this.view === "dio" && this.streamBuild && !this.dem) {
       const o = areaOrigin(this.meta);
-      const st = (this.stream = this.streamBuild({ toXZ: (la, lo) => toLocal(la, lo, o), hw, hd, night: this.look.dayF < 0.4, road: P.roadMajor, wake: () => this.wake() }));
+      const st = (this.stream = this.streamBuild({ toXZ: (la, lo) => toLocal(la, lo, o), hw, hd, night: this.look.dayF < 0.4, road: P.roadMajor, flat: this.toon, wake: () => this.wake() }));
       if (st) {
+        void st.ready.then(() => this.toon && this.stream === st && toonify(st.group, this.toonPairs, "world"));
         st.carve([...this.world.children, this.fogLand.group.children[0], ...(this.outerCity?.group.children ?? [])], [this.cloudMesh], [this.trailMesh, this.bikeMesh]); // 지도 밖 땅 판도 지도 밑까지 깔려 있어 같이 도려냄
         this.world.add(st.group);
         this.worldAnimators.push((t) => st.update(t, this.walk ? 70 : this.viewH));
@@ -1741,9 +1742,16 @@ export class SceneController {
       const x1 = p.pts[(k - 1) * 2], z1 = p.pts[(k - 1) * 2 + 1], x2 = p.pts[k * 2], z2 = p.pts[k * 2 + 1];
       const ang = Math.atan2(x2 - x1, z2 - z1);
       const off = c.side * (p.w / 2 + 1.3);
-      const x = x1 + (x2 - x1) * u + Math.cos(ang) * off;
-      const z = z1 + (z2 - z1) * u - Math.sin(ang) * off;
-      pos.set(x, this.heightAt(x, z) + 0.6 + (this.dem ? 0.9 : 0) + Math.abs(Math.sin(t * 7 + i)) * 0.05, z);
+      let x = x1 + (x2 - x1) * u + Math.cos(ang) * off;
+      let z = z1 + (z2 - z1) * u - Math.sin(ang) * off;
+      let fy = this.stream?.floorY(x, z) ?? null;
+      if (fy !== null && fy < 0) {
+        // 청계천 물가 산책로: 길 가운데로 (옆으로 벗어나면 물이나 풀밭)
+        x = x1 + (x2 - x1) * u;
+        z = z1 + (z2 - z1) * u;
+        fy = this.stream?.floorY(x, z) ?? null;
+      }
+      pos.set(x, fy !== null ? fy + Math.abs(Math.sin(t * 7 + i)) * 0.05 : this.heightAt(x, z) + 0.6 + (this.dem ? 0.9 : 0) + Math.abs(Math.sin(t * 7 + i)) * 0.05, z);
       q.setFromAxisAngle(up, c.v > 0 ? ang : ang + Math.PI);
       m.compose(pos, q, one);
       pd.body.setMatrixAt(i, m);
@@ -1818,6 +1826,8 @@ export class SceneController {
   private walkRay = new THREE.Raycaster();
   /** 발밑 높이: 디오라마 모형 안이면 모형 바닥(계단·마당·다리)을 위에서 쏘아 찾음, 밖이면 지도 땅 */
   private floorAt(x: number, z: number, from: number) {
+    const cg = this.stream?.floorY(x, z); // 청계천 다리·보도·광장
+    if (cg !== undefined && cg !== null) return cg;
     const g = this.heightAt(x, z) + 0.62 + (this.dem ? 0.9 : 0); // 길 띠 높이 (addRoads)
     if (!this.onDioFoot(x, z)) return g;
     this.walkRay.set(tmpA.set(x, from + 1.3, z), tmpB.set(0, -1, 0));

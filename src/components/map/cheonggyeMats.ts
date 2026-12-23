@@ -272,6 +272,22 @@ function wishTex() {
 
 export type CgMats = ReturnType<typeof cheonggyeMats>;
 
+/** 만화풍·동화 애니 화풍: 무늬·셰이더 없이 색만 (3단 명암으로 바꿔 끼우는 화풍이라 잔무늬가 검게 뭉개짐) */
+export function flatMats(): CgMats {
+  const se = season(), leaf = { spring: "#a5cf72", summer: "#6fae58", autumn: "#d99a4a", winter: "#b79a7c" }[se], grass = { spring: "#b9d88a", summer: "#94c46c", autumn: "#cdb96f", winter: "#d8cb9a" }[se];
+  const col: Record<string, string> = {
+    wallU: "#d8cfbe", wallL: "#c2b49c", cap: "#e6dfd0", paveG: "#cfc8bb", paveR: "#d99a82", gran: "#e2dccd", flag: "#c9c3b4", side: "#e0d8c8", bed: "#a9b394", grass, water: "#6db7d6", fall: "#f2fbff", foam: "#ffffff",
+    rock: "#c4beb2", step: "#d5cfc0", seat: "#ecd3c4", railG: "#7fb49e", railW: "#b98a63", railS: "#c9ced0", black: "#3a3f46", reed: grass, bush: leaf, crown: leaf, bark: "#8a6a4e", strip: "#f0e9d8", line: "#ffffff", lineY: "#f0c04a", asphalt: "#8d95a1", plaza: "#ecdfca",
+  };
+  const see: Record<string, number> = { water: 0.86, fall: 0.85, foam: 0.7, railG: 0.55, railW: 0.55, railS: 0.5 };
+  const m = Object.fromEntries(
+    Object.entries(col).map(([k, c]) => [k, new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, flatShading: k === "rock" || k === "crown", ...(see[k] ? { transparent: true, opacity: see[k], depthWrite: false, side: THREE.DoubleSide } : {}) })]),
+  ) as CgMats["m"];
+  m.mural = new THREE.MeshStandardMaterial({ map: banchadoTex() });
+  m.wish = new THREE.MeshStandardMaterial({ map: wishTex() });
+  return { m, flat: true, bare: false, flow: () => undefined, waterGain: () => undefined, setNight: (n: boolean) => void m.water.color.set(n ? "#3f6f8c" : "#6db7d6") };
+}
+
 /** 풀·잎 판: 뒷면에서도 같은 밝기로 (보통은 판의 반쪽이 시커멓게 보임) */
 function leafy(m: THREE.MeshStandardMaterial) {
   m.side = THREE.DoubleSide;
@@ -294,9 +310,10 @@ export function cheonggyeMats(plain = "") {
     return m;
   };
   // 위쪽 옹벽: 곱게 다듬은 밝은 화강석 (한 단 0.5m, 돌 너비 1.2m 안팎)
-  const up = relief(512, 512, [6, 4], 0.018, blocks(8, 5, 11, { base: [170, 165, 154], vary: 26, joint: [116, 112, 104], jw: 0.0035, jh: 0.0045, rough: 0 }));
+  const old = plain.includes("stone");
+  const up = old && relief(512, 512, [6, 4], 0.018, blocks(8, 5, 11, { base: [170, 165, 154], vary: 26, joint: [116, 112, 104], jw: 0.0035, jh: 0.0045, rough: 0 }));
   // 산책로 옆 낮은 옹벽: 혹두기 돌 (한 단 0.33m)
-  const lo = relief(512, 512, [4, 2.64], 0.06, blocks(8, 7, 23, { base: [146, 137, 122], vary: 38, joint: [80, 75, 66], jw: 0.006, jh: 0.009, rough: 1, warm: 1 }));
+  const lo = old && relief(512, 512, [4, 2.64], 0.06, blocks(8, 7, 23, { base: [146, 137, 122], vary: 38, joint: [80, 75, 66], jw: 0.006, jh: 0.009, rough: 1, warm: 1 }));
   // 산책로 포장: 회색 돌 판
   const pg = relief(512, 512, [3, 3], 0.012, blocks(10, 5, 31, { base: [128, 126, 121], vary: 22, joint: [92, 90, 86], jw: 0.004, jh: 0.006, rough: 0 }));
   // 산책로 포장: 붉은 벽돌빛 (광교~삼일교, 배오개 둘레)
@@ -347,10 +364,10 @@ export function cheonggyeMats(plain = "") {
   // 물결 무늬는 셰이더가 미터 좌표로 직접 읽음 (repeat 는 무늬 그림만 쓸 때)
   const flow = streamWater({ normalMap: wv.normalMap, tile: [9, 6] });
   const m = {
-    wallU: plain.includes("stone")
+    wallU: up
       ? std({ ...up, ...V, roughness: 0.92 })
       : stoneWall({ row: 0.5, len: 1.25, joint: 0.006, color: "#99938a", jointColor: "#6d675d", vary: 0.3, rough: 0, warm: 0.12, damp: { from: -2.6, to: -4.1, k: 0.85 }, streak: { top: 0.7, k: 0.34 }, wash: [-3.9, 0.2] }),
-    wallL: plain.includes("stone")
+    wallL: lo
       ? std({ ...lo, ...V, roughness: 0.95 })
       : stoneWall({ row: 0.34, len: 0.62, joint: 0.012, color: "#948b7b", jointColor: "#4e483e", vary: 0.42, rough: 1, warm: 0.22, damp: { from: -3.0, to: -4.0, k: 0.8 }, wash: [-3.9, -1.6] }, { roughness: 0.96 }),
     cap: std({ color: "#b8b2a5", roughness: 0.9, ...V }),
@@ -392,6 +409,7 @@ export function cheonggyeMats(plain = "") {
   for (const q of [m.paveG, m.paveR, m.gran, m.seat]) glow(q, "#ffcf98", 0.22).emissiveMap = q.map; // 산책로를 비추는 낮은 등
   return {
     m,
+    flat: false,
     /** 잎 진 계절 (나무를 옆모습 그림 석 장으로) */
     bare: winter,
     /** 물결을 흘림 (t 초) */
@@ -400,11 +418,12 @@ export function cheonggyeMats(plain = "") {
       if (plain.includes("water")) wv.normalMap.offset.set(-(t * 0.05) % 1, (Math.sin(t * 0.3) * 0.02) % 1);
     },
     waterGain: flow.setGain,
-    setNight(n: boolean) {
-      for (const q of lit) q.m.emissiveIntensity = n ? q.k : 0;
+    /** k = 불빛 세기 배수 (지도는 밤을 어둡게 두므로 약하게, 디오라마 창은 1) */
+    setNight(n: boolean, k = 1) {
+      for (const q of lit) q.m.emissiveIntensity = n ? q.k * k : 0;
       flow.setNight(n);
-      wash(m.wallU, n ? 0.75 : 0);
-      wash(m.wallL, n ? 1.1 : 0);
+      wash(m.wallU, n ? 0.75 * k : 0);
+      wash(m.wallL, n ? 1.1 * k : 0);
       if (!plain.includes("water")) return;
       m.water.color.set(n ? "#27424c" : "#5b7f7c");
       m.water.opacity = n ? 0.82 : 0.62;
