@@ -530,7 +530,7 @@
 .pinLabel {
   order: -1;
   margin-bottom: 3px;
-  font-size: calc(var(--fs-xs) * var(--zs, 1));
+  font-size: calc(12px * var(--zs, 1) * var(--ls, 1)); /* 장소 이름표: 11→12px, 설정의 글씨 크기(--ls)를 곱함 */
   font-weight: var(--fw-b);
   color: var(--tx);
   background: var(--panel);
@@ -606,7 +606,7 @@
 }
 .pinSmall .pinLabel {
   display: none;
-  font-size: calc(var(--fs-xs) * var(--zs, 1));
+  font-size: calc(12px * var(--zs, 1) * var(--ls, 1));
   font-weight: var(--fw-b);
 }
 .pinSmall[data-near="1"] .pinLabel,
@@ -5216,7 +5216,7 @@
   }
   .pinLabel {
     margin-bottom: 2px;
-    font-size: calc(10.5px * var(--zs, 1));
+    font-size: calc(10.5px * var(--zs, 1) * var(--ls, 1));
     padding: 0 calc(5px * var(--zs, 1));
   }
   .pinSmall .pinHead {
@@ -5229,7 +5229,7 @@
     height: 6px;
   }
   .pinSmall .pinLabel {
-    font-size: calc(10.5px * var(--zs, 1));
+    font-size: calc(10.5px * var(--zs, 1) * var(--ls, 1));
   }
   /* 오른쪽 아래 ☰·메뉴 단추, 내 위치 */
   .root .ctlToggle {
@@ -5297,17 +5297,17 @@
   .row3Folded {
     display: none !important;
   }
-  /* 지도 이름표: 10.5 → 9.5px, 상자 여백·둥글기 줄임, 굵기 한 단계 낮춤 */
+  /* 지도 이름표: 9.5 → 10.5px로 조금 키움(12/23 요청), 설정의 글씨 크기(--ls)를 곱함 */
   .pinLabel {
     margin-bottom: 1px;
-    font-size: calc(9.5px * var(--zs, 1));
+    font-size: calc(10.5px * var(--zs, 1) * var(--ls, 1));
     font-weight: 600;
     line-height: 1.3;
     padding: 0 calc(4px * var(--zs, 1));
     border-radius: 5px;
   }
   .pinSmall .pinLabel {
-    font-size: calc(9.5px * var(--zs, 1));
+    font-size: calc(10.5px * var(--zs, 1) * var(--ls, 1));
   }
   .pinHead {
     width: 28px;
