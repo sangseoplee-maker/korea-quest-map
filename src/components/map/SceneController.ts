@@ -1584,8 +1584,8 @@ export class SceneController {
       w.setEnv(this.look, this.env);
       // 새 거리에서 막힌 자리(담·나무)면 가까운 빈자리로
       const p = this.walk.pos;
-      for (let r = 0; r < 14 && w.blocked(p.x, p.z); r += 0.7) {
-        const a = r * 2.4;
+      for (let k = 1; k < 900 && w.blocked(p.x, p.z); k++) {
+        const a = k * 2.4, r = 1.1 * Math.sqrt(k); // 해바라기 씨 모양으로 33m까지
         if (!w.blocked(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r)) p.set(p.x + Math.cos(a) * r, p.y, p.z + Math.sin(a) * r);
       }
       p.y = this.floorAt(p.x, p.z, p.y);
