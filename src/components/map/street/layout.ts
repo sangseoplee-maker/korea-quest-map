@@ -18,6 +18,7 @@ export interface Item {
   t: [number, number, number]; // iT
   ns?: boolean; // 신호등: 남북 방향 차로를 보는가
   r?: number; // 부딪히는 반지름
+  lim?: number; // 이보다 멀면 그리지 않음
 }
 const CELL = 32;
 export class Spots {
@@ -258,6 +259,7 @@ export function dressLots(f: StreetField, x0: number, z0: number, T: number, hei
       const park = f.inside("p", px, pz);
       if (!free(px, pz, park ? 2.6 : 3.7)) continue;
       const u = f.use(px, pz), zn = f.zone(px, pz), h = hash(s + 2);
+      if (f.opt.dem && !park && f.wild(px, pz, 0, 20, 9)) continue; // 산자락 풀밭
       if (!park && (u === 5 || (u === 4 && h < 0.8))) continue; // 공사장·운동장은 비워 둠
       if (park || (h > 0.74 && !zn.nocar && zn.id !== "museum" && !f.inside("q", px, pz))) {
         // 두세 대씩 나란히 (둘레 길 방향이 아니라 네모 격자에 맞춤)
@@ -272,6 +274,29 @@ export function dressLots(f: StreetField, x0: number, z0: number, T: number, hei
         P.trees.add({ k: "t_" + kd + (kd === "zelkova" || v < 0.5 ? 0 : 1), x: px, y: y(px, pz) - 0.02, z: pz, ry: v * 40, s: 0.62 + 0.3 * hash(s + 5), a: [kd === "ginkgo" ? 0 : kd === "zelkova" ? 1 : 2, v, 1, 0], t: [1, 1, 1] });
         if (hash(s + 6) < 0.3) P.props.add({ k: "s_bench", x: px + 1.7, y: y(px + 1.7, pz), z: pz, ry: Math.PI / 2, s: 1, a: [0, 0, v, 0], t: [1, 1, 1], r: 0.6 });
       } else if (h < 0.52) P.props.add({ k: "s_planter", x: px, y: y(px, pz), z: pz, ry: 0, s: 1, a: [0, 0, h, 0], t: [1, 1, 1], r: 0.5 });
+    }
+}
+
+/** 산자락 숲: 지도엔 나무가 드문드문이라, 걷는 사람 둘레의 비탈·숲 바닥에만 그때그때 심음 (등산로·길·집 둘레는 비움) */
+export const WOOD = 96;
+export function plantWoods(f: StreetField, cx: number, cz: number, heightAt: (x: number, z: number) => number, y0: number, P: Placed) {
+  const G_ = 9.6, r = new Float64Array(4), pt = new Float64Array(2), H = f.opt.heightAt;
+  for (let i = 0; i < WOOD / G_; i++)
+    for (let j = 0; j < WOOD / G_; j++) {
+      const s = Math.abs((cx * 7919 + i * 31 + cz * 104729 + j * 577) | 0);
+      const x = cx * WOOD + (i + 0.1 + 0.8 * hash(s)) * G_, z = cz * WOOD + (j + 0.1 + 0.8 * hash(s + 1)) * G_;
+      if (Math.abs(x) > f.hw - 2 || Math.abs(z) > f.hd - 2) continue;
+      const hy = heightAt(x, z), sl = Math.hypot(H(x + 8, z) - H(x - 8, z), H(x, z + 8) - H(x, z - 8)) / 16;
+      const h = hash(s + 2);
+      if (h > (sl > 0.12 ? 0.86 : 0.12) || (sl > 0.95 && h > 0.25)) continue; // 평평한 풀밭과 바위 벼랑엔 드물게
+      f.roads(x, z, r);
+      if (Math.min(r[0], r[1]) < 3 || f.wall(x, z) < 3.8 || f.building(x, z) >= 0 || f.cleared(x, z) || f.land(x, z, false) < 1.5) continue;
+      if (!f.inside("g", x, z) && !f.wild(x, z, hy, r[0], 9)) continue;
+      f.path(x, z, pt);
+      if (pt[0] < 1.6) continue;
+      // 산등성이 쪽은 소나무, 아래쪽은 참나무 숲 (느티나무 모형)
+      const v = hash(s + 3), pine = hash(Math.floor(x / 60) * 13 + Math.floor(z / 60) * 57) * 0.7 + v * 0.3 > 0.55;
+      P.trees.add({ k: pine ? "t_pine" + (v < 0.5 ? 0 : 1) : "t_zelkova0", x, y: y0 + hy - 0.12, z, ry: v * 40, s: 0.66 + 0.42 * hash(s + 4), a: [pine ? 2 : 1, v, 1, 0], t: [1, 1, 1], lim: 330 });
     }
 }
 

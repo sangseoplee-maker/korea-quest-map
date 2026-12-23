@@ -93,7 +93,7 @@ export function infill(f: StreetField): number[][] {
           const S = lotSize(l, zn, u, H);
           const { c, tall } = around(px, pz);
           // 동네인가: 토지 용도가 주거·상업·공업이거나, 주택가 길이거나, 둘레에 건물이 있거나
-          const town = l.w === 5 ? (u > 0 && u < 4 && c > 1) || c > 4 : l.cls >= 2 ? (u > 0 && u < 4) || c > 3 : l.w >= 6 && l.w <= 8;
+          const town = f.opt.dem ? c > 3 && l.w >= 6 : l.w === 5 ? (u > 0 && u < 4 && c > 1) || c > 4 : l.cls >= 2 ? (u > 0 && u < 4) || c > 3 : l.w >= 6 && l.w <= 8;
           if (!town || KEEP.has(zn.id) || (tall && u !== 2 && zn.look !== "young" && zn.look !== "market") || (zn.look === "glass" && l.cls >= 2) || (f.shore && f.shore.d(px, pz) < (f.opt.city === "busan" ? 34 : 24)) || (f.over && f.over.gap(px, pz) < 14) || f.cleared(px, pz) || H(1) < 0.06) {
             s += 9;
             continue;
@@ -104,7 +104,7 @@ export function infill(f: StreetField): number[][] {
             const q = at(l, Math.min(l.len, s + w / 2)), mx = q.dz * sd, mz = -q.dx * sd;
             if (s + w > l.len + 1.5) continue;
             const o = front(l) + back + d / 2, cx = q.x + mx * o, cz = q.z + mz * o;
-            if (slope(f, cx, cz) > 0.5 || f.cleared(cx, cz)) break;
+            if (slope(f, cx, cz) > (f.opt.dem ? 0.26 : 0.5) || f.cleared(cx, cz)) break;
             if (!take(cx, cz, q.dx, q.dz, w / 2, d / 2)) continue;
             const A = w / 2, B = d / 2, P: number[] = [];
             const pt = (a: number, b: number) => P.push(+(cx + q.dx * a + mx * b).toFixed(1), +(cz + q.dz * a + mz * b).toFixed(1));

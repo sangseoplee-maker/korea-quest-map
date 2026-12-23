@@ -123,11 +123,21 @@ export function buildBackdrop(q: BackdropOpt) {
     const l = landAt(x, z);
     return [l >= 1 ? y : (WATER_Y - 5) * (1 - l) + Math.max(y, 0.3) * l, rock];
   };
-  const A = 420, R = 54;
+  const A = q.dem ? 900 : 420, R = 54;
+  /** 방향: 산 지역은 지도 둘레를 고르게 나눠 (끝 높낮이가 촘촘히 맞아야 틈이 안 보임) */
+  const angle = (i: number) => {
+    if (!q.dem) return (i / A) * Math.PI * 2;
+    let p = ((i % A) / A) * 4 * (hw + hd);
+    for (const [ax, az, dx, dz, L] of [[hw, -hd, 0, 1, 2 * hd], [hw, hd, -1, 0, 2 * hw], [-hw, hd, 0, -1, 2 * hd], [-hw, -hd, 1, 0, 2 * hw]]) {
+      if (p <= L) return Math.atan2(az + dz * p, ax + dx * p);
+      p -= L;
+    }
+    return 0;
+  };
   const pos = new Float32Array((A + 1) * (R + 1) * 3), aK = new Float32Array((A + 1) * (R + 1));
   for (let j = 0; j <= R; j++)
     for (let i = 0; i <= A; i++) {
-      const an = (i / A) * Math.PI * 2, c = Math.cos(an), s = Math.sin(an);
+      const an = angle(i), c = Math.cos(an), s = Math.sin(an);
       const rb = Math.min(hw / Math.max(1e-4, Math.abs(c)), hd / Math.max(1e-4, Math.abs(s))) - 6;
       const d = rb + (FAR - rb) * Math.pow(j / R, 2.1);
       const x = c * d, z = s * d, k = j * (A + 1) + i;

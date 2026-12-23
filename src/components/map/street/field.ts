@@ -163,7 +163,7 @@ export class StreetField {
     this.shore = opt.dem ? null : Shore.make(data, hw, hd, (p) => !!st && mid(p), opt.city === "busan");
     if (!opt.plain) {
       this.data = { ...data, b: data.b.map((b, i) => this.fit(b, i)) };
-      if (!opt.dem) this.data.b.push(...infill(this));
+      this.data.b.push(...infill(this));
     }
     this.buildWalls();
     if (this.shore) this.buildDecks();

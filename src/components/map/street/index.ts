@@ -27,7 +27,7 @@ import { hash, StreetField, type Over } from "./field";
 import { buildHanok, hanokMaterial } from "./hanok";
 import { buildChunk, CH, chunkSteps, FAR, groundMaterial, setSeason } from "./ground";
 import { billboardMaterial, crowdDepth, crowdMaterial, objectMaterial, Pool, treeDepth, treeMaterial } from "./kitmat";
-import { CAR, dressLots, placeShops, placeStreet, type Item, type Placed } from "./layout";
+import { CAR, dressLots, plantWoods, WOOD, placeShops, placeStreet, type Item, type Placed } from "./layout";
 import { U } from "./lit";
 import { buildMarks, marksMaterial, type Stop } from "./marks";
 import { StreetPost } from "./post";
@@ -376,7 +376,7 @@ export class StreetWorld {
     r.setClearColor(cc, ca);
     this.atlas = rt;
     const q = new THREE.PlaneGeometry(12, 12).translate(0, 6, 0);
-    this.far = new Pool(q, billboardMaterial(rt.texture), 700, { iA: 4 }, false);
+    this.far = new Pool(q, billboardMaterial(rt.texture), 1600, { iA: 4 }, false);
     this.far.mesh.renderOrder = 2;
     this.scene.add(this.far.mesh);
   }
@@ -392,6 +392,22 @@ export class StreetWorld {
       const v = s === "spring" ? 1.18 : 1;
       return { a: [gk ? 0 : 1, h, 1, 0], t: [v * (0.9 + h * 0.25), v, v * 0.85] };
     };
+  }
+
+  private planted = new Set<string>();
+  /** 둘레 산자락에 숲을 심음 (한 번에 몇 칸씩, 가까운 칸부터) */
+  private woods(x: number, z: number) {
+    if (this.field.opt.plain) return;
+    const L: { x: number; z: number; d: number }[] = [];
+    for (let i = Math.floor((x - 330) / WOOD); i <= Math.floor((x + 330) / WOOD); i++)
+      for (let j = Math.floor((z - 330) / WOOD); j <= Math.floor((z + 330) / WOOD); j++)
+        if (!this.planted.has(i + "," + j)) L.push({ x: i, z: j, d: Math.hypot((i + 0.5) * WOOD - x, (j + 0.5) * WOOD - z) });
+    const first = !this.planted.size;
+    L.sort((a, b) => a.d - b.d);
+    for (const t of L.slice(0, first ? 60 : 4)) {
+      this.planted.add(t.x + "," + t.z);
+      plantWoods(this.field, t.x, t.z, this.H, Y0, this.placed);
+    }
   }
 
   private fillProps(x: number, z: number) {
@@ -418,15 +434,20 @@ export class StreetWorld {
     });
     const W = this.leafSet();
     const nearR = this.q >= 2 ? 34 : 52;
+    this.woods(x, z);
+    const farT: { i: Item; d: number }[] = [];
     this.placed.trees.near(x, z, 620, (i, d) => {
-      const pine = i.k.startsWith("t_pine");
+      if (i.lim && d > i.lim) return;
       if (d < nearR) {
         if (d < 30) this.propHits.push({ x: i.x, z: i.z, r: 0.28 });
         const w = W(i.k, i.a[1]);
         if (this.trees.get(i.k)!.add(i.x, i.y, i.z, i.ry, i.s, { iA: w.a, iT: w.t }) >= 0) return;
       }
-      this.far?.add(i.x, i.y, i.z, 0, i.s, { iA: [pine ? (i.k.endsWith("0") ? 2 : 3) : i.k.startsWith("t_g") ? 0 : 1, 0, 0, 0] });
+      farT.push({ i, d });
     });
+    // 나무가 자리보다 많으면 가까운 것부터
+    if (farT.length > 1600) farT.sort((p, q) => p.d - q.d);
+    for (const { i } of farT) if (this.far && this.far.add(i.x, i.y, i.z, 0, i.s, { iA: [i.k.startsWith("t_pine") ? (i.k.endsWith("0") ? 2 : 3) : i.k.startsWith("t_g") ? 0 : 1, 0, 0, 0] }) < 0) break;
     for (const p of this.props.values()) p.flush();
     for (const p of this.trees.values()) p.flush();
     this.far?.flush();
