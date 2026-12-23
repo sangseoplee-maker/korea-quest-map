@@ -2856,17 +2856,14 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
             </div>
           );
         })()}
-        {/* 도움말·나침반·축제 칩: 위 메뉴 바로 아래에 붙여 지도 자리를 넓게 */}
+        {/* 도움말·축제 칩·미니지도·나침반: 위 메뉴 바로 아래에 붙여 지도 자리를 넓게 */}
         <div className={`${s.toolRow} ${s.keepRow}`}>
-        {/* 도움말·나침반 (은색 테두리·아이보리 문자판·빨강/파랑 바늘, MapCompass) */}
+        {/* 도움말·막힐 때 (나침반은 오른쪽 미니지도 아래 locTools로 옮김) */}
         <div className={`${s.sideTools} ${s.keep}`}>
         <button className={`${s.hud} ${s.helpBtn}`} onClick={() => setGuide("legend")} aria-label={GUIDE_LABEL[L]} title={GUIDE_LABEL[L]}>
           ❓
         </button>
         <EssentialsButton locale={L} className={`${s.hud} ${s.helpBtn}`} />
-        <button className={`${s.hud} ${s.compass}`} onClick={() => ctrlRef.current?.faceNorth()} title={t("north")} aria-label={t("north")}>
-          <MapCompass roseRef={compassRef} roseClass={s.rose} night={night} />
-        </button>
         </div>
         {fest && festSpots.length > 0 && !area.city && (() => {
           const onN = festSpots.filter((x) => x.st.on.length).length;
@@ -2884,8 +2881,13 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
             </button>
           );
         })()}
-        {/* 오른쪽 끝: 작은 서울 위치 지도 (누르면 지역 고르기) */}
+        {/* 오른쪽 끝: 작은 서울 위치 지도 (누르면 지역 고르기) + 그 아래 나침반 (2026-12-23 사용자: 나침반을 미니지도 아래로) */}
+        <div className={`${s.locTools} ${s.keep}`}>
         <SeoulLocator area={area} locale={L} onOpen={() => setPanel(panel === "areas" ? "none" : "areas")} />
+        <button className={`${s.hud} ${s.compass}`} onClick={() => ctrlRef.current?.faceNorth()} title={t("north")} aria-label={t("north")}>
+          <MapCompass roseRef={compassRef} roseClass={s.rose} night={night} />
+        </button>
+        </div>
         </div>
       </div>
 
