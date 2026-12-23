@@ -62,6 +62,22 @@ export function infill(f: StreetField): number[][] {
       }
     return { c, tall };
   };
+  // 자리 성격은 8m 칸마다 한 번만 셈 (큰 동네는 이 셈이 준비 시간의 절반이었음)
+  const sites = new Map<number, { zn: StreetZone; u: number; c: number; no: boolean }>();
+  const site = (x: number, z: number) => {
+    const gx = Math.round(x / 8), gz = Math.round(z / 8), k = (gx + 2048) * 4096 + gz + 2048;
+    let e = sites.get(k);
+    if (e) return e;
+    const px = gx * 8, pz = gz * 8, zn = f.zone(px, pz), u = f.use(px, pz);
+    let c = 0, no = KEEP.has(zn.id) || (!!f.shore && f.shore.d(px, pz) < (f.opt.city === "busan" ? 34 : 24)) || (!!f.over && f.over.gap(px, pz) < 14) || f.cleared(px, pz);
+    if (!no) {
+      const a = around(px, pz);
+      c = a.c;
+      no = a.tall && u !== 2 && zn.look !== "young" && zn.look !== "market"; // 아파트 단지 마당
+    }
+    sites.set(k, (e = { zn, u, c, no }));
+    return e;
+  };
   /** 네모(가운데·방향·반너비·반깊이)가 다 비었나. 비었으면 칠함 */
   const take = (cx: number, cz: number, ux: number, uz: number, a: number, b: number) => {
     const na = Math.ceil((2 * a + 1) / 1.4), nb = Math.ceil((2 * b + 1) / 1.4), hit: number[] = [];
@@ -89,15 +105,14 @@ export function infill(f: StreetField): number[][] {
           const H = (k: number) => hash(li * 977 + (sd + 2) * 131 + row * 53 + t * 17 + k);
           const p = at(l, s), nx = p.dz * sd, nz = -p.dx * sd;
           const px = p.x + nx * (front(l) + 6), pz = p.z + nz * (front(l) + 6);
-          const zn = f.zone(px, pz), u = f.use(px, pz);
-          const S = lotSize(l, zn, u, H);
-          const { c, tall } = around(px, pz);
+          const { zn, u, c, no } = site(px, pz);
           // 동네인가: 토지 용도가 주거·상업·공업이거나, 주택가 길이거나, 둘레에 건물이 있거나
           const town = f.opt.dem ? c > 3 && l.w >= 6 : l.w === 5 ? (u > 0 && u < 4 && c > 1) || c > 4 : l.cls >= 2 ? (u > 0 && u < 4) || c > 3 : l.w >= 6 && l.w <= 8;
-          if (!town || KEEP.has(zn.id) || (tall && u !== 2 && zn.look !== "young" && zn.look !== "market") || (zn.look === "glass" && l.cls >= 2) || (f.shore && f.shore.d(px, pz) < (f.opt.city === "busan" ? 34 : 24)) || (f.over && f.over.gap(px, pz) < 14) || f.cleared(px, pz) || H(1) < 0.06) {
+          if (!town || no || (zn.look === "glass" && l.cls >= 2) || H(1) < 0.06) {
             s += 9;
             continue;
           }
+          const S = lotSize(l, zn, u, H);
           let done = 0;
           for (const [kw, kd] of [[1, 1], [0.72, 1], [0.62, 0.74], [0.46, 0.66]]) {
             const w = Math.max(5.2, S.w * kw), d = Math.max(5.4, S.d * kd), back = S.back + (row ? S.d + 2.2 + H(2) * 2 : 0);

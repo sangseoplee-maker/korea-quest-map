@@ -250,7 +250,7 @@ export class Life {
       const zn = this.f.zone(o.x, o.z);
       const h = this.rnd();
       const palace = zn.id === "hyoja" || zn.id === "samcheong" || zn.id === "sejong" || zn.id === "bukchon";
-      const hb = palace ? 0.2 : zn.craft ? 0.1 : 0.02;
+      const hb = palace ? 0.2 : zn.craft ? 0.1 : this.f.opt.plain ? 0.02 : zn.hanok > 0.3 ? 0.06 : 0.002; // 한복은 궁궐·한옥 동네에서만
       const kind = h < hb * 0.7 ? 5 : h < hb ? 6 : pick(this.winter ? [0, 0, 1, 1, 2, 3, 3, 4, 8] : [2, 4, 4, 7, 7, 8, 8, 2], this.rnd());
       this.dress(p, kind);
       p.v = (kind === 8 || zn.craft || kind === 5 ? 0.85 : 1.15) + this.rnd() * 0.4;
