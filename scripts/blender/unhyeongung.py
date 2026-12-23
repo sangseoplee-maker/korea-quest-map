@@ -88,7 +88,7 @@ def noandang():
     base(P, xe - 0.6, x1 + 0.7, z1, zs + 0.7, 0.62, 2)
     base(P, xn - 0.7, x1 + 0.7, zn - 0.7, z0, y, 3)
     k = dict(y=y, h=h, sill=0.4)
-    side(P, (x0, z1), (xe, z1), (0, 1), [(1, "open"), (1, "open"), (1, "door"), (1, "open"), (1, "open"), (1, "door")], last=False, **k)
+    side(P, (x0, z1), (xe, z1), (0, 1), [(1, "open"), (1, "open"), (1, "open"), (1, "open"), (1, "open"), (1, "door")], last=False, **k)
     side(P, (x0, z0), (x0, z1), (-1, 0), [(2.6, "open"), (2.7, "open"), (2.6, "open")], last=False, **k)
     side(P, (x0, z0), (xn, z0), (0, -1), [(1, "win"), (1, "plank"), (1, "plank"), (1, "door"), (1, "win")], first=False, last=False, **k)
     side(P, (x1, zn), (x1, z1), (1, 0), [(1, "win"), (1, "plaster"), (1, "win"), (1, "plaster"), (1, "win"), (1, "door")], **k)
@@ -113,7 +113,7 @@ def noandang():
     roof(P, "z", 36.0, zs + 1.35, (xe + x1) / 2, 1.72 + 1.3, ye + 0.02, 2.2, "cut", "hipgable", vg=0.45, rw=0.28)
     zc = z1 + 1.36
     awning(P, (x0 - 0.2, zc), (xe - 1.2, zc), ye - 0.22, 0.75, (0, 1), 0.16)
-    awning(P, (x0 - 1.38, 35.5), (x0 - 1.38, z1 + 0.6), ye - 0.22, 0.75, (-1, 0), 0.16)
+    awning(P, (x0 - 1.3, 35.5), (x0 - 1.3, z1 + 0.4), ye - 0.24, 0.5, (-1, 0), 0.12)
     bw = (xe - x0) / 6
     for i in (2, 3, 4):
         stairs(P, x0 + bw * (i + 0.5), z1 + 1.15, y, 1.6, (0, 1), 3)
@@ -130,7 +130,7 @@ def irodang():
     cx0, cx1, cz0, cz1 = -0.8, 8.2, -38.3, -28.42  # 안마당
     base(P, X0 - 0.9, X1 + 0.9, Z0 - 0.8, Z1 + 1.1, y, 2)
     k = dict(y=y, h=h, sill=0.4)
-    side(P, (X0, Z1), (X1, Z1), (0, 1), [(1.5, "win"), (3.07, "win"), (2.46, "open"), (2.46, "door"), (2.46, "open"), (2.46, "door"), (2.46, "door"), (1.54, "win")], **k)
+    side(P, (X0, Z1), (X1, Z1), (0, 1), [(1.5, "win"), (3.07, "win"), (2.46, "open"), (2.46, "open"), (2.46, "open"), (2.46, "open"), (2.46, "door"), (1.54, "win")], **k)
     side(P, (X1, Z0), (X1, Z1), (1, 0), [(1, "win"), (1, "door"), (1, "plaster"), (1, "door"), (1, "win"), (1, "door"), (1.13, "plaster")], last=False, **k)
     side(P, (X0, Z0), (X1, Z0), (0, -1), [(1.5, "plaster"), (3.07, "plank"), (2.46, "win"), (2.46, "plank"), (2.46, "win"), (2.46, "plank"), (2.46, "win"), (1.54, "plaster")], last=False, **k)
     side(P, (X0, Z0), (X0, Z1), (-1, 0), [(1, "win"), (1, "plaster"), (1, "door2"), (1, "win"), (1, "plaster"), (1, "door2"), (1, "win"), (1, "plaster")], first=False, last=False, **k)
@@ -295,8 +295,8 @@ def street_row():
     P.box(x1 - x0 + 0.7, 0.1, zg1 - zg0, "GB_hTop", cx, 0, (zg0 + zg1) / 2)
     for z in (zg0, zg1):  # 옆채 위로 솟은 벽
         P.box(x1 - x0, 1.3, 0.12, "GB_hWood", cx, 3.2, z)
-    roof(P, "z", zg0 - 1.05, zg1 + 1.05, cx, 3.15 + 1.25, gh - 0.02, 1.95, "hipgable", "hipgable", lift=0.32, flare=0.2, vg=0.3, rw=0.3, over=1.15, ridge=0.45)
-    plaque(P, x0 - 0.32, (zg0 + zg1) / 2, gh - 1.05, 2.1, 0.78, (-1, 0), "plaque2", 1, 0.2)
+    roof(P, "z", zg0 - 1.05, zg1 + 1.05, cx, 3.15 + 1.25, gh - 0.06, 1.9, "hipgable", "hipgable", lift=0.2, flare=0.1, vg=0.34, rw=0.3, over=1.15, ridge=0.45)
+    plaque(P, x0 - 0.32, (zg0 + zg1) / 2, gh - 0.98, 1.75, 0.62, (-1, 0), "plaque2", 1, 0.18)
     wall(P, (-49.6, 38.0), (-49.6, 45.4), 2.0, "sago")
     mark("길가 행각·대문")
 

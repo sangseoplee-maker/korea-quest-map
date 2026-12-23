@@ -314,7 +314,7 @@ function streetCell(x: Ctx, p: Pal, r: () => number, win: boolean) {
   x.fillStyle = p.joint;
   x.fillRect(0, 97, S, S - 97);
   bricks(x, p, 6, 102, S - 12, 32, 38, 10.5, r);
-  sagoe(x, p, 6, 136, S - 12, 112, 27, r);
+  sagoe(x, p, 6, 136, S - 12, 112, 19, r);
 }
 
 function plaqueArt(x: Ctx, p: Pal, y: number, chars: string[], bg: string, ink: string, rim: string) {
@@ -508,7 +508,7 @@ function wallTex() {
     // 0 사괴석 + 전벽돌 (2.4m × 담 높이)
     let r = seeded(31);
     bricks(x, p, 0, 0, 1024, 76, 114, 12.7, r);
-    bricks(x, p, 0, 76, 1024, 180, 128, 36, r, ["#aaa59b", "#b9b4a8", "#a09b92", "#c1bbae", "#b0a99d"]);
+    bricks(x, p, 0, 76, 1024, 180, 93, 25.7, r, ["#aaa59b", "#b9b4a8", "#a09b92", "#c1bbae", "#b0a99d"]);
     // 1 붉은 꽃담 (3.2m): 위아래 뇌문 띠, 가운데 무늬 판 넷
     r = seeded(33);
     x.save();
