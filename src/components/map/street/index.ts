@@ -418,22 +418,26 @@ export class StreetWorld {
     for (const p of this.trees.values()) p.reset();
     this.far?.reset();
     this.propHits = [];
+    this.life.solid = [];
     this.signals = [];
     this.parked = [];
     const R = this.q >= 3 ? 90 : 130;
     this.placed.props.near(x, z, R, (i, d) => {
       const lim = i.k === "s_ac" ? 60 : i.k.startsWith("s_bollard") || i.k === "s_bike" || i.k === "s_aframe" ? 75 : R;
       if (d > lim) return;
-      if (i.r && d < 40) this.propHits.push({ x: i.x, z: i.z, r: i.r });
       if (i.k in CAR) {
+        // 차는 길쭉하니 동그라미 셋으로 (걷는 사람·행인 모두 비켜 감)
+        if (d < 48) for (const o of [-0.56, 0, 0.56]) this.life.solid.push({ x: i.x + Math.sin(i.ry) * CAR[i.k].L * o, z: i.z + Math.cos(i.ry) * CAR[i.k].L * o, r: 0.98 });
         this.parked.push(i);
         return;
       }
+      if (i.r && d < 40) this.propHits.push({ x: i.x, z: i.z, r: i.r });
       const p = this.props.get(i.k);
       if (!p) return;
       const n = p.add(i.x, i.y, i.z, i.ry, i.s, { iA: i.a, iT: i.t, iW: [0, 0.3, 0] });
       if (i.ns !== undefined && n >= 0) this.signals.push({ it: i, pool: p, i: n });
     });
+    this.propHits.push(...this.life.solid);
     const W = this.leafSet();
     const nearR = this.q >= 2 ? 34 : 52;
     this.woods(x, z);

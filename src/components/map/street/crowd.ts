@@ -76,6 +76,8 @@ export function phase(t: number) {
 export class Life {
   private peds: Ped[] = [];
   private cars: Car[] = [];
+  /** 세워 둔 차 (행인이 비켜 감) */
+  solid: { x: number; z: number; r: number }[] = [];
   private pools = new Map<string, Pool[]>();
   readonly group = new THREE.Group();
   private bands = new Map<string, Float32Array>();
@@ -237,6 +239,7 @@ export class Life {
       p.side = l.dual ? (l.dual > 0 ? -1 : 1) : this.rnd() < 0.5 ? 1 : -1;
       p.k = this.rnd();
       if (!this.spot(p, p.s, o)) continue;
+      if (this.solid.some((c) => Math.hypot(c.x - o.x, c.z - o.z) < c.r + 0.3)) continue;
       const d = Math.hypot(o.x - x, o.z - z);
       if (d > 88 || d < (first ? 3.5 : 40)) continue;
       // 눈앞에서 갑자기 생기지 않게: 가까우면 등 뒤에서만
@@ -350,7 +353,14 @@ export class Life {
       const j = Math.min(1, dt * 3.5);
       p.vx += (wx - p.vx) * j;
       p.vz += (wz - p.vz) * j;
-      const nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
+      let nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
+      if (d < 50)
+        for (const c of this.solid) {
+          const ex = nx - c.x, ez = nz - c.z, e = Math.hypot(ex, ez), R = c.r + 0.28;
+          if (e >= R || e < 0.001) continue;
+          nx = c.x + (ex / e) * R;
+          nz = c.z + (ez / e) * R;
+        }
       if (d > 60 || (f.building(nx, nz) < 0 && f.open(nx, nz, 0.4))) {
         p.x = nx;
         p.z = nz;
