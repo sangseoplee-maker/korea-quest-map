@@ -33,6 +33,7 @@
   },
   {
     "id": "jongno",
+    "heights": "fit",
     "bbox": [
       37.5615,
       126.9755,
@@ -57,6 +58,7 @@
   },
   {
     "id": "myeongdong",
+    "heights": "fit",
     "bbox": [
       37.548,
       126.972,
@@ -88,6 +90,7 @@
   },
   {
     "id": "dongdaemun",
+    "heights": "fit",
     "bbox": [
       37.56,
       126.993,
@@ -119,6 +122,7 @@
   },
   {
     "id": "hongdae",
+    "heights": "fit",
     "bbox": [
       37.5455,
       126.912,
@@ -141,6 +145,7 @@
   },
   {
     "id": "seongsu",
+    "heights": "fit",
     "bbox": [
       37.536,
       127.034,
@@ -163,6 +168,7 @@
   },
   {
     "id": "jamsil",
+    "heights": "fit",
     "bbox": [
       37.504,
       127.088,
@@ -185,6 +191,7 @@
   },
   {
     "id": "yeouido",
+    "heights": "fit",
     "bbox": [
       37.517,
       126.914,
@@ -207,6 +214,7 @@
   },
   {
     "id": "yongsan",
+    "heights": "fit",
     "bbox": [
       37.516,
       126.97,
@@ -229,6 +237,7 @@
   },
   {
     "id": "sac",
+    "heights": "fit",
     "bbox": [
       37.472,
       127.003,
@@ -258,6 +267,7 @@
   },
   {
     "id": "olympic",
+    "heights": "fit",
     "bbox": [
       37.511,
       127.108,
@@ -282,6 +292,7 @@
   },
   {
     "id": "inwangsan",
+    "heights": "fit",
     "bbox": [
       37.574,
       126.948,
@@ -319,6 +330,7 @@
   },
   {
     "id": "bukhansan",
+    "heights": "fit",
     "bbox": [
       37.645,
       126.946,
@@ -344,6 +356,7 @@
   },
   {
     "id": "eunpyeong",
+    "heights": "fit",
     "bbox": [
       37.627,
       126.926,
@@ -367,6 +380,7 @@
   },
   {
     "id": "banpo",
+    "heights": "fit",
     "bbox": [
       37.503,
       126.985,
@@ -389,6 +403,7 @@
   },
   {
     "id": "ttukseom",
+    "heights": "fit",
     "bbox": [
       37.524,
       127.058,
@@ -411,6 +426,7 @@
   },
   {
     "id": "mangwon",
+    "heights": "fit",
     "bbox": [
       37.548,
       126.888,
@@ -433,6 +449,7 @@
   },
   {
     "id": "coex",
+    "heights": "fit",
     "bbox": [
       37.503,
       127.043,
@@ -455,6 +472,7 @@
   },
   {
     "id": "haebangchon",
+    "heights": "fit",
     "bbox": [
       37.532,
       126.982,
@@ -484,6 +502,7 @@
   },
   {
     "id": "cheongdam",
+    "heights": "fit",
     "bbox": [
       37.5185,
       127.019,
@@ -506,6 +525,7 @@
   },
   {
     "id": "hannam",
+    "heights": "fit",
     "bbox": [
       37.5305,
       126.996,
@@ -535,6 +555,7 @@
   },
   {
     "id": "jamwon",
+    "heights": "fit",
     "bbox": [
       37.514,
       127.004,
@@ -559,6 +580,7 @@
   },
   {
     "id": "gwangnaru",
+    "heights": "fit",
     "bbox": [
       37.538,
       127.106,
@@ -583,6 +605,7 @@
   },
   {
     "id": "yanghwa",
+    "heights": "fit",
     "bbox": [
       37.531,
       126.884,
@@ -607,6 +630,7 @@
   },
   {
     "id": "nanji",
+    "heights": "fit",
     "bbox": [
       37.558,
       126.86,
@@ -629,6 +653,7 @@
   },
   {
     "id": "gangseo",
+    "heights": "fit",
     "bbox": [
       37.576,
       126.8,
@@ -651,6 +676,7 @@
   },
   {
     "id": "haeundae",
+    "heights": "fit",
     "bbox": [
       35.15,
       129.14,
@@ -674,6 +700,7 @@
   },
   {
     "id": "dalmaji",
+    "heights": "fit",
     "bbox": [
       35.152,
       129.166,
@@ -704,6 +731,7 @@
   },
   {
     "id": "songjeong",
+    "heights": "fit",
     "bbox": [
       35.17,
       129.192,
@@ -727,6 +755,7 @@
   },
   {
     "id": "osiria",
+    "heights": "fit",
     "bbox": [
       35.182,
       129.203,
@@ -750,6 +779,7 @@
   },
   {
     "id": "gwangalli",
+    "heights": "fit",
     "bbox": [
       35.14,
       129.105,
@@ -780,6 +810,7 @@
   },
   {
     "id": "centum",
+    "heights": "fit",
     "bbox": [
       35.16,
       129.118,
@@ -803,6 +834,7 @@
   },
   {
     "id": "igidae",
+    "heights": "fit",
     "bbox": [
       35.098,
       129.108,
@@ -833,6 +865,7 @@
   },
   {
     "id": "seomyeon",
+    "heights": "fit",
     "bbox": [
       35.15,
       129.048,
@@ -856,6 +889,7 @@
   },
   {
     "id": "busanstation",
+    "heights": "fit",
     "bbox": [
       35.108,
       129.028,
@@ -886,6 +920,7 @@
   },
   {
     "id": "nampo",
+    "heights": "fit",
     "bbox": [
       35.09,
       129.018,
@@ -918,6 +953,7 @@
   },
   {
     "id": "gamcheon",
+    "heights": "fit",
     "bbox": [
       35.088,
       128.998,
@@ -950,6 +986,7 @@
   },
   {
     "id": "songdo",
+    "heights": "fit",
     "bbox": [
       35.06,
       129.006,
@@ -980,6 +1017,7 @@
   },
   {
     "id": "yeongdo",
+    "heights": "fit",
     "bbox": [
       35.068,
       129.034,
@@ -1010,6 +1048,7 @@
   },
   {
     "id": "taejongdae",
+    "heights": "fit",
     "bbox": [
       35.045,
       129.072,
@@ -1040,6 +1079,7 @@
   },
   {
     "id": "dongnae",
+    "heights": "fit",
     "bbox": [
       35.205,
       129.07,
@@ -1070,6 +1110,7 @@
   },
   {
     "id": "beomeosa",
+    "heights": "fit",
     "bbox": [
       35.272,
       129.055,
@@ -1106,6 +1147,7 @@
   },
   {
     "id": "dadaepo",
+    "heights": "fit",
     "bbox": [
       35.034,
       128.952,
