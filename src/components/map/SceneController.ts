@@ -1550,6 +1550,7 @@ export class SceneController {
     const b = this.data?.b ?? [];
     const clears = this.landmarkClears;
     b.forEach((f, i) => {
+      if (f[1] === 2) return; // 차양 밑은 지나다님
       let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
       for (let k = 2; k + 1 < f.length; k += 2) {
         x0 = Math.min(x0, f[k]);
@@ -1615,7 +1616,7 @@ export class SceneController {
     type S = { x: number; z: number; y: number; a: number; w: number; h: number };
     const shops: S[] = [];
     for (const f of b) {
-      if (f[1] === 1 || f.length < 8) continue; // 한옥은 그대로
+      if (f[1] !== 0 || f.length < 8) continue; // 한옥·차양은 그대로
       const [mx, mz] = centroid(f, 2);
       if (Math.hypot(mx - cx, mz - cz) > 420 || clears.some((c) => Math.hypot(c.x - mx, c.z - mz) < c.r)) continue;
       let area = 0;
@@ -2258,6 +2259,7 @@ export class SceneController {
     const items: B[] = [];
     const big: { b: number[]; i: number; cx: number; cz: number }[] = [];
     list.forEach((b, i) => {
+      if (b[1] === 2) return; // 지붕만 있는 차양은 애니풍에선 그리지 않음
       const n = (b.length - 2) >> 1;
       if (n < 3) return;
       let cx = 0, cz = 0;
@@ -2543,6 +2545,8 @@ export class SceneController {
     const real = this.env.style === "real";
     const toonHouse = ["#fff6e3", "#ffe9cc", "#fff0f0", "#eef5ff", "#fdf3c8"].map((t) => new THREE.Color(t));
     const realGeos: THREE.BufferGeometry[] = [];
+    const canopies: THREE.BufferGeometry[] = [];
+    const canopyC = new THREE.Color(real ? "#a9aaa6" : "#e4e6ea");
     const props = new RoofProps();
     // 전통건축: 블렌더 한옥 지붕 부품(hanokKit)으로. 부품을 받기 전·못 나눈 바닥은 예전 상자 벽 + 납작 지붕
     const hanokIdx: number[] = [];
@@ -2585,6 +2589,33 @@ export class SceneController {
 
       if (isTrad) {
         hanokIdx.push(i);
+        return;
+      }
+      if (b[1] === 2) {
+        // 지붕만 있는 차양(주유소·주차장·승강장 지붕, OSM building=roof): 기둥 위 얇은 판 — 예전엔 꽉 찬 상자였음
+        const top = Math.max(3, b[0]);
+        const sg = new THREE.ExtrudeGeometry(shape, { depth: 0.45, bevelEnabled: false });
+        sg.rotateX(-Math.PI / 2);
+        sg.translate(0, base + top - 0.45, 0);
+        const cs = clean(sg);
+        paint(cs, canopyC, canopyC.clone().multiplyScalar(0.92));
+        canopies.push(cs);
+        // 모서리 기둥 (긴 변은 9m마다)
+        const pts = shape.getPoints();
+        for (let k = 0; k < pts.length; k++) {
+          const a0 = pts[k], a1 = pts[(k + 1) % pts.length];
+          const L = a0.distanceTo(a1);
+          const n = Math.max(1, Math.round(L / 9));
+          for (let m = 0; m < n; m++) {
+            const t = m / n;
+            const px = a0.x + (a1.x - a0.x) * t, pz = -(a0.y + (a1.y - a0.y) * t);
+            const pg = new THREE.BoxGeometry(0.35, top, 0.35);
+            pg.translate(px + (cx - px) * 0.04, base + top / 2, pz + (cz - pz) * 0.04);
+            const cp = clean(pg);
+            paint(cp, canopyC, canopyC);
+            canopies.push(cp);
+          }
+        }
         return;
       }
 
@@ -2644,6 +2675,7 @@ export class SceneController {
     patchFacade(mTrad, false);
     addMerged(normal, mNormal);
     addMerged(glass, mGlass);
+    addMerged(canopies, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.7, metalness: 0.15 }));
     if (hanokIdx.length) {
       // OSM 건물이 같은 바닥으로 두 번 들어온 것(건물·건물 부분)은 한 번만
       const seen = new Set<string>();

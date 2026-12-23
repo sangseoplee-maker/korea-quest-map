@@ -18,6 +18,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { demGrid } from "./lib/dem.mjs";
+import { estimateHeights } from "./lib/buildingHeight.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "public", "areas");
@@ -305,11 +306,18 @@ function addSea(coast, box, sea, land, label) {
 
 // ───────── 분류
 
-function heightOf(tags, id) {
+/** OSM에 적힌 실제 높이(height, 없으면 building:levels 층수) — 없으면 null */
+function knownHeight(tags) {
   const h = parseFloat(String(tags.height || "").replace(/[^0-9.]/g, ""));
   if (h > 0) return Math.min(h, 400);
   const lv = parseFloat(tags["building:levels"]);
   if (lv > 0) return Math.min(lv * 3.3 + 1, 400);
+  return null;
+}
+
+function heightOf(tags, id) {
+  const known = knownHeight(tags);
+  if (known) return known;
   const pseudo = ((id * 2654435761) >>> 0) / 4294967295;
   const t = tags.building;
   if (["house", "detached", "hanok", "garage", "shed", "kiosk", "roof"].includes(t)) return 5 + pseudo * 4;
@@ -419,9 +427,25 @@ async function fetchOverpass(area) {
 
 // ───────── 변환
 
+/** 추정 높이를 out.b에 넣음 (차양은 b[1]=2) */
+export function applyHeights(out, meta) {
+  const est = estimateHeights(out, meta);
+  out.b.forEach((b, i) => {
+    b[0] = Math.round(est[i].h);
+    if (est[i].canopy && b[1] !== 1) b[1] = 2;
+  });
+  const n = est.filter((e) => e.est).length;
+  console.log(`  높이: 실제 ${est.length - n} · 추정 ${n}`);
+}
+
 export function convert(area, osm) {
   const { to, box } = projector(area);
   const out = { v: 1, id: area.id, b: [], r: [], w: [], g: [], c: [], k: [], u: [], p: [], q: [], l: [], h: [] };
+  // heights: "fit" 지역 — 높이 없는 건물을 바닥 넓이·맞닿은 길·한옥 동네로 추정(scripts/lib/buildingHeight.mjs),
+  // 지붕만 있는 차양(building=roof)은 b[1]=2, 같은 건물이 두 번 들어온 것(osmium이 닫힌 길을 선·면으로 둘 다 내보냄)은 한 번만
+  const fit = area.heights === "fit";
+  const meta = [];
+  const seenB = new Set();
   const TRAIL = new Set(["path", "track", "steps", "bridleway"]);
   const ring = (geom) => geom.map((p) => to(p.lat, p.lon));
   const coast = [];
@@ -433,11 +457,19 @@ export function convert(area, osm) {
     }
     let p = clipPolygon(pts, box);
     if (p.length < 3) return;
+    if (fit && kind === "b") {
+      const key = p.map(([x, z]) => `${Math.round(x * 2)},${Math.round(z * 2)}`).sort().join(";");
+      if (seenB.has(key)) return;
+      seenB.add(key);
+    }
     p = simplifyRing(p, kind === "b" ? 0.4 : 1.2);
     if (p.length < 3) return;
     const a = area2(p);
     if (a < (kind === "b" ? 10 : kind === "u" ? 300 : 60)) return;
-    if (kind === "b") out.b.push([Math.round(heightOf(tags, id)), isTraditional(tags) ? 1 : 0, ...flat(p)]);
+    if (kind === "b" && fit) {
+      out.b.push([0, isTraditional(tags) ? 1 : 0, ...flat(p)]);
+      meta.push({ known: knownHeight(tags), type: tags.building, id });
+    } else if (kind === "b") out.b.push([Math.round(heightOf(tags, id)), isTraditional(tags) ? 1 : 0, ...flat(p)]);
     else if (kind === "u") out.u.push([zoneOf(tags), ...flat(p)]);
     else out[kind].push(flat(p));
   };
@@ -485,6 +517,7 @@ export function convert(area, osm) {
     }
   }
   addSea(coast, box, (p) => addPoly(p, "w", {}, 0), (p) => addPoly(p, "l", {}, 0), area.id);
+  if (fit) applyHeights(out, meta);
   // 큰 녹지·물을 먼저(아래에) 그리도록 정렬
   out.g.sort((a, b) => b.length - a.length);
   out.w.sort((a, b) => b.length - a.length);

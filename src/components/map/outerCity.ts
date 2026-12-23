@@ -195,7 +195,7 @@ export function buildOuterCity(parts: OuterPart[], hw: number, hd: number, maxD 
   const addBuildings = (list: number[][], p: OuterPart) => {
     for (const b of list) {
       const n = (b.length - 2) >> 1;
-      if (n < 3) continue;
+      if (n < 3 || b[1] === 2) continue; // 차양(지붕만)은 빼고
       let cx = 0, cz = 0, inAny = false;
       for (let k = 2; k + 1 < b.length; k += 2) {
         const x = b[k] * p.kx + p.dx, z = b[k + 1] + p.dz;
