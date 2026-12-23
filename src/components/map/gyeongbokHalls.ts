@@ -183,7 +183,7 @@ export function buildGyeongbokHallsMap(o: {
   }
   if (!placed.length) return null;
   const mats = gbMaterials(o.night);
-  if (placed.some(([s]) => s.glb === UH_GLB)) Object.assign(mats, hanokMaterials(o.night));
+  if (placed.some(([s]) => s.glb === UH_GLB)) Object.assign(mats, hanokMaterials(o.night, true));
   const readies: Promise<void>[] = [];
   for (const file of new Set(placed.map(([s]) => s.glb ?? GB_GLB))) {
     const mine = placed.filter(([s]) => (s.glb ?? GB_GLB) === file);
