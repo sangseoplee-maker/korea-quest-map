@@ -62,19 +62,18 @@ jobs:
       - name: Cut each area
         run: |
           mkdir -p geo
+          # 네 지역씩 나란히 (한 곳이라도 실패하면 xargs가 실패로 끝남)
           node -e "for (const a of require('./src/data/areas.json')) { const [s,w,n,e]=a.bbox; console.log(a.id, w, s, e, n) }" | \
-          while read id w s e n; do
-            osmium extract -s smart -b "$w,$s,$e,$n" filtered.osm.pbf -o "geo/$id.osm.pbf" --overwrite
-            osmium export "geo/$id.osm.pbf" -f geojsonseq -o "geo/$id.geojsonseq" --overwrite
-            ls -lh "geo/$id.geojsonseq"
-          done
+          xargs -P 4 -L 1 bash -ec '
+            osmium extract --no-progress -s smart -b "$1,$2,$3,$4" filtered.osm.pbf -o "geo/$0.osm.pbf" --overwrite
+            osmium export --no-progress "geo/$0.osm.pbf" -f geojsonseq -o "geo/$0.geojsonseq" --overwrite
+            ls -lh "geo/$0.geojsonseq"'
       - name: Cut ring around each area (지도 바깥 회색 도시용)
         run: |
           node scripts/build-areas.mjs --ring-bboxes | \
-          while read id w s e n; do
-            osmium extract -s smart -b "$w,$s,$e,$n" filtered.osm.pbf -o "geo/ring-$id.osm.pbf" --overwrite
-            osmium export "geo/ring-$id.osm.pbf" -f geojsonseq -o "geo/ring-$id.geojsonseq" --overwrite
-          done
+          xargs -P 4 -L 1 bash -ec '
+            osmium extract --no-progress -s smart -b "$1,$2,$3,$4" filtered.osm.pbf -o "geo/ring-$0.osm.pbf" --overwrite
+            osmium export --no-progress "geo/ring-$0.osm.pbf" -f geojsonseq -o "geo/ring-$0.geojsonseq" --overwrite'
       - name: Convert to app map data
         run: node scripts/build-areas.mjs --geojson-dir geo
       - name: Commit map data
@@ -87,7 +86,8 @@ jobs:
           else
             git commit -m "지역 지도 데이터 갱신 (OpenStreetMap)"
             for i in 1 2 3 4 5; do
-              (git pull --rebase -X theirs origin main || git rebase --abort) && git push && break
+              (git pull --rebase -X theirs origin "$GITHUB_REF_NAME" || git rebase --abort) && git push && break
               sleep $((i * 10))
+              [ "$i" = 5 ] && { echo "지도 데이터를 올리지 못함"; exit 1; }
             done
           fi
