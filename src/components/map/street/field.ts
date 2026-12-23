@@ -26,6 +26,8 @@ export interface FieldOpt {
   /** 토지 용도로 거리 성격을 나누지 않음 (경복궁 지역: 거리마다 이미 정해 둠) */
   plain?: boolean;
   /** 궁궐 문을 열고 마당·연못을 따로 짓는 지역 (경복궁·종로) */
+  /** 건물 속으로 난 시장 통로 */
+  aisle?: (x: number, z: number) => boolean;
   palace?: { yards: Yard[]; pads: Pad[]; courts: number[][]; shrine: number[] | null };
 }
 

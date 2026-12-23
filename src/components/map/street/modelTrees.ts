@@ -26,11 +26,12 @@ export interface Replant {
 
 export function replant(root: THREE.Object3D, out: Replant) {
   const bark: THREE.Mesh[] = [], leaf: THREE.Mesh[] = [];
-  for (const c of root.children) {
-    const m = c as THREE.Mesh;
+  for (const o of root.children) {
+    const m = o as THREE.Mesh;
     if (!m.isMesh) continue;
-    if (m.name === "GB_bark") bark.push(m);
-    else if (LEAF.test(m.name)) leaf.push(m);
+    const c = m.name ? "" : ((m.material as THREE.MeshStandardMaterial).color?.getHexString() ?? ""); // 이름 없이 색만 있는 옛 모형 (탑골공원)
+    if (m.name === "GB_bark" || c === "6a4a33") bark.push(m);
+    else if (LEAF.test(m.name) || c === "4f8a3c") leaf.push(m);
   }
   if (!bark.length || !leaf.length) return;
   const base = root.getWorldPosition(new THREE.Vector3()).y;
@@ -92,27 +93,40 @@ export function replant(root: THREE.Object3D, out: Replant) {
         continue;
       }
       o.n++;
-      if (m.name !== "GB_leaf") o.pine++;
+      if (/pine/i.test(m.name)) o.pine++;
       o.top = Math.max(o.top, v[0].y, v[1].y, v[2].y);
     }
-    let rest: THREE.Mesh | null = null;
-    if (keep.length) {
-      const q = new THREE.BufferGeometry();
-      for (const k of Object.keys(g.attributes)) q.setAttribute(k, g.getAttribute(k));
-      q.setIndex(keep);
-      q.computeBoundingSphere();
-      rest = new THREE.Mesh(q, m.material);
-      rest.name = m.name;
-      rest.castShadow = rest.receiveShadow = true;
-      rest.applyMatrix4(m.matrixWorld);
-    }
-    out.meshes.push({ src: m, rest });
+    out.meshes.push({ src: m, rest: part(m, keep) });
   }
-  for (const m of bark) out.meshes.push({ src: m, rest: null });
+  for (const m of bark) {
+    // 이름 없는 모형은 의자 같은 나무 살림도 한 덩어리라, 나무에서 먼 조각은 남김
+    const g = m.geometry, p = g.getAttribute("position"), ix = g.index, n = m.name ? 0 : (ix ? ix.count : p.count) / 3, keep: number[] = [];
+    const v = new THREE.Vector3();
+    for (let t = 0; t < n; t++) {
+      const id = [0, 1, 2].map((k) => (ix ? ix.getX(t * 3 + k) : t * 3 + k));
+      v.fromBufferAttribute(p, id[0]).applyMatrix4(m.matrixWorld);
+      if (!trees.some((q) => q.n && q.pts.some((e) => Math.hypot(e.x - v.x, e.z - v.z) < 0.4 && Math.abs(e.y - v.y) < 0.4))) keep.push(...id);
+    }
+    out.meshes.push({ src: m, rest: part(m, keep) });
+  }
   for (const t of trees) {
     if (!t.n) continue;
     const pine = t.pine * 2 > t.n, h = hash(Math.round(t.x * 13 + t.z * 7)), H = t.top - t.y;
     const k = pine ? (h < 0.5 ? "t_pine0" : "t_pine1") : "t_zelkova0";
     out.items.push({ k, x: t.x, y: t.y - 0.05, z: t.z, ry: h * 40, s: Math.max(0.45, Math.min(1.5, H / (pine ? 9 : 11.4))), a: [pine ? 2 : 1, h, 1, 0], t: [1, 1, 1] });
   }
+}
+
+/** 모형 조각에서 고른 삼각형만 담은 복사본 */
+function part(m: THREE.Mesh, keep: number[]) {
+  if (!keep.length) return null;
+  const q = new THREE.BufferGeometry();
+  for (const k of Object.keys(m.geometry.attributes)) q.setAttribute(k, m.geometry.getAttribute(k));
+  q.setIndex(keep);
+  q.computeBoundingSphere();
+  const r = new THREE.Mesh(q, m.material);
+  r.name = m.name;
+  r.castShadow = r.receiveShadow = true;
+  r.applyMatrix4(m.matrixWorld);
+  return r;
 }

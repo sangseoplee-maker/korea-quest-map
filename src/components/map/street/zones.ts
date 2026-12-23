@@ -57,7 +57,7 @@ const Z: { p: [number, number][]; r: number; z: Partial<StreetZone> & { id: stri
   { p: [[37.5702, 126.9995]], r: 115, z: { id: "gwangjang", side: G.slab, road: G.paver, alley: G.concrete, tree: "none", busy: 2.4, look: "market", nocar: true, maxH: 14 } },
   { p: [[37.56915, 126.978], [37.5692, 126.995], [37.5695, 127.02]], r: 34, z: { id: "cheonggye", side: G.slab, lot: G.slab, tree: "zelkova", poles: false, busy: 1.5 } },
   { p: [[37.5664, 126.9915]], r: 170, z: { id: "euljiro", alley: G.concrete, tree: "none", busy: 1.4, look: "old", maxH: 15 } },
-  { p: [[37.5738, 126.9927], [37.5772, 126.9926]], r: 32, z: { id: "sunra", road: G.flag, alley: G.flag, lot: G.flag, tree: "none", lamp: "lantern", poles: false, craft: true, busy: 1.3, maxH: 10 } },
+  { p: [[37.57262, 126.99334], [37.57403, 126.99243], [37.57526, 126.99157], [37.57598, 126.99142], [37.57705, 126.99183]], r: 26, z: { id: "sunra", road: G.flag, alley: G.flag, lot: G.flag, tree: "none", lamp: "lantern", poles: false, craft: true, busy: 1.3, maxH: 10 } },
   { p: [[37.5676, 127.0088]], r: 260, z: { id: "ddp", side: G.slab, lot: G.slab, tree: "zelkova", poles: false, busy: 1.8 } },
   { p: [[37.5727, 127.0163], [37.5662, 127.019]], r: 120, z: { id: "dongmyo", alley: G.concrete, tree: "none", busy: 1.9, look: "market", nocar: true, maxH: 13 } },
   { p: [[37.5793, 127.0072]], r: 150, z: { id: "ihwa", alley: G.concrete, lot: G.concrete, tree: "none", busy: 0.9, look: "white", maxH: 9 } },

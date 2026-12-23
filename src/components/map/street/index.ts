@@ -30,7 +30,8 @@ import { billboardMaterial, crowdDepth, crowdMaterial, objectMaterial, Pool, tre
 import { CAR, dressLots, plantWoods, WOOD, placeShops, placeStreet, Spots, type Item, type Placed } from "./layout";
 import { U } from "./lit";
 import { buildMarks, marksMaterial, type Stop } from "./marks";
-import { buildPads, courts, findHalls, GATE, inGate, inHall, palacePads, REAL, realModels, Tint, yardsOf, type RealHall } from "./palace";
+import { aisleLamps, buildMarket, inAisle, MARKET, splitMarket, type Market } from "./market";
+import { ALLEY, buildPads, courts, findHalls, GATE, inGate, inHall, palacePads, REAL, realModels, Tint, yardsOf, type RealHall } from "./palace";
 import { buildPonds, POND, pondMaterial, type Pond } from "./pond";
 import { StreetPost } from "./post";
 import { replant, type Replant } from "./modelTrees";
@@ -197,13 +198,19 @@ export class StreetWorld {
 
     // 궁궐 정전은 제자리에 세우고 둘레는 실제 건물로 (palace.ts)
     this.firm = PALACE.has(h.area.id);
+    this.market = this.firm ? splitMarket(h.data, h.origin) : null;
+    if (this.market) {
+      this.h = h = { ...h, data: this.market.data };
+      this.lamps = aisleLamps(this.market).filter((q) => !h.data.b.some((b) => inPoly(b, q.x, q.z, 2)));
+    }
     if (this.firm) this.halls = findHalls(h.data, h.origin, h.landmarks);
-    const real = new Set(this.halls.map((l) => l.spec.id).filter((id) => REAL.has(id)));
+    const real = new Set([...this.halls.map((l) => l.spec.id).filter((id) => REAL.has(id)), ...(this.firm ? ALLEY : [])]);
     const own = this.halls.map((l) => h.data.b[l.bld]);
     const cleared = (x: number, z: number, but?: string) => h.cleared(x, z, but ? new Set([...real, but]) : real) || own.some((b) => inPoly(b, x, z, 2)) || inHall(this.halls, x, z);
     const court = this.firm ? courts(h.data, h.origin) : { walls: [], pads: [], shrine: null };
     const f = (this.field = new StreetField(h.data, h.hw, h.hd, h.origin, cleared, {
       y0: Y0, heightAt: h.heightAt, over: h.stream && streamOver(h.stream), dem: h.dem, city: cityOf(h.area), plain: h.area.id === "gyeongbok",
+      aisle: this.market ? (x, z) => inAisle(this.market!, x, z) : undefined,
       palace: this.firm ? { yards: yardsOf(this.halls), pads: [...palacePads(h.landmarks, this.halls), ...court.pads], courts: court.walls, shrine: court.shrine } : undefined,
     }));
     this.H = (x, z) => f.level(x, z);
@@ -538,6 +545,7 @@ export class StreetWorld {
       if (i.k === "s_lamp") L.push({ x: i.x + Math.sin(i.ry) * 2.2, y: i.y + 8.9, z: i.z + Math.cos(i.ry) * 2.2, w: 46, d });
       else if (i.k === "s_lantern") L.push({ x: i.x, y: i.y + 3.75, z: i.z, w: 13, d });
     });
+    for (const q of this.lamps) L.push({ x: q.x, y: Y0 + this.H(q.x, q.z) + 5.2, z: q.z, w: 24, d: Math.hypot(q.x - x, q.z - z) });
     L.sort((p, q) => p.d - q.d);
     U.uLamp.value.forEach((v, i) => (L[i] ? v.set(L[i].x, L[i].y, L[i].z, L[i].w) : v.set(0, -999, 0, 0)));
   }
@@ -686,12 +694,16 @@ export class StreetWorld {
   /** 모형 벽·기둥에서 막히고 모형 바닥을 딛는 지역인가 */
   readonly firm: boolean;
   private halls: RealHall[] = [];
+  private market: Market | null = null;
+  private lamps: { x: number; z: number }[] = [];
   /** 지도 모형 대신 세운 것 (제자리로 옮긴 정전, 문을 연 광화문) */
   private swaps: ReturnType<typeof realModels> = [];
   private swap() {
     if (this.swapped) return;
     this.swapped = true;
     this.swaps = realModels([...this.home.keys()], this.halls, this.mats.hanok);
+    const mk = this.market && this.swaps.find((s) => s.src.name === "dio:" + MARKET);
+    if (mk) mk.g = buildMarket(this.market!, (x, z) => Y0 + this.H(x, z), Math.min(8, this.h.renderer.capabilities.getMaxAnisotropy()));
     // 모형에 딸린 각진 나무는 거리용 나무로
     const off = new Set(this.swaps.map((s) => s.src));
     this.regrown = { items: [], meshes: [] };
