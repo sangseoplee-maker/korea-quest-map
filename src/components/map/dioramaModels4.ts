@@ -1,3 +1,4 @@
+import { cheonggyePlazaDio } from "./cheonggyeDio";
 import * as THREE from "three";
 import { Batch, beam, eaveY, glassTex, lathe, makeKit, rng, roof, scaleUV, tiledWall, windowTex, type Kit, type RoofOpt } from "./dioramaKit";
 import { V, addLights, ctex, hanokL, houseMats, placed, sign, water, type DioModel } from "./dioramaModels";
@@ -680,88 +681,6 @@ function olympicPark(night: boolean): DioModel {
     noTree: (x, z) => Math.hypot(x - TX, z - TZ) < 74 || Math.abs(z - 50 - Math.sin(x * 0.04) * 6) < 8,
     walk: [[-60, 26, 60, 32, 0], [-14, -2, 6, 14, 0]],
     cam: { yaw: 0.25, lift: 0.5, dist: 0.8 },
-  };
-}
-
-// ───────────────── 청계광장·광통교: 광장 끝 두 단 폭포에서 시작하는 물길, 징검다리, 돌다리, 소용돌이 조형물 ─────────────────
-function cheonggye(night: boolean): DioModel {
-  const kit = makeKit(night);
-  const g = new THREE.Group();
-  const b = new Batch();
-  const E = 68, S = 5, CW = 12, PZ = -36;
-  // 길 높이 땅 (양옆 + 광장) — 물길은 바닥이 낮음
-  for (const sx of [-1, 1]) {
-    b.box(E - CW, S, E * 2, kit.m.granite, sx * (CW + (E - CW) / 2), 0, 0, 0, [8, 1]);
-    b.box(E - CW - 0.2, 0.1, E * 2 - 0.2, kit.M("#5d6166"), sx * (CW + (E - CW) / 2 + 5), S, 0);
-    b.box(9, 0.14, E * 2, kit.m.paving, sx * (CW + 4.5), S, 0, 0, [2, 20]);
-  }
-  b.box(CW * 2, S, E + PZ, kit.m.granite, 0, 0, (-E + PZ) / 2, 0, [3, 1]);
-  b.box(CW * 2 + 18, 0.14, E + PZ, kit.m.paving, 0, S, (-E + PZ) / 2, 0, [4, 4]);
-  // 물가 산책 길 + 물
-  for (const sx of [-1, 1]) b.box(4, 0.8, E - PZ, kit.m.paving, sx * (CW - 2), 0, (E + PZ) / 2, 0, [1, 10]);
-  b.box(CW * 2 - 8, 0.45, E - PZ, water(night), 0, 0, (E + PZ) / 2);
-  // 두 단 폭포 (광장 끝 벽에서 떨어지는 흰 물)
-  const fall = kit.M("#eaf6ff", undefined, { transparent: true, opacity: 0.75, roughness: 0.2, emissive: new THREE.Color(night ? "#6fb6ff" : "#000"), emissiveIntensity: night ? 0.8 : 0 });
-  b.box(12, 2.4, 0.4, fall, 0, 2.6, PZ + 0.3);
-  b.box(14, 0.4, 2.4, kit.m.stoneLight, 0, 2.2, PZ + 1.2);
-  b.box(14, 2.2, 0.4, fall, 0, 0.3, PZ + 2.5);
-  // 징검다리
-  for (let i = 0; i < 6; i++) b.box(1.3, 0.7, 1.0, kit.m.stoneLight, -6.5 + i * 2.6, 0, 6);
-  // 광통교 (돌기둥 위 넓은 돌판 + 난간)
-  const BZ = 36;
-  for (const x of [-5, 0, 5]) b.box(1.6, S - 0.8, 6, kit.m.stoneLight, x, 0, BZ);
-  b.box(CW * 2 + 2, 0.8, 8, kit.m.stoneLight, 0, S - 0.8, BZ);
-  for (const sz of [-1, 1]) {
-    for (let x = -CW; x <= CW; x += 3) b.box(0.4, 1.0, 0.4, kit.m.stoneLight, x, S, BZ + sz * 3.8);
-    b.box(CW * 2, 0.25, 0.3, kit.m.stoneLight, 0, S + 0.75, BZ + sz * 3.8);
-  }
-  // 소용돌이 조형물 '스프링' (사진 대조): 높이 약 20m, 넓은 띠가 촘촘히 감겨 속이 찬 원뿔처럼 보이는 다슬기 모양,
-  // 바깥은 파랑, 띠 안쪽은 빨강, 아래에서 띠가 풀려 두 고리를 만듦
-  {
-    const SX = 0, SZ = -50, H = 20, turns = 15, segs = 15 * 24;
-    const ribbon = (dr: number) => {
-      const pos: number[] = [], idx: number[] = [];
-      for (let i = 0; i <= segs; i++) {
-        const t = i / segs, a = t * turns * Math.PI * 2;
-        const r = 3.3 * (1 - t) ** 0.9 + 0.15 + dr;
-        const y = S + 2.6 + t * (H - 2.6);
-        const bw = (H / turns) * 1.15 * (1 - t * 0.5); // 띠 폭: 위아래 감김이 살짝 겹침
-        const tilt = 0.35 * bw; // 아래 끝이 바깥으로 벌어짐
-        pos.push(SX + Math.cos(a) * (r + tilt), y - bw * 0.5, SZ + Math.sin(a) * (r + tilt), SX + Math.cos(a) * r, y + bw * 0.5, SZ + Math.sin(a) * r);
-        if (i < segs) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
-      }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-      geo.setIndex(idx);
-      geo.computeVertexNormals();
-      return geo;
-    };
-    b.add(ribbon(0.04), kit.M("#2d3f9e", undefined, { roughness: 0.35, metalness: 0.15 }));
-    const red = kit.M("#c9272d", undefined, { roughness: 0.4, metalness: 0.1 });
-    (red as THREE.MeshStandardMaterial).side = THREE.BackSide;
-    b.add(ribbon(-0.02), red);
-    // 아래 두 고리 (띠가 풀려 땅에 닿는 곳)
-    for (const [ox, ry, rr] of [[-1.9, 0.5, 2.9], [2.1, -0.7, 2.4]] as const) {
-      const ring = new THREE.CylinderGeometry(rr, rr, 1.1, 32, 1, true).rotateX(Math.PI / 2).rotateY(ry).translate(SX + ox, S + rr + 0.1, SZ + 0.8);
-      b.add(ring.clone(), kit.M("#2d3f9e", undefined, { roughness: 0.35, metalness: 0.15 }));
-      const inner = new THREE.CylinderGeometry(rr - 0.04, rr - 0.04, 1.1, 32, 1, true).rotateX(Math.PI / 2).rotateY(ry).translate(SX + ox, S + rr + 0.1, SZ + 0.8);
-      b.add(inner, red);
-    }
-  }
-  // 캔들 분수 (광장 가장자리 물줄기)
-  for (let i = 0; i < 8; i++) b.add(new THREE.CylinderGeometry(0.05, 0.12, 2.2, 5).translate(-7 + i * 2, S + 1.1, PZ - 3), fall);
-  // 둘레 빌딩
-  const om = officeMats(kit, night);
-  for (const [x, z, w, hh, d] of [[-46, -50, 26, 58, 22], [46, -52, 28, 72, 22], [-50, 10, 22, 40, 30], [48, 22, 24, 46, 30], [-48, 52, 24, 30, 22], [50, 56, 22, 34, 18]] as const) tower(b, Math.abs(z) > 30 ? om.glass : om.plain, x, S, z, w, hh, d);
-  b.build(g);
-  addLights(g, night, [[0, S + 6, PZ - 10, 0, 1, PZ + 2], [0, S + 3, BZ + 14, 0, 2, BZ]], "#bfe0ff", 1.4);
-  return {
-    group: g,
-    keep: [60, 60],
-    ground: (x, z) => (Math.abs(x) < CW - 4 && z > PZ ? 0.45 : Math.abs(x) < CW && z > PZ ? 0.8 : S + 0.14),
-    noTree: (x, z) => Math.abs(x) < CW + 9 || z < PZ + 2 || (Math.abs(x) > 34 && Math.abs(z) < 62),
-    walk: [[-11.5, PZ + 4, -8.5, 62, 0.8], [8.5, PZ + 4, 11.5, 62, 0.8], [-20, -62, 20, PZ - 6, S + 0.14], [-11, BZ - 2.5, 11, BZ + 2.5, S]],
-    cam: { yaw: 0.5 },
   };
 }
 
@@ -1490,7 +1409,7 @@ export const BUILD4: Record<string, (night: boolean) => DioModel> = {
   "tapgol-park": tapgol,
   "olympic-park": olympicPark,
   mongchon: olympicPark,
-  "cheonggye-plaza": cheonggye,
+  "cheonggye-plaza": cheonggyePlazaDio, // 실물 크기 물길 (cheonggyeStream)
   "hannam-leeum": leeum,
   seokchon,
   "busan-cinema-center": busanCinema,

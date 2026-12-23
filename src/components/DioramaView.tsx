@@ -148,7 +148,7 @@ function buildScene(placeId: string, night: boolean, name: string, sub: string, 
   if (!lm) return null;
   lm.group.traverse((o) => {
     if ((o as THREE.Mesh).isMesh) {
-      o.castShadow = true;
+      o.castShadow = !o.userData.noCast; // 물처럼 비치는 것은 그림자를 만들지 않음
       o.receiveShadow = true;
     }
   });
@@ -187,16 +187,19 @@ function buildScene(placeId: string, night: boolean, name: string, sub: string, 
   // 받침: 잔디(얇게) · 흙 · 진한 흙 띠 · 돌 · 나무 받침대 — 옆에서 단면이 보이게
   const tGrass = R * 0.035, tSoil = R * 0.11, tDark = R * 0.04, tRock = R * 0.07, tWood = R * 0.06;
   let y = top;
-  root.add(slab(W, R * 0.16, tGrass, y, "#7fb85e"));
+  const base = new THREE.Group(), slim = lm.slim ?? 1; // 긴 받침이면 좌우만 줄임
+  base.scale.x = slim;
+  root.add(base);
+  base.add(slab(W, R * 0.16, tGrass, y, "#7fb85e"));
   y -= tGrass;
-  root.add(slab(W, R * 0.16, tSoil, y, "#9a6b45"));
+  base.add(slab(W, R * 0.16, tSoil, y, "#9a6b45"));
   y -= tSoil;
-  root.add(slab(W, R * 0.16, tDark, y, "#73503a"));
+  base.add(slab(W, R * 0.16, tDark, y, "#73503a"));
   y -= tDark;
-  root.add(slab(W, R * 0.16, tRock, y, "#6f6a63"));
+  base.add(slab(W, R * 0.16, tRock, y, "#6f6a63"));
   y -= tRock;
   const plinth = slab(W * 1.08, R * 0.2, tWood, y, "#4a3222", R * 0.012);
-  root.add(plinth);
+  base.add(plinth);
   const bottom = y - tWood;
   // 흙 속 돌멩이 (앞·옆 단면에 박힌 작은 돌)
   const pebGeo = new THREE.DodecahedronGeometry(1, 0);
@@ -211,7 +214,7 @@ function buildScene(placeId: string, night: boolean, name: string, sub: string, 
     mm.compose(new THREE.Vector3(p[0], p[1], p[2]), new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * 3, rnd() * 3, 0)), new THREE.Vector3(sc, sc * 0.8, sc));
     peb.setMatrixAt(i, mm);
   }
-  root.add(peb);
+  base.add(peb);
 
   if (hill) {
     const prof: THREE.Vector2[] = [];
@@ -244,14 +247,14 @@ function buildScene(placeId: string, night: boolean, name: string, sub: string, 
   // 이름판 (받침대 앞면)
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.5, W * 0.5 * (160 / 1024)), new THREE.MeshBasicMaterial({ map: labelTexture(name, sub) }));
   plate.position.set(0, bottom + tWood * 0.5 + R * 0.004, R * 1.08 + 0.3);
-  plate.scale.setScalar(Math.min(1, (tWood * 0.9) / (W * 0.5 * (160 / 1024))));
+  plate.scale.setScalar(Math.min(1, slim * 1.6, (tWood * 0.9) / (W * 0.5 * (160 / 1024))));
   root.add(plate);
 
   // 바닥 그림자
   const sh = new THREE.Mesh(new THREE.PlaneGeometry(W * 1.9, W * 1.9), new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false }));
   sh.rotation.x = -Math.PI / 2;
   sh.position.y = bottom - 0.5;
-  root.add(sh);
+  base.add(sh);
 
   // 나무: 모형 둘레 밖 (가장자리는 촘촘히)
   const inYard = (x: number, z: number) => (lm.forest ? false : hill ? Math.hypot(x, z) < rf * 1.05 : Math.abs(x) < kx + 2 && Math.abs(z) < kz + 2);

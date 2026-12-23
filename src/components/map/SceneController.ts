@@ -40,6 +40,7 @@ import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { loadNature, treeSet, type TreeModel } from "./nature";
 import { buildingColors, buildingKind, realFacadeMaterial, RoofProps, tagBuilding } from "./facade";
 import type { DioModel } from "./dioramaModels";
+import type { CgOpt, CgStream } from "./cheonggyeStream";
 import { DIORAMA_PLACES } from "@/lib/diorama";
 import { buildHanokKit, HANOK_KIT, type HanokBld } from "./hanokKit";
 import { glbCached, loadGlb, type GlbPart } from "./glbModel";
@@ -375,7 +376,7 @@ export class SceneController {
   private crowns?: THREE.InstancedMesh;
   // 명소 애니메이션 (케이블카·조명·후광·불꽃놀이)
   private animators: ((t: number, dt: number) => void)[] = [];
-  private worldAnimators: (() => void)[] = []; // 지도 레이어용 (랜드마크 재생성과 무관)
+  private worldAnimators: ((t: number) => void)[] = []; // 지도 레이어용 (랜드마크 재생성과 무관)
   private fireworks?: Fireworks;
   private crownBase: THREE.Color[] = [];
   /** Kenney Nature Kit 나무 모델 (불러오면 나무를 다시 심음) */
@@ -549,6 +550,7 @@ export class SceneController {
     const { hw, hd } = this.extent;
     this.outerCity = buildOuterCity(this.outerParts, hw, hd);
     this.world.add(this.outerCity.group);
+    this.stream?.carve(this.outerCity.group.children);
   }
 
   setView(v: ViewMode) {
@@ -1144,6 +1146,7 @@ export class SceneController {
     this.anchors.clear();
     this.mats = {};
     this.toonPairs = [];
+    this.stream = null;
   }
 
   private rebuild() {
@@ -1242,6 +1245,16 @@ export class SceneController {
     this.addRoads(data.r, P);
     this.bikeMesh = this.addRibbons(data.c ?? [], "#6fb981", 2.8, 0.9, "#51cf66");
     this.trailMesh = this.addRibbons(data.k ?? [], "#e8590c", 2.4, 0.85, "#ffa94d");
+    if (this.view === "dio" && this.streamBuild && !this.dem) {
+      const o = areaOrigin(this.meta);
+      const st = (this.stream = this.streamBuild({ toXZ: (la, lo) => toLocal(la, lo, o), hw, hd, night: this.look.dayF < 0.4, road: P.roadMajor, flat: this.toon, wake: () => this.wake() }));
+      if (st) {
+        void st.ready.then(() => this.toon && this.stream === st && toonify(st.group, this.toonPairs, "world"));
+        st.carve([...this.world.children, this.fogLand.group.children[0], ...(this.outerCity?.group.children ?? [])], [this.cloudMesh], [this.trailMesh, this.bikeMesh]); // 지도 밖 땅 판도 지도 밑까지 깔려 있어 같이 도려냄
+        this.world.add(st.group);
+        this.worldAnimators.push((t) => st.update(t, this.walk ? 70 : this.viewH));
+      }
+    }
     this.buildLandmarks();
     this.addBuildings(data.b, P);
     this.addTrees(data.g, data.w);
@@ -1279,6 +1292,9 @@ export class SceneController {
 
   // ───────────────────────── 디오라마 보기: 정밀 모형(실물 크기)을 실제 위치에
   private dioBuild?: (id: string, night: boolean) => DioModel | null;
+  /** 청계천: 디오라마 보기에서만 길보다 낮은 실제 물길로 (cheonggyeStream) */
+  private streamBuild?: (o: CgOpt) => CgStream | null;
+  private stream: CgStream | null = null;
   /** 디오라마 보기의 내려다보는 각도 (끌어서 옆에서~위에서 자유롭게) */
   // 지금 보기의 기울기(도). 두 손가락 위아래 밀기·마우스 오른쪽 끌기로 바꾸고, 보기를 바꾸면 그 보기 기본값으로
   private tiltElev = VIEWS.iso.elev;
@@ -1297,6 +1313,7 @@ export class SceneController {
       import("./dioramaAll")
         .then((m) => {
           this.dioBuild = m.buildDioramaAny;
+          this.streamBuild = m.buildCheonggye;
           if (this.view === "dio") this.syncDio(fly);
         })
         .finally(() => (this.dioLoading = false));
@@ -1573,7 +1590,7 @@ export class SceneController {
   /** 건물 안·물 위·지도 밖이면 막힘 */
   private blocked(x: number, z: number) {
     const { hw, hd } = this.extent;
-    if (Math.abs(x) > hw - 2 || Math.abs(z) > hd - 2) return true;
+    if (Math.abs(x) > hw - 2 || Math.abs(z) > hd - 2 || this.stream?.blocks(x, z)) return true;
     const ids = this.walkGrid.get(Math.floor(x / 20) + "," + Math.floor(z / 20));
     if (ids) {
       const b = this.data!.b;
@@ -1725,9 +1742,16 @@ export class SceneController {
       const x1 = p.pts[(k - 1) * 2], z1 = p.pts[(k - 1) * 2 + 1], x2 = p.pts[k * 2], z2 = p.pts[k * 2 + 1];
       const ang = Math.atan2(x2 - x1, z2 - z1);
       const off = c.side * (p.w / 2 + 1.3);
-      const x = x1 + (x2 - x1) * u + Math.cos(ang) * off;
-      const z = z1 + (z2 - z1) * u - Math.sin(ang) * off;
-      pos.set(x, this.heightAt(x, z) + 0.6 + (this.dem ? 0.9 : 0) + Math.abs(Math.sin(t * 7 + i)) * 0.05, z);
+      let x = x1 + (x2 - x1) * u + Math.cos(ang) * off;
+      let z = z1 + (z2 - z1) * u - Math.sin(ang) * off;
+      let fy = this.stream?.floorY(x, z) ?? null;
+      if (fy !== null && fy < 0) {
+        // 청계천 물가 산책로: 길 가운데로 (옆으로 벗어나면 물이나 풀밭)
+        x = x1 + (x2 - x1) * u;
+        z = z1 + (z2 - z1) * u;
+        fy = this.stream?.floorY(x, z) ?? null;
+      }
+      pos.set(x, fy !== null ? fy + Math.abs(Math.sin(t * 7 + i)) * 0.05 : this.heightAt(x, z) + 0.6 + (this.dem ? 0.9 : 0) + Math.abs(Math.sin(t * 7 + i)) * 0.05, z);
       q.setFromAxisAngle(up, c.v > 0 ? ang : ang + Math.PI);
       m.compose(pos, q, one);
       pd.body.setMatrixAt(i, m);
@@ -1802,6 +1826,8 @@ export class SceneController {
   private walkRay = new THREE.Raycaster();
   /** 발밑 높이: 디오라마 모형 안이면 모형 바닥(계단·마당·다리)을 위에서 쏘아 찾음, 밖이면 지도 땅 */
   private floorAt(x: number, z: number, from: number) {
+    const cg = this.stream?.floorY(x, z); // 청계천 다리·보도·광장
+    if (cg !== undefined && cg !== null) return cg;
     const g = this.heightAt(x, z) + 0.62 + (this.dem ? 0.9 : 0); // 길 띠 높이 (addRoads)
     if (!this.onDioFoot(x, z)) return g;
     this.walkRay.set(tmpA.set(x, from + 1.3, z), tmpB.set(0, -1, 0));
@@ -1869,7 +1895,7 @@ export class SceneController {
           // 외벽 화면까지 지은 디오라마 모형(신세계 본점 등) 자리에는 빛기둥을 세우지 않음
           .filter((q) => q.kind !== "media" || !this.dioFeet.some((f) => f.screen && Math.hypot(f.x - q.x, f.z - q.z) < Math.max(f.hx, f.hz) + 20)),
       },
-      { heightAt: (x, z) => this.heightAt(x, z), water: this.data?.w, night, inArea: (x, z) => Math.abs(x) < hw - 10 && Math.abs(z) < hd - 10 },
+      { heightAt: (x, z) => this.stream?.waterY(x, z) ?? this.heightAt(x, z), water: this.data?.w, night, inArea: (x, z) => Math.abs(x) < hw - 10 && Math.abs(z) < hd - 10 && !this.stream?.under(x, z), lanternK: this.stream ? 0.36 : 1 },
     );
     if (!fx) return;
     dimNightGlow(fx.group, night);
@@ -1888,7 +1914,8 @@ export class SceneController {
     const o = areaOrigin(this.meta);
     const night = this.look.dayF < 0.4;
     this.litLandmarks = night;
-    this.landmarkClears = [...this.sightClears, ...(this.gwangan?.clears ?? [])];
+    this.landmarkClears = [...this.sightClears, ...(this.gwangan?.clears ?? []), ...(this.stream?.clears ?? [])];
+    this.stream?.setNight(night);
     this.dioFeet = [];
     const at = new Map<string, THREE.Vector3>();
     for (const p of this.places) {
@@ -2763,7 +2790,7 @@ export class SceneController {
     });
     const onWater = (x: number, z: number) => wbox.some((w) => x > w.x0 - 3 && x < w.x1 + 3 && z > w.z0 - 3 && z < w.z1 + 3 && inPoly(x, z, w.f));
     // 지도 판 밖으로 삐져나온 나무는 빼기
-    const spots = treeSpots(green, this.hills, (x, z) => this.heightAt(x, z) + 0.3).filter((t) => Math.abs(t.x) < hw - 2 && Math.abs(t.z) < hd - 2 && !onWater(t.x, t.z) && (!this.dem || demSlope(this.dem, t.x, t.z) < 0.7) && !this.rockCovers?.(t.x, t.z) && !this.onDioFoot(t.x, t.z));
+    const spots = treeSpots(green, this.hills, (x, z) => this.heightAt(x, z) + 0.3).filter((t) => Math.abs(t.x) < hw - 2 && Math.abs(t.z) < hd - 2 && !onWater(t.x, t.z) && (!this.dem || demSlope(this.dem, t.x, t.z) < 0.7) && !this.rockCovers?.(t.x, t.z) && !this.onDioFoot(t.x, t.z) && !this.stream?.inside(t.x, t.z, 3));
     if (!spots.length) return;
     const s = season();
     const n = spots.length;
@@ -3255,7 +3282,7 @@ export class SceneController {
     this.precip.update(dt, this.target);
     const t = now / 1000;
     for (const a of this.animators) a(t, dt);
-    for (const a of this.worldAnimators) a();
+    for (const a of this.worldAnimators) a(t);
     this.updateAvatar(t, dt);
     this.updateOthers(t);
     this.updateDrops(t, dt);
