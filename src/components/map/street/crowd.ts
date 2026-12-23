@@ -153,7 +153,7 @@ export class Life {
       const o0 = l.cls >= 2 ? l.hw - 1 : 0.35, o1 = l.cls >= 2 ? l.hw + 9 : l.cls < 0 ? 1.6 : l.hw + 0.8;
       for (let o = o0; o <= o1; o += 0.35) {
         const x = p.x + nx * o, z = p.z + nz * o;
-        const ok = f.carriage(x, z) > (l.cls >= 2 ? 1.25 : 0.4) && f.wall(x, z) > 0.55 && f.building(x, z) < 0 && f.open(x, z, 0.6);
+        const ok = f.carriage(x, z) > (l.cls >= 2 ? 1.25 : 0.4) && f.wall(x, z) > 0.55 && f.building(x, z) < 0 && f.open(x, z, 0.6) && !f.pond(x, z);
         if (ok) {
           if (lo < 0) lo = o;
           hi = o;
@@ -361,7 +361,7 @@ export class Life {
           nx = c.x + (ex / e) * R;
           nz = c.z + (ez / e) * R;
         }
-      if (d > 60 || (f.building(nx, nz) < 0 && f.open(nx, nz, 0.4))) {
+      if (d > 60 || (f.building(nx, nz) < 0 && f.open(nx, nz, 0.4) && !f.pond(nx, nz))) {
         p.x = nx;
         p.z = nz;
       } else {

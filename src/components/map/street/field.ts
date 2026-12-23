@@ -6,7 +6,7 @@
  * - 연석 길끼리 만나는 모서리는 둥글게(smin), 건물 벽에서 1.9m 안은 차도가 못 들어옴.
  */
 import type { AreaData } from "../areaData";
-import type { Band } from "../carve";
+import { inBand, type Band } from "../carve";
 import { G, W } from "./assets";
 import { BACK, DOORS, fromF, inPass, inRect, joined, LEAF, passOf, PLINTH, POST, unitsOf, type Pad, type Pass, type Yard } from "./gates";
 import { pondOf, type Pond } from "./pond";
@@ -520,6 +520,10 @@ export class StreetField {
 
   /** 연못 (물길은 빼고) */
   readonly ponds: Pond[] = [];
+  /** 도려낸 연못 위인가 (행인은 연못으로 들어가지 않음) */
+  pond(x: number, z: number, pad = 0.4) {
+    return this.ponds.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + pad && inBand(p.band, x, z, pad));
+  }
   /** 정전 앞 돌마당 */
   readonly yards: Yard[];
   /** 낮은 돌바닥 (기단·문 바닥·어도) */
