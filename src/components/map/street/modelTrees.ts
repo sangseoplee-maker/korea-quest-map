@@ -30,8 +30,8 @@ export function replant(root: THREE.Object3D, out: Replant) {
     const m = o as THREE.Mesh;
     if (!m.isMesh) continue;
     const c = m.name ? "" : ((m.material as THREE.MeshStandardMaterial).color?.getHexString() ?? ""); // 이름 없이 색만 있는 옛 모형 (탑골공원)
-    if (m.name === "GB_bark" || c === "6a4a33") bark.push(m);
-    else if (LEAF.test(m.name) || c === "4f8a3c") leaf.push(m);
+    if (m.name === "GB_bark" || c === "5a4030") bark.push(m);
+    else if (LEAF.test(m.name) || c === "4f8a3c" || c === "2f5a35") leaf.push(m);
   }
   if (!bark.length || !leaf.length) return;
   const base = root.getWorldPosition(new THREE.Vector3()).y;
@@ -70,8 +70,8 @@ export function replant(root: THREE.Object3D, out: Replant) {
     t.x = b.reduce((s, p) => s + p.x, 0) / b.length;
     t.z = b.reduce((s, p) => s + p.z, 0) / b.length;
   }
-  const owner = (x: number, y: number, z: number) => {
-    let r: Tree | null = null, bd = 5.2;
+  const owner = (x: number, y: number, z: number, R: number) => {
+    let r: Tree | null = null, bd = R;
     for (const t of trees) {
       const e = t.pts[t.pts.length - 1], d = Math.min(Math.hypot(e.x - x, e.z - z), Math.hypot(t.x - x, t.z - z));
       if (d < bd && y > t.y + 1.3) {
@@ -87,7 +87,7 @@ export function replant(root: THREE.Object3D, out: Replant) {
     for (let t = 0; t < n; t++) {
       const id = [0, 1, 2].map((k) => (ix ? ix.getX(t * 3 + k) : t * 3 + k));
       id.forEach((k, j) => v[j].fromBufferAttribute(p, k).applyMatrix4(m.matrixWorld));
-      const o = owner((v[0].x + v[1].x + v[2].x) / 3, (v[0].y + v[1].y + v[2].y) / 3, (v[0].z + v[1].z + v[2].z) / 3);
+      const o = owner((v[0].x + v[1].x + v[2].x) / 3, (v[0].y + v[1].y + v[2].y) / 3, (v[0].z + v[1].z + v[2].z) / 3, m.name ? 5.2 : 10); // 옛 모형은 가지가 넓게 퍼짐
       if (!o) {
         keep.push(...id);
         continue;
@@ -98,17 +98,7 @@ export function replant(root: THREE.Object3D, out: Replant) {
     }
     out.meshes.push({ src: m, rest: part(m, keep) });
   }
-  for (const m of bark) {
-    // 이름 없는 모형은 의자 같은 나무 살림도 한 덩어리라, 나무에서 먼 조각은 남김
-    const g = m.geometry, p = g.getAttribute("position"), ix = g.index, n = m.name ? 0 : (ix ? ix.count : p.count) / 3, keep: number[] = [];
-    const v = new THREE.Vector3();
-    for (let t = 0; t < n; t++) {
-      const id = [0, 1, 2].map((k) => (ix ? ix.getX(t * 3 + k) : t * 3 + k));
-      v.fromBufferAttribute(p, id[0]).applyMatrix4(m.matrixWorld);
-      if (!trees.some((q) => q.n && q.pts.some((e) => Math.hypot(e.x - v.x, e.z - v.z) < 0.4 && Math.abs(e.y - v.y) < 0.4))) keep.push(...id);
-    }
-    out.meshes.push({ src: m, rest: part(m, keep) });
-  }
+  for (const m of bark) out.meshes.push({ src: m, rest: null });
   for (const t of trees) {
     if (!t.n) continue;
     const pine = t.pine * 2 > t.n, h = hash(Math.round(t.x * 13 + t.z * 7)), H = t.top - t.y;

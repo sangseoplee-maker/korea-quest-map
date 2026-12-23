@@ -112,6 +112,12 @@ export function buildPalaceWalls(f: StreetField, heightAt: (x: number, z: number
         idx.push(...(e ? [b, b + 1, b + 2, b, b + 2, b + 3] : [b, b + 2, b + 1, b, b + 3, b + 2]));
       }
     };
+    /** 꺾인 모서리에서 바깥쪽이 벌어지지 않게 늘일 길이 (세 꼭짓점 번호) */
+    const turn = (i: number, j: number, k: number) => {
+      const N = p.length, at = (q: number) => [p[(q + N) % N], p[((q + N) % N) + 1]];
+      const [a, b, c] = [at(i), at(j), at(k)], d = Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]);
+      return Math.min(0.5, T * Math.abs(Math.tan(Math.atan2(Math.sin(d), Math.cos(d)) / 2)));
+    };
     let u = 0;
     for (let i = 0; i + 1 < p.length; i += 2) {
       const j = i + 2 < p.length ? i + 2 : 0;
@@ -128,21 +134,37 @@ export function buildPalaceWalls(f: StreetField, heightAt: (x: number, z: number
           if (t >= 0) cut.push([t * L - Math.max(1.8, l.w * 0.6), t * L + Math.max(1.8, l.w * 0.6)]);
         }
       const step = 1;
+      const hit = (t: number) => {
+        const x = ax + ((bx - ax) * t) / L, z = az + ((bz - az) * t) / L;
+        for (const o of [0, 0.9, -0.9]) {
+          const i = f.building(x + ((bz - az) / L) * o, z - ((bx - ax) / L) * o, true);
+          if (i >= 0 && (!o || f.passes.has(i))) return i;
+        }
+        return -1;
+      };
+      /** 담이 건물과 만나는 자리: 윤곽을 찾아 옆벽이 물러난 만큼 더 들어감 (q0 건물 안, q1 밖) */
+      const meet = (q0: number, q1: number) => {
+        const d = Math.sign(q0 - q1), b = f.passes.get(hit(q0))?.find((p) => p)?.B;
+        for (let n = 0; n < 6; n++) {
+          const m = (q0 + q1) / 2;
+          if (hit(m) >= 0) q0 = m;
+          else q1 = m;
+        }
+        return q1 + d * (b ? 0.12 * b + 0.12 : 0.9);
+      };
       let s0 = -1, was = false;
       const n = Math.max(1, Math.ceil(L / step));
       for (let k = 0; k <= n; k++) {
         const s = Math.min(L, k * step), sm = Math.min(L, s + step / 2);
         const x = ax + ((bx - ax) * sm) / L, z = az + ((bz - az) * sm) / L;
         // 담에 걸쳐 선 문루: 담은 그 옆벽까지만 (0.9m 물려서). 담 선이 문 앞면과 겹치면 옆으로 조금 비켜서도 봄
-        const inB = [0, 0.9, -0.9].some((o) => {
-          const i = f.building(x + ((bz - az) / L) * o, z - ((bx - ax) / L) * o, true);
-          return i >= 0 && (!o || f.passes.has(i));
-        });
+        const inB = hit(sm) >= 0;
         const open = k === n || inB || cut.some(([q, w]) => sm > q && sm < w) || skip(x, z) || f.carriage(x, z) < 0.4;
-        if (!open && s0 < 0) s0 = was ? Math.max(0, s - 0.9) : s;
+        if (!open && s0 < 0) s0 = was ? Math.max(0, meet(sm - step, sm)) : s;
         if (open && s0 >= 0) {
-          const e = inB ? Math.min(L, s + 0.9) : s;
-          wall(ax + ((bx - ax) * s0) / L, az + ((bz - az) * s0) / L, ax + ((bx - ax) * e) / L, az + ((bz - az) * e) / L, u + s0);
+          const e = inB ? Math.min(L, meet(sm, sm - step)) : s;
+          const q0 = s0 < 0.01 ? -turn(i - 2, i, j) : s0, q1 = e > L - 0.01 ? L + turn(i, j, j + 2) : e;
+          wall(ax + ((bx - ax) * q0) / L, az + ((bz - az) * q0) / L, ax + ((bx - ax) * q1) / L, az + ((bz - az) * q1) / L, u + q0);
           s0 = -1;
         }
         was = inB;
