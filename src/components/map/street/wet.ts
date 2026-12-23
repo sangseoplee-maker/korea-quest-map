@@ -33,7 +33,7 @@ vec2 ripple(vec2 p){
   return o;
 }
 void main(){
-  vec2 c0 = (floor(vUv / uT) + 0.5) * uT;
+  vec2 c0 = (floor(vUv / uT - 0.25) + 0.5) * uT;
   vec3 p = pos(c0);
   gl_FragColor = vec4(0.0);
   if (-p.z > 160.0) return;

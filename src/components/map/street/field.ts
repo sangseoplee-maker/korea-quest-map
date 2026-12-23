@@ -6,6 +6,7 @@
  * - 연석 길끼리 만나는 모서리는 둥글게(smin), 건물 벽에서 1.9m 안은 차도가 못 들어옴.
  */
 import type { AreaData } from "../areaData";
+import type { Band } from "../carve";
 import { G, W } from "./assets";
 import { zoneAt, type StreetZone } from "./zones";
 
@@ -55,6 +56,17 @@ export function inPoly(p: number[], x: number, z: number, off = 0) {
   return c;
 }
 
+/** 거리 바닥보다 낮거나 높은 따로 지은 자리 (청계천 물길·다리·광장) */
+export interface Over {
+  band: Band;
+  /** 거리 바닥에서 잰 발밑 높이 (다리 위 +, 물가 산책로 -), 상관없는 곳이면 null */
+  step(x: number, z: number): number | null;
+  /** 사람이 못 가는 자리 (난간 밖 허공) */
+  blocks(x: number, z: number): boolean;
+  /** 물길에 붙은 보도까지: 땅의 턱을 없애 물길 쪽 보도 아래로 숨김 */
+  sunk(x: number, z: number): boolean;
+}
+
 interface PolySet {
   polys: number[][];
   grid: Map<number, number[]>;
@@ -82,6 +94,7 @@ export class StreetField {
     readonly hd: number,
     readonly origin: [number, number],
     readonly cleared: (x: number, z: number) => boolean,
+    readonly over: Over | null = null,
   ) {
     this.hw2 = hw + 8;
     this.hd2 = hd + 8;
@@ -284,6 +297,8 @@ export class StreetField {
     return 0.14 * (1 - sm(9, 17, fM)) * sm(0.1, 2.6, fm);
   }
   step(x: number, z: number) {
+    const o = this.over?.step(x, z);
+    if (o !== undefined && o !== null) return o;
     const c = this.carriage(x, z);
     if (c < 0) return 0;
     return this.raise(this.tmp[0], this.tmp[1]);

@@ -23,7 +23,10 @@ const CELL = 32;
 export class Spots {
   private g = new Map<number, Item[]>();
   n = 0;
+  /** 물건을 두지 않는 자리 */
+  constructor(private skip?: (x: number, z: number) => boolean) {}
   add(i: Item) {
+    if (this.skip?.(i.x, i.z)) return;
     const k = (Math.floor(i.x / CELL) + 512) * 1024 + Math.floor(i.z / CELL) + 512;
     const l = this.g.get(k);
     if (l) l.push(i);
@@ -64,7 +67,8 @@ export interface Placed {
 }
 
 export function placeStreet(f: StreetField, stops: Stop[], heightAt: (x: number, z: number) => number, y0: number, treeSpots: { x: number; z: number; pine?: boolean }[]): Placed {
-  const props = new Spots(), trees = new Spots();
+  const no = f.over ? (x: number, z: number) => f.over!.step(x, z) !== null : undefined; // 청계천 다리·물가 보도·광장엔 제 물건이 있음
+  const props = new Spots(no), trees = new Spots(no);
   const wires: Placed["wires"] = [];
   const r = new Float64Array(4);
   const floor = (x: number, z: number) => y0 + heightAt(x, z) + f.step(x, z);

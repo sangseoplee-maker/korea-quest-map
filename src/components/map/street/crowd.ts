@@ -144,10 +144,14 @@ export class Life {
       const p = at(l, Math.min(l.len, i * 4));
       const nx = p.dz * side, nz = -p.dx * side;
       let lo = -1, hi = -1;
+      if ((f.over?.step(p.x, p.z) ?? 0) < -0.5) {
+        b[i * 2] = b[i * 2 + 1] = 0; // 청계천 물가 산책로: 길 가운데로 (옆은 물이나 풀밭)
+        continue;
+      }
       const o0 = l.cls >= 2 ? l.hw - 1 : 0.35, o1 = l.cls >= 2 ? l.hw + 9 : l.cls < 0 ? 1.6 : l.hw + 0.8;
       for (let o = o0; o <= o1; o += 0.35) {
         const x = p.x + nx * o, z = p.z + nz * o;
-        const ok = f.carriage(x, z) > (l.cls >= 2 ? 1.25 : 0.4) && f.wall(x, z) > 0.55 && f.building(x, z) < 0;
+        const ok = f.carriage(x, z) > (l.cls >= 2 ? 1.25 : 0.4) && f.wall(x, z) > 0.55 && f.building(x, z) < 0 && !f.over?.blocks(x, z);
         if (ok) {
           if (lo < 0) lo = o;
           hi = o;
@@ -301,7 +305,7 @@ export class Life {
         p.am += (Math.min(1, m.still > 0 ? 0 : sp / 1.25) - p.am) * Math.min(1, dt * 5);
         p.ph += dt * (3.2 + 1.55 * Math.min(1.6, sp));
         p.ry = m.still > 0 ? m.ry + Math.PI : m.ry;
-        p.y = this.y0 + this.heightAt(p.x, p.z) + f.step(p.x, p.z);
+        this.foot(p, dt);
         continue;
       }
       if (d > 95 || p.line === undefined) {
@@ -362,8 +366,13 @@ export class Life {
       }
       p.am += (Math.min(1.15, v / 1.25) - p.am) * Math.min(1, dt * 5);
       p.ph += dt * (3.2 + 1.55 * Math.min(2, v));
-      p.y = this.y0 + this.heightAt(p.x, p.z) + f.step(p.x, p.z);
+      this.foot(p, dt);
     }
+  }
+  /** 발밑 높이. 계단을 오르내리는 자리(물가 산책로)는 차츰 */
+  private foot(p: Ped, dt: number) {
+    const y = this.y0 + this.heightAt(p.x, p.z) + this.f.step(p.x, p.z), d = y - p.y;
+    p.y = Math.abs(d) < 0.5 ? y : p.y + Math.sign(d) * Math.min(Math.abs(d), dt * 1.4);
   }
   /** 길 끝: 이어진 다른 길로 */
   private turn(p: Ped) {

@@ -8,6 +8,7 @@
 import * as THREE from "three";
 import { SunLight } from "three/examples/jsm/lights/SunLight.js";
 import type { AreaData } from "../areaData";
+import type { CgStream } from "../cheonggyeStream";
 import type { EnvLook, EnvState } from "../environment";
 import { envDate, sunPosition } from "../environment";
 import type { AvatarLook } from "@/lib/avatar";
@@ -17,7 +18,7 @@ import { StreetFall } from "./fall";
 import { buildBackdrop } from "./backdrop";
 import { Life, phase, type Ped } from "./crowd";
 import { buildWalls, facadeMaterial, patchFacadeHead, type AcSpot, type ShopSpot } from "./facade";
-import { hash, StreetField } from "./field";
+import { hash, StreetField, type Over } from "./field";
 import { buildHanok, hanokMaterial } from "./hanok";
 import { buildChunk, CH, chunkSteps, FAR, groundMaterial, setSeason } from "./ground";
 import { billboardMaterial, crowdDepth, crowdMaterial, objectMaterial, Pool, treeDepth, treeMaterial } from "./kitmat";
@@ -41,14 +42,28 @@ export interface StreetHost {
   cleared: (x: number, z: number) => boolean;
   /** 걷는 동안 빌려 오는 명소 모형 묶음 (끝나면 돌려줌) */
   landmarks: THREE.Object3D[];
+  /** 청계천 물길 (디오라마 보기에서만 있음) */
+  stream: CgStream | null;
   trees: { x: number; z: number; pine?: boolean }[];
   season: "spring" | "summer" | "autumn" | "winter";
   /** 설정에서 가벼운 화질을 골랐는지 */
   low: boolean;
 }
 export const Y0 = 0.5; // 거리 바닥 높이 (지도의 길 띠 높이와 맞춤)
+const DROP = 0.12; // 청계천 모형은 지도의 길 높이(0.62)에 맞춰져 있어 그만큼 내려 거리 바닥에 맞춤
 const TILE = 128;
 const tmpV = new THREE.Vector3();
+
+/** 지도의 청계천 모형을 거리 바닥에 맞춰 읽기 */
+const streamOver = (c: CgStream): Over => ({
+  band: c.band,
+  step: (x, z) => {
+    const y = c.floorY(x, z);
+    return y === null ? null : y - DROP - Y0;
+  },
+  blocks: (x, z) => c.blocks(x, z),
+  sunk: (x, z) => (c.floorY(x, z) !== null || c.inside(x, z, 3.4)) && !c.under(x, z),
+});
 
 export class StreetWorld {
   readonly scene = new THREE.Scene();
@@ -140,7 +155,7 @@ export class StreetWorld {
     this.q = h.low ? 3 : small ? 1 : 0;
     this.best = h.low ? 2 : 0;
 
-    const f = (this.field = new StreetField(h.data, h.hw, h.hd, h.origin, h.cleared));
+    const f = (this.field = new StreetField(h.data, h.hw, h.hd, h.origin, h.cleared, h.stream && streamOver(h.stream)));
     // 궁궐 담 (부딪힘·바닥 때를 함께 셈하도록 가장 먼저)
     this.scene.add(buildPalaceWalls(f, h.heightAt, Y0, this.mats.wall, h.cleared));
     const mk = buildMarks(f, h.heightAt, Y0, this.mats.marks);
@@ -421,11 +436,13 @@ export class StreetWorld {
 
   // ───────── 들어오고 나가기
   enter(x: number, z: number, look: AvatarLook | null) {
-    for (const o of this.h.landmarks) {
+    const st = this.h.stream?.group;
+    for (const o of st ? [...this.h.landmarks, st] : this.h.landmarks) {
       if (this.home.has(o) || !o.parent) continue;
       this.home.set(o, { p: o.parent, v: o.visible });
       this.scene.add(o);
       o.visible = true;
+      if (o === st) o.position.y = -DROP;
     }
     this.setMe(look);
     this.nearGround(x, z, 900);
@@ -456,6 +473,7 @@ export class StreetWorld {
       for (const c of o.children) c.visible = true;
       s.p.add(o);
       o.visible = s.v;
+      if (o === this.h.stream?.group) o.position.y = 0;
     }
     this.home.clear();
   }
@@ -511,7 +529,7 @@ export class StreetWorld {
   }
   /** 담·기둥·나무·차에 부딪히는가 */
   blocked(x: number, z: number) {
-    if (this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.3) return true;
+    if (this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.3 || this.field.over?.blocks(x, z)) return true;
     for (const p of this.propHits) if (Math.hypot(p.x - x, p.z - z) < p.r + 0.18) return true;
     return this.life.hit(x, z);
   }
@@ -533,6 +551,18 @@ export class StreetWorld {
         x += (gx / g) * (0.345 - w);
         z += (gz / g) * (0.345 - w);
       }
+    }
+    // 청계천 난간: 가장 가까운 바깥으로
+    const o = this.field.over;
+    if (o?.blocks(x, z)) {
+      let b: [number, number] | null = null;
+      for (let r = 0.06; r < 0.5 && !b; r += 0.06)
+        for (let k = 0; k < 16 && !b; k++) {
+          const px = x + Math.cos(k * 0.3927) * r, pz = z + Math.sin(k * 0.3927) * r;
+          if (!o.blocks(px, pz)) b = [px, pz];
+        }
+      if (!b) return null;
+      [x, z] = b;
     }
     if (this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.25 || this.life.hit(x, z)) return null;
     return [x, z];

@@ -34,7 +34,7 @@ float z(vec2 u){ float d = texture2D(tD, u).r; return uNF.x * uNF.y / (uNF.y - d
 vec3 pos(vec2 u){ u = (floor(u / uT) + 0.5) * uT; float k = z(u); return vec3((u * 2.0 - 1.0) * uP.xy * k, -k); }
 float bay(vec2 p){ vec2 q = floor(mod(p, 4.0)); return fract((q.x * 5.0 + q.y * 7.0 + q.x * q.y * 3.0) / 16.0 + q.y * 0.03125); }
 void main(){
-  vec2 c0 = (floor(vUv / uT) + 0.5) * uT;
+  vec2 c0 = (floor(vUv / uT - 0.25) + 0.5) * uT; // 반 크기 그림의 점은 두 칸 사이에 걸려 있어 늘 왼쪽 아래 칸으로 (안 그러면 기기마다 세로줄 얼룩)
   vec3 p = pos(c0);
   if (-p.z > 42.0) { gl_FragColor = vec4(1.0); return; }
   vec3 r = pos(c0 + vec2(uT.x, 0.0)) - p, l = p - pos(c0 - vec2(uT.x, 0.0)), u = pos(c0 + vec2(0.0, uT.y)) - p, b = p - pos(c0 - vec2(0.0, uT.y));
@@ -44,7 +44,7 @@ void main(){
   for (int i = 0; i < 9; i++) {
     float f = (float(i) + 0.6) / 9.0;
     a += 2.399;
-    vec2 su = vUv + vec2(cos(a) * uP.y / uP.x, sin(a)) * sr * f;
+    vec2 su = c0 + vec2(cos(a) * uP.y / uP.x, sin(a)) * sr * f;
     if (su.x < 0.0 || su.x > 1.0 || su.y < 0.0 || su.y > 1.0) continue;
     vec3 q = pos(su) - p;
     float d = length(q);

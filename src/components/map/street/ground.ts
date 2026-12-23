@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { GROUND_SIZE, G, type Assets } from "./assets";
 import { sm, type StreetField } from "./field";
+import { carveGeometry, type Band } from "../carve";
 import { streetMaterial } from "./lit";
 
 export const CH = 48;
@@ -202,7 +203,7 @@ export function* chunkSteps(f: StreetField, cx: number, cz: number, heightAt: (x
       C[k * 3] = zn.side;
       C[k * 3 + 1] = r[2] >= 1 ? zn.road : zn.alley;
       C[k * 3 + 2] = park ? G.asphalt : zn.lot;
-      RY[k] = green || her ? f.raise(r[0], r[1]) + 0.04 : f.raise(r[0], r[1]);
+      RY[k] = f.over?.sunk(x, z) ? 0 : green || her ? f.raise(r[0], r[1]) + 0.04 : f.raise(r[0], r[1]);
       HY[k] = heightAt(x, z);
       any = true;
     }
@@ -295,11 +296,27 @@ export function* chunkSteps(f: StreetField, cx: number, cz: number, heightAt: (x
   g.setAttribute("aB", new THREE.Uint8BufferAttribute(new Uint8Array(aB.map((v) => Math.round(v))), 4, true));
   g.setAttribute("aC", new THREE.Uint8BufferAttribute(new Uint8Array(aC), 4));
   g.setIndex(pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
-  g.computeBoundingSphere();
-  const m = new THREE.Mesh(g, mat);
+  const cut = f.over ? carve(g, f.over.band) : g;
+  if (!cut.getAttribute("position").count) return null;
+  cut.computeBoundingSphere();
+  const m = new THREE.Mesh(cut, mat);
   m.receiveShadow = true;
   m.matrixAutoUpdate = false;
   return m;
+}
+
+/** 물길 자리를 도려냄 (정수로 줄여 담은 속성은 되돌려 담음) */
+function carve(g: THREE.BufferGeometry, b: Band) {
+  const c = carveGeometry(g, b);
+  if (!c) return g;
+  for (const k of Object.keys(g.attributes)) {
+    const o = g.getAttribute(k) as THREE.BufferAttribute, n = c.getAttribute(k) as THREE.BufferAttribute;
+    if (o.array instanceof Float32Array) continue;
+    const T = o.array.constructor as Uint8ArrayConstructor | Int8ArrayConstructor;
+    c.setAttribute(k, new THREE.BufferAttribute(new T(n.array.length).map((_, i) => Math.round(n.array[i])), n.itemSize, o.normalized));
+  }
+  g.dispose();
+  return c;
 }
 
 /** 바닥 높이 (걷는 사람 발밑) */

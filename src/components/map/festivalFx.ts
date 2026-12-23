@@ -68,7 +68,7 @@ function inside(x: number, z: number, water: number[][]) {
   return false;
 }
 
-export function buildFestivalFx(spec: FestFxSpec, opt: { heightAt: HeightAt; water?: number[][]; night: boolean; inArea: (x: number, z: number) => boolean }) {
+export function buildFestivalFx(spec: FestFxSpec, opt: { heightAt: HeightAt; water?: number[][]; night: boolean; inArea: (x: number, z: number) => boolean; /** 등불 크기 배수 (실제 물길 모형 안에서는 작게) */ lanternK?: number }) {
   const group = new THREE.Group();
   group.name = "festival";
   const ups: ((t: number) => void)[] = [];
@@ -87,8 +87,9 @@ export function buildFestivalFx(spec: FestFxSpec, opt: { heightAt: HeightAt; wat
       const base: { x: number; y: number; z: number; r: number; ph: number }[] = [];
       line.forEach(([x, z], i) => {
         const big = i < 3 || i % 9 === 0; // 시작점과 군데군데 큰 등
-        const r = big ? 4.6 : 3;
-        base.push({ x, y: opt.heightAt(x, z) + (big ? 6 : 4), z, r, ph: i * 0.7 });
+        const lk = opt.lanternK ?? 1;
+        const r = (big ? 4.6 : 3) * lk;
+        base.push({ x, y: opt.heightAt(x, z) + (big ? 6 : 4) * lk, z, r, ph: i * 0.7 });
         col.set(LANTERN_COLORS[i % LANTERN_COLORS.length]).multiplyScalar(opt.night ? 1.6 : 1.05);
         core.setColorAt(i, col);
         halo.setColorAt(i, col);
