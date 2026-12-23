@@ -219,6 +219,11 @@ export class StreetWorld {
     const wires = buildWires(this.placed.wires);
     if (wires) this.scene.add(wires);
     this.life = new Life(f, a, this.stops, this.H, Y0, h.season === "winter", this.mats);
+    if (this.firm)
+      this.life.floorOn = (x, z, y) => {
+        const h = this.solid ? this.solid.floor(x, z, y + 0.9, y) : y;
+        return this.solid?.floorKind ? y : h;
+      };
     this.scene.add(this.life.group);
     if (f.shore) this.extra(buildWater(f.shore, cityOf(h.area) === "busan"));
     const br = buildBridges(f, Y0, this.mats.roof);
@@ -509,7 +514,7 @@ export class StreetWorld {
     for (const p of this.props.values()) p.flush();
     for (const p of this.trees.values()) p.flush();
     this.far?.flush();
-    // 멀리 있는 명소 모형은 그리지 않음 (모형 하나가 수천 조각)
+    // 멀리 있는 명소 모형은 그리지 않음 (모형 하나가 수천 조각). 지도에서 보라고 크게 만든 축제 장식은 거리에선 늘 숨김
     for (const g of this.home.keys())
       for (const c of g.children) {
         let b = this.lmBox.get(c);
@@ -523,7 +528,7 @@ export class StreetWorld {
           c.traverse(() => n++);
           c.userData.streetFar = n > 200 ? 230 : n > 80 ? 420 : 800; // 조각이 많은 모형일수록 가까이서만
         }
-        c.visible = Math.hypot(b.center.x - x, b.center.z - z) - b.radius < c.userData.streetFar && !this.swaps.some((s) => s.src === c);
+        c.visible = c.name !== "festival" && Math.hypot(b.center.x - x, b.center.z - z) - b.radius < c.userData.streetFar && !this.swaps.some((s) => s.src === c);
       }
     for (const s of this.small) s.o.visible = Math.hypot(s.x - x, s.z - z) < s.d + TILE * 0.7;
     // 밤 가로등 8개

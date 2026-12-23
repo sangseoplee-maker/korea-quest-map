@@ -247,7 +247,7 @@ export class Life {
       p.dir = this.rnd() < 0.5 ? 1 : -1;
       p.x = o.x;
       p.z = o.z;
-      p.y = this.y0 + this.heightAt(p.x, p.z) + this.f.step(p.x, p.z);
+      p.y = this.under(p.x, p.z);
       const q = at(l, p.s);
       p.ry = Math.atan2(q.dx * p.dir, q.dz * p.dir);
       const zn = this.f.zone(o.x, o.z);
@@ -379,9 +379,15 @@ export class Life {
       this.foot(p, dt);
     }
   }
+  /** 빌려 온 모형의 바닥 높이 (땅 높이 y를 주면 그 위에 놓인 월대·돌바닥까지) */
+  floorOn: ((x: number, z: number, y: number) => number) | null = null;
+  private under(x: number, z: number) {
+    const y = this.y0 + this.heightAt(x, z) + this.f.step(x, z);
+    return this.floorOn ? this.floorOn(x, z, y) : y;
+  }
   /** 발밑 높이. 계단을 오르내리는 자리(물가 산책로)는 차츰 */
   private foot(p: Ped, dt: number) {
-    const y = this.y0 + this.heightAt(p.x, p.z) + this.f.step(p.x, p.z), d = y - p.y;
+    const y = this.under(p.x, p.z), d = y - p.y;
     p.y = Math.abs(d) < 0.5 ? y : p.y + Math.sign(d) * Math.min(Math.abs(d), dt * 1.4);
   }
   /** 길 끝: 이어진 다른 길로 */
