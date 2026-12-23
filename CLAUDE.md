@@ -14,6 +14,7 @@
 - 기본 주소 `/`(`src/app/page.tsx`)는 탭 화면 `/[locale]/app/`으로 보냄(웹·스토어용 앱 같음, `?area=` 등은 그대로 넘김)
 - `src/app/[locale]/page.tsx` 탭 없는 지도(`src/components/QuestMap.tsx`, 매우 큼) — 예전 링크용으로 남김
 - `src/app/[locale]/app` 출시 화면(탭형, 시안 A)·`app-b`(친화형)·`app-c`(카드 퀘스트) 시안. 더미 상태는 `src/lib/protoStore.ts`(localStorage `kqm-proto-v2`)
+- `src/app/[locale]/demo` 구경용 주소(`/ko/demo/`, 앱에서 이어지는 링크 없음, 검색 제외): 출시 화면과 같은 AppShell에 내 정보만 예시 계정으로. 이 주소에서만 `src/lib/demo.ts`가 localStorage를 메모리로 바꾸고 서버 저장·로그인 요청을 안에서 답함(공개 정보 읽기만 실제로). 로그인 안 하고도 읽는 서버 함수를 새로 만들면 `READ_RPC`에 더해야 구경용에도 보임
 - `src/app/biz` 가맹점 콘솔, `src/app/admin` 관리자 콘솔 (`src/components/console/*`)
 - 3D: `src/components/map/SceneController.ts`, 랜드마크 모형 `landmarks.ts`, 밝기 `environment.ts`
 - 그리기 횟수: 만지거나 카메라가 움직이는 동안(+1.5초)·자동 회전·아바타 걷기·불꽃놀이는 매 프레임, 가만히 두면 초당 12장(비·눈 올 땐 24장) — `SceneController.loop`의 `wake()`·`busy()`·`watchCamera()`. 장면을 바꾸는 새 기능이 즉시 보여야 하면 `wake()` 호출

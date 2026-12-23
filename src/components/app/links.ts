@@ -26,6 +26,8 @@ export interface AppLinks {
   openInfo?: (p: PlaceRef) => void;
   /** 지도 지역이 바뀜 → 관광정보 탭 지역도 따라감 */
   onArea?: (id: string) => void;
+  /** 언어를 바꿀 때 갈 화면 (/ko/뒤에 붙는 부분, 기본 "app/") — 구경용 주소는 "demo/" */
+  seg?: string;
 }
 
 const nk = (s: string) => s.replace(/[\s·()\-]/g, "").toLowerCase();

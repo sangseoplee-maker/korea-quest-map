@@ -315,7 +315,7 @@ const APP_LINK: Record<Locale, { talk: (n: number) => string; write: string; inf
 export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLinks }) {
   const t = useCallback((k: DictKey) => DICT[locale][k], [locale]);
   const router = useRouter();
-  const appSeg = app ? "app/" : ""; // 언어를 바꿔도 탭 화면은 탭 화면으로
+  const appSeg = app ? (app.seg ?? "app/") : ""; // 언어를 바꿔도 탭 화면은 탭 화면으로
   const hostRef = useRef<HTMLDivElement>(null);
   const ctrlRef = useRef<SceneController | null>(null);
   const compassRef = useRef<HTMLDivElement>(null);
