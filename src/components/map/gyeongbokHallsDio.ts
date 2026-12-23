@@ -1,10 +1,11 @@
 /**
- * 경회루·향원정·부용지·대온실 디오라마 창 모형 (블렌더 glb, 지도용·재질은 gyeongbokHalls.ts)
+ * 경회루·향원정·부용지·대온실·운현궁 디오라마 창 모형 (블렌더 glb, 지도용·재질은 gyeongbokHalls.ts)
  */
 import * as THREE from "three";
 import { addLights, type DioModel } from "./dioramaModels";
 import { fillFromGlb } from "./glbModel";
-import { CG_GLB, GB_GLB, gbMaterials, gbMeshes } from "./gyeongbokHalls";
+import { CG_GLB, GB_GLB, UH_GLB, gbMaterials, gbMeshes } from "./gyeongbokHalls";
+import { hanokMaterials } from "./hanokMaterials";
 
 /**
  * 디오라마 창용: 연못째 (물·둘레 땅 포함). 받침 윗면(y 0) 아래로 물이 숨지 않게 모형을 LIFT만큼 올림
@@ -28,7 +29,7 @@ function pondModel(
   const inner = new THREE.Group();
   inner.position.set(shift[0], lift, shift[1]);
   g.add(inner);
-  const mats = gbMaterials(night);
+  const mats = file === UH_GLB ? { ...gbMaterials(night), ...hanokMaterials(night) } : gbMaterials(night);
   const ready = fillFromGlb(g, file, bounds, (parts) => {
     for (const n of [node, `${node}Water`, `${node}Ground`]) gbMeshes(parts, n, mats, inner);
   });
@@ -146,4 +147,34 @@ function daeonsil(night: boolean): DioModel {
   );
 }
 
-export const BUILD10: Record<string, (night: boolean) => DioModel> = { gyeonghoeru, hyangwonjeong, buyongji, daeonsil };
+/** 운현궁: 서쪽(삼일대로) 대문 쪽에서 비껴 봄 — 앞마당 너머 노안당·노락당·이로당, 뒤 언덕에 양관 */
+function unhyeongung(night: boolean): DioModel {
+  const sh: [number, number] = [-7, 11];
+  const y = 0.06;
+  return pondModel(
+    night,
+    "Unhyeongung",
+    sh,
+    [122, 20, 126],
+    [60, 62],
+    {
+      walk: shiftWalk(sh, y + 0.04, [
+        [-42, 26, -18, 37],
+        [-34, -8, -20, 24],
+        [2, 13.5, 15, 19],
+        [-3, -18, 9, -12],
+      ]),
+      cam: { yaw: -0.95, dist: 0.55, lift: 0.6 },
+    },
+    [
+      [-30, 3, 36, -12, 4, 22],
+      [9, 2, 19, 9, 5, 8],
+      [2, 2, 47, 10, 4, 38],
+      [47, 6, 33, 47, 10, 20],
+    ],
+    UH_GLB,
+    y,
+  );
+}
+
+export const BUILD10: Record<string, (night: boolean) => DioModel> = { gyeonghoeru, hyangwonjeong, buyongji, daeonsil, t127454: unhyeongung };

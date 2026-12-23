@@ -12,6 +12,7 @@ export const DIORAMA_PLACES = new Set([
   "hyangwonjeong", // 향원정
   "buyongji", // 창덕궁 부용지·주합루 (블렌더 glb)
   "daeonsil", // 창경궁 대온실 (블렌더 glb)
+  "t127454", // 운현궁 (관광공사 장소 id, 블렌더 glb)
   "jongmyo",
   "deoksugung",
   "cheongwadae",
