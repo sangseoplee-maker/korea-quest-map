@@ -10,3 +10,23 @@ body {
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
 }
+
+/* ───────── 출시 다듬기 (2026-12-23): 화면 전체가 같이 쓰는 색·깊이·움직임 값
+   색: 인주(도장 붉은색) 하나만 강하게 — 흰 글씨 대비 4.6:1. 나머지 화면 요소는 조용하게.
+   움직임: 눌림 140ms, 작은 전환 200ms, 아래에서 올라오는 카드 320ms. 강한 ease-out 곡선(느린 시작 없음). */
+:root {
+  --ink-red: #d9383a;
+  --ink-red-press: #c22f31;
+  --ink-red-soft: #ff8a80; /* 밤 화면에서 글씨로 쓸 때 */
+  --focus-ring: #1c7ed6;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-press: 140ms;
+  --dur-ui: 200ms;
+  --dur-sheet: 320ms;
+  --elev-1: 0 1px 2px rgba(20, 24, 50, 0.08), 0 3px 10px rgba(20, 24, 50, 0.1);
+  --elev-2: 0 2px 4px rgba(20, 24, 50, 0.08), 0 10px 28px rgba(20, 24, 50, 0.16);
+}
+::selection {
+  background: rgba(217, 56, 58, 0.22);
+}

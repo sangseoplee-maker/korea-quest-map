@@ -3224,14 +3224,15 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           )}
           <h3>
             <Ico i={sel.icon ?? CAT_ICON[sel.cat]} /> {sel.name}
-            <DirectionsChip name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} />
-            <EssentialsChip locale={L} place={{ name: sel.name, nameKo: sel.nameKo, addrKo: sel.addrKo ?? (sel.tourId ? undefined : sel.addr), lat: sel.lat, lon: sel.lon }} />
           </h3>
           {(() => {
             // 걸어보기 · 동네 디오라마(없으면 디오라마로 보기) · 평점 보기를 한 줄로
             const d = districtAt(sel.lat, sel.lon);
             return (
               <div className={s.cardRow}>
+                {/* 길찾기·막힐 때도 같은 줄에 같은 모양으로 (출시 다듬기: 이름 옆 칩 모양이 제각각이던 것) */}
+                <DirectionsChip name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} />
+                <EssentialsChip locale={L} place={{ name: sel.name, nameKo: sel.nameKo, addrKo: sel.addrKo ?? (sel.tourId ? undefined : sel.addr), lat: sel.lat, lon: sel.lon }} />
                 <button className={s.walkAt} onClick={() => walkAtPlace({ lat: sel.lat, lon: sel.lon, name: sel.name })}>
                   {t("walkAt")}
                 </button>
@@ -3277,7 +3278,6 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
               <small className={s.topSrc}>{t("topSrc")}</small>
             </p>
           )}
-          {!sel.biz && <AskAI name={sel.name} nameKo={sel.nameKo} area={area.name[L]} city={cityShape(cityOf(area)).name[L]} lat={sel.lat} lon={sel.lon} locale={L} />}
           {sel.mich && (
             <p className={s.michLine}>
               <span className={`${s.michTag} ${sel.mich.g ? "" : s.pinBib}`}>{michBadge(sel.mich.g)}</span> {sel.mich.line}
@@ -3372,6 +3372,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
               {sel.cvs.hours && <small> · {sel.cvs.hours === "24/7" ? t("hg247") : sel.cvs.hours}</small>}
             </p>
           )}
+          {/* 소개 글을 먼저 읽고 AI 질문으로 (출시 다듬기: AI 상자가 소개 글보다 위에 있던 것) */}
+          {!sel.biz && <AskAI name={sel.name} nameKo={sel.nameKo} area={area.name[L]} city={cityShape(cityOf(area)).name[L]} lat={sel.lat} lon={sel.lon} locale={L} />}
           {!sel.biz && <PlaceBuzz id={sel.id} locale={L} />}
           {!sel.biz && !sel.event && <TravelerView name={sel.name} nameKo={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} google={!sel.street && !sel.cvs} />}
           {sel.hall && (

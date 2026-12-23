@@ -3887,7 +3887,7 @@
   place-items: center;
   overflow: hidden;
   background: radial-gradient(ellipse at 50% 45%, #1d2a48 0%, #0d1426 75%);
-  animation: flyFadeIn 0.25s ease-out both, flyFadeOut 0.65s ease-in 1.65s forwards;
+  animation: flyFadeIn 0.25s ease-out both, flyFadeOut 0.5s var(--ease-out, ease-out) 1.8s forwards;
   cursor: pointer;
 }
 .flyStage {
@@ -3950,7 +3950,7 @@
   font-weight: var(--fw-b);
   white-space: nowrap;
   box-shadow: 0 6px 22px rgba(255, 214, 80, 0.45);
-  animation: flyName 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) 0.45s forwards, flyNameOut 0.3s ease-in 1.05s forwards;
+  animation: flyName 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) 0.45s forwards, flyNameOut 0.25s var(--ease-out, ease-out) 1.1s forwards;
 }
 .flyTitle {
   position: absolute;
@@ -3964,7 +3964,7 @@
   font-weight: var(--fw-b);
   letter-spacing: 0.6em;
   text-indent: 0.6em;
-  animation: flyFadeIn 0.4s ease-out both, flyNameOut 0.35s ease-in 1s forwards;
+  animation: flyFadeIn 0.4s ease-out both, flyNameOut 0.25s var(--ease-out, ease-out) 1.1s forwards;
 }
 .flySkip {
   position: absolute;
@@ -3977,7 +3977,7 @@
   font-size: var(--fs-xs);
 }
 .flyReduce {
-  animation: flyFadeIn 0.15s ease-out both, flyFadeOut 0.3s ease-in 0.4s forwards;
+  animation: flyFadeIn 0.15s ease-out both, flyFadeOut 0.25s var(--ease-out, ease-out) 0.45s forwards;
 }
 .flyReduce .flyStage,
 .flyReduce .flyRiver,
@@ -4774,4 +4774,305 @@
 }
 .myLoc:active {
   transform: scale(0.94);
+}
+
+/* ═════════ 출시 다듬기 (2026-12-23) — 설계: frontend-design·ui-ux-pro-max, 점검: Impeccable, 손맛: emil-design-eng
+   원칙: 3D 지도와 도장 핀이 주인공, 둘레 메뉴는 조용하게. 강조색은 인주 하나(흰 글씨 4.6:1).
+   이 덩어리는 위 규칙을 덮어쓰는 마지막 층 — 값만 바꾸고 구조는 그대로 */
+
+/* 색·깊이: 딱딱한 아래 그림자(0 4px 0) → 부드러운 두 겹 그림자, 강조색 대비 올림 */
+.root {
+  --ac: var(--ink-red, #d9383a);
+  --mu: #5f6484;
+  --shadow: var(--elev-1);
+}
+.night {
+  --mu: #a3a9cf;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.root .hud {
+  backdrop-filter: blur(10px) saturate(1.2);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+}
+/* 큰 창(지역 고르기·설정·계정·검색 등)은 거의 불투명하게: 뒤 지도 글씨가 비쳐 읽기 어렵던 것 */
+.root .picker,
+.root .settings,
+.root .avatarPanel,
+.root .searchPanel,
+.root .community,
+.root .reportPanel,
+.root .wallet,
+.root .detail {
+  background: rgba(255, 255, 255, 0.985);
+  box-shadow: var(--elev-2);
+}
+.night .picker,
+.night .settings,
+.night .avatarPanel,
+.night .searchPanel,
+.night .community,
+.night .reportPanel,
+.night .wallet,
+.night .detail {
+  background: rgba(26, 30, 50, 0.985);
+}
+
+/* 누르면 바로 반응: 모든 버튼에 아주 작게 눌림(scale 0.97, 140ms). scale 속성이라 위치용 transform과 겹치지 않음.
+   :where()로 우선순위 0 → 각 버튼이 따로 정한 transition·크기가 있으면 그쪽이 이김 */
+:where(.root) :where(button, a, [role="button"], summary) {
+  transition:
+    scale var(--dur-press, 140ms) var(--ease-out, ease-out),
+    background-color var(--dur-ui, 200ms) ease,
+    border-color var(--dur-ui, 200ms) ease,
+    color var(--dur-ui, 200ms) ease,
+    opacity var(--dur-ui, 200ms) ease;
+}
+:where(.root) :where(button:not(:disabled), a, [role="button"], summary):active {
+  scale: 0.97;
+}
+/* 지도 핀·이름표는 매 장면 위치를 옮기므로 눌림 크기만 (전환 없음 → 따라 움직일 때 끌림 없음) */
+:where(.root) :where(.pins) :where(button, [role="button"]) {
+  transition: none;
+}
+/* 키보드로 옮겨 다닐 때 보이는 테두리 (손가락·마우스로 누를 땐 안 보임) */
+:where(.root) :where(button, a, input, select, textarea, summary, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring, #1c7ed6);
+  outline-offset: 2px;
+}
+.root button:disabled {
+  cursor: not-allowed;
+}
+
+/* 누를 곳 크기: 칩 22px → 28px(보이는 크기), 누르는 곳은 위아래로 조금 더 넓힘 */
+.chips button,
+.courseChips button {
+  position: relative;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--r-pill);
+}
+.chips button::after,
+.courseChips button::after {
+  content: "";
+  position: absolute;
+  inset: -4px -2px;
+}
+@media (max-width: 520px) {
+  .chips button {
+    padding: 4px 10px;
+  }
+  .sideTools > .helpBtn {
+    width: 40px;
+    height: 40px;
+  }
+  .sideTools > .compass {
+    width: 44px;
+    height: 44px;
+  }
+  .ctlToggle {
+    width: 44px;
+    height: 40px;
+  }
+  .rightCol > .ctl button,
+  .ctl button {
+    width: 40px;
+    height: 40px;
+  }
+  .tickerTools .tickerX,
+  .tickerNext {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}
+.chips button.on,
+.courseChips button.on {
+  box-shadow: 0 1px 2px rgba(217, 56, 58, 0.35);
+}
+
+/* 장소 카드: 아래에서 부드럽게 올라옴(320ms, 서랍 곡선). 처음 나타날 때만 — 다른 장소로 바꿀 땐 그대로 */
+.detail {
+  border-radius: 18px;
+  transition:
+    opacity var(--dur-sheet, 320ms) var(--ease-drawer, ease-out),
+    translate var(--dur-sheet, 320ms) var(--ease-drawer, ease-out);
+}
+@starting-style {
+  .detail {
+    opacity: 0;
+    translate: 0 24px;
+  }
+}
+.detail h3 {
+  font-size: var(--fs-lg);
+  line-height: 1.35;
+  padding-right: 40px; /* ✕와 겹치지 않게 */
+}
+.detail > .x {
+  width: 40px;
+  height: 40px;
+  margin: -6px -8px 0 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+}
+.detail > .x:active {
+  background: var(--bd);
+}
+
+/* 장소 카드 행동 줄: 길찾기·막힐 때·걸어보기·디오라마·평점·이야기·글쓰기를 같은 모양 알약으로.
+   색은 행동마다 다르게 칠하지 않고 아이콘이 구분 (모양이 제각각이라 어수선하던 것) */
+.root .detail .cardRow {
+  gap: 6px;
+  margin: 6px 0 10px;
+  padding: 2px 0;
+}
+.root .detail .cardRow > button,
+.root .detail .cardRow > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  margin: 0;
+  padding: 5px 11px;
+  border: 1px solid rgba(20, 24, 50, 0.12);
+  border-radius: var(--r-pill);
+  background: #f4f5f9;
+  background-image: none;
+  box-shadow: none;
+  color: var(--tx);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-b);
+  line-height: 1.2;
+  text-decoration: none;
+}
+.root.night .detail .cardRow > button,
+.root.night .detail .cardRow > a {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--tx);
+}
+/* 이 줄에서 하나만 앞세움: 걸어보기(지도 앱만의 행동) — 인주색 테두리·글씨 */
+.root .detail .cardRow > .walkAt {
+  border-color: rgba(217, 56, 58, 0.45);
+  background: #fff1f0;
+  color: #b42a2c;
+}
+.root.night .detail .cardRow > .walkAt {
+  border-color: rgba(255, 138, 128, 0.5);
+  background: rgba(255, 138, 128, 0.12);
+  color: var(--ink-red-soft, #ff8a80);
+}
+.root .detail .appLinks {
+  margin-top: -4px;
+}
+
+/* 카드 아래 큰 버튼(스탬프·체크인): 인주색, 눌림 색 */
+.root .primary {
+  min-height: 44px;
+  border-radius: 12px;
+}
+.root .primary:not(:disabled):active {
+  background: var(--ink-red-press, #c22f31);
+}
+.root .alt {
+  min-height: 44px;
+  border-radius: 12px;
+}
+
+/* 지역 고르기 버튼들 */
+.root .areaList button,
+.root .cityTabs button {
+  min-height: 36px;
+}
+
+/* 장소 카드 행동 줄은 옆으로 숨기지 않고 줄바꿈 (오른쪽 끝 '동네 디오라마'·'주변 관광정보'가 잘려 안 보이던 것) */
+.root .detail .cardRow {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+/* 맨 위 줄(지역 이름·검색)과 지도 가장자리 이웃 지역 이름표도 누르기 쉽게 */
+.root .areaBtn {
+  min-height: 36px;
+}
+.root .searchBtn {
+  min-width: 36px;
+  min-height: 36px;
+}
+.root .edgeTag {
+  min-height: 32px;
+}
+.root .ctlToggle {
+  min-height: 40px;
+}
+
+/* 핀 통통 튀기: 모든 핀이 한꺼번에 계속 흔들리면 어디를 봐야 할지 흐려짐 → 고른 핀과 ⭐ 꼭 가볼 곳만 */
+.pinHead {
+  animation: none;
+}
+.pinMust .pinHead,
+.pinSel .pinHead {
+  animation: bob 2.4s ease-in-out infinite;
+}
+.pinFest .pinHead {
+  animation: bob 2.4s ease-in-out infinite, festPin 2.2s ease-in-out infinite;
+}
+
+/* 위에서 여는 창(지역 고르기·설정·검색·계정): 누른 버튼 쪽(위)에서 살짝 커지며 나타남, 200ms.
+   닫을 땐 바로 사라짐 (나갈 때는 들어올 때보다 빠르게) */
+.root .picker,
+.root .settings,
+.root .searchPanel,
+.root .avatarPanel {
+  transform-origin: top center;
+  transition:
+    opacity var(--dur-ui, 200ms) var(--ease-out, ease-out),
+    scale var(--dur-ui, 200ms) var(--ease-out, ease-out);
+}
+@starting-style {
+  .root .picker,
+  .root .settings,
+  .root .searchPanel,
+  .root .avatarPanel {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+
+/* 동작 줄이기를 켠 사람: 위치가 움직이는 효과는 빼고 색·투명도 변화만 */
+@media (prefers-reduced-motion: reduce) {
+  :where(.root) :where(button, a, [role="button"], summary):active {
+    scale: none;
+  }
+  /* 끝없이 도는 장식 움직임은 멈춤 (색·글씨는 그대로라 뜻은 남음) */
+  .root .pinHead,
+  .root .festChip,
+  .root .dropChip,
+  .root .dropHit span,
+  .root .dropBar .primary,
+  .root .socialAct,
+  .root .rp_busking,
+  .root .rpHot::after,
+  .root .notes,
+  .root .feedOn,
+  .root .ctl button.live,
+  .root .tickerLive > i {
+    animation: none !important;
+  }
+  .detail {
+    transition: opacity 150ms ease;
+  }
+  @starting-style {
+    .detail {
+      translate: none;
+    }
+    .root .picker,
+    .root .settings,
+    .root .searchPanel,
+    .root .avatarPanel {
+      scale: none;
+    }
+  }
 }
