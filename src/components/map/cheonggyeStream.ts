@@ -198,6 +198,8 @@ export interface CgStream {
   setNight(n: boolean): void;
   ready: Promise<void>;
   frame: Frame;
+  /** 도려낸 자리 (걸어보기 거리 땅도 같은 자리를 비움) */
+  band: Band;
 }
 
 export interface CgOpt {
@@ -646,6 +648,7 @@ export function buildCheonggye(o: CgOpt): CgStream | null {
   return {
     group,
     frame: fr,
+    band,
     clears,
     ready: bridges.ready,
     carve(objs, skip = [], wide = []) {

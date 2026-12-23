@@ -23,7 +23,10 @@ const CELL = 32;
 export class Spots {
   private g = new Map<number, Item[]>();
   n = 0;
+  /** 물건을 두지 않는 자리 */
+  constructor(private skip?: (x: number, z: number) => boolean) {}
   add(i: Item) {
+    if (this.skip?.(i.x, i.z)) return;
     const k = (Math.floor(i.x / CELL) + 512) * 1024 + Math.floor(i.z / CELL) + 512;
     const l = this.g.get(k);
     if (l) l.push(i);
@@ -64,12 +67,13 @@ export interface Placed {
 }
 
 export function placeStreet(f: StreetField, stops: Stop[], heightAt: (x: number, z: number) => number, y0: number, treeSpots: { x: number; z: number; pine?: boolean }[]): Placed {
-  const props = new Spots(), trees = new Spots();
+  const no = f.over ? (x: number, z: number) => f.over!.step(x, z) !== null : undefined; // 청계천 다리·물가 보도·광장엔 제 물건이 있음
+  const props = new Spots(no), trees = new Spots(no);
   const wires: Placed["wires"] = [];
   const r = new Float64Array(4);
   const floor = (x: number, z: number) => y0 + heightAt(x, z) + f.step(x, z);
   // 청계천 다리·물길 자리와 물 위에는 물건을 놓지 않음
-  const dry = (x: number, z: number) => f.land(x, z, false) > 0.8 && (!f.opt.stream || f.opt.stream.floorY(x, z) === null);
+  const dry = (x: number, z: number) => f.land(x, z, false) > 0.8;
   const put = (k: string, x: number, z: number, ry: number, s = 1, o: Partial<Item> = {}) => (dry(x, z) || (k === "s_lamp" && f.deck(x, z) < -0.1)) && props.add({ k, x, y: floor(x, z), z, ry, s, a: [0, 0, hash(Math.round(x * 7) + Math.round(z * 131)), 0], t: [1, 1, 1], ...o });
   const nearStop = (x: number, z: number, d: number) => stops.some((s) => Math.abs(s.x - x) < d && Math.abs(s.z - z) < d);
   /** 연석 자리: 선에서 옆으로 나가며 차도가 끝나는 곳 (없으면 -1) */
@@ -237,7 +241,7 @@ export function dressLots(f: StreetField, x0: number, z0: number, T: number, hei
   const free = (x: number, z: number, m: number) => {
     if (Math.abs(x) > f.hw - 3 || Math.abs(z) > f.hd - 3 || f.wall(x, z) < m || f.building(x, z) >= 0 || f.cleared(x, z)) return false;
     f.roads(x, z, r);
-    if (r[0] < m + 1.2 || r[1] < m + 0.6 || f.land(x, z, false) < m + 1 || (f.opt.stream && f.opt.stream.floorY(x, z) !== null)) return false;
+    if (r[0] < m + 1.2 || r[1] < m + 0.6 || f.land(x, z, false) < m + 1) return false;
     f.path(x, z, pt);
     return pt[0] > m * 0.6 && !f.inside("g", x, z) && !f.inside("h", x, z) && !f.sandy(x, z);
   };

@@ -94,7 +94,7 @@ export function infill(f: StreetField): number[][] {
           const { c, tall } = around(px, pz);
           // 동네인가: 토지 용도가 주거·상업·공업이거나, 주택가 길이거나, 둘레에 건물이 있거나
           const town = l.w === 5 ? (u > 0 && u < 4 && c > 1) || c > 4 : l.cls >= 2 ? (u > 0 && u < 4) || c > 3 : l.w >= 6 && l.w <= 8;
-          if (!town || KEEP.has(zn.id) || (tall && u !== 2 && zn.look !== "young" && zn.look !== "market") || (zn.look === "glass" && l.cls >= 2) || (f.shore && f.shore.d(px, pz) < (f.opt.city === "busan" ? 34 : 24)) || (f.opt.stream && f.opt.stream.gap(px, pz) < 14) || f.cleared(px, pz) || H(1) < 0.06) {
+          if (!town || KEEP.has(zn.id) || (tall && u !== 2 && zn.look !== "young" && zn.look !== "market") || (zn.look === "glass" && l.cls >= 2) || (f.shore && f.shore.d(px, pz) < (f.opt.city === "busan" ? 34 : 24)) || (f.over && f.over.gap(px, pz) < 14) || f.cleared(px, pz) || H(1) < 0.06) {
             s += 9;
             continue;
           }

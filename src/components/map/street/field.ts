@@ -6,21 +6,17 @@
  * - 연석 길끼리 만나는 모서리는 둥글게(smin), 건물 벽에서 1.9m 안은 차도가 못 들어옴.
  */
 import type { AreaData } from "../areaData";
+import type { Band } from "../carve";
 import { G, W } from "./assets";
 import { infill } from "./infill";
 import { Shore, WATER_Y } from "./shore";
 import { zoneAt, type StreetZone } from "./zones";
 
-/** 청계천 물길처럼 땅을 파낸 곳 (map/cheonggyeStream) */
-export interface Stream {
-  gap(x: number, z: number): number;
-  blocks(x: number, z: number): boolean;
-  floorY(x: number, z: number): number | null;
-}
 export interface FieldOpt {
   y0: number;
   heightAt: (x: number, z: number) => number;
-  stream?: Stream | null;
+  /** 청계천 물길·다리 */
+  over?: Over | null;
   /** 실제 지형(산) 지역 */
   dem?: boolean;
   city: string;
@@ -74,12 +70,26 @@ export function inPoly(p: number[], x: number, z: number, off = 0) {
   return c;
 }
 
+/** 거리 바닥보다 낮거나 높은 따로 지은 자리 (청계천 물길·다리·광장) */
+export interface Over {
+  band: Band;
+  /** 거리 바닥에서 잰 발밑 높이 (다리 위 +, 물가 산책로 -), 상관없는 곳이면 null */
+  step(x: number, z: number): number | null;
+  /** 사람이 못 가는 자리 (난간 밖 허공) */
+  blocks(x: number, z: number): boolean;
+  /** 물길에 붙은 보도까지: 땅의 턱을 없애 물길 쪽 보도 아래로 숨김 */
+  sunk(x: number, z: number): boolean;
+  /** 옹벽 윗선까지 거리 (물길 안쪽이 음수) */
+  gap(x: number, z: number): number;
+}
+
 interface PolySet {
   polys: number[][];
   grid: Map<number, number[]>;
 }
 
 export class StreetField {
+  readonly over: Over | null;
   readonly lines: Line[] = [];
   private segs: Seg[] = [];
   private sg = new Map<number, number[]>();
@@ -113,6 +123,7 @@ export class StreetField {
     readonly cleared: (x: number, z: number) => boolean,
     readonly opt: FieldOpt,
   ) {
+    this.over = opt.over ?? null;
     this.hw2 = hw + 8;
     this.hd2 = hd + 8;
     this.hn = Math.ceil((this.hw2 * 2) / this.hc);
@@ -138,7 +149,7 @@ export class StreetField {
     this.uses = set(U.map((u) => u.slice(1)));
     this.kinds = U.map((u) => u[0]);
     this.sands = set((data.u ?? []).filter((u) => u[0] === 6 && opt.city === "busan").map((u) => u.slice(1))); // 서울의 '모래'는 궁궐 마사토 마당
-    const st = opt.stream;
+    const st = opt.over;
     // 모형으로 지은 물길(청계천) 자리의 물 다각형은 빼고
     const mid = (p: number[]) => {
       let n = 0, c = 0;
@@ -305,8 +316,7 @@ export class StreetField {
         if (deck && w < 6) w = Math.max(w, -this.deck(x, z));
       }
     }
-    const st = this.opt.stream;
-    return st ? Math.min(w, st.gap(x, z)) : w;
+    return w;
   }
   /** 걸어 들어갈 수 있는 곳인가 (물·물길 안이 아닌 곳). pad: 가장자리에서 떨어질 거리 */
   open(x: number, z: number, pad = 0.35) {
@@ -315,17 +325,15 @@ export class StreetField {
       const d = S.d(x, z);
       if (d < pad - 0.5 + 0.0001 && d < pad - 2 * S.sand(x, z) && -this.deck(x, z) < pad) return false;
     }
-    return !this.opt.stream?.blocks(x, z);
+    return !this.over?.blocks(x, z);
   }
   /** 물 위로 다리가 떠 있는 높이: 물가에서 멀어질수록 솟음 (작은 개울은 거의 평평) */
   private rise(d: number) {
     return 9.5 * sm(2, 150, d);
   }
-  /** 거리 바닥 높이 (y0에서 위로, 턱은 빼고): 지도 언덕 + 모래사장 비탈 + 다리 솟음 + 물길 위 다리 */
+  /** 거리 바닥 높이 (y0에서 위로, 턱은 빼고): 지도 언덕 + 모래사장 비탈 + 다리 솟음 (청계천 다리·물가는 step에서) */
   level(x: number, z: number) {
-    const { heightAt, stream, y0 } = this.opt;
-    const f = stream?.floorY(x, z);
-    if (f !== null && f !== undefined) return f - y0;
+    const { heightAt, y0 } = this.opt;
     let h = heightAt(x, z);
     const S = this.shore;
     if (!S) return h;
@@ -565,7 +573,8 @@ export class StreetField {
     return 0.14 * (1 - sm(9, 17, fM)) * sm(0.1, 2.6, fm);
   }
   step(x: number, z: number) {
-    if (this.opt.stream && this.opt.stream.floorY(x, z) !== null) return 0; // 청계천 다리·보도는 모형이 제 높이로 가지고 있음
+    const o = this.over?.step(x, z);
+    if (o !== undefined && o !== null) return o;
     const c = this.carriage(x, z);
     if (c < 0) return 0;
     return this.raise(this.tmp[0], this.tmp[1]);

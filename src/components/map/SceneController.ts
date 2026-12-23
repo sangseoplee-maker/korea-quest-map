@@ -1609,7 +1609,7 @@ export class SceneController {
           heightAt: (x, z) => this.heightAt(x, z),
           // 모형이 선 자리는 네모 발자국만 비우고, 발자국이 없는 옛 모형은 둥근 자리로
           cleared: (x, z) => this.onDioFoot(x, z) || rounds.some((c) => Math.hypot(c.x - x, c.z - z) < c.r),
-          landmarks: [this.landmarksGroup, ...(this.stream ? [this.stream.group] : []), ...this.rocks],
+          landmarks: [this.landmarksGroup, ...this.rocks],
           trees: this.treeAt,
           season: season(),
           low: this.env.quality === "low",
@@ -1680,8 +1680,9 @@ export class SceneController {
   /** 건물 안·물 위·지도 밖이면 막힘 */
   private blocked(x: number, z: number) {
     const { hw, hd } = this.extent;
-    if (Math.abs(x) > hw - 2 || Math.abs(z) > hd - 2 || this.stream?.blocks(x, z)) return true;
+    if (Math.abs(x) > hw - 2 || Math.abs(z) > hd - 2) return true;
     if (this.street && this.walk) return this.street.blocked(x, z);
+    if (this.stream?.blocks(x, z)) return true;
     const ids = this.walkGrid.get(Math.floor(x / 20) + "," + Math.floor(z / 20));
     if (ids) {
       const b = this.data!.b;
@@ -1933,9 +1934,10 @@ export class SceneController {
   private walkRay = new THREE.Raycaster();
   /** 발밑 높이: 디오라마 모형 안이면 모형 바닥(계단·마당·다리)을 위에서 쏘아 찾음, 밖이면 지도 땅 */
   private floorAt(x: number, z: number, from: number) {
-    const cg = this.stream?.floorY(x, z); // 청계천 다리·보도·광장
+    const st = this.walk && this.street;
+    const cg = st ? null : this.stream?.floorY(x, z); // 청계천 다리·보도·광장 (거리 장면은 제 바닥 셈에 들어 있음)
     if (cg !== undefined && cg !== null) return cg;
-    const g = this.street && this.walk ? this.street.floor(x, z) : this.heightAt(x, z) + 0.62 + (this.dem ? 0.9 : 0); // 길 띠 높이 (addRoads)
+    const g = st ? st.floor(x, z) : this.heightAt(x, z) + 0.62 + (this.dem ? 0.9 : 0); // 길 띠 높이 (addRoads)
     if (!this.onDioFoot(x, z)) return g;
     this.walkRay.set(tmpA.set(x, from + 1.3, z), tmpB.set(0, -1, 0));
     this.walkRay.far = from + 1.3 - g + 30;

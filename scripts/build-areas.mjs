@@ -265,6 +265,9 @@ export function seaPolygons(lines, b) {
     for (const r of clipLine(line, b)) {
       const a = pos(r[0]), e = pos(r[r.length - 1]);
       if (a < 0 || e < 0) return null; // 해안선이 네모 안에서 끊김: 믿을 수 없으니 바다 없음
+      // osmium이 닫힌 해안선(섬)을 선·면으로 두 번 내보내면 같은 조각이 겹쳐, 두 번째 바퀴가 본토 해안선 없이
+      // 네모 전체를 바다로 감싸 버림(이기대·다대포가 통째로 바다였던 것) → 같은 조각은 한 번만
+      if (runs.some((q) => Math.abs(q.a - a) < 0.05 && Math.abs(q.e - e) < 0.05)) continue;
       runs.push({ pts: r, a, e, used: false });
     }
   }

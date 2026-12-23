@@ -61,6 +61,7 @@ export function buildMarks(f: StreetField, heightAt: (x: number, z: number) => n
   const stops: Stop[] = [];
   const quad = (x: number, z: number, dx: number, dz: number, len: number, wid: number, kind: number) => {
     // 가운데 (x, z), 길이 방향 (dx, dz)
+    if ((f.over?.step(x, z) ?? 0) < -0.5) return; // 물길 위 허공
     const key = Math.floor(x / 200) + "," + Math.floor(z / 200);
     let t = tiles.get(key);
     if (!t) tiles.set(key, (t = { p: [], k: [] }));
