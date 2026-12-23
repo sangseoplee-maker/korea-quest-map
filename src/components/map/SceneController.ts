@@ -1555,8 +1555,9 @@ export class SceneController {
     if (this.meta?.id !== "gyeongbok" || !this.data || this.dem) return;
     window.clearTimeout(this.streetDrop);
     const gen = ++this.streetGen;
+    const alive = () => gen === this.streetGen && !!this.walk && !this.disposed;
     const go = (w: StreetWorld) => {
-      if (gen !== this.streetGen || !this.walk || this.disposed) return;
+      if (!this.walk) return;
       this.street = w;
       w.enter(this.walk.pos.x, this.walk.pos.z, this.avatarLook ?? DEFAULT_LOOK);
       w.setEnv(this.look, this.env);
@@ -1591,9 +1592,9 @@ export class SceneController {
           trees: this.treeAt,
           season: season(),
           low: this.env.quality === "low",
-        }),
+        }, alive),
       )
-      .then((w) => (gen === this.streetGen && this.walk && !this.disposed ? go(w) : w.dispose()))
+      .then((w) => w && (alive() ? go(w) : w.dispose()))
       .catch((e) => console.warn("거리 장면을 받지 못해 기본 걷기로 보여 줌", e))
       .finally(() => this.onStreetLoad?.(false));
   }

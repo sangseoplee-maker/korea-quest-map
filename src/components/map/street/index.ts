@@ -12,7 +12,7 @@ import type { EnvLook, EnvState } from "../environment";
 import { envDate, sunPosition } from "../environment";
 import type { AvatarLook } from "@/lib/avatar";
 import { HAIR_COLORS, OUTFIT_COLORS } from "@/lib/avatar";
-import { loadAssets, type Assets } from "./assets";
+import { holdAssets, loadAssets, releaseAssets, type Assets } from "./assets";
 import { StreetFall } from "./fall";
 import { buildBackdrop } from "./backdrop";
 import { Life, phase, type Ped } from "./crowd";
@@ -90,8 +90,10 @@ export class StreetWorld {
   private built = { walls: 0 };
   private t0 = 0;
 
-  static async create(h: StreetHost): Promise<StreetWorld> {
-    return new StreetWorld(h, await loadAssets(Math.min(8, h.renderer.capabilities.getMaxAnisotropy())));
+  /** alive: 받는 사이 걷기를 끝냈으면 짓지 않고 null */
+  static async create(h: StreetHost, alive: () => boolean): Promise<StreetWorld | null> {
+    const a = await loadAssets(Math.min(8, h.renderer.capabilities.getMaxAnisotropy()));
+    return alive() ? new StreetWorld(h, a) : null;
   }
 
   private makeMats(a: Assets) {
@@ -120,6 +122,7 @@ export class StreetWorld {
     private h: StreetHost,
     private a: Assets,
   ) {
+    holdAssets();
     const r = h.renderer;
     this.sky = new StreetSky(r);
     this.post = new StreetPost(r);
@@ -393,7 +396,10 @@ export class StreetWorld {
         let b = this.lmBox.get(c);
         if (!b) {
           b = new THREE.Box3().setFromObject(c).getBoundingSphere(new THREE.Sphere());
-          if (b.radius > 0) this.lmBox.set(c, b);
+          if (b.radius > 0) {
+            this.lmBox.set(c, b);
+            this.thin(c);
+          }
           let n = 0;
           c.traverse(() => n++);
           c.userData.streetFar = n > 200 ? 230 : n > 80 ? 420 : 800; // 조각이 많은 모형일수록 가까이서만
@@ -420,7 +426,6 @@ export class StreetWorld {
       this.home.set(o, { p: o.parent, v: o.visible });
       this.scene.add(o);
       o.visible = true;
-      this.thin(o);
     }
     this.setMe(look);
     this.nearGround(x, z, 900);
@@ -621,14 +626,24 @@ export class StreetWorld {
   /** 기기가 버거워하면 안쪽 그림 크기·사람 수·그림자를 한 단계씩 낮춤 (넉넉하면 되돌림) */
   private tune(now: number) {
     const v = this.h.renderer.getDrawingBufferSize(new THREE.Vector2());
-    const cap = Math.min(1, Math.sqrt((matchMedia("(pointer: coarse)").matches ? 1.35e6 : 2.6e6) / (v.x * v.y)));
+    const cap = Math.min(1, Math.sqrt((this.touch ? 1.35e6 : 2.6e6) / (v.x * v.y)));
     if (StreetWorld.fixed !== null) this.q = StreetWorld.fixed;
     else if (this.lastT && this.t0 > 2 && !document.hidden) {
       this.ft.push(now - this.lastT);
       if (this.ft.length >= 50) {
         const s = [...this.ft].sort((a, b) => a - b)[25];
         this.ft = [];
-        if (s > 27 && this.q < 4) this.q++;
+        if (now < this.hold) {
+          // 낮춰도 빨라지지 않던 기기(절전 모드로 초당 30장에 묶인 경우 등): 잠시 그대로 둠
+        } else if (s > 27 && this.q < 4) {
+          this.fail = this.prev && s > this.prev * 0.94 ? this.fail + 1 : 0;
+          this.prev = s;
+          if (this.fail >= 2) {
+            this.q = Math.max(this.best, this.q - 2);
+            this.hold = now + 60_000;
+            this.fail = this.prev = 0;
+          } else this.q++;
+        }
         else if (s < 14.5 && this.q > this.best && this.good++ > 5) {
           this.q--;
           this.good = 0;
@@ -643,6 +658,10 @@ export class StreetWorld {
     if (this.sun.shadow.camera.far !== far) this.sun.shadow.camera.far = far;
   }
   private good = 0;
+  private touch = matchMedia("(pointer: coarse)").matches;
+  private prev = 0;
+  private fail = 0;
+  private hold = 0;
   private best = 0;
 
   /** 직접 만든 효과를 켜고 끄기 (넣은 화면과 뺀 화면 비교용): wet 젖은 길 반사, room 유리 안 가게 속 */
@@ -672,6 +691,7 @@ export class StreetWorld {
     this.sun.dispose();
     this.scene.clear();
     for (const m of Object.values(this.mats)) m.dispose();
+    releaseAssets(this.a);
   }
 }
 

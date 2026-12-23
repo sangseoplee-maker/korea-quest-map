@@ -140,3 +140,15 @@ export function loadAssets(aniso: number): Promise<Assets> {
   cache.catch(() => (cache = null));
   return cache;
 }
+
+let users = 0;
+/** 거리 세계 하나가 쓰기 시작 / 다 씀. 아무도 안 쓰면 그래픽 메모리(약 100MB)를 비움 */
+export function holdAssets() {
+  users++;
+}
+export function releaseAssets(a: Assets) {
+  if (--users > 0) return;
+  cache = null;
+  for (const v of Object.values(a)) if (v instanceof THREE.Texture) v.dispose();
+  for (const l of a.kit.values()) for (const o of l) o.geo.dispose();
+}
