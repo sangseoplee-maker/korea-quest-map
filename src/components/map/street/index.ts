@@ -30,7 +30,7 @@ import { billboardMaterial, crowdDepth, crowdMaterial, objectMaterial, Pool, tre
 import { CAR, dressLots, plantWoods, WOOD, placeShops, placeStreet, Spots, type Item, type Placed } from "./layout";
 import { U } from "./lit";
 import { buildMarks, marksMaterial, type Stop } from "./marks";
-import { buildPads, findHalls, GATE, inGate, palacePads, REAL, realModels, Tint, yardsOf, type RealHall } from "./palace";
+import { buildPads, courts, findHalls, GATE, inGate, inHall, palacePads, REAL, realModels, Tint, yardsOf, type RealHall } from "./palace";
 import { buildPonds, POND, pondMaterial, type Pond } from "./pond";
 import { StreetPost } from "./post";
 import { replant, type Replant } from "./modelTrees";
@@ -200,14 +200,15 @@ export class StreetWorld {
     if (this.firm) this.halls = findHalls(h.data, h.origin, h.landmarks);
     const real = new Set(this.halls.map((l) => l.spec.id).filter((id) => REAL.has(id)));
     const own = this.halls.map((l) => h.data.b[l.bld]);
-    const cleared = (x: number, z: number, but?: string) => h.cleared(x, z, but ? new Set([...real, but]) : real) || own.some((b) => inPoly(b, x, z, 2));
+    const cleared = (x: number, z: number, but?: string) => h.cleared(x, z, but ? new Set([...real, but]) : real) || own.some((b) => inPoly(b, x, z, 2)) || inHall(this.halls, x, z);
+    const court = this.firm ? courts(h.data, h.origin) : { walls: [], pads: [], shrine: null };
     const f = (this.field = new StreetField(h.data, h.hw, h.hd, h.origin, cleared, {
       y0: Y0, heightAt: h.heightAt, over: h.stream && streamOver(h.stream), dem: h.dem, city: cityOf(h.area), plain: h.area.id === "gyeongbok",
-      palace: this.firm ? { yards: yardsOf(this.halls), pads: palacePads(h.landmarks, this.halls) } : undefined,
+      palace: this.firm ? { yards: yardsOf(this.halls), pads: [...palacePads(h.landmarks, this.halls), ...court.pads], courts: court.walls, shrine: court.shrine } : undefined,
     }));
     this.H = (x, z) => f.level(x, z);
     // 궁궐 담 (부딪힘·바닥 때를 함께 셈하도록 가장 먼저)
-    this.scene.add(buildPalaceWalls(f, this.H, Y0, this.mats.wall, this.firm ? (x, z) => cleared(x, z, GATE) || inGate(h.landmarks, x, z) : h.cleared));
+    this.scene.add(buildPalaceWalls(f, this.H, Y0, this.mats.wall, this.firm ? (x, z) => cleared(x, z, GATE) || inGate(h.landmarks, x, z) : h.cleared, court.walls));
     const pads = buildPads(f, f.pads, this.H, Y0, this.mats.ground);
     if (pads) this.scene.add(pads);
     const pond = buildPonds(f.ponds, (p) => this.level(p), this.mats.pond);

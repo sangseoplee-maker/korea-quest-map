@@ -224,7 +224,7 @@ export function placeStreet(f: StreetField, stops: Stop[], heightAt: (x: number,
   }
   // 공원·궁 안 나무 (지도와 같은 자리)
   for (const t of treeSpots) {
-    if (f.building(t.x, t.z) >= 0 || f.wall(t.x, t.z) < 1.6) continue;
+    if (f.building(t.x, t.z) >= 0 || f.wall(t.x, t.z) < 1.6 || f.court(t.x, t.z)) continue;
     f.roads(t.x, t.z, r);
     if (Math.min(r[0], r[1]) < 1.2) continue;
     const h = hash(Math.round(t.x * 3) * 17 + Math.round(t.z * 3));

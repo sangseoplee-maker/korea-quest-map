@@ -26,7 +26,7 @@ export interface FieldOpt {
   /** 토지 용도로 거리 성격을 나누지 않음 (경복궁 지역: 거리마다 이미 정해 둠) */
   plain?: boolean;
   /** 궁궐 문을 열고 마당·연못을 따로 짓는 지역 (경복궁·종로) */
-  palace?: { yards: Yard[]; pads: Pad[] };
+  palace?: { yards: Yard[]; pads: Pad[]; courts: number[][]; shrine: number[] | null };
 }
 
 export type Cls = -1 | 0 | 1 | 2 | 3; // 보도 / 골목(5) / 이면도로(6~8) / 2차로(11) / 큰길(14·18)
@@ -540,6 +540,15 @@ export class StreetField {
   }
   yard(x: number, z: number) {
     return this.yards.some((y) => inRect(y, x, z, 0.8));
+  }
+  /** 담으로 둘러싸인 전각 마당인가 (맨흙 마당, 나무 없음) */
+  court(x: number, z: number) {
+    return !!this.opt.palace && this.opt.palace.courts.some((p) => inPoly(p, x, z));
+  }
+  /** 종묘처럼 단청 없이 붉게만 칠한 건물인가 */
+  plainRed(x: number, z: number) {
+    const s = this.opt.palace?.shrine;
+    return !!s && inPoly(s, x, z);
   }
   /** 이름난 문의 자리 (지도엔 보통 건물로 들어 있기도 함) */
   private doors: [number, number][] = [];

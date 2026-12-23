@@ -60,11 +60,11 @@ const segHit = (ax: number, az: number, bx: number, bz: number, cx: number, cz: 
 };
 
 /** 큰 궁궐 경내 둘레에 담 세우기. 길이 지나가는 곳과 문(명소 모형) 자리는 비움 */
-export function buildPalaceWalls(f: StreetField, heightAt: (x: number, z: number) => number, y0: number, mat: THREE.Material, skip: (x: number, z: number) => boolean): THREE.Group {
+export function buildPalaceWalls(f: StreetField, heightAt: (x: number, z: number) => number, y0: number, mat: THREE.Material, skip: (x: number, z: number) => boolean, courts: number[][] = []): THREE.Group {
   const g = new THREE.Group();
   const seen = new Set<string>();
   const Hs = 3.35, T = 0.45, OV = 0.42, R = 0.62; // 돌 높이, 반두께, 처마 내밈, 지붕 높이
-  for (const p of f.data.h ?? []) {
+  for (const p of [...(f.data.h ?? []), ...courts]) {
     let a = 0, x0 = 1e9, z0 = 1e9;
     for (let i = 0, j = p.length - 2; i + 1 < p.length; j = i, i += 2) {
       a += p[j] * p[i + 1] - p[i] * p[j + 1];
@@ -72,7 +72,7 @@ export function buildPalaceWalls(f: StreetField, heightAt: (x: number, z: number
       z0 = Math.min(z0, p[i + 1]);
     }
     const sig = Math.round(Math.abs(a)) + ":" + Math.round(x0) + ":" + Math.round(z0);
-    if (Math.abs(a) / 2 < 60000 || seen.has(sig)) continue;
+    if ((Math.abs(a) / 2 < 60000 && !courts.includes(p)) || seen.has(sig)) continue;
     seen.add(sig);
     const pos: number[] = [], nor: number[] = [], U: number[] = [], idx: number[] = [];
     const wall = (ax: number, az: number, bx: number, bz: number, u0: number) => {
