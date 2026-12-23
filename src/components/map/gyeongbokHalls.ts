@@ -122,6 +122,7 @@ export function gbMeshes(parts: GlbPart[], node: string, mats: Record<string, TH
   for (const p of parts) {
     if (p.node !== node) continue;
     const m = new THREE.Mesh(p.geo.clone(), mats[p.mat] ?? mats.GB_granite);
+    m.name = p.mat;
     m.castShadow = p.mat !== "GB_water" && p.mat !== "GB_glass";
     m.receiveShadow = true;
     into.add(m);

@@ -238,6 +238,8 @@ export function buildCheonggye(o: CgOpt): CgStream | null {
   // 고른 간격 + 징검다리 둘레는 촘촘히 (물살이 또렷하게)
   const gs = new Set<number>();
   for (let g = g0; g <= g1 + 1e-6; g += g < -560 ? 2.5 : 5) gs.add(g);
+  // 계단·경사로 어귀의 난간벽이 마디 간격 때문에 막히지 않게 양 끝에 마디를 둠
+  for (const x of [...[...(DATA.stairs as [number, number][]), ...(DATA.ramps as [number, number][])].map((w) => w[0]), FALL_G + 3]) for (const d of [-1.6, 0.4]) if (x + d > g0 && x + d < g1) gs.add(x + d);
   for (const x of [...(DATA.steps as number[]), -544]) for (const d of [-1.6, 0.4, 2.5, 8]) if (x + d > g0 && x + d < g1) gs.add(x + d);
   for (const g of [...gs].sort((a, b) => a - b)) {
     const q = fr.at(g);
@@ -273,7 +275,7 @@ export function buildCheonggye(o: CgOpt): CgStream | null {
   const ways: Way[] = [
     ...(DATA.stairs as [number, number][]).map(([g, side]) => ({ g, side, len: STAIR, stair: true })),
     ...(DATA.ramps as [number, number][]).map(([g, side]) => ({ g, side, len: RAMP, stair: false })),
-    { g: FALL_G + 3, side: 1, len: RAMP, stair: false }, // 폭포 옆 남쪽 경사로
+    { g: FALL_G + 3, side: 1, len: RAMP - 6, stair: false }, // 폭포 옆 남쪽 경사로 (모전교 앞에서 산책로로 나가는 틈을 둠)
   ].filter((w) => has(w.g) && has(w.g + w.len + 3));
   const openAt = (g: number, side: number) => ways.some((w) => w.side === side && g > w.g - 1.2 && g < w.g + w.len + 3);
   const mouth = (g: number, side: number) => ways.some((w) => w.side === side && g > w.g - 1.6 && g < w.g + 0.4);
@@ -457,9 +459,10 @@ export function buildCheonggye(o: CgOpt): CgStream | null {
   // ── 징검다리와 제1세월교
   for (const g of DATA.steps as number[]) {
     if (!has(g)) continue;
-    const t = fr.at(g), k = Math.round((t.w * 2 + 0.6) / 1.05);
+    // 양쪽 산책로 가장자리까지 건너갈 수 있게 (물길 폭만 놓으면 한두 걸음이 빔)
+    const t = fr.at(g), a0 = Math.max(t.w + 0.3, prof(t, -1).pi - 0.55), a1 = Math.max(t.w + 0.3, prof(t, 1).pi - 0.55), k = Math.round((a0 + a1) / 1.05);
     for (let i = 0; i <= k; i++) {
-      const off = -t.w - 0.3 + ((t.w * 2 + 0.6) * i) / k, p = pt(t, off, 0, (R() - 0.5) * 0.2), a = (R() - 0.5) * 0.14;
+      const off = -a0 + ((a0 + a1) * i) / k, p = pt(t, off, 0, (R() - 0.5) * 0.2), a = (R() - 0.5) * 0.14;
       lay.box("step", t.g - gA, p.x, Y.bed, p.z, 0.95 + R() * 0.2, Y.path - Y.bed - 0.06 + R() * 0.05, 0.66 + R() * 0.12, t.tx * Math.cos(a) - t.tz * Math.sin(a), t.tz * Math.cos(a) + t.tx * Math.sin(a));
     }
   }

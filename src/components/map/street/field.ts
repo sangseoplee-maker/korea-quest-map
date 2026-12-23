@@ -8,6 +8,9 @@
 import type { AreaData } from "../areaData";
 import type { Band } from "../carve";
 import { G, W } from "./assets";
+import { BACK, DOORS, fromF, inPass, inRect, joined, LEAF, passOf, PLINTH, POST, unitsOf, type Pad, type Pass, type Yard } from "./gates";
+import { pondOf, type Pond } from "./pond";
+import { toLocal } from "@/lib/areas";
 import { zoneAt, type StreetZone } from "./zones";
 
 export type Cls = -1 | 0 | 1 | 2 | 3; // 보도 / 골목(5) / 이면도로(6~8) / 2차로(11) / 큰길(14·18)
@@ -79,6 +82,8 @@ export class StreetField {
   private wallG = new Map<number, number[]>(); // 8m 칸 → 벽 [ax,az,bx,bz] 번호
   private walls: number[] = [];
   private bG = new Map<number, number[]>();
+  /** 건물 번호 → 채마다의 통로 (궁궐 안 전각만) */
+  readonly passes = new Map<number, (Pass | null)[]>();
   private sets: Record<"g" | "h" | "q" | "p" | "w", PolySet>;
   /** 건물 높이 칸 (하늘이 얼마나 보이나) */
   private hc = 4;
@@ -95,14 +100,14 @@ export class StreetField {
     readonly origin: [number, number],
     readonly cleared: (x: number, z: number) => boolean,
     readonly over: Over | null = null,
+    readonly yards: Yard[] = [],
+    pads: Pad[] = [],
   ) {
     this.hw2 = hw + 8;
     this.hd2 = hd + 8;
     this.hn = Math.ceil((this.hw2 * 2) / this.hc);
     this.hm = Math.ceil((this.hd2 * 2) / this.hc);
     this.hgt = new Float32Array(this.hn * this.hm);
-    this.buildLines();
-    this.buildWalls();
     const set = (polys: number[][] | undefined): PolySet => {
       const s: PolySet = { polys: polys ?? [], grid: new Map() };
       s.polys.forEach((p, i) => {
@@ -118,6 +123,17 @@ export class StreetField {
       return s;
     };
     this.sets = { g: set(data.g), h: set(data.h), q: set(data.q), p: set(data.p), w: set(data.w) };
+    pads.forEach((p) => this.addPad(p));
+    const seen = new Set<string>();
+    for (const p of data.w ?? []) {
+      const q = pondOf(p), id = q && Math.round(q.x) + "," + Math.round(q.z) + "," + Math.round(q.r);
+      if (!q || seen.has(id!) || over?.blocks(q.x, q.z)) continue;
+      seen.add(id!);
+      this.ponds.push(q);
+    }
+    this.doors = DOORS.map(([a, b, c, d]) => toLocal((a + c) / 2, (b + d) / 2, origin));
+    this.buildLines();
+    this.buildWalls();
   }
 
   inside(kind: "g" | "h" | "q" | "p" | "w", x: number, z: number) {
@@ -191,6 +207,7 @@ export class StreetField {
   }
 
   private buildWalls() {
+    const ways: { pts: number[] }[] = [...joined(this.lines), ...DOORS.map(([a, b, c, d]) => ({ pts: [...toLocal(a, b, this.origin), ...toLocal(c, d, this.origin)] }))];
     this.data.b.forEach((b, i) => {
       if (b[1] === 2) return;
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
@@ -210,11 +227,100 @@ export class StreetField {
           const k = gz * this.hn + gx;
           if (h > this.hgt[k] && inPoly(b, x, z, 2)) this.hgt[k] = h;
         }
+      let ps: Pass[] = [];
+      if (this.heritage(b)) {
+        const l = unitsOf(b).map((u) => passOf(u, ways, this.yards));
+        ps = l.filter((p): p is Pass => !!p);
+        if (ps.length) this.passes.set(i, l);
+      }
       for (let k = 2; k + 1 < b.length; k += 2) {
         const j = k + 2 < b.length ? k + 2 : 2;
-        this.addWall(b[k], b[k + 1], b[j], b[j + 1]);
+        if (ps.length) this.splitWall(b[k], b[k + 1], b[j], b[j + 1], ps);
+        else this.addWall(b[k], b[k + 1], b[j], b[j + 1]);
       }
+      ps.forEach((p) => this.passWalls(p));
     });
+  }
+  /** 통로 옆벽과 가운데 기둥, 회랑의 뒷벽과 기둥 줄, 그 바닥 */
+  private passWalls(p: Pass) {
+    const wall = (x0: number, z0: number, x1: number, z1: number) => this.addWall(...fromF(p, x0, z0), ...fromF(p, x1, z1));
+    const post = (lx: number, lz: number) => wall(lx - 0.12, lz, lx + 0.12, lz);
+    let u = -p.a;
+    for (const [k0, k1] of p.runs) {
+      const x0 = k0 * p.bw - p.a + POST, x1 = (k1 + 1) * p.bw - p.a - POST;
+      const lo = p.open < 0 ? p.c - BACK : -p.B, hi = p.open > 0 ? BACK - p.c : p.B;
+      wall(x0, lo, x0, hi);
+      wall(x1, lo, x1, hi);
+      if (!p.open) {
+        for (let k = k0 + 1; k <= k1; k++) for (const s of [-1, 0, 1]) post(k * p.bw - p.a, s * p.c);
+        this.addPad({ ...p, x0, x1, z0: -p.c - 0.35, z1: p.c + 0.35, h: p.gate ? 0.12 : 0.07, lay: G.brick });
+      } else {
+        // 안으로 젖혀 둔 문짝
+        const z0 = -p.open * (p.c - BACK), z1 = z0 + p.open * LEAF;
+        wall(x0 + 0.06, z0, x0 + 0.06, z1);
+        wall(x1 - 0.06, z0, x1 - 0.06, z1);
+        wall(u, -p.open * (p.c - BACK), x0, -p.open * (p.c - BACK));
+      }
+      u = x1;
+    }
+    if (!p.open) return;
+    wall(u, -p.open * (p.c - BACK), p.a, -p.open * (p.c - BACK));
+    const n = Math.round((p.a * 2) / p.bw);
+    for (let k = 0; k <= n; k++) for (const z of [p.open * (p.c - 0.02), 0]) post(k * p.bw - p.a, z);
+    const e = p.B + 0.45, b = p.c + 0.05;
+    this.addPad({ ...p, x0: -p.a - 0.3, x1: p.a + 0.3, z0: p.open > 0 ? -b : -e, z1: p.open > 0 ? e : b, h: PLINTH, lay: G.brick });
+  }
+
+  /** 연못 (물길은 빼고) */
+  readonly ponds: Pond[] = [];
+  /** 낮은 돌바닥 (기단·문 바닥·어도) */
+  readonly pads: Pad[] = [];
+  private pG = new Map<number, number[]>();
+  private addPad(p: Pad) {
+    const id = this.pads.push(p) - 1;
+    const q = [fromF(p, p.x0, p.z0), fromF(p, p.x1, p.z0), fromF(p, p.x1, p.z1), fromF(p, p.x0, p.z1)];
+    const X = q.map((v) => Math.floor(v[0] / GC)), Z = q.map((v) => Math.floor(v[1] / GC));
+    for (let gx = Math.min(...X); gx <= Math.max(...X); gx++) for (let gz = Math.min(...Z); gz <= Math.max(...Z); gz++) push(this.pG, key(gx, gz), id);
+  }
+  /** 그 자리 돌바닥 높이 (없으면 -1) */
+  pad(x: number, z: number) {
+    const l = this.pG.get(key(Math.floor(x / GC), Math.floor(z / GC)));
+    let h = -1;
+    if (l) for (const i of l) if (this.pads[i].h > h && inRect(this.pads[i], x, z)) h = this.pads[i].h;
+    return h;
+  }
+  yard(x: number, z: number) {
+    return this.yards.some((y) => inRect(y, x, z, 0.8));
+  }
+  /** 이름난 문의 자리 (지도엔 보통 건물로 들어 있기도 함) */
+  private doors: [number, number][] = [];
+  /** 궁궐 경내 건물인가 (담에 걸쳐 선 문도) */
+  heritage(b: number[]) {
+    let cx = 0, cz = 0;
+    const n = (b.length - 2) / 2;
+    for (let k = 2; k + 1 < b.length; k += 2) {
+      cx += b[k] / n;
+      cz += b[k + 1] / n;
+    }
+    if (this.inside("h", cx, cz)) return true;
+    if (this.doors.some(([x, z]) => inPoly(b, x, z, 2))) return true;
+    if (b[1] !== 1) return false;
+    for (let k = 2; k + 1 < b.length; k += 2) if (this.inside("h", b[k], b[k + 1])) return true;
+    return false;
+  }
+  /** 통로와 겹치는 조각은 빼고 벽을 넣음 */
+  private splitWall(ax: number, az: number, bx: number, bz: number, ps: Pass[]) {
+    const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 0.15));
+    let s = -1;
+    for (let i = 0; i <= n; i++) {
+      const t = (i + 0.5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+      const solid = i < n && !ps.some((p) => inPass(p, x, z));
+      if (solid && s < 0) s = i;
+      else if (!solid && s >= 0) {
+        this.addWall(ax + ((bx - ax) * s) / n, az + ((bz - az) * s) / n, ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n);
+        s = -1;
+      }
+    }
   }
 
   addWall(ax: number, az: number, bx: number, bz: number) {
@@ -239,10 +345,10 @@ export class StreetField {
     return Math.sqrt(d);
   }
 
-  /** 건물 안이면 그 번호, 아니면 -1 */
-  building(x: number, z: number) {
+  /** 건물 안이면 그 번호, 아니면 -1 (통로는 밖으로 침. raw면 통로도 건물 안) */
+  building(x: number, z: number, raw = false) {
     const l = this.bG.get(key(Math.floor(x / GC), Math.floor(z / GC)));
-    if (l) for (const i of l) if (inPoly(this.data.b[i], x, z, 2)) return i;
+    if (l) for (const i of l) if (inPoly(this.data.b[i], x, z, 2) && (raw || !this.passes.get(i)?.some((p) => p && inPass(p, x, z)))) return i;
     return -1;
   }
 
@@ -299,6 +405,8 @@ export class StreetField {
   step(x: number, z: number) {
     const o = this.over?.step(x, z);
     if (o !== undefined && o !== null) return o;
+    const p = this.pad(x, z);
+    if (p >= 0) return p;
     const c = this.carriage(x, z);
     if (c < 0) return 0;
     return this.raise(this.tmp[0], this.tmp[1]);

@@ -13,10 +13,10 @@ export function wetMaterial() {
   return new THREE.ShaderMaterial({
     depthTest: false,
     depthWrite: false,
-    uniforms: { t: { value: null }, tD: { value: null }, uT: { value: new THREE.Vector2() }, uP: { value: new THREE.Vector4() }, uNF: { value: new THREE.Vector2() }, uCam: { value: new THREE.Matrix4() }, uTime: { value: 0 }, uWet: { value: 0 }, uRain: { value: 1 } },
+    uniforms: { t: { value: null }, tD: { value: null }, uT: { value: new THREE.Vector2() }, uP: { value: new THREE.Vector4() }, uNF: { value: new THREE.Vector2() }, uLev: { value: new THREE.Vector2(-999, -999) }, uCam: { value: new THREE.Matrix4() }, uTime: { value: 0 }, uWet: { value: 0 }, uRain: { value: 1 } },
     vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
     fragmentShader: `
-varying vec2 vUv; uniform sampler2D t, tD; uniform vec2 uT, uNF; uniform vec4 uP; uniform mat4 uCam; uniform float uTime, uWet, uRain;
+varying vec2 vUv; uniform sampler2D t, tD; uniform vec2 uT, uNF, uLev; uniform vec4 uP; uniform mat4 uCam; uniform float uTime, uWet, uRain;
 ${NOISE}
 float z(vec2 u){ return uNF.x * uNF.y / (uNF.y - texture2D(tD, u).r * (uNF.y - uNF.x)); }
 vec3 pos(vec2 u){ u = (floor(u / uT) + 0.5) * uT; float k = z(u); return vec3((u * 2.0 - 1.0) * uP.xy * k, -k); }
@@ -43,9 +43,12 @@ void main(){
   if (up < 0.93) return;
   vec3 w = (uCam * vec4(p, 1.0)).xyz;
   if (w.y > uCam[3].y - 0.7) return;
+  float wat = max(step(abs(w.y - uLev.x), 0.09), step(abs(w.y - uLev.y), 0.09)); // 연못·물길
+  if (uWet < 0.01 && wat < 0.5) return;
   float pud = smoothstep(0.52, 0.64, fbm(w.xz * 0.5 + 21.0)); // ground.ts의 물웅덩이와 같은 자리
   float near = smoothstep(26.0, 6.0, -p.z);
   vec2 wv = (vec2(vn(w.xz * 34.0), vn(w.zx * 34.0 + 9.0)) - 0.5) * 0.085 * (1.0 - pud) + ripple(w.xz) * 0.055 * uRain * near * (0.35 + 0.65 * pud);
+  if (wat > 0.5) wv = (vec2(vn(w.xz * 1.1 + vec2(uTime * 0.31, uTime * 0.12)) - vn(w.xz * 2.3 - uTime * 0.2), vn(w.xz * 1.2 + vec2(-uTime * 0.18, uTime * 0.27) + 21.0) - vn(w.xz * 2.1 + uTime * 0.17 + 5.0))) * 0.035 + ripple(w.xz) * 0.05 * uRain;
   vec3 N = normalize((vec4(normalize(vec3(wv.x, 1.0, wv.y)), 0.0) * uCam).xyz);
   vec3 V = normalize(p), R = reflect(V, N);
   float f = 0.03 + 0.97 * pow(1.0 - max(0.0, dot(-V, N)), 5.0);
@@ -66,7 +69,7 @@ void main(){
   vec2 ed = smoothstep(vec2(0.0), vec2(0.07), su) * smoothstep(vec2(1.0), vec2(0.93), su);
   float k = hit * ed.x * ed.y * smoothstep(160.0, 60.0, -p.z);
   vec3 c = min(texture2D(t, su).rgb, vec3(12.0));
-  gl_FragColor = vec4(c, k * clamp(f * mix(0.75, 1.15, pud) + 0.05 + 0.10 * pud, 0.0, 1.0) * uWet);
+  gl_FragColor = vec4(c, k * (wat > 0.5 ? clamp(f * 1.2 + 0.12, 0.0, 0.92) : clamp(f * mix(0.75, 1.15, pud) + 0.05 + 0.10 * pud, 0.0, 1.0) * uWet));
 }`,
   });
 }

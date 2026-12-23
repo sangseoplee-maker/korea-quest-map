@@ -24,6 +24,13 @@ varying vec4 vA; varying vec4 vB; flat varying vec4 vC;`,
     fragHead: `
 uniform sampler2DArray tC; uniform sampler2DArray tN;
 varying vec4 vA; varying vec4 vB; flat varying vec4 vC;
+// 박석: 크기가 제각각인 넓적한 화강석. xy 돌 번호, z 이음까지 거리(m)
+vec3 bak(vec2 p){
+  p += vec2(vn(p * 0.9 + 3.0), vn(p * 0.9 + 17.0)) * 0.2;
+  float r = floor(p.y / 0.74), h = h21(vec2(r, 5.0)), w = 0.66 + 0.62 * h, x = p.x / w + h * 9.0, c = floor(x);
+  float fy = p.y / 0.74 - r, fx = x - c;
+  return vec3(c, r, min(min(fx, 1.0 - fx) * w, min(fy, 1.0 - fy) * 0.74));
+}
 float gSize(float l){ return l < 0.5 ? ${GROUND_SIZE[0].toFixed(2)} : l < 2.5 ? 2.40 : l < 3.5 ? 1.84 : l < 4.5 ? 3.0 : l < 5.5 ? 2.4 : l < 6.5 ? 2.0 : 2.4; }`,
     frag: `
   float kind = vC.w;
@@ -42,8 +49,7 @@ float gSize(float l){ return l < 0.5 ? ${GROUND_SIZE[0].toFixed(2)} : l < 2.5 ? 
     if (vB.w + e * 0.2 > 0.5) lay = vC.x;
     if (vA.y < 0.0 && vA.x > 0.0) { lay = vC.y; gut = (lay < 0.5) ? smoothstep(-0.42, -0.40, vA.y) : 0.0; }
     if (vB.z > 0.5) lay = 2.0;
-    if (vB.y + e > 0.5) lay = 7.0;
-    if (vB.x + e > 0.5) lay = 6.0;
+    if (vB.x + vB.y > 0.5 + e * 0.5) lay = vB.x + e > vB.y ? 6.0 : 7.0; // 잔디와 마사토가 만나는 곳은 둘 중 하나로
     curb = 1.0 - smoothstep(0.17, 0.18, vA.x);
     // 점자블록 줄 (보도 가운데쯤)
     if (vB.w > 0.6 && lay < 2.5 && vA.y > 1.2) tact = step(2.35, vA.x) * step(vA.x, 2.65);
@@ -57,6 +63,20 @@ float gSize(float l){ return l < 0.5 ? ${GROUND_SIZE[0].toFixed(2)} : l < 2.5 ? 
     base = mix(vec3(dot(base, vec3(0.33))), base, 0.7) * 1.06;
     nr = vec3(0.5, 0.5, 0.75);
     if (curb > 1.5) base *= 0.78 + 0.22 * smoothstep(0.0, 0.1, vA.y);
+  } else if (lay > 7.5) {
+    // 정전 마당의 박석
+    vec3 k = bak(P);
+    float id = h21(k.xy + 0.5), e = k.z + (n2 - 0.5) * 0.03;
+    vec2 uv = P / 3.1 + vec2(id * 7.3, id * 3.1);
+    float stone = smoothstep(0.018, 0.032 + px * 0.5, e);
+    base = textureGrad(tC, vec3(uv * vec2(0.42, 0.40), 4.0), ddx / 7.4, ddy / 7.7).rgb;
+    base = vec3(dot(base, vec3(0.36))) * vec3(1.05, 1.0, 0.93) * (0.72 + 0.42 * id) * (0.82 + 0.36 * vn(P * 9.0) * (1.0 - smoothstep(0.02, 0.1, px)) + 0.2 * n1);
+    base *= 1.0 - 0.28 * smoothstep(0.09, 0.02, e);
+    vec3 soil = textureGrad(tC, vec3(P / 2.4, 7.0), ddx / 2.4, ddy / 2.4).rgb * 0.52;
+    base = mix(mix(soil, base, stone), base * 0.9, smoothstep(0.08, 0.3, px));
+    vec2 q = vec2(bak(P + vec2(0.02, 0.0)).z - bak(P - vec2(0.02, 0.0)).z, bak(P + vec2(0.0, 0.02)).z - bak(P - vec2(0.0, 0.02)).z) / 0.04;
+    vec2 bev = -q * 0.42 * smoothstep(0.075, 0.02, e) + (vec2(vn(P * 5.0), vn(P * 5.0 + 9.0)) - 0.5) * 0.16;
+    nr = vec3(0.5 + bev.x * 0.5, 0.5 - bev.y * 0.5, 0.82);
   } else {
     float S = gSize(lay);
     vec2 uv = P / S;
@@ -192,17 +212,18 @@ export function* chunkSteps(f: StreetField, cx: number, cz: number, heightAt: (x
       const major = r[0] < (r[3] >= 3 ? 11 : 6.5);
       const hy = heightAt(x, z);
       const green = ((f.inside("g", x, z) && c > 1.2) || (hy > 9 && c > 5 && wall > 5)) && r[1] > 0.4; // 산자락은 숲 바닥
-      const her = !green && f.inside("h", x, z);
-      const plaza = !green && !her && f.inside("q", x, z);
-      const park = !green && !her && !plaza && f.inside("p", x, z);
+      const yard = f.yards.length > 0 && f.yard(x, z); // 정전 마당은 돌판
+      const her = !green && !yard && f.inside("h", x, z);
+      const plaza = !green && !yard && !her && f.inside("q", x, z);
+      const park = !green && !yard && !her && !plaza && f.inside("p", x, z);
       if (f.inside("w", x, z)) water[k] = 1;
       B[k * 4] = green ? 255 : 0;
       B[k * 4 + 1] = her ? 255 : 0;
       B[k * 4 + 2] = plaza ? 255 : 0;
-      B[k * 4 + 3] = major && !green && !her ? 255 : 0;
+      B[k * 4 + 3] = major && !green && !yard && !her ? 255 : 0;
       C[k * 3] = zn.side;
       C[k * 3 + 1] = r[2] >= 1 ? zn.road : zn.alley;
-      C[k * 3 + 2] = park ? G.asphalt : zn.lot;
+      C[k * 3 + 2] = yard ? G.bak : park ? G.asphalt : zn.lot;
       RY[k] = f.over?.sunk(x, z) ? 0 : green || her ? f.raise(r[0], r[1]) + 0.04 : f.raise(r[0], r[1]);
       HY[k] = heightAt(x, z);
       any = true;
@@ -296,7 +317,8 @@ export function* chunkSteps(f: StreetField, cx: number, cz: number, heightAt: (x
   g.setAttribute("aB", new THREE.Uint8BufferAttribute(new Uint8Array(aB.map((v) => Math.round(v))), 4, true));
   g.setAttribute("aC", new THREE.Uint8BufferAttribute(new Uint8Array(aC), 4));
   g.setIndex(pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
-  const cut = f.over ? carve(g, f.over.band) : g;
+  let cut = f.over ? carve(g, f.over.band) : g;
+  for (const p of f.ponds) if (Math.hypot(p.x - x0 - size / 2, p.z - z0 - size / 2) < p.r + size * 0.71 && cut.getAttribute("position").count) cut = carve(cut, p.band);
   if (!cut.getAttribute("position").count) return null;
   cut.computeBoundingSphere();
   const m = new THREE.Mesh(cut, mat);

@@ -58,6 +58,8 @@ void main(){
   private wetRT!: THREE.WebGLRenderTarget;
   /** 젖은 길 반사를 쓸지 (비교해 볼 때 끔) */
   useWet = true;
+  /** 가까운 물 표면 높이 둘 (없으면 -999): 맑은 날에도 여기만 반사 */
+  readonly water = new THREE.Vector2(-999, -999);
   private mOut = mk(
     `varying vec2 vUv; uniform sampler2D t, tB1, tB2, tAO, tW; uniform vec2 px; uniform float uExp, uBloom, uWetOn, uNightP, uAOon, uSeed, uSharp; uniform vec3 uTint;
 vec3 aces(vec3 v){ // RRT+ODT 맞춤 (Hill)
@@ -146,7 +148,7 @@ void main(){
       a.uNF.value.set(cam.near, cam.far);
       this.pass(this.mAO, this.ao);
     }
-    const wet = this.useWet && U.uWet.value > 0.01;
+    const wet = this.useWet && (U.uWet.value > 0.01 || Math.max(this.water.x, this.water.y) > -900);
     if (wet) {
       const a = this.mWet.uniforms, t = Math.tan((cam.fov * Math.PI) / 360);
       a.t.value = this.rt.texture;
@@ -157,6 +159,7 @@ void main(){
       a.uCam.value.copy(cam.matrixWorld);
       a.uTime.value = U.uTime.value;
       a.uWet.value = U.uWet.value;
+      a.uLev.value.copy(this.water);
       this.pass(this.mWet, this.wetRT);
     }
     u.uWetOn.value = wet ? 1 : 0;
