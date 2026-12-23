@@ -73,8 +73,9 @@ const START = { ko: "🚶 골목 걷기", en: "🚶 Walk the streets", zh: "🚶
 /** 디오라마 보기에서 거리 높이 3인칭 걷기를 시작하는 버튼 */
 export function WalkStart({ locale, onStart }: { locale: L; onStart: () => void }) {
   return (
-    <button className={s.start} onClick={onStart}>
-      {START[locale]}
+    <button className={s.start} onClick={onStart} aria-label={START[locale].slice(2)} title={START[locale].slice(2)}>
+      <span aria-hidden>🚶</span>
+      <span className={s.startTxt}>{START[locale].slice(2)}</span>
     </button>
   );
 }

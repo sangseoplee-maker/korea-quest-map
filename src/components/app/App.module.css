@@ -1320,3 +1320,20 @@
     scale: none;
   }
 }
+
+/* 첫 화면 비율 (2026-12-23 밤): 휴대폰에서 아래 탭 64→56px, 글씨 11px — 지도를 더 넓게 */
+@media (max-width: 520px) {
+  .shell {
+    --tabh: calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+  .tabbar button {
+    min-height: 48px;
+    gap: 2px;
+    font-size: 11px;
+    padding: 4px 0;
+  }
+  .tabbar button svg {
+    width: 22px;
+    height: 22px;
+  }
+}
