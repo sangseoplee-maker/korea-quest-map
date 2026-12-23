@@ -461,11 +461,11 @@ export function buildCheonggye(o: CgOpt): CgStream | null {
   // ── 징검다리와 제1세월교
   for (const g of DATA.steps as number[]) {
     if (!has(g)) continue;
-    // 양쪽 산책로 가장자리까지 건너갈 수 있게 (물길 폭만 놓으면 한두 걸음이 빔)
+    // 양쪽 산책로 가장자리까지 건너갈 수 있게 (물길 폭만 놓으면 한두 걸음이 빔). 물가 풀밭 위의 돌은 풀보다 조금 높게
     const t = fr.at(g), a0 = Math.max(t.w + 0.3, prof(t, -1).pi - 0.55), a1 = Math.max(t.w + 0.3, prof(t, 1).pi - 0.55), k = Math.round((a0 + a1) / 1.05);
     for (let i = 0; i <= k; i++) {
       const off = -a0 + ((a0 + a1) * i) / k, p = pt(t, off, 0, (R() - 0.5) * 0.2), a = (R() - 0.5) * 0.14;
-      lay.box("step", t.g - gA, p.x, Y.bed, p.z, 0.95 + R() * 0.2, Y.path - Y.bed - 0.06 + R() * 0.05, 0.66 + R() * 0.12, t.tx * Math.cos(a) - t.tz * Math.sin(a), t.tz * Math.cos(a) + t.tx * Math.sin(a));
+      lay.box("step", t.g - gA, p.x, Y.bed, p.z, 0.95 + R() * 0.2, Y.path - Y.bed - (Math.abs(off) > t.w ? -0.02 : 0.06) + R() * 0.05, 0.66 + R() * 0.12, t.tx * Math.cos(a) - t.tz * Math.sin(a), t.tz * Math.cos(a) + t.tx * Math.sin(a));
     }
   }
   if (has(-544)) {

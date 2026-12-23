@@ -142,7 +142,11 @@ export class Solid {
   }
 
   private hitK = 0;
-  /** (x, z)에서 y+턱 아래로 가장 높은 디딜 면의 높이 (없으면 -Infinity). 마지막에 찾은 면의 성질은 floorKind */
+  private hitH = 0;
+  /**
+   * (x, z)에서 y 아래로 가장 높은 디딜 면 (없으면 -Infinity). 높이·성질은 hitH·hitK.
+   * 돌 옆으로 살짝 솟은 풀·바위에 막히지 않게, 못 디디는 면은 15cm 낮게 쳐서 고름
+   */
   private down(x: number, z: number, y: number) {
     const l = this.at(x, z);
     let best = -Infinity;
@@ -156,10 +160,12 @@ export class Solid {
       const px = x - ax, pz = z - az, s = (px * wz - pz * wx) / d, t = (ux * pz - uz * px) / d;
       if (s < -1e-4 || t < -1e-4 || s + t > 1.0002) continue;
       const h = ay + s * uy + t * wy;
-      if (h > y || h <= best) continue;
+      const v = this.K[id] === 1 ? h - 0.15 : h;
+      if (h > y || v <= best) continue;
       const nx = uy * wz - uz * wy, nz = ux * wy - uy * wx;
       if (d * d < 0.3 * (nx * nx + nz * nz + d * d)) continue; // 57도보다 가파르면 벽
-      best = h;
+      best = v;
+      this.hitH = h;
       this.hitK = this.K[id];
     }
     return best;
@@ -167,17 +173,18 @@ export class Solid {
   floorKind = 0;
   /** 발밑 바닥: base(그 자리 땅, 없으면 -Infinity)와 모형 면 가운데 y+턱 아래로 가장 높은 것. 작은 틈(징검다리)은 발 너비(반지름 27cm)로 건넘 */
   floor(x: number, z: number, y: number, base: number) {
-    let best = base <= y + STEP ? base : -Infinity;
+    let best = base <= y + STEP ? base : -Infinity, at = best;
     this.floorKind = 0;
     for (let i = -1; i < 6; i++) {
       const r = i < 0 ? 0 : 0.27;
       const h = this.down(x + Math.cos(i * 1.0472) * r, z + Math.sin(i * 1.0472) * r, y + STEP);
       if (h > best + 1e-4) {
         best = h;
+        at = this.hitH;
         this.floorKind = this.hitK;
       }
     }
-    return best;
+    return at;
   }
 
   private out = { x: 0, z: 0, d: 0, inside: false };

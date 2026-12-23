@@ -69,6 +69,7 @@ const TILE = 128;
 /** 궁궐 문을 열고 모형 벽에서 막히게 하는 지역 */
 const PALACE = new Set(["gyeongbok", "jongno"]);
 const tmpV = new THREE.Vector3();
+const tmpB = new THREE.Box3();
 
 const NAMES: Record<string, SolidKind> = {
   // 청계천: 물·풀밭은 못 디디고, 난간은 막히지만 카메라는 지나 봄
@@ -83,7 +84,9 @@ const solidKind = (m: THREE.Mesh): SolidKind => {
   if (/leaf|pine|hedge|blossom|tree|glow|halo/i.test(m.name)) return -1;
   const mat = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.MeshStandardMaterial;
   if (!mat || mat.alphaTest > 0 || mat.blending === THREE.AdditiveBlending || (mat.transparent && !mat.depthWrite)) return -1;
-  return mat.transparent && mat.opacity < 0.9 ? 2 : 0;
+  if (!mat.transparent || mat.opacity >= 0.9) return 0;
+  const b = tmpB.setFromObject(m);
+  return b.max.y - b.min.y < 0.1 ? 1 : 2; // 납작하고 비치는 판은 물 (분수·연못), 서 있으면 유리
 };
 
 /** 지도의 청계천 모형을 거리 바닥에 맞춰 읽기 */
