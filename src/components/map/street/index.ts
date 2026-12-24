@@ -972,7 +972,7 @@ export class StreetWorld {
   blocked(x: number, z: number, y?: number) {
     const s = this.surface(x, z, y);
     if (s.wall) return true;
-    if (!s.on && (this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.3 || !this.field.open(x, z, 0.35, !this.solid))) return true;
+    if (!s.on && (this.field.building(x, z) >= 0 || (!this.firm && this.field.ghost(x, z)) || this.field.wall(x, z) < 0.3 || !this.field.open(x, z, 0.35, !this.solid))) return true;
     if (this.solid) {
       const h = this.under(x, z, y ?? s.y);
       if (h === -Infinity || this.footKind === 1 || !this.solid.free(x, z, h)) return true;
@@ -981,7 +981,7 @@ export class StreetWorld {
     return this.life.hit(x, z);
   }
   /** 가려는 자리를 벽·기둥 겉으로 밀어냄 (못 가면 null) */
-  slide(x: number, z: number, y?: number, solid: Solid | null = null): [number, number] | null {
+  slide(x: number, z: number, y?: number, solid: Solid | null = null, loose = false): [number, number] | null {
     if (!this.firm) {
       const deck = this.surface(x, z);
       if (deck.wall || (deck.on && deck.y > Y0 + this.H(x, z) + 0.6)) {
@@ -1018,6 +1018,12 @@ export class StreetWorld {
       if (!b) return null;
       [x, z] = b;
     }
+    // 명소 모형이 선 자리: 이미 안이면(걷기 시작한 자리) 나올 때까지는 그냥 둠
+    if (!this.firm && !loose && this.field.ghost(x, z)) {
+      const b = this.nudge(x, z, (p, q) => this.field.ghost(p, q));
+      if (!b) return null;
+      [x, z] = b;
+    }
     if (this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.25 || !this.field.open(x, z, 0.3, !this.solid) || this.life.hit(x, z)) return null;
     return [x, z];
   }
@@ -1026,9 +1032,10 @@ export class StreetWorld {
     const { hw, hd } = this.h;
     // 이미 모형에 끼어 있으면(걷기 시작한 자리 등) 빠져나올 때까지 모형 벽은 없는 셈
     const solid = this.solid && this.solid.free(p.x, p.z, p.y, BODY - 0.08) ? this.solid : null;
+    const loose = !this.firm && this.field.ghost(p.x, p.z);
     for (const a of [0, 0.6, -0.6, 1.2, -1.2]) {
       const c = Math.cos(a), s = Math.sin(a), k = a ? c : 1;
-      const q = this.slide(p.x + (dx * c - dz * s) * k, p.z + (dx * s + dz * c) * k, p.y, solid);
+      const q = this.slide(p.x + (dx * c - dz * s) * k, p.z + (dx * s + dz * c) * k, p.y, solid, loose);
       if (!q || Math.abs(q[0]) > hw - 2 || Math.abs(q[1]) > hd - 2) continue;
       // 밀려서 되돌아가면 안 간 것
       if ((q[0] - p.x) * dx + (q[1] - p.z) * dz < -1e-5) continue;

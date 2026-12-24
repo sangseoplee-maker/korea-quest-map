@@ -18,7 +18,7 @@ MATS = [
     "GB_tile", "GB_ridge", "GB_ridgeCap", "GB_soffit", "GB_rim", "GB_band", "GB_bracket", "GB_column", "GB_lattice", "GB_plaster",
     "GB_gable", "GB_ashlar", "GB_paving", "GB_granite", "GB_dark", "GB_door", "GB_wood", "GB_stoneLight",
     "GB_floor", "GB_water", "GB_grass", "GB_earth", "GB_pine", "GB_bark", "GB_leaf", "GB_white", "GB_gold",
-    "GB_glass", "GB_hedge", "GB_flower", "GB_tileFloor",
+    "GB_glass", "GB_hedge", "GB_flower", "GB_tileFloor", "GB_dsWall", "GB_dsTop", "GB_dsRoof",
     "GB_brick", "GB_tileBlue", "GB_shin", "GB_bronze", "GB_lawn", "GB_sand",
 ]
 COLORS = {
@@ -29,7 +29,7 @@ COLORS = {
     "GB_wood": (0.42, 0.29, 0.2), "GB_stoneLight": (0.85, 0.83, 0.78), "GB_floor": (0.55, 0.4, 0.27), "GB_water": (0.25, 0.6, 0.75),
     "GB_grass": (0.35, 0.55, 0.3), "GB_earth": (0.7, 0.62, 0.5), "GB_pine": (0.18, 0.35, 0.2), "GB_bark": (0.35, 0.22, 0.15),
     "GB_leaf": (0.45, 0.55, 0.3), "GB_white": (0.93, 0.92, 0.88), "GB_gold": (0.75, 0.6, 0.25),
-    "GB_glass": (0.7, 0.85, 0.9), "GB_hedge": (0.3, 0.42, 0.22), "GB_flower": (0.85, 0.45, 0.55), "GB_tileFloor": (0.7, 0.55, 0.45),
+    "GB_glass": (0.7, 0.85, 0.9), "GB_dsWall": (0.9, 0.93, 0.93), "GB_dsTop": (0.9, 0.93, 0.93), "GB_dsRoof": (0.88, 0.92, 0.93), "GB_hedge": (0.3, 0.42, 0.22), "GB_flower": (0.85, 0.45, 0.55), "GB_tileFloor": (0.7, 0.55, 0.45),
     "GB_brick": (0.55, 0.32, 0.25), "GB_tileBlue": (0.2, 0.36, 0.56), "GB_shin": (0.36, 0.35, 0.33), "GB_bronze": (0.45, 0.38, 0.25),
     "GB_lawn": (0.45, 0.68, 0.33), "GB_sand": (0.85, 0.8, 0.7),
 }

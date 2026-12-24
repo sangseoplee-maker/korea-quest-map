@@ -20,7 +20,7 @@ const WPOS_V = `#include <project_vertex>
   vDW = (modelMatrix * dW).xyz;`;
 
 /** 셰이더를 끼운 재질. 지도에 놓을 때 복제해도(clone) 셰이더가 따라가게 함 */
-function patched(m: THREE.MeshStandardMaterial, key: string, fn: (s: THREE.WebGLProgramParametersWithUniforms) => void) {
+export function patched(m: THREE.MeshStandardMaterial, key: string, fn: (s: THREE.WebGLProgramParametersWithUniforms) => void) {
   m.onBeforeCompile = fn;
   m.customProgramCacheKey = () => key;
   m.clone = function (this: THREE.MeshStandardMaterial) {

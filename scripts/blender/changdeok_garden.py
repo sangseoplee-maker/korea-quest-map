@@ -19,8 +19,8 @@
 - 주합루: 연못 북쪽 언덕 위 2층 누각(아래층 규장각), 정면 5칸·측면 4칸 팔작(OSM 18×14m). 앞에 3단 화계, 어수문(가운데 큰 문)과
   양옆 작은 문, 문 좌우로 대나무를 엮은 취병(생울타리). 서향각은 주합루 왼쪽(서쪽)에서 동쪽을 봄. 영화당은 연못 동쪽에서 서쪽을 봄.
 - 대온실: 1909년, 정면 33m·측면 14.65m·높이 10.5m, 주철·목재 뼈대에 유리, 흰색 가는 부재, 외벽 아래 화강석.
-  가운데가 높은 반원통(볼트) 유리지붕, 좌우 날개는 박공 유리지붕, 양 끝 전실, 앞(남) 출입 현관, 뒤(북) 덧붙은 칸(OSM 윤곽 그대로).
-  앞뜰은 기하학적 서양식 화단과 둥근 분수대.
+  관광공사 사진 대조: 우진각 유리지붕 두 겹(사이에 채광창 층), 용마루 꽃 장식, 칸마다 엇갈린 창살·별꼴 교창·빗살띠,
+  남쪽 가운데와 동쪽 끝 박공 현관, 뒤(북) 흰 널벽 덧칸(OSM 윤곽 그대로). 앞뜰은 서양식 화단과 둥근 분수대.
 """
 import os
 import sys
@@ -266,139 +266,147 @@ BG.finish()
 D = Part("Daeonsil")
 DG = Part("DaeonsilGround")
 X, Z = 16.5, 7.3  # 본채 반너비·반깊이 (33 × 14.65)
-XC, XV = 5.5, 14.0  # 가운데 볼트 반너비 · 전실 시작
-BASE = 0.8  # 화강석 밑벽 윗면
-WE, WR = 4.0, 6.0  # 날개 처마·용마루
-VE, VR = 3.6, 5.4  # 전실 처마·용마루
-CW = 6.8  # 가운데 벽 위
-CROWN = 10.5
-R_ = (XC ** 2 + (CROWN - CW) ** 2) / (2 * (CROWN - CW))
-YC = CROWN - R_
-TH0 = math.asin(XC / R_)
-PX, PZ = 4.0, 3.6  # 앞 현관 반너비·깊이
+BASE = 1.15  # 화강석 밑벽 윗면
+WY = 5.35  # 벽 위 (아래 지붕 처마)
+IN = 2.9  # 채광창 층이 안으로 물러난 만큼
+C0, C1 = 6.95, 8.1  # 채광창 층 아래·위
+RY = 10.4  # 용마루
+UX, UZ = X - IN, Z - IN
+PX, PZ = 4.0, 3.6  # 남쪽 가운데 현관 반너비·깊이 (OSM)
+EZ, EX = 1.75, 2.7  # 동쪽 끝 작은 현관 반너비·깊이
 AX_, AZ = 4.9, 7.6  # 뒤 덧칸 반너비·깊이
-AE, AR = 3.8, 5.6
 
 
-def glass_wall(P, a, b, y0, y1, step=1.1, trans=(2.4,)):
-    """유리벽 (a→b, 바깥 = 진행 방향 오른쪽) + 흰 살대"""
+def panel(P, a, b, y0, y1, mat, bay, top=None):
+    """무늬 벽 한 줄 (a→b, 칸 너비 bay): 칸마다 흰 기둥. 무늬 가로 1 = 한 칸"""
     ax, az = a
     bx, bz = b
-    P.face2([(ax, y0, az), (bx, y0, bz), (bx, y1, bz), (ax, y1, az)], "GB_glass")
     ln = math.hypot(bx - ax, bz - az)
-    n = max(1, round(ln / step))
+    n = max(1, round(ln / bay))
+    P.face([(ax, y0, az), (bx, y0, bz), (bx, y1, bz), (ax, y1, az)], mat, [(0, 0), (n, 0), (n, 1), (0, 1)])
     for k in range(n + 1):
         t = k / n
-        x, z = ax + (bx - ax) * t, az + (bz - az) * t
-        P.box(0.12, y1 - y0, 0.12, "GB_white", x, y0, z)
-    for yy in (y0,) + tuple(y0 + t for t in trans if y0 + t < y1 - 0.3) + (y1 - 0.1,):
-        P.beam((ax, yy, az), (bx, yy, bz), 0.12, 0.12, "GB_white")
+        P.box(0.15, y1 - y0, 0.15, "GB_white", ax + (bx - ax) * t, y0, az + (bz - az) * t)
+    for yy, w in ((y0, 0.22), (y1 - 0.1, 0.2)):
+        P.beam((ax, yy, az), (bx, yy, bz), w, 0.14, "GB_white")
 
 
-def glass_poly(P, pts, step=1.1, vertical=True):
-    """세로 유리면 다각형 (박공 끝·볼트 끝) + 세로 살대"""
-    P.face2(pts, "GB_glass")
-    n = len(pts)
-    for i in range(n):
-        P.beam(pts[i], pts[(i + 1) % n], 0.12, 0.12, "GB_white")
+def slope(P, e0, e1, t0, t1, ribs=4.6, w=0.17):
+    """유리지붕 한 면 (처마 e0→e1, 위 t0→t1): 살은 처마에 직각, 굵은 서까래는 ribs 간격"""
+    ln = math.hypot(e1[0] - e0[0], e1[2] - e0[2])
+    ux, uz = (e1[0] - e0[0]) / ln, (e1[2] - e0[2]) / ln
+    U = lambda p: (((p[0] - e0[0]) * ux + (p[2] - e0[2]) * uz) / 1.2, (p[1] - e0[1]) / (max(t0[1], t1[1]) - e0[1]))
+    pts = [e0, e1, t1, t0] if t0 != t1 else [e0, e1, t0]
+    P.face(pts, "GB_dsRoof", [U(p) for p in pts])
+    for a, b in ((e0, t0), (e1, t1)):
+        P.beam(a, b, 0.24, 0.2, "GB_white")
+    P.beam(e0, e1, 0.34, 0.2, "GB_white")
+    n = max(1, round(ln / ribs))
+    for k in range(1, n):
+        d = ln * k / n
+        x, z = e0[0] + ux * d, e0[2] + uz * d
+        # 위 변이나 추녀와 만나는 곳까지
+        a0, a1 = (t0[0] - e0[0]) * ux + (t0[2] - e0[2]) * uz, (t1[0] - e0[0]) * ux + (t1[2] - e0[2]) * uz
+        f = min(1.0, d / a0 if a0 > 0.01 else 1.0, (ln - d) / (ln - a1) if ln - a1 > 0.01 else 1.0)
+        nx, nz = t0[0] - e0[0] - ux * a0, t0[2] - e0[2] - uz * a0
+        P.beam((x, e0[1], z), (x + nx * f, e0[1] + (t0[1] - e0[1]) * f, z + nz * f), w, 0.14, "GB_white")
 
 
-def gable_roof(P, x0, x1, half, eave, ridge, along="x", cz=0.0, cx=0.0, step=1.1):
-    """박공 유리지붕: along 방향으로 용마루, 반폭 half. 서까래(흰 살) step 간격"""
-    if along == "x":
-        for s in (-1, 1):
-            q = [(x0, eave, cz + s * half), (x1, eave, cz + s * half), (x1, ridge, cz), (x0, ridge, cz)]
-            P.face2(q, "GB_glass")
-        n = max(1, round(abs(x1 - x0) / step))
-        for k in range(n + 1):
-            x = x0 + (x1 - x0) * k / n
-            for s in (-1, 1):
-                P.beam((x, eave, cz + s * half), (x, ridge, cz), 0.1, 0.12, "GB_white")
-        P.beam((x0, ridge, cz), (x1, ridge, cz), 0.2, 0.2, "GB_white")
-        for s in (-1, 1):
-            P.beam((x0, eave, cz + s * (half + 0.15)), (x1, eave, cz + s * (half + 0.15)), 0.25, 0.18, "GB_white")
-    else:
-        for s in (-1, 1):
-            q = [(cx + s * half, eave, x0), (cx + s * half, eave, x1), (cx, ridge, x1), (cx, ridge, x0)]
-            P.face2(q, "GB_glass")
-        n = max(1, round(abs(x1 - x0) / step))
-        for k in range(n + 1):
-            z = x0 + (x1 - x0) * k / n
-            for s in (-1, 1):
-                P.beam((cx + s * half, eave, z), (cx, ridge, z), 0.1, 0.12, "GB_white")
-        P.beam((cx, ridge, x0), (cx, ridge, x1), 0.2, 0.2, "GB_white")
-        for s in (-1, 1):
-            P.beam((cx + s * (half + 0.15), eave, x0), (cx + s * (half + 0.15), eave, x1), 0.25, 0.18, "GB_white")
+def crest(P, a, b, step=0.62):
+    """용마루 위 작은 꽃 장식 줄"""
+    ln = math.hypot(b[0] - a[0], b[2] - a[2])
+    n = max(1, round(ln / step))
+    P.beam((a[0], a[1] + 0.12, a[2]), (b[0], b[1] + 0.12, b[2]), 0.05, 0.05, "GB_white")
+    for k in range(n + 1):
+        t = k / n
+        x, z = a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t
+        P.cyl(0.035, 0.03, 0.34, 4, "GB_white", x, a[1], z)
+        P.cyl(0.02, 0.1, 0.1, 6, "GB_white", x, a[1] + 0.3, z)
 
 
-# 화강석 밑벽 + 바닥 (본채·현관·덧칸)
-for (x0, x1, z0, z1) in [(-X, X, -Z, Z), (-PX, PX, Z, Z + PZ), (-AX_, AX_, -Z - AZ, -Z)]:
-    D.box(x1 - x0, BASE, z1 - z0, "GB_granite", (x0 + x1) / 2, 0, (z0 + z1) / 2, 0, ((x1 - x0) / 1.6, 1.5))
-    D.box(x1 - x0 - 0.4, 0.04, z1 - z0 - 0.4, "GB_tileFloor", (x0 + x1) / 2, BASE, (z0 + z1) / 2, 0, ((x1 - x0) / 2, (z1 - z0) / 2))
-D.box(2 * X + 0.3, 0.12, 2 * Z + 0.3, "GB_stoneLight", 0, BASE - 0.1, 0)
-# 앞 돌계단
+# 화강석 밑벽 세 켜 + 바닥
+for (x0, x1, z0, z1) in [(-X, X, -Z, Z), (-PX, PX, Z, Z + PZ), (X, X + EX, -EZ, EZ)]:
+    w, d = x1 - x0, z1 - z0
+    D.box(w + 0.36, 0.42, d + 0.36, "GB_granite", (x0 + x1) / 2, 0, (z0 + z1) / 2, 0, (w / 1.6, 0.6))
+    D.box(w + 0.12, BASE - 0.42 - 0.14, d + 0.12, "GB_granite", (x0 + x1) / 2, 0.42, (z0 + z1) / 2, 0, (w / 1.6, 1.0))
+    D.box(w + 0.34, 0.14, d + 0.34, "GB_stoneLight", (x0 + x1) / 2, BASE - 0.14, (z0 + z1) / 2, 0, (w / 1.6, 0.2))
+    D.box(w - 0.4, 0.04, d - 0.4, "GB_tileFloor", (x0 + x1) / 2, BASE, (z0 + z1) / 2, 0, (w / 2, d / 2))
 steps(D, 0, 0, Z + PZ, BASE, 3.2, 1)
-# 본채 벽: 전실(양 끝) · 날개 · 가운데 — 앞뒤 면
-for s in (-1, 1):
-    zz = s * Z
-    for xa, xb, top in [(-X, -XV, VE), (-XV, -XC, WE), (-XC, -PX if s > 0 else -AX_, CW), (PX if s > 0 else AX_, XC, CW), (XC, XV, WE), (XV, X, VE)]:
-        glass_wall(D, (xa, zz), (xb, zz), BASE, top)
-# 양 끝 벽 + 날개·가운데 옆벽
+D.box(2.6, 0.5, 3.4, "GB_granite", X + EX + 1.3, 0, 0, 0, (1.6, 0.4))
+D.box(1.2, 0.25, 3.4, "GB_granite", X + EX + 3.2, 0, 0, 0, (1, 0.2))
+# 본채 벽 (현관·뒤 덧칸 자리는 비움)
+BAY = 1.5
+panel(D, (-X, Z), (-PX, Z), BASE, WY, "GB_dsWall", BAY)
+panel(D, (PX, Z), (X, Z), BASE, WY, "GB_dsWall", BAY)
+panel(D, (X, Z), (X, EZ), BASE, WY, "GB_dsWall", BAY)
+panel(D, (X, -EZ), (X, -Z), BASE, WY, "GB_dsWall", BAY)
+panel(D, (X, -Z), (AX_, -Z), BASE, WY, "GB_dsWall", BAY)
+panel(D, (-AX_, -Z), (-X, -Z), BASE, WY, "GB_dsWall", BAY)
+panel(D, (-X, -Z), (-X, Z), BASE, WY, "GB_dsWall", BAY)
 for sx in (-1, 1):
-    glass_wall(D, (sx * X, -Z), (sx * X, Z), BASE, VE)
-    # 전실 박공 끝 (세모)
-    glass_poly(D, [(sx * X, VE, -Z), (sx * X, VE, Z), (sx * X, VR, 0)])
-    glass_poly(D, [(sx * XV, VE, -Z), (sx * XV, VE, Z), (sx * XV, WE, Z), (sx * XV, WR, 0), (sx * XV, WE, -Z)])
-    # 가운데 볼트 옆벽 (날개 지붕 위로 나온 부분)
-    glass_poly(D, [(sx * XC, WE, -Z), (sx * XC, WE, Z), (sx * XC, CW, Z), (sx * XC, CW, -Z)])
-    D.beam((sx * XC, CW, -Z), (sx * XC, CW, Z), 0.3, 0.22, "GB_white")
-# 날개·전실 박공 유리지붕
+    for sz in (-1, 1):
+        D.box(0.34, WY - BASE, 0.34, "GB_white", sx * X, BASE, sz * Z)
+# 아래 우진각 유리지붕 (채광창 층까지)
+o = 0.36
+def ring4(hx, hz, y):
+    return [(-hx, y, hz), (hx, y, hz), (hx, y, -hz), (-hx, y, -hz)]
+E, T = ring4(X + o, Z + o, WY), ring4(UX, UZ, C0)
+for k in range(4):
+    slope(D, E[k], E[(k + 1) % 4], T[k], T[(k + 1) % 4])
+# 채광창 층
+Q = [(-UX, UZ), (UX, UZ), (UX, -UZ), (-UX, -UZ)]
+for k in range(4):
+    panel(D, Q[k], Q[(k + 1) % 4], C0 - 0.05, C1, "GB_dsTop", 1.36)
+# 위 우진각 지붕 + 용마루 꽃 장식
+E = ring4(UX + o, UZ + o, C1)
+RX = UX - UZ + 0.6
+S0, S1 = (-RX, RY, 0.0), (RX, RY, 0.0)
+slope(D, E[0], E[1], S0, S1)
+slope(D, E[1], E[2], S1, S1)
+slope(D, E[2], E[3], S1, S0)
+slope(D, E[3], E[0], S0, S0)
+D.beam(S0, S1, 0.3, 0.22, "GB_white")
+crest(D, (-RX, RY + 0.2, 0), (RX, RY + 0.2, 0))
+
+
+def porch(P, hw, dep, eave, ridge, back, door, ry, tx, tz):
+    """박공 현관 (남쪽을 봄, 뒤로 back 만큼 지붕이 이어짐)"""
+    P.push(ry, tx, 0, tz)
+    panel(P, (-hw, 0), (-hw, dep), BASE, eave, "GB_dsWall", 1.2)
+    panel(P, (hw, dep), (hw, 0), BASE, eave, "GB_dsWall", 1.2)
+    panel(P, (-hw, dep), (-door, dep), BASE, eave, "GB_dsWall", 1.2)
+    panel(P, (door, dep), (hw, dep), BASE, eave, "GB_dsWall", 1.2)
+    P.face([(-door, BASE, dep), (door, BASE, dep), (door, eave, dep), (-door, eave, dep)], "GB_dsWall", [(0, 0), (2, 0), (2, 1), (0, 1)])
+    for x in (-door, 0, door):
+        P.box(0.13, eave - BASE, 0.17, "GB_white", x, BASE, dep)
+    P.face([(-hw, eave, dep), (hw, eave, dep), (0, ridge, dep)], "GB_dsTop", [(0, 0), (4, 0), (2, 1)])
+    for r in (0.45, 0.8):  # 박공 부챗살
+        k = 10
+        for i in range(k):
+            a0, a1 = math.pi * i / k, math.pi * (i + 1) / k
+            q = (ridge - eave) * r
+            P.beam((math.cos(a0) * q * 1.3, eave + math.sin(a0) * q * 0.86, dep + 0.03), (math.cos(a1) * q * 1.3, eave + math.sin(a1) * q * 0.86, dep + 0.03), 0.07, 0.07, "GB_white")
+    e = 0.3
+    slope(P, (-hw - e, eave, -back), (-hw - e, eave, dep + e), (0, ridge, -back), (0, ridge, dep + e), 1.6, 0.12)
+    slope(P, (hw + e, eave, dep + e), (hw + e, eave, -back), (0, ridge, dep + e), (0, ridge, -back), 1.6, 0.12)
+    P.beam((0, ridge, -back), (0, ridge, dep + e), 0.2, 0.2, "GB_white")
+    crest(P, (0, ridge + 0.18, 0.2), (0, ridge + 0.18, dep + e), 0.5)
+    P.pop()
+
+
+porch(D, PX, PZ, WY, 7.35, 3.3, 1.25, 0.0, 0.0, Z)
+porch(D, EZ, EX, 4.3, 5.35, 0.9, 0.85, math.pi / 2, X, 0.0)
+# 뒤 덧칸: 흰 널벽에 작은 창, 흰 맞배지붕
+D.box(2 * AX_, 4.2, AZ, "GB_white", 0, 0, -Z - AZ / 2)
+for k in range(14):
+    D.box(2 * AX_ + 0.05, 0.03, AZ + 0.05, "GB_stoneLight", 0, 0.3 + k * 0.28, -Z - AZ / 2)
 for sx in (-1, 1):
-    gable_roof(D, sx * XC, sx * XV, Z, WE, WR)
-    gable_roof(D, sx * XV, sx * X, Z, VE, VR)
-# 가운데 반원통 볼트 (축 = 남북)
-NA, NZ_ = 14, 12
-D.grid(NA, NZ_, lambda i, j: (R_ * math.sin(-TH0 + 2 * TH0 * i / NA), YC + R_ * math.cos(-TH0 + 2 * TH0 * i / NA), -Z + 2 * Z * j / NZ_),
-       lambda i, j: (i / NA, j / NZ_), "GB_glass", up_f, smooth=True)
-D.grid(NA, NZ_, lambda i, j: (R_ * math.sin(-TH0 + 2 * TH0 * i / NA), YC + R_ * math.cos(-TH0 + 2 * TH0 * i / NA), -Z + 2 * Z * j / NZ_),
-       lambda i, j: (i / NA, j / NZ_), "GB_glass", down_f, smooth=True)
-for j in range(NZ_ + 1):  # 아치 갈비
-    z = -Z + 2 * Z * j / NZ_
-    for i in range(NA):
-        a0, a1 = -TH0 + 2 * TH0 * i / NA, -TH0 + 2 * TH0 * (i + 1) / NA
-        D.beam((R_ * math.sin(a0), YC + R_ * math.cos(a0), z), (R_ * math.sin(a1), YC + R_ * math.cos(a1), z), 0.14 if j % 3 else 0.24, 0.16, "GB_white")
-for i in range(0, NA + 1, 2):  # 도리
-    a = -TH0 + 2 * TH0 * i / NA
-    D.beam((R_ * math.sin(a), YC + R_ * math.cos(a), -Z), (R_ * math.sin(a), YC + R_ * math.cos(a), Z), 0.12, 0.12, "GB_white")
-# 볼트 앞뒤 끝 (아치꼴 유리 + 부챗살)
-ARC = [(R_ * math.sin(-TH0 + 2 * TH0 * i / NA), YC + R_ * math.cos(-TH0 + 2 * TH0 * i / NA)) for i in range(NA + 1)]
-for s in (-1, 1):
-    zz = s * Z
-    glass_poly(D, [(x, y, zz) for x, y in ARC])
-    for i in range(0, NA + 1, 2):
-        D.beam((0, CW, zz), (ARC[i][0], ARC[i][1], zz), 0.1, 0.1, "GB_white")
-    D.beam((-XC, CW, zz), (XC, CW, zz), 0.3, 0.25, "GB_white")
-# 꼭대기 장식 (볼트 마루 앞뒤 작은 첨탑)
-for s in (-1, 1):
-    D.cyl(0.12, 0.02, 1.0, 6, "GB_white", 0, CROWN, s * Z)
-# 앞 현관 (박공이 남쪽을 봄, 두짝 유리문)
-glass_wall(D, (-PX, Z), (-PX, Z + PZ), BASE, 4.0)
-glass_wall(D, (PX, Z + PZ), (PX, Z), BASE, 4.0)
-glass_wall(D, (-PX, Z + PZ), (-1.2, Z + PZ), BASE, 4.0)
-glass_wall(D, (1.2, Z + PZ), (PX, Z + PZ), BASE, 4.0)
-D.box(2.4, 0.3, 0.2, "GB_white", 0, 3.0, Z + PZ)
-for sx in (-1, 0, 1):
-    D.box(0.14, 3.0 - BASE, 0.16, "GB_white", sx * 1.2, BASE, Z + PZ)
-D.face2([(-1.2, BASE, Z + PZ), (1.2, BASE, Z + PZ), (1.2, 3.0, Z + PZ), (-1.2, 3.0, Z + PZ)], "GB_glass")
-glass_poly(D, [(-1.2, 3.3, Z + PZ), (1.2, 3.3, Z + PZ), (1.2, 4.0, Z + PZ), (-1.2, 4.0, Z + PZ)])
-glass_poly(D, [(-PX, 4.0, Z + PZ), (PX, 4.0, Z + PZ), (0, 6.0, Z + PZ)])
-gable_roof(D, Z, Z + PZ + 0.3, PX, 4.0, 6.0, along="z")
-# 뒤 덧칸
-glass_wall(D, (AX_, -Z - AZ), (AX_, -Z), BASE, AE)
-glass_wall(D, (-AX_, -Z), (-AX_, -Z - AZ), BASE, AE)
-glass_wall(D, (-AX_, -Z - AZ), (AX_, -Z - AZ), BASE, AE)
-glass_poly(D, [(-AX_, AE, -Z - AZ), (AX_, AE, -Z - AZ), (0, AR, -Z - AZ)])
-gable_roof(D, -Z - AZ, -Z, AX_, AE, AR, along="z")
+    for zz in (-Z - 2.2, -Z - 5.2):
+        D.box(0.12, 1.3, 1.1, "GB_glass", sx * (AX_ + 0.02), 1.7, zz)
+        D.box(0.16, 0.12, 1.3, "GB_white", sx * (AX_ + 0.04), 3.0, zz)
+    D.face2([(sx * (AX_ + 0.4), 4.15, -Z - AZ - 0.3), (sx * (AX_ + 0.4), 4.15, -Z + 0.2), (0, 5.95, -Z + 0.2), (0, 5.95, -Z - AZ - 0.3)], "GB_stoneLight")
+D.face2([(-AX_, 4.2, -Z - AZ), (AX_, 4.2, -Z - AZ), (0, 5.9, -Z - AZ)], "GB_white")
+D.box(1.1, 2.2, 0.12, "GB_glass", 1.6, 0.3, -Z - AZ - 0.04)
 # 안 식물 (유리 너머로 보이는 초록)
 for i, (x, z, h) in enumerate([(-11.0, -3.0, 3.6), (-8.0, 3.5, 3.0), (-13.5, 2.0, 2.6), (10.5, -2.5, 3.4), (8.0, 3.0, 3.0), (13.0, 1.5, 2.4),
                                (-2.5, -3.0, 4.2), (2.8, 2.0, 3.8)]):
@@ -434,8 +442,16 @@ for sx in (-1, 1):
         D.box(x1 - x0 - 3.0, 0.3, 0.9, "GB_flower", cx, 0.0, cz, 0, (3, 1))
         shrub(D, cx - (x1 - x0) / 2 + 1.4, 0.0, cz, 0.55, "GB_hedge")
         shrub(D, cx + (x1 - x0) / 2 - 1.4, 0.0, cz, 0.55, "GB_hedge")
-# 디오라마 창 바닥
-ground_rect(DG, -24, 24, -19, 29, mat="GB_grass", edge="nswe")
+# 건물 앞 둥글게 다듬은 향나무 줄
+for i, x in enumerate((-15.2, -12.6, -10.1, -7.4, 6.6, 9.3, 12.0, 14.8)):
+    r = 1.15 + 0.22 * math.sin(i * 2.1)
+    for h0, h1, r0, r1 in ((0.0, 0.5, 0.82, 1.0), (0.5, 1.0, 1.0, 0.86), (1.0, 1.35, 0.86, 0.5), (1.35, 1.5, 0.5, 0.05)):
+        D.cyl(r * r0, r * r1, (h1 - h0) * r, 12, "GB_hedge", x, h0 * r, Z + 2.3 + 0.3 * math.sin(i), phase=i, top=h1 > 1.4)
+# 디오라마 창 바닥 (마사토 마당)
+ground_rect(DG, -24, 24, -19, 29, mat="GB_earth", edge="nswe")
+pine(DG, 20.0, 0.0, 12.5, 6.4, seed=2.1, lean=0.35)
+pine(DG, -19.5, 0.0, 15.0, 5.2, seed=0.7, lean=-0.4)
+pine(DG, 21.0, 0.0, -12.0, 7.5, seed=1.3, lean=0.2)
 D.finish()
 DG.finish()
 

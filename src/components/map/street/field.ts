@@ -516,7 +516,11 @@ export class StreetField {
         z0 = Math.min(z0, b[k + 1]);
         z1 = Math.max(z1, b[k + 1]);
       }
-      if (this.cleared((x0 + x1) / 2, (z0 + z1) / 2)) return;
+      if (this.cleared((x0 + x1) / 2, (z0 + z1) / 2)) {
+        // 명소 모형이 대신 선 건물: 그리지는 않지만 걸을 때 막힘 (ghost)
+        if (!this.opt.palace) for (let gx = Math.floor(x0 / GC); gx <= Math.floor(x1 / GC); gx++) for (let gz = Math.floor(z0 / GC); gz <= Math.floor(z1 / GC); gz++) push(this.ghostG, key(gx, gz), i);
+        return;
+      }
       for (let gx = Math.floor(x0 / GC); gx <= Math.floor(x1 / GC); gx++) for (let gz = Math.floor(z0 / GC); gz <= Math.floor(z1 / GC); gz++) push(this.bG, key(gx, gz), i);
       const h = Math.max(3, b[0]);
       for (let gx = Math.floor((x0 + this.hw2) / this.hc); gx <= Math.floor((x1 + this.hw2) / this.hc); gx++)
@@ -697,6 +701,15 @@ export class StreetField {
     return Math.sqrt(d);
   }
 
+  private ghostG = new Map<number, number[]>();
+  private ghostP = new Float64Array(2);
+  /** 명소 모형이 선 실제 건물 자리인가 (보행로가 지나는 문·필로티는 지나감) */
+  ghost(x: number, z: number) {
+    const l = this.ghostG.get(key(Math.floor(x / GC), Math.floor(z / GC)));
+    if (!l || !l.some((i) => inPoly(this.data.b[i], x, z, 2))) return false;
+    this.path(x, z, this.ghostP);
+    return this.ghostP[0] > 0.7;
+  }
   /** 건물 안이면 그 번호, 아니면 -1 (통로는 밖으로 침. raw면 통로도 건물 안) */
   building(x: number, z: number, raw = false) {
     const l = this.bG.get(key(Math.floor(x / GC), Math.floor(z / GC)));

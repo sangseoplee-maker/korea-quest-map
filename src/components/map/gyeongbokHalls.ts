@@ -85,6 +85,83 @@ export const GB_SPOTS: Spot[] = [
   },
 ];
 
+/** 다듬은 생울타리: 잔잎 얼룩 */
+function hedgeTex() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const x = c.getContext("2d")!;
+  x.fillStyle = "#39552a";
+  x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 5200; i++) {
+    const a = Math.sin(i * 12.9898) * 43758.5453, q = a - Math.floor(a), e = Math.sin(i * 78.233) * 12543.123, w = e - Math.floor(e);
+    x.fillStyle = ["#4d6d34", "#5f8040", "#2c4521", "#6f9049", "#44622f"][i % 5];
+    x.fillRect(q * 256, w * 256, 2 + (i % 3), 2 + (i % 2));
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(3, 1);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+type Ink = (x: CanvasRenderingContext2D, w: number, h: number, L: (x0: number, y0: number, x1: number, y1: number, t?: number) => void) => void;
+/** 창살 무늬 한 칸: 엇갈린 네모 창살, 별꼴 교창, 맨 위 빗살띠 */
+const dsWall: Ink = (x, w, h, L) => {
+  const a = h * 0.09, c = h * 0.31;
+  for (let i = -3; i < 8; i++) {
+    L(i * 22, 0, i * 22 + a, a, 3);
+    L(i * 22 + a, 0, i * 22, a, 3);
+  }
+  L(0, a, w, a, 8);
+  L(0, c, w, c, 9);
+  // 교창: 가운데로 모이는 휜 살
+  x.lineWidth = 6;
+  for (const s of [0, 1]) {
+    x.beginPath();
+    x.moveTo(s * w, c);
+    x.quadraticCurveTo(w * (s ? 0.72 : 0.28), c - 8, w / 2, a + 4);
+    x.moveTo(s * w, a + 10);
+    x.quadraticCurveTo(w * (s ? 0.8 : 0.2), (a + c) / 2 + 10, w / 2, c - 6);
+    x.stroke();
+  }
+  L(w / 2, c, w / 2, h, 9);
+  for (const s of [0, 1]) {
+    const o = (s * w) / 2, q = w / 2, H = h - c;
+    L(o + q * 0.36, c, o + q * 0.36, c + H * 0.7, 4);
+    L(o + q * 0.7, c + H * 0.22, o + q * 0.7, h, 4);
+    for (const [u0, u1, v] of [[0, 0.7, 0.22], [0.36, 1, 0.42], [0, 0.7, 0.58], [0.36, 1, 0.76], [0, 1, 0.9]]) L(o + q * u0, c + H * v, o + q * u1, c + H * v, 4);
+  }
+  L(0, h - 6, w, h - 6, 12);
+};
+const dsTop: Ink = (_x, w, h, L) => {
+  for (const u of [0.25, 0.5, 0.75]) L(w * u, 0, w * u, h, u === 0.5 ? 8 : 4);
+  for (const [u0, u1, v] of [[0, 0.25, 0.4], [0.25, 0.5, 0.62], [0.5, 0.75, 0.4], [0.75, 1, 0.62]]) L(w * u0, h * v, w * u1, h * v, 4);
+  L(0, 4, w, 4, 8);
+};
+const dsRoof: Ink = (_x, w, h, L) => {
+  for (let i = 0; i < 3; i++) L((i + 0.5) * (w / 3), 0, (i + 0.5) * (w / 3), h, 5);
+};
+function tracery(night: boolean, w: number, h: number, ink: Ink, glass: number) {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const x = c.getContext("2d")!;
+  x.fillStyle = night ? `rgba(255,214,150,${glass})` : `rgba(188,208,212,${glass})`;
+  x.fillRect(0, 0, w, h);
+  x.strokeStyle = night ? "#6b6457" : "#f4f3ee";
+  ink(x, w, h, (x0, y0, x1, y1, t = 4) => {
+    x.lineWidth = t;
+    x.beginPath();
+    x.moveTo(x0, y0);
+    x.lineTo(x1, y1);
+    x.stroke();
+  });
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.22, metalness: 0.05, ...(night ? { emissive: new THREE.Color("#ffb867"), emissiveMap: t, emissiveIntensity: 0.8 } : {}) });
+}
+
 /** glb 재질 이름 → 재질 (부를 때마다 새로: 지도는 다시 지을 때 재질을 버림) */
 export function gbMaterials(night: boolean): Record<string, THREE.Material> {
   const kit = makeKit(night);
@@ -112,7 +189,11 @@ export function gbMaterials(night: boolean): Record<string, THREE.Material> {
       side: THREE.DoubleSide,
       ...glow("#ffb867", 0.9),
     }),
-    GB_hedge: M("#4f6e3a", undefined, { roughness: 1, flatShading: true }),
+    // 대온실 창살 무늬 (흰 살은 불투명, 유리는 반투명)
+    GB_dsWall: tracery(night, 128, 360, dsWall, 0.4),
+    GB_dsTop: tracery(night, 128, 108, dsTop, 0.45),
+    GB_dsRoof: tracery(night, 128, 64, dsRoof, 0.62),
+    GB_hedge: M("#ffffff", hedgeTex(), { roughness: 1 }),
     GB_flower: M("#d9738c", undefined, { roughness: 0.9 }),
     GB_tileFloor: M("#b58b6e", undefined, { roughness: 0.85 }),
   });
@@ -124,7 +205,7 @@ export function gbMeshes(parts: GlbPart[], node: string, mats: Record<string, TH
     if (p.node !== node) continue;
     const m = new THREE.Mesh(p.geo.clone(), mats[p.mat] ?? mats.GB_granite);
     m.name = p.mat;
-    m.castShadow = p.mat !== "GB_water" && p.mat !== "GB_glass";
+    m.castShadow = p.mat !== "GB_water" && p.mat !== "GB_glass" && !p.mat.startsWith("GB_ds");
     m.receiveShadow = true;
     into.add(m);
   }

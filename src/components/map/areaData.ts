@@ -173,3 +173,21 @@ export function dropModernInHeritage(d: AreaData): AreaData {
   }
   return changed ? { ...d, b } : d;
 }
+
+/** 높이를 바닥 넓이로만 어림해 너무 높게 나온 곳 [남 위도, 서 경도, 북 위도, 동 경도, 가장 높은 m] */
+const LOW: Record<string, [number, number, number, number, number][]> = {
+  osiria: [[35.1942, 129.2129, 35.1981, 129.2168, 8.5]], // 롯데월드 어드벤처 부산: 상가·실내 놀이 건물은 1~2층
+};
+/** 위 자리의 건물은 그 높이까지만 */
+export function capHeights(d: AreaData, id: string, local: (lat: number, lon: number) => [number, number]): AreaData {
+  const L = LOW[id];
+  if (!L) return d;
+  const R = L.map(([a, o, a2, o2, h]) => [...local(a2, o), ...local(a, o2), h]);
+  return {
+    ...d,
+    b: d.b.map((v) => {
+      const q = R.find((r) => v[2] > r[0] && v[2] < r[2] && v[3] > r[1] && v[3] < r[3]);
+      return q && v[0] > q[4] ? [q[4] - (v.length % 3), ...v.slice(1)] : v;
+    }),
+  };
+}

@@ -24,7 +24,7 @@ import { VignetteShader } from "three/examples/jsm/shaders/VignetteShader.js";
 import { BrightnessContrastShader } from "three/examples/jsm/shaders/BrightnessContrastShader.js";
 import { areaExtent, areaOrigin, fromLocal, toLocal, type AreaMeta } from "@/lib/areas";
 import type { LandmarkKind } from "@/lib/places";
-import { dropModernInHeritage, type AreaData } from "./areaData";
+import { capHeights, dropModernInHeritage, type AreaData } from "./areaData";
 import { buildLandmark, LANDMARK_SCALE } from "./landmarks";
 import { buildGyeongbokHallsMap, GB_SPOTS } from "./gyeongbokHalls";
 import { DEFAULT_ENV, envLook, palette, season, type EnvLook, type EnvState } from "./environment";
@@ -518,7 +518,7 @@ export class SceneController {
   setArea(meta: AreaMeta, data: AreaData, places: MapPoint[]) {
     if (this.walk && this.meta?.id !== meta.id) this.setWalk(false); // 다른 지역으로 가면 걷기 끝
     this.meta = meta;
-    this.data = dropModernInHeritage(data); // 궁궐 안 현대식 상자 건물은 빼고
+    this.data = capHeights(dropModernInHeritage(data), meta.id, (lat, lon) => toLocal(lat, lon, areaOrigin(meta))); // 궁궐 안 현대식 상자 건물은 빼고
     this.places = places;
     this.routeW = 0;
     this.outerParts = [];
@@ -1420,7 +1420,7 @@ export class SceneController {
   }
   private dioLoading = false;
   /** 모형이 덮는 곳 (지도 나무를 심지 않음): 가운데·회전·반너비 */
-  private dioFeet: { x: number; z: number; c: number; s: number; hx: number; hz: number; screen?: boolean; id?: string }[] = [];
+  private dioFeet: { x: number; z: number; c: number; s: number; hx: number; hz: number; screen?: boolean; id?: string; fly?: { x: number; z: number; r: number } }[] = [];
 
   /** 디오라마 보기로 바뀌면 모형 묶음을 받아(처음 한 번) 랜드마크·건물·나무를 다시 지음 */
   private syncDio(fly: boolean) {
@@ -1450,7 +1450,7 @@ export class SceneController {
       const d = Math.hypot(f.x - this.targetGoal.x, f.z - this.targetGoal.z);
       if (d < bd) {
         bd = d;
-        best = { x: f.x, z: f.z, r: Math.max(f.hx, f.hz) };
+        best = f.fly ?? { x: f.x, z: f.z, r: Math.max(f.hx, f.hz) };
       }
     }
     if (!best) {
@@ -1589,7 +1589,11 @@ export class SceneController {
         this.landmarkClears.push({ x: x + v.x, z: z + v.z, r });
       }
     } else this.landmarkClears.push({ x, z, r: Math.hypot(hx, hz) * 0.92 + 4 });
-    this.dioFeet.push({ x, z, c: Math.cos(ry), s: Math.sin(ry), hx: hx + 3, hz: hz + 3, screen: lm.screen, id: p.id });
+    const fc = Math.cos(ry), fs = Math.sin(ry), fly = { x, z, r: Math.max(hx, hz) };
+    for (const [x0, z0, x1, z1] of lm.feet ?? [[-hx, -hz, hx, hz]]) {
+      const u = (x0 + x1) / 2, v = (z0 + z1) / 2;
+      this.dioFeet.push({ x: x + u * fc + v * fs, z: z - u * fs + v * fc, c: fc, s: fs, hx: (x1 - x0) / 2 + 3, hz: (z1 - z0) / 2 + 3, screen: lm.screen, id: p.id, fly });
+    }
     this.anchors.set(p.id, new THREE.Vector3(x, bb.max.y + 3, z));
     if (lm.update) this.animators.push((t) => lm!.update!(t));
     lm.ready?.then(() => {
