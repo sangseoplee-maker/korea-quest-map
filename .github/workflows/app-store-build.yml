@@ -1,13 +1,14 @@
 # 스토어용 앱 빌드 (Capacitor: 웹 화면을 앱 안에 넣고, 위치·알림·캘린더는 휴대폰 고유 기능)
-# - 언제: 앱 포장 파일이 바뀐 feat/** 푸시, main 의 앱 포장 파일 변경, 또는 Actions 탭 > "App store build" > Run workflow
+# - 언제: 앱 파일이 바뀐 feat/** 푸시, 또는 Actions 탭 > "App store build" > Run workflow (main 은 이쪽으로 직접)
 # - 안드로이드: 휴대폰에 바로 깔아 보는 디버그 APK + 플레이 콘솔에 올리는 AAB
 #     · AAB 서명: 저장소 비밀값 ANDROID_UPLOAD_KEYSTORE_BASE64 · ANDROID_UPLOAD_KEYSTORE_PASSWORD · ANDROID_UPLOAD_KEY_ALIAS ·
 #       ANDROID_UPLOAD_KEY_PASSWORD 가 있으면 업로드 키로 서명, 없으면 서명 안 한 AAB(플레이에 못 올림, 빌드 확인용)
 #     · versionCode = 실행 번호(올릴 때마다 커짐), versionName = 1.0
-# - 아이폰: macOS 러너에서 시뮬레이터용으로 컴파일 확인(서명 없음). 실제 기기·TestFlight 빌드는 애플 개발자 계정의
+# - 아이폰: 맥에서 시뮬레이터용으로 컴파일 확인(서명 없음). GitHub 맥 컴퓨터가 모자라 15분 안에 배정을 못 받으면 취소되므로,
+#   컴파일은 ios-simulator-build.yml 에 맡기고 여기서는 배정될 때까지 다시 맡기며 기다림(scripts/ios-build-check.sh). 실제 기기·TestFlight 빌드는 애플 개발자 계정의
 #   인증서·프로필(또는 App Store Connect API 키)이 비밀값으로 들어와야 만들 수 있음
 # - 데이터: 앱 안에 그 시점 사본을 넣고, 앱이 켜지면 배포 사이트에서 최신을 받음(못 받으면 사본)
-# - 결과: 실행 화면 아래 Artifacts
+# - 결과: 실행 화면 아래 Artifacts (아이폰 것은 실행 요약에 적힌 링크 안)
 name: App store build
 
 on:
@@ -21,6 +22,8 @@ on:
       - "package-lock.json"
       - "src/**"
       - ".github/workflows/app-store-build.yml"
+      - ".github/workflows/ios-simulator-build.yml"
+      - "scripts/ios-build-check.sh"
   workflow_dispatch:
 
 permissions:
@@ -98,35 +101,26 @@ jobs:
 
   ios:
     name: 아이폰 시뮬레이터 빌드 확인 (서명 없음)
-    runs-on: macos-latest
-    timeout-minutes: 50
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    permissions:
+      contents: read
+      actions: write # 맥 작업 맡기기·멈추기
+      checks: read # 맥을 배정받지 못했다는 메모 읽기
+    env:
+      GH_TOKEN: ${{ github.token }}
+      IOS_RUN_FILE: ${{ github.workspace }}/ios-run-id
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
         with:
-          node-version: 24
-          cache: npm
-      - uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: latest-stable
-      - run: npm ci
-      - name: Build web app for the device
-        run: npm run app:build
+          sparse-checkout: scripts
+      - name: 맥에 맡기고 기다리기
+        run: bash scripts/ios-build-check.sh
         env:
-          NEXT_PUBLIC_BUILD_ID: ${{ github.sha }}
-      - run: npx cap sync ios
-      - name: xcodebuild (simulator, no signing)
+          REF_NAME: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          SHA: ${{ github.sha }}
+      - name: 새 푸시로 취소되면 맡긴 맥 작업도 멈추기
+        if: cancelled()
         run: |
-          xcodebuild -version
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
-      - name: Zip simulator app
-        run: |
-          cd build/Build/Products/Release-iphonesimulator
-          ditto -c -k --keepParent App.app "$GITHUB_WORKSPACE/kqm-ios-simulator.zip"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kqm-ios-simulator-app
-          path: kqm-ios-simulator.zip
-          retention-days: 7
+          [ -s "$IOS_RUN_FILE" ] && gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$(cat "$IOS_RUN_FILE")/cancel" || true
