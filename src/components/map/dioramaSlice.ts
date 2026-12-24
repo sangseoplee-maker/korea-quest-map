@@ -67,6 +67,16 @@ export interface SliceOpt {
   port?: number;
   /** 바닷가 벼랑: 물가 땅을 이만큼(m) 안쪽 높이로 끌어올림 */
   cliff?: number;
+  /** 높이 자료가 뭉갠 땅(폭포 벼랑·골짜기·분화구 테)을 다시 깎음: (x, z, 바다 위 높이, 원래 높이 읽기) → 높이 (m) */
+  sculpt?: (x: number, z: number, e: number, raw: (x: number, z: number) => number) => number;
+  /** 물가까지의 거리 q 로 다시 깎음 (벼랑 밑 너럭바위 등) */
+  edge?: (x: number, z: number, e: number, q: number) => number;
+  /** 촘촘한 땅: 비탈에 따라 풀밭과 바위가 섞임 (lo~hi = 바위에서 풀로 바뀌는, 위를 보는 정도). 있으면 bareRock 은 안 씀 */
+  craggy?: { color: string; unit?: number; moss?: number; layer?: number; crack?: number; lo?: number; hi?: number; n?: number };
+  /** 땅 위에 덧칠: [빛깔, (x, z, 물가까지 거리) → 칠할까] (갯바위·자갈밭) */
+  tint?: [string, (x: number, z: number, q: number) => boolean][];
+  /** 풀밭 빛깔 */
+  grass?: string;
   /** 물가 바윗덩이 (둘레 1m마다 개수) */
   rocks?: number;
   rockColor?: string;
@@ -187,7 +197,7 @@ function join(a: AreaData, b: AreaData, sx: number, sz: number, hw: number, hd: 
 }
 
 /** 땅 그림: 길·보도·차선·횡단보도·광장·주차장·풀밭·모래 */
-function paintGround(o: { data: AreaData; r: number; ox: number; oz: number; night: boolean; seed: number; bl: number[][]; bare?: string; forest?: (x: number, z: number) => boolean; beach?: (x: number, z: number) => number }) {
+function paintGround(o: { data: AreaData; r: number; ox: number; oz: number; night: boolean; seed: number; bl: number[][]; bare?: string; grass?: string; tint?: [string, (x: number, z: number) => boolean][]; forest?: (x: number, z: number) => boolean; beach?: (x: number, z: number) => number }) {
   const { data, r, ox, oz } = o;
   const N = r > 150 ? 3072 : 2048;
   const c = document.createElement("canvas");
@@ -222,8 +232,9 @@ function paintGround(o: { data: AreaData; r: number; ox: number; oz: number; nig
   const U = ["", wild ? "#a39f8f" : "#a9a59b", "#aca79d", "#9d9b96", "#b9a986", "#b3a184", "#dcc9a2"];
   for (const u of data.u ?? []) if (u[0] !== 6) fill(u, 1, U[u[0]] ?? "#a5a198");
   const F = ["", "#4c5a35", "#7f9150", "#8a8556", "#74804a", "#c9cdc8", "#8d877b", "#8f9a52"];
+  if (o.grass) F[2] = o.grass;
   for (const f of data.f ?? []) fill(f, 1, F[f[0]] ?? "#7f9150");
-  for (const g of data.g) fill(g, 0, "#6e8446");
+  for (const g of data.g) fill(g, 0, o.grass ?? "#6e8446");
   // 숲 바닥: 낙엽·그늘로 짙게
   if (o.forest)
     for (let u = -r; u < r; u += 4)
@@ -234,6 +245,18 @@ function paintGround(o: { data: AreaData; r: number; ox: number; oz: number; nig
           x.arc((u + 2 + r) * k, (v + 2 + r) * k, 4.4 * k, 0, 7);
           x.fill();
         }
+  for (const [col, ok] of o.tint ?? []) {
+    const st = Math.max(0.8, r / 200), C = new THREE.Color(col).convertLinearToSRGB();
+    for (let u = -r; u < r; u += st)
+      for (let v = -r; v < r; v += st)
+        if (ok(u + st / 2, v + st / 2)) {
+          const g = 235 * (0.85 + rnd() * 0.3);
+          x.fillStyle = `rgba(${(C.r * g) | 0},${(C.g * g) | 0},${(C.b * g) | 0},.8)`;
+          x.beginPath();
+          x.arc((u + st / 2 + r) * k, (v + st / 2 + r) * k, st * 0.95 * k, 0, 7);
+          x.fill();
+        }
+  }
   for (const u of data.u ?? []) if (u[0] === 6) fill(u, 1, U[6]);
   // 지도의 모래사장 윤곽과 물가 사이 틈도 모래로 (둘은 따로 그려져 어긋나 있음)
   if (o.beach) {
@@ -557,7 +580,8 @@ async function make(night: boolean, o: SliceOpt, group: THREE.Group, live: Live,
   const dm = makeDem(data.e, hw, hd);
   // 구운 높이의 가운데가 조각 가운데와 다르면 그만큼 옮겨 읽음
   const [bx, bz] = bake ? at(...(bake.at.split(",").slice(0, 2).map(Number) as [number, number])) : [0, 0];
-  const elev = (x: number, z: number) => {
+  const elev = (x: number, z: number) => (o.sculpt ? o.sculpt(x, z, raise(x, z), raise) : raise(x, z));
+  const raise = (x: number, z: number) => {
     if (bake) {
       const n = bake.n, u = Math.max(0, Math.min(n - 1.001, ((x - bx + bake.r) / (2 * bake.r)) * (n - 1))), v = Math.max(0, Math.min(n - 1.001, ((z - bz + bake.r) / (2 * bake.r)) * (n - 1)));
       const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, h = bake.h, k = j * n + i;
@@ -585,6 +609,7 @@ async function make(night: boolean, o: SliceOpt, group: THREE.Group, live: Live,
       const j = 0.75 + 0.5 * Math.abs(Math.sin(x * 0.11 + Math.sin(z * 0.07) * 2) * Math.cos(z * 0.09));
       e = Math.max(e, elev(x + (gx / l) * p, z + (gz / l) * p) * (j * (1 - sm(0, 40, q)) + sm(0, 40, q)));
     }
+    if (o.edge) e = o.edge(x, z, e, q);
     if (o.port !== undefined && q < 90) e = Math.min(e, o.port + Math.max(0, q - 10) * 0.05 + sm(50, 90, q) * 40);
     let y = Math.max(0.5 + e, lvl(x, z) + 1);
     const s = sand(x, z);
@@ -652,7 +677,7 @@ async function make(night: boolean, o: SliceOpt, group: THREE.Group, live: Live,
       live.H = H = (x, z) => (d(x, z) < 1 ? H0(x, z) : st.floor(x, z));
       ground(night, o, group, { r, d, sand, Y: (x, z) => (d(x, z) < 1 ? Y(x, z) : st.floor(x, z)), W, seed, wet, tex: null, rocky: !!(bake || dm) });
     } else {
-      ground(night, o, group, { r, d, sand, Y, W, seed, wet, tex: paintGround({ data, r, ox, oz, night, seed, bl, bare: o.bare, beach: S?.beach.length ? (x, z) => (d(x, z) < 38 && (what(x, z) === 0 || d(x, z) < 1) ? sand(x, z) : 0) : undefined, forest: o.forest ? (x, z) => o.forest!(x, z) && (what(x, z) === 4 || what(x, z) === 0) : undefined }), rocky: !!(bake || dm) });
+      ground(night, o, group, { r, d, sand, Y, W, seed, wet, tex: paintGround({ data, r, ox, oz, night, seed, bl, bare: o.bare, grass: o.grass, tint: o.tint?.map(([a, f]) => [a, (x, z) => f(x, z, d(x, z))]), beach: S?.beach.length ? (x, z) => (d(x, z) < 38 && (what(x, z) === 0 || d(x, z) < 1) ? sand(x, z) : 0) : undefined, forest: o.forest ? (x, z) => o.forest!(x, z) && (what(x, z) === 4 || what(x, z) === 0) : undefined }), rocky: !!(bake || dm) });
       buildings(night, group, list, Y, parts, o);
     }
     const roads = data.r.map((p) => ({ w: p[0], p: p.slice(1).map((v, k) => v - (k % 2 ? oz : ox)) }));
@@ -671,7 +696,7 @@ async function make(night: boolean, o: SliceOpt, group: THREE.Group, live: Live,
 /** 땅·물·단면 */
 function ground(night: boolean, o: SliceOpt, group: THREE.Group, q: { r: number; d: (x: number, z: number) => number; sand: (x: number, z: number) => number; Y: (x: number, z: number) => number; W: (x: number, z: number) => number; seed: number; wet: boolean; tex: THREE.Texture | null; rocky: boolean }) {
   const { r, d, sand, Y, W } = q;
-  const N = Math.min(220, Math.max(90, Math.round(r * 0.9))), s = (2 * r) / N, M = N + 1;
+  const cg = q.tex ? o.craggy : undefined, N = cg ? (cg.n ?? 320) : Math.min(220, Math.max(90, Math.round(r * 0.9))), s = (2 * r) / N, M = N + 1;
   const f = new Float32Array(M * M), h = new Float32Array(M * M), dd = new Float32Array(M * M);
   for (let j = 0; j < M; j++)
     for (let i = 0; i < M; i++) {
@@ -709,7 +734,7 @@ function ground(night: boolean, o: SliceOpt, group: THREE.Group, q: { r: number;
       }
       if (poly.length < 3) continue;
       const hs = poly.map((p) => p[1]), steep = (Math.max(...hs) - Math.min(...hs)) / s;
-      const out = q.rocky && steep > (o.bareRock ?? 0.95) && sand(P[0][0], P[0][2]) < 0.2 && (!o.forest || F[0] < 34 || !o.forest(P[0][0], P[0][2])) ? rk : pos; // 숲 속 비탈은 숲 바닥 그대로
+      const out = !cg && q.rocky && steep > (o.bareRock ?? 0.95) && sand(P[0][0], P[0][2]) < 0.2 && (!o.forest || F[0] < 34 || !o.forest(P[0][0], P[0][2])) ? rk : pos; // 숲 속 비탈은 숲 바닥 그대로
       for (let a = 1; a + 1 < poly.length; a++) out.push(...poly[0], ...poly[a], ...poly[a + 1]);
       // 물가 옹벽·벼랑
       const a = cut.find((c) => c[3] === 1), b = cut.find((c) => c[3] === 0);
@@ -744,12 +769,13 @@ function ground(night: boolean, o: SliceOpt, group: THREE.Group, q: { r: number;
     group.add(me);
     return me;
   };
-  const gm = new THREE.MeshStandardMaterial({ map: q.tex, roughness: 0.96 });
+  const wetY = q.wet ? W(0, 0) + 1 : undefined;
+  const gm = cg ? rockMaterial(cg.color, { unit: cg.unit ?? 2, moss: cg.moss ?? 0.3, layer: cg.layer, crack: cg.crack ?? 0.4, wet: wetY, turf: { map: q.tex, lo: cg.lo ?? 0.6, hi: cg.hi ?? 0.82 } }) : new THREE.MeshStandardMaterial({ map: q.tex, roughness: 0.96 });
   const land = q.tex ? mesh(pos, gm, true) : null; // 거리로 짓는 조각은 땅을 dioramaStreet가 깖
-  if (land) smooth(land.geometry, Y);
-  const rock = rockMaterial(o.rockColor ?? "#a39685", { unit: 1.6, moss: 0.3, layer: 0.5, wet: q.wet ? W(0, 0) + 1 : undefined });
+  if (land) smooth(land.geometry, Y, cg ? s * 0.7 : 1.5);
+  const rock = cg ? rockMaterial(cg.color, { unit: cg.unit ?? 2, moss: cg.moss ?? 0.3, layer: cg.layer, crack: cg.crack ?? 0.4, wet: wetY }) : rockMaterial(o.rockColor ?? "#a39685", { unit: 1.6, moss: 0.3, layer: 0.5, wet: wetY });
   mesh(rk, rock);
-  mesh(wall, q.rocky && o.cliff ? rock : new THREE.MeshStandardMaterial({ color: "#a8a398", roughness: 0.92 }));
+  mesh(wall, q.rocky && (o.cliff || o.edge || o.sculpt) ? rock : new THREE.MeshStandardMaterial({ color: "#a8a398", roughness: 0.92 }));
   if (wp.length) mesh(wp, waterMaterial(night, o.water));
   // 네모 옆 단면: 흙(위는 짙은 겉흙)·물
   const soil: number[] = [], top: number[] = [];
@@ -774,8 +800,8 @@ function ground(night: boolean, o: SliceOpt, group: THREE.Group, q: { r: number;
 }
 
 /** 땅 메시 법선을 높이 식에서 (격자 줄이 비치지 않게) */
-function smooth(g: THREE.BufferGeometry, Y: (x: number, z: number) => number) {
-  const p = g.getAttribute("position") as THREE.BufferAttribute, n = g.getAttribute("normal") as THREE.BufferAttribute, e = 1.5;
+function smooth(g: THREE.BufferGeometry, Y: (x: number, z: number) => number, e = 1.5) {
+  const p = g.getAttribute("position") as THREE.BufferAttribute, n = g.getAttribute("normal") as THREE.BufferAttribute;
   const memo = new Map<number, [number, number, number]>();
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), k = Math.round(x * 20) * 100003 + Math.round(z * 20);

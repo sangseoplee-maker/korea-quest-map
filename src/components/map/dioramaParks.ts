@@ -15,33 +15,33 @@ import { cityWall, container, jig, track, type P2 } from "./dioramaTownProps";
 import { HOMES, WANGGOK, WANGGOK_STREAM } from "./street/wanggok";
 
 type Scene = (night: boolean) => DioModel;
-const off = ([la, lo]: [number, number], e: number, s: number): [number, number] => [la - s / 110540, lo + e / (111320 * Math.cos((la * Math.PI) / 180))];
+export const off = ([la, lo]: [number, number], e: number, s: number): [number, number] => [la - s / 110540, lo + e / (111320 * Math.cos((la * Math.PI) / 180))];
 /** 자료 좌표가 아닌 '평면도 가운데에서 잰' 점들을 조각 좌표로 */
 const ln = (p: number[], e = 0, s = 0): P2[] => Array.from({ length: p.length / 2 }, (_, i) => [p[i * 2] - e, p[i * 2 + 1] - s]);
-const clear = (c: SliceCtx, ok: (x: number, z: number) => boolean) => {
+export const clear = (c: SliceCtx, ok: (x: number, z: number) => boolean) => {
   const T = c.spots.trees, k = T.filter(([x, , z]) => ok(x, z));
   T.length = 0;
   T.push(...k);
 };
-const toLine = (p: P2[]) => (x: number, z: number) => Math.min(...p.slice(1).map(([bx, bz], i) => {
+export const toLine = (p: P2[]) => (x: number, z: number) => Math.min(...p.slice(1).map(([bx, bz], i) => {
   const [ax, az] = p[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
   return Math.hypot(ax + dx * t - x, az + dz * t - z);
 }));
 /** 부드러운 선 */
-const smooth = (p: P2[], step = 4): P2[] => {
+export const smooth = (p: P2[], step = 4): P2[] => {
   const C = new THREE.CatmullRomCurve3(p.map(([x, z]) => V(x, 0, z)), false, "centripetal"), n = Math.max(4, Math.round(C.getLength() / step));
   return C.getSpacedPoints(n).map((v): P2 => [v.x, v.z]);
 };
 
 /** 바윗덩이 하나 (밑이 땅에 조금 묻힘) */
-function boulder(c: SliceCtx, m: THREE.Material, x: number, z: number, s: number, o: { flat?: number; y?: number; sink?: number; detail?: number; ry?: number; /** 윗면 높이 */ top?: number } = {}) {
+export function boulder(c: SliceCtx, m: THREE.Material, x: number, z: number, s: number, o: { flat?: number; y?: number; sink?: number; detail?: number; ry?: number; /** 윗면 높이 */ top?: number } = {}) {
   const f = o.flat ?? 0.75, g = boulderGeo(Math.floor(c.rnd() * 999), o.detail ?? (s > 3 ? 3 : 2));
   g.scale(s * (0.85 + c.rnd() * 0.4), s * f, s * (0.8 + c.rnd() * 0.35)).rotateY(o.ry ?? c.rnd() * 6.28);
   c.b.add(g.translate(x, o.top !== undefined ? o.top - s * f * 0.8 : (o.y ?? c.H(x, z)) + s * f * (o.sink ?? 0.35), z), m);
 }
 
 /** 산골 물길: 자갈 바닥·흐르는 물·작은 폭포 턱·양옆 바위 */
-function stream(c: SliceCtx, line: P2[], w: number, o: { bed?: string; water?: string; rock: THREE.Material; rocks?: number; size?: [number, number]; flat?: number; bedW?: number }) {
+export function stream(c: SliceCtx, line: P2[], w: number, o: { bed?: string; water?: string; rock: THREE.Material; rocks?: number; size?: [number, number]; flat?: number; bedW?: number }) {
   const { kit, rnd } = c, L = smooth(line), bw = o.bedW ?? 2.4, bed = kit.M(o.bed ?? "#b3aa97", undefined, { roughness: 0.95 }), wt = kit.M(o.water ?? (c.night ? "#24403f" : "#5d7f77"), undefined, { roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.8 });
   const near = toLine(L);
   clear(c, (x, z) => near(x, z) > w * bw * 0.5 + 0.8);
@@ -436,7 +436,7 @@ const citizens: Scene = (night) => slice(night, {
 const GRANITE = () => rockMaterial("#cdc2ae", { unit: 2.4, moss: 0.12, crack: 0.2 });
 /** 인왕산: 흰 바위 봉우리와 능선을 타고 넘는 한양도성 */
 const inwangsan: Scene = (night) => slice(night, {
-  area: "inwangsan", dem: "inwangsan", at: [37.58495, 126.9584], r: 265, top: 150, people: 0.6, wood: 3, maxTrees: 3600, bareRock: 0.86, tall: (h) => Math.min(h, 12), park: ["pine", "pine", "leaf", "bush"], rockColor: "#cbbfab", cam: { yaw: 0.9, lift: 0.7, dist: 0.5, at: [-95, 70] },
+  area: "inwangsan", dem: "inwangsan", at: [37.58495, 126.9584], r: 265, top: 150, people: 0.6, wood: 3, maxTrees: 3600, craggy: { color: "#cbbfab", unit: 2.4, moss: 0.12, crack: 0.25, lo: 0.68, hi: 0.82 }, grass: "#72874a", tall: (h) => Math.min(h, 12), park: ["pine", "pine", "leaf", "bush"], rockColor: "#cbbfab", cam: { yaw: 0.9, lift: 0.7, dist: 0.5, at: [-95, 70] },
   extra: (c) => {
     const W = [SHAPES.wallInwang0, SHAPES.wallInwang1, SHAPES.wallInwang2, SHAPES.wallInwang3, SHAPES.wallInwang4, SHAPES.wallInwang5].map((p) => ring(c, p)).filter((p) => p.length > 8), rk = GRANITE();
     const steep = (x: number, z: number) => Math.hypot(c.H(x + 6, z) - c.H(x - 6, z), c.H(x, z + 6) - c.H(x, z - 6)) / 12;

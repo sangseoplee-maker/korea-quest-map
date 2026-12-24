@@ -2690,7 +2690,7 @@ export const PLACES: Place[] = [
   },
   // ── 방주교회·본태박물관
   {
-    id: "bangju-church", area: "bangju", cat: "culture", tier: 1, lat: 33.305159, lon: 126.38778,
+    id: "bangju-church", area: "bangju", cat: "culture", tier: 1, lat: 33.305697, lon: 126.387237,
     name: { ko: "방주교회", en: "Bangju Church", zh: "方舟教会", ja: "方舟教会" },
     desc: {
       ko: "물 위에 뜬 노아의 방주를 본뜬 교회. 건축가 이타미 준의 작품으로 지붕이 하늘빛을 비춰요.",
@@ -2845,7 +2845,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "saeyeongyo", area: "seogwipo", cat: "view", tier: 1, lat: 33.239201, lon: 126.558424, heading: 31,
+    id: "saeyeongyo", area: "seogwipo", cat: "view", tier: 1, lat: 33.239201, lon: 126.558424,
     name: { ko: "새연교·새섬", en: "Saeyeongyo Bridge & Saeseom", zh: "新缘桥·鸟岛", ja: "セヨン橋・セ島" },
     desc: {
       ko: "서귀포항과 새섬을 잇는 돛 모양 다리. 밤 조명이 아름다워요.",

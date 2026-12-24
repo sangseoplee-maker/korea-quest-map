@@ -35,11 +35,11 @@ export function patched(m: THREE.MeshStandardMaterial, key: string, fn: (s: THRE
  * 바위: 자리(세계 좌표)로 셈하는 화강암 결 — 큰 얼룩, 갈라진 금, 잔 알갱이, 위쪽 이끼, 물가 젖은 밑동.
  * unit: 무늬 한 칸의 크기(m) — 줄인 모형은 작게. moss 0~1, layer: 가로 층(퇴적암·응회암) 세기
  */
-export function rockMaterial(color: string, o: { unit?: number; moss?: number; layer?: number; wet?: number; /** 갈라진 금의 진하기 0~1 */ crack?: number } = {}) {
+export function rockMaterial(color: string, o: { unit?: number; moss?: number; layer?: number; wet?: number; /** 갈라진 금의 진하기 0~1 */ crack?: number; /** 완만한 곳은 이 그림(땅)으로: lo~hi = 위를 보는 정도 */ turf?: { map: THREE.Texture | null; lo: number; hi: number } } = {}) {
   const crk = o.crack ?? 0.55, unit = o.unit ?? 1, moss = o.moss ?? 0.25, layer = o.layer ?? 0, wet = o.wet ?? -99;
-  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.94 });
-  const f = (v: number) => v.toFixed(3);
-  return patched(m, `dio-rock-${f(unit)}-${f(moss)}-${f(layer)}-${f(wet)}-${f(crk)}`, (s) => {
+  const f = (v: number) => v.toFixed(3), tf = o.turf, C = new THREE.Color(color);
+  const m = new THREE.MeshStandardMaterial({ color: tf ? "#ffffff" : color, map: tf?.map ?? null, roughness: 0.94 });
+  return patched(m, `dio-rock-${f(unit)}-${f(moss)}-${f(layer)}-${f(wet)}-${f(crk)}${tf ? `-${color}-${tf.lo}-${tf.hi}` : ""}`, (s) => {
     s.vertexShader = "varying vec3 vDW;\n" + s.vertexShader.replace("#include <project_vertex>", WPOS_V);
     s.fragmentShader =
       "varying vec3 vDW;\n" + NOISE3 +
@@ -53,8 +53,8 @@ export function rockMaterial(color: string, o: { unit?: number; moss?: number; l
   float rw = df(rq * 0.45), rm = df(rq * 1.9 + 11.0), rg = dn(rq * 13.0) * 0.6 + dn(rq * 29.0) * 0.4;
   float rc = abs(dn(rq * vec3(0.55, 0.32, 0.55) + rw * 1.7) - 0.5);
   float crack = 1.0 - smoothstep(0.0, 0.045, rc);
-  float rl = ${f(layer)} * (0.5 + 0.5 * sin(rq.y * 3.2 + rw * 5.0));
-  vec3 rk = diffuseColor.rgb * (0.62 + 0.62 * rw) * (0.82 + 0.36 * rm) * (0.84 + 0.32 * rg);
+  float rl = ${f(layer)} * (0.5 + 0.5 * sin(rq.y * 3.2 + rw * 5.0${layer >= 1 ? " + dn(vDW * 0.055) * 16.0 + dn(vDW * 0.21) * 5.0" : ""}));
+  vec3 rk = ${tf ? `vec3(${f(C.r)}, ${f(C.g)}, ${f(C.b)})` : "diffuseColor.rgb"} * (0.62 + 0.62 * rw) * (0.82 + 0.36 * rm) * (0.84 + 0.32 * rg);
   rk = mix(rk, rk * vec3(1.12, 1.0, 0.84), smoothstep(0.5, 0.75, rm)); // 누렇게 삭은 자리
   rk *= 1.0 - ${f(crk)} * crack - 0.28 * rl;`,
         )
@@ -68,11 +68,12 @@ export function rockMaterial(color: string, o: { unit?: number; moss?: number; l
     rk *= mix(0.72, 1.0, smoothstep(-0.5, 0.35, nW0.y)); // 아래로 파인 곳은 어둡게
     float dw = 1.0 - smoothstep(${f(wet)}, ${f(wet)} + ${f(0.9 * unit)}, vDW.y + rm * ${f(0.5 * unit)});
     rk *= 1.0 - 0.5 * dw;
+    ${tf ? `float tfK = smoothstep(${f(tf.lo)}, ${f(tf.hi)}, nW0.y + (rm - 0.5) * 0.22 + (rw - 0.5) * 0.2); rk = mix(rk, diffuseColor.rgb * (0.86 + 0.28 * rg) * (0.9 + 0.2 * rm), tfK);` : ""}
     diffuseColor.rgb = rk;
     float h0 = rockH(rq); vec3 sx = dFdx(vDW), sy = dFdy(vDW);
     float hx = dFdx(h0), hy = dFdy(h0);
     vec3 r1 = cross(sy, nW0), r2 = cross(nW0, sx); float dt = dot(sx, r1);
-    float fade = 1.0 - smoothstep(0.12, 0.6, length(fwidth(rq)));
+    float fade = (1.0 - smoothstep(0.12, 0.6, length(fwidth(rq))))${tf ? " * (1.0 - tfK)" : ""};
     vec3 gr = sign(dt) * (hx * r1 + hy * r2) * ${f(unit * 0.55)} * fade;
     vec3 nW1 = normalize(abs(dt) * nW0 - gr + nW0 * 1e-6);
     normal = normalize((viewMatrix * vec4(nW1, 0.0)).xyz);

@@ -263,6 +263,7 @@ export const BUILD15: Record<string, Scene> = {
   "gukje-market": market("nampo", [35.101091, 129.028051], [24, 10], 42, 0.1),
   "bupyeong-market": market("nampo", [35.101559, 129.026021], [-16, 14], 42, 0.1),
   "jumunjin-market": market("jumunjin", [37.89137, 128.827945], [8, 6], 46, 0.3),
+  "dongmun-market": market("jeju-oldtown", [33.511531, 126.526046], [-6, -56], 50, 0.35, { water: { deep: "#3e6464", shallow: "#6f8f86", wave: 0.2 } }),
   "sokcho-market": market("abai", [38.203936, 128.590523], [2, -48], 46, 0.28),
   "gangneung-market": market("gangneung", [37.753997, 128.898632], [4, 18], 46, -0.75),
 };

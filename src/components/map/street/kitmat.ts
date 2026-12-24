@@ -109,10 +109,24 @@ export function objectMaterial() {
 // ───────── 나무
 const SWAY = `
 attribute vec4 aCol; attribute vec4 aLimb;
-attribute vec4 iA; // 잎 그림 번호, 씨앗, 잎 많기, 0
+attribute vec4 iA; // 잎 그림 번호, 씨앗, 잎 많기, 판 안에 되풀이할 수(0·1 = 그대로)
 void sway(inout vec3 p, vec3 o){ float k = aLimb.x / 255.0; k = k * k * 1.6;
   p.x += k * (sin(uTimeV * 0.9 + o.x * 0.21 + p.y * 0.35) * 0.055 + sin(uTimeV * 2.3 + o.z * 0.4 + p.x * 1.7) * 0.02);
   p.z += k * (cos(uTimeV * 0.7 + o.z * 0.19 + p.y * 0.3) * 0.05 + sin(uTimeV * 2.7 + p.z * 1.9) * 0.018); }
+`;
+/** 잎 판을 키워 덜 심는 나무(iA.w): 판 안에 작은 잎 그림을 되풀이하고, 큰 그림의 흐린 옅기로 덩어리 윤곽만 남김 */
+const LEAF = `
+vec4 leafAt(sampler2DArray m, vec2 uv, float lay, float n){
+  if (n < 1.5) return texture(m, vec3(uv, lay));
+  vec2 q = uv * n, c = floor(q), f = fract(q);
+  float h = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453);
+  if (h > 0.5) f.x = 1.0 - f.x; if (fract(h * 7.0) > 0.5) f.y = 1.0 - f.y; if (fract(h * 13.0) > 0.5) f = f.yx;
+  vec4 t = textureGrad(m, vec3(f, lay), dFdx(uv) * n, dFdy(uv) * n);
+  vec2 e = abs(uv - 0.5) * 2.0; float r = length(e) + 0.5 * (h - 0.5);
+  t.a *= 1.0 - smoothstep(0.8, 1.05, r);
+  t.rgb *= 0.82 + 0.36 * fract(h * 29.0);
+  return t;
+}
 `;
 export function treeMaterial(a: Pick<Assets, "leaf">) {
   return streetMaterial(
@@ -122,11 +136,11 @@ export function treeMaterial(a: Pick<Assets, "leaf">) {
       vertHead: "uniform float uTimeV;\n" + SWAY + "attribute vec3 iT; varying vec3 vC; varying vec2 vUvL; flat varying float vLeaf; flat varying vec4 vI; flat varying vec3 vT; varying vec3 vL;",
       vert: "sway(transformed, instanceMatrix[3].xyz);",
       vertEnd: "vC = aCol.rgb / 255.0; vLeaf = aCol.a; vUvL = aLimb.yz / 255.0; vI = iA; vT = iT; vL = position;",
-      fragHead: "uniform sampler2DArray tLeaf; varying vec3 vC; varying vec2 vUvL; flat varying float vLeaf; flat varying vec4 vI; flat varying vec3 vT; varying vec3 vL;",
+      fragHead: "uniform sampler2DArray tLeaf; varying vec3 vC; varying vec2 vUvL; flat varying float vLeaf; flat varying vec4 vI; flat varying vec3 vT; varying vec3 vL;" + LEAF,
       frag: `
   if (vLeaf > 0.5) {
-    vec4 t = texture(tLeaf, vec3(vUvL, vI.x));
-    float px = length(fwidth(vUvL)) * 512.0;
+    vec4 t = leafAt(tLeaf, vUvL, vI.x, vI.w);
+    float px = length(fwidth(vUvL)) * 512.0 * max(1.0, vI.w);
     float fr = smoothstep(1.0, 5.0, px);
     // 가까이: 또렷한 잎 가장자리, 멀리: 잔가지가 뭉개지지 않게 옅기를 그대로 (alphaToCoverage)
     float a = mix(clamp((t.a - 0.42) / max(fwidth(t.a), 0.04) + 0.5, 0.0, 1.0), clamp(t.a * (abs(vI.x - 3.0) < 0.5 ? 1.15 : 1.9), 0.0, 1.0), fr);
@@ -152,10 +166,10 @@ export function treeMaterial(a: Pick<Assets, "leaf">) {
 export const treeDepth = (a: Pick<Assets, "leaf">) => {
   const m = depthMaterial(
     "tree",
-    "uniform float uTimeV;\n" + SWAY + "varying vec2 vUvL; flat varying float vLeaf; flat varying float vLay;",
-    "sway(transformed, instanceMatrix[3].xyz); vUvL = aLimb.yz / 255.0; vLeaf = aCol.a; vLay = iA.x;",
+    "uniform float uTimeV;\n" + SWAY + "varying vec2 vUvL; flat varying float vLeaf; flat varying vec2 vLay;",
+    "sway(transformed, instanceMatrix[3].xyz); vUvL = aLimb.yz / 255.0; vLeaf = aCol.a; vLay = iA.xw;",
     { uTimeV: U.uTime, tLeaf: { value: a.leaf } },
-    { head: "uniform sampler2DArray tLeaf; varying vec2 vUvL; flat varying float vLeaf; flat varying float vLay;", body: "if (vLeaf > 0.5 && texture(tLeaf, vec3(vUvL, vLay)).a < 0.4) discard;" },
+    { head: "uniform sampler2DArray tLeaf; varying vec2 vUvL; flat varying float vLeaf; flat varying vec2 vLay;" + LEAF, body: "if (vLeaf > 0.5 && leafAt(tLeaf, vUvL, vLay.x, vLay.y).a < 0.4) discard;" },
   );
   m.side = THREE.DoubleSide;
   return m;

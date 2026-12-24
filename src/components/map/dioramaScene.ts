@@ -181,7 +181,7 @@ function plantAll(list: Spot[], kit: DioKit, mat: THREE.Material, dep: THREE.Mat
   list.forEach((s, i) => {
     const h = ((Math.sin(s.x * 12.9898 + s.z * 78.233 + i) * 43758.5453) % 1 + 1) % 1;
     const [m, H, leaf, t] = species(s.k, h, jeju);
-    (by.get(m) ?? by.set(m, []).get(m)!).push({ s, a: [leaf, h, 1, 0], t, sc: s.h / H, ry: h * 40 });
+    (by.get(m) ?? by.set(m, []).get(m)!).push({ s, a: [leaf, h, 1, grow > 1.4 ? Math.round(grow * 0.9) : 0], t, sc: s.h / H, ry: h * 40 });
   });
   const pools: Pool[] = [];
   for (const [m, L] of by) {
@@ -204,11 +204,16 @@ function farCar() {
     q.setAttribute("color", new THREE.BufferAttribute(new Float32Array(q.getAttribute("position").count * 3).fill(c), 3));
     return q;
   };
-  const cab = new THREE.BoxGeometry(1.62, 0.6, 2.5).translate(0, 1.16, -0.15), a = cab.getAttribute("position") as THREE.BufferAttribute;
-  for (let i = 0; i < a.count; i++) if (a.getY(i) > 1.2) a.setXYZ(i, a.getX(i) * 0.8, a.getY(i), -0.15 + (a.getZ(i) + 0.15) * 0.66);
+  // 옆모습을 뽑은 차체 + 위로 좁아지는 유리 + 지붕 + 바퀴
+  const side = new THREE.Shape(([[-2.2, 0.34], [-2.26, 0.72], [-2.08, 0.94], [-1.2, 1], [0.95, 0.96], [1.95, 0.8], [2.22, 0.6], [2.18, 0.34]] as const).map(([z, y]) => new THREE.Vector2(-z, y)));
+  const body = new THREE.ExtrudeGeometry(side, { depth: 1.62, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.09, bevelSegments: 1 }).translate(0, 0, -0.81).rotateY(Math.PI / 2);
+  const cab = new THREE.BoxGeometry(1.62, 0.5, 2.8).translate(0, 1.21, -0.4), a = cab.getAttribute("position") as THREE.BufferAttribute;
+  for (let i = 0; i < a.count; i++) if (a.getY(i) > 1.2) a.setXYZ(i, a.getX(i) * 0.79, a.getY(i), a.getZ(i) > -0.4 ? 0.22 : -1.22);
   cab.computeVertexNormals();
-  const top = new THREE.BoxGeometry(1.32, 0.05, 1.66).translate(0, 1.47, -0.15);
-  return mergeGeometries([part(new THREE.BoxGeometry(1.82, 0.56, 4.5).translate(0, 0.6, 0), 1), part(cab, 0.05), part(top, 1), ...[-1.4, 1.4].map((z) => part(new THREE.BoxGeometry(1.86, 0.6, 0.62).translate(0, 0.3, z), 0.02))])!;
+  const top = new THREE.BoxGeometry(1.24, 0.04, 1.36).translate(0, 1.47, -0.5);
+  const wheel = (x: number, z: number) => part(new THREE.CylinderGeometry(0.33, 0.33, 0.2, 10).rotateZ(Math.PI / 2).translate(x, 0.33, z), 0.03);
+  const lamp = (x: number, y: number, z: number, c: number) => part(new THREE.BoxGeometry(0.36, 0.12, 0.05).translate(x, y, z), c);
+  return mergeGeometries([part(body, 1), part(cab, 0.05), part(top, 1), ...[-0.8, 0.8].flatMap((x) => [wheel(x, -1.4), wheel(x, 1.42), lamp(x * 0.78, 0.66, 2.24, 1.7), lamp(x * 0.78, 0.76, -2.29, 0.25)])])!;
 }
 
 /** 지도에서 멀리 보라고 만든 줄인 광안대교 같은 것 말고, 실제 사람 모형: 옷 빛깔 */
@@ -592,8 +597,8 @@ export function buildScene(placeId: string, night: boolean, name: string, sub: s
           const T = TOPS[Math.floor(w.v * 7919) % TOPS.length].toArray(), B = LEGS[Math.floor(w.v * 6131) % LEGS.length].toArray(), h = HAIRC[Math.floor(w.v * 3)].toArray();
           return (p, x, y, z, ry, d) => void p.add(x, y, z, ry, 0.96 + w.v * 0.08, { ...stride(kit.walk, k, w.v, d, w.sp), iT: T, iB: B, iH: h });
         }, mats[1]);
-      if (cars.length && R > 95 * ms) {
-        // 넓은 조각: 몇 픽셀로 보이는 차라 가벼운 모형으로
+      if (cars.length > 70 && R > 95 * ms) {
+        // 넓은 조각에 차가 많으면 (몇 픽셀로 보임) 가벼운 모형으로
         const cm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.1 });
         const pool = new Pool(farCar(), cm, cars.length, {}, true);
         pool.mesh.userData.dioTree = true;

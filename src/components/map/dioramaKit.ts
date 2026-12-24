@@ -37,7 +37,7 @@ export function rng(seed: number) {
  * map: 지금 짓는 모형이 지도(디오라마 보기)에 놓일 것인지 — 지도엔 실물 크기 광안대교가 따로 있어 모형 속 줄인 실루엣은 빼야 함.
  * kit: '디오라마로 보기' 창에서 거리용 나무·사람 모형(public/street/kit.pack)을 받아 둔 상태 — 각진 나무·막대 사람 대신 자리만 적어 둠
  */
-export const dioCtx = { map: false, kit: false };
+export const dioCtx: { map: boolean; kit: boolean; H?: (dx: number, dz: number) => number } = { map: false, kit: false };
 
 /** 창에서 진짜 나무·사람으로 심을 자리 (그룹 안 좌표): 나무 [x, y, z, 키, 종류], 사람 [x, y, z, 방향, 앉음] */
 export type TreeKind = "leaf" | "pine" | "palm" | "blossom" | "yellow" | "bush";

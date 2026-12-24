@@ -1478,11 +1478,13 @@ export class SceneController {
     let lm: DioModel | null = null;
     try {
       dioCtx.map = true;
+      dioCtx.H = p.heading ? undefined : (dx, dz) => this.heightAt(x + dx, z + dz) - base;
       lm = this.dioBuild(p.id, night);
     } catch {
       lm = null;
     } finally {
       dioCtx.map = false;
+      dioCtx.H = undefined;
     }
     if (!lm) return false;
     // 모형의 밤 조명(SpotLight)은 지도에선 뺌: 경복궁 지역만 해도 47개라, 조명마다 셰이더 uniform이 늘어
@@ -1528,7 +1530,7 @@ export class SceneController {
       }
     };
     dropWide();
-    const bb = new THREE.Box3().setFromObject(g);
+    const bb = new THREE.Box3().setFromObject(g), fullTop = lm.pin !== undefined ? g.position.y + lm.pin : bb.max.y + 3;
     // 모형 바닥 둘레 (모형 좌표)
     const lb = new THREE.Box3();
     g.traverse((o) => {
@@ -1541,7 +1543,7 @@ export class SceneController {
     });
     const hx = Math.min(240, lm.keep?.[0] ?? Math.max(-lb.min.x, lb.max.x));
     const hz = Math.min(240, lm.keep?.[1] ?? Math.max(-lb.min.z, lb.max.z));
-    {
+    if (!lm.free) {
       // 강물·다리·벼랑처럼 받침 밖으로 뻗는 것은 바닥 둘레 조금 밖에서 자름
       const c = Math.max(hx, hz) * (lm.clip ? 1.3 : 1.2) + 8;
       const up = new THREE.Vector3(0, 1, 0), ctr = new THREE.Vector3(x, 0, z);
@@ -1594,7 +1596,7 @@ export class SceneController {
       const u = (x0 + x1) / 2, v = (z0 + z1) / 2;
       this.dioFeet.push({ x: x + u * fc + v * fs, z: z - u * fs + v * fc, c: fc, s: fs, hx: (x1 - x0) / 2 + 3, hz: (z1 - z0) / 2 + 3, screen: lm.screen, id: p.id, fly });
     }
-    this.anchors.set(p.id, new THREE.Vector3(x, bb.max.y + 3, z));
+    this.anchors.set(p.id, new THREE.Vector3(x, fullTop, z));
     if (lm.update) this.animators.push((t) => lm!.update!(t));
     lm.ready?.then(() => {
       dimNightGlow(g, night);

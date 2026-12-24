@@ -45,6 +45,10 @@ export interface DioModel {
   screen?: boolean;
   /** 모형 가운데가 핀에서 떨어진 거리 [동(+x), 남(+z)] m — 핀이 정문 앞 광장처럼 건물 가운데가 아닐 때 */
   off?: [number, number];
+  /** 지도에서 둘레 밖을 자르지 않음 (다리·흩어진 풍차처럼 넓게 놓이는 모형) */
+  free?: boolean;
+  /** 핀을 띄울 높이 (모형 바닥에서 m) — 없으면 모형 꼭대기 위 */
+  pin?: number;
   /** 첫 시점: yaw(+z에서 +x쪽 각, 기본 π/4) · dist(기본 거리의 배수) · lift(높이 비율) */
   /** at = 처음 바라보는 곳 [동, 남] m */
   cam?: { yaw?: number; dist?: number; lift?: number; at?: [number, number] };

@@ -31,8 +31,10 @@ export function both(at: P2, make: (p: Put) => void, win: Omit<SliceOpt, "at"> &
   return (night) => {
     if (dioCtx.map) {
       const g = new THREE.Group(), b = new Batch(), tick: Put["tick"] = [];
-      make({ g, b, kit: makeKit(night), night, H: () => 0, tick });
+      const h = dioCtx.H, [ox, oz] = map.off ?? [0, 0]; // 실제 지형 지역: 모형 가운데(핀 + off)를 0으로 본 땅 높이
+      make({ g, b, kit: makeKit(night), night, H: h ? (x, z) => h(x + ox, z + oz) : () => 0, tick });
       b.build(g);
+      g.traverse((o) => (o.userData.lmPart = true)); // 넓고 납작한 조각(다리 상판 등)을 땅판으로 보고 걷어내지 않게
       return { group: g, path: 0, ...(tick.length ? { update: (t: number) => tick.forEach((f) => f(t)) } : {}), ...map };
     }
     return slice(night, {
