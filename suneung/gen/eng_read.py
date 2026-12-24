@@ -39,6 +39,8 @@ def load(fn='eng_pas.txt'):
 
 
 PS = load()
+GRADE = [0]  # build에서 학년을 넣으면 그 학년 수준의 지문만 고른다
+LVG = {0: (1, 2, 3), 1: (1, 2), 2: (1, 2, 3), 3: (2, 3)}
 
 
 def pickv(g, p):
@@ -53,7 +55,7 @@ def tagwhy(tag, right):
 def rd(no, name, dl, w, tip, need=lambda p: True):
     def deco(fn):
         def run(g):
-            p = g.choice([x for x in PS if need(x)]); S, code = pickv(g, p); x = fn(g, p, S); b = x['b']; lv = max(1, min(5, p['lv'] + dl + x.get('dl', 0)))
+            p = g.choice([x for x in PS if need(x) and x['lv'] in LVG[GRADE[0]]]); S, code = pickv(g, p); x = fn(g, p, S); b = x['b']; lv = max(1, min(5, p['lv'] + dl + x.get('dl', 0)))
             return dict(tpl=f'r_{fn.__name__}', fam=f'r_{fn.__name__}_{p["id"]}_{x.get("v", "")}', area='독해', unit=name, topic=AREA[p['field']], ach='[10공영1-02]', type=name, form='객관식', no=x.get('no', no), lv=lv, pt=3 if lv >= 4 else 2, sec=SEC[lv], q=x['q'], pas=x['pas'], box=x.get('box', ''), ch=b['ch'], ans=b['ans'], why=b['why'], trap=b['trap'], sol=x.get('sol') or p['K'], key=x['key'], app=x['app'], tip=tip, src_id=p['id'], psg=p['id'] + code)
         run.__name__ = fn.__name__; GEN.append((run, w, '독해')); return run
     return deco
@@ -88,7 +90,7 @@ def imply(g, p, S):
     u, o = p['U']; t = plain(' '.join(S)); i = t.lower().find(u.lower())
     if i < 0: raise Reject
     k = f'밑줄 친 부분은 “{o[0][0]}”라는 뜻이다. ' + p['K']
-    return dict(q=f'밑줄 친 <u>{t[i:i+len(u)]}</u>{"이" if u[-1] in "lmn" else "가"} 다음 글에서 의미하는 바로 가장 적절한 것은?'.replace('</u>이 ', '</u>이(가) ').replace('</u>가 ', '</u>이(가) '), pas=t[:i] + f'<u>{t[i:i+len(u)]}</u>' + t[i+len(u):], b=shuffle_choices(g, (o[0][0], k), [(a, *tagwhy(t_, k)) for a, t_ in o[1:]]), sol=k, key='비유 표현을 글의 중심 내용에 대응시킨다.', app='밑줄 앞뒤 문장에서 같은 뜻의 쉬운 말을 찾는다.')
+    return dict(q='밑줄 친 부분이 다음 글에서 의미하는 바로 가장 적절한 것은?', pas=t[:i] + f'<u>{t[i:i+len(u)]}</u>' + t[i+len(u):], b=shuffle_choices(g, (o[0][0], k), [(a, *tagwhy(t_, k)) for a, t_ in o[1:]]), sol=k, key='비유 표현을 글의 중심 내용에 대응시킨다.', app='밑줄 앞뒤 문장에서 같은 뜻의 쉬운 말을 찾는다.')
 
 
 @rd(29, '어법', 1, 1.1, '밑줄마다 무엇을 묻는지(수 일치, 준동사, 접속사, 관계사)를 먼저 정한다.')
@@ -135,9 +137,9 @@ def under(g, p, S, kind):
         out.append(MK.sub(rep, s))
     r, w, why, _ = info[bad]
     if kind == 'g':
-        k_ = f'{CIRC[bad]} {w}는 {r}(으)로 고쳐야 한다. {why}이다.'.replace('(으)로', '(으)로'); wh = [k_ if i == bad else f'{x[0]}: {x[2]}(으)로 바르게 쓰였다.' for i, x in enumerate(info)]; q = '다음 글의 밑줄 친 부분 중, 어법상 틀린 것은?'; key = '틀린 자리: ' + why; app = '문장의 주어와 동사를 먼저 표시하고 밑줄의 역할을 정한다.'
+        k_ = f'{CIRC[bad]} {w}(×) → {r}(○). 판단 기준은 “{why}”이다.'; wh = [k_ if i == bad else f'{CIRC[i]} {x[0]}: 바르다. 판단 기준은 “{x[2]}”이다.' for i, x in enumerate(info)]; q = '다음 글의 밑줄 친 부분 중, 어법상 틀린 것은?'; key = '틀린 자리: ' + why; app = '문장의 주어와 동사를 먼저 표시하고 밑줄의 역할을 정한다.'
     else:
-        k_ = f'글의 흐름상 {CIRC[bad]} {w}는 반대되는 뜻의 {r}(으)로 고쳐야 한다. {p["K"]}'; wh = [k_ if i == bad else f'{x[0]}: 앞뒤 흐름에 맞는 낱말이다. 반대말 {x[1]}를 넣으면 글의 뜻이 어긋난다.' for i, x in enumerate(info)]; q = '다음 글의 밑줄 친 부분 중, 문맥상 낱말의 쓰임이 적절하지 않은 것은?'; key = '글의 중심 내용과 반대되는 방향의 낱말을 찾는다.'; app = '밑줄마다 반대말을 떠올려 어느 쪽이 글의 주장과 맞는지 견준다.'
+        k_ = f'{CIRC[bad]} {w}(×) → {r}(○). 글의 흐름과 반대 방향의 낱말이다. {p["K"]}'; wh = [k_ if i == bad else f'{CIRC[i]} {x[0]}: 앞뒤 흐름에 맞는다. 반대 방향의 말({x[1]})을 넣으면 글의 뜻이 어긋난다.' for i, x in enumerate(info)]; q = '다음 글의 밑줄 친 부분 중, 문맥상 낱말의 쓰임이 적절하지 않은 것은?'; key = '글의 중심 내용과 반대되는 방향의 낱말을 찾는다.'; app = '밑줄마다 반대말을 떠올려 어느 쪽이 글의 주장과 맞는지 견준다.'
     return dict(v=f'{r}', q=q, pas=' '.join(out), b=dict(ch=[f'{CIRC[i]} {x[3]}' for i, x in enumerate(info)], ans=bad, why=wh, trap=['' if i == bad else ('어법 규칙 혼동' if kind == 'g' else '문맥 방향 오해') for i in range(5)]), sol=k_, key=key, app=app)
 
 
@@ -145,7 +147,7 @@ def under(g, p, S, kind):
 def blank(g, p, S):
     o = g.choice(p['B']); t = plain(' '.join(S)); hit = [(x, t.lower().find(x.lower())) for x in o[0][0].split(' || ')]; hit = [h for h in hit if h[1] >= 0]
     if not hit: raise Reject
-    r, i = hit[0]; k = f'빈칸에는 “{r}”가 알맞다. ' + p['K']; n = len(r.split())
+    r, i = hit[0]; k = f'빈칸에 들어갈 말은 “{r}”이다. ' + p['K']; n = len(r.split())
     return dict(v=o[0][0][:24], no=g.choice([31, 32] if n < 6 else [33, 34]), dl=0 if n < 6 else 1, q='다음 빈칸에 들어갈 말로 가장 적절한 것은?', pas=t[:i] + '<span class="bl"></span>' + t[i+len(r):], b=shuffle_choices(g, (r[0].lower() + r[1:] if not r.startswith('“') else r, k), [(a[0].lower() + a[1:] if not a.startswith('“') else a, *tagwhy(tt, k)) for a, tt in o[1:]]), sol=k, key='빈칸 앞뒤에서 되풀이되는 생각을 찾아 그 말을 넣는다.', app='빈칸 문장이 결론인지 예시인지 정한 뒤 근거 문장에 밑줄을 긋는다.')
 
 
@@ -181,5 +183,5 @@ def insert(g, p, S):
 def summary(g, p, S):
     s, o = p['M']; r = o[0][0].split('/'); f = s.replace('(A)', '<b class="ab">(A)</b>').replace('(B)', '<b class="ab">(B)</b>'); k = f'요약문은 “{s.replace("(A)", r[0]).replace("(B)", r[1])}”가 된다. ' + p['K']; j = lambda x: ' …… '.join(x.split('/'))
     def w(a, t):
-        x = a.split('/'); e = [f'({l}) {v}' for l, v, c in zip('AB', x, r) if v != c]; return (f'{", ".join(e)}가 글의 내용과 맞지 않는다. ' + k, TAG[t or 'N'][1])
+        x = a.split('/'); e = [f'({l}) {v}' for l, v, c in zip('AB', x, r) if v != c]; return (f'{", ".join(e)} 부분이 글의 내용과 맞지 않는다. ' + k, TAG[t or 'N'][1])
     return dict(q='다음 글의 내용을 한 문장으로 요약하고자 한다. 빈칸 (A), (B)에 들어갈 말로 가장 적절한 것은?', pas=plain(' '.join(S)), box=f, b=shuffle_choices(g, (j(o[0][0]), k), [(j(a), *w(a, t)) for a, t in o[1:]]), sol=k, key='글의 중심 내용을 두 낱말로 줄인다.', app='(A)와 (B) 가운데 확실한 쪽부터 정해 선택지를 줄인다.')

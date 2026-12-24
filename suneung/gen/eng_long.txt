@@ -1,0 +1,63 @@
+@craft|교육·학습|3
+In many schools, classes that use the hands, such as woodworking or cooking, are treated as less serious than mathematics or science. When budgets become tight, these classes are often the first to be [v:cut|expanded]. The assumption is that thinking happens in the head and that the hands merely follow orders.
+Recent studies of learning suggest that this picture is [v:misleading|accurate]. A student who builds a chair must measure angles, predict how the wood will bend, and change the plan when something goes wrong. Each decision is tested at once by reality: if the calculation is wrong, the chair will [v:shake|stand]. Few written exams offer feedback that is so clear and so quick. Moreover, students remember a principle [v:longer|shorter] when they have used it to solve a problem of their own.
+Working with materials also teaches a different attitude toward mistakes. On paper, an error is a red mark at the end of the work. In a workshop, it is [v:information|punishment] in the middle of it. A crack in the wood tells the student what to do next, and so failure becomes a normal step rather than something to be [v:hidden|shared].
+None of this means that books should be thrown away. The best workshops are full of numbers, drawings, and arguments. The point is that the hand and the mind work as [v:partners|rivals], and a school that trains only one of them leaves the other half of the student [v:undeveloped|perfected].
+H: Thinking with the Hands ;; Books Out, Hammers In #O ;; How to Build a Chair in One Day #S ;; Why Exams Are the Best Teachers #O ;; The High Price of Good Wood #N
+K: 손으로 만드는 수업을 가볍게 여기는 통념을 비판하고, 손과 머리가 함께 일할 때 배움이 깊어진다고 말한다.
+
+@expert|심리·행동|3
+We expect experts to be good teachers. After all, who could explain a subject better than the person who knows it best? In practice, however, brilliant scientists sometimes give lectures that nobody can [v:follow|misunderstand]. The problem is not a lack of kindness. It is that knowledge, once it is ours, becomes [v:invisible|obvious] to us as something that had to be learned.
+In a famous experiment, one group of people tapped the rhythm of well-known songs on a table while others tried to guess the titles. The tappers predicted that listeners would recognize half of the songs. In fact, the listeners named only about one in forty. The tappers were [v:shocked|bored], because the melody was playing so clearly in their own heads. They could not imagine what it was like to hear nothing but knocks.
+Experts stand in the same position. Terms that feel simple to them are new to beginners, and steps that they [v:skip|repeat] as unnecessary are exactly the ones that beginners need. The more fluent the expert becomes, the [v:wider|narrower] this gap can grow.
+The cure is not to know less but to listen more. Asking a beginner to explain an idea back, or watching where he or she stops, makes the hidden steps [v:visible|useless] again. Some of the best explanations come from people who learned the subject recently, because they still [v:remember|forget] the places where they got lost.
+H: Why Experts Fail to Explain ;; Know More, Teach Better #O ;; Guess the Song: A Party Game #S ;; The Secret Life of Scientists #N ;; Beginners Should Never Teach #O
+K: 많이 알수록 잘 가르친다는 통념을 뒤집어, 지식이 몸에 배면 초보자의 처지를 떠올리기 어려워진다고 설명한다.
+
+@commons|경제·소비|4
+Imagine a village where every family can let its cows eat grass on the same field. Each family earns more by adding one more cow, while the damage to the field is [v:shared|avoided] by everyone. If all the families think this way, the grass soon [v:disappears|spreads], and in the end no one can raise any cows. For decades this story was used to argue that shared resources must either be sold to private owners or be controlled by the government.
+The economist Elinor Ostrom was not satisfied with the story. Instead of building another theory, she visited real fishing towns, forests, and farming villages. What she found was [v:surprising|expected]. Many communities had [v:protected|destroyed] their common resources for hundreds of years without owners or officials.
+How did they do it? They had clear rules about who could use the resource and how much. The rules were made by the users themselves, so people were [v:willing|unwilling] to follow them. Neighbors watched one another, and those who broke the rules faced penalties that were small at first but became [v:heavier|lighter] each time. Just as important, there was a cheap and quick way to settle arguments.
+The old story, then, is not wrong, but it is [v:incomplete|perfect]. It describes what happens when people cannot talk to one another. When they can, they are often able to write a different ending, one in which cooperation is not a dream but a [v:habit|mistake].
+H: Sharing Without Ruin: Rules Made by Users ;; Sell the Field Before It Is Too Late #O ;; Cows and Grass: A Farmer's Diary #S ;; Governments Know Best #O ;; Why Fishing Towns Are Losing People #N
+K: 공유 자원은 반드시 망가진다는 이야기를 반박하고, 쓰는 사람들이 스스로 만든 규칙으로 자원을 지킨 사례를 소개한다.
+
+@sadsong|심리·행동|3
+Why do people listen to sad music when they are already feeling low? Common sense says that we should want to feel [v:better|worse], and that cheerful songs would do the job. Yet surveys in many countries show that sad songs are among the first choices of people who have lost someone or something [v:important|worthless].
+One explanation is that sadness in music is safe. A song can bring tears to our eyes, but nothing in our real life has been [v:lost|gained]. We can enter the feeling and leave it whenever we like. In this way, music works like a practice room for difficult emotions.
+Another explanation is that sad music makes us feel understood. When we are in pain, a bright and happy voice may sound as if it is [v:ignoring|sharing] our situation. A slow and gentle one seems to say that someone else has been here before. Listeners often describe such songs as a [v:friend|stranger] who does not give advice but simply sits beside them.
+Of course, there are limits. If a person listens only to sad songs for weeks and keeps thinking about the same painful event, the music may [v:deepen|heal] the wound. What helps is not sadness itself but the sense of being [v:connected|alone] through it. Good sad songs do not push us down; they keep us company until we are ready to stand up.
+H: The Comfort Hidden in Sad Songs ;; Cheer Up with Happy Music Only #O ;; Sad Songs Always Make Life Worse #O ;; How to Write a Hit Song #N ;; Tears: A Doctor's Best Tool #S
+K: 슬플 때 슬픈 음악을 듣는 까닭을 안전하게 감정을 겪고 이해받는 느낌을 얻기 때문이라고 설명한다.
+
+@standard|기술·매체|4
+In 1956, a truck company owner named Malcolm McLean loaded fifty-eight metal boxes onto a ship. It did not look like a revolution. Until then, goods had been carried onto ships piece by piece. Loading a single ship could take a week, and many items were damaged or stolen on the way.
+The box itself was simple. What made it powerful was that everyone agreed to use the same [v:size|color]. Once ports, trains, and trucks were all built for one standard box, goods could move from a factory to a distant shop without being unpacked. The cost of loading fell to a small [v:fraction|multiple] of what it had been.
+The effects reached far beyond the harbor. Because shipping was now so [v:cheap|costly], companies could make each part of a product in a different country. Cities whose ports were too shallow for the new ships [v:declined|prospered], while unknown towns with deep water grew rich. Thousands of dock workers lost jobs that their families had held for generations.
+We tend to admire inventions that are complex and brilliant. The story of the shipping container suggests that agreement can matter [v:more|less] than brilliance. A plain box, accepted by all, [v:changed|preserved] the map of world trade more than many clever machines have.
+H: The Plain Box That Reshaped World Trade ;; Clever Machines Always Win #O ;; How to Become a Dock Worker #S ;; Colors That Sell Products #N ;; Why Ships Are Getting Smaller #O
+K: 복잡한 발명이 아니라 모두가 같은 크기를 쓰기로 한 합의가 세계 무역을 바꾸었다고 설명한다.
+
+@weather|언어·의사소통|3
+“Nice weather today, isn't it?” Few sentences carry less information than this one. Both people can see the sky. Some serious thinkers have therefore called small talk a [v:waste|gift] of time and advised us to speak only when we have something to say.
+Language, however, has more than one job. Besides passing on facts, it lets us show that we notice each other and mean no [v:harm|help]. When two strangers in an elevator talk about the rain, the topic hardly matters. What matters is the message underneath: “I am friendly, and I see you.” Monkeys do something [v:similar|opposite] when they clean each other's fur for much longer than cleanliness requires.
+Small talk also works as a bridge. It is [v:risky|safe] to begin a conversation with a deep question, because we do not yet know how the other person will react. Light topics let both sides test the water. If the answers are warm, the conversation can go [v:deeper|shallower]; if not, each can step back without being hurt.
+Studies in offices show that workers who chat for a few minutes a day [v:trust|doubt] one another more and share problems earlier. So the next time someone mentions the weather, do not look for the news in the sentence. The sentence itself is the [v:handshake|weapon].
+H: What We Really Say When We Talk about the Weather ;; Speak Only When You Have News #O ;; How to Predict Rain Correctly #S ;; Monkeys: The Cleanest Animals #S ;; Silence Makes Offices Happier #O
+K: 쓸모없어 보이는 가벼운 대화가 관계를 만들고 깊은 대화로 가는 다리가 된다고 설명한다.
+
+@wildcity|환경·생태|3
+For a long time, protecting nature meant putting a fence around it. People belonged in cities, animals belonged in parks, and the two were kept [v:apart|together]. The idea is easy to understand, but it has a weakness: a park surrounded by roads and buildings becomes an island. Animals trapped on such an island cannot find new partners, and after several generations they grow [v:weaker|stronger].
+Biologists therefore began to think less about islands and more about bridges. In some countries, wide bridges covered with grass and trees now [v:cross|block] busy highways. At first, engineers doubted that bears or deer would use them. Cameras showed that the animals needed a few years to get used to the bridges, but then they crossed in [v:growing|falling] numbers. Accidents between cars and large animals dropped by more than half.
+The same thinking can work on a small scale. A row of gardens, a line of old trees, or a clean stream can [v:connect|separate] one green space to another. For a butterfly or a hedgehog, a small hole in a garden fence may be a [v:highway|trap].
+Seen in this way, a city is not the opposite of nature but a possible part of it. The question is not how much land we can close off, but how many paths we can leave [v:open|closed].
+H: From Fences to Bridges: A New Way to Protect Nature ;; Higher Fences, Safer Animals #O ;; Why Bears Love Highways #S ;; Building Faster Roads for Everyone #O ;; A Guide to Growing Butterflies at Home #S
+K: 울타리로 나누던 보호 방식의 한계를 짚고, 서식지를 이어 주는 길이 필요하다고 말한다.
+
+@probability|과학|4
+A coin has landed on heads five times in a row. Many people feel that tails must now be [v:due|impossible]. The coin, of course, has no memory, and the chance is exactly the same as before. This mistake is so common that it has a name, the gambler's fallacy, and it follows us far outside the casino.
+Consider a school that praises students after excellent tests and scolds them after terrible ones. Teachers notice that praised students often do [v:worse|better] the next time, while scolded students usually improve. It is tempting to conclude that scolding works and praise [v:fails|succeeds]. But an excellent result is partly the fruit of luck, and luck rarely [v:repeats|changes] itself. The next score will probably be closer to the student's average, whatever the teacher says.
+The same effect explains why a new medicine often seems to help. People take it when they feel worst, and from that point most illnesses get [v:better|worse] by themselves. Without a second group that receives no medicine, we [v:cannot|can] know what really caused the change.
+Human beings are excellent at finding patterns, and this talent has kept us alive. But the talent does not know when to [v:stop|begin]. A careful thinker asks one extra question before believing a story: “What would have happened anyway?”
+H: What Would Have Happened Anyway? ;; Scold More, Praise Less #O ;; Lucky Coins and How to Find Them #S ;; Every Pattern Has a Cause #O ;; Medicine That Works Every Time #O
+K: 우연한 변화에서 원인을 찾으려는 버릇을 경계하고, 그냥 두었어도 일어났을 일인지 물어보라고 말한다.

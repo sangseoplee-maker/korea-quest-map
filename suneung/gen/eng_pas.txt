@@ -15,8 +15,8 @@ B: change the environment in which you act ;; repeat the action until you no lon
 B: becomes stronger ;; is hidden from others #N ;; loses its meaning #O ;; depends on willpower #O ;; turns into a burden #O
 U: a well-designed room keeps working for you ;; A good environment supports the desired behavior without effort. ;; A beautiful room makes people work longer hours. #S ;; Rooms should be redesigned as often as possible. #N ;; People feel tired when they work in a small room. #N ;; Strong willpower helps people keep their rooms clean. #O
 O: Medical experts recommend that adults get at least seven hours of sleep every night. | 5
-I: 3 | Instead는 바로 앞의 “자제력을 더 쓰지 않는다”와 대비된다.
-I: 6 | Eventually는 되풀이로 연결이 강해진 결과를 잇는다.
+I: 4 | Instead는 바로 앞의 “자제력을 더 쓰지 않는다”와 대비된다.
+I: 7 | Eventually는 되풀이로 연결이 강해진 결과를 잇는다.
 R: 2,4,6 | However로 통념을 뒤집은 뒤, Instead로 실제 방법을, Each time·Eventually로 그 결과를 잇는다.
 M: People can form good habits more easily by (A) their environment than by relying on (B). ;; adjusting/self-control ;; ignoring/self-control #O ;; adjusting/experts #N ;; sharing/rewards #N ;; ignoring/routines #O
 K: 통념(의지력이 중요하다)을 반박하고, 환경을 바꾸면 행동이 쉽게 되풀이되어 습관이 된다고 말한다.
@@ -38,9 +38,9 @@ B: its own rule is universal ;; silence can be learned #N ;; words are more powe
 B: the words deserve careful thought ;; the topic should be changed #O ;; the conversation is over #O ;; the answer is already known #N ;; the listener has stopped paying attention #O
 U: its own rule is universal ;; Its way of using silence applies to everyone. ;; Its laws are stricter than those of others. #N ;; Its language is spoken all over the world. #S ;; Its people should follow international law. #N ;; Its customs have changed over the years. #N
 O: Finland has more than one hundred thousand lakes, which attract many tourists in summer. | 4
-I: 5 | In contrast는 침묵을 존중으로 보는 문화와 반대되는 문화를 소개한다.
-I: 2 | Yet은 침묵을 실패로 여기는 태도를 뒤집는다.
-R: 2,5,7 | Yet으로 화제를 바꾸고, In contrast로 다른 문화를 든 뒤, 오해가 생기는 예로 이어진다.
+I: 6 | In contrast는 침묵을 존중으로 보는 문화와 반대되는 문화를 소개한다.
+I: 3 | Yet은 침묵을 실패로 여기는 태도를 뒤집는다.
+R: 3,6,7 | Yet으로 화제를 바꾸고, In contrast로 다른 문화를 든 뒤, 오해가 생기는 예로 이어진다.
 M: Because the meaning of silence (A) from culture to culture, people should learn how others use it to avoid (B). ;; varies/misunderstanding ;; varies/friendship #N ;; spreads/vocabulary #N ;; remains/misunderstanding #O ;; disappears/silence #N
 K: 침묵을 불편하게 여기는 태도에서 출발해, 문화에 따라 침묵의 뜻이 다르며 이를 배워야 오해를 막을 수 있다고 말한다.
 
@@ -61,9 +61,9 @@ B: less like a crowd and more like a community ;; no longer able to protect itse
 B: to leave some old trees standing ;; to replace old trees with young ones #O ;; to remove fungi from the soil #O ;; to give each tree more space #N ;; to plant faster-growing species #N
 U: something cooperative is going on ;; Trees help one another below the ground. ;; Workers cooperate to dig up the soil. #S ;; Trees fight each other for space. #O ;; Insects build their homes together. #N ;; Fungi grow without any help from trees. #O
 O: Paper made from recycled materials is cheaper than paper made from fresh wood in some countries. | 5
-I: 5 | In return은 나무가 도움을 받는 대신 균류가 얻는 것을 말한다.
-I: 7 | therefore는 오래된 나무를 베면 연결망이 약해진다는 까닭을 받는다.
-R: 1,3,6 | 땅속의 실이 뿌리를 잇는다는 사실에서 신호 교환의 예로, 다시 오래된 나무를 벨 때의 결과로 이어진다.
+I: 6 | In return은 나무가 도움을 받는 대신 균류가 얻는 것을 말한다.
+I: 8 | therefore는 오래된 나무를 베면 연결망이 약해진다는 까닭을 받는다.
+R: 2,4,7 | 땅속의 실이 뿌리를 잇는다는 사실에서 신호 교환의 예로, 다시 오래된 나무를 벨 때의 결과로 이어진다.
 M: Trees in a forest (A) resources and warnings through a network of fungi, which weakens when the oldest trees are (B). ;; share/removed ;; share/planted #O ;; hide/removed #O ;; waste/protected #O ;; produce/watered #N
 K: 나무들이 경쟁만 한다는 인상을 뒤집어, 균류 연결망으로 물·당분·경고를 나누며 오래된 나무가 그 중심이라고 설명한다.
 
@@ -84,9 +84,9 @@ B: offering less can mean selling more ;; customers never know what they want #N
 B: they keep imagining the options they gave up ;; they paid more than they had planned #N ;; they cannot remember what they bought #N ;; the seller did not explain enough #N ;; they had only a few things to compare #O
 U: walk away ;; leave without choosing anything ;; take a walk to compare prices #S ;; move to a quieter place to shop #N ;; carry the products home #O ;; ask someone else to choose #N
 O: Strawberries are rich in vitamin C, which helps the body fight against colds. | 4
-I: 3 | 앞의 진열 조건과 뒤의 이유 설명을 잇는 실험 결과이다.
-I: 6 | Even those who do buy는 앞의 “사지 않고 떠나는 사람”에 이어 사는 사람까지 넓힌다.
-R: 2,4,6 | 실험 방법과 결과를 먼저 말하고, 까닭을 설명한 뒤, 산 사람의 만족도로 넓힌다.
+I: 4 | 앞의 진열 조건과 뒤의 이유 설명을 잇는 실험 결과이다.
+I: 7 | Even those who do buy는 앞의 “사지 않고 떠나는 사람”에 이어 사는 사람까지 넓힌다.
+R: 2,5,7 | 실험 방법과 결과를 먼저 말하고, 까닭을 설명한 뒤, 산 사람의 만족도로 넓힌다.
 M: When people are given too many options, they are more likely to (A) a decision and feel less (B) with what they choose. ;; avoid/satisfied ;; avoid/confused #O ;; enjoy/satisfied #O ;; make/familiar #N ;; share/bored #N
 K: 선택지가 많을수록 좋다는 통념을 잼 실험으로 반박하고, 선택지를 줄이는 것이 파는 쪽과 고르는 쪽 모두에게 이롭다고 말한다.
 
@@ -107,9 +107,9 @@ B: let imagination do the rest ;; watch every step carefully #O ;; teach them ho
 B: wait for entertainment instead of creating it ;; finish their homework before playing #N ;; share their toys with other children #N ;; hide their feelings from their parents #N ;; solve problems without any help #O
 U: do not rescue him or her right away ;; Do not quickly provide something to do. ;; Do not let the child play in dangerous places. #S ;; Do not listen to the child's complaints at all. #N ;; Do not leave the child without a plan. #O ;; Do not take the child out of school. #N
 O: Some studies show that children who drink enough milk grow taller than those who do not. | 5
-I: 2 | But은 부모가 서둘러 놀 거리를 주는 태도를 반박한다.
-I: 6 | They는 앞 문장의 어른이 시간을 채워 주는 아이들을 가리킨다.
-R: 2,4,6 | But으로 관점을 바꾸고, 빈 시간의 예를 든 뒤, 그런 기회가 없는 아이들과 대비한다.
+I: 3 | But은 부모가 서둘러 놀 거리를 주는 태도를 반박한다.
+I: 7 | They는 앞 문장의 어른이 시간을 채워 주는 아이들을 가리킨다.
+R: 3,5,6 | But으로 관점을 바꾸고, 빈 시간의 예를 든 뒤, 그런 기회가 없는 아이들과 대비한다.
 M: Boredom gives children a chance to use their (A), so parents should not always (B) their free time. ;; imagination/fill ;; imagination/respect #O ;; money/fill #N ;; memory/waste #N ;; strength/enjoy #N
 K: 심심함을 없애 주려는 부모의 태도를 되돌아보게 하고, 빈 시간이 상상력을 키운다고 말한다.
 
@@ -130,9 +130,9 @@ B: each serves a different purpose ;; all of them will soon disappear #N ;; the 
 B: which truth a map has chosen to give up ;; how much money was spent on the map #N ;; who first drew the shape of continents #N ;; where the nearest harbor is located #S ;; why flat maps never contain errors #O
 U: The price of this accuracy is size ;; Correct directions are gained at the cost of correct area. ;; Accurate maps are more expensive than others. #S ;; Large maps are more accurate than small ones. #N ;; Sailors paid a lot of money for the map. #S ;; Directions became less accurate as maps grew. #O
 O: Many sailors in the sixteenth century suffered from diseases caused by a lack of fresh fruit. | 4
-I: 6 | Later maps는 넓이가 왜곡된 메르카토르 지도의 문제를 받는다.
-I: 2 | therefore는 둥근 지구를 왜곡 없이 펼 수 없다는 사실을 받는다.
-R: 2,4,6 | 무엇을 정확히 할지 골라야 한다 → 메르카토르의 대가 → 이후 지도의 보완으로 이어진다.
+I: 7 | Later maps는 넓이가 왜곡된 메르카토르 지도의 문제를 받는다.
+I: 3 | therefore는 둥근 지구를 왜곡 없이 펼 수 없다는 사실을 받는다.
+R: 3,5,7 | 무엇을 정확히 할지 골라야 한다 → 메르카토르의 대가 → 이후 지도의 보완으로 이어진다.
 M: Since flat maps cannot avoid (A), readers should understand what each map (B) for its purpose. ;; distortion/sacrifices ;; distortion/advertises #N ;; criticism/sacrifices #N ;; accuracy/measures #O ;; accuracy/hides #O
 K: 둥근 지구를 평면에 옮기면 반드시 왜곡이 생기며, 지도마다 목적에 따라 포기한 것이 다르다고 설명한다.
 
@@ -153,9 +153,9 @@ B: Praise what children do, not what they are ;; Tell children that talent is ev
 B: ability seems fixed, while effort is something we can control ;; clever children do not need any friends #N ;; easy tasks teach more than difficult ones #O ;; children cannot understand complex words #N ;; effort is limited, while ability grows #O
 U: afraid of losing their “clever” label ;; worried that failing would make them look less smart ;; anxious about being praised too often #O ;; careful not to lose the name tags they received #S ;; tired of solving the same puzzles #N ;; scared that others would copy their answers #N
 O: Teachers in many countries work longer hours than people in other professions. | 5
-I: 5 | Those praised for effort는 앞의 능력을 칭찬받은 아이들과 대비된다.
+I: 6 | Those praised for effort는 앞의 능력을 칭찬받은 아이들과 대비된다.
 I: 2 | this kind of praise는 앞 문장의 “똑똑하다는 칭찬”을 가리킨다.
-R: 2,4,6 | 실험 방법 → 능력을 칭찬받은 아이와 노력을 칭찬받은 아이의 차이 → 까닭으로 이어진다.
+R: 3,5,7 | 실험 방법 → 능력을 칭찬받은 아이와 노력을 칭찬받은 아이의 차이 → 까닭으로 이어진다.
 M: Children praised for their (A) are more willing to take on challenges than those praised for their (B). ;; effort/ability ;; effort/patience #N ;; ability/effort #O ;; kindness/ability #N ;; results/effort #O
 K: 똑똑하다는 칭찬이 도전을 피하게 한다는 실험을 들어, 바꿀 수 있는 노력을 칭찬하라고 권한다.
 
@@ -176,9 +176,9 @@ B: darkness is worth protecting ;; light is a symbol of progress #O ;; stars can
 B: it disappears the moment we flip a switch ;; it stays in the soil for many years #O ;; it can be sold for a high price #N ;; it is invisible to the human eye #N ;; it spreads slowly through the water #O
 U: a pale gray dome ;; a sky too bright to show the stars ;; a round building made of glass #S ;; a cloud that brings heavy rain #N ;; a stadium with powerful lights #N ;; a dark sky full of stars #O
 O: Ocean water covers about seventy percent of the Earth's surface and contains countless species. | 4
-I: 4 | as well은 앞의 동물 피해에 이어 사람의 피해를 덧붙인다.
-I: 6 | it은 앞 문장의 light pollution을 가리키고 쉽게 고칠 수 있는 까닭을 말한다.
-R: 1,3,5 | 전깃불이 하늘을 바꾸었다 → 동물과 사람의 피해 → Fortunately로 해결책으로 넘어간다.
+I: 5 | as well은 앞의 동물 피해에 이어 사람의 피해를 덧붙인다.
+I: 7 | it은 앞 문장의 light pollution을 가리키고 쉽게 고칠 수 있는 까닭을 말한다.
+R: 2,4,6 | 전깃불이 하늘을 바꾸었다 → 동물과 사람의 피해 → Fortunately로 해결책으로 넘어간다.
 M: Artificial light at night (A) animals and humans, but it can be reduced more (B) than other kinds of pollution. ;; harms/easily ;; harms/slowly #O ;; helps/easily #O ;; attracts/seriously #N ;; protects/cheaply #O
 K: 밤의 인공 불빛이 동물과 사람에게 주는 피해를 들고, 다른 오염과 달리 쉽게 줄일 수 있다고 말한다.
 
@@ -199,9 +199,9 @@ B: making the trade without knowing it ;; refusing to learn how the tool works #
 B: what it quietly makes us stop doing ;; how much time it takes to learn #N ;; who invented it and for what reason #N ;; whether it can be made at a lower price #N ;; how many tasks it can do at once #O
 U: a tool remain a servant rather than a master ;; We stay in control of the tools we use. ;; Tools should be owned by skilled workers. #N ;; Machines will soon replace all servants. #S ;; We should obey the instructions of a tool. #O ;; Tools must be cheap enough for everyone. #N
 O: The first pencils were made with a type of graphite that was found in England. | 5
-I: 4 | This는 기술을 잃는 문제를 가리키며, 기술을 거부하자는 뜻은 아니라고 제한한다.
-I: 6 | the trade는 앞 문장의 “한 능력을 다른 능력과 맞바꾼다”를 받는다.
-R: 2,4,6 | 계산기·지도 앱의 예 → 기술 거부는 아니라는 제한 → 알지 못한 채 맞바꾸는 위험으로 이어진다.
+I: 5 | This는 기술을 잃는 문제를 가리키며, 기술을 거부하자는 뜻은 아니라고 제한한다.
+I: 7 | the trade는 앞 문장의 “한 능력을 다른 능력과 맞바꾼다”를 받는다.
+R: 3,5,7 | 계산기·지도 앱의 예 → 기술 거부는 아니라는 제한 → 알지 못한 채 맞바꾸는 위험으로 이어진다.
 M: Because every tool gives us one ability while (A) another, we should be (B) of what we are giving up. ;; weakening/aware ;; weakening/proud #N ;; creating/afraid #O ;; strengthening/aware #O ;; copying/tired #N
 K: 도구가 주는 것뿐 아니라 앗아 가는 능력을 살피고, 알고서 맞바꾸어야 도구의 주인이 된다고 말한다.
 
@@ -222,9 +222,9 @@ B: not a break from learning but a part of it ;; the enemy of every serious stud
 B: close the book and go to bed ;; read the same page once more #O ;; find a quiet place to study #N ;; drink more water at night #S ;; ask your friends for help #N
 U: pouring water into a cup that is already full ;; trying to learn more when the brain can hold no more ;; drinking too much water before an exam #S ;; making an empty brain ready for new facts #O ;; preparing drinks for a group of students #S ;; learning little by little every day #N
 O: Drinking tea was first popular in China before it spread to Europe. | 5
-I: 3 | 앞의 “뇌가 하루의 경험을 되풀이한다”에 이어 정보가 옮겨 가는 과정을 말한다.
-I: 6 | also는 앞의 기억 강화 효과에 새 정보를 받아들일 준비라는 효과를 덧붙인다.
-R: 2,4,6 | 잠잘 때 뇌가 하는 일 → 실험 → 또 다른 효과(also)로 이어진다.
+I: 4 | 앞의 “뇌가 하루의 경험을 되풀이한다”에 이어 정보가 옮겨 가는 과정을 말한다.
+I: 7 | also는 앞의 기억 강화 효과에 새 정보를 받아들일 준비라는 효과를 덧붙인다.
+R: 3,5,7 | 잠잘 때 뇌가 하는 일 → 실험 → 또 다른 효과(also)로 이어진다.
 M: Sleep helps students (A) what they learned and prepares the brain for (B) information. ;; remember/new ;; remember/false #N ;; forget/new #O ;; explain/secret #N ;; repeat/old #O
 K: 밤샘 공부의 통념을 반박하고, 잠이 기억을 굳히고 새 정보를 받아들일 준비를 한다고 설명한다.
 
@@ -245,9 +245,9 @@ B: one among fifty feels almost none ;; all fifty want to be the hero #O ;; the 
 B: turns a spectator into a helper ;; makes the crowd grow larger #N ;; can be a sign of anger #S ;; hurts more than cruel words #S ;; hides the person who needs help #O
 U: A finger turns a spectator into a helper. ;; Choosing one person clearly makes that person take responsibility. ;; People are more willing to help when they are not watched. #O ;; Pointing at strangers makes them angry. #S ;; A small injury can attract many people. #S ;; Spectators should raise their hands before helping. #N
 O: Emergency phone numbers differ from country to country, which can confuse travelers. | 5
-I: 4 | At the same time은 상황을 오판하는 원인에 책임 분산이라는 원인을 더한다.
-I: 6 | this effect는 앞에서 설명한 군중 속에서 돕지 않는 현상을 가리킨다.
-R: 2,4,6 | 다른 사람을 살핌 → 책임이 나뉨 → 이 효과를 아는 사람의 변화로 이어진다.
+I: 5 | At the same time은 상황을 오판하는 원인에 책임 분산이라는 원인을 더한다.
+I: 7 | this effect는 앞에서 설명한 군중 속에서 돕지 않는 현상을 가리킨다.
+R: 3,5,7 | 다른 사람을 살핌 → 책임이 나뉨 → 이 효과를 아는 사람의 변화로 이어진다.
 M: As the number of witnesses increases, each person feels less (A), so a person in need should ask a (B) individual for help. ;; responsible/particular ;; responsible/famous #N ;; nervous/particular #N ;; curious/quiet #N ;; confident/strange #N
 K: 목격자가 많을수록 돕지 않는 현상을 상황 오판과 책임 분산으로 설명하고, 한 사람을 지목하라고 권한다.
 
@@ -268,9 +268,9 @@ B: looked at a mistake with curiosity ;; followed every step in the textbook #O 
 B: It tells the team which road is closed || It shows which idea must be dropped ;; It proves that the theory was perfect #O ;; It makes the experiment more expensive #N ;; It is quickly forgotten by everyone #O ;; It gives students higher grades #N
 U: which road is closed ;; which approach will not work ;; which laboratory is under construction #S ;; which street leads to the laboratory #S ;; which scientist should leave the team #N ;; which discovery will become famous #O
 O: The number of students who major in science has grown steadily over the last decade. | 6
-I: 3 | Yet은 실패를 부끄러워하는 학생들의 태도를 뒤집는다.
-I: 7 | They는 앞의 Such stories를 가리키고 우연이 아닌 까닭을 말한다.
-R: 2,4,6 | 학생들이 부끄러워함 → 실패의 쓸모와 예 → 단순한 우연이 아니라는 설명으로 이어진다.
+I: 4 | Yet은 실패를 부끄러워하는 학생들의 태도를 뒤집는다.
+I: 8 | They는 앞의 Such stories를 가리키고 우연이 아닌 까닭을 말한다.
+R: 3,5,7 | 학생들이 부끄러워함 → 실패의 쓸모와 예 → 단순한 우연이 아니라는 설명으로 이어진다.
 M: Although textbooks tend to (A) failed experiments, such failures can lead to discoveries when they are examined with (B). ;; omit/curiosity ;; omit/doubt #N ;; praise/curiosity #O ;; explain/anger #N ;; repeat/luck #O
 K: 교과서가 빼놓는 실패가 실제 과학에서는 귀중하다며, 실패를 호기심으로 보라고 말한다.
 
@@ -291,15 +291,15 @@ B: a good home before it is a good view ;; known to people around the world #O ;
 B: Those who gave the village its character ;; Visitors who arrived without a plan #N ;; Owners of the largest souvenir shops #O ;; Tourists who complain about the crowds #S ;; Artists who paint pictures of the village #N
 U: a stage set, pretty but empty ;; a place that looks nice but has lost its real life ;; a theater where local plays are performed #S ;; a village decorated for a movie #S ;; an old house without any furniture #S ;; a town that has kept its traditions #O
 O: Digital cameras have become smaller and cheaper than those sold ten years ago. | 4
-I: 3 | But은 처음의 좋은 변화와 반대되는 부작용을 이끈다.
-I: 7 | They는 다른 길을 찾는 마을들(some towns)을 가리킨다.
-R: 1,3,6 | 처음의 이로움 → But 이후 주민이 떠남 → 다른 길을 찾는 마을로 이어진다.
+I: 4 | But은 처음의 좋은 변화와 반대되는 부작용을 이끈다.
+I: 8 | They는 다른 길을 찾는 마을들(some towns)을 가리킨다.
+R: 2,4,7 | 처음의 이로움 → But 이후 주민이 떠남 → 다른 길을 찾는 마을로 이어진다.
 M: When tourism pushes (A) out, a village loses its character; therefore, protecting their lives makes tourism more (B). ;; residents/sustainable ;; residents/expensive #N ;; visitors/sustainable #O ;; artists/crowded #N ;; animals/exciting #N
 K: 관광이 처음에는 이롭지만 주민을 밀어내면 마을이 빈 무대가 된다며, 주민의 삶을 먼저 지켜야 한다고 말한다.
 
 @emotion|언어|3|
 It is tempting to think of emotions as fixed things that wait inside us [g:to be named|naming|수동의 to부정사].
-Studies of language suggest that naming does more than [v:describe|hide] a feeling; it helps to shape it.
+Studies of language suggest that naming does more than describe a feeling; it helps to shape it.
 People who can say only “I feel bad” tend to react to every unpleasant moment in the same way.
 Those with a [v:richer|poorer] vocabulary, by contrast, can tell disappointment from envy, or tiredness from sadness. || Others separate “bad” into lonely, ashamed, or [v:simply|never] hungry.
 Each word [g:points|pointing|문장의 본동사] to a different solution.
@@ -314,14 +314,14 @@ B: receiving a more detailed map ;; closing a door that was open #O ;; forgettin
 B: it helps to shape it ;; it makes the feeling useless #O ;; it takes a long time to learn #N ;; it belongs only to poets #N ;; it proves that feelings are fixed #O
 U: The territory was always there, but now we can find our way through it. ;; The feelings are not new, but we can deal with them better. ;; Travelers can now visit places that were once closed. #S ;; New words create feelings that never existed before. #O ;; People easily get lost when they feel sad. #S ;; Maps of old territories are no longer correct. #S
 O: Children usually learn to walk before they learn to speak in full sentences. | 5
-I: 4 | Each word는 앞에서 든 외로움·부끄러움 같은 여러 낱말을 받는다.
-I: 6 | In this sense는 낱말마다 다른 해결책을 가리킨다는 앞의 설명을 받는다.
-R: 2,4,6 | 낱말이 적은 사람과 많은 사람의 대비 → 낱말마다 다른 해결책 → 지도에 빗댄 정리로 이어진다.
+I: 5 | Each word는 앞에서 든 외로움·부끄러움 같은 여러 낱말을 받는다.
+I: 7 | In this sense는 낱말마다 다른 해결책을 가리킨다는 앞의 설명을 받는다.
+R: 3,5,7 | 낱말이 적은 사람과 많은 사람의 대비 → 낱말마다 다른 해결책 → 지도에 빗댄 정리로 이어진다.
 M: Having a (A) vocabulary for emotions enables people to find a proper (B) to each feeling. ;; detailed/response ;; detailed/enemy #N ;; limited/response #O ;; foreign/picture #N ;; simple/reward #O
 K: 감정에 이름을 붙이는 일이 감정을 빚는다고 보고, 낱말이 세밀할수록 알맞게 대처할 수 있다고 말한다.
 
 @urbanbee|환경|1|
-When people think of bees, they usually imagine [v:quiet|noisy] farms far from the city.
+When people think of bees, they usually imagine quiet farms far from the city.
 Surprisingly, many cities have become good homes for bees.
 Farmland often grows a single crop, so flowers are available for only [g:a few|a little|셀 수 있는 명사 weeks를 수식] weeks. || On large farms, only one kind of plant blooms, and it is gone within [g:a few|a little|셀 수 있는 명사 weeks를 수식] weeks.
 Cities, on the other hand, are full of parks, balconies, and gardens that bloom at [v:different|similar] times.
@@ -337,14 +337,14 @@ B: the whole city becomes a garden for bees ;; bees will return to the farms #O 
 B: a good home for bees || good homes for bees ;; too noisy for any animal #O ;; famous for their honey shops #N ;; the main reason bees are dying #O ;; places where flowers cannot grow #O
 U: a garden for bees ;; a place where bees can easily find food and rest ;; a farm that sells honey to the city #S ;; a park where bees are not allowed #O ;; a school that teaches about insects #N ;; a museum of rare flowers #N
 O: The tallest building in the city was completed after six years of work. | 5
-I: 3 | on the other hand는 한 가지 작물만 기르는 농촌과 도시를 대비한다.
-I: 4 | also는 꽃이 다양하다는 장점에 화학 물질이 적다는 장점을 더한다.
-R: 2,4,6 | 농촌의 한계와 도시의 장점(on the other hand) → 또 다른 장점과 결과 → 그래도 필요한 도움으로 이어진다.
+I: 4 | on the other hand는 한 가지 작물만 기르는 농촌과 도시를 대비한다.
+I: 5 | also는 꽃이 다양하다는 장점에 화학 물질이 적다는 장점을 더한다.
+R: 3,5,7 | 농촌의 한계와 도시의 장점(on the other hand) → 또 다른 장점과 결과 → 그래도 필요한 도움으로 이어진다.
 M: Cities offer bees a greater (A) of flowers than farmland does, and people can (B) bees by growing plants. ;; variety/help ;; variety/scare #O ;; danger/help #O ;; price/sell #N ;; amount/avoid #O
 K: 벌은 농촌에 산다는 생각을 뒤집어, 도시가 꽃이 다양하고 화학 물질이 적어 살기 좋다고 말하고 작은 실천을 권한다.
 
 @writing|교육|2|c
-When students receive an essay topic, many of them [v:wait|search] for the perfect first sentence.
+When students receive an essay topic, many of them wait for the perfect first sentence.
 An hour later, the page is still [v:blank|full].
 The problem is that they are trying to do two jobs at once: creating ideas and [g:judging|judge|creating과 병렬] them.
 These jobs work [v:against|for] each other, because the judge in our mind stops every idea before it can grow.
@@ -360,9 +360,9 @@ B: write first, and edit later ;; think twice before you begin #O ;; read more t
 B: they are trying to do two jobs at once ;; they have too little time to write #N ;; they do not understand the topic #N ;; they write too many drafts #O ;; they never judge their own ideas #O
 U: invite the judge back into the room ;; begin to examine and correct what they have written ;; ask a legal expert to read the essay #S ;; enter a writing contest #S ;; go back to their room to rest #N ;; let new ideas come out freely #O
 O: Handwriting classes have disappeared from many elementary schools in recent years. | 5
-I: 3 | These jobs는 앞 문장의 두 가지 일(아이디어 내기와 판단하기)을 가리킨다.
-I: 6 | Only when the draft is finished는 앞의 “고치지 않고 쏟아 낸다” 다음 단계이다.
-R: 2,4,6 | 문제의 원인(두 일을 한꺼번에) → 전문가의 방법 → 초고를 끝낸 뒤의 단계로 이어진다.
+I: 4 | These jobs는 앞 문장의 두 가지 일(아이디어 내기와 판단하기)을 가리킨다.
+I: 7 | Only when the draft is finished는 앞의 “고치지 않고 쏟아 낸다” 다음 단계이다.
+R: 3,5,7 | 문제의 원인(두 일을 한꺼번에) → 전문가의 방법 → 초고를 끝낸 뒤의 단계로 이어진다.
 M: Writing becomes easier when people (A) the act of creating ideas from the act of (B) them. ;; separate/judging ;; separate/selling #N ;; copy/judging #N ;; protect/repeating #N ;; combine/correcting #O
 K: 첫 문장에서 막히는 까닭을 두 일을 한꺼번에 하기 때문이라 보고, 먼저 쓰고 나중에 고치라고 권한다.
 
@@ -373,7 +373,7 @@ A meeting set for three o'clock begins at three, and a delay of ten minutes requ
 Elsewhere, time is less a line than a space in which relationships [v:unfold|end]. || In other places, an event begins when the right people have [v:gathered|scattered], not when the clock strikes a certain number.
 To leave a conversation with a friend merely because the clock says so [g:would be|being|문장의 본동사] rude.
 Neither view is lazy or cold.
-Each grew out of the way people worked: factories needed hands to arrive together, while [v:herders|clocks] followed the needs of animals. || One suits factories, where everyone must start together; the [v:other|same] suits fields and herds, which obey no clock.
+Each grew out of the way people worked: factories needed hands to arrive together, while herders followed the needs of animals. || One suits factories, where everyone must start together; the [v:other|same] suits fields and herds, which obey no clock.
 Trouble begins only when we take our own clock [g:to be|being|take A to be B] the clock of the world.
 A little patience may teach us that “on time” is a local [v:custom|law of nature].
 T: cultural differences in the understanding of time ;; the invention of the first mechanical clock #N ;; ways to finish work before the deadline #N ;; the laziness of people who arrive late #O ;; conditions of workers in early factories #S
@@ -383,9 +383,9 @@ B: we take our own clock to be the clock of the world ;; we forget to check the 
 B: “on time” is a local custom ;; “late” has only one meaning #O ;; time is the same everywhere #O ;; clocks are never wrong #O ;; friends are always patient #N
 U: our own clock to be the clock of the world ;; our own idea of time to be the standard for everyone ;; our own clock to be the most expensive one #S ;; our own country to be the center of trade #N ;; our own schedule to be busier than others' #N ;; other people's customs to be better than ours #O
 O: The price of wool fell sharply when new fabrics were introduced to the market. | 6
-I: 3 | Elsewhere는 앞의 “시간을 선으로 보는 사회”와 다른 곳을 소개한다.
-I: 5 | Neither view는 앞에서 말한 두 가지 시간관을 가리킨다.
-R: 1,3,5 | 시간을 선으로 보는 사회 → 관계의 공간으로 보는 사회 → 두 관점에 대한 평가로 이어진다.
+I: 4 | Elsewhere는 앞의 “시간을 선으로 보는 사회”와 다른 곳을 소개한다.
+I: 6 | Neither view는 앞에서 말한 두 가지 시간관을 가리킨다.
+R: 2,4,6 | 시간을 선으로 보는 사회 → 관계의 공간으로 보는 사회 → 두 관점에 대한 평가로 이어진다.
 M: Ideas about being on time are shaped by (A), so we should not assume that our own view is (B). ;; culture/universal ;; culture/changeable #O ;; nature/universal #O ;; schools/polite #N ;; clocks/ancient #N
 K: 시간을 선으로 보는 사회와 관계의 공간으로 보는 사회를 견주고, 자신의 시간관을 보편 기준으로 여기지 말라고 말한다.
 
@@ -408,7 +408,7 @@ U: it is also silent ;; It fails to give people any meaning. ;; It does not make
 O: Some museums are free on the first Sunday of each month, so long lines form at the entrance. | 5
 I: 3 | however는 관람객을 손님으로만 보던 과거의 태도를 뒤집는다.
 I: 6 | Such stories는 공장 노동자의 경험담 같은 앞의 이야기를 받는다.
-R: 2,4,6 | 과거의 태도 → 달라진 방식과 예 → 전문 지식과의 관계로 이어진다.
+R: 2,3,6 | 과거의 태도 → 달라진 방식과 예 → 전문 지식과의 관계로 이어진다.
 M: By including the (A) of ordinary people, museums can make the meaning of objects more (B). ;; voices/abundant ;; voices/uncertain #O ;; money/abundant #N ;; silence/abundant #O ;; mistakes/private #N
 K: 유물을 지키는 데 머물던 박물관이 사람들의 이야기를 받아들여 유물의 의미를 넓혀 가고 있다고 설명한다.
 
@@ -442,7 +442,7 @@ But the faster road soon [v:attracts|loses] drivers who used to take the subway 
 Before long, the road is as [g:crowded|crowding|수동의 의미를 지닌 과거분사] as before, only wider. || Within a few years the extra space is filled, and drivers wait in [v:longer|shorter] lines than ever.
 Planners call this “induced demand”: supply itself creates the desire [g:to use|using|명사를 수식하는 to부정사] it.
 The opposite also seems to be true. || Interestingly, the process also works in [v:reverse|order].
-When some cities removed a highway from their center, the feared traffic jam never [v:arrived|disappeared].
+When some cities removed a highway from their center, the feared traffic jam never arrived.
 People simply [g:changed|changing|문장의 본동사] their routes, their schedules, or their way of traveling.
 Roads, then, are not pipes that carry a fixed amount of water; they are [v:invitations|barriers] to drive.
 T: how building more roads creates more traffic ;; the best way to build a wide highway #O ;; the increasing price of subway tickets #N ;; safety rules for new drivers #N ;; how water pipes are placed under roads #S
@@ -466,7 +466,7 @@ Each trader added a profit, so the final price was [v:enormous|tiny].
 Kings and merchants dreamed of finding a direct sea route [g:that|what|선행사 route를 받는 관계대명사] would cut out these middlemen. || The country that could sail directly to the source would become [v:rich|poor], and rulers knew it.
 This desire sent ships around Africa and across the Atlantic.
 As a result, maps were redrawn, and foods, people, and diseases began to [v:move|stop] between continents.
-Not all of these exchanges were peaceful, and many communities were [g:destroyed|destroying|수동태의 과거분사]. || The new routes brought wealth to some and [v:suffering|comfort] to many others.
+Not all of these exchanges were peaceful, and many communities were [g:destroyed|destroying|수동태의 과거분사]. || The new routes brought wealth to some and suffering to many others.
 A tiny black seed, in short, helped to draw the modern map of the world.
 T: the role of pepper in shaping world history ;; useful ways to store spices at home #N ;; the taste of traditional European dishes #S ;; the peaceful exchange of food among continents #O ;; how coffee became more expensive than pepper #S
 H: The Little Seed That Moved the World ;; Coffee or Pepper? The Battle for Your Table #S ;; Peaceful Trade, Happy World #O ;; How to Grow Pepper in Cold Regions #N ;; Why Kings Loved Spicy Food #S
@@ -578,8 +578,8 @@ Suppose three friends are choosing dinner from pizza, noodles, and salad.
 If each person ranks the three foods differently, majority voting can go around in a [v:circle|line].
 Pizza may beat noodles, noodles may beat salad, and yet salad may beat pizza.
 In that case, the winner [g:depends|depending|문장의 본동사] on which pair is voted on first. || The result is then decided by the [v:order|number] of the votes, not by what the group truly wants.
-Whoever sets the agenda holds a [v:hidden|visible] power.
-This puzzle, [g:noted|noting|수동의 과거분사] by the thinker Condorcet more than two hundred years ago, does not prove that voting is useless. || Condorcet described this problem in the eighteenth century, but he did not [v:abandon|support] democracy because of it.
+Whoever sets the agenda holds a hidden power.
+This puzzle, [g:noted|noting|수동의 과거분사] by the thinker Condorcet more than two hundred years ago, does not prove that voting is useless. || Condorcet described this problem in the eighteenth century, but he did not abandon democracy because of it.
 It shows, rather, that no method of counting is perfectly [v:neutral|unfair].
 Citizens should therefore discuss not only whom to elect but also [g:how|what|완전한 절을 이끄는 how] votes are to be counted.
 Rules made before the game often matter more than the players.
@@ -669,7 +669,7 @@ K: 재활용의 한계를 들고, 원인인 사용량부터 줄이는 것이 먼
 Curiosity feels like a pleasant [v:hunger|fullness] of the mind.
 Brain studies show that it does more than make us feel good.
 When people are curious about a question, the parts of the brain [g:related|relating them|수동의 과거분사] to reward become active.
-In this state, they remember not only the answer but also [v:unrelated|useless] things they see at the same time. || Surprisingly, they also remember [g:whatever|whoever|사물을 받는 복합관계대명사] they happen to see while waiting for the answer.
+In this state, they remember not only the answer but also unrelated things they see at the same time. || Surprisingly, they also remember [g:whatever|whoever|사물을 받는 복합관계대명사] they happen to see while waiting for the answer.
 It is as if curiosity opens a [v:wide|narrow] window, and everything nearby is blown in.
 Teachers can make use of this effect.
 Instead of starting a lesson with the answer, they can begin with a [v:puzzle|summary]. || A lesson that opens with a strange question [g:prepares|prepare|단수 주어 A lesson에 맞는 동사] the brain for everything that follows.
@@ -766,7 +766,7 @@ At the start, there was no [v:difference|similarity] between those who would pas
 Only in the drivers who completed the training [g:did|was|Only 부사구 뒤의 도치 did] the region grow. || Years later, the region had grown only in those who had [v:passed|failed] the test.
 The change came at a price, however: the drivers did slightly [v:worse|better] on some other memory tasks.
 The brain is less like a computer with fixed parts than like a garden [g:whose|which|소유격 관계대명사] paths deepen where we walk.
-What we repeat every day is quietly [v:rebuilding|protecting] who we are.
+What we repeat every day is quietly [v:rebuilding|preserving] who we are.
 T: the brain's ability to change through training ;; the difficulty of finding a taxi in London #S ;; memory loss caused by driving at night #N ;; how brain size is fixed at birth #O ;; reasons to use navigation systems in cities #N
 H: Practice Reshapes the Brain ;; Born to Drive: Brains That Never Change #O ;; The Secret Gardens of London #S ;; Why Taxi Drivers Quit Their Jobs #N ;; Computers That Think Like Drivers #S
 G: 뇌는 고정되어 있지 않고 되풀이하는 훈련에 따라 변한다. ;; 뇌의 크기는 태어날 때 정해져 바뀌지 않는다. #O ;; 택시 운전사가 되려면 타고난 기억력이 필요하다. #O ;; 길을 찾을 때는 지도를 보아야 한다. #N ;; 정원을 가꾸면 기억력이 좋아진다. #S
@@ -807,7 +807,7 @@ K: 진정한 사과에는 잘못, 공감, 앞으로의 행동이 들어가야 �
 Deep inside a frozen mountain near the North Pole lies a room full of seeds.
 More than a million kinds of crop seeds [g:are stored|store|수동태] there in case of disaster.
 Such a vault may seem [v:unnecessary|essential], since supermarkets are full of food.
-But the variety on the shelves is an illusion: a handful of plants supplies most of the calories we eat. || However, the great majority of our food comes from only a [v:few|dozen] plant species.
+But the variety on the shelves is an illusion: a handful of plants supplies most of the calories we eat. || However, the great majority of our food comes from only a few plant species.
 Farmers have [v:abandoned|discovered] thousands of local kinds in favor of a few that produce more.
 When every field holds the same plant, one disease [g:is|be|문장의 본동사] enough to destroy them all. || If a new disease appears, fields of [v:identical|different] plants can be lost within a season.
 Old varieties, though less productive, may carry the very gene [g:that|what|선행사 gene을 받는 관계대명사] resists it.

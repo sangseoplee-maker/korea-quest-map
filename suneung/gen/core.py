@@ -259,7 +259,7 @@ def check(it):
         if any(int(w[0]) == it['ans'] for w in it['wr']): return '단답 오답이 정답과 같음'
     if not 1 <= it['lv'] <= 5: return '난도 범위'
     blob = ' '.join(str(it.get(k, '')) for k in ('q', 'pas', 'box', 'ch', 'sol', 'why', 'key', 'app', 'tip')).replace('\\\\$', '').replace('\\$', '')
-    if re.search(r'None|nan|\{[a-z_]+\}(?!\))|undefined|Fraction\(', re.sub(r'\$[^$]*\$', '', blob)): return '깨진 글'
+    if re.search(r'\bNone\b(?! of)|\bnan\b|\{[a-z_]+\}(?!\))|undefined|Fraction\(', re.sub(r'\$[^$]*\$', '', blob)): return '깨진 글'
     if blob.count('$') % 2: return '수식 짝 안 맞음'
     return ''
 
@@ -273,7 +273,7 @@ class Bank:
         if e:
             self.rej[(it.get('tpl'), e)] += 1
             return False
-        body = plain(it.get('pas', '')) + plain(it['q']) + plain(it.get('box', '')) + plain(it.get('fig', '')) + '|'.join(sorted(plain(c) for c in it.get('ch', []))) + plain(it.get('scr', ''))
+        body = plain(it.get('dk') or it.get('pas', '')) + plain(it['q']) + plain(it.get('box', '')) + plain(it.get('fig', '')) + '|'.join(sorted(plain(c) for c in it.get('ch', []))) + plain(it.get('scr', ''))
         h = hashlib.md5(body.encode()).hexdigest()
         if h in self.sig:
             self.rej[(it['tpl'], '같은 문항')] += 1
