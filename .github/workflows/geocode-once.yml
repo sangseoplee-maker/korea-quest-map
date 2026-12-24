@@ -1,0 +1,43 @@
+name: geocode-once
+on: workflow_dispatch
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - name: query
+        run: |
+          cat > q.mjs <<'JS'
+          const P = `jogyesa 37.573 126.9816 260|tapgol 37.57116 126.98827 130|bongeunsa 37.5154 127.0573 200|beomeosa 35.28383 129.070247 280|yonggungsa 35.188243 129.22353 160|naksansa 38.124799 128.627327 480|sinheungsa 38.176067 128.484754 420|ojukheon 37.779139 128.879662 200|seongyojang 37.787305 128.88453 260|gyeongpodae 37.795514 128.896484 120|cheonggan 38.264408 128.558366 140|hajodae 38.021109 128.734876 300|yeonggeumjeong 38.21307 128.601134 260|dongbaekseom 35.153951 129.152152 300|dongnae 35.209522 129.089586 480|hwajinpo 38.472481 128.443143 160|imyeonggwan 37.753083 128.891741 130|dongmyo 37.5727 127.0184 110|leeum 37.53817 126.99865 180|seonjeong 37.50898 127.04894 520|mosque 37.53304 126.99782 110|peacegate 37.5203 127.1157 150|jabeolle 37.5307 127.0671 200|seouldal 37.5243 126.9216 260|sokcho 38.190549 128.601933 600|nseoul 37.5512 126.9882 320|cable 37.5578 126.9824 520|gwongeum 38.164092 128.488156 700|ulsanbawi 38.194264 128.474536 800|sixtythree 37.5199 126.9402 160|sangsang 37.5509 126.921 80|magic 37.5094 127.1006 170|busantower 35.101154 129.032335 140|gamcheon 35.096259 129.009426 260|heungin 37.5711 127.0095 90|cheongwadae 37.5866 126.9748 220|changgyeong 37.5789 126.9949 170|seongsu 37.5446 127.0557 160|hongdae 37.5563 126.9236 140|wave 37.5118 127.0596 140|deoksu 37.5658 126.9751 60`.split("|").map((s) => s.split(" ")).map(([id, a, o, r]) => ({ id, a: +a, o: +o, r: +r }));
+          const eps = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
+          const run = async (L) => {
+            const c = L.map(({ a, o, r }) => `nwr["name"][~"^(building|historic|tourism|man_made|leisure|natural|barrier|aerialway|artwork_type|attraction|amenity)$"~"."](around:${r},${a},${o});nwr["historic"](around:${r},${a},${o});nwr["man_made"](around:${r},${a},${o});nwr["aerialway"](around:${r},${a},${o});nwr["tourism"="artwork"](around:${r},${a},${o});nwr["barrier"="city_wall"](around:${r},${a},${o});nwr["natural"~"cliff|bare_rock|peak"](around:${r},${a},${o});`).join("");
+            const q = `[out:json][timeout:120];(${c});out tags geom;`;
+            for (let k = 0; k < 4; k++) for (const ep of eps) {
+              try {
+                const r = await fetch(ep, { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "map-lookup" }, signal: AbortSignal.timeout(130000) });
+                if (r.ok) return (await r.json()).elements;
+                console.log(ep, r.status);
+              } catch (e) { console.log(ep, e.message); }
+              await new Promise((z) => setTimeout(z, 4000));
+            }
+            return [];
+          };
+          const skip = /restaurant|cafe|fast_food|bank|atm|toilets|parking|bench|pharmacy|clinic|bar|pub|hotel|motel|guest_house|hostel|surveillance|dentist|vending|bicycle|fuel|school|kindergarten|post_box|doctors|shelter$/;
+          for (let i = 0; i < P.length; i += 7) {
+            const L = P.slice(i, i + 7), E = await run(L);
+            for (const p of L) {
+              const kx = 111320 * Math.cos((p.a * Math.PI) / 180), at = (q) => [Math.round((q.lon - p.o) * kx * 10) / 10, Math.round((p.a - q.lat) * 1105400) / 10];
+              for (const e of E) {
+                const g = e.lat ? [e] : (e.geometry ?? (e.members ?? []).filter((m) => m.role === "outer" && m.geometry).flatMap((m) => m.geometry)).filter(Boolean);
+                if (!g.length) continue;
+                const pts = g.map(at), d = Math.min(...pts.map(([x, z]) => Math.hypot(x, z)));
+                if (d > p.r) continue;
+                const t = e.tags ?? {}; if (skip.test(t.amenity ?? "") || skip.test(t.tourism ?? "") || t.shop) continue;
+                const k = Object.entries(t).filter(([k]) => /^(building|historic|tourism|man_made|natural|aerialway|artwork_type|height|building:levels|barrier|ele|direction|amenity|leisure|roof:shape)$/.test(k)).map(([k, v]) => k + "=" + v).join(",");
+                console.log("OSM", p.id, e.type[0] + e.id, t.name ?? "-", k, "|", pts.length > 60 ? pts.filter((_, n) => n % Math.ceil(pts.length / 60) === 0).join(" ") : pts.join(" "));
+              }
+            }
+          }
+          JS
+          node q.mjs
