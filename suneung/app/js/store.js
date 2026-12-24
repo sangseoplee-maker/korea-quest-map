@@ -42,11 +42,11 @@ async function connect() {
     remote = db.collection(`data/users/${id}`) && ((name) => db.doc(`data/users/${id}/${name}`));
     const docs = Object.fromEntries(snap.docs.map((d) => [d.id, JSON.parse(d.data().json)]));
     if (docs.main) {
-      const far = migrate(docs.main), gone = far.wiped || docs.main.wiped || {};
+      const far = migrate(docs.main), { grade, open } = S;
       for (const g of [1, 2, 3]) far.per[g].rec = Object.keys(docs).filter((k) => k.startsWith(`rec-${g}-`)).sort().flatMap((k) => docs[k]);
-      const cut = Math.max(gone.all || 0, 0);
-      for (const g of [1, 2, 3]) { const w = Math.max(cut, gone[g] || 0); if (w) { S.per[g].rec = S.per[g].rec.filter((r) => r[0] > w); } }
       S = mergeState(S, far);
+      if (grade) S.grade = grade; // 이 기기에서 보고 있던 학년과 세트는 그대로 둔다
+      S.open = open || '';
       write();
     }
     where = '이 기기와 내 계정';

@@ -36,6 +36,8 @@ $('#dlg').addEventListener('click', (e) => { if (e.target.id === 'dlg') e.target
 boot();
 views.applyOpt();
 route();
-onChange(() => { if (!quiz.live()) paint(); });
+const load = () => views.loadMetas().then(() => { if (state().open && !quiz.live()) quiz.resume(state().open); else if (!quiz.live()) paint(); }).catch(() => toast('문항 목록을 받지 못했어요. 연결을 확인하고 새로 고쳐 주세요.'));
+// 계정에 있던 기록이 뒤늦게 도착했을 때(새 기기라면 이때 학년을 처음 안다)
+onChange(() => { if (quiz.live()) return quiz.rebind(); paint(); if (state().grade) load(); });
 paint();
-if (state().grade) views.loadMetas().then(() => { if (state().open && !quiz.live()) quiz.resume(state().open); else if (!quiz.live()) paint(); }).catch(() => toast('문항 목록을 받지 못했어요. 연결을 확인하고 새로 고쳐 주세요.'));
+if (state().grade) load();

@@ -10,6 +10,8 @@ let Q = null, cur = null, tick = 0, player = null, done = () => {};
 export const onClose = (f) => { done = f; };
 const root = () => $('#quiz');
 export const live = () => Q;
+/** 다른 기기의 기록이 합쳐져 상태가 새로 만들어졌을 때, 풀고 있던 세트를 새 상태에 다시 잇는다. */
+export function rebind() { if (Q) { me().cur[Q.k] = Q; state().open = Q.k; } }
 
 /** 새 세트를 만들고 연다. items: [[과목, 문항 번호(고유)]] */
 export function start(set) {

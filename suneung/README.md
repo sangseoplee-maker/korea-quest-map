@@ -5,6 +5,7 @@
 - `gen/` 파이썬 출제 엔진. `python3 suneung/gen/build.py`를 돌리면 `app/data/`에 2만 문항과 개념 카드가 만들어집니다(같은 시드라 언제나 같은 문항).
 - `app/` 번들 없는 모바일 웹앱. `python3 -m http.server 8770 -d suneung/app`으로 열어 봅니다.
 - `test/` 계산 시험(`node --test suneung/test/core.test.mjs`), 화면 흐름 시험(`node suneung/test/flow.cjs light A`, `light B`, `dark A`, `dark B`), 새 모의고사 세트 수(`node suneung/test/sets.mjs`).
+- `test/sync.cjs`는 계정 저장과 음성을 흉내 내어 두 기기의 기록 합치기를 시험합니다.
 - `REPORT.md` 전 문항 자동 검사 결과. `python3 suneung/gen/audit.py`로 다시 만듭니다.
 
 `app/data/`와 `build/`는 커밋하지 않습니다. 정답과 해설(`a-*.json`)은 문항(`q-*.json`)과 파일이 나뉘어 있어, 채점할 때만 받습니다.

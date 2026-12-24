@@ -60,21 +60,45 @@ export function migrate(raw) {
   if (![0, 1, 2, 3].includes(s.grade)) s.grade = 0;
   return s;
 }
-/** 두 기기의 기록을 합친다. 풀이 기록은 시각+문항으로 하나씩만 남긴다. */
+/** 초기화한 시각 w 뒤에 남긴 것만 둔다. 이미 초기화한 기록에 다시 해도 결과가 같다. */
+function afterWipe(p, w) {
+  const old = p.rec.some((r) => r[0] <= w) || p.mocks.some((x) => x.t <= w);
+  p.rec = p.rec.filter((r) => r[0] > w);
+  p.mocks = p.mocks.filter((x) => x.t > w);
+  for (const s in p.seen) p.seen[s] = Object.fromEntries(Object.entries(p.seen[s]).filter(([, t]) => t > w));
+  for (const k in p.rev) if (!p.rec.some((r) => `${r[2]}.${r[1]}` === k)) delete p.rev[k];
+  for (const k in p.cur) if ((p.cur[k]?.made || 0) <= w) delete p.cur[k];
+  if (!old) return;
+  Object.assign(p, { lvl: {}, duel: { w: 0, l: 0, d: 0 }, grad: 0, xp: {} });
+  for (const r of p.rec) { const k = weekKey(new Date(r[0])); p.xp[k] = (p.xp[k] || 0) + xpFor(r[3], r[4]); }
+}
+const union = (a, b) => [...new Map([...a, ...b].map((x) => [JSON.stringify(x), x])).values()];
+/** 두 기기의 기록을 합친다. 풀이 기록은 시각+문항으로 하나씩만 남기고, 한쪽에서 초기화한 기록은 되살리지 않는다. */
 export function mergeState(a, b) {
-  const [n, o] = (a.at || 0) >= (b.at || 0) ? [a, b] : [b, a];
-  const out = migrate(JSON.parse(JSON.stringify(n)));
+  const [n, o] = ((a.at || 0) >= (b.at || 0) ? [a, b] : [b, a]).map((x) => migrate(JSON.parse(JSON.stringify(x)))), out = n;
+  const wiped = { ...o.wiped };
+  for (const k in n.wiped) wiped[k] = Math.max(wiped[k] || 0, n.wiped[k]);
+  if (Object.keys(wiped).length) out.wiped = wiped;
   for (const g of [1, 2, 3]) {
-    const p = out.per[g], q = migrate(o).per[g], m = new Map();
+    const p = out.per[g], q = o.per[g], w = Math.max(wiped.all || 0, wiped[g] || 0), m = new Map();
+    if (w) { afterWipe(p, w); afterWipe(q, w); }
+    // 새 쪽에 없는 세트: 거기서 이미 풀어 끝낸 것이 아니면 살린다
+    for (const k in q.cur) if (!p.cur[k] && !p.rec.some((r) => r[0] >= q.cur[k].made && q.cur[k].items.some(([s, id]) => s === r[2] && id === r[1]))) p.cur[k] = q.cur[k];
+    for (const k in q.rev) if (!p.rev[k] && !p.rec.some((r) => `${r[2]}.${r[1]}` === k && r[0] > (o.at || 0))) p.rev[k] = q.rev[k];
     for (const r of [...q.rec, ...p.rec]) m.set(r[0] + r[1], r);
     p.rec = [...m.values()].sort((x, y) => x[0] - y[0]);
     for (const s in q.seen) p.seen[s] = { ...q.seen[s], ...(p.seen[s] || {}) };
-    for (const w in q.xp) p.xp[w] = Math.max(p.xp[w] || 0, q.xp[w]);
+    for (const k in q.xp) p.xp[k] = Math.max(p.xp[k] || 0, q.xp[k]);
     const mk = new Map([...q.mocks, ...p.mocks].map((x) => [x.t, x]));
     p.mocks = [...mk.values()].sort((x, y) => x.t - y.t);
-    for (const k in q.rev) if (!p.rev[k] && !p.rec.some((r) => `${r[2]}.${r[1]}` === k && r[0] > (o.at || 0))) p.rev[k] = q.rev[k];
+    p.lvl = { ...q.lvl, ...p.lvl };
+    p.grad = Math.max(p.grad, q.grad);
+    if (q.duel.w + q.duel.l + q.duel.d > p.duel.w + p.duel.l + p.duel.d) p.duel = q.duel;
   }
+  out.grade ||= o.grade;
   out.saved = [...new Set([...n.saved, ...o.saved])];
+  out.none = union(o.none, n.none);
+  out.reports = union(o.reports, n.reports);
   return out;
 }
 

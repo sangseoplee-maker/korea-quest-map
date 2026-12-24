@@ -64,6 +64,17 @@ test('두 기기 기록 합치기', () => {
   const a = C.blankState(), b = C.blankState(); a.at = 5; b.at = 3; a.per[1].rec.push([1, 'x', 'kor', 2, 1, 9, '', 'u']); b.per[1].rec.push([1, 'x', 'kor', 2, 1, 9, '', 'u'], [2, 'y', 'kor', 2, 0, 9, '', 'u']);
   assert.equal(C.mergeState(a, b).per[1].rec.length, 2);
 });
+test('합치기: 초기화한 기록은 되살아나지 않고, 그 뒤 기록과 풀던 세트는 남는다', () => {
+  const old = C.blankState(), P = old.per[1]; Object.assign(old, { grade: 1, at: 100 });
+  P.rec.push([50, 'x', 'kor', 2, 0, 9, '', 'u']); P.rev['kor.x'] = { due: '2026-01-01', n: 0 }; P.seen.kor = { f1: 50 }; P.xp['2026-01-05'] = 40; P.mocks.push({ t: 40 }); P.cur.kor = { k: 'kor', made: 45, items: [['kor', 'x']] };
+  const wiped = C.blankState(); Object.assign(wiped, { grade: 1, at: 200, wiped: { 1: 150 } });
+  const late = JSON.parse(JSON.stringify(old)); late.at = 300; late.per[1].rec.push([250, 'y', 'kor', 3, 1, 9, '', 'u']); // 초기화를 모른 채 더 푼 기기
+  for (const [a, b, n] of [[old, wiped, 0], [wiped, old, 0], [late, wiped, 1], [wiped, late, 1]]) {
+    const m = C.mergeState(a, b), p = m.per[1]; assert.equal(p.rec.length, n); assert.deepEqual([Object.keys(p.rev), Object.keys(p.seen.kor || {}), p.mocks, Object.keys(p.cur)], [[], [], [], []]); assert.equal(Object.values(p.xp).reduce((x, y) => x + y, 0), n * 30); assert.equal(m.wiped[1], 150);
+  }
+  const fresh = C.blankState(); Object.assign(fresh, { grade: 2, at: 400 }); const m = C.mergeState(fresh, old); assert.equal(m.grade, 2); assert.equal(m.per[1].cur.kor.made, 45);
+  const done = C.blankState(); done.at = 400; done.per[1].rec.push([60, 'x', 'kor', 2, 1, 9, '', 'u']); assert.equal(C.mergeState(done, old).per[1].cur.kor, undefined);
+});
 test('수식 읽기', () => {
   assert.equal(C.readTex('\\dfrac{2}{3}'), '3 분의 2'); assert.match(C.readTex('x^2+3x=0'), /x 제곱 더하기 3x 은 0/); assert.match(C.readTex('\\sqrt{3}'), /루트 3/);
   assert(!/[\\{}$^_]/.test(C.plain('값은 $\\int_0^2 (x^2-1)\\,dx=\\dfrac{2}{3}$이고 \\$25이다.')));
