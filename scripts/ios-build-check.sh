@@ -9,7 +9,9 @@
 set -uo pipefail
 
 workflow=ios-simulator-build.yml
-runners=(macos-latest macos-26-intel)     # 둘 다 공개 저장소 무료 표준 러너
+# 둘 다 공개 저장소 무료 표준 러너. 모자란 쪽은 애플 칩 맥(macos-latest)이라 인텔 맥을 먼저 부름
+# (2026-12-24 같은 시각에 인텔 3초, 애플 칩 5분 대기). 시뮬레이터 컴파일이라 결과는 같음
+runners=(macos-26-intel macos-latest)
 max_tries=${IOS_MAX_TRIES:-10}            # 15분씩 10번 + 쉬는 시간 = 3시간 남짓
 pause=${IOS_PAUSE:-600}                   # 두 종류를 다 못 받으면 쉬었다가
 poll=${IOS_POLL:-30}

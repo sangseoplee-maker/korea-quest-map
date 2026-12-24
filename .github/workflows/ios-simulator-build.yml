@@ -4,18 +4,16 @@
 # - 직접 돌리려면 Actions 탭 > "iPhone simulator build" > Run workflow
 # - 맥 종류는 공개 저장소에서 무료인 표준 두 가지만 둠 (이름에 large·xlarge가 붙은 것은 유료라 넣지 않음)
 name: iPhone simulator build
-run-name: "아이폰 시뮬레이터 빌드 · ${{ inputs.runner || 'macos-latest' }}"
+run-name: "아이폰 시뮬레이터 빌드 · ${{ inputs.runner || 'macos-26-intel' }}"
 
 on:
-  push: # 임시: 합치기 전 시험용 등록
-    branches: [feat/ios-build-wait]
   workflow_dispatch:
     inputs:
       runner:
         description: 맥 종류
         type: choice
-        options: [macos-latest, macos-26-intel]
-        default: macos-latest
+        options: [macos-26-intel, macos-latest]
+        default: macos-26-intel
       sha:
         description: 빌드할 커밋 (비우면 고른 브랜치의 최신)
         type: string
@@ -27,8 +25,7 @@ permissions:
 jobs:
   build:
     name: 아이폰 시뮬레이터 컴파일
-    if: github.event_name != 'push'
-    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
