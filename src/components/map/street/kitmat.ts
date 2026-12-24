@@ -160,7 +160,7 @@ export function treeMaterial(a: Assets) {
     float fr = smoothstep(1.0, 5.0, px);
     // 가까이: 또렷한 잎 가장자리, 멀리: 잔가지가 뭉개지지 않게 옅기를 그대로 (alphaToCoverage)
     float a = mix(clamp((t.a - 0.42) / max(fwidth(t.a), 0.04) + 0.5, 0.0, 1.0), clamp(t.a * (abs(vI.x - 3.0) < 0.5 ? 1.15 : 1.9), 0.0, 1.0), fr);
-    if (a < 0.08) discard;
+    if (a < 0.08 || (vI.x > 5.5 && length(vViewPosition) < 1.5)) discard; // 눈앞의 억새·풀은 비켜 줌
     diffuseColor.a = a;
     diffuseColor.rgb = t.rgb * vT * (0.55 + 0.6 * vC.r);
     sRough = 0.75; sSpec = 0.03;
@@ -211,7 +211,7 @@ export function billboardMaterial(atlas: THREE.Texture, cols = 4) {
       frag: `
   vec4 t = texture2D(tAt, vec2((vQ.x + vS4) / ${cols}.0, vQ.y));
   if (t.a < 0.08) discard;
-  diffuseColor.rgb = t.rgb / max(t.a, 0.001)${cols > 4 ? " * vec3(0.58, 0.62, 0.55)" : ""};
+  diffuseColor.rgb = t.rgb / max(t.a, 0.001)${cols > 4 ? " * vec3(0.68, 0.71, 0.63)" : ""};
   diffuseColor.a = clamp(t.a * 1.25, 0.0, 1.0);
   normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz * 0.8 + normalize(vViewPosition) * 0.6);
   sAO = 0.6 + 0.4 * vQ.y; sRough = 0.95;

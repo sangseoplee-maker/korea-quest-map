@@ -270,7 +270,7 @@ export class Life {
 
   private stepPeds(t: number, dt: number, x: number, z: number, fx: number, fz: number, pr: number) {
     const f = this.f, P = this.peds;
-    const want = Math.min(this.maxPeds, Math.round(this.maxPeds * Math.min(1, 0.42 * f.zone(x, z).busy + 0.18)));
+    const want = Math.min(this.maxPeds, Math.round(this.maxPeds * Math.min(1, 0.42 * f.zone(x, z).busy + 0.18) * (f.rural ? 0.2 + 0.8 * f.rural.town(x, z) : 1))); // 들길은 한산하게
     const first = this.n === 0;
     let add = first ? want : 2;
     while (P.length < want && add-- > 0) {

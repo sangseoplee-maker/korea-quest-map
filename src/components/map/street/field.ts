@@ -389,6 +389,7 @@ export class StreetField {
     if (!S) return h;
     const d = S.d(x, z), lv = this.opt.dem && d < 60 ? S.level(x, z) - WATER_Y : 0; // 산 위 못·냇물은 바다보다 높음
     if (d < 0 && this.deck(x, z) < 1.2) return h + (lv - h) * sm(0, 60, -d) + this.rise(-d);
+    if (this.rural && lv < 0.2 && d < 62 && h > 1.2 && h < 16) h -= this.rural.quay(x, z) * (1 - sm(26, 60, d)) * (1 - sm(9, 16, h)) * Math.max(0, h - 1.25 - Math.max(0, d - 10) * 0.05);
     if (d > 30) return h;
     // 못 둘레 땅이 물보다 낮지 않게
     if (lv > 0 && d < 12) h = Math.max(h, h + (lv + WATER_Y - y0 + 0.35 - h) * (1 - sm(3, 12, d)));

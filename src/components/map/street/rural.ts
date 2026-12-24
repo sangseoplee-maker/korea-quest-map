@@ -59,6 +59,46 @@ export class Rural {
         }
     }
   }
+  private Q: Float32Array | null = null;
+  /** 항구·읍내 바닷가인 정도: 여기선 땅을 안벽 높이로 낮춤 (지형 자료는 방파제·선창을 몇 미터씩 높게 읽음). 명소 모형 둘레는 그대로 */
+  quay(x: number, z: number) {
+    const f = this.f, { n, m } = this;
+    if (!this.Q) {
+      let A = new Float32Array(n * m);
+      const S = f.shore!, near = (px: number, pz: number) => f.cleared(px, pz) || [[26, 0], [-26, 0], [0, 26], [0, -26]].some(([a, b]) => f.cleared(px + a, pz + b));
+      for (let j = 0; j < m; j++)
+        for (let i = 0; i < n; i++) {
+          const px = i * TC - f.hw, pz = j * TC - f.hd;
+          if (S.d(px, pz) > 70 || near(px, pz)) continue;
+          A[j * n + i] = f.zone(px, pz).boats ? 1 : this.town(px, pz);
+        }
+      for (const l of f.data.x ?? []) {
+        if (l[0] !== 3) continue;
+        for (let k = 1; k + 3 < l.length; k += 2) {
+          const L = Math.hypot(l[k + 2] - l[k], l[k + 3] - l[k + 1]);
+          for (let s = 0; s <= L; s += 9) {
+            const px = l[k] + ((l[k + 2] - l[k]) * s) / (L || 1), pz = l[k + 1] + ((l[k + 3] - l[k + 1]) * s) / (L || 1);
+            const i = Math.round((px + f.hw) / TC), j = Math.round((pz + f.hd) / TC);
+            for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (i + a >= 0 && i + a < n && j + b >= 0 && j + b < m && !near(px + a * TC, pz + b * TC)) A[(j + b) * n + i + a] = 1;
+          }
+        }
+      }
+      for (let pass = 0; pass < 2; pass++) {
+        const B = new Float32Array(n * m);
+        for (let j = 1; j + 1 < m; j++)
+          for (let i = 1; i + 1 < n; i++) {
+            let v = 0;
+            for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) v += A[(j + b) * n + i + a];
+            B[j * n + i] = v / 9;
+          }
+        A = B;
+      }
+      this.Q = A;
+    }
+    const u = Math.max(0, Math.min(n - 1.001, (x + f.hw) / TC)), v = Math.max(0, Math.min(m - 1.001, (z + f.hd) / TC));
+    const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * n + i, T = this.Q;
+    return (T[k] * (1 - a) + T[k + 1] * a) * (1 - b) + (T[k + n] * (1 - a) + T[k + n + 1] * a) * b;
+  }
   /** 읍내인 정도 0(들판)~1(읍내): 보도·연석·포장 마당은 읍내에만 */
   town(x: number, z: number) {
     const u = Math.max(0, Math.min(this.n - 1.001, (x + this.f.hw) / TC)), v = Math.max(0, Math.min(this.m - 1.001, (z + this.f.hd) / TC));

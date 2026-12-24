@@ -105,9 +105,9 @@ ${rural ? RURAL(rural) : ""}`,
     if (vB.w + e * 0.2 > 0.5) lay = vC.x;
     if (vA.y < 0.0 && vA.x > 0.0) { lay = vC.y; gut = (lay < 0.5) ? smoothstep(-0.42, -0.40, vA.y)${R ? " * step(0.4, vD.x)" : ""} : 0.0; }
     if (vB.z > 0.5) lay = 2.0;
-    if (vB.x + vB.y > 0.5 + e * 0.5) lay = vB.x + e > vB.y ? 6.0 : 7.0; // 잔디와 마사토가 만나는 곳은 둘 중 하나로
+    if (vB.x + vB.y > ${R ? "0.24 + e * 0.12" : "0.5 + e * 0.5"}${R ? " || (vD.x < 0.15 && vB.x > 0.04 && min(vA.x, vA.y) > 0.3 + e)" : ""}) lay = vB.x + e > vB.y ? 6.0 : 7.0; // 잔디와 마사토가 만나는 곳은 둘 중 하나로
     float sandy = step(0.5, vP.w + e * 0.7);
-    if (vP.x + (n2 - 0.5) * (vPk > 1.5 ? 0.5 : 0.06) < 0.0 && (lay > 5.5 || sandy > 0.5)) lay = vPk < 0.5 ? 1.0 : vPk < 1.5 ? 0.0 : 7.0; // 공원 산책로·자전거길·흙길
+    if (vP.x + (n2 - 0.5) * (vPk > 1.5 ? ${R ? "0.3" : "0.5"} : 0.06) < 0.0 && (lay > 5.5 || sandy > 0.5)) lay = vPk < 0.5 ? 1.0 : vPk < 1.5 ? 0.0 : 7.0; // 공원 산책로·자전거길·흙길
     else if (sandy > 0.5) { lay = 8.0; wetS = 1.0 - smoothstep(1.5, 6.5, vP.z + e * 2.0); }
     curb = ${R ? "vD.x > 0.12 ? 1.0 - smoothstep(0.17, 0.18, vA.x) : 0.0" : "1.0 - smoothstep(0.17, 0.18, vA.x)"};
     ${R ? "if (vA.x < 0.5 && vD.x <= 0.12 && lay > 5.5) lay = vA.x < 0.22 + e * 0.6 ? 4.0 : 7.0; // 들길 갓길" : ""}
@@ -194,6 +194,7 @@ ${rural ? RURAL(rural) : ""}`,
       base *= mix(1.0, 0.46, wetS);
     } else {
       base *= (0.84 + 0.3 * n1) * (lay < 2.5 ? 0.86 : 1.0);
+      ${R ? "if (lay > 6.5 && lay < 7.5 && vPk > 1.5 && vP.x < 0.6) base *= mix(vec3(0.60, 0.53, 0.45), vec3(1.0), 0.35 * n2); // 산길 흙" : ""}
       if (lay > 4.5 && lay < 5.5) base = mix(vec3(dot(base, vec3(0.33))) * vec3(1.02, 1.0, 0.97), base, 0.5); // 돌판 색 얼룩은 차분하게
       // 껌 자국·물때
       vec2 gc = floor(P * 2.1); vec2 gh = h22(gc);

@@ -186,7 +186,7 @@ const coast: [number, number, number, Partial<StreetZone> & { id: string }][] = 
   [33.253, 126.6227, 200, { id: "soesokkak", lot: G.concrete, tree: "none", busy: 1.5, look: "jeju", maxH: 9 }],
   [33.2383, 126.6078, 260, { id: "bomok", tree: "none", busy: 0.9, look: "jeju", maxH: 8, boats: true, wild: "citrus" }],
   // 동쪽
-  [33.3943, 126.8016, 420, { id: "seongeup", road: G.masato, alley: G.masato, lot: G.masato, side: G.masato, tree: "none", poles: false, busy: 1.1, look: "choga", maxH: 4.4, haru: true, nocar: true }],
+  [33.3867, 126.8012, 330, { id: "seongeup", road: G.masato, alley: G.masato, lot: G.masato, side: G.masato, tree: "none", poles: false, busy: 1.1, look: "choga", maxH: 4.4, haru: true, nocar: true }],
   [33.3245, 126.8335, 330, { id: "pyoseon", tree: "palm", busy: 1.1, look: "jeju", maxH: 11 }],
   [33.4236, 126.9297, 720, { id: "seopji", lot: G.masato, tree: "none", poles: false, busy: 1.4, look: "luxe", wild: "meadow", canola: true, fence: 0 }],
   [33.4595, 126.9395, 420, { id: "ilchul", side: G.paver, lot: G.concrete, tree: "none", busy: 1.7, look: "luxe", maxH: 12, wild: "meadow", canola: true, haru: true, fence: 0 }],

@@ -107,7 +107,7 @@ export function infill(f: StreetField): number[][] {
           const px = p.x + nx * (front(l) + 6), pz = p.z + nz * (front(l) + 6);
           const { zn, u, c, no } = site(px, pz);
           // 동네인가: 토지 용도가 주거·상업·공업이거나, 주택가 길이거나, 둘레에 건물이 있거나
-          const town = f.opt.dem ? c > 3 && l.w >= 6 : l.w === 5 ? (u > 0 && u < 4 && c > 1) || c > 4 : l.cls >= 2 ? (u > 0 && u < 4) || c > 3 : l.w >= 6 && l.w <= 8;
+          const town = zn.look === "choga" ? true : f.opt.dem ? c > 3 && l.w >= 6 : l.w === 5 ? (u > 0 && u < 4 && c > 1) || c > 4 : l.cls >= 2 ? (u > 0 && u < 4) || c > 3 : l.w >= 6 && l.w <= 8;
           if (!town || no || (zn.look === "glass" && l.cls >= 2) || H(1) < 0.06) {
             s += 9;
             continue;

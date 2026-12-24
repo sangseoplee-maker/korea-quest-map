@@ -58,6 +58,37 @@ vec4 stones(vec2 p, float w, float h){
   });
 }
 
+/** 산 지역의 화강암 봉우리·바위: 지도에서 쓰는 돌 그림은 가까이서 늘어져 보여, 자리(세 방향)로 결을 그림 */
+export function rockMaterial(c: [number, number, number]) {
+  return streetMaterial(
+    {
+      key: "crag" + c.join(),
+      fragHead: `float r3(vec3 p, vec3 w, float s){ return fbm(p.zy * s) * w.x + fbm(p.xz * s) * w.y + fbm(p.xy * s) * w.z; }
+// 절리: 세로로 길게 갈라진 틈과 가로 틈 (x), 물때 줄 (y)
+vec2 joint(vec2 q){
+  float j1 = abs(fbm(vec2(q.x * 0.16 + q.y * 0.012, q.y * 0.035)) - 0.5), j2 = abs(fbm(vec2(q.x * 0.05, q.y * 0.21 + q.x * 0.03) + 5.0) - 0.5);
+  return vec2(max(1.0 - smoothstep(0.006, 0.03, j1), (1.0 - smoothstep(0.004, 0.02, j2)) * 0.7), smoothstep(0.52, 0.68, fbm(vec2(q.x * 0.5, q.y * 0.05))));
+}`,
+      frag: `
+  vec3 gw = normalize((vec4(normal, 0.0) * viewMatrix).xyz), w = pow(abs(gw), vec3(3.0)); w /= w.x + w.y + w.z;
+  vec3 p = vW; float dist = length(vW - uEye), nr = 1.0 - smoothstep(25.0, 90.0, dist);
+  float big = r3(p, w, 0.045), mid = r3(p + 9.0, w, 0.33), fine = r3(p + 3.0, w, 2.6);
+  vec2 jt = joint(p.zy) * w.x + joint(p.xy) * w.z; float crack = jt.x;
+  vec3 c = vec3(${c.map((v) => v.toFixed(3)).join()}) * (0.62 + 0.55 * big + 0.28 * mid) * (0.86 + 0.28 * fine);
+  c = mix(c, c * vec3(0.55, 0.53, 0.5), jt.y * 0.7); // 물때 줄
+  c = mix(c, vec3(0.25, 0.24, 0.17), smoothstep(0.58, 0.72, mid) * 0.35);
+  c = mix(c, vec3(0.085, 0.075, 0.045) * (0.7 + 0.8 * fine), smoothstep(0.62, 0.85, gw.y + (mid - 0.5) * 0.35) * 0.75); // 턱에 쌓인 흙·이끼
+  c *= 1.0 - 0.62 * crack; sAO = 1.0 - 0.4 * crack; sRough = 0.93; sSpec = 0.03;
+  vec3 g = vec3(r3(p + vec3(0.12, 0.0, 0.0) + 3.0, w, 2.6) - fine, r3(p + vec3(0.0, 0.12, 0.0) + 3.0, w, 2.6) - fine, r3(p + vec3(0.0, 0.0, 0.12) + 3.0, w, 2.6) - fine) * 1.6 * nr;
+  g += vec3(r3(p + vec3(0.9, 0.0, 0.0) + 9.0, w, 0.33) - mid, r3(p + vec3(0.0, 0.9, 0.0) + 9.0, w, 0.33) - mid, r3(p + vec3(0.0, 0.0, 0.9) + 9.0, w, 0.33) - mid) * 2.2;
+  normal = normalize(normal - (viewMatrix * vec4(g - gw * dot(g, gw), 0.0)).xyz);
+  c = mix(c, vec3(0.8, 0.83, 0.88), uSnow * smoothstep(0.45, 0.8, gw.y));
+  diffuseColor.rgb = c * (1.0 - 0.3 * uWet); sRough = mix(sRough, 0.5, uWet);`,
+    },
+    { side: THREE.DoubleSide },
+  );
+}
+
 /** 담 여러 줄을 한 메시로 */
 export function buildFences(f: StreetField, list: Fence[], heightAt: (x: number, z: number) => number, y0: number, mat: THREE.Material): THREE.Mesh | null {
   const pos: number[] = [], nor: number[] = [], A: number[] = [], idx: number[] = [];

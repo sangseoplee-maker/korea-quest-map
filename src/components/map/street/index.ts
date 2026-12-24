@@ -41,7 +41,7 @@ import { BODY, DROP as FALL, Solid, type SolidKind } from "./solid";
 import { buildPalaceWalls, buildWires, palaceWallMaterial } from "./walls";
 import { buildRoofs, roofMaterial } from "./roofs";
 import { coastLook, HERB, placeCoast, plantHerbs, type CoastLook } from "./coast";
-import { buildFences, fenceMaterial } from "./stonewall";
+import { buildFences, fenceMaterial, rockMaterial } from "./stonewall";
 import { buildVillage, villageMaterial } from "./village";
 
 export interface StreetHost {
@@ -181,7 +181,7 @@ export class StreetWorld {
       obj: objectMaterial(),
       tree: treeMaterial(a),
       treeD: treeDepth(a),
-      ...(this.look ? { village: villageMaterial(), fence: fenceMaterial() } : {}),
+      ...(this.look ? { village: villageMaterial(), fence: fenceMaterial(), crag: rockMaterial(this.look.rock) } : {}),
     };
   }
 
@@ -472,8 +472,8 @@ export class StreetWorld {
       const pine = k.startsWith("t_pine"), gk = k.startsWith("t_ginkgo");
       const ln = LEAVES[k];
       if (ln) {
-        const j = this.look?.kind === 2, dry = s === "winter" ? (j ? 0.35 : 1) : s === "autumn" ? (j ? 0.25 : 0.6) : 0, m = (a: number, b: number) => a + (b - a) * dry;
-        const t: [number, number, number] = k === "t_tuft0" ? [m(0.42, 1.0) + h * 0.12, m(0.66, 0.8), m(0.2, 0.46)] : k === "t_reed0" ? [m(0.6, 1.02), m(0.92, 0.94), m(0.5, 0.82)] : k === "t_citrus0" ? [0.9, 1.0, 0.7] : k.startsWith("t_ever") ? [0.72 + h * 0.3, 0.86 + h * 0.14, 0.62] : [1, 1, 0.92];
+        const j = this.look?.kind === 2, dry = s === "winter" ? (j ? 0.35 : 1) : s === "autumn" ? (j ? 0.25 : 0.6) : 0, m = (a: number, b: number) => a + (b - a) * dry, sil = s === "winter" ? 1 : s === "autumn" ? 0.85 : 0.1, w = (a: number, b: number) => a + (b - a) * sil;
+        const t: [number, number, number] = k === "t_tuft0" ? [m(0.42, 1.0) + h * 0.12, m(0.66, 0.8), m(0.2, 0.46)] : k === "t_reed0" ? [w(0.6, 0.86), w(0.92, 0.72), w(0.5, 0.56)] : k === "t_citrus0" ? [0.9, 1.0, 0.7] : k.startsWith("t_ever") ? [0.72 + h * 0.3, 0.86 + h * 0.14, 0.62] : [1, 1, 0.92];
         return { a: [ln, h, 1, 0], t };
       }
       if (pine) return { a: [2, h, 1, 0], t: [0.42 + h * 0.12, 0.56, 0.34] };
@@ -626,6 +626,14 @@ export class StreetWorld {
       o.visible = true;
       if (o === st) o.position.y = -DROP;
     }
+    if (this.mats.crag)
+      for (const o of this.home.keys())
+        o.traverse((q) => {
+          const m = q as THREE.Mesh, r = m.material as THREE.MeshStandardMaterial;
+          if (!m.isMesh || m.name || Array.isArray(r) || !r.isMeshStandardMaterial || !r.map || r.roughness < 0.87 || this.crags.has(m)) return;
+          this.crags.set(m, r);
+          m.material = this.mats.crag!;
+        });
     this.stream = st ? -4.3 : 0;
     this.setMe(look);
     this.solids(x, z, 700);
@@ -664,6 +672,8 @@ export class StreetWorld {
     this.solid = this.next = null;
     this.unswap();
     this.tint.off();
+    this.crags.forEach((r, m) => (m.material = r));
+    this.crags.clear();
   }
   setMe(look: AvatarLook | null) {
     const hanbok = look?.outfit === "hanbok";
@@ -754,6 +764,8 @@ export class StreetWorld {
     return l;
   }
   private tint: Tint;
+  /** 걷는 동안 바꿔 끼운 화강암 봉우리·바위의 원래 재질 */
+  private crags = new Map<THREE.Mesh, THREE.Material>();
   private stream = 0; // 청계천 물 높이 (없으면 0)
   /** 모형 벽·기둥에서 막히고 모형 바닥을 딛는 지역인가 */
   readonly firm: boolean;

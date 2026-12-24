@@ -1572,9 +1572,9 @@ export class SceneController {
     this.startStreet();
   }
 
-  // ───────── 실제 거리 장면 (street/): 서울·부산 모든 지역
+  // ───────── 실제 거리 장면 (street/): 모든 지역
   private startStreet() {
-    if (!this.meta || !["seoul", "busan"].includes(cityOf(this.meta)) || !this.data) return;
+    if (!this.meta || !this.data) return;
     window.clearTimeout(this.streetDrop);
     const gen = ++this.streetGen;
     const alive = () => gen === this.streetGen && !!this.walk && !this.disposed;
@@ -1704,18 +1704,21 @@ export class SceneController {
   /** 가장 가까운 길 위 점 */
   private nearestRoad(x: number, z: number): [number, number] {
     let best: [number, number] = [x, z], bd = Infinity;
-    for (const l of this.data?.r ?? []) {
-      for (let i = 1; i + 3 < l.length; i += 2) {
+    const scan = (l: number[], from: number, more: number) => {
+      for (let i = from; i + 3 < l.length; i += 2) {
         const ax = l[i], az = l[i + 1], bx = l[i + 2], bz = l[i + 3];
         const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
         const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2));
-        const px = ax + dx * t, pz = az + dz * t, d = Math.hypot(px - x, pz - z);
+        const px = ax + dx * t, pz = az + dz * t, d = Math.hypot(px - x, pz - z) + more;
         if (d < bd && !this.blocked(px, pz) && !this.onDioFoot(px, pz)) {
           bd = d;
           best = [px, pz];
         }
       }
-    }
+    };
+    for (const l of this.data?.r ?? []) scan(l, 1, 0);
+    // 산·오름은 등산로에서도 (찻길이 더 멀 때만)
+    if (this.dem) for (const l of this.data?.k ?? []) scan(l, 0, 25);
     return best;
   }
 

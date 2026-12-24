@@ -26,7 +26,7 @@ export function placeCoast(f: StreetField, look: CoastLook, heightAt: (x: number
   const S = f.shore, R = f.rural;
   if (!R) return;
   const put = (k: string, x: number, y: number, z: number, ry: number, s: number, r: number, t: V3 = [1, 1, 1]) => P.props.add({ k, x, y, z, ry, s, a: [0, 0, hash(Math.round(x * 13 + z * 7)), 0], t, r });
-  const tint = look.rock.map((v) => Math.min(1.6, v * 1.7)) as V3;
+  const tint = look.rock.map((v) => (look.kind === 2 ? Math.min(0.5, v * 1.7) : v * 0.7)) as V3;
   const wharf = (f.data.x ?? []).filter((l) => l[0] === 3).map((l) => l.slice(1));
   const wg = new Set<number>(), K = (x: number, z: number) => (Math.floor(x / 14) + 512) * 1024 + Math.floor(z / 14) + 512;
   for (const l of wharf)
