@@ -73,8 +73,10 @@ export function buildMarks(f: StreetField, heightAt: (x: number, z: number) => n
       [x + hx - wx, z + hz - wz, 1, len],
       [x - hx - wx, z - hz - wz, 1, 0],
     ];
+    // 비탈길(실제 지형)에선 네 귀를 땅에 맞춤 (줄이 계단처럼 끊기지 않게)
+    const ys = f.opt.dem ? c.map((q) => y0 + heightAt(q[0], q[1]) + 0.016) : [y, y, y, y];
     for (const i of [0, 2, 1, 0, 3, 2]) {
-      t.p.push(c[i][0], y, c[i][1]);
+      t.p.push(c[i][0], ys[i], c[i][1]);
       t.k.push(c[i][2], c[i][3], kind);
     }
   };
@@ -212,6 +214,7 @@ export function buildMarks(f: StreetField, heightAt: (x: number, z: number) => n
       const p = at(l, s), o = (hash(li * 79 + Math.floor(s)) - 0.5) * l.hw * 1.1;
       const x = p.x + p.dz * o, z = p.z - p.dx * o;
       if (f.building(x, z) >= 0 || f.wall(x, z) < 0.7 || Math.abs(f.carriage(x, z)) < 0.7) continue;
+      if (f.rural && l.cls < 2 && (f.zone(x, z).look === "choga" || f.rural.town(x, z) < 0.25)) continue; // 시골길·초가 마을엔 맨홀 없음
       if (l.cls >= 2 ? f.carriage(x, z) > -0.7 : f.step(x, z) > 0.02) continue;
       quad(x, z, p.dx, p.dz, 0.72, 0.72, 2);
     }

@@ -162,10 +162,19 @@ export class Shore {
       }
       hs.sort((a, c) => a - c);
       const q = (t: number) => hs[Math.floor((hs.length - 1) * t)] ?? 0;
-      const sea = edge && q(0.25) < 1.7 && (b.x1 - b.x0) * (b.z1 - b.z0) > 2e5;
+      let area = 0, round = 0;
+      for (let k = 0, j = p.length - 2; k + 1 < p.length; j = k, k += 2) {
+        area += p[j] * p[k + 1] - p[k] * p[j + 1];
+        round += Math.hypot(p[k] - p[j], p[k + 1] - p[j + 1]);
+      }
+      const wide = Math.abs(area) / Math.max(1, round); // 평균 너비의 절반쯤
+      // 절벽 바닷가는 둘레 땅이 높게 읽히므로, 아주 넓은 물은 가장 낮은 곳만 봄
+      const sea = edge && (q(0.25) < 1.7 || (wide > 60 && q(0.04) < 4)) && (b.x1 - b.x0) * (b.z1 - b.z0) > 2e5;
       this.sea.push(sea);
       if (sea) return void this.flat.push(WATER_Y);
-      const flat = q(0.85) - q(0.1) < 5 ? at(q(0.12)) : null;
+      // 넓은 못(평균 너비 40m 넘음)은 둘레가 가팔라도 늘 평평
+      const flat = q(0.85) - q(0.1) < 5 || wide > 20 ? at(q(0.12)) : null;
+      while (V.length > 160) for (let k = V.length - 1; k > 0; k -= 2) V.splice(k, 1);
       this.flat.push(flat);
       // 물 안쪽과 둘레 12m
       const i0 = Math.max(0, Math.floor((b.x0 - 14 - this.x0) / C)), i1 = Math.min(n - 1, Math.ceil((b.x1 + 14 - this.x0) / C));
@@ -174,6 +183,7 @@ export class Shore {
       for (let j = j0; j <= j1; j++)
         for (let k = i0; k <= i1; k++) {
           let y = flat;
+          if (this.D[j * n + k] >= 14) continue;
           if (y === null) {
             // 가까운 물가 땅들의 높이 (거리로 무게)
             let s = 0, c = 0;

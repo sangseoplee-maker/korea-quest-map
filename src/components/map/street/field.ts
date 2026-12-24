@@ -388,7 +388,12 @@ export class StreetField {
     const S = this.shore;
     if (!S) return h;
     const d = S.d(x, z), lv = this.opt.dem && d < 60 ? S.level(x, z) - WATER_Y : 0; // 산 위 못·냇물은 바다보다 높음
-    if (d < 0 && this.deck(x, z) < 1.2) return h + (lv - h) * sm(0, 60, -d) + this.rise(-d);
+    if (d < 0 && this.deck(x, z) < 1.2) {
+      // 절벽 아래 모래사장에서 이어지는 물 위 길은 절벽 높이가 아니라 모래 높이에서 시작
+      const b = this.rural ? S.sand(x, z) : 0;
+      if (b > 0.01) h = h * (1 - b) + b * (-0.95 + 1.25 * sm(0, 9, -d));
+      return h + (lv - h) * sm(0, 60, -d) + this.rise(-d);
+    }
     if (this.rural && lv < 0.2 && d < 62 && h > 1.2 && h < 16) h -= this.rural.quay(x, z) * (1 - sm(26, 60, d)) * (1 - sm(9, 16, h)) * Math.max(0, h - 1.25 - Math.max(0, d - 10) * 0.05);
     if (d > 30) return h;
     // 못 둘레 땅이 물보다 낮지 않게
@@ -652,7 +657,7 @@ export class StreetField {
           at_ = H(qx, qz);
         }
       }
-      if (hi - lo > 0.5) y = Math.max(at_, hi - Math.max(2.6, b[0] * 0.55));
+      if (hi - lo > 0.5) y = Math.max(this.rural && this.rural.quay(cx, cz) > 0.3 ? lo + 0.1 : at_, hi - Math.max(2.6, this.rural ? b[0] - 2.6 : b[0] * 0.55));
       // 물 위 건물은 물에서 조금 떠 있는 배다리 높이
       if (this.shore && this.shore.d(cx, cz) < -4) y = Math.max(y, WATER_Y - this.opt.y0 + 0.9);
     }

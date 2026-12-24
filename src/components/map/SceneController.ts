@@ -23,7 +23,6 @@ import { HueSaturationShader } from "three/examples/jsm/shaders/HueSaturationSha
 import { VignetteShader } from "three/examples/jsm/shaders/VignetteShader.js";
 import { BrightnessContrastShader } from "three/examples/jsm/shaders/BrightnessContrastShader.js";
 import { areaExtent, areaOrigin, fromLocal, toLocal, type AreaMeta } from "@/lib/areas";
-import { cityOf } from "@/lib/cities";
 import type { LandmarkKind } from "@/lib/places";
 import { dropModernInHeritage, type AreaData } from "./areaData";
 import { buildLandmark, LANDMARK_SCALE } from "./landmarks";

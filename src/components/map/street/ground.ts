@@ -105,12 +105,13 @@ ${rural ? RURAL(rural) : ""}`,
     if (vB.w + e * 0.2 > 0.5) lay = vC.x;
     if (vA.y < 0.0 && vA.x > 0.0) { lay = vC.y; gut = (lay < 0.5) ? smoothstep(-0.42, -0.40, vA.y)${R ? " * step(0.4, vD.x)" : ""} : 0.0; }
     if (vB.z > 0.5) lay = 2.0;
-    if (vB.x + vB.y > ${R ? "0.24 + e * 0.12" : "0.5 + e * 0.5"}${R ? " || (vD.x < 0.15 && vB.x > 0.04 && min(vA.x, vA.y) > 0.3 + e)" : ""}) lay = vB.x + e > vB.y ? 6.0 : 7.0; // 잔디와 마사토가 만나는 곳은 둘 중 하나로
+    if (${R ? "min(vA.x, vA.y) > (vD.x < 0.15 ? 0.32 + e * 0.8 : 0.0) && (vB.x + vB.y > 0.24 + e * 0.12 || (vD.x < 0.15 && vB.x > 0.04))" : "vB.x + vB.y > 0.5 + e * 0.5"}) lay = vB.x + e > vB.y ? 6.0 : 7.0; // 잔디와 마사토가 만나는 곳은 둘 중 하나로
     float sandy = step(0.5, vP.w + e * 0.7);
     if (vP.x + (n2 - 0.5) * (vPk > 1.5 ? ${R ? "0.3" : "0.5"} : 0.06) < 0.0 && (lay > 5.5 || sandy > 0.5)) lay = vPk < 0.5 ? 1.0 : vPk < 1.5 ? 0.0 : 7.0; // 공원 산책로·자전거길·흙길
     else if (sandy > 0.5) { lay = 8.0; wetS = 1.0 - smoothstep(1.5, 6.5, vP.z + e * 2.0); }
     curb = ${R ? "vD.x > 0.12 ? 1.0 - smoothstep(0.17, 0.18, vA.x) : 0.0" : "1.0 - smoothstep(0.17, 0.18, vA.x)"};
     ${R ? "if (vA.x < 0.5 && vD.x <= 0.12 && lay > 5.5) lay = vA.x < 0.22 + e * 0.6 ? 4.0 : 7.0; // 들길 갓길" : ""}
+    ${R ? "if (lay < 5.5 && min(vA.x, vA.y) > 0.6 && abs(normalize((vec4(normal, 0.0) * viewMatrix).xyz).y) < 0.87) lay = 7.0; // 가파른 비탈엔 포장을 깔지 않음" : ""}
     // 점자블록 줄 (보도 가운데쯤)
     if (vB.w > 0.6 && lay < 2.5 && vA.y > 1.2) tact = step(2.35, vA.x) * step(vA.x, 2.65);
   } else curb = 2.0;
@@ -227,6 +228,7 @@ ${rural ? RURAL(rural) : ""}`,
   // 눈·비
   float up = clamp(normal.y, 0.0, 1.0);
   float pud = smoothstep(0.52, 0.64, fbm(P * 0.5 + 21.0)) * uWet;
+  ${R ? "pud *= smoothstep(0.955, 0.985, (vec4(normal, 0.0) * viewMatrix).y) * (lay > 5.5 ? 0.12 : 1.0); // 비탈·흙·모래엔 물이 고이지 않음" : ""}
   float snow = uSnow * smoothstep(0.25, 0.55, fbm(P * 0.6 + 5.0) + 0.25 * smoothstep(-1.0, 1.0, vA.x) + 0.2 * smoothstep(0.0, 1.5, 1.6 - wall));
   if (kind < 0.5) snow *= 0.55;
   base = mix(base, vec3(0.82, 0.85, 0.9), snow);

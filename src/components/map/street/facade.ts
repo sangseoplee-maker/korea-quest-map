@@ -333,7 +333,7 @@ export function buildWalls(f: StreetField, ids: number[], heightAt: (x: number, 
       const lively = zn.craft || zn.look === "market" || (zn.look === "young" && zn.nocar);
       const pk = !!st.pilotis && face && r[0] > 9 && hash(i * 37 + 9) < 0.5; // 빌라 1층 주차 필로티
       const rise = f.opt.plain ? 0 : y0 + heightAt(mx + nx, mz + nz) - g0; // 비탈: 이 벽 앞 땅이 1층 바닥보다 얼마나 높은가
-      const shop = !pk && face && rise > -0.6 && rise < 0.45 && !st.apt && (big || H0 < 60) && st.win !== 8 && (lively || r[0] < 13 || hash(i * 31 + 1) < (zn.look === "villa" ? (zn.id === "home" ? 0.2 : 0.5) : zn.look === "pastel" || zn.look === "white" ? 0.24 : zn.look === "jeju" || zn.look === "village" ? (pitched ? 0.12 : 0.42) : zn.look === "choga" ? 0.1 : 0.62));
+      const shop = !pk && face && rise > -0.6 && rise < 0.45 && !st.apt && (big || H0 < 60) && st.win !== 8 && (lively || (r[0] < 13 && zn.look !== "choga") || hash(i * 31 + 1) < (zn.look === "villa" ? (zn.id === "home" ? 0.2 : 0.5) : zn.look === "pastel" || zn.look === "white" ? 0.24 : zn.look === "jeju" || zn.look === "village" ? (pitched ? 0.12 : 0.42) : zn.look === "choga" ? 0.1 : 0.62));
       const flag = pk ? 2 : shop || (st.apt && big && face) ? (big ? 4 : 1) : 0;
       const blind = st.apt && L < mL * 0.42 && L < 16;
       const v0 = pos.length / 3;

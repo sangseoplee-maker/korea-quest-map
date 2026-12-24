@@ -1,6 +1,6 @@
 # 걸어보기 거리 자산 (public/street/)
 
-걷기를 시작할 때만 받는 파일입니다 (합계 약 4.9MB, 지도만 볼 때는 받지 않음).
+걷기를 시작할 때만 받는 파일입니다 (합계 약 4.9MB, 강원·제주는 0.6MB 더. 지도만 볼 때는 받지 않음).
 
 | 파일 | 내용 | 만든 방법 |
 | --- | --- | --- |
@@ -9,6 +9,7 @@
 | `win-c/m.webp`, `shop-c/m.webp` | 창 12가지, 가게 앞면 12가지 색 / 유리·불빛 자리 | `scripts/street/windows.py` (PIL로 그림) |
 | `room.webp` | 유리창 안으로 보이는 가게 속 8가지 | `scripts/street/interiors.py` (블렌더로 직접 만든 방을 렌더) |
 | `kit.pack`, `leaf.webp` | 사람·차·나무·거리 물건 모형과 잎 그림 | `scripts/street/kit.py` (people·cars·trees·props.py) |
+| `coast.pack`, `leaf-coast.webp` | 강원·제주만: 야자·동백·억새·유채·감귤, 갯바위·테트라포드·고깃배·돌하르방 | `scripts/street/coast.py` |
 
 ## 출처
 
@@ -17,5 +18,5 @@
 - 거리 모양(길·건물 바닥·녹지)은 앱이 이미 쓰는 OpenStreetMap 자료(`public/areas/`)에서 셈합니다.
 - 은행나무길과 궁궐 돌담 등 거리 성격은 서울시 "내 손안에 서울" 글(2019918, 2000609)을 참고했고, 바닥 색 같은 세부는 흔한 모습으로 정한 것입니다 (현장 실측 아님).
 
-다시 만들기: `python3 scripts/street/textures.py && python3 scripts/street/windows.py && python3 scripts/street/interiors.py && python3 scripts/street/kit.py`
+다시 만들기: `python3 scripts/street/textures.py && python3 scripts/street/windows.py && python3 scripts/street/interiors.py && python3 scripts/street/kit.py && python3 scripts/street/coast.py`
 (numpy·Pillow·bpy 필요)

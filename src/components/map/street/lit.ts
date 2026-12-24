@@ -50,7 +50,7 @@ type Patch = {
   /** #include <project_vertex> 뒤 */
   vertEnd?: string;
   fragHead?: string;
-  /** 색·거칠기·금속·법선(nView)·발광 정하기: diffuseColor, sRough, sMetal, sAO, sBounce, sEmis, sSpec 사용 */
+  /** 색·거칠기·금속·법선(nView)·발광 정하기: diffuseColor, sRough, sMetal, sAO, sBounce, sEmis, sSpec, sF90(비스듬히 볼 때 반사) 사용 */
   frag: string;
   uniforms?: Record<string, THREE.IUniform>;
 };
@@ -79,12 +79,12 @@ ${p.vertEnd ?? ""}`,
       NOISE +
       (p.fragHead ?? "") + "\n" +
       sh.fragmentShader
-        .replace("#include <color_fragment>", "float sRough = roughness, sMetal = metalness, sAO = 1.0, sBounce = 1.0, sSpec = 0.04, sRefl = 1.0;\nvec3 sEmis = vec3(0.0);\nvec3 sN = vec3(0.0);\n")
+        .replace("#include <color_fragment>", "float sRough = roughness, sMetal = metalness, sAO = 1.0, sBounce = 1.0, sSpec = 0.04, sF90 = 1.0, sRefl = 1.0;\nvec3 sEmis = vec3(0.0);\nvec3 sN = vec3(0.0);\n")
         .replace("#include <roughnessmap_fragment>", "")
         .replace("#include <metalnessmap_fragment>", "")
         .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${p.frag}\n  float roughnessFactor = sRough;\n  float metalnessFactor = sMetal;`)
         .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += sEmis;")
-        .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n  material.specularColor = mix(vec3(sSpec), diffuseColor.rgb, sMetal);")
+        .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n  material.specularColor = mix(vec3(sSpec), diffuseColor.rgb, sMetal); material.specularF90 *= sF90;")
         .replace("#include <aomap_fragment>", AO);
   };
   m.customProgramCacheKey = () => "kqm-street-" + p.key;

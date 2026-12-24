@@ -163,7 +163,7 @@ export function treeMaterial(a: Assets) {
     if (a < 0.08 || (vI.x > 5.5 && length(vViewPosition) < 1.5)) discard; // 눈앞의 억새·풀은 비켜 줌
     diffuseColor.a = a;
     diffuseColor.rgb = t.rgb * vT * (0.55 + 0.6 * vC.r);
-    sRough = 0.75; sSpec = 0.03;
+    sRough = 0.85; sSpec = 0.025; sF90 = 0.12;
     // 잎은 위를 보는 둥근 덩어리처럼 빛 받게 + 뒤에서 비치는 빛
     vec3 nu = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
     normal = normalize(normal * faceDirection * 0.8 + nu * 0.55);
@@ -214,7 +214,7 @@ export function billboardMaterial(atlas: THREE.Texture, cols = 4) {
   diffuseColor.rgb = t.rgb / max(t.a, 0.001)${cols > 4 ? " * vec3(0.68, 0.71, 0.63)" : ""};
   diffuseColor.a = clamp(t.a * 1.25, 0.0, 1.0);
   normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz * 0.8 + normalize(vViewPosition) * 0.6);
-  sAO = 0.6 + 0.4 * vQ.y; sRough = 0.95;
+  sAO = 0.6 + 0.4 * vQ.y; sRough = 0.95; sF90 = 0.1;
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.83, 0.88), uSnow * 0.3);`,
     },
     { side: THREE.DoubleSide, alphaToCoverage: true },
