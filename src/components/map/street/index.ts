@@ -23,16 +23,20 @@ import { buildWater } from "./water";
 import { buildBackdrop } from "./backdrop";
 import { Life, phase, type Ped } from "./crowd";
 import { buildWalls, facadeMaterial, patchFacadeHead, type AcSpot, type ShopSpot } from "./facade";
-import { hash, StreetField, type Over } from "./field";
+import { hash, inPoly, StreetField, type Over } from "./field";
 import { buildHanok, hanokMaterial } from "./hanok";
 import { buildChunk, CH, chunkSteps, FAR, groundMaterial, setSeason } from "./ground";
 import { billboardMaterial, crowdDepth, crowdMaterial, objectMaterial, Pool, treeDepth, treeMaterial } from "./kitmat";
-import { CAR, dressLots, plantWoods, WOOD, placeShops, placeStreet, type Item, type Placed } from "./layout";
+import { CAR, dressLots, plantWoods, WOOD, placeShops, placeStreet, Spots, type Item, type Placed } from "./layout";
 import { U } from "./lit";
 import { buildMarks, marksMaterial, type Stop } from "./marks";
+import { buildPads, findHalls, GATE, inGate, palacePads, REAL, realModels, Tint, yardsOf, type RealHall } from "./palace";
+import { buildPonds, POND, pondMaterial, type Pond } from "./pond";
 import { StreetPost } from "./post";
+import { replant, type Replant } from "./modelTrees";
 import { awningMaterial, buildSigns, signAtlas, signMaterial } from "./signs";
 import { StreetSky } from "./sky";
+import { BODY, DROP as FALL, Solid, type SolidKind } from "./solid";
 import { buildPalaceWalls, buildWires, palaceWallMaterial } from "./walls";
 import { buildRoofs, roofMaterial } from "./roofs";
 
@@ -43,8 +47,8 @@ export interface StreetHost {
   hd: number;
   origin: [number, number];
   heightAt: (x: number, z: number) => number;
-  /** 명소 모형이 이미 서 있어 건물·담을 짓지 않는 자리 */
-  cleared: (x: number, z: number) => boolean;
+  /** 명소 모형이 이미 서 있어 건물·담을 짓지 않는 자리 (but에 든 모형은 없는 셈) */
+  cleared: (x: number, z: number, but?: Set<string>) => boolean;
   /** 걷는 동안 빌려 오는 명소 모형 묶음 (끝나면 돌려줌) */
   landmarks: THREE.Object3D[];
   /** 청계천 물길 (디오라마 보기에서만 있음) */
@@ -62,7 +66,28 @@ export interface StreetHost {
 export const Y0 = 0.5; // 거리 바닥 높이 (지도의 길 띠 높이와 맞춤)
 const DROP = 0.12; // 청계천 모형은 지도의 길 높이(0.62)에 맞춰져 있어 그만큼 내려 거리 바닥에 맞춤
 const TILE = 128;
+/** 궁궐 문을 열고 모형 벽에서 막히게 하는 지역 */
+const PALACE = new Set(["gyeongbok", "jongno"]);
 const tmpV = new THREE.Vector3();
+const tmpB = new THREE.Box3();
+
+const NAMES: Record<string, SolidKind> = {
+  // 청계천: 물·풀밭은 못 디디고, 난간은 막히지만 카메라는 지나 봄
+  grass: 1, bed: 1, water: 1, foam: 1, fall: 1, rock: 1, reed: -1, bush: -1, crown: -1, railG: 2, railW: 2, railS: 2, bridge: 3,
+  GB_water: 1, GB_grass: 0,
+};
+/** 모형 조각이 벽인가 물인가 잎인가 */
+const solidKind = (m: THREE.Mesh): SolidKind => {
+  if (!m.visible) return -1;
+  const k = NAMES[m.name];
+  if (k !== undefined) return k;
+  if (/leaf|pine|hedge|blossom|tree|glow|halo/i.test(m.name)) return -1;
+  const mat = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.MeshStandardMaterial;
+  if (!mat || mat.alphaTest > 0 || mat.blending === THREE.AdditiveBlending || (mat.transparent && !mat.depthWrite)) return -1;
+  if (!mat.transparent || mat.opacity >= 0.9) return 0;
+  const b = tmpB.setFromObject(m);
+  return b.max.y - b.min.y < 0.1 ? 1 : 2; // 납작하고 비치는 판은 물 (분수·연못), 서 있으면 유리
+};
 
 /** 지도의 청계천 모형을 거리 바닥에 맞춰 읽기 */
 const streamOver = (c: CgStream): Over => ({
@@ -137,6 +162,7 @@ export class StreetWorld {
       wall: palaceWallMaterial(a),
       sign: signMaterial(signAtlas(Math.min(8, this.h.renderer.capabilities.getMaxAnisotropy()), this.h.area.id)),
       awn: awningMaterial(),
+      pond: pondMaterial(),
       crowd: crowdMaterial(),
       crowdD: crowdDepth(),
       obj: objectMaterial(),
@@ -151,6 +177,7 @@ export class StreetWorld {
     ring: RingData | null,
   ) {
     holdAssets();
+    this.tint = new Tint(h.season);
     const r = h.renderer;
     this.sky = new StreetSky(r);
     this.post = new StreetPost(r);
@@ -168,10 +195,23 @@ export class StreetWorld {
     this.q = h.low ? 3 : small ? 1 : 0;
     this.best = h.low ? 2 : 0;
 
-    const f = (this.field = new StreetField(h.data, h.hw, h.hd, h.origin, h.cleared, { y0: Y0, heightAt: h.heightAt, over: h.stream && streamOver(h.stream), dem: h.dem, city: cityOf(h.area), plain: h.area.id === "gyeongbok" }));
+    // 궁궐 정전은 제자리에 세우고 둘레는 실제 건물로 (palace.ts)
+    this.firm = PALACE.has(h.area.id);
+    if (this.firm) this.halls = findHalls(h.data, h.origin, h.landmarks);
+    const real = new Set(this.halls.map((l) => l.spec.id).filter((id) => REAL.has(id)));
+    const own = this.halls.map((l) => h.data.b[l.bld]);
+    const cleared = (x: number, z: number, but?: string) => h.cleared(x, z, but ? new Set([...real, but]) : real) || own.some((b) => inPoly(b, x, z, 2));
+    const f = (this.field = new StreetField(h.data, h.hw, h.hd, h.origin, cleared, {
+      y0: Y0, heightAt: h.heightAt, over: h.stream && streamOver(h.stream), dem: h.dem, city: cityOf(h.area), plain: h.area.id === "gyeongbok",
+      palace: this.firm ? { yards: yardsOf(this.halls), pads: palacePads(h.landmarks, this.halls) } : undefined,
+    }));
     this.H = (x, z) => f.level(x, z);
     // 궁궐 담 (부딪힘·바닥 때를 함께 셈하도록 가장 먼저)
-    this.scene.add(buildPalaceWalls(f, this.H, Y0, this.mats.wall, h.cleared));
+    this.scene.add(buildPalaceWalls(f, this.H, Y0, this.mats.wall, this.firm ? (x, z) => cleared(x, z, GATE) || inGate(h.landmarks, x, z) : h.cleared));
+    const pads = buildPads(f, f.pads, this.H, Y0, this.mats.ground);
+    if (pads) this.scene.add(pads);
+    const pond = buildPonds(f.ponds, (p) => this.level(p), this.mats.pond);
+    if (pond) this.scene.add(pond);
     const mk = buildMarks(f, this.H, Y0, this.mats.marks);
     this.stops = mk.stops;
     this.scene.add(mk.group);
@@ -179,6 +219,11 @@ export class StreetWorld {
     const wires = buildWires(this.placed.wires);
     if (wires) this.scene.add(wires);
     this.life = new Life(f, a, this.stops, this.H, Y0, h.season === "winter", this.mats);
+    if (this.firm)
+      this.life.floorOn = (x, z, y) => {
+        const h = this.solid ? this.solid.floor(x, z, y + 0.9, y) : y;
+        return this.solid?.floorKind ? y : h;
+      };
     this.scene.add(this.life.group);
     if (f.shore) this.extra(buildWater(f.shore, cityOf(h.area) === "busan"));
     const br = buildBridges(f, Y0, this.mats.roof);
@@ -193,6 +238,16 @@ export class StreetWorld {
   private extra(o: THREE.Object3D) {
     this.extras.push(o);
     this.scene.add(o);
+  }
+  private levels = new Map<Pond, number>();
+  /** 연못 물 높이: 둘레 땅에서 가장 낮은 곳보다 조금 아래 */
+  private level(p: Pond) {
+    let y = this.levels.get(p);
+    if (y === undefined) {
+      y = Math.min(...Array.from({ length: p.poly.length / 2 }, (_, i) => this.h.heightAt(p.poly[i * 2], p.poly[i * 2 + 1]))) + Y0 - POND;
+      this.levels.set(p, y);
+    }
+    return y;
   }
 
   // ───────── 짓기 (조금씩)
@@ -228,7 +283,7 @@ export class StreetWorld {
       if (seen.has(id)) return;
       seen.add(id);
       const A = Math.abs(a) / 2;
-      const hk = (b[1] === 1 || (b[0] <= 11 && A > 24 && A < 420 && hash(i * 71 + 5) < f.zone(cx, cz).hanok));
+      const hk = (b[1] === 1 || f.passes.has(i) || (b[0] <= 11 && A > 24 && A < 420 && hash(i * 71 + 5) < f.zone(cx, cz).hanok));
       const T = hk ? TILE * 1.5 : TILE;
       const key = (hk ? "h" : "") + Math.floor(cx / T) + "," + Math.floor(cz / T);
       let t = tiles.get(key);
@@ -442,7 +497,7 @@ export class StreetWorld {
     const nearR = this.q >= 2 ? 34 : 52;
     this.woods(x, z);
     const farT: { i: Item; d: number }[] = [];
-    this.placed.trees.near(x, z, 620, (i, d) => {
+    const tree = (i: Item, d: number) => {
       if (i.lim && d > i.lim) return;
       if (d < nearR) {
         if (d < 30) this.propHits.push({ x: i.x, z: i.z, r: 0.28 });
@@ -450,14 +505,16 @@ export class StreetWorld {
         if (this.trees.get(i.k)!.add(i.x, i.y, i.z, i.ry, i.s, { iA: w.a, iT: w.t }) >= 0) return;
       }
       farT.push({ i, d });
-    });
+    };
+    this.placed.trees.near(x, z, 620, tree);
+    this.plants.near(x, z, 420, tree);
     // 나무가 자리보다 많으면 가까운 것부터
     if (farT.length > 1600) farT.sort((p, q) => p.d - q.d);
     for (const { i } of farT) if (this.far && this.far.add(i.x, i.y, i.z, 0, i.s, { iA: [i.k.startsWith("t_pine") ? (i.k.endsWith("0") ? 2 : 3) : i.k.startsWith("t_g") ? 0 : 1, 0, 0, 0] }) < 0) break;
     for (const p of this.props.values()) p.flush();
     for (const p of this.trees.values()) p.flush();
     this.far?.flush();
-    // 멀리 있는 명소 모형은 그리지 않음 (모형 하나가 수천 조각)
+    // 멀리 있는 명소 모형은 그리지 않음 (모형 하나가 수천 조각). 지도에서 보라고 크게 만든 축제 장식은 거리에선 늘 숨김
     for (const g of this.home.keys())
       for (const c of g.children) {
         let b = this.lmBox.get(c);
@@ -471,7 +528,7 @@ export class StreetWorld {
           c.traverse(() => n++);
           c.userData.streetFar = n > 200 ? 230 : n > 80 ? 420 : 800; // 조각이 많은 모형일수록 가까이서만
         }
-        c.visible = Math.hypot(b.center.x - x, b.center.z - z) - b.radius < c.userData.streetFar;
+        c.visible = c.name !== "festival" && Math.hypot(b.center.x - x, b.center.z - z) - b.radius < c.userData.streetFar && !this.swaps.some((s) => s.src === c);
       }
     for (const s of this.small) s.o.visible = Math.hypot(s.x - x, s.z - z) < s.d + TILE * 0.7;
     // 밤 가로등 8개
@@ -488,7 +545,7 @@ export class StreetWorld {
 
   // ───────── 들어오고 나가기
   enter(x: number, z: number, look: AvatarLook | null) {
-    this.foot.x = 1e9; // 새로 시작: 다리 위·밑은 자리로 다시 가림
+    this.stand.x = 1e9; // 새로 시작: 다리 위·밑은 자리로 다시 가림
     const st = this.h.stream?.group;
     for (const o of st ? [...this.h.landmarks, st] : this.h.landmarks) {
       if (this.home.has(o) || !o.parent) continue;
@@ -497,7 +554,9 @@ export class StreetWorld {
       o.visible = true;
       if (o === st) o.position.y = -DROP;
     }
+    this.stream = st ? -4.3 : 0;
     this.setMe(look);
+    this.solids(x, z, 700);
     this.nearGround(x, z, 900);
     this.work(x, z, 900, 120);
     this.propsAt.set(1e9, 0);
@@ -529,6 +588,9 @@ export class StreetWorld {
       if (o === this.h.stream?.group) o.position.y = 0;
     }
     this.home.clear();
+    this.solid = this.next = null;
+    this.unswap();
+    this.tint.off();
   }
   setMe(look: AvatarLook | null) {
     const hanbok = look?.outfit === "hanbok";
@@ -577,18 +639,116 @@ export class StreetWorld {
   }
 
   // ───────── 걷기에 쓰는 셈
+  /** 빌려 온 모형(궁궐·한옥·청계천)의 단단한 면. 지은 자리에서 멀어지면 next를 지어 바꿔 끼움 */
+  private solid: Solid | null = null;
+  private next: Solid | null = null;
+  private parts = 0;
+  private partsT = 0;
+  /** 모형 조각이 몇 개인지 (늦게 받아 온 모형이 끼어들면 다시 담게) */
+  private countParts() {
+    let n = 0;
+    for (const g of this.home.keys()) for (const c of g.children) n += 1 + c.children.length;
+    return n;
+  }
+  private solids(x: number, z: number, ms: number) {
+    const s = this.solid;
+    if (!this.next) {
+      const now = performance.now();
+      let again = !s || Math.hypot(s.x - x, s.z - z) > 26;
+      if (!again && now - this.partsT > 2500) {
+        this.partsT = now;
+        again = this.countParts() !== this.parts;
+      }
+      if (!again) return;
+      if (this.parts !== this.countParts()) this.unswap(); // 늦게 받은 모형이 끼면 옮길 것도 다시 고름
+      this.parts = this.countParts();
+      for (const g of this.home.keys()) if (g !== this.h.stream?.group) this.tint.on(g);
+      this.swap();
+      const base = Y0 - DROP;
+      this.next = new Solid(this.roots(), x, z, 72, solidKind, (px, pz) => base + this.h.heightAt(px, pz));
+    }
+    if (this.next.work(ms)) {
+      this.solid = this.next;
+      this.next = null;
+    }
+  }
+  /** 부딪힘을 셈할 모형들 */
+  private roots() {
+    const off = new Set(this.swaps.map((s) => s.src)), l: THREE.Object3D[] = this.swaps.map((s) => s.g);
+    for (const { rest } of this.regrown.meshes) if (rest) l.push(rest);
+    for (const g of this.home.keys()) l.push(...g.children.filter((c) => !off.has(c) && c.name !== "festival")); // 축제 장식은 걷는 동안 숨겨 둠
+    for (const g of [...this.home.keys(), ...l]) g.updateMatrixWorld(true);
+    return l;
+  }
+  private tint: Tint;
+  private stream = 0; // 청계천 물 높이 (없으면 0)
+  /** 모형 벽·기둥에서 막히고 모형 바닥을 딛는 지역인가 */
+  readonly firm: boolean;
+  private halls: RealHall[] = [];
+  /** 지도 모형 대신 세운 것 (제자리로 옮긴 정전, 문을 연 광화문) */
+  private swaps: ReturnType<typeof realModels> = [];
+  private swap() {
+    if (this.swapped) return;
+    this.swapped = true;
+    this.swaps = realModels([...this.home.keys()], this.halls, this.mats.hanok);
+    // 모형에 딸린 각진 나무는 거리용 나무로
+    const off = new Set(this.swaps.map((s) => s.src));
+    this.regrown = { items: [], meshes: [] };
+    for (const r of this.home.keys()) {
+      if (r === this.h.stream?.group) continue;
+      r.updateMatrixWorld(true);
+      for (const c of r.children) {
+        if (off.has(c)) continue;
+        replant(c, this.regrown);
+        for (const d of c.children) if (d.children.length) replant(d, this.regrown);
+      }
+    }
+    this.plants = new Spots();
+    this.regrown.items.forEach((i) => this.plants.add(i));
+    for (const { src, rest } of this.regrown.meshes) {
+      src.visible = false;
+      if (rest) this.scene.add(rest);
+    }
+    this.propsAt.set(1e9, 0);
+    for (const { src, g } of this.swaps) {
+      src.visible = false;
+      this.scene.add(g);
+      this.thin(g);
+    }
+  }
+  private regrown: Replant = { items: [], meshes: [] };
+  private plants = new Spots();
+  private swapped = false;
+  private unswap() {
+    this.swapped = false;
+    for (const { src, rest } of this.regrown.meshes) {
+      src.visible = true;
+      if (!rest) continue;
+      this.scene.remove(rest);
+      rest.geometry.dispose();
+    }
+    this.regrown = { items: [], meshes: [] };
+    this.plants = new Spots();
+    for (const { g } of this.swaps) {
+      this.scene.remove(g);
+      g.userData.free?.();
+    }
+    this.swaps = [];
+  }
+
+  /** 지도 땅의 바닥 높이 (모형 바닥은 foot). from: 지금 발 높이 (다리 위인지 밑인지) */
   floor(x: number, z: number, from?: number) {
     return this.surface(x, z, from).y;
   }
   /** 걷는 사람 자리 (다리 위인지 밑인지 가리려고) */
-  private foot = { x: 1e9, z: 0, y: 0 };
+  private stand = { x: 1e9, z: 0, y: 0 };
   /** 발 디딜 높이. 실물 크기 다리에선 지금 높이에서 올라설 수 있는 가장 높은 상판, wall = 앞을 막는 다리 몸통·난간 */
   private surface(x: number, z: number, from?: number) {
     const g = Y0 + this.H(x, z) + this.field.step(x, z), out = { y: g, on: false, wall: false };
     const D = this.h.decks(x, z, g - Y0);
-    const near = Math.hypot(this.foot.x - x, this.foot.z - z) < 4;
-    if (!D.length && !(near && this.foot.y > g + 1.2)) return out;
-    let y0 = from ?? (near ? this.foot.y : g);
+    const near = Math.hypot(this.stand.x - x, this.stand.z - z) < 4;
+    if (this.firm || (!D.length && !(near && this.stand.y > g + 1.2))) return out;
+    let y0 = from ?? (near ? this.stand.y : g);
     // 강·바다 위에서 걷기를 시작하면 가장 낮은 상판(잠수교)에 섬
     if (!near && D.length && y0 < g + 1 && !this.field.open(x, z)) y0 = Math.min(...D.map((d) => d.y));
     for (const d of D) {
@@ -602,20 +762,46 @@ export class StreetWorld {
     if (near && y0 - out.y > 1.2) out.wall = true; // 난간 너머 허공
     return out;
   }
-  /** 담·기둥·나무·차에 부딪히는가 */
-  blocked(x: number, z: number) {
-    const s = this.surface(x, z);
+  /** 지도 땅의 높이. 물길·연못처럼 땅이 뚫려 있어 모형 바닥만 딛는 자리는 -Infinity */
+  private base(x: number, z: number) {
+    const o = this.field.over, s = o?.step(x, z) ?? null;
+    if (s !== null ? s < -1 : o?.blocks(x, z)) return -Infinity;
+    return s === null && this.field.inside("w", x, z) ? -Infinity : this.floor(x, z);
+  }
+  private footKind = 0;
+  /** 높이 y에 있는 사람의 발밑. 디딜 곳이 없으면 -Infinity */
+  private under(x: number, z: number, y: number) {
+    this.footKind = 0;
+    if (!this.solid) return this.floor(x, z, y);
+    const h = this.solid.floor(x, z, y, this.base(x, z));
+    this.footKind = this.solid.floorKind;
+    return h;
+  }
+  /** 발밑 높이 (디딜 곳이 없으면 지도 땅) */
+  foot(x: number, z: number, y: number) {
+    const h = this.under(x, z, y);
+    return h > y - 12 ? h : this.floor(x, z);
+  }
+  /** 담·기둥·나무·차·모형에 부딪히거나 디딜 수 없는 자리인가 (y: 발 높이) */
+  blocked(x: number, z: number, y?: number) {
+    const s = this.surface(x, z, y);
     if (s.wall) return true;
-    if (!s.on && (this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.3 || !this.field.open(x, z))) return true;
+    if (!s.on && (this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.3 || !this.field.open(x, z, 0.35, !this.solid))) return true;
+    if (this.solid) {
+      const h = this.under(x, z, y ?? s.y);
+      if (h === -Infinity || this.footKind === 1 || !this.solid.free(x, z, h)) return true;
+    }
     for (const p of this.propHits) if (Math.hypot(p.x - x, p.z - z) < p.r + 0.18) return true;
     return this.life.hit(x, z);
   }
   /** 가려는 자리를 벽·기둥 겉으로 밀어냄 (못 가면 null) */
-  slide(x: number, z: number): [number, number] | null {
-    const deck = this.surface(x, z);
-    if (deck.wall || (deck.on && deck.y > Y0 + this.H(x, z) + 0.6)) {
-      if (deck.wall) return this.nudge(x, z, (a, b) => this.surface(a, b).wall);
-      return this.life.hit(x, z) ? null : [x, z];
+  slide(x: number, z: number, y?: number, solid: Solid | null = null): [number, number] | null {
+    if (!this.firm) {
+      const deck = this.surface(x, z);
+      if (deck.wall || (deck.on && deck.y > Y0 + this.H(x, z) + 0.6)) {
+        if (deck.wall) return this.nudge(x, z, (a, b) => this.surface(a, b).wall);
+        return this.life.hit(x, z) ? null : [x, z];
+      }
     }
     for (let k = 0; k < 2; k++) {
       for (const p of this.propHits) {
@@ -633,16 +819,44 @@ export class StreetWorld {
         x += (gx / g) * (0.345 - w);
         z += (gz / g) * (0.345 - w);
       }
+      if (solid) {
+        const p = solid.push(x, z, y ?? 0);
+        if (!p) return null;
+        [x, z] = p;
+      }
     }
     // 청계천 난간: 가장 가까운 바깥으로
     const o = this.field.over;
-    if (o?.blocks(x, z)) {
+    if (!this.solid && o?.blocks(x, z)) {
       const b = this.nudge(x, z, (p, q) => o.blocks(p, q));
       if (!b) return null;
       [x, z] = b;
     }
-    if (this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.25 || !this.field.open(x, z, 0.3) || this.life.hit(x, z)) return null;
+    if (this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.25 || !this.field.open(x, z, 0.3, !this.solid) || this.life.hit(x, z)) return null;
     return [x, z];
+  }
+  /** 한 발(12cm쯤) 옮김. 막히면 벽·물가를 따라 비켜 가고, 그래도 안 되면 false */
+  move(p: { x: number; y: number; z: number }, dx: number, dz: number) {
+    const { hw, hd } = this.h;
+    // 이미 모형에 끼어 있으면(걷기 시작한 자리 등) 빠져나올 때까지 모형 벽은 없는 셈
+    const solid = this.solid && this.solid.free(p.x, p.z, p.y, BODY - 0.08) ? this.solid : null;
+    for (const a of [0, 0.6, -0.6, 1.2, -1.2]) {
+      const c = Math.cos(a), s = Math.sin(a), k = a ? c : 1;
+      const q = this.slide(p.x + (dx * c - dz * s) * k, p.z + (dx * s + dz * c) * k, p.y, solid);
+      if (!q || Math.abs(q[0]) > hw - 2 || Math.abs(q[1]) > hd - 2) continue;
+      // 밀려서 되돌아가면 안 간 것
+      if ((q[0] - p.x) * dx + (q[1] - p.z) * dz < -1e-5) continue;
+      if (!this.solid && this.field.over?.blocks(q[0], q[1])) continue;
+      const y = this.under(q[0], q[1], p.y);
+      if (this.solid && (y === -Infinity || this.footKind === 1 || p.y - y > FALL)) {
+        if (this.under(p.x, p.z, p.y) !== -Infinity) continue; // 지금 자리도 허공이면 그냥 가게 둠
+        p.y = this.floor(q[0], q[1]);
+      } else p.y = y;
+      p.x = q[0];
+      p.z = q[1];
+      return true;
+    }
+    return false;
   }
   /** 막힌 자리에서 0.5m 안의 가장 가까운 트인 자리 */
   private nudge(x: number, z: number, bad: (x: number, z: number) => boolean): [number, number] | null {
@@ -657,14 +871,19 @@ export class StreetWorld {
   camBlocked(x: number, z: number) {
     return this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.35;
   }
+  /** a에서 b로 모형에 막히지 않고 보이는 만큼 (0~1) */
+  sight(ax: number, ay: number, az: number, bx: number, by: number, bz: number) {
+    return this.solid ? this.solid.sight(ax, ay, az, bx, by, bz) : 1;
+  }
 
   // ───────── 프레임
   update(t: number, dt: number, p: { x: number; y: number; z: number; face: number; speed: number; camYaw: number; hide?: boolean }, cam: THREE.PerspectiveCamera) {
     this.t0 += dt;
     U.uTime.value = t;
-    this.foot.x = p.x;
-    this.foot.y = p.y;
-    this.foot.z = p.z;
+    if (this.firm) this.solids(p.x, p.z, this.solid ? 2.5 : 8);
+    this.stand.x = p.x;
+    this.stand.y = p.y;
+    this.stand.z = p.z;
     this.nearGround(p.x, p.z, 4);
     this.work(p.x, p.z, this.t0 < 1 ? 14 : 4);
     if (!this.far) this.bakeTrees();
@@ -739,6 +958,9 @@ export class StreetWorld {
     this.fade = Math.min(1, this.fade + Math.min(0.1, dt) * 2.4);
     this.tune(performance.now());
     r.toneMapping = THREE.NoToneMapping;
+    // 가까운 물 (연못·청계천)에는 맑은 날에도 화면 공간 반사를 씀
+    const near = this.q < 3 ? this.field.ponds.filter((p) => Math.hypot(p.x - cam.position.x, p.z - cam.position.z) < p.r + 45)[0] : undefined;
+    this.post.water.set(near ? this.level(near) : -999, this.q < 3 && this.stream && this.field.over?.step(cam.position.x, cam.position.z) !== null && cam.position.y < -0.5 ? this.stream - DROP : -999);
     this.post.render(this.scene, cam, this.exposure * this.adapt * (0.02 + 0.98 * this.fade * this.fade), this.night);
   }
 

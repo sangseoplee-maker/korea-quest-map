@@ -127,18 +127,25 @@ export function buildPalaceWalls(f: StreetField, heightAt: (x: number, z: number
           const t = segHit(ax, az, bx, bz, l.pts[k], l.pts[k + 1], l.pts[k + 2], l.pts[k + 3]);
           if (t >= 0) cut.push([t * L - Math.max(1.8, l.w * 0.6), t * L + Math.max(1.8, l.w * 0.6)]);
         }
-      const step = 2;
-      let s0 = -1;
+      const step = 1;
+      let s0 = -1, was = false;
       const n = Math.max(1, Math.ceil(L / step));
       for (let k = 0; k <= n; k++) {
         const s = Math.min(L, k * step), sm = Math.min(L, s + step / 2);
         const x = ax + ((bx - ax) * sm) / L, z = az + ((bz - az) * sm) / L;
-        const open = k === n || cut.some(([q, w]) => sm > q && sm < w) || skip(x, z) || f.carriage(x, z) < 0.4;
-        if (!open && s0 < 0) s0 = s;
+        // 담에 걸쳐 선 문루: 담은 그 옆벽까지만 (0.9m 물려서). 담 선이 문 앞면과 겹치면 옆으로 조금 비켜서도 봄
+        const inB = [0, 0.9, -0.9].some((o) => {
+          const i = f.building(x + ((bz - az) / L) * o, z - ((bx - ax) / L) * o, true);
+          return i >= 0 && (!o || f.passes.has(i));
+        });
+        const open = k === n || inB || cut.some(([q, w]) => sm > q && sm < w) || skip(x, z) || f.carriage(x, z) < 0.4;
+        if (!open && s0 < 0) s0 = was ? Math.max(0, s - 0.9) : s;
         if (open && s0 >= 0) {
-          wall(ax + ((bx - ax) * s0) / L, az + ((bz - az) * s0) / L, ax + ((bx - ax) * s) / L, az + ((bz - az) * s) / L, u + s0);
+          const e = inB ? Math.min(L, s + 0.9) : s;
+          wall(ax + ((bx - ax) * s0) / L, az + ((bz - az) * s0) / L, ax + ((bx - ax) * e) / L, az + ((bz - az) * e) / L, u + s0);
           s0 = -1;
         }
+        was = inB;
       }
       u += L;
     }

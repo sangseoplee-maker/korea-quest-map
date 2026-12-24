@@ -153,7 +153,7 @@ export class Life {
       const o0 = l.cls >= 2 ? l.hw - 1 : 0.35, o1 = l.cls >= 2 ? l.hw + 9 : l.cls < 0 ? 1.6 : l.hw + 0.8;
       for (let o = o0; o <= o1; o += 0.35) {
         const x = p.x + nx * o, z = p.z + nz * o;
-        const ok = f.carriage(x, z) > (l.cls >= 2 ? 1.25 : 0.4) && f.wall(x, z) > 0.55 && f.building(x, z) < 0 && f.open(x, z, 0.6);
+        const ok = f.carriage(x, z) > (l.cls >= 2 ? 1.25 : 0.4) && f.wall(x, z) > 0.55 && f.building(x, z) < 0 && f.open(x, z, 0.6) && !f.pond(x, z);
         if (ok) {
           if (lo < 0) lo = o;
           hi = o;
@@ -247,7 +247,7 @@ export class Life {
       p.dir = this.rnd() < 0.5 ? 1 : -1;
       p.x = o.x;
       p.z = o.z;
-      p.y = this.y0 + this.heightAt(p.x, p.z) + this.f.step(p.x, p.z);
+      p.y = this.under(p.x, p.z);
       const q = at(l, p.s);
       p.ry = Math.atan2(q.dx * p.dir, q.dz * p.dir);
       const zn = this.f.zone(o.x, o.z);
@@ -361,7 +361,7 @@ export class Life {
           nx = c.x + (ex / e) * R;
           nz = c.z + (ez / e) * R;
         }
-      if (d > 60 || (f.building(nx, nz) < 0 && f.open(nx, nz, 0.4))) {
+      if (d > 60 || (f.building(nx, nz) < 0 && f.open(nx, nz, 0.4) && !f.pond(nx, nz))) {
         p.x = nx;
         p.z = nz;
       } else {
@@ -379,9 +379,15 @@ export class Life {
       this.foot(p, dt);
     }
   }
+  /** 빌려 온 모형의 바닥 높이 (땅 높이 y를 주면 그 위에 놓인 월대·돌바닥까지) */
+  floorOn: ((x: number, z: number, y: number) => number) | null = null;
+  private under(x: number, z: number) {
+    const y = this.y0 + this.heightAt(x, z) + this.f.step(x, z);
+    return this.floorOn ? this.floorOn(x, z, y) : y;
+  }
   /** 발밑 높이. 계단을 오르내리는 자리(물가 산책로)는 차츰 */
   private foot(p: Ped, dt: number) {
-    const y = this.y0 + this.heightAt(p.x, p.z) + this.f.step(p.x, p.z), d = y - p.y;
+    const y = this.under(p.x, p.z), d = y - p.y;
     p.y = Math.abs(d) < 0.5 ? y : p.y + Math.sign(d) * Math.min(Math.abs(d), dt * 1.4);
   }
   /** 길 끝: 이어진 다른 길로 */

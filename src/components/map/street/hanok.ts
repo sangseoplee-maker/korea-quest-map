@@ -4,9 +4,9 @@
  * (지도 화면의 hanokKit은 멀리서 보는 용이라 조각이 많고 벽 무늬가 성겨서, 걷기에선 이걸 씀)
  */
 import * as THREE from "three";
-import { hanokUnits } from "../hanokKit";
 import { W, type Assets } from "./assets";
 import { hash, type StreetField } from "./field";
+import { BACK, LEAF, palOf, PLINTH, POST, unitsOf, wallBox } from "./gates";
 import { streetMaterial } from "./lit";
 
 /** 기와골: p.x 처마 방향 m, p.y 비탈 방향 m → c 색, r 볼록함, sl 옆 기울기 */
@@ -43,7 +43,7 @@ varying vec4 vU; flat varying vec4 vT; varying vec3 vT3;${TILE}`,
   float nk = 1.0 - smoothstep(0.012, 0.08, px);
   if (kind < 0.5) {
     // 벽
-    float n = max(1.0, floor(L / (pal > 0.5 ? 3.1 : 2.5) + 0.5)), bw = L / n;
+    float n = pal > 1.5 ? 2.0 * floor(L / 6.2) + 1.0 : max(1.0, floor(L / (pal > 0.5 ? 3.1 : 2.5) + 0.5)), bw = L / n;
     float cu = u / bw, id = floor(cu), fx = (fract(cu) - 0.5) * bw; // 칸 가운데에서 거리
     float rnd = h21(vec2(id, seed * 77.0)), rw = fract(seed * 13.7);
     float base = 0.3, mid = pal > 0.5 ? 0.3 : 1.12, top = H - 0.26;
@@ -141,6 +141,22 @@ varying vec4 vU; flat varying vec4 vT; varying vec3 vT3;${TILE}`,
     vec3 c = mix(pal > 0.5 ? vec3(0.22, 0.05, 0.03) : vec3(0.40, 0.36, 0.30), wd * (0.65 + 0.5 * sqrt(max(0.0, 1.0 - a * a * 3.6))), raf);
     diffuseColor.rgb = mix(c, mix(wd, vec3(0.3, 0.27, 0.22), 0.4), smoothstep(0.05, 0.16, px)) * (0.85 + 0.2 * n1);
     sRough = 0.9; sAO *= mix(0.34, 0.75, smoothstep(0.0, 0.9, v)); sBounce = 1.6;
+  } else if (kind > 5.5) {
+    // 6 대문 문짝(널·띠쇠·광두정), 7 석간주 기둥, 8 주춧돌
+    vec3 c = vec3(0.23, 0.045, 0.028) * (0.8 + 0.35 * n1);
+    sRough = 0.7;
+    if (kind < 6.5) {
+      float pl = abs(fract(u / 0.24) - 0.5);
+      c *= mix(1.0, 0.45, smoothstep(0.47, 0.495, pl) * nk);
+      c *= 0.86 + 0.3 * vn(vec2(floor(u / 0.24) * 7.3, v * 1.3));
+      float bd = abs(fract(v / 1.02) - 0.5) * 1.02;
+      if (bd < 0.055) { c = vec3(0.035, 0.034, 0.036); sRough = 0.5; }
+      vec2 st = vec2(fract(u / 0.24) - 0.5, bd / 0.24);
+      c = mix(c, vec3(0.20, 0.155, 0.07), smoothstep(0.17, 0.12, length(st)) * nk);
+    }
+    if (kind > 7.5) { c = vec3(0.36, 0.35, 0.33) * (0.8 + 0.4 * n1); sRough = 0.9; }
+    else sAO *= mix(0.6, 1.0, smoothstep(0.0, 0.5, v));
+    diffuseColor.rgb = c;
   } else {
     // 합각(세모 벽)과 박공널
     vec2 uv = vec2(u, v) / 2.0;
@@ -160,17 +176,17 @@ export function buildHanok(f: StreetField, ids: number[], heightAt: (x: number, 
   const rest: number[] = [];
   for (const i of ids) {
     const b = f.data.b[i];
-    const units = hanokUnits(b.slice(2)).filter((u) => u.A > 1.1 && u.B > 0.9);
+    const units = unitsOf(b), her = f.heritage(b);
     if (!units.length) {
       rest.push(i);
       continue;
     }
     units.forEach((un, k) => {
       const sd = hash(i * 17 + k * 5 + 1);
-      const pal = f.inside("h", un.cx, un.cz) ? 1 : 0;
+      const pal = her ? palOf(un) : 0;
       const cs = Math.cos(un.ang), sn = Math.sin(un.ang);
-      const inset = pal ? 0.12 * un.B : 0.12;
-      const a = un.A - inset, c = un.B - inset; // 벽
+      const { a, c } = wallBox(un, pal); // 벽
+      const pass = f.passes.get(i)?.[k];
       const ov = pal ? 1.15 : 0.62 + 0.12 * sd; // 처마 내밈
       const ae = a + ov, ce = c + ov;
       const g0 = gy + Math.min(heightAt(un.cx, un.cz), heightAt(un.cx + cs * a, un.cz + sn * a), heightAt(un.cx - cs * a, un.cz - sn * a));
@@ -190,12 +206,100 @@ export function buildHanok(f: StreetField, ids: number[], heightAt: (x: number, 
       /** 네모: 밖에서 볼 때 왼아래, 오른아래, 오른위, 왼위 */
       const q = (A: number, B: number, C: number, D: number) => idx.push(A, B, C, A, C, D);
       // 벽 네 면 (밖에서 볼 때 u가 오른쪽으로)
-      const wall = (x0: number, z0: number, x1: number, z1: number, n: [number, number, number]) => {
+      const wall = (x0: number, z0: number, x1: number, z1: number, n: [number, number, number], u0 = 0, u1 = 1, y0 = -0.6) => {
         const L = Math.hypot(x1 - x0, z1 - z0), s = sky((x0 + x1) / 2 + n[0] * 1.4, (z0 + z1) / 2 + n[2] * 1.4);
-        q(vtx(x0, g0 - 0.6, z0, n, 0, -0.6, 0, s, L), vtx(x1, g0 - 0.6, z1, n, L, -0.6, 0, s, L), vtx(x1, g0 + H, z1, n, L, H, 0, s, L), vtx(x0, g0 + H, z0, n, 0, H, 0, s, L));
+        const ax = x0 + (x1 - x0) * u0, az = z0 + (z1 - z0) * u0, bx = x0 + (x1 - x0) * u1, bz = z0 + (z1 - z0) * u1;
+        q(vtx(ax, g0 + y0, az, n, u0 * L, y0, 0, s, L), vtx(bx, g0 + y0, bz, n, u1 * L, y0, 0, s, L), vtx(bx, g0 + H, bz, n, u1 * L, H, 0, s, L), vtx(ax, g0 + H, az, n, u0 * L, H, 0, s, L));
       };
-      wall(-a, c, a, c, [0, 0, 1]);
-      wall(a, -c, -a, -c, [0, 0, -1]);
+      if (pass) {
+        // 통로: 튼 칸은 위 띠만 남기고, 옆벽·가운데 기둥·천장·열어 둔 문짝을 넣음. 회랑은 마당 쪽 벽 대신 기둥 줄
+        const top = H - 0.42, op = pass.open;
+        type V3 = [number, number, number];
+        /** 앞(+)·뒤(-) 벽을 u0~u1만큼. z는 벽 자리, s는 바깥 방향 */
+        const side = (s: number, z: number, u0: number, u1: number, y0?: number) => u1 - u0 > 0.002 && (s > 0 ? wall(-a, z, a, z, [0, 0, 1], u0, u1, y0) : wall(a, z, -a, z, [0, 0, -1], 1 - u1, 1 - u0, y0));
+        const rows: [number, number][] = op ? [[-op, -op * c], [op, -op * (c - BACK)]] : [[1, c], [-1, -c]];
+        for (const [s, z] of rows) {
+          let u = 0;
+          for (const [k0, k1] of pass.runs) {
+            const p0 = (k0 * pass.bw + POST) / (2 * a), p1 = ((k1 + 1) * pass.bw - POST) / (2 * a);
+            side(s, z, u, p0);
+            side(s, z, p0, p1, top);
+            u = p1;
+          }
+          side(s, z, u, 1);
+        }
+        const box = (x0: number, z0: number, x1: number, z1: number, h: number, kd: number, L: number, y0 = -0.1) => {
+          for (const [ax, az, bx, bz, n] of [[x0, z1, x1, z1, [0, 0, 1]], [x1, z0, x0, z0, [0, 0, -1]], [x1, z1, x1, z0, [1, 0, 0]], [x0, z0, x0, z1, [-1, 0, 0]]] as [number, number, number, number, V3][]) {
+            const l = Math.hypot(bx - ax, bz - az), W = l > 0.3 ? l : 0;
+            q(vtx(ax, g0 + y0, az, n, 0, 0, kd, 0.55, L), vtx(bx, g0 + y0, bz, n, W, 0, kd, 0.55, L), vtx(bx, g0 + h, bz, n, W, h, kd, 0.45, L), vtx(ax, g0 + h, az, n, 0, h, kd, 0.45, L));
+          }
+        };
+        /** 둥근 기둥과 네모 주춧돌 */
+        const col = (x: number, z: number, y: number, ao: number) => {
+          const r = 0.17, N = 8, ring = Array.from({ length: N + 1 }, (_, i) => [Math.cos((i / N) * 6.2832), Math.sin((i / N) * 6.2832)]);
+          for (let i = 0; i < N; i++) {
+            const [p, w] = [ring[i + 1], ring[i]];
+            const V = ([cx, cz]: number[], yy: number) => vtx(x + cx * r, g0 + yy, z + cz * r, [cx, 0, cz], 0, yy, 7, ao);
+            q(V(p, y), V(w, y), V(w, top + 0.05), V(p, top + 0.05));
+          }
+          const e = 0.27, Y = y + 0.1;
+          for (const [ax, az, bx, bz, n] of [[x - e, z + e, x + e, z + e, [0, 0, 1]], [x + e, z - e, x - e, z - e, [0, 0, -1]], [x + e, z + e, x + e, z - e, [1, 0, 0]], [x - e, z - e, x - e, z + e, [-1, 0, 0]]] as [number, number, number, number, V3][])
+            q(vtx(ax, g0 + y - 0.1, az, n, 0, 0, 8, ao), vtx(bx, g0 + y - 0.1, bz, n, 0.54, 0, 8, ao), vtx(bx, g0 + Y, bz, n, 0.54, 0.2, 8, ao), vtx(ax, g0 + Y, az, n, 0, 0.2, 8, ao));
+          const m: V3 = [0, 1, 0];
+          q(vtx(x - e, g0 + Y, z + e, m, 0, 0, 8, ao), vtx(x + e, g0 + Y, z + e, m, 0.54, 0, 8, ao), vtx(x + e, g0 + Y, z - e, m, 0.54, 0.54, 8, ao), vtx(x - e, g0 + Y, z - e, m, 0, 0.54, 8, ao));
+        };
+        const down: V3 = [0, -1, 0];
+        const ceil = (x0: number, x1: number, z0: number, z1: number, y: number) =>
+          q(vtx(x0, y, z0, down, x0, 0.9, 4, 0.75), vtx(x1, y, z0, down, x1, 0.9, 4, 0.75), vtx(x1, y, z1, down, x1, 0.9, 4, 0.75), vtx(x0, y, z1, down, x0, 0.9, 4, 0.75));
+        if (op) {
+          // 회랑: 마당 쪽 위 띠(안팎), 기둥 줄(바깥·가운데), 서까래가 드러난 천장, 끝 벽 안쪽
+          side(op, op * c, 0, 1, top);
+          side(-op, op * (c - 0.14), 0, 1, top);
+          const n = Math.round((2 * a) / pass.bw);
+          for (let k3 = 0; k3 <= n; k3++) {
+            const x = Math.max(-a + 0.1, Math.min(a - 0.1, k3 * pass.bw - a));
+            col(x, op * (c - 0.07), PLINTH, 0.7);
+            col(x, 0, PLINTH, 0.5);
+          }
+          box(-a, -0.09, a, 0.09, H - 0.05, 7, 0, top); // 가운데 보
+          ceil(-a - 0.2, a + 0.2, -c, c, g0 + H - 0.06);
+        }
+        for (const [k0, k1] of pass.runs) {
+          const x0 = k0 * pass.bw - a + POST, x1 = (k1 + 1) * pass.bw - a - POST;
+          const zi = op ? -op * (c - BACK) : 0; // 회랑은 뒷벽 두께만큼만 옆벽
+          if (op) {
+            const [lo, hi] = op > 0 ? [-c, zi] : [zi, c];
+            box(x0 - 0.05, lo, x0, hi, top, 7, 0);
+            box(x1, lo, x1 + 0.05, hi, top, 7, 0);
+          } else {
+            wall(x0, c, x0, -c, [1, 0, 0]);
+            wall(x1, -c, x1, c, [-1, 0, 0]);
+            ceil(x0, x1, -c, c, g0 + top + 0.12);
+          }
+          const zd = pass.gate ? 0 : op ? zi + 1.4 * op + 0.1 : c - 0.1; // 문은 큰 문이면 가운데 줄에, 작은 문이면 벽 바로 안에
+          for (let k2 = k0; k2 <= k1 + 1; k2++) {
+            const px = k2 * pass.bw - a;
+            if (!op && k2 > k0 && k2 <= k1) for (const z of [-c + 0.02, 0, c - 0.02]) col(px, z, pass.gate ? 0.12 : 0.07, 0.6);
+            const lw = Math.min(pass.bw / 2 - 0.12, pass.gate ? 1.6 : LEAF), dh = Math.min(top - 0.1, pass.gate ? 3.4 : 2.5);
+            for (const s of [-1, 1]) {
+              // 열려서 벽·기둥 옆으로 젖혀진 문짝
+              if ((s < 0 && k2 === k0) || (s > 0 && k2 === k1 + 1)) continue;
+              const dx = px + s * (k2 === k0 || k2 === k1 + 1 ? POST + 0.06 : 0.22);
+              box(dx - 0.035, zd - lw - 0.1, dx + 0.035, zd - 0.1, dh, 6, lw);
+            }
+          }
+          if (pass.gate) {
+            // 문 줄 위 인방
+            for (const s of [1, -1]) {
+              const nn: V3 = [0, 0, s], xa = s > 0 ? x0 : x1, xb = s > 0 ? x1 : x0, dh = Math.min(top - 0.1, 3.4), y = g0 + top + 0.12;
+              q(vtx(xa, g0 + dh, s * 0.08, nn, 0, 0, 7, 0.5), vtx(xb, g0 + dh, s * 0.08, nn, 0, 0, 7, 0.5), vtx(xb, y, s * 0.08, nn, 0, 1, 7, 0.4), vtx(xa, y, s * 0.08, nn, 0, 1, 7, 0.4));
+            }
+          }
+        }
+      } else {
+        wall(-a, c, a, c, [0, 0, 1]);
+        wall(a, -c, -a, -c, [0, 0, -1]);
+      }
       wall(a, c, a, -c, [1, 0, 0]);
       wall(-a, -c, -a, c, [-1, 0, 0]);
       // 지붕 면

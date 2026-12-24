@@ -26,6 +26,13 @@ varying vec4 vA; varying vec4 vB; flat varying vec4 vC; varying vec4 vP; flat va
     fragHead: `
 uniform sampler2DArray tC; uniform sampler2DArray tN;
 varying vec4 vA; varying vec4 vB; flat varying vec4 vC; varying vec4 vP; flat varying float vPk;
+// 박석: 크기가 제각각인 넓적한 화강석. xy 돌 번호, z 이음까지 거리(m)
+vec3 bak(vec2 p){
+  p += vec2(vn(p * 0.9 + 3.0), vn(p * 0.9 + 17.0)) * 0.2;
+  float r = floor(p.y / 0.74), h = h21(vec2(r, 5.0)), w = 0.66 + 0.62 * h, x = p.x / w + h * 9.0, c = floor(x);
+  float fy = p.y / 0.74 - r, fx = x - c;
+  return vec3(c, r, min(min(fx, 1.0 - fx) * w, min(fy, 1.0 - fy) * 0.74));
+}
 float gSize(float l){ return l < 0.5 ? ${GROUND_SIZE[0].toFixed(2)} : l < 2.5 ? 2.40 : l < 3.5 ? 1.84 : l < 4.5 ? 3.0 : l < 5.5 ? 2.4 : l < 6.5 ? 2.0 : 2.4; }`,
     frag: `
   float kind = vC.w;
@@ -44,8 +51,7 @@ float gSize(float l){ return l < 0.5 ? ${GROUND_SIZE[0].toFixed(2)} : l < 2.5 ? 
     if (vB.w + e * 0.2 > 0.5) lay = vC.x;
     if (vA.y < 0.0 && vA.x > 0.0) { lay = vC.y; gut = (lay < 0.5) ? smoothstep(-0.42, -0.40, vA.y) : 0.0; }
     if (vB.z > 0.5) lay = 2.0;
-    if (vB.y + e > 0.5) lay = 7.0;
-    if (vB.x + e > 0.5) lay = 6.0;
+    if (vB.x + vB.y > 0.5 + e * 0.5) lay = vB.x + e > vB.y ? 6.0 : 7.0; // 잔디와 마사토가 만나는 곳은 둘 중 하나로
     float sandy = step(0.5, vP.w + e * 0.7);
     if (vP.x + (n2 - 0.5) * (vPk > 1.5 ? 0.5 : 0.06) < 0.0 && (lay > 5.5 || sandy > 0.5)) lay = vPk < 0.5 ? 1.0 : vPk < 1.5 ? 0.0 : 7.0; // 공원 산책로·자전거길·흙길
     else if (sandy > 0.5) { lay = 8.0; wetS = 1.0 - smoothstep(1.5, 6.5, vP.z + e * 2.0); }
@@ -74,6 +80,20 @@ float gSize(float l){ return l < 0.5 ? ${GROUND_SIZE[0].toFixed(2)} : l < 2.5 ? 
     base = mix(vec3(dot(base, vec3(0.33))), base, 0.7) * 1.06;
     nr = vec3(0.5, 0.5, 0.75);
     if (curb > 1.5) base *= 0.78 + 0.22 * smoothstep(0.0, 0.1, vA.y);
+  } else if (lay > 8.5) {
+    // 정전 마당의 박석
+    vec3 k = bak(P);
+    float id = h21(k.xy + 0.5), e = k.z + (n2 - 0.5) * 0.03;
+    vec2 uv = P / 3.1 + vec2(id * 7.3, id * 3.1);
+    float stone = smoothstep(0.018, 0.032 + px * 0.5, e);
+    base = textureGrad(tC, vec3(uv * vec2(0.42, 0.40), 4.0), ddx / 7.4, ddy / 7.7).rgb;
+    base = vec3(dot(base, vec3(0.36))) * vec3(1.05, 1.0, 0.93) * (0.72 + 0.42 * id) * (0.82 + 0.36 * vn(P * 9.0) * (1.0 - smoothstep(0.02, 0.1, px)) + 0.2 * n1);
+    base *= 1.0 - 0.28 * smoothstep(0.09, 0.02, e);
+    vec3 soil = textureGrad(tC, vec3(P / 2.4, 7.0), ddx / 2.4, ddy / 2.4).rgb * 0.52;
+    base = mix(mix(soil, base, stone), base * 0.9, smoothstep(0.08, 0.3, px));
+    vec2 q = vec2(bak(P + vec2(0.02, 0.0)).z - bak(P - vec2(0.02, 0.0)).z, bak(P + vec2(0.0, 0.02)).z - bak(P - vec2(0.0, 0.02)).z) / 0.04;
+    vec2 bev = -q * 0.42 * smoothstep(0.075, 0.02, e) + (vec2(vn(P * 5.0), vn(P * 5.0 + 9.0)) - 0.5) * 0.16;
+    nr = vec3(0.5 + bev.x * 0.5, 0.5 - bev.y * 0.5, 0.82);
   } else {
     float S = gSize(lay);
     vec2 uv = P / S;
@@ -151,7 +171,7 @@ float gSize(float l){ return l < 0.5 ? ${GROUND_SIZE[0].toFixed(2)} : l < 2.5 ? 
   float nk = (1.0 - smoothstep(0.012, 0.09, px)) * (1.0 - pud) * (1.0 - snow * 0.8);
   if (curb < 0.5) {
     vec2 nn = (nr.xy * 2.0 - 1.0) * nk * 1.15 * (1.0 - 0.8 * wetS);
-    if (lay > 7.5) nn += (vec2(vn(P * 2.3 + 0.35), vn(P.yx * 2.3 + 3.1)) - 0.5) * 0.5 * (1.0 - wetS) * nk; // 울퉁불퉁한 모래
+    if (lay > 7.5 && lay < 8.5) nn += (vec2(vn(P * 2.3 + 0.35), vn(P.yx * 2.3 + 3.1)) - 0.5) * 0.5 * (1.0 - wetS) * nk; // 울퉁불퉁한 모래
     // 비탈(모래사장·산길·다리 어귀)은 땅 기울기를 따름
     vec3 gn = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
     vec3 wn = normalize(gn + vec3(nn.x, 0.0, -nn.y));
@@ -222,13 +242,14 @@ export function* chunkSteps(f: StreetField, cx: number, cz: number, heightAt: (x
       const sh = f.shore?.d(x, z) ?? 60;
       const sand = f.shore ? (f.sandy(x, z) ? 1 : sh < 20 ? f.shore.sand(x, z) : 0) : 0;
       const green = ((f.inside("g", x, z) && c > 1.2) || f.wild(x, z, hy, c, wall)) && r[1] > 0.4; // 산자락은 숲 바닥
-      const her = !green && f.inside("h", x, z);
-      const plaza = !green && !her && f.inside("q", x, z);
-      const park = !green && !her && !plaza && f.inside("p", x, z);
+      const yard = f.yards.length > 0 && f.yard(x, z); // 정전 마당은 돌판
+      const her = !green && !yard && f.inside("h", x, z);
+      const plaza = !green && !yard && !her && f.inside("q", x, z);
+      const park = !green && !yard && !her && !plaza && f.inside("p", x, z);
       LD[k] = f.land(x, z, !far);
       if (far) pt[0] = 3;
       else f.path(x, z, pt);
-      if (c < 0.6 || r[1] < 0.3) pt[0] = 3; // 찻길 위로는 산책로를 긋지 않음
+      if (yard || c < 0.6 || r[1] < 0.3) pt[0] = 3; // 돌마당과 찻길 위로는 산책로를 긋지 않음
       D[k * 4] = pt[0];
       D[k * 4 + 1] = pt[1];
       D[k * 4 + 2] = Math.min(40, sh);
@@ -236,10 +257,10 @@ export function* chunkSteps(f: StreetField, cx: number, cz: number, heightAt: (x
       B[k * 4] = green ? 255 : 0;
       B[k * 4 + 1] = her ? 255 : 0;
       B[k * 4 + 2] = plaza ? 255 : 0;
-      B[k * 4 + 3] = major && !green && !her ? 255 : 0;
+      B[k * 4 + 3] = major && !green && !yard && !her ? 255 : 0;
       C[k * 3] = zn.side;
       C[k * 3 + 1] = r[2] >= 1 ? zn.road : zn.alley;
-      C[k * 3 + 2] = park ? G.asphalt : zn.lot;
+      C[k * 3 + 2] = yard ? G.bak : park ? G.asphalt : zn.lot;
       RY[k] = f.over?.sunk(x, z) ? 0 : green || her ? f.raise(r[0], r[1]) + 0.04 : f.raise(r[0], r[1]);
       HY[k] = heightAt(x, z);
       any = true;
@@ -382,7 +403,8 @@ export function* chunkSteps(f: StreetField, cx: number, cz: number, heightAt: (x
   g.setAttribute("aP", new THREE.Float32BufferAttribute(aP, 4));
   g.setAttribute("aC", new THREE.Uint8BufferAttribute(new Uint8Array(aC), 4));
   g.setIndex(pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
-  const cut = f.over ? carve(g, f.over.band) : g;
+  let cut = f.over ? carve(g, f.over.band) : g;
+  for (const p of f.ponds) if (Math.hypot(p.x - x0 - size / 2, p.z - z0 - size / 2) < p.r + size * 0.71 && cut.getAttribute("position").count) cut = carve(cut, p.band);
   if (!cut.getAttribute("position").count) return null;
   cut.computeBoundingSphere();
   const m = new THREE.Mesh(cut, mat);

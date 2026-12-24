@@ -6,8 +6,11 @@
  * - 연석 길끼리 만나는 모서리는 둥글게(smin), 건물 벽에서 1.9m 안은 차도가 못 들어옴.
  */
 import type { AreaData } from "../areaData";
-import type { Band } from "../carve";
+import { inBand, type Band } from "../carve";
 import { G, W } from "./assets";
+import { BACK, DOORS, fromF, inPass, inRect, joined, LEAF, passOf, PLINTH, POST, unitsOf, type Pad, type Pass, type Yard } from "./gates";
+import { pondOf, type Pond } from "./pond";
+import { toLocal } from "@/lib/areas";
 import { infill } from "./infill";
 import { Shore, WATER_Y } from "./shore";
 import { zoneAt, type StreetZone } from "./zones";
@@ -22,6 +25,8 @@ export interface FieldOpt {
   city: string;
   /** 토지 용도로 거리 성격을 나누지 않음 (경복궁 지역: 거리마다 이미 정해 둠) */
   plain?: boolean;
+  /** 궁궐 문을 열고 마당·연못을 따로 짓는 지역 (경복궁·종로) */
+  palace?: { yards: Yard[]; pads: Pad[] };
 }
 
 export type Cls = -1 | 0 | 1 | 2 | 3; // 보도 / 골목(5) / 이면도로(6~8) / 2차로(11) / 큰길(14·18)
@@ -96,6 +101,8 @@ export class StreetField {
   private wallG = new Map<number, number[]>(); // 8m 칸 → 벽 [ax,az,bx,bz] 번호
   private walls: number[] = [];
   private bG = new Map<number, number[]>();
+  /** 건물 번호 → 채마다의 통로 (궁궐 안 전각만) */
+  readonly passes = new Map<number, (Pass | null)[]>();
   private sets: Record<"g" | "h" | "q" | "p" | "w", PolySet>;
   private uses: PolySet; // 토지 용도 (첫 값이 종류)
   readonly shore: Shore | null;
@@ -129,7 +136,6 @@ export class StreetField {
     this.hn = Math.ceil((this.hw2 * 2) / this.hc);
     this.hm = Math.ceil((this.hd2 * 2) / this.hc);
     this.hgt = new Float32Array(this.hn * this.hm);
-    this.buildLines();
     const set = (polys: number[][] | undefined): PolySet => {
       const s: PolySet = { polys: polys ?? [], grid: new Map() };
       s.polys.forEach((p, i) => {
@@ -145,6 +151,7 @@ export class StreetField {
       return s;
     };
     this.sets = { g: set(data.g), h: set(data.h), q: set(data.q), p: set(data.p), w: set(data.w) };
+    this.buildLines();
     const U = (data.u ?? []).filter((u) => u[0] !== 6 && u.length > 6);
     this.uses = set(U.map((u) => u.slice(1)));
     this.kinds = U.map((u) => u[0]);
@@ -160,7 +167,22 @@ export class StreetField {
       }
       return n > 0 && c > n * 0.5;
     };
-    this.shore = opt.dem ? null : Shore.make(data, hw, hd, (p) => !!st && mid(p), opt.city === "busan");
+    this.yards = opt.palace?.yards ?? [];
+    opt.palace?.pads.forEach((p) => this.addPad(p));
+    // 궁궐 연못은 따로 (pond.ts), 나머지 물은 물가 셈으로
+    const own = new Set<number[]>(), seen = new Set<string>();
+    if (opt.palace)
+      for (const p of data.w ?? []) {
+        const q = pondOf(p);
+        if (!q || (st && mid(p)) || !(opt.plain || this.inside("h", q.x, q.z))) continue;
+        own.add(p);
+        const id = Math.round(q.x) + "," + Math.round(q.z) + "," + Math.round(q.r);
+        if (seen.has(id)) continue;
+        seen.add(id);
+        this.ponds.push(q);
+      }
+    this.shore = opt.dem ? null : Shore.make(data, hw, hd, (p) => own.has(p) || (!!st && mid(p)), opt.city === "busan");
+    if (opt.palace) this.doors = DOORS.map(([a, b, c, d]) => toLocal((a + c) / 2, (b + d) / 2, origin));
     if (!opt.plain) {
       this.data = { ...data, b: data.b.map((b, i) => this.fit(b, i)) };
       this.data.b.push(...infill(this));
@@ -321,13 +343,13 @@ export class StreetField {
     return w;
   }
   /** 걸어 들어갈 수 있는 곳인가 (물·물길 안이 아닌 곳). pad: 가장자리에서 떨어질 거리 */
-  open(x: number, z: number, pad = 0.35) {
+  open(x: number, z: number, pad = 0.35, over = true) {
     const S = this.shore;
     if (S) {
       const d = S.d(x, z);
       if (d < pad - 0.5 + 0.0001 && d < pad - 2 * S.sand(x, z) && -this.deck(x, z) < pad) return false;
     }
-    return !this.over?.blocks(x, z);
+    return !over || !this.over?.blocks(x, z);
   }
   /** 물 위로 다리가 떠 있는 높이: 물가에서 멀어질수록 솟음 (작은 개울은 거의 평평) */
   private rise(d: number) {
@@ -432,6 +454,7 @@ export class StreetField {
   }
 
   private buildWalls() {
+    const ways: { pts: number[] }[] = [...joined(this.lines), ...DOORS.map(([a, b, c, d]) => ({ pts: [...toLocal(a, b, this.origin), ...toLocal(c, d, this.origin)] }))];
     this.data.b.forEach((b, i) => {
       if (b[1] === 2) return;
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
@@ -451,11 +474,106 @@ export class StreetField {
           const k = gz * this.hn + gx;
           if (h > this.hgt[k] && inPoly(b, x, z, 2)) this.hgt[k] = h;
         }
+      let ps: Pass[] = [];
+      if (this.opt.palace && this.heritage(b)) {
+        const l = unitsOf(b).map((u) => passOf(u, ways, this.yards));
+        ps = l.filter((p): p is Pass => !!p);
+        if (ps.length) this.passes.set(i, l);
+      }
       for (let k = 2; k + 1 < b.length; k += 2) {
         const j = k + 2 < b.length ? k + 2 : 2;
-        this.addWall(b[k], b[k + 1], b[j], b[j + 1]);
+        if (ps.length) this.splitWall(b[k], b[k + 1], b[j], b[j + 1], ps);
+        else this.addWall(b[k], b[k + 1], b[j], b[j + 1]);
       }
+      ps.forEach((p) => this.passWalls(p));
     });
+  }
+  /** 통로 옆벽과 가운데 기둥, 회랑의 뒷벽과 기둥 줄, 그 바닥 */
+  private passWalls(p: Pass) {
+    const wall = (x0: number, z0: number, x1: number, z1: number) => this.addWall(...fromF(p, x0, z0), ...fromF(p, x1, z1));
+    const post = (lx: number, lz: number) => wall(lx - 0.12, lz, lx + 0.12, lz);
+    let u = -p.a;
+    for (const [k0, k1] of p.runs) {
+      const x0 = k0 * p.bw - p.a + POST, x1 = (k1 + 1) * p.bw - p.a - POST;
+      const lo = p.open < 0 ? p.c - BACK : -p.B, hi = p.open > 0 ? BACK - p.c : p.B;
+      wall(x0, lo, x0, hi);
+      wall(x1, lo, x1, hi);
+      if (!p.open) {
+        for (let k = k0 + 1; k <= k1; k++) for (const s of [-1, 0, 1]) post(k * p.bw - p.a, s * p.c);
+        this.addPad({ ...p, x0, x1, z0: -p.c - 0.35, z1: p.c + 0.35, h: p.gate ? 0.12 : 0.07, lay: G.brick });
+      } else {
+        // 안으로 젖혀 둔 문짝
+        const z0 = -p.open * (p.c - BACK), z1 = z0 + p.open * LEAF;
+        wall(x0 + 0.06, z0, x0 + 0.06, z1);
+        wall(x1 - 0.06, z0, x1 - 0.06, z1);
+        wall(u, -p.open * (p.c - BACK), x0, -p.open * (p.c - BACK));
+      }
+      u = x1;
+    }
+    if (!p.open) return;
+    wall(u, -p.open * (p.c - BACK), p.a, -p.open * (p.c - BACK));
+    const n = Math.round((p.a * 2) / p.bw);
+    for (let k = 0; k <= n; k++) for (const z of [p.open * (p.c - 0.02), 0]) post(k * p.bw - p.a, z);
+    const e = p.B + 0.45, b = p.c + 0.05;
+    this.addPad({ ...p, x0: -p.a - 0.3, x1: p.a + 0.3, z0: p.open > 0 ? -b : -e, z1: p.open > 0 ? e : b, h: PLINTH, lay: G.brick });
+  }
+
+  /** 연못 (물길은 빼고) */
+  readonly ponds: Pond[] = [];
+  /** 도려낸 연못 위인가 (행인은 연못으로 들어가지 않음) */
+  pond(x: number, z: number, pad = 0.4) {
+    return this.ponds.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + pad && inBand(p.band, x, z, pad));
+  }
+  /** 정전 앞 돌마당 */
+  readonly yards: Yard[];
+  /** 낮은 돌바닥 (기단·문 바닥·어도) */
+  readonly pads: Pad[] = [];
+  private pG = new Map<number, number[]>();
+  private addPad(p: Pad) {
+    const id = this.pads.push(p) - 1;
+    const q = [fromF(p, p.x0, p.z0), fromF(p, p.x1, p.z0), fromF(p, p.x1, p.z1), fromF(p, p.x0, p.z1)];
+    const X = q.map((v) => Math.floor(v[0] / GC)), Z = q.map((v) => Math.floor(v[1] / GC));
+    for (let gx = Math.min(...X); gx <= Math.max(...X); gx++) for (let gz = Math.min(...Z); gz <= Math.max(...Z); gz++) push(this.pG, key(gx, gz), id);
+  }
+  /** 그 자리 돌바닥 높이 (없으면 -1) */
+  pad(x: number, z: number) {
+    const l = this.pG.get(key(Math.floor(x / GC), Math.floor(z / GC)));
+    let h = -1;
+    if (l) for (const i of l) if (this.pads[i].h > h && inRect(this.pads[i], x, z)) h = this.pads[i].h;
+    return h;
+  }
+  yard(x: number, z: number) {
+    return this.yards.some((y) => inRect(y, x, z, 0.8));
+  }
+  /** 이름난 문의 자리 (지도엔 보통 건물로 들어 있기도 함) */
+  private doors: [number, number][] = [];
+  /** 궁궐 경내 건물인가 (담에 걸쳐 선 문도) */
+  heritage(b: number[]) {
+    let cx = 0, cz = 0;
+    const n = (b.length - 2) / 2;
+    for (let k = 2; k + 1 < b.length; k += 2) {
+      cx += b[k] / n;
+      cz += b[k + 1] / n;
+    }
+    if (this.inside("h", cx, cz)) return true;
+    if (this.doors.some(([x, z]) => inPoly(b, x, z, 2))) return true;
+    if (b[1] !== 1) return false;
+    for (let k = 2; k + 1 < b.length; k += 2) if (this.inside("h", b[k], b[k + 1])) return true;
+    return false;
+  }
+  /** 통로와 겹치는 조각은 빼고 벽을 넣음 */
+  private splitWall(ax: number, az: number, bx: number, bz: number, ps: Pass[]) {
+    const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 0.15));
+    let s = -1;
+    for (let i = 0; i <= n; i++) {
+      const t = (i + 0.5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+      const solid = i < n && !ps.some((p) => inPass(p, x, z));
+      if (solid && s < 0) s = i;
+      else if (!solid && s >= 0) {
+        this.addWall(ax + ((bx - ax) * s) / n, az + ((bz - az) * s) / n, ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n);
+        s = -1;
+      }
+    }
   }
 
   addWall(ax: number, az: number, bx: number, bz: number) {
@@ -517,10 +635,10 @@ export class StreetField {
     return Math.sqrt(d);
   }
 
-  /** 건물 안이면 그 번호, 아니면 -1 */
-  building(x: number, z: number) {
+  /** 건물 안이면 그 번호, 아니면 -1 (통로는 밖으로 침. raw면 통로도 건물 안) */
+  building(x: number, z: number, raw = false) {
     const l = this.bG.get(key(Math.floor(x / GC), Math.floor(z / GC)));
-    if (l) for (const i of l) if (inPoly(this.data.b[i], x, z, 2)) return i;
+    if (l) for (const i of l) if (inPoly(this.data.b[i], x, z, 2) && (raw || !this.passes.get(i)?.some((p) => p && inPass(p, x, z)))) return i;
     return -1;
   }
 
@@ -577,6 +695,8 @@ export class StreetField {
   step(x: number, z: number) {
     const o = this.over?.step(x, z);
     if (o !== undefined && o !== null) return o;
+    const p = this.pad(x, z);
+    if (p >= 0) return p;
     const c = this.carriage(x, z);
     if (c < 0) return 0;
     return this.raise(this.tmp[0], this.tmp[1]);
