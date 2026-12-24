@@ -40,7 +40,7 @@
 - 웹 빌드를 앱 안에 넣는 방식(`webDir: out`, `npm run app:build` = 하위 경로 없이 빌드). 앱은 켜질 때 배포 사이트에서 최신 데이터를 받고 못 받으면 앱 안 사본(`src/lib/offline.ts` `dataFetch`). 새 데이터 파일을 읽을 땐 `fetch(BASE…)` 대신 `dataFetch`
 - 휴대폰 고유 기능: 위치 `@capacitor/geolocation`(`lib/geo.ts`, 도착 체크인 `lib/checkin.ts`), 기기 알림 `@capacitor/local-notifications`(`lib/notify.ts`), 캘린더 '일정 추가' 화면 `@ebarooni/capacitor-calendar`(`lib/calendar.ts`, 권한 요청 없음). 웹에서는 동적 import 안 함(`lib/native.ts` isNative)
 - 앱 ID `com.seoulquestmap.app`(임시, 스토어에 한 번 올리면 못 바꿈). 플러그인을 더하면 `npx cap sync`(Node 24) 후 android/ios 바뀐 파일도 커밋
-- 빌드: `.github/workflows/app-store-build.yml` — 디버그 APK + AAB(업로드 키 비밀값 있으면 서명), 아이폰은 시뮬레이터 컴파일 확인만(서명은 애플 계정 필요). Capacitor 앱은 확장자 없는 주소를 루트 index.html로 돌려주므로 앱 안 이동은 Next 라우터로(전체 새로 고침 금지)
+- 빌드: `.github/workflows/app-store-build.yml` — 디버그 APK + AAB(업로드 키 비밀값 있으면 서명), 아이폰은 시뮬레이터 컴파일 확인만(서명은 애플 계정 필요). GitHub 맥이 모자라 배정이 자주 실패해서(15분 뒤 취소) 컴파일은 `ios-simulator-build.yml`로 나누고 `scripts/ios-build-check.sh`가 다시 맡기며 기다림 — 이 확인이 빨간색이면 메시지에 앱 오류인지 맥 부족인지 적혀 있음. Capacitor 앱은 확장자 없는 주소를 루트 index.html로 돌려주므로 앱 안 이동은 Next 라우터로(전체 새로 고침 금지)
 
 ## GitHub Actions
 - deploy.yml: main 푸시·데이터 갱신 후 자동 배포 (수동: Actions › Deploy to GitHub Pages › Run workflow)
