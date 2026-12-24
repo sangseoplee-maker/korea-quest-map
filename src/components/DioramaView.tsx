@@ -3,10 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
-import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import type { Locale } from "@/lib/i18n";
 import { buildScene, holdStreetLight, isJeju, lightScene, skyTexture, type Built } from "./map/dioramaScene";
 import { loadNature } from "./map/nature";
@@ -29,20 +25,6 @@ export const DIORAMA_TEXT = {
   close: { ko: "닫기", en: "Close", zh: "关闭", ja: "閉じる" },
   tag: { ko: "디오라마", en: "Diorama", zh: "微缩模型", ja: "ジオラマ" },
 } satisfies Record<string, Record<Locale, string>>;
-
-// 틸트시프트: 가운데 띠는 또렷, 위아래로 갈수록 흐림 (가로·세로 두 번)
-const TiltShader = {
-  uniforms: { tDiffuse: { value: null }, dir: { value: new THREE.Vector2() }, focus: { value: 0.47 }, band: { value: 0.14 }, amount: { value: 1 } },
-  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `
-    uniform sampler2D tDiffuse; uniform vec2 dir; uniform float focus; uniform float band; uniform float amount; varying vec2 vUv;
-    void main(){
-      float k = smoothstep(band, band + 0.32, abs(vUv.y - focus)) * amount;
-      vec4 c = vec4(0.0); float tot = 0.0;
-      for (int i = -5; i <= 5; i++) { float w = exp(-float(i * i) / 10.0); c += texture2D(tDiffuse, vUv + dir * float(i) * k) * w; tot += w; }
-      gl_FragColor = c / tot;
-    }`,
-};
 
 function disposeAll(o: THREE.Object3D) {
   o.traverse((x) => {
@@ -82,32 +64,21 @@ export default function DioramaView({ placeId, name, nameKo, locale, initialNigh
     const camera = new THREE.PerspectiveCamera(28, 1, 1, 20000);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.enablePan = false;
+    // 두 손가락(오른쪽 끌기)으로 바닥을 따라 옮기기 — 조각 밖으로는 못 나감
+    controls.screenSpacePanning = false;
     controls.minPolarAngle = 0.25;
     controls.maxPolarAngle = 1.42;
     controls.autoRotate = spin;
     controls.autoRotateSpeed = 0.7;
 
-    const composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-    const tiltH = new ShaderPass(TiltShader);
-    const tiltV = new ShaderPass(TiltShader);
-    // 틸트시프트(위아래 흐림)는 끔 — 언제나 화면 전체가 또렷하게
-    tiltH.enabled = tiltV.enabled = false;
-    composer.addPass(tiltH);
-    composer.addPass(tiltV);
-    composer.addPass(new OutputPass());
+    // 곧바로 그림 — 중간 그림판을 거치면 계단 줄임(MSAA)이 꺼져 나뭇잎 가장자리가 하얗게 반짝임
 
-    let built: Built | null = null;
+    let built: Built | null = null, reach: { r: number; y: number } | null = null;
     const resize = () => {
       const w = el.clientWidth, h = el.clientHeight;
       renderer.setSize(w, h);
-      composer.setSize(w, h);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      const px = 1 / (w * renderer.getPixelRatio());
-      tiltH.uniforms.dir.value.set(px * 2.2 * renderer.getPixelRatio(), 0);
-      tiltV.uniforms.dir.value.set(0, (px * 2.2 * renderer.getPixelRatio() * w) / h);
     };
     const ro = new ResizeObserver(resize);
     ro.observe(el);
@@ -125,17 +96,17 @@ export default function DioramaView({ placeId, name, nameKo, locale, initialNigh
       lightScene(scene, built, night);
       const tall = H > R * 1.6;
       const tgtY = tall ? H * 0.42 : Math.min(H * 0.3, R * 0.8) - R * 0.08;
-      controls.target.set(0, tgtY, 0);
       // 받침 전체(옆 단면까지)가 화면에 들어오게: 세로 화면이면 더 멀리
       const aspect = el.clientWidth / Math.max(1, el.clientHeight);
       const dist = Math.max(R * 4.9, H * (tall ? 2.9 : 2.5), (R * (aspect < 1 ? 6.3 : 5.6)) / Math.min(aspect, 1.13)); // 마지막 항: 좁은 화면에서도 받침 양옆이 들어오게
-      // 높은 탑은 또렷한 띠를 넓게 (꼭대기가 뭉개지지 않게)
-      tiltH.uniforms.band.value = tiltV.uniforms.band.value = tall ? 0.3 : 0.14;
       // 모형이 정한 첫 시점 (긴 다리처럼 옆에서 봐야 하는 것): 방위각·거리·높이 비율
       const cv = built.cam;
       const yaw = cv?.yaw ?? Math.PI / 4, cd = dist * (cv?.dist ?? 1), hr = cd * 0.877;
-      camera.position.set(Math.sin(yaw) * hr, tgtY + cd * 0.5 * (cv?.lift ?? 1), Math.cos(yaw) * hr);
-      controls.minDistance = dist * 0.35;
+      const [ax, az] = cv?.at ?? [0, 0];
+      controls.target.set(ax, tgtY, az);
+      camera.position.set(ax + Math.sin(yaw) * hr, tgtY + cd * 0.5 * (cv?.lift ?? 1), az + Math.cos(yaw) * hr);
+      reach = { r: R * 0.72, y: tgtY };
+      controls.minDistance = dist * (cv?.dist && cv.dist < 0.9 ? 0.1 : 0.28);
       controls.maxDistance = dist * 1.6;
       camera.near = dist * 0.01;
       camera.far = dist * 20;
@@ -150,8 +121,15 @@ export default function DioramaView({ placeId, name, nameKo, locale, initialNigh
       if (document.hidden) return;
       const t = (performance.now() - t0) / 1000;
       built?.update(t, camera.position);
+      if (reach) {
+        const q = controls.target, x = Math.max(-reach.r, Math.min(reach.r, q.x)), z = Math.max(-reach.r, Math.min(reach.r, q.z));
+        camera.position.x += x - q.x;
+        camera.position.y += reach.y - q.y;
+        camera.position.z += z - q.z;
+        q.set(x, reach.y, z);
+      }
       controls.update();
-      composer.render();
+      renderer.render(scene, camera);
     };
     loop();
 
@@ -160,7 +138,7 @@ export default function DioramaView({ placeId, name, nameKo, locale, initialNigh
         controls.autoRotate = v;
       },
       snap: () => {
-        composer.render();
+        renderer.render(scene, camera);
         return renderer.domElement.toDataURL("image/png");
       },
     };
@@ -173,7 +151,6 @@ export default function DioramaView({ placeId, name, nameKo, locale, initialNigh
       if (built) disposeAll(built.root);
       back();
       (scene.background as THREE.Texture | null)?.dispose();
-      composer.dispose();
       renderer.dispose();
       renderer.domElement.remove();
       api.current = null;

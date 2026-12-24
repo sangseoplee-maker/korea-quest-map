@@ -97,7 +97,7 @@ async function tile(x, y) {
 }
 
 /** 위도·경도 → 높이 (미터) */
-async function heightAt(lat, lon) {
+export async function heightAt(lat, lon) {
   const n = 2 ** Z;
   const fx = ((lon + 180) / 360) * n;
   const lr = (lat * Math.PI) / 180;

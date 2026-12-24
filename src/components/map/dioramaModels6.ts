@@ -792,7 +792,7 @@ function seosulla(night: boolean): DioModel {
 // ═════════════════ 부산 ═════════════════
 
 /** 드론 쇼 모양: 원·하트·별·글자 */
-function droneShapes(N: number) {
+export function droneShapes(N: number) {
   const shapes: THREE.Vector3[][] = [];
   const circle = Array.from({ length: N }, (_, i) => {
     const a = (i / N) * Math.PI * 2;

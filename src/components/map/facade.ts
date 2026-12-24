@@ -250,11 +250,11 @@ vec3 kSign = vec3(0.0);
 }
 `;
 
-/** 실사 화풍 건물 재질 (병합된 메시용) */
-export function realFacadeMaterial() {
+/** 실사 화풍 건물 재질 (병합된 메시용). u: 디오라마 창처럼 지도와 따로 낮·밤을 쓸 때 */
+export function realFacadeMaterial(u: typeof FACADE = FACADE) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0.02 }); // 면마다 법선이 있어 flatShading 없이 (멀리서 유리 반짝임 잡음 방지)
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, FACADE);
+    Object.assign(sh.uniforms, u);
     sh.vertexShader =
       "attribute vec3 aBld;\nvarying vec3 vWPos;\nvarying vec3 vWN;\nvarying vec3 vBld;\n" +
       sh.vertexShader.replace(

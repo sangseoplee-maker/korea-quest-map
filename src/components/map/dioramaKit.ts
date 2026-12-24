@@ -44,6 +44,16 @@ export type TreeKind = "leaf" | "pine" | "palm" | "blossom" | "yellow" | "bush";
 export interface DioSpots {
   trees: [number, number, number, number, TreeKind][];
   folks: [number, number, number, number][];
+  /** 선을 따라 걷는 사람 / 달리는(sp 0 = 서 있는) 차 */
+  walks?: DioPath[];
+  cars?: DioPath[];
+}
+/** p: [x, y, z, …] 선, sp: m/초, s: 처음 자리(m), v: 생김새 씨앗 */
+export interface DioPath {
+  p: number[];
+  sp: number;
+  s: number;
+  v: number;
 }
 
 /** 같은 재질 조각을 모아 한 메시로 */

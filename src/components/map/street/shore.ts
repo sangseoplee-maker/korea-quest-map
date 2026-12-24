@@ -83,7 +83,8 @@ export class Shore {
   readonly sea: boolean[] = [];
 
   /** H: 실제 지형 지역의 땅 높이 (거리 바닥에서). 이 지역은 물이 없어도 바깥 바다 때문에 만듦 */
-  static make(data: AreaData, hw: number, hd: number, skip: (p: number[]) => boolean, beach: boolean, H?: (x: number, z: number) => number): Shore | null {
+  /** joined: 두 지역을 이어 붙인 자료 — 넓은 물은 지도 끝에 닿지 않아도 바다 */
+  static make(data: AreaData, hw: number, hd: number, skip: (p: number[]) => boolean, beach: boolean, H?: (x: number, z: number) => number, joined = false): Shore | null {
     const seen = new Set<string>();
     const polys = (data.w ?? []).filter((p) => {
       if (p.length < 6 || skip(p)) return false;
@@ -92,10 +93,10 @@ export class Shore {
       seen.add(k);
       return true;
     });
-    return polys.length || H ? new Shore(polys, data, hw, hd, beach, H) : null;
+    return polys.length || H ? new Shore(polys, data, hw, hd, beach, H, joined) : null;
   }
 
-  private constructor(polys: number[][], data: AreaData, readonly hw: number, readonly hd: number, beach: boolean, H?: (x: number, z: number) => number) {
+  private constructor(polys: number[][], data: AreaData, readonly hw: number, readonly hd: number, beach: boolean, H?: (x: number, z: number) => number, private joined = false) {
     this.polys = polys;
     this.land = data.l ?? [];
     this.bx = polys.map(box);
@@ -114,7 +115,7 @@ export class Shore {
       const b = box(p);
       big = Math.max(big, (b.x1 - b.x0) * (b.z1 - b.z0));
       // 바다는 늘 지도 끝에 닿음 — 공원 연못가의 모래밭(부산시민공원)은 해변이 아님
-      const sea = b.x0 < 3 - hw || b.x1 > hw - 3 || b.z0 < 3 - hd || b.z1 > hd - 3 || !polys.includes(p);
+      const sea = b.x0 < 3 - hw || b.x1 > hw - 3 || b.z0 < 3 - hd || b.z1 > hd - 3 || !polys.includes(p) || (joined && (b.x1 - b.x0) * (b.z1 - b.z0) > 2e5);
       for (let i = 0, j = p.length - 2; i + 1 < p.length; j = i, i += 2) {
         const ax = p[j], az = p[j + 1], bx = p[i], bz = p[i + 1];
         const L = Math.hypot(bx - ax, bz - az);
@@ -129,7 +130,7 @@ export class Shore {
         for (let q = 0; q < k; q++) {
           const cx = ax + ((bx - ax) * q) / k, cz = az + ((bz - az) * q) / k, dx = ax + ((bx - ax) * (q + 1)) / k, dz = az + ((bz - az) * (q + 1)) / k;
           const ex = (cx + dx) / 2, ez = (cz + dz) / 2;
-          const sd = sea && [3, 8, 14].some((t) => onSand(ex + nx * s * t, ez + nz * s * t));
+          const sd = sea && [3, 8, 14, 24, 36].some((t) => onSand(ex + nx * s * t, ez + nz * s * t));
           if (sd) this.beach.push([cx, cz, dx, dz, nx * s, nz * s]);
           this.add(cx, cz, dx, dz, sd ? 1 : 0, D, F);
         }
@@ -152,7 +153,7 @@ export class Shore {
     const at = (h: number) => Math.max(WATER_Y, 0.5 + h - 1.25);
     this.polys.forEach((p, i) => {
       const hs: number[] = [], b = this.bx[i];
-      const edge = b.x0 < 3 - hw || b.x1 > hw - 3 || b.z0 < 3 - hd || b.z1 > hd - 3;
+      const edge = b.x0 < 3 - hw || b.x1 > hw - 3 || b.z0 < 3 - hd || b.z1 > hd - 3 || this.joined;
       const V: [number, number, number][] = [];
       for (let k = 0; k + 1 < p.length; k += 2) {
         if (Math.abs(p[k]) > hw - 3 || Math.abs(p[k + 1]) > hd - 3) continue;

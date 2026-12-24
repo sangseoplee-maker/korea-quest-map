@@ -43,7 +43,8 @@ export interface DioModel {
   /** 모형 가운데가 핀에서 떨어진 거리 [동(+x), 남(+z)] m — 핀이 정문 앞 광장처럼 건물 가운데가 아닐 때 */
   off?: [number, number];
   /** 첫 시점: yaw(+z에서 +x쪽 각, 기본 π/4) · dist(기본 거리의 배수) · lift(높이 비율) */
-  cam?: { yaw?: number; dist?: number; lift?: number };
+  /** at = 처음 바라보는 곳 [동, 남] m */
+  cam?: { yaw?: number; dist?: number; lift?: number; at?: [number, number] };
   /** 모형 파일(glb)을 받아 채운 뒤 (그 전엔 보이지 않는 크기 상자만) */
   ready?: Promise<void>;
 }

@@ -3,14 +3,16 @@
  * 나무·사람은 걸어보기의 모형(public/street/kit.pack)을 받아 심음. 못 받으면 예전처럼 간단한 모양으로.
  */
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { buildDioramaAny } from "./dioramaAll";
 import { BUILD11 } from "./dioramaModels10";
-import { dioCtx, rng, type DioSpots, type TreeKind } from "./dioramaKit";
+import { dioCtx, rng, type DioPath, type DioSpots, type TreeKind } from "./dioramaKit";
 import type { DioModel } from "./dioramaModels";
 import { grain, grassMaterial, heightMap, isWater, meadow, setShore, shoreMap, skyEnv } from "./dioramaLook";
 import { treeSet, type TreeModel } from "./nature";
 import type { DioKit, Lod } from "./street/assets";
-import { crowdDepth, crowdMaterial, Pool, treeDepth, treeMaterial } from "./street/kitmat";
+import { crowdDepth, crowdMaterial, objectMaterial, Pool, treeDepth, treeMaterial } from "./street/kitmat";
+import { CAR, paint } from "./street/layout";
 import { U } from "./street/lit";
 import { replant, type Replant } from "./street/modelTrees";
 
@@ -119,7 +121,7 @@ function thin(l: Lod, keep: number, grow: number) {
   const pos = (src.getAttribute("position").array as Float32Array).slice();
   const out: number[] = [];
   // 줄기: 가는 가지(끝)는 덜어 냄
-  const bk = l.bark, bKeep = keep < 0.1 ? 0.06 : keep < 0.2 ? 0.2 : 0.7;
+  const bk = l.bark, bKeep = keep < 0.04 ? 0.02 : keep < 0.1 ? 0.06 : keep < 0.2 ? 0.2 : 0.7;
   for (let i = 0; i < bk * bKeep; i++) out.push(ix[i]);
   let acc = 0;
   for (let i = bk; i + 6 <= ix.length; i += 6) {
@@ -172,8 +174,8 @@ interface Spot {
 function plantAll(list: Spot[], kit: DioKit, mat: THREE.Material, dep: THREE.Material, jeju: boolean, root: THREE.Object3D) {
   const n = list.length;
   // 그루 수에 맞춰 잎 판 수를 정함 (모두 합쳐 45만 삼각형 안팎)
-  const keep = n < 130 ? 1 : n < 320 ? 0.42 : n < 800 ? 0.16 : 0.055;
-  const grow = keep >= 1 ? 1 : keep > 0.3 ? 1.5 : keep > 0.1 ? 2.2 : 3.4;
+  const keep = n < 130 ? 1 : n < 320 ? 0.42 : n < 800 ? 0.16 : n < 2000 ? 0.055 : 0.028;
+  const grow = keep >= 1 ? 1 : keep > 0.3 ? 1.5 : keep > 0.1 ? 2.2 : keep > 0.04 ? 3.4 : 4.4;
   const by = new Map<string, { s: Spot; a: number[]; t: number[]; sc: number; ry: number }[]>();
   list.forEach((s, i) => {
     const h = ((Math.sin(s.x * 12.9898 + s.z * 78.233 + i) * 43758.5453) % 1 + 1) % 1;
@@ -192,6 +194,20 @@ function plantAll(list: Spot[], kit: DioKit, mat: THREE.Material, dep: THREE.Mat
     pools.push(p);
   }
   return pools;
+}
+
+/** 멀리서 볼 차 (삼각형 60개쯤): 차체는 흰색(색은 자리마다), 유리·바퀴는 어둡게 */
+function farCar() {
+  const part = (g: THREE.BufferGeometry, c: number) => {
+    const q = g.toNonIndexed();
+    q.setAttribute("color", new THREE.BufferAttribute(new Float32Array(q.getAttribute("position").count * 3).fill(c), 3));
+    return q;
+  };
+  const cab = new THREE.BoxGeometry(1.62, 0.6, 2.5).translate(0, 1.16, -0.15), a = cab.getAttribute("position") as THREE.BufferAttribute;
+  for (let i = 0; i < a.count; i++) if (a.getY(i) > 1.2) a.setXYZ(i, a.getX(i) * 0.8, a.getY(i), -0.15 + (a.getZ(i) + 0.15) * 0.66);
+  cab.computeVertexNormals();
+  const top = new THREE.BoxGeometry(1.32, 0.05, 1.66).translate(0, 1.47, -0.15);
+  return mergeGeometries([part(new THREE.BoxGeometry(1.82, 0.56, 4.5).translate(0, 0.6, 0), 1), part(cab, 0.05), part(top, 1), ...[-1.4, 1.4].map((z) => part(new THREE.BoxGeometry(1.86, 0.6, 0.62).translate(0, 0.3, z), 0.02))])!;
 }
 
 /** 지도에서 멀리 보라고 만든 줄인 광안대교 같은 것 말고, 실제 사람 모형: 옷 빛깔 */
@@ -410,7 +426,7 @@ export function buildScene(placeId: string, night: boolean, name: string, sub: s
   const areas = (lm.walk?.length ? lm.walk : [[-kx, kz, kx, Math.min(kz + 6, lim), 0] as [number, number, number, number, number]]).map(clampA).filter((a) => Math.abs(a[2] - a[0]) > 0.4 * ms && Math.abs(a[3] - a[1]) > 0.4 * ms);
   if (!areas.length) areas.push([-kx * 0.5, Math.min(kz, lim) - 1, kx * 0.5, Math.min(kz, lim), 0]);
   const tot = areas.reduce((a, [x0, z0, x1, z1]) => a + Math.abs((x1 - x0) * (z1 - z0)), 0) / (ms * ms);
-  const N = Math.min(kit ? 110 : 140, Math.max(24, Math.round(tot / 40)));
+  const N = lm.walk && !lm.walk.length ? 0 : Math.min(kit ? 110 : 140, Math.max(24, Math.round(tot / 40))); // walk: [] = 사람은 모형이 적어 둔 길(spots.walks)로만
   const pick = () => {
     let r = rnd() * tot * ms * ms;
     for (const a of areas) {
@@ -484,6 +500,27 @@ export function buildScene(placeId: string, night: boolean, name: string, sub: s
     };
   }
   placeWalkers(0);
+  // 선을 따라 움직이는 것 (실제 지도 조각의 행인·차)
+  type Mover = { pool: Pool; set: (p: Pool, x: number, y: number, z: number, ry: number, d: number) => void; w: DioPath; cum: number[] };
+  const movers: { pool: Pool; list: Mover[] }[] = [];
+  const track = (w: DioPath) => {
+    const c = [0];
+    for (let i = 3; i + 2 < w.p.length; i += 3) c.push(c[c.length - 1] + Math.hypot(w.p[i] - w.p[i - 3], w.p[i + 2] - w.p[i - 1]));
+    return c;
+  };
+  const move = (t: number) => {
+    for (const { pool, list } of movers) {
+      pool.reset();
+      for (const m of list) {
+        const { p, sp, s } = m.w, L = m.cum[m.cum.length - 1], d = sp ? (s + t * sp) % L : 0;
+        let i = 1;
+        while (i < m.cum.length - 1 && m.cum[i] < d) i++;
+        const a = (i - 1) * 3, f = (d - m.cum[i - 1]) / (m.cum[i] - m.cum[i - 1] || 1);
+        m.set(pool, p[a] + (p[a + 3] - p[a]) * f, p[a + 1] + (p[a + 4] - p[a + 1]) * f, p[a + 2] + (p[a + 5] - p[a + 2]) * f, Math.atan2(p[a + 3] - p[a], p[a + 5] - p[a + 2]), d);
+      }
+      pool.flush();
+    }
+  };
 
   // 하늘 반사
   const env = gl ? skyEnv(gl, night) : null;
@@ -508,9 +545,12 @@ export function buildScene(placeId: string, night: boolean, name: string, sub: s
     if (kit) {
       const all = spots.slice(), folks: [number, number, number, number, number][] = [];
       const v = new THREE.Vector3(), s3 = new THREE.Vector3(), q4 = new THREE.Quaternion();
+      const walks: DioPath[] = [], cars: DioPath[] = [];
       lm.group.traverse((o) => {
         const sp = o.userData.spots as DioSpots | undefined;
         if (!sp) return;
+        walks.push(...(sp.walks ?? []));
+        cars.push(...(sp.cars ?? []));
         o.matrixWorld.decompose(new THREE.Vector3(), q4, s3);
         const ry = 2 * Math.atan2(q4.y, q4.w);
         const inBase = () => !lm.clip || (Math.abs(v.x) < cutAt && Math.abs(v.z) < cutAt);
@@ -529,6 +569,42 @@ export function buildScene(placeId: string, night: boolean, name: string, sub: s
         }
         for (const i of rp.items) if (!lm.clip || (Math.abs(i.x) < cutAt && Math.abs(i.z) < cutAt)) all.push({ x: i.x, y: i.y, z: i.z, h: i.s * (i.k.startsWith("t_pine") ? 9 : 11.4), k: i.k.startsWith("t_pine") ? "pine" : "leaf" });
       }
+      const lodOf = R < 45 * ms ? 1 : 2;
+      const group = (L: DioPath[], key: (w: DioPath) => string, geo: (k: string) => THREE.BufferGeometry, mat: THREE.Material, attrs: Record<string, number>, set: (w: DioPath, k: string) => Mover["set"], dep?: THREE.Material) => {
+        const by = new Map<string, DioPath[]>();
+        for (const w of L) (by.get(key(w)) ?? by.set(key(w), []).get(key(w))!).push(w);
+        for (const [k, ws] of by) {
+          const pool = new Pool(geo(k), mat, ws.length, attrs, true, dep);
+          pool.mesh.userData.dioTree = true;
+          root.add(pool.mesh);
+          pools.push(pool);
+          movers.push({ pool, list: ws.map((w) => ({ pool, w, cum: track(w), set: set(w, k) })) });
+        }
+      };
+      if (walks.length)
+        group(walks, (w) => WHO[Math.floor(w.v * 997) % WHO.length], (k) => kit.kit.get(k)![lodOf].geo, mats[0], { iA: 4, iT: 3, iB: 3, iH: 3 }, (w) => {
+          const T = TOPS[Math.floor(w.v * 7919) % TOPS.length].toArray(), B = LEGS[Math.floor(w.v * 6131) % LEGS.length].toArray(), h = HAIRC[Math.floor(w.v * 3)].toArray();
+          return (p, x, y, z, ry, d) => void p.add(x, y, z, ry, 0.96 + w.v * 0.08, { iA: [d * 4.6, 1, w.v, 0], iT: T, iB: B, iH: h });
+        }, mats[1]);
+      if (cars.length && R > 95 * ms) {
+        // 넓은 조각: 몇 픽셀로 보이는 차라 가벼운 모형으로
+        const cm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.1 });
+        const pool = new Pool(farCar(), cm, cars.length, {}, true);
+        pool.mesh.userData.dioTree = true;
+        const c3 = new THREE.Color();
+        cars.forEach((w, i) => pool.mesh.setColorAt(i, c3.fromArray(paint((w.v * 977) % 1))));
+        root.add(pool.mesh);
+        pools.push(pool);
+        movers.push({ pool, list: cars.map((w) => ({ pool, w, cum: track(w), set: (p, x, y, z, ry) => void p.add(x, y, z, ry, w.v > 0.95 && w.sp ? 1.25 : 1, {}, w.v > 0.95 && w.sp ? 1.7 : w.v > 0.55 ? 1.14 : 1) })) });
+      } else if (cars.length) {
+        const om = objectMaterial();
+        mats.push(om);
+        group(cars, (w) => (w.v < 0.52 ? "c_sedan" : w.v < 0.8 ? "c_suv" : w.v < 0.9 ? "c_kei" : w.v < 0.955 || !w.sp ? "c_truck" : "c_bus"), (k) => kit.kit.get(k)![Math.min(kit.kit.get(k)!.length - 1, 1)].geo, om, { iA: 4, iT: 3, iW: 3 }, (w, k) => {
+          const c = CAR[k], col = paint((w.v * 977) % 1);
+          return (p, x, y, z, ry, d) => void p.add(x, y, z, ry, 1, { iA: [(d / c.R) % 6.2832, 0, w.v, c.f], iT: col, iW: [c.r, c.R, 0] });
+        });
+      }
+      move(0);
       const tm = treeMaterial(kit), td = treeDepth(kit);
       mats.push(tm, td);
       pools.push(...plantAll(all, kit, tm, td, jeju, root));
@@ -585,6 +661,7 @@ export function buildScene(placeId: string, night: boolean, name: string, sub: s
     update: (t, eye) => {
       lm.update?.(t);
       placeWalkers(t);
+      if (movers.length) move(t);
       U.uTime.value = t;
       if (eye) U.uEye.value.copy(eye);
     },
