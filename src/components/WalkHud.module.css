@@ -1,0 +1,116 @@
+/* 걸어보기 화면: 지역 미니맵과 쿠폰 줍기 단추 */
+.map {
+  position: relative;
+  display: block;
+  width: 118px;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #dfe5ec;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.32);
+  cursor: pointer;
+  line-height: 0;
+  transition: width 0.22s ease;
+}
+.map canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.map i {
+  position: absolute;
+  left: 50%;
+  top: 3px;
+  transform: translateX(-50%);
+  padding: 0 4px;
+  border-radius: 5px;
+  background: rgba(20, 24, 32, 0.62);
+  color: #fff;
+  font: 700 9px/13px system-ui, sans-serif;
+}
+.big {
+  align-self: flex-end;
+  width: min(360px, calc(100vw - 28px));
+  z-index: 45;
+}
+@media (max-width: 520px) {
+  .map:not(.big) {
+    width: 100px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map {
+    transition: none;
+  }
+}
+.pick {
+  position: absolute;
+  left: 50%;
+  bottom: calc(168px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 41;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: min(360px, calc(100% - 28px));
+  padding: 7px 8px 7px 12px;
+  border: 1.5px solid #ffd43b;
+  border-radius: 999px;
+  background: rgba(18, 21, 28, 0.8);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(5px);
+  animation: in 0.22s ease-out;
+}
+.pick > span:first-child {
+  font-size: 20px;
+}
+.txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+  line-height: 1.25;
+}
+.txt small {
+  font-size: 11px;
+  opacity: 0.8;
+}
+.txt b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+}
+.pick em {
+  flex: none;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #ffd43b;
+  color: #4a3000;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 14px;
+}
+.pick kbd {
+  display: none;
+  flex: none;
+  margin-right: 4px;
+  padding: 2px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 6px;
+  font: 700 12px/1.4 system-ui, sans-serif;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pick kbd {
+    display: inline-block;
+  }
+}
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}

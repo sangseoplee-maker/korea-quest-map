@@ -23,7 +23,8 @@ import { applyPush, couponSeen, loadPrefs, pushSupport, recentNotices, updatePus
 import { flag, loadProfile, saveProfile, suggestLook, watchSession, type Profile } from "@/lib/account";
 import { loadLook, randomLook, saveLook, type AvatarLook } from "@/lib/avatar";
 import { leavePresence, presenceReady, publishPresence, snapToCell, type Neighbor } from "@/lib/presence";
-import { claimDrop, dropPos, myCoupons, PICK_RANGE, redeem, type DropItem, type MyCoupon } from "@/lib/drops";
+import { BAG_TX } from "@/lib/bagText";
+import { claimDrop, loadKept, saveKept, type KeptDrop, dropPos, myCoupons, PICK_RANGE, redeem, type DropItem, type MyCoupon } from "@/lib/drops";
 import CouponWallet from "./CouponWallet";
 import SearchPanel from "./SearchPanel";
 import { Ico } from "./Ico";
@@ -126,6 +127,8 @@ const LABEL_SIZES = [
 const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️" };
 const WalkPad = dynamic(() => import("./WalkPad"), { ssr: false }); // 골목 걷기 조작판
 const DioramaView = dynamic(() => import("./DioramaView"), { ssr: false }); // 주요 랜드마크 디오라마 창 (열 때만 받음)
+const WalkMap = dynamic(() => import("./WalkHud").then((m) => m.WalkMap), { ssr: false });
+const WalkPick = dynamic(() => import("./WalkHud").then((m) => m.WalkPick), { ssr: false });
 const WalkStart = dynamic(() => import("./WalkPad").then((m) => m.WalkStart), { ssr: false });
 const WalkNext = dynamic(() => import("./WalkPad").then((m) => m.WalkNext), { ssr: false });
 const VIEW_ORDER: ViewMode[] = ["dio", "iso", "bird", "anim"]; // 디오라마가 기본(맨 앞), 미니어처는 디오라마로 대신함
@@ -472,6 +475,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   // 지도에 떨어진 쿠폰 (게임 아이템) · 내 쿠폰함
   const [drops, setDrops] = useState<DropItem[]>([]);
   const [wallet, setWallet] = useState<MyCoupon[]>([]);
+  const [kept, setKept] = useState<KeptDrop[]>([]); // 걸어보기에서 가방에 담아 둔 쿠폰
+  const [picking, setPicking] = useState(false); // 쿠폰을 줍는 장면 (조작판을 잠깐 감춤)
   const [nearDrop, setNearDrop] = useState<DropItem | null>(null);
   const [demo, setDemo] = useState(false);
   const [demoLive, setDemoLive] = useState(false);
@@ -910,6 +915,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     const q = sp.get("area");
     if (q && AREAS.some((a) => a.id === q)) setAreaId(q);
     setLook(loadLook());
+    setKept(loadKept());
     setPush(loadPrefs());
     loadFoods().then(setFoods);
     loadWeather().then(setWx);
@@ -2266,11 +2272,20 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   }, [demo]);
   useEffect(() => {
     shownRef.current = shownDrops;
-    ctrlRef.current?.setDrops(shownDrops);
+    ctrlRef.current?.setDrops(shownDrops.map((d) => ({ ...d, title: pickName(d.title, L), shop: pickName(d.shop, L) })));
     const g = gpsRef.current;
     if (g && meModeRef.current === "gps") checkNearDrop(g);
     else setNearDrop(null);
-  }, [shownDrops, ready]);
+  }, [shownDrops, ready, L]);
+  useEffect(() => {
+    ctrlRef.current?.setDropBag(kept.map((k) => k.coupon), kept.length > 0 || wallet.some((w) => !w.used_at));
+  }, [kept, wallet, ready]);
+  const keep = (f: (l: KeptDrop[]) => KeptDrop[]) =>
+    setKept((l) => {
+      const n = f(l);
+      saveKept(n);
+      return n;
+    });
 
   /** 주운 쿠폰 티켓이 🎒로 날아가는 효과 */
   function flyToWallet(from: { x: number; y: number } | null) {
@@ -2296,8 +2311,29 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     };
   }
 
+  /** 거리에서 줍는 장면을 보여 주고 가방의 화면 자리를 받음 */
+  const pickScene = async (d: DropItem) => {
+    setPicking(true);
+    try {
+      return (await ctrlRef.current?.pickDrop(d.id)) ?? null;
+    } finally {
+      setPicking(false);
+    }
+  };
   const grab = async (d: DropItem) => {
     let code: string | null = null;
+    const c3 = ctrlRef.current, street = !!c3?.inStreet;
+    if (street && c3!.pickingDrop) return;
+    const gps = meModeRef.current === "gps" ? gpsRef.current : null;
+    if (!demo && street && (!gps || nearM(d, gps) > PICK_RANGE)) {
+      // 화면 속에서만 걷는 중: 주워서 가방에 담아 두고, 실제로 근처에 가면 받음
+      const from = await pickScene(d);
+      if (!from) return;
+      flyToWallet(from);
+      keep((l) => [{ ...d, area: area.id }, ...l.filter((x) => x.coupon !== d.coupon)]);
+      flash(`🎒 ${BAG_TX.kept[L]}`, 4200);
+      return;
+    }
     if (demo) code = Math.random().toString(16).slice(2, 8).toUpperCase();
     else {
       const g = gpsRef.current;
@@ -2321,8 +2357,10 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       }
       code = r.code;
     }
+    const walked = street ? await pickScene(d) : null;
     const from = ctrlRef.current?.collectDrop(d.id) ?? null;
-    flyToWallet(from);
+    flyToWallet(walked ?? from);
+    keep((l) => (l.some((x) => x.coupon === d.coupon) ? l.filter((x) => x.coupon !== d.coupon) : l));
     setNearDrop(null);
     flash(`🎟️ +1 ${t("gotCoupon")} ${pickName(d.title, L)}`, 3200);
     const mine: MyCoupon = {
@@ -2335,6 +2373,18 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       if (demo) setWallet((w) => [mine, ...w]);
       else void myCoupons().then(setWallet);
     }, 50);
+  };
+
+  /** 걸어보기 미니맵: 지금 지역 지도와 이름난 곳 */
+  const walkInfo = () => {
+    const m = ctrlRef.current?.mapData;
+    if (!m) return null;
+    const o = areaOrigin(area);
+    const names = pins
+      .filter((p) => p.curated || p.landmark)
+      .sort((a, b) => (a.tier ?? 3) - (b.tier ?? 3))
+      .map((p) => [...toLocal(p.lat, p.lon, o), p.name] as [number, number, string]);
+    return { ...m, names };
   };
 
   const nextDrop = () => {
@@ -2639,7 +2689,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
             </button>
           );
         })}
-        {shownDrops.map((d) => (
+        {!walking && shownDrops.map((d) => (
           <button
             key={d.id}
             className={`${s.dropHit} ${nearDrop?.id === d.id ? s.dropReady : ""}`}
@@ -2897,7 +2947,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         })()}
         {/* 오른쪽 끝: 작은 서울 위치 지도 (누르면 지역 고르기) + 그 아래 나침반 (2026-12-23 사용자: 나침반을 미니지도 아래로) */}
         <div className={`${s.locTools} ${s.keep}`}>
-        <SeoulLocator area={area} locale={L} onOpen={() => setPanel(panel === "areas" ? "none" : "areas")} />
+        {walking ? <WalkMap info={walkInfo} spot={() => ctrlRef.current?.walkSpot() ?? null} locale={L} night={night} /> : <SeoulLocator area={area} locale={L} onOpen={() => setPanel(panel === "areas" ? "none" : "areas")} />}
         <button className={`${s.hud} ${s.compass}`} onClick={() => ctrlRef.current?.faceNorth()} title={t("north")} aria-label={t("north")}>
           <MapCompass roseRef={compassRef} roseClass={s.rose} night={night} />
         </button>
@@ -3245,7 +3295,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           }}
         />
       )}
-      {walking && <WalkPad locale={L} onMove={(x, y, run) => ctrlRef.current?.setWalkInput(x, y, run)} onStop={() => ctrlRef.current?.setWalk(false)} loading={streetLoad} />}
+      {walking && <WalkPad locale={L} onMove={(x, y, run) => ctrlRef.current?.setWalkInput(x, y, run)} onStop={() => ctrlRef.current?.setWalk(false)} loading={streetLoad} hidden={picking} />}
+      {walking && !streetLoad && <WalkPick near={() => ctrlRef.current?.nearStreetDrop() ?? null} busy={() => !!ctrlRef.current?.pickingDrop} drops={shownDrops} locale={L} onPick={(d) => void grab(d)} />}
       {dist && (
         <DistrictView
           districtId={dist.id}
@@ -3523,7 +3574,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         </section>
       )}
 
-      {shownDrops.length > 0 && !nearDrop && (
+      {shownDrops.length > 0 && !nearDrop && !walking && (
         <button className={`${s.hud} ${s.dropChip}`} onClick={nextDrop}>
           🎁 <b>{t("dropsHere")}</b> {new Set(shownDrops.map((d) => d.coupon)).size > 1 ? `${shownDrops.length}` : `×${shownDrops.length}`} ›
         </button>
@@ -3531,7 +3582,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       {demo && <div className={`${s.hud} ${s.sample}`}>🧪 {t("demoDrops")}</div>}
       {demoLive && <div className={`${s.hud} ${s.sample}`}>🧪 {RT.demo}</div>}
 
-      {nearDrop && !sel && (
+      {nearDrop && !sel && !walking && (
         <div className={`${s.hud} ${s.nearBar} ${s.dropBar}`}>
           <span>
             🎁 <b>{t("dropNear")}</b>
@@ -3649,6 +3700,19 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       {panel === "wallet" && (
         <CouponWallet
           list={wallet}
+          kept={kept}
+          canClaim={(k) => meMode === "gps" && !!gpsRef.current && nearM(k, gpsRef.current) <= PICK_RANGE}
+          onClaim={(k) => {
+            setPanel("none");
+            void grab(k);
+          }}
+          onKeptWhere={(k) => {
+            setPanel("none");
+            ctrlRef.current?.setWalk(false);
+            if (k.area !== area.id) setAreaId(k.area);
+            else window.setTimeout(() => ctrlRef.current?.focus(k.id), 60);
+          }}
+          onDiscard={(k) => keep((l) => l.filter((x) => x.id !== k.id))}
           locale={L}
           labels={{
             wallet: t("wallet"), walletEmpty: t("walletEmpty"), useAtShop: t("useAtShop"), usedMark: t("usedMark"), showStaff: t("showStaff"),

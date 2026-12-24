@@ -119,3 +119,20 @@ export async function redeem(claimId: number) {
   const { error } = await call<string>("use_coupon", { p_claim: claimId, p_device: d.id, p_secret: d.secret });
   return error;
 }
+
+/** 걸어보기에서 가방에 담아 둔 쿠폰 (이 기기에만): 그 자리 근처에 직접 가면 진짜 쿠폰으로 받음 */
+export type KeptDrop = DropItem & { area: string };
+const KEEP = "kqm-coupon-bag";
+export function loadKept(): KeptDrop[] {
+  try {
+    const l = JSON.parse(localStorage.getItem(KEEP) ?? "[]");
+    return Array.isArray(l) ? l.filter((d) => d && typeof d.id === "string" && typeof d.lat === "number" && d.shop && d.title) : [];
+  } catch {
+    return [];
+  }
+}
+export function saveKept(l: KeptDrop[]) {
+  try {
+    localStorage.setItem(KEEP, JSON.stringify(l.slice(0, 40)));
+  } catch {}
+}

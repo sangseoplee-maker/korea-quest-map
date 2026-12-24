@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { MyCoupon } from "@/lib/drops";
+import { BAG_TX } from "@/lib/bagText";
+import type { KeptDrop, MyCoupon } from "@/lib/drops";
 import type { Locale } from "@/lib/i18n";
 import type { Txt } from "@/lib/biz";
 import s from "./QuestMap.module.css";
@@ -24,6 +25,11 @@ const pick = (t: Txt, l: Locale) => t[l] || t.en || t.ko || "";
 /** 🎒 내 쿠폰함: 주운 쿠폰 목록 → 가게에서 사용하기 (큰 코드 화면) */
 export default function CouponWallet({
   list,
+  kept,
+  canClaim,
+  onClaim,
+  onKeptWhere,
+  onDiscard,
   locale,
   labels,
   onUse,
@@ -31,6 +37,12 @@ export default function CouponWallet({
   onClose,
 }: {
   list: MyCoupon[];
+  /** 걸어보기에서 가방에 담아 둔 쿠폰 */
+  kept: KeptDrop[];
+  canClaim: (k: KeptDrop) => boolean;
+  onClaim: (k: KeptDrop) => void;
+  onKeptWhere: (k: KeptDrop) => void;
+  onDiscard: (k: KeptDrop) => void;
   locale: Locale;
   labels: WalletLabels;
   onUse: (c: MyCoupon) => Promise<string | null>;
@@ -49,7 +61,7 @@ export default function CouponWallet({
             ✕
           </button>
         </header>
-        {!list.length && <p className={s.meta}>{labels.walletEmpty}</p>}
+        {!list.length && !kept.length && <p className={s.meta}>{labels.walletEmpty}</p>}
         <ul>
           {[...live, ...used].map((c) => (
             <li key={c.id} className={c.used_at ? s.ticketUsed : s.ticket}>
@@ -73,6 +85,33 @@ export default function CouponWallet({
             </li>
           ))}
         </ul>
+        {kept.length > 0 && (
+          <>
+            <p className={s.meta}>
+              🎒 <b>{BAG_TX.title[locale]}</b> · {BAG_TX.hint[locale]}
+            </p>
+            <ul>
+              {kept.map((k) => (
+                <li key={k.id} className={s.ticket}>
+                  <div>
+                    <small>{pick(k.shop, locale)}</small>
+                    <b>{pick(k.title, locale)}</b>
+                  </div>
+                  <div className={s.ticketBtns}>
+                    {canClaim(k) ? (
+                      <button className={s.primary} onClick={() => onClaim(k)}>
+                        {BAG_TX.claim[locale]}
+                      </button>
+                    ) : (
+                      <button onClick={() => onKeptWhere(k)}>{BAG_TX.where[locale]}</button>
+                    )}
+                    <button onClick={() => onDiscard(k)}>{BAG_TX.drop[locale]}</button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
       {open && <CodeScreen c={open} locale={locale} labels={labels} onUse={onUse} onClose={() => setOpen(null)} />}
     </>

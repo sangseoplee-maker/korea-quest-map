@@ -942,7 +942,9 @@ export class SceneController {
   // ───────────────────────── 쿠폰 아이템
 
   /** 지도에 뿌려진 쿠폰들 (id: d-<쿠폰>-<칸>) */
-  setDrops(list: { id: string; lat: number; lon: number }[]) {
+  setDrops(list: { id: string; lat: number; lon: number; coupon?: number; title?: string; shop?: string }[]) {
+    this.dropList = list;
+    this.streetDrops();
     const keep = new Set<string>();
     for (const d of list.slice(0, 160)) {
       keep.add(d.id);
@@ -955,6 +957,112 @@ export class SceneController {
     }
     for (const id of [...this.drops.keys()]) if (!keep.has(id)) this.removeDrop(id);
     this.placeDrops();
+  }
+
+  private dropList: { id: string; lat: number; lon: number; coupon?: number; title?: string; shop?: string }[] = [];
+  /** 가방에 담아 둔 쿠폰은 거리에서 뺌, 쿠폰이 있으면 작은 가방을 멤 */
+  private dropBag = new Set<number>();
+  setDropBag(coupons: number[], bag: boolean) {
+    this.dropBag = new Set(coupons);
+    this.dropSling = bag;
+    this.streetDrops();
+  }
+  private dropSling = false;
+  private streetDrops() {
+    if (!this.street || !this.walk || !this.meta) return;
+    const o = areaOrigin(this.meta);
+    const list = this.dropList
+      .filter((d) => !this.dropBag.has(d.coupon ?? 0))
+      .map((d) => {
+        const [x, z] = toLocal(d.lat, d.lon, o);
+        return { id: d.id, x, z, coupon: d.coupon ?? 0, title: d.title ?? "", shop: d.shop ?? "" };
+      });
+    this.street.setCoupons(list, this.dropSling || list.length > 0);
+  }
+
+  /** 거리에서 쿠폰 줍기: 다가가서 → 쪼그려 집어 → 보고 → 가방에 넣음. 끝나면 가방의 화면 자리를 돌려줌 (못 주우면 null) */
+  private pick: null | { id: string; act: boolean; t: number; side: number; k: number; done: (p: { x: number; y: number } | null) => void } = null;
+  pickDrop(id: string): Promise<{ x: number; y: number } | null> {
+    const st = this.street, w = this.walk;
+    if (!st || !w || this.pick) return Promise.resolve(null);
+    const c = st.coupons.at(id);
+    // 멀리 있는 것(위치로 주운 쿠폰)은 두 걸음 앞으로 낙하산을 태워 보냄
+    if (!c || Math.hypot(c.x - w.pos.x, c.z - w.pos.z) > 9) {
+      let to: [number, number] | null = null;
+      for (let k = 0; k < 40 && !to; k++) {
+        const a = w.face + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.32, x = w.pos.x + Math.sin(a) * 2.2, z = w.pos.z + Math.cos(a) * 2.2;
+        if (!st.blocked(x, z) && !st.blocked(w.pos.x + Math.sin(a) * 1.2, w.pos.z + Math.cos(a) * 1.2)) to = [x, z];
+      }
+      if (!to) return Promise.resolve(null);
+      st.coupons.bring(id, to[0], to[1]);
+    }
+    this.wake();
+    return new Promise((done) => (this.pick = { id, act: false, t: 0, side: 1, k: 0, done }));
+  }
+  /** 거리 장면에서 걷는 중인가 */
+  get inStreet() {
+    return !!(this.walk && this.street);
+  }
+  get pickingDrop() {
+    return !!this.pick;
+  }
+  /** 손이 닿을 만큼 가까운 쿠폰 (걸을 때) */
+  nearStreetDrop() {
+    const w = this.walk;
+    return w && this.street && !this.pick ? this.street.coupons.near(w.pos.x, w.pos.z) : null;
+  }
+  /** 미니맵에 그릴 지역 지도 자료 */
+  get mapData() {
+    return this.data && this.meta ? { id: this.meta.id, data: this.data, ...this.extent } : null;
+  }
+  /** 걷는 자리와 보는 쪽 (미니맵) */
+  walkSpot(): { x: number; z: number; face: number; cam: number; drops: number[][] } | null {
+    const w = this.walk;
+    return w && { x: w.pos.x, z: w.pos.z, face: w.face, cam: w.camYaw, drops: this.street?.coupons.spots() ?? [] };
+  }
+  private endPick(ok: boolean) {
+    const p = this.pick;
+    if (!p) return;
+    this.pick = null;
+    const w = this.walk;
+    p.done(ok && w ? this.project(tmpA.set(w.pos.x, w.pos.y + 1.1, w.pos.z)) : null);
+  }
+  /** 다가가는 걸음과 몸짓. 걸음 입력을 대신 돌려줌 */
+  private pickStep(dt: number): { x: number; z: number; v: number } | null {
+    const p = this.pick, w = this.walk, st = this.street;
+    if (!p || !w || !st) return null;
+    p.t += dt;
+    const c = st.coupons.at(p.id);
+    if (p.act) {
+      if (st.picking < 0) this.endPick(true);
+      return { x: 0, z: 0, v: 0 };
+    }
+    if (!c || p.t > 12) {
+      this.endPick(false);
+      return null;
+    }
+    const dx = c.x - w.pos.x, dz = c.z - w.pos.z, d = Math.hypot(dx, dz) || 1;
+    let turn = Math.atan2(dx, dz) - w.face;
+    turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    if (c.fall > 0 && d < 3) {
+      w.face += turn * Math.min(1, dt * 5);
+      return { x: 0, z: 0, v: 0 };
+    }
+    const stop = 0.66;
+    if (d > stop + 0.05 && p.t < 9) return { x: dx / d, z: dz / d, v: Math.min(1.9, 0.35 + (d - stop) * 2.2) };
+    w.face += turn * Math.min(1, dt * 9);
+    // 너무 바짝 붙어 있으면 반걸음 물러남
+    if (d < stop - 0.12 && !st.blocked(w.pos.x - (dx / d) * 0.3, w.pos.z - (dz / d) * 0.3)) return { x: -dx / d, z: -dz / d, v: 0.6 };
+    if (Math.abs(turn) > 0.08 || Math.hypot(w.vx, w.vz) > 0.25) return { x: 0, z: 0, v: 0 };
+    p.act = true;
+    p.side = 0;
+    if (!st.startPick(p.id, w.pos.x, w.pos.y, w.pos.z)) {
+      // 정밀 아바타를 아직 못 받았으면 몸짓 없이
+      st.coupons.take(p.id);
+      st.coupons.drop();
+      this.endPick(true);
+    }
+    return { x: 0, z: 0, v: 0 };
   }
 
   private removeDrop(id: string) {
@@ -986,6 +1094,7 @@ export class SceneController {
     const a = this.anchors.get(id);
     const screen = a ? this.project(a) : null;
     this.anchors.delete(id);
+    if (this.street && this.walk) return screen; // 거리에서는 줍는 장면을 따로 보여 줌
     const b = new PickupBurst(pos, sc, d.gift);
     this.dropsRoot.add(b.group);
     this.bursts.push(b);
@@ -1590,6 +1699,8 @@ export class SceneController {
       this.street = w;
       w.enter(this.walk.pos.x, this.walk.pos.z, this.avatarLook ?? DEFAULT_LOOK);
       w.setEnv(this.look, this.env);
+      this.streetDrops();
+      this.dropsRoot.visible = false;
       // 새 거리에서 막힌 자리(담·나무)면 가까운 빈자리로
       const p = this.walk.pos;
       for (let k = 1; k < 900 && w.blocked(p.x, p.z); k++) {
@@ -1638,6 +1749,8 @@ export class SceneController {
     const w = this.street;
     if (!w) return;
     w.exit();
+    this.endPick(false);
+    this.dropsRoot.visible = true;
     if (this.festGroup) this.festGroup.visible = true;
     const drop = () => {
       if (this.street !== w || (this.walk && !now)) return;
@@ -1871,20 +1984,23 @@ export class SceneController {
     if (!w) return;
     const K = this.walkKeys;
     let ix = this.walkIn.x, iy = this.walkIn.y;
+    const au = this.pickStep(dt);
     if (K.has("w") || K.has("arrowup")) iy = 1;
     if (K.has("s") || K.has("arrowdown")) iy = -1;
     if (K.has("a") || K.has("arrowleft")) ix = -1;
     if (K.has("d") || K.has("arrowright")) ix = 1;
+    if (au) ix = iy = 0;
     const mag = Math.min(1, Math.hypot(ix, iy));
-    const run = this.walkIn.run || K.has("shift");
+    const run = !au && (this.walkIn.run || K.has("shift"));
     let moving = 0;
-    const st = this.street, go = mag > 0.08;
+    const st = this.street, go = mag > 0.08 || !!au?.v;
     const fx = Math.sin(w.camYaw), fz = Math.cos(w.camYaw);
     let mx = go ? fx * iy - fz * ix : 0, mz = go ? fz * iy + fx * ix : 0; // 오른쪽 = (-cos, sin)
+    if (au) [mx, mz] = [au.x, au.z];
     let ml = Math.hypot(mx, mz) || 1;
     if (st) {
       // 실제 거리에선 사람처럼: 걸음 2.1m/초·달리기 5.6m/초까지 서서히 붙고, 멈출 때도 한두 걸음에 걸쳐 섬
-      const top = go ? (run ? 5.6 : 2.1) * mag : 0, now = Math.hypot(w.vx, w.vz);
+      const top = au ? au.v : go ? (run ? 5.6 : 2.1) * mag : 0, now = Math.hypot(w.vx, w.vz);
       const k = 1 - Math.exp(-dt * (top < now - 0.3 ? 6.5 : run ? 3.6 : 6));
       w.vx += ((mx / ml) * top - w.vx) * k;
       w.vz += ((mz / ml) * top - w.vz) * k;
@@ -1923,7 +2039,7 @@ export class SceneController {
       const want = Math.atan2(mx, mz);
       let d = want - w.face;
       d = Math.atan2(Math.sin(d), Math.cos(d));
-      if (!st || go) w.face += d * Math.min(1, dt * (st ? 7.5 : 10));
+      if ((!st || go) && !(au && au.v < 0.65 && Math.abs(d) > 1.6)) w.face += d * Math.min(1, dt * (st ? 7.5 : 10)); // 물러날 땐 돌아서지 않음
       // 뒤로 가는 게 아니면 카메라가 캐릭터 등 뒤로 천천히
       if (go && iy > -0.3 && !this.pointers.size) {
         let c = w.face - w.camYaw;
@@ -2043,11 +2159,64 @@ export class SceneController {
     c.updateProjectionMatrix();
     c.position.set(ex, ey, ez);
     c.lookAt(ex + fx * 10 * cp, ey - 10 * Math.sin(w.pitch) - 0.2, ez + fz * 10 * cp);
+    this.pickCamera(ex, ey, ez);
     this.target.set(w.pos.x, w.pos.y, w.pos.z);
     this.targetGoal.copy(this.target);
     this.viewH = this.viewHGoal = 70;
     this.az = this.azGoal = w.camYaw + Math.PI;
   }
+  /** 쿠폰을 줍는 동안: 등 뒤에서 앞 비스듬한 쪽으로 돌아가 손과 얼굴이 보이게, 끝나면 되돌아옴 */
+  private camAct = { k: 0, side: 1, yaw: 0, on: false };
+  private pickCamera(ex: number, ey: number, ez: number) {
+    const w = this.walk!, st = this.street!, A = this.camAct, now = performance.now(), dt = Math.min(0.1, (now - this.camActAt) / 1000);
+    this.camActAt = now;
+    const t = this.pick?.act ? st.picking : -1;
+    const up = this.pointers.size ? false : t >= 0 && t < 3.55;
+    const D = 2.55, H = 1.32;
+    if (up && !A.on) {
+      // 막히지 않은 쪽 고르기: 오른쪽 앞, 왼쪽 앞, 더 옆
+      A.on = true;
+      A.yaw = 99;
+      let best = 0;
+      for (const [sg, a] of [[1, 0.8], [-1, 0.8], [1, 1.25], [-1, 1.25]]) {
+        let ok = 0;
+        for (let q = a; q < 2.8; q += 0.4)
+          for (const r of [1, 1.8, D + 0.2]) {
+            const u = w.face + sg * q, x = w.pos.x + Math.sin(u) * r, z = w.pos.z + Math.cos(u) * r;
+            if (st.camBlocked(x, z)) ok -= q === a ? 9 : 1;
+          }
+        if (st.sight(w.pos.x, w.pos.y + 1.1, w.pos.z, w.pos.x + Math.sin(w.face + sg * a) * D, w.pos.y + H, w.pos.z + Math.cos(w.face + sg * a) * D) < 1) ok -= 9;
+        if (A.yaw === 99 || ok > best) [best, A.yaw, A.side] = [ok, a, sg];
+      }
+      if (best < -8) A.yaw = 98; // 막힌 골목: 카메라는 그대로
+    }
+    if (!up && A.k < 0.002) {
+      A.k = 0;
+      A.on = false;
+      return;
+    }
+    A.k += ((up && A.yaw < 98 ? 1 : 0) - A.k) * (1 - Math.exp(-dt * (up ? 3.4 : 3)));
+    if (A.k < 0.002 || A.yaw >= 98) return;
+    const c = this.persp, k = A.k, bx = ex - w.pos.x, bz = ez - w.pos.z;
+    const y0 = this.camY, face = w.face;
+    // 아바타를 가운데 둔 둥근 길로
+    let a0 = Math.atan2(bx, bz) - face;
+    a0 = Math.atan2(Math.sin(a0), Math.cos(a0));
+    if (Math.sign(a0) !== A.side && Math.abs(a0) > 1.6) a0 += A.side * Math.PI * 2;
+    const a = face + a0 + (A.side * A.yaw - a0) * k, r = Math.hypot(bx, bz) + (D - Math.hypot(bx, bz)) * k;
+    const x = w.pos.x + Math.sin(a) * r, z = w.pos.z + Math.cos(a) * r, low = t >= 0 ? THREE.MathUtils.smoothstep(t, 0.2, 0.8) * (1 - THREE.MathUtils.smoothstep(t, 1.1, 1.8)) : 0;
+    this.lowK += (low - this.lowK) * (1 - Math.exp(-dt * 4));
+    const y = ey + (Math.max(y0 + H - 0.25 * this.lowK, st.floor(x, z, y0 + 1) + 0.3) - ey) * k;
+    tmpA.set(0, 0, -1).applyQuaternion(c.quaternion).multiplyScalar(4).add(c.position);
+    tmpB.set(w.pos.x + Math.sin(face) * 0.26, y0 + 1.16 - 0.42 * this.lowK, w.pos.z + Math.cos(face) * 0.26);
+    c.position.set(x, y, z);
+    c.lookAt(tmpA.lerp(tmpB, THREE.MathUtils.smoothstep(k, 0, 0.5)));
+    const fov = c.aspect < 0.8 ? 58 : 40;
+    c.fov += (fov - c.fov) * k;
+    c.updateProjectionMatrix();
+  }
+  private camActAt = 0;
+  private lowK = 0;
 
   private onDioFoot(x: number, z: number, but?: Set<string>) {
     return this.dioFeet.some((f) => {

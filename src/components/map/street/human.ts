@@ -355,17 +355,19 @@ export class Human {
   private mats: THREE.Material[] = [];
   private skel: THREE.Skeleton;
 
-  static async load(look: AvatarLook | null, aniso: number) {
+  static async load(look: AvatarLook | null, aniso: number, bag = false) {
     const p = pickBody(look), hat = look?.hat ?? "none", acc = look?.acc ?? "none";
     const names = ["hair_" + p.hair, "o_" + p.outfit];
     if (hat !== "none") names.push("x_" + hat);
     if (acc === "glasses" || acc === "camera" || acc === "backpack") names.push("x_" + acc);
+    if (bag && acc !== "backpack") names.push("x_sling"); // 쿠폰을 담는 작은 가방
     const [b, ...g] = await Promise.all([loadBody(p.sex, aniso), ...names.map((n) => loadPart(`${p.sex}-${n}`))]);
     return new Human(b, look, p.outfit, names.map((n, i) => [n, g[i]]));
   }
 
   private constructor(b: Body, look: AvatarLook | null, outfit: string, extra: [string, THREE.BufferGeometry][]) {
     this.gait = new Gait(b.rest);
+    this.pack = look?.acc === "backpack";
     this.bones = b.rest.map((r) => {
       const o = new THREE.Bone();
       o.position.copy(r);
@@ -437,6 +439,8 @@ export class Human {
     this.group.rotation.y = p.face;
     this.group.visible = !p.hide;
   }
+  /** 등에 배낭을 멨는지 (쿠폰을 어깨 너머로 넣음) */
+  readonly pack: boolean;
   /** 오른손 자리 (아바타 기준) */
   get hand() {
     return this.gait.pos[BONE.handR];

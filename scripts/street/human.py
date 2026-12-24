@@ -562,6 +562,22 @@ def extras(s, H):
         (lambda P: smax(np.hypot(P[..., 0], P[..., 1] - 1.203) - 0.024, np.abs(P[..., 2] - 0.2305) - 0.001, 0.0005), "#0a1a2a", 0.0026, 120, "torso", 2),
         (lambda P: smax(smax(np.abs(tor(P) - 0.004) - 0.0068, np.abs(np.abs(P[..., 0]) - (0.060 + 0.05 * sm(1.22, 1.45, P[..., 1]))) - 0.0095, 0.001), 1.235 - P[..., 1], 0.002), "#26272a", 0.0036, 800, "torso", 0),
     ]
+    # 쿠폰을 담는 작은 가방 (왼쪽 앞, 끈은 오른쪽 어깨로): 거리에 떨어진 쿠폰이 있을 때 멤
+    sd = np.array([0.27, -0.44]) / np.hypot(0.27, 0.44)  # 끈이 가는 쪽 (오른쪽 어깨 → 왼쪽 옆구리)
+    ca, sa = np.cos(0.42), np.sin(0.42)
+
+    def bagP(P):  # 가방 좌표: 몸 둘레를 따라 조금 돌려 앉힘
+        x, z = P[..., 0] - 0.085, P[..., 2] - SZ
+        return np.stack([x * ca - z * sa, P[..., 1] - 1.035, x * sa + z * ca], -1)
+
+    SZ = 0.158
+    slope = lambda P: (P[..., 0] + 0.105) * -sd[1] - (P[..., 1] - 1.47) * -sd[0]
+    K["sling"] = [
+        (lambda P: smax(box(bagP(P), (0, 0, 0), (0.092, 0.062, 0.030), 0.022), -box(bagP(P), (0, 0.062, 0.002), (0.074, 0.020, 0.013), 0.006), 0.004) + 0.0010 * np.sin(P[..., 0] * 70 + 2.0 * np.sin(P[..., 1] * 40)), "#8a5a35", 0.0046, 1300, "torso", 3),
+        (lambda P: smin(box(bagP(P), (0, -0.012, 0.031), (0.066, 0.036, 0.006), 0.006), box(bagP(P), (0, 0.020, 0.036), (0.066, 0.010, 0.004), 0.004), 0.004), "#7a4d2c", 0.0040, 500, "torso", 3),
+        (lambda P: np.minimum(box(bagP(P), (0, 0.008, 0.041), (0.012, 0.008, 0.003), 0.002), smax(np.abs(np.hypot(bagP(P)[..., 0] - 0.088, bagP(P)[..., 1] - 0.05) - 0.012) - 0.0028, np.abs(bagP(P)[..., 2]) - 0.004, 0.001)), "#c9a55a", 0.0026, 260, "torso", 2),
+        (lambda P: smax(smax(np.abs(tor(P) - 0.012) - 0.0038, np.abs(slope(P)) - 0.0165, 0.003), 1.03 - P[..., 1], 0.004), "#6f4527", 0.0052, 1100, "torso", 3),
+    ]
     out = {}
     for n, L in K.items():
         R = []
@@ -580,7 +596,7 @@ def extras(s, H):
             nn[bad] = [0, 1, 0]
             rgb = np.array([int(c[i : i + 2], 16) / 255 for i in (1, 3, 5)])
             (ji, jw), aux = cloth_weights(v, tag, None) if tag == "head" else (trunk4(v), np.zeros((len(v), 2)))
-            R.append(dict(pos=v, nor=nn, col=np.concatenate([np.tile(rgb, (len(v), 1)), np.full((len(v), 1), (5 if tint == 1 else 0) / 255)], 1), ji=ji, jw=jw, aux=np.stack([aux[:, 0], aux[:, 1], np.ones(len(v)), np.full(len(v), (3 if (tint == 2 or n in ("glasses", "crown")) else 0) / 255)], 1), idx=t))
+            R.append(dict(pos=v, nor=nn, col=np.concatenate([np.tile(rgb, (len(v), 1)), np.full((len(v), 1), (5 if tint == 1 else 0) / 255)], 1), ji=ji, jw=jw, aux=np.stack([aux[:, 0], aux[:, 1], np.ones(len(v)), np.full(len(v), (3 if (tint == 2 or n in ("glasses", "crown")) else 2 if tint == 3 else 0) / 255)], 1), idx=t))
         out["x_" + n] = join(R)
     return out
 

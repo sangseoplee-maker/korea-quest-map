@@ -80,6 +80,11 @@ interface Foot {
 }
 const foot = (): Foot => ({ on: false, lx: 0, lz: 0, lyaw: 0, ex: 0, ez: 0, eyaw: 0, x: 0, z: 0, yaw: 0, lift: 0, step: -1, sx: 0, sz: 0, syaw: 0 });
 
+const KEY: number[] = [];
+const EYES = [[0, 0, -0.3], [0.5, -0.05, -0.85], [1.05, -0.05, -0.95], [1.75, 0.03, -0.48], [2.45, 0.05, -0.44], [2.85, 0.16, -0.62], [3.35, 0.16, -0.6], [3.7, 0, 0.06]];
+const hv1 = new THREE.Vector3(), hv2 = new THREE.Vector3(), hv3 = new THREE.Vector3(), hv4 = new THREE.Vector3(), hv5 = new THREE.Vector3();
+const hv6 = new THREE.Vector3(), hv7 = new THREE.Vector3(), hv8 = new THREE.Vector3(), hv9 = new THREE.Vector3(), hv10 = new THREE.Vector3();
+const hq = new THREE.Quaternion(), hq2 = new THREE.Quaternion();
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), v5 = new THREE.Vector3();
@@ -93,6 +98,63 @@ function aim(out: THREE.Quaternion, u: THREE.Vector3, f: THREE.Vector3) {
   v5.crossVectors(v3, v4);
   return out.setFromRotationMatrix(m1.makeBasis(v5, v3, v4));
 }
+
+/** 쿠폰 줍기 몸짓의 때 (초): 쥠 → 들고 봄 → 가방에 넣음 → 끝 */
+export const PICK = { grab: 0.95, show: 1.75, stow: 3.2, end: 4.1 };
+export interface Act {
+  t: number;
+  /** 쥘 자리 (아바타 기준: 앞, 발밑에서 높이) */
+  z: number;
+  y: number;
+  /** 등에 멘 배낭에 어깨 너머로 넣기 (아니면 앞에 멘 작은 가방) */
+  pack: boolean;
+}
+/** 때에 따라 옮겨 가는 값들: [때, 값…]을 부드럽게 이음 */
+function track(k: number[][], t: number, out: number[]) {
+  let i = 0;
+  while (i < k.length - 2 && t > k[i + 1][0]) i++;
+  const a = k[i], b = k[i + 1], u = sm(a[0], b[0], t);
+  for (let j = 1; j < a.length; j++) out[j - 1] = mix(a[j], b[j], u);
+  return out;
+}
+// 오른손: 손끝 자리 3, 손가락 쪽 3, 엄지 쪽 3
+const HAND_R = (y: number, z: number, pack: boolean): number[][] => [
+  [0.15, -0.16, 0.72, 0.26, 0, -0.9, 0.3, 0.6, 0, 0.6],
+  [0.85, -0.02, y + 0.03, z, 0.12, -0.8, 0.45, 1, 0.1, 0.1],
+  [1.02, -0.02, y, z, 0.12, -0.8, 0.45, 1, 0.1, 0.1],
+  [1.35, -0.06, 0.78, 0.44, 0.35, -0.3, 0.6, 0.8, 0.6, 0],
+  [PICK.show, 0.0, 1.255, 0.33, 0.8, 0.22, 0.42, -0.2, 1, 0],
+  [2.45, 0.0, 1.265, 0.32, 0.8, 0.22, 0.42, -0.2, 1, 0],
+  ...(pack
+    ? [
+        [2.85, -0.27, 1.56, 0.1, 0.05, 0.45, -0.85, 1, 0, 0],
+        [PICK.stow, -0.17, 1.47, -0.16, 0.15, -0.6, -0.75, 1, 0, 0],
+        [3.4, -0.17, 1.46, -0.16, 0.15, -0.6, -0.75, 1, 0, 0],
+        [3.75, -0.24, 1.42, 0.16, -0.1, 0.1, 0.8, 1, 0.4, 0],
+      ]
+    : [
+        [2.85, 0.055, 1.175, 0.235, 0.15, -0.9, -0.2, 0.9, 0.1, -0.2],
+        [PICK.stow, 0.07, 1.075, 0.175, 0.15, -0.9, -0.2, 0.9, 0.1, -0.2],
+        [3.4, 0.07, 1.075, 0.175, 0.15, -0.9, -0.2, 0.9, 0.1, -0.2],
+        [3.7, 0.03, 1.13, 0.26, 0.4, -0.6, 0.1, 0.7, 0.6, 0],
+      ]),
+];
+// 왼손: 같이 받쳐 들었다가 가방 가장자리를 벌려 잡음
+const HAND_L: number[][] = [
+  [PICK.show, 0.085, 1.25, 0.33, -0.8, 0.2, 0.42, 0.2, 1, 0],
+  [2.4, 0.085, 1.26, 0.32, -0.8, 0.2, 0.42, 0.2, 1, 0],
+  [2.75, 0.165, 1.075, 0.165, -0.75, -0.35, -0.2, 0, 0.6, 0.6],
+  [3.5, 0.165, 1.075, 0.165, -0.75, -0.35, -0.2, 0, 0.6, 0.6],
+];
+// 쿠폰: 가운데 자리 3 (손끝에서), 바라보는 쪽 3, 돌림(도)
+const TICKET = (pack: boolean): number[][] => [
+  [0.9, 0.01, -0.015, 0.02, 0, 0.35, -1, 0],
+  [1.35, 0.035, 0.01, 0.02, 0, 0.6, -0.8, 0],
+  [PICK.show, 0.045, 0.03, 0.005, -0.12, 0.5, -0.8, 0],
+  [2.45, 0.045, 0.03, 0.005, -0.12, 0.5, -0.8, 0],
+  [2.85, 0, -0.04, 0, pack ? 0 : 0.35, pack ? 0.7 : 0.1, pack ? -0.7 : -1, 90],
+  [PICK.stow, 0, -0.045, 0, pack ? 0 : 0.42, pack ? 0.7 : 0, pack ? -0.7 : -1, 90],
+];
 
 export interface GaitIn {
   x: number;
@@ -112,11 +174,18 @@ export class Gait {
   gaze = new THREE.Vector2();
   /** 머리카락·치마가 뒤처지는 쪽 (m) */
   sway = new THREE.Vector3();
+  /** 하고 있는 몸짓 (쿠폰 줍기) */
+  act: Act | null = null;
+  /** 손에 든 쿠폰의 자리·방향 (아바타 기준), k = 크기 (0이면 안 보임) */
+  ticket = { p: new THREE.Vector3(), q: new THREE.Quaternion(), k: 0 };
   /** 시험: 걸음 자리 */
   ph = 0.62;
   private rest: THREE.Vector3[];
   private invT: THREE.Quaternion;
   private invS: THREE.Quaternion;
+  private invA: THREE.Quaternion[] = [];
+  private armL: [number, number] = [0.28, 0.25];
+  private bend = 0;
   private F = [foot(), foot()];
   private px = NaN;
   private pz = 0;
@@ -149,6 +218,8 @@ export class Gait {
     const B = BONE;
     this.invT = aim(new THREE.Quaternion(), v1.subVectors(rest[B.shinL], rest[B.thighL]).setX(0), Z).invert();
     this.invS = aim(new THREE.Quaternion(), v1.subVectors(rest[B.footL], rest[B.shinL]).setX(0), Z).invert();
+    for (const [a, b] of [[B.uarmL, B.farmL], [B.farmL, B.handL], [B.uarmR, B.farmR], [B.farmR, B.handR]]) this.invA.push(aim(new THREE.Quaternion(), v1.subVectors(rest[b], rest[a]), Z).invert());
+    this.armL = [rest[B.uarmL].distanceTo(rest[B.farmL]), rest[B.farmL].distanceTo(rest[B.handL])];
   }
 
   private legAt(ph: number, T: number, r: number, s: number, out: number[]) {
@@ -203,6 +274,9 @@ export class Gait {
     this.ys += (p.y - this.ys) * damp(dt, 0.07);
     if (Math.abs(p.y - this.ys) > 0.6) this.ys = p.y;
     const go = v > 0.22;
+    const act = this.act;
+    if (act) act.t += dt;
+    const C = (this.bend = act ? sm(0.1, 0.88, act.t) * (1 - sm(1.04, 1.8, act.t)) : this.bend * Math.exp(-dt / 0.12)); // 쪼그려 앉은 정도
     if (go && this.m < 0.05) this.start();
     this.m += ((go ? 1 : 0) - this.m) * damp(dt, go ? 0.09 : 0.13);
     this.r += (sm(2.15, 3.3, v) - this.r) * damp(dt, 0.12);
@@ -268,10 +342,12 @@ export class Gait {
     const idle = 1 - m, breath = Math.sin(t * 1.55);
     const lean = clamp(this.acc * 0.022, -0.11, 0.17) * (0.4 + 0.6 * m) + mix(0.035, 0.115 + 0.008 * v, r) * m;
     let hy = mix(Re[B.thighL].y - 0.006 + 0.0015 * breath, h0 + bob, m) - Re[B.thighL].y;
-    const hipX = this.shiftX * idle + mix(0.021, 0.008, r) * s1(ph - 0.05) * amp + Math.sin(t * 0.7) * 0.003 * idle;
+    hy -= 0.5 * C;
+    const hipX = this.shiftX * idle * (1 - C) + mix(0.021, 0.008, r) * s1(ph - 0.05) * amp + Math.sin(t * 0.7) * 0.003 * idle;
     const pyaw = -mix(0.095, 0.15, r) * c1(ph - 0.02) * amp + dl * 0.55 + (this.shiftX / 0.026) * 0.04 * idle;
     const list = mix(0.07, 0.085, r) * s1(ph + 0.1) * amp + (this.shiftX / 0.026) * 0.045 * idle;
-    Q[B.hips].setFromAxisAngle(Y, pyaw).multiply(q1.setFromAxisAngle(Z, list - this.bank * 0.5)).multiply(q2.setFromAxisAngle(X, 0.04 * m + lean * 0.45));
+    Q[B.hips].setFromAxisAngle(Y, pyaw).multiply(q1.setFromAxisAngle(Z, list - this.bank * 0.5)).multiply(q2.setFromAxisAngle(X, 0.04 * m + lean * 0.45 + 0.34 * C));
+    const hipZ = lean * -0.02 + 0.09 * C;
 
     // ── 발
     const inv = (wx: number, wz: number, out: THREE.Vector3) => {
@@ -347,7 +423,7 @@ export class Gait {
           if (f.step >= 1) f.step = -1;
         }
       }
-      const ig = gy(f.x, f.z), ip = f.step >= 0 ? -0.28 * Math.sin(Math.PI * Math.min(1, f.step * 1.5)) : 0;
+      const ig = gy(f.x, f.z), ip = f.step >= 0 ? -0.28 * Math.sin(Math.PI * Math.min(1, f.step * 1.5)) : i ? -0.72 * C : 0; // 쪼그리면 뒷발꿈치가 들림
       pit[i] = mix(ip, o[2], m);
       const [iht, idz] = roll(ip);
       const wd = mix(idz, dz, m), yw = f.yaw + wrap(wyaw + f.eyaw - f.yaw) * m;
@@ -358,7 +434,7 @@ export class Gait {
       te[i] = pit[i] < 0 ? Math.min(-pit[i], 0.95) * (m > 0.5 ? (u < T ? 1 : Math.max(0.25, 1 - sm(T, T + 0.13, u))) : 1) : 0.12 * m;
       // 이 발이 닿으려면 골반이 얼마나 높아도 되나
       v3.subVectors(Re[i ? B.thighR : B.thighL], Re[B.hips]).applyQuaternion(Q[B.hips]);
-      const hx = v3.x + hipX, hz = v3.z + lean * -0.02, dd = (A[i].x - hx) ** 2 + (A[i].z - hz) ** 2;
+      const hx = v3.x + hipX, hz = v3.z + hipZ, dd = (A[i].x - hx) ** 2 + (A[i].z - hz) ** 2;
       const h = A[i].y + Math.sqrt(Math.max(0.05, REACH * REACH - dd)) - v3.y - Re[B.hips].y;
       top = Math.min(top, mix(h, h + 0.35, m * (1 - ws)));
     }
@@ -366,7 +442,7 @@ export class Gait {
     const need = Math.min(0, top - (hy + base));
     this.drop += (need - this.drop) * damp(dt, need < this.drop ? 0.05 : 0.14);
     hy += base + this.drop;
-    P[B.hips].set(Re[B.hips].x + hipX, Re[B.hips].y + hy, Re[B.hips].z - lean * 0.02);
+    P[B.hips].set(Re[B.hips].x + hipX, Re[B.hips].y + hy, Re[B.hips].z + hipZ);
 
     for (let i = 0; i < 2; i++) {
       const [th, sh, ft, to] = i ? [B.thighR, B.shinR, B.footR, B.toeR] : [B.thighL, B.shinL, B.footL, B.toeL];
@@ -400,7 +476,8 @@ export class Gait {
     const cyaw = mix(0.105, 0.21, r) * c1(ph - 0.045) * amp + dl * 0.25 + this.shift * -0.02 * idle;
     const wob = Math.sin(t * 0.83 + 1) * 0.012;
     const ch = Q[B.chest].setFromAxisAngle(Y, cyaw + this.look.x * 0.16);
-    ch.multiply(q1.setFromAxisAngle(Z, -list * 0.45 - this.bank * 0.9 + wob * 0.4)).multiply(q2.setFromAxisAngle(X, lean + 0.012 * breath * (idle * 0.8 + 0.3) - 0.012 - (1 - m) * 0.012));
+    if (C > 0.001) ch.premultiply(q1.setFromAxisAngle(Y, 0.3 * C));
+    ch.multiply(q1.setFromAxisAngle(Z, -list * 0.45 - this.bank * 0.9 + wob * 0.4)).multiply(q2.setFromAxisAngle(X, lean + 0.92 * C + (act ? 0.07 * sm(1.6, 2, act.t) * (1 - sm(3.4, 3.9, act.t)) : 0) + 0.012 * breath * (idle * 0.8 + 0.3) - 0.012 - (1 - m) * 0.012));
     Q[B.spine].copy(Q[B.hips]).slerp(ch, 0.5);
     Q[B.head].setFromAxisAngle(Y, this.look.x + this.vyaw * 0.05 * m).multiply(q1.setFromAxisAngle(X, -this.look.y + lean * 0.25 + 0.012 * c1(2 * ph) * amp)).multiply(q2.setFromAxisAngle(Z, -this.bank * 0.25 + wob));
     Q[B.neck].copy(ch).slerp(Q[B.head], 0.5);
@@ -437,7 +514,9 @@ export class Gait {
       Q[fa].multiply(q2);
       chain(ha, fa);
       Q[ha].copy(q0).multiply(q1.setFromAxisAngle(X, i && umbrella ? 0.35 : 0.06 - 0.12 * fw * w * (1 - r) + 0.1 * r * m)).multiply(q2.setFromAxisAngle(Z, sg * (0.05 * r - ARM)));
+      if (act) this.hold(act, i, C, ua, fa, ha);
     }
+    if (act && act.t >= PICK.end) this.act = null;
 
     // ── 머리카락·치마 뒤처짐 (용수철)
     const tx = -(this.vx * cf - this.vz * sf) * 0.02 - this.vyaw * 0.012, tz = -(this.vx * sf + this.vz * cf) * 0.022;
@@ -451,9 +530,61 @@ export class Gait {
     this.sway.clampLength(0, 0.16);
   }
 
+  /** 줍기: 손끝이 갈 자리로 팔을 굽히고(어깨-팔꿈치-손목), 쿠폰을 손끝에 붙임 */
+  private hold(act: Act, i: number, C: number, ua: number, fa: number, ha: number) {
+    const t = act.t, P = this.pos, Q = this.rot, B = BONE, sg = i ? -1 : 1, k = KEY;
+    let w: number;
+    if (i) {
+      track(HAND_R(act.y, act.z, act.pack), t, k);
+      w = sm(0.15, 0.6, t) * (1 - sm(3.6, PICK.end, t));
+    } else {
+      // 쪼그린 동안은 왼 무릎을 짚고, 일어서며 두 손으로 받쳐 듦
+      const u = sm(1.15, PICK.show, t), kn = P[B.shinL];
+      track(HAND_L, Math.max(t, PICK.show), k);
+      const g = [kn.x - 0.03, kn.y + 0.075, kn.z + 0.05, -0.25, -0.55, 0.8, -1, 0.1, 0];
+      for (let j = 0; j < 9; j++) k[j] = mix(g[j], k[j], u);
+      w = sm(0.35, 0.85, t) * (1 - sm(3.45, PICK.end - 0.1, t));
+      if (act.pack) w *= 1 - sm(2.35, 2.75, t);
+    }
+    if (w <= 0) return;
+    const [L1a, L2a] = this.armL, S = P[ua];
+    const dir = hv1.set(k[3], k[4], k[5]).normalize();
+    const T = hv2.set(k[0], k[1], k[2]).addScaledVector(dir, -0.155); // 손목
+    const u = hv3.subVectors(T, S), d = Math.min(u.length(), (L1a + L2a) * 0.995);
+    u.normalize();
+    T.copy(S).addScaledVector(u, d);
+    const ca = clamp((L1a * L1a + d * d - L2a * L2a) / (2 * L1a * d), -1, 1);
+    const over = i && act.pack ? sm(2.45, 2.85, t) * (1 - sm(3.4, 3.7, t)) : 0; // 어깨 너머로 넘길 땐 팔꿈치가 위로
+    const pole = hv4.set(sg * mix(0.75, 1.15, over), mix(-0.75, 0.85, over), mix(-0.55 + 0.35 * C, 0.25, over));
+    pole.addScaledVector(u, -pole.dot(u)).normalize();
+    const E = hv5.copy(S).addScaledVector(u, L1a * ca).addScaledVector(pole, L1a * Math.sqrt(1 - ca * ca));
+    const a1 = hv6.subVectors(E, S).normalize(), a2 = hv7.subVectors(T, E).normalize();
+    const f1 = hv8.copy(a2).addScaledVector(a1, -a2.dot(a1)).normalize(); // 팔이 굽는 쪽
+    const n = i ? 2 : 0;
+    Q[ua].slerp(aim(hq, a1, f1).multiply(this.invA[n]), w);
+    const c = clamp(a1.dot(a2), -1, 1), s = Math.sqrt(1 - c * c);
+    const f2 = hv9.copy(f1).multiplyScalar(c).addScaledVector(a1, -s);
+    // 아래팔 비틂은 손과 어깨 사이 절반쯤
+    f2.lerp(hv10.set(k[6], k[7], k[8]).normalize(), 0.45);
+    aim(hq2, a2, f2).multiply(this.invA[n + 1]);
+    P[fa].subVectors(this.rest[fa], this.rest[ua]).applyQuaternion(Q[ua]).add(P[ua]);
+    Q[fa].slerp(hq2, w);
+    P[ha].subVectors(this.rest[ha], this.rest[fa]).applyQuaternion(Q[fa]).add(P[fa]);
+    Q[ha].slerp(aim(hq, dir, hv10).multiply(this.invA[n + 1]), w);
+    if (!i) return;
+    // 쿠폰
+    const tk = this.ticket;
+    tk.k = t < PICK.grab - 0.06 || t > PICK.stow + 0.12 ? 0 : 1 - 0.55 * sm(PICK.stow - 0.12, PICK.stow + 0.1, t);
+    track(TICKET(act.pack), t, k);
+    tk.p.set(k[0], k[1], k[2]).add(P[ha]).addScaledVector(dir, 0.155);
+    const nz = hv5.set(k[3], k[4], k[5]).normalize(), nx = hv6.crossVectors(Y, nz).normalize(), ny = hv7.crossVectors(nz, nx);
+    tk.q.setFromRotationMatrix(m1.makeBasis(nx, ny, nz)).multiply(hq.setFromAxisAngle(Z, (k[6] * Math.PI) / 180));
+  }
+
   /** 서 있을 때 두 발 자리 */
   private stand(p: GaitIn, sg: number) {
-    const x = sg * 0.103, z = sg * 0.022, c = Math.cos(p.face), s = Math.sin(p.face);
+    const st = this.act ? sm(0, 0.02, this.act.t) * (1 - sm(1.35, 1.4, this.act.t)) : 0; // 줍는 동안 왼발은 반걸음 앞
+    const x = sg * 0.103, z = sg * 0.022 + (sg > 0 ? 0.3 : -0.05) * st, c = Math.cos(p.face), s = Math.sin(p.face);
     return { x: p.x + x * c + z * s, z: p.z - x * s + z * c, yaw: p.face + sg * 0.13 };
   }
   /** 걷기 시작: 뒤에 있는 발부터 뗌 */
@@ -475,7 +606,14 @@ export class Gait {
       this.lookTo.set((Math.random() - 0.5) * (calm ? (far < 0.35 ? 1.25 : 0.5) : v > 3 ? 0.1 : 0.42), (Math.random() - 0.45) * (calm ? 0.24 : 0.1));
       if (Math.random() < 0.45) this.blinkAt = Math.min(this.blinkAt, t + 0.05);
     }
-    const k = damp(dt, 0.32);
+    const act = this.act;
+    if (act && act.t < 3.7) {
+      // 물건 → 손에 든 쿠폰 → 가방을 차례로 봄
+      track(EYES, act.t, KEY);
+      this.lookTo.set(KEY[0], KEY[1]);
+      this.lookAt = t + 0.6;
+    }
+    const k = damp(dt, act ? 0.13 : 0.32);
     this.look.x += (this.lookTo.x - this.look.x) * k;
     this.look.y += (this.lookTo.y - this.look.y) * k;
     // 눈이 먼저 가고 머리가 따라감 + 잔떨림

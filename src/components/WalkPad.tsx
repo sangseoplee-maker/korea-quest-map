@@ -11,7 +11,7 @@ const T = {
 };
 
 /** 골목 걷기 조작판: 왼쪽 아래 조이스틱(손가락으로 밀기) + 달리기 + 끝 */
-export default function WalkPad({ locale, onMove, onStop, loading }: { locale: L; onMove: (x: number, y: number, run: boolean) => void; onStop: () => void; loading?: boolean }) {
+export default function WalkPad({ locale, onMove, onStop, loading, hidden }: { locale: L; onMove: (x: number, y: number, run: boolean) => void; onStop: () => void; loading?: boolean; hidden?: boolean }) {
   const base = useRef<HTMLDivElement>(null);
   const [knob, setKnob] = useState<[number, number]>([0, 0]);
   const [run, setRun] = useState(false);
@@ -36,7 +36,7 @@ export default function WalkPad({ locale, onMove, onStop, loading }: { locale: L
   };
 
   return (
-    <div className={s.wrap}>
+    <div className={s.wrap} style={hidden ? { visibility: "hidden" } : undefined}>
       <div
         ref={base}
         className={s.pad}

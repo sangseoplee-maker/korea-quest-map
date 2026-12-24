@@ -25,6 +25,8 @@ import { Life, phase, type Ped } from "./crowd";
 import { buildWalls, facadeMaterial, patchFacadeHead, type AcSpot, type ShopSpot } from "./facade";
 import { hash, inPoly, StreetField, type Over } from "./field";
 import { buildHanok, hanokMaterial } from "./hanok";
+import { Coupons, type CouponSpot } from "./coupon";
+import { PICK } from "./gait";
 import { freeHuman, Human } from "./human";
 import { buildChunk, CH, chunkSteps, FAR, groundMaterial, setSeason } from "./ground";
 import { billboardMaterial, crowdDepth, crowdMaterial, objectMaterial, Pool, treeDepth, treeMaterial } from "./kitmat";
@@ -249,7 +251,7 @@ export class StreetWorld {
         const h = this.solid ? this.solid.floor(x, z, y + 0.9, y) : y;
         return this.solid?.floorKind ? y : h;
       };
-    this.scene.add(this.life.group);
+    this.scene.add(this.life.group, this.coupons.group);
     if (f.shore) this.extra(buildWater(f.shore, cityOf(h.area) !== "seoul", this.look?.sea));
     const br = buildBridges(f, Y0, this.mats.roof);
     if (br) this.extra(br);
@@ -663,6 +665,7 @@ export class StreetWorld {
     });
   }
   exit() {
+    this.stopPick();
     this.noCast.forEach((o) => (o.castShadow = true));
     this.noCast = [];
     for (const [o, s] of this.home) {
@@ -679,6 +682,7 @@ export class StreetWorld {
     this.crags.clear();
   }
   setMe(look: AvatarLook | null) {
+    this.worn = look;
     const hanbok = look?.outfit === "hanbok";
     const kind = !look ? 8 : hanbok ? (look.hat === "gat" ? 6 : 5) : ({ tee: 8, hoodie: 4, dress: 7, suit: 2, hanbok: 5 } as const)[look.outfit];
     const c = new THREE.Color(OUTFIT_COLORS[look?.outfitColor ?? 7] ?? "#2f3542");
@@ -689,7 +693,7 @@ export class StreetWorld {
     this.me = this.life.me(kind, "#" + c.getHexString(), hair, hanbok ? "#34406e" : undefined);
     // 정밀한 내 아바타는 따로 받음. 다 받을 때까지(또는 못 받으면) 거리 사람 모형으로
     const gen = ++this.meGen;
-    Human.load(look, Math.min(8, this.h.renderer.capabilities.getMaxAnisotropy()))
+    Human.load(look, Math.min(8, this.h.renderer.capabilities.getMaxAnisotropy()), this.bag)
       .then((m) => {
         if (gen !== this.meGen) return m.dispose();
         this.human?.dispose();
@@ -701,6 +705,74 @@ export class StreetWorld {
   }
   private human: Human | null = null;
   private meGen = 0;
+  private worn: AvatarLook | null = null;
+
+  // ───────── 거리에 뿌려진 쿠폰 (coupon.ts)
+  private bag = false; // 쿠폰 담는 작은 가방을 멨나
+  readonly coupons = new Coupons(
+    (x, z) => {
+      const f = this.field;
+      if (Math.abs(x) > this.h.hw - 6 || Math.abs(z) > this.h.hd - 6 || this.blocked(x, z) || f.carriage(x, z) < 0.7 || f.wall(x, z) < 0.9) return false;
+      // 둘레 한 걸음도 비어 있고 평평해야 쪼그려 앉아 집을 수 있음
+      const y = this.floor(x, z);
+      for (let a = 0; a < 6; a++) {
+        const u = x + Math.cos(a * 1.05) * 0.8, v = z + Math.sin(a * 1.05) * 0.8;
+        if (this.blocked(u, v) || Math.abs(this.floor(u, v) - y) > 0.22) return false;
+      }
+      return true;
+    },
+    (x, z) => this.floor(x, z),
+  );
+  setCoupons(list: CouponSpot[], bag: boolean) {
+    this.coupons.set(list);
+    if (bag && !this.bag) {
+      this.bag = true;
+      this.setMe(this.worn);
+    }
+  }
+  private act: { id: string; got: boolean; put: boolean } | null = null;
+  /** 줍기 몸짓 시작: 아바타는 쿠폰을 보고 서 있어야 함. 정밀 아바타가 아직이면 false */
+  startPick(id: string, x: number, y: number, z: number) {
+    const c = this.coupons.at(id), h = this.human;
+    if (!c || !h) return false;
+    h.gait.act = { t: 0, z: THREE.MathUtils.clamp(Math.hypot(c.x - x, c.z - z) - 0.06, 0.42, 0.75), y: THREE.MathUtils.clamp(c.y - y, -0.2, 0.2) + 0.31, pack: h.pack };
+    this.act = { id, got: false, put: false };
+    return true;
+  }
+  /** 몸짓이 얼마나 갔나 (초), 안 하고 있으면 -1 */
+  get picking() {
+    return this.human?.gait.act?.t ?? -1;
+  }
+  stopPick() {
+    if (this.human) this.human.gait.act = null;
+    this.act = null;
+    this.coupons.drop();
+  }
+  private pickStep(p: { x: number; y: number; z: number; face: number }) {
+    const a = this.act, h = this.human;
+    if (!a || !h) return;
+    const g = h.gait, t = g.act?.t ?? 99;
+    if (!a.got && t >= PICK.grab - 0.05) {
+      a.got = true;
+      this.coupons.take(a.id);
+      if (this.coupons.held) h.group.add(this.coupons.held);
+    }
+    const o = this.coupons.held;
+    if (o) {
+      o.visible = g.ticket.k > 0;
+      o.position.copy(g.ticket.p);
+      o.quaternion.copy(g.ticket.q);
+      o.scale.setScalar(Math.max(0.01, g.ticket.k));
+    }
+    if (!a.put && t >= PICK.stow + 0.1) {
+      a.put = true;
+      this.coupons.drop();
+      // 가방 자리에서 반짝
+      const c = Math.cos(p.face), s = Math.sin(p.face), [u, v, w] = h.pack ? [-0.06, 1.5, -0.2] : [0.08, 1.12, 0.2];
+      this.coupons.burst(p.x + c * u + s * w, p.y + v, p.z - s * u + c * w, 26, 0.75);
+    }
+    if (!g.act) this.act = null;
+  }
 
   /** 하늘·해·날씨 */
   setEnv(L: EnvLook, env: EnvState) {
@@ -1029,6 +1101,8 @@ export class StreetWorld {
       const c = Math.cos(p.face), s = Math.sin(p.face), q = me.hand;
       this.life.held = this.life.umbrella && !p.hide ? [p.x + c * q.x + s * q.z, p.y + q.y - GRIP, p.z - s * q.x + c * q.z, p.face] : null;
     }
+    this.pickStep(p);
+    this.coupons.update(t, dt, p.x, p.z, this.act?.id);
     this.life.update(t, dt, p.x, p.z, p.camYaw, p.hide || me ? null : m, cam.position, () => {
       for (const i of this.parked) this.life.parked(i.k, i.x, i.y, i.z, i.ry, i.a, i.t, Math.hypot(i.x - p.x, i.z - p.z));
     });
@@ -1053,7 +1127,7 @@ export class StreetWorld {
         this.scene.environment = this.sky.capture(s, at);
         this.scene.add(this.sky.dome);
       } else {
-        const hide = [this.life.group, this.fall.group, ...this.home.keys()].filter((o) => o.visible);
+        const hide = [this.life.group, this.fall.group, this.coupons.group, ...this.home.keys()].filter((o) => o.visible);
         hide.forEach((o) => (o.visible = false));
         this.scene.environment = this.sky.capture(this.scene, at);
         hide.forEach((o) => (o.visible = true));
@@ -1129,6 +1203,7 @@ export class StreetWorld {
   dispose() {
     this.exit();
     this.meGen++;
+    this.coupons.dispose();
     this.human?.dispose();
     this.human = null;
     freeHuman();
