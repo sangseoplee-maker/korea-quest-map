@@ -225,7 +225,7 @@ export class StreetWorld {
         return this.solid?.floorKind ? y : h;
       };
     this.scene.add(this.life.group);
-    if (f.shore) this.extra(buildWater(f.shore, cityOf(h.area) === "busan"));
+    if (f.shore) this.extra(buildWater(f.shore, cityOf(h.area) !== "seoul"));
     const br = buildBridges(f, Y0, this.mats.roof);
     if (br) this.extra(br);
     this.extra(buildBackdrop({ origin: h.origin, hw: h.hw, hd: h.hd, winter: h.season === "winter", city: cityOf(h.area), dem: h.dem, soft: !f.opt.plain, edgeY: (x, z) => Y0 + h.heightAt(x, z), water: !!f.shore, ring }));

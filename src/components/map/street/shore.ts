@@ -75,7 +75,15 @@ export class Shore {
   /** 바다처럼 큰 물이 있는가 (파도 크기) */
   readonly open: boolean;
 
-  static make(data: AreaData, hw: number, hd: number, skip: (p: number[]) => boolean, beach: boolean): Shore | null {
+  /** 물 높이 칸 그림 (실제 지형 지역만: 연못·냇물은 바다보다 높은 데 있음) */
+  private L: Float32Array | null = null;
+  /** 물 다각형마다: 평평한 물의 높이, 비탈진 냇물이면 null */
+  readonly flat: (number | null)[] = [];
+  /** 바다인가 */
+  readonly sea: boolean[] = [];
+
+  /** H: 실제 지형 지역의 땅 높이 (거리 바닥에서). 이 지역은 물이 없어도 바깥 바다 때문에 만듦 */
+  static make(data: AreaData, hw: number, hd: number, skip: (p: number[]) => boolean, beach: boolean, H?: (x: number, z: number) => number): Shore | null {
     const seen = new Set<string>();
     const polys = (data.w ?? []).filter((p) => {
       if (p.length < 6 || skip(p)) return false;
@@ -84,10 +92,10 @@ export class Shore {
       seen.add(k);
       return true;
     });
-    return polys.length ? new Shore(polys, data, hw, hd, beach) : null;
+    return polys.length || H ? new Shore(polys, data, hw, hd, beach, H) : null;
   }
 
-  private constructor(polys: number[][], data: AreaData, readonly hw: number, readonly hd: number, beach: boolean) {
+  private constructor(polys: number[][], data: AreaData, readonly hw: number, readonly hd: number, beach: boolean, H?: (x: number, z: number) => number) {
     this.polys = polys;
     this.land = data.l ?? [];
     this.bx = polys.map(box);
@@ -133,6 +141,58 @@ export class Shore {
     rasterize(mk, this.land, 0);
     for (let k = 0; k < N; k++) if (mk.v[k]) D[k] = -D[k];
     this.S = this.blur(F);
+    if (H) this.levels(H);
+    else polys.forEach(() => (this.flat.push(WATER_Y), this.sea.push(true)));
+  }
+
+  /** 물 높이 정하기: 지도 끝에 닿는 낮은 물은 바다, 못은 둘레에서 가장 낮은 땅 아래로 평평하게, 냇물은 땅을 따라 흘러내림 */
+  private levels(H: (x: number, z: number) => number) {
+    const { n, m, hw, hd } = this;
+    const L = (this.L = new Float32Array(n * m).fill(WATER_Y));
+    const at = (h: number) => Math.max(WATER_Y, 0.5 + h - 1.25);
+    this.polys.forEach((p, i) => {
+      const hs: number[] = [], b = this.bx[i];
+      const edge = b.x0 < 3 - hw || b.x1 > hw - 3 || b.z0 < 3 - hd || b.z1 > hd - 3;
+      const V: [number, number, number][] = [];
+      for (let k = 0; k + 1 < p.length; k += 2) {
+        if (Math.abs(p[k]) > hw - 3 || Math.abs(p[k + 1]) > hd - 3) continue;
+        const h = H(p[k], p[k + 1]);
+        hs.push(h);
+        V.push([p[k], p[k + 1], h]);
+      }
+      hs.sort((a, c) => a - c);
+      const q = (t: number) => hs[Math.floor((hs.length - 1) * t)] ?? 0;
+      const sea = edge && q(0.25) < 1.7 && (b.x1 - b.x0) * (b.z1 - b.z0) > 2e5;
+      this.sea.push(sea);
+      if (sea) return void this.flat.push(WATER_Y);
+      const flat = q(0.85) - q(0.1) < 5 ? at(q(0.12)) : null;
+      this.flat.push(flat);
+      // 물 안쪽과 둘레 12m
+      const i0 = Math.max(0, Math.floor((b.x0 - 14 - this.x0) / C)), i1 = Math.min(n - 1, Math.ceil((b.x1 + 14 - this.x0) / C));
+      const j0 = Math.max(0, Math.floor((b.z0 - 14 - this.z0) / C)), j1 = Math.min(m - 1, Math.ceil((b.z1 + 14 - this.z0) / C));
+      const T = new Float32Array((i1 - i0 + 1) * (j1 - j0 + 1)), w = i1 - i0 + 1;
+      for (let j = j0; j <= j1; j++)
+        for (let k = i0; k <= i1; k++) {
+          let y = flat;
+          if (y === null) {
+            // 가까운 물가 땅들의 높이 (거리로 무게)
+            let s = 0, c = 0;
+            const x = this.x0 + k * C, z = this.z0 + j * C;
+            for (const v of V) {
+              const g = 1 / (4 + (v[0] - x) ** 2 + (v[1] - z) ** 2) ** 1.5;
+              s += v[2] * g;
+              c += g;
+            }
+            y = at(c ? Math.min(s / c, H(x, z) + 0.4) : 0);
+          }
+          T[(j - j0) * w + k - i0] = y;
+        }
+      for (let j = j0; j <= j1; j++) for (let k = i0; k <= i1; k++) if (this.D[j * n + k] < 14) L[j * n + k] = Math.max(L[j * n + k], T[(j - j0) * w + k - i0]);
+    });
+  }
+  /** 그 자리에서 가까운 물의 높이 */
+  level(x: number, z: number) {
+    return this.L ? this.bil(this.L, x, z) : WATER_Y;
   }
 
   private add(ax: number, az: number, bx: number, bz: number, s: number, D: Float32Array, F: Float32Array) {

@@ -155,7 +155,7 @@ export class StreetField {
     const U = (data.u ?? []).filter((u) => u[0] !== 6 && u.length > 6);
     this.uses = set(U.map((u) => u.slice(1)));
     this.kinds = U.map((u) => u[0]);
-    this.sands = set((data.u ?? []).filter((u) => u[0] === 6 && opt.city === "busan").map((u) => u.slice(1))); // 서울의 '모래'는 궁궐 마사토 마당
+    this.sands = set((data.u ?? []).filter((u) => u[0] === 6 && opt.city !== "seoul").map((u) => u.slice(1))); // 서울의 '모래'는 궁궐 마사토 마당
     const st = opt.over;
     // 모형으로 지은 물길(청계천) 자리의 물 다각형은 빼고
     const mid = (p: number[]) => {
@@ -181,7 +181,7 @@ export class StreetField {
         seen.add(id);
         this.ponds.push(q);
       }
-    this.shore = opt.dem ? null : Shore.make(data, hw, hd, (p) => own.has(p) || (!!st && mid(p)), opt.city === "busan");
+    this.shore = Shore.make(data, hw, hd, (p) => own.has(p) || (!!st && mid(p)), opt.city !== "seoul", opt.dem ? opt.heightAt : undefined);
     if (opt.palace) this.doors = DOORS.map(([a, b, c, d]) => toLocal((a + c) / 2, (b + d) / 2, origin));
     if (!opt.plain) {
       this.data = { ...data, b: data.b.map((b, i) => this.fit(b, i)) };
@@ -361,9 +361,11 @@ export class StreetField {
     let h = heightAt(x, z);
     const S = this.shore;
     if (!S) return h;
-    const d = S.d(x, z);
-    if (d < 0 && this.deck(x, z) < 1.2) return h * (1 - sm(0, 60, -d)) + this.rise(-d);
+    const d = S.d(x, z), lv = this.opt.dem && d < 60 ? S.level(x, z) - WATER_Y : 0; // 산 위 못·냇물은 바다보다 높음
+    if (d < 0 && this.deck(x, z) < 1.2) return h + (lv - h) * sm(0, 60, -d) + this.rise(-d);
     if (d > 30) return h;
+    // 못 둘레 땅이 물보다 낮지 않게
+    if (lv > 0 && d < 12) h = Math.max(h, h + (lv + WATER_Y - y0 + 0.35 - h) * (1 - sm(3, 12, d)));
     const s = S.sand(x, z);
     if (s > 0.01) {
       // 마른 모래는 완만히, 물가에 다가갈수록 물 높이로

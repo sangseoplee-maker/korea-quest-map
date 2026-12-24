@@ -69,7 +69,7 @@ export function infill(f: StreetField): number[][] {
     let e = sites.get(k);
     if (e) return e;
     const px = gx * 8, pz = gz * 8, zn = f.zone(px, pz), u = f.use(px, pz);
-    let c = 0, no = KEEP.has(zn.id) || (!!f.shore && f.shore.d(px, pz) < (f.opt.city === "busan" ? 34 : 24)) || (!!f.over && f.over.gap(px, pz) < 14) || f.cleared(px, pz);
+    let c = 0, no = KEEP.has(zn.id) || (!!f.shore && f.shore.d(px, pz) < (f.opt.city === "seoul" ? 24 : 34)) || (!!f.over && f.over.gap(px, pz) < 14) || f.cleared(px, pz);
     if (!no) {
       const a = around(px, pz);
       c = a.c;

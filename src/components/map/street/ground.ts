@@ -5,7 +5,6 @@
 import * as THREE from "three";
 import { GROUND_SIZE, G, type Assets } from "./assets";
 import { sm, type StreetField } from "./field";
-import { WATER_Y } from "./shore";
 import { carveGeometry, type Band } from "../carve";
 import { streetMaterial } from "./lit";
 
@@ -71,7 +70,7 @@ float gSize(float l){ return l < 0.5 ? ${GROUND_SIZE[0].toFixed(2)} : l < 2.5 ? 
     float cr = fbm(vec2(al * 0.16, vW.y * 0.42 + al * 0.05)), c2 = vn(vec2(al * 0.9, vW.y * 2.6 + al * 0.4));
     vec3 rock = mix(vec3(0.13, 0.115, 0.095), vec3(0.34, 0.31, 0.265), cr * 0.75 + c2 * 0.35) * (0.55 + 0.75 * smoothstep(0.25, 0.6, vn(vec2(al * 0.34 + vW.y * 0.2, vW.y * 0.9))));
     base = mix(base, rock, smoothstep(2.5, 4.5, vA.x));
-    base *= 0.42 + 0.58 * smoothstep(${(WATER_Y + 0.05).toFixed(2)}, ${(WATER_Y + 0.7).toFixed(2)}, vW.y); // 물때
+    base *= 0.42 + 0.58 * smoothstep(vA.y + 0.05, vA.y + 0.7, vW.y); // 물때
     nr = vec3(0.5, 0.5, 0.8);
   } else if (curb > 0.5) {
     // 화강석 연석: 1m 토막 이음
@@ -322,10 +321,12 @@ export function* chunkSteps(f: StreetField, cx: number, cz: number, heightAt: (x
       const x = x0 + ((p.u + s.u) / 2) * CELL, z = z0 + ((p.v + s.v) / 2) * CELL;
       if (!f.shore || (f.over && f.over.gap(x, z) < 2) || (f.shore.d(x, z) < -0.9 && f.deck(x, z) < 1.2)) continue; // 청계천 옹벽·다리 옆면은 따로 지음
       const hi = [vtx(p, kind, k0), vtx(s, kind, k0)], lo = [vtx(p, kind, k0), vtx(s, kind, k0)];
+      const wl = f.shore.level(x, z);
       for (const [h, l] of [[hi[0], lo[0]], [hi[1], lo[1]]]) {
         const y = pos[h * 3 + 1];
-        pos[l * 3 + 1] = Math.min(y - 0.1, WATER_Y - 1.4);
-        aA[h * 4] = aA[l * 4] = y - WATER_Y;
+        pos[l * 3 + 1] = Math.min(y - 0.1, wl - 1.4);
+        aA[h * 4] = aA[l * 4] = y - wl;
+        aA[h * 4 + 1] = aA[l * 4 + 1] = wl; // 옆면에선 물 높이
       }
       side4(p, s, lo, hi, LD[q[1]] + LD[q[2]] - LD[q[0]] - LD[q[3]], LD[q[2]] + LD[q[3]] - LD[q[0]] - LD[q[1]], 3);
     }
