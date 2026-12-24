@@ -7,6 +7,8 @@ name: iPhone simulator build
 run-name: "아이폰 시뮬레이터 빌드 · ${{ inputs.runner || 'macos-latest' }}"
 
 on:
+  push: # 임시: 합치기 전 시험용 등록
+    branches: [feat/ios-build-wait]
   workflow_dispatch:
     inputs:
       runner:
@@ -25,6 +27,7 @@ permissions:
 jobs:
   build:
     name: 아이폰 시뮬레이터 컴파일
+    if: github.event_name != 'push'
     runs-on: ${{ inputs.runner || 'macos-latest' }}
     timeout-minutes: 50
     steps:
