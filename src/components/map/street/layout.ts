@@ -68,8 +68,9 @@ export interface Placed {
 }
 
 export function placeStreet(f: StreetField, stops: Stop[], heightAt: (x: number, z: number) => number, y0: number, treeSpots: { x: number; z: number; pine?: boolean }[]): Placed {
-  const no = f.over ? (x: number, z: number) => f.over!.step(x, z) !== null : undefined; // 청계천 다리·물가 보도·광장엔 제 물건이 있음
-  const props = new Spots(no), trees = new Spots(no);
+  const { over, opt: { lanes } } = f;
+  const no = over || lanes ? (x: number, z: number) => (!!over && over.step(x, z) !== null) || !!lanes?.inside(x, z, 0.6) : undefined; // 청계천 다리·물가 보도·광장과 시장 안엔 제 물건이 있음
+  const props = new Spots(no), trees = new Spots(lanes ? (x, z) => no!(x, z) || lanes.inside(x, z, 3) : no); // 나뭇가지가 시장 지붕을 뚫지 않게
   const wires: Placed["wires"] = [];
   const r = new Float64Array(4);
   const floor = (x: number, z: number) => y0 + heightAt(x, z) + f.step(x, z);

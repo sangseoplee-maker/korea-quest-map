@@ -36,7 +36,8 @@ export interface Assets {
   bytes: number;
 }
 
-async function strip(files: string | string[], srgb: boolean, tally: { n: number }, aniso: number, clamp = false): Promise<THREE.DataArrayTexture> {
+/** to: 칸 크기를 줄여 받음 (휴대폰 메모리) */
+export async function strip(files: string | string[], srgb: boolean, tally: { n: number }, aniso: number, clamp = false, to?: number): Promise<THREE.DataArrayTexture> {
   const bmps = await Promise.all(
     [files].flat().map(async (file) => {
       const r = await fetch(url(file));
@@ -47,7 +48,7 @@ async function strip(files: string | string[], srgb: boolean, tally: { n: number
     }),
   );
   // 여러 장이면 뒤에 이어 붙임 (칸 크기는 같음)
-  const w = bmps[0].width, cells = bmps.flatMap((b) => Array.from({ length: Math.round(b.height / w) }, (_, i) => [b, i] as const)), n = cells.length;
+  const w0 = bmps[0].width, w = to ?? w0, cells = bmps.flatMap((b) => Array.from({ length: Math.round(b.height / w0) }, (_, i) => [b, i] as const)), n = cells.length;
   const cv = document.createElement("canvas");
   cv.width = w;
   cv.height = w;
@@ -57,7 +58,7 @@ async function strip(files: string | string[], srgb: boolean, tally: { n: number
     // 그림은 위가 0행, 텍스처는 아래가 v=0 → 뒤집어 넣음
     x.setTransform(1, 0, 0, -1, 0, w);
     x.clearRect(0, 0, w, w);
-    x.drawImage(cells[i][0], 0, cells[i][1] * w, w, w, 0, 0, w, w);
+    x.drawImage(cells[i][0], 0, cells[i][1] * w0, w0, w0, 0, 0, w, w);
     data.set(x.getImageData(0, 0, w, w).data, i * w * w * 4);
   }
   bmps.forEach((b) => b.close());
@@ -79,7 +80,7 @@ async function strip(files: string | string[], srgb: boolean, tally: { n: number
   return t;
 }
 
-async function kit(file: string, tally: { n: number }): Promise<Map<string, Lod[]>> {
+export async function kit(file: string, tally: { n: number }): Promise<Map<string, Lod[]>> {
   const r = await fetch(url(file));
   if (!r.ok) throw new Error(`${file} ${r.status}`);
   const z = await r.blob();

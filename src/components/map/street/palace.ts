@@ -9,7 +9,6 @@ import type { AreaData } from "../areaData";
 import { toLocal } from "@/lib/areas";
 import { G } from "./assets";
 import { inPoly, type StreetField } from "./field";
-import { MARKET } from "./market";
 import { fromF, toF, unitsOf, type Frame, type Pad, type Yard } from "./gates";
 
 interface Hall {
@@ -55,8 +54,8 @@ export interface RealHall {
 /** 제자리로 옮겨 지을 모형 이름 (지도에서 비워 둔 자리를 실제 건물로 채움) */
 export const REAL = new Set(HALLS.map((h) => h.id));
 
-/** 골목을 줄여 담은 디오라마: 걷는 동안엔 치우고 지도 윤곽대로 지은 실제 골목을 걸음 (광장시장은 market.ts가 통로를 지음) */
-export const ALLEY = ["ikseondong", "seosulla-gil", "nogari-alley", "euljiro-alley", MARKET];
+/** 골목을 줄여 담은 디오라마: 걷는 동안엔 치우고 지도 윤곽대로 지은 실제 골목을 걸음 (시장은 market/가 실제 통로를 지음) */
+export const ALLEY = ["ikseondong", "seosulla-gil", "nogari-alley", "euljiro-alley", "gwangjang"];
 
 const child = (roots: THREE.Object3D[], id: string) => {
   for (const r of roots) for (const c of r.children) if (c.name === "dio:" + id) return c;

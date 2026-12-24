@@ -92,6 +92,18 @@ export class Life {
   /** 내 아바타(human.ts)가 든 우산 자리: x, y(발 높이 기준), z, 방향 */
   held: [number, number, number, number] | null = null;
   maxPeds = 110;
+  private cast = true;
+  /** 시장 지붕 밑에서는 그림자를 안 그림 */
+  shadow(on: boolean) {
+    if (on === this.cast) return;
+    this.cast = on;
+    for (const o of this.group.children) {
+      if (!on && o.castShadow) o.userData.cast = true;
+      if (o.userData.cast) o.castShadow = on;
+    }
+  }
+  /** 사람이 나타나는 둘레 (시장 안에서는 좁혀서 북적이게) */
+  reach = 88;
   maxCars = 34;
   private seed = 1;
   private rnd = () => hash(this.seed++ * 7919 + 13);
@@ -147,6 +159,19 @@ export class Life {
     for (let i = 0; i < n; i++) {
       const p = at(l, Math.min(l.len, i * 4));
       const nx = p.dz * side, nz = -p.dx * side;
+      if (l.free) {
+        // 시장 통로: 좌판과 가게 사이
+        let a = -1, z = -1;
+        for (let o = l.free[0]; o <= l.free[1] + 0.01; o += 0.3) {
+          if (f.wall(p.x + nx * o, p.z + nz * o) > 0.42) {
+            if (a < 0) a = o;
+            z = o;
+          } else if (a >= 0) break;
+        }
+        b[i * 2] = a;
+        b[i * 2 + 1] = z;
+        continue;
+      }
       let lo = -1, hi = -1;
       if ((f.over?.step(p.x, p.z) ?? 0) < -0.5) {
         b[i * 2] = b[i * 2 + 1] = 0; // 청계천 물가 산책로: 길 가운데로 (옆은 물이나 풀밭)
@@ -193,8 +218,8 @@ export class Life {
       for (let k = 0; k < l.pts.length; k += 2) d = Math.min(d, Math.hypot(l.pts[k] - x, l.pts[k + 1] - z));
       const m = at(l, l.len / 2);
       d = Math.min(d, Math.hypot(m.x - x, m.z - z));
-      if (d < 130 && l.len > 8) {
-        const w = Math.max(1, Math.round((Math.min(l.len, 160) / 22) * this.f.zone(m.x, m.z).busy * (l.cls >= 2 ? 1.6 : l.cls < 0 ? 0.7 : 1)));
+      if (d < (this.reach < 88 ? 60 : 130) && l.len > 8) {
+        const w = Math.max(1, Math.round((Math.min(l.len, 160) / 22) * this.f.zone(m.x, m.z).busy * (l.free ? 4 : l.cls >= 2 ? 1.6 : l.cls < 0 ? 0.7 : 1)));
         for (let q = 0; q < w; q++) this.near.push(i);
       }
       if (d < 240 && l.cls >= 1 && l.len > 24) {
@@ -243,9 +268,9 @@ export class Life {
       if (!this.spot(p, p.s, o)) continue;
       if (this.solid.some((c) => Math.hypot(c.x - o.x, c.z - o.z) < c.r + 0.3)) continue;
       const d = Math.hypot(o.x - x, o.z - z);
-      if (d > 88 || d < (first ? 3.5 : 40)) continue;
+      if (d > this.reach || d < (first ? 3.5 : Math.min(40, this.reach * 0.55))) continue;
       // 눈앞에서 갑자기 생기지 않게: 가까우면 등 뒤에서만
-      if (!first && d < 66 && ((o.x - x) * fx + (o.z - z) * fz) / d > 0.2) continue;
+      if (!first && d < this.reach * 0.75 && ((o.x - x) * fx + (o.z - z) * fz) / d > 0.2) continue;
       p.dir = this.rnd() < 0.5 ? 1 : -1;
       p.x = o.x;
       p.z = o.z;
@@ -272,7 +297,7 @@ export class Life {
 
   private stepPeds(t: number, dt: number, x: number, z: number, fx: number, fz: number, pr: number) {
     const f = this.f, P = this.peds;
-    const want = Math.min(this.maxPeds, Math.round(this.maxPeds * Math.min(1, 0.42 * f.zone(x, z).busy + 0.18) * (f.rural ? 0.2 + 0.8 * f.rural.town(x, z) : 1))); // 들길은 한산하게
+    const want = this.reach < 88 ? this.maxPeds : Math.min(this.maxPeds, Math.round(this.maxPeds * Math.min(1, 0.42 * f.zone(x, z).busy + 0.18) * (f.rural ? 0.2 + 0.8 * f.rural.town(x, z) : 1))); // 들길은 한산하게
     const first = this.n === 0;
     let add = first ? want : 2;
     while (P.length < want && add-- > 0) {
@@ -298,7 +323,7 @@ export class Life {
         // 짝: 옆 0.62m 자리를 따라감 (서 있으면 마주 봄)
         const rx = Math.cos(m.ry), rz = -Math.sin(m.ry);
         const tx = m.still > 0 ? m.x + Math.sin(m.ry) * 0.95 : m.x + rx * 0.62, tz = m.still > 0 ? m.z + Math.cos(m.ry) * 0.95 : m.z + rz * 0.62;
-        const j = d > 95 ? 1 : Math.min(1, dt * 4);
+        const j = d > this.reach + 7 ? 1 : Math.min(1, dt * 4);
         if (Math.hypot(tx - p.x, tz - p.z) > 9) {
           // 짝이 멀리 옮겨 갔으면 바로 그 옆으로 (예전 높이로 공중에 떠 있지 않게)
           p.x = tx;
@@ -319,7 +344,7 @@ export class Life {
         this.foot(p, dt);
         continue;
       }
-      if (d > 95 || p.line === undefined) {
+      if (d > this.reach + 7 || p.line === undefined) {
         this.spawnPed(p, x, z, false, fx, fz);
         continue;
       }

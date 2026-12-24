@@ -200,6 +200,19 @@ export class Shore {
       for (let j = j0; j <= j1; j++) for (let k = i0; k <= i1; k++) if (this.D[j * n + k] < 14) L[j * n + k] = Math.max(L[j * n + k], T[(j - j0) * w + k - i0]);
     });
   }
+  /** 바다보다 높은 냇물·못까지 거리 (R보다 멀면 R) */
+  upland(x: number, z: number, R: number) {
+    let q = R * R;
+    this.polys.forEach((p, i) => {
+      const f = this.flat[i], b = this.bx[i], r = Math.sqrt(q);
+      if (this.sea[i] || (typeof f === "number" && f < WATER_Y + 0.2) || x < b.x0 - r || x > b.x1 + r || z < b.z0 - r || z > b.z1 + r) return;
+      for (let k = 0, j = p.length - 2; k + 1 < p.length; j = k, k += 2) {
+        const dx = p[k] - p[j], dz = p[k + 1] - p[j + 1], t = Math.max(0, Math.min(1, ((x - p[j]) * dx + (z - p[j + 1]) * dz) / (dx * dx + dz * dz || 1)));
+        q = Math.min(q, (p[j] + dx * t - x) ** 2 + (p[j + 1] + dz * t - z) ** 2);
+      }
+    });
+    return Math.sqrt(q);
+  }
   /** 그 자리에서 가까운 물의 높이 */
   level(x: number, z: number) {
     return this.L ? this.bil(this.L, x, z) : WATER_Y;

@@ -10,6 +10,8 @@ export const U = {
   uEye: { value: new THREE.Vector3() },
   uBounce: { value: new THREE.Color(0.2, 0.19, 0.17) }, // 햇빛 받은 땅·벽에서 되튄 빛
   uLamp: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -999, 0, 0)) }, // 밤: 가까운 가로등 8개 (자리, 세기)
+  uHall: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, // 시장 비가림 지붕 토막: 시작 자리, 뻗은 쪽
+  uHallP: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, // 반너비, 지붕 높이, 그늘 세기, 트인 끝(1 처음 2 끝)
 };
 
 export const NOISE = `
@@ -21,11 +23,32 @@ float fbm(vec2 p){ return vn(p) * 0.55 + vn(p * 2.3 + 7.1) * 0.29 + vn(p * 5.1 +
 `;
 
 /** 둘레가 막힌 만큼 주변광을 줄이고(sAO), 햇빛이 되튀는 빛을 조금 더함 */
+export const HALL = `
+uniform vec4 uHall[6]; uniform vec4 uHallP[6];
+// x: 지붕 그늘, y: 가게 앞 전구 빛 (진열대 둘레가 환하고 통로·천장은 어두움)
+vec2 hallAt(vec3 p){
+  vec2 h = vec2(0.0);
+  for (int i = 0; i < 6; i++) {
+    vec4 q = uHallP[i]; if (q.z <= 0.0) break;
+    vec2 a = p.xz - uHall[i].xy, d = uHall[i].zw;
+    float L = max(dot(d, d), 0.01), t = clamp(dot(a, d) / L, 0.0, 1.0), r = length(a - d * t), m = sqrt(L), e = 99.0, k = floor(q.w);
+    if (mod(k, 2.0) > 0.5) e = t * m;
+    if (k > 1.5) e = min(e, (1.0 - t) * m);
+    float y = p.y - q.y + fract(q.w) * 100.0, in1 = (1.0 - smoothstep(q.x, q.x + 0.4, r)) * (1.0 - smoothstep(q.y - 0.1, q.y + 0.2, p.y));
+    h.x = max(h.x, q.z * in1 * mix(0.35, 1.0, smoothstep(0.0, 9.0, e)));
+    h.y = max(h.y, in1 * smoothstep(q.x - 5.2, q.x - 3.2, r) * (1.0 - 0.72 * smoothstep(2.3, 3.6, y)) * (0.55 + 0.45 * smoothstep(0.0, 0.9, y)));
+  }
+  return h;
+}
+`;
 export const AO = `
-  reflectedLight.indirectDiffuse *= sAO;
+  vec2 sHl = hallAt(vW); float sHall = sHl.x, sLit = max(uNight * (1.0 - 0.6 * sHall), sHall * mix(0.7, 0.4, uNight));
+  reflectedLight.indirectDiffuse *= sAO * (1.0 - 0.70 * sHall);
   reflectedLight.indirectDiffuse += diffuseColor.rgb * uBounce * (1.0 - 0.55 * sAO) * sBounce;
   reflectedLight.indirectSpecular *= sRefl * mix(1.0, sAO, clamp(roughnessFactor * 1.6, 0.0, 1.0));
-  if (uNight > 0.03) {
+  reflectedLight.indirectSpecular *= 1.0 - 0.6 * sHall;
+  reflectedLight.indirectDiffuse += diffuseColor.rgb * (vec3(0.10, 0.098, 0.092) + vec3(0.42, 0.355, 0.265) * sHl.y) * max(sHall, uNight * step(0.001, sHl.y)) * (0.25 + 0.75 * sAO) * mix(1.0, 0.42, uNight);
+  if (sLit > 0.03) {
     vec3 Lk = vec3(0.0), Ls = vec3(0.0);
     vec3 nW = normalize((vec4(normal, 0.0) * viewMatrix).xyz), vWd = normalize(uEye - vW);
     for (int i = 0; i < 8; i++) {
@@ -36,7 +59,7 @@ export const AO = `
       Lk += vec3(1.0, 0.80, 0.56) * at * max(0.0, dot(nW, qn));
       Ls += vec3(1.0, 0.80, 0.56) * at * pow(max(0.0, dot(nW, normalize(qn + vWd))), mix(160.0, 8.0, roughnessFactor)) * (1.0 - roughnessFactor);
     }
-    reflectedLight.directDiffuse += (diffuseColor.rgb * Lk * mix(0.6, 1.0, sAO) + Ls * 0.5) * uNight;
+    reflectedLight.directDiffuse += (diffuseColor.rgb * Lk * mix(0.6, 1.0, sAO) + Ls * 0.5) * sLit;
   }
 `;
 
@@ -83,6 +106,7 @@ ${p.vertEnd ?? ""}`,
     sh.fragmentShader =
       "precision highp sampler2DArray;\nvarying vec3 vW;\nuniform float uTime;\nuniform float uNight;\nuniform float uWet;\nuniform float uRoom;\nuniform float uSnow;\nuniform vec3 uEye;\nuniform vec3 uBounce;\nuniform vec4 uLamp[8];\n" +
       NOISE +
+      HALL +
       (p.fragHead ?? "") + "\n" +
       sh.fragmentShader
         .replace("#include <color_fragment>", "float sRough = roughness, sMetal = metalness, sAO = 1.0, sBounce = 1.0, sSpec = 0.04, sF90 = 1.0, sRefl = 1.0;\nvec3 sEmis = vec3(0.0);\nvec3 sN = vec3(0.0);\n")

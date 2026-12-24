@@ -33,7 +33,7 @@ import { billboardMaterial, crowdDepth, crowdMaterial, objectMaterial, Pool, tre
 import { CAR, dressLots, plantWoods, WOOD, placeShops, placeStreet, Spots, type Item, type Placed } from "./layout";
 import { U } from "./lit";
 import { buildMarks, marksMaterial, type Stop } from "./marks";
-import { aisleLamps, buildMarket, inAisle, MARKET, splitMarket, type Market } from "./market";
+import { freeMarket, Lanes, loadMarket, MARKET_MODELS, MarketWorld, type MarketAssets } from "./market";
 import { ALLEY, buildPads, courts, findHalls, GATE, inGate, inHall, palacePads, REAL, realModels, Tint, yardsOf, type RealHall } from "./palace";
 import { buildPonds, POND, pondMaterial, type Pond } from "./pond";
 import { StreetPost } from "./post";
@@ -161,8 +161,11 @@ export class StreetWorld {
 
   /** alive: 받는 사이 걷기를 끝냈으면 짓지 않고 null */
   static async create(h: StreetHost, alive: () => boolean): Promise<StreetWorld | null> {
-    const [a, ring] = await Promise.all([loadAssets(Math.min(8, h.renderer.capabilities.getMaxAnisotropy()), isRural(h.area)), fetchRing(h.area.id)]);
-    return alive() ? new StreetWorld(h, a, ring) : null;
+    const an = Math.min(8, h.renderer.capabilities.getMaxAnisotropy()), small = Math.min(screen.width, screen.height) < 700;
+    // 재래시장이 있는 지역이면 통로를 먼저 셈 (물건 그림도 이때만 받음)
+    const lanes = Lanes.make(h.data, h.origin, h.hw, h.hd);
+    const [a, ring, goods] = await Promise.all([loadAssets(an, isRural(h.area)), fetchRing(h.area.id), lanes ? loadMarket(an, small || !!h.low).catch(() => null) : null]);
+    return alive() ? new StreetWorld(h, a, ring, goods && lanes, goods) : null;
   }
 
   private makeMats(a: Assets) {
@@ -193,7 +196,10 @@ export class StreetWorld {
     private h: StreetHost,
     private a: Assets,
     ring: RingData | null,
+    lanes: Lanes | null,
+    goods: MarketAssets | null,
   ) {
+    if (lanes) this.h = h = { ...h, data: lanes.data };
     holdAssets();
     this.look = isRural(h.area) ? coastLook(cityOf(h.area), h.area.id) : null;
     this.tint = new Tint(h.season);
@@ -216,19 +222,14 @@ export class StreetWorld {
 
     // 궁궐 정전은 제자리에 세우고 둘레는 실제 건물로 (palace.ts)
     this.firm = PALACE.has(h.area.id);
-    this.market = this.firm ? splitMarket(h.data, h.origin) : null;
-    if (this.market) {
-      this.h = h = { ...h, data: this.market.data };
-      this.lamps = aisleLamps(this.market).filter((q) => !h.data.b.some((b) => inPoly(b, q.x, q.z, 2)));
-    }
     if (this.firm) this.halls = findHalls(h.data, h.origin, h.landmarks);
-    const real = new Set([...this.halls.map((l) => l.spec.id).filter((id) => REAL.has(id)), ...(this.firm ? ALLEY : [])]);
+    const real = new Set([...this.halls.map((l) => l.spec.id).filter((id) => REAL.has(id)), ...(this.firm ? ALLEY : []), ...(lanes ? MARKET_MODELS : [])]);
     const own = this.halls.map((l) => h.data.b[l.bld]);
     const cleared = (x: number, z: number, but?: string) => h.cleared(x, z, but ? new Set([...real, but]) : real) || own.some((b) => inPoly(b, x, z, 2)) || inHall(this.halls, x, z);
     const court = this.firm ? courts(h.data, h.origin) : { walls: [], pads: [], shrine: null };
     const f = (this.field = new StreetField(h.data, h.hw, h.hd, h.origin, cleared, {
       y0: Y0, heightAt: h.heightAt, over: h.stream && streamOver(h.stream), dem: h.dem, city: cityOf(h.area), area: h.area.id, plain: h.area.id === "gyeongbok",
-      aisle: this.market ? (x, z) => inAisle(this.market!, x, z) : undefined,
+      lanes,
       palace: this.firm ? { yards: yardsOf(this.halls), pads: [...palacePads(h.landmarks, this.halls), ...court.pads], courts: court.walls, shrine: court.shrine } : undefined,
     }));
     this.H = (x, z) => f.level(x, z);
@@ -246,6 +247,10 @@ export class StreetWorld {
     const wires = buildWires(this.placed.wires);
     if (wires) this.scene.add(wires);
     this.life = new Life(f, a, this.stops, this.H, Y0, h.season === "winter", this.mats);
+    if (lanes && goods) {
+      this.market = new MarketWorld(f, lanes, goods, a.kit, (x, z) => Y0 + this.H(x, z) + f.step(x, z), this.mats, Math.min(8, r.capabilities.getMaxAnisotropy()));
+      this.scene.add(this.market.group);
+    }
     if (this.firm)
       this.life.floorOn = (x, z, y) => {
         const h = this.solid ? this.solid.floor(x, z, y + 0.9, y) : y;
@@ -325,11 +330,12 @@ export class StreetWorld {
       if (rf) this.scene.add(rf);
       const vl = mats.village && buildVillage(f, ids, this.H, Y0, mats.village);
       if (vl) this.scene.add(vl);
-      for (const o of buildSigns(shops, mats.sign, mats.awn)) {
+      const L = f.opt.lanes, own = L ? <T extends { x: number; z: number }>(l: T[]) => l.filter((q) => !L.inside(q.x, q.z, 0.5)) : <T,>(l: T[]) => l; // 시장 안 가게는 market/가 지음
+      for (const o of buildSigns(own(shops), mats.sign, mats.awn)) {
         this.scene.add(o);
         this.small.push({ o, x: tx, z: tz, d: 230 });
       }
-      placeShops(f, shops, acs, this.H, Y0, this.placed.props);
+      placeShops(f, own(shops), own(acs), this.H, Y0, this.placed.props);
     };
     for (const t of tiles.values()) {
       if (t.w.length)
@@ -556,6 +562,7 @@ export class StreetWorld {
       const n = p.add(i.x, i.y, i.z, i.ry, i.s, { iA: i.a, iT: i.t, iW: [0, 0.3, 0] });
       if (i.ns !== undefined && n >= 0) this.signals.push({ it: i, pool: p, i: n });
     });
+    if (this.market) this.life.solid.push(...this.market.solid);
     this.propHits.push(...this.life.solid);
     const W = this.leafSet();
     const nearR = this.q >= 2 ? 34 : 52;
@@ -604,7 +611,7 @@ export class StreetWorld {
           c.traverse(() => n++);
           c.userData.streetFar = n > 200 ? 230 : n > 80 ? 420 : 800; // 조각이 많은 모형일수록 가까이서만
         }
-        c.visible = c.name !== "festival" && Math.hypot(b.center.x - x, b.center.z - z) - b.radius < c.userData.streetFar && !this.swaps.some((s) => s.src === c);
+        c.visible = c.name !== "festival" && !(this.market && MARKET_MODELS.some((id) => c.name === `dio:${id}`)) && Math.hypot(b.center.x - x, b.center.z - z) - b.radius < c.userData.streetFar && !this.swaps.some((s) => s.src === c);
       }
     for (const s of this.small) s.o.visible = Math.hypot(s.x - x, s.z - z) < s.d + TILE * 0.7;
     // 밤 가로등 8개
@@ -613,7 +620,7 @@ export class StreetWorld {
       if (i.k === "s_lamp") L.push({ x: i.x + Math.sin(i.ry) * 2.2, y: i.y + 8.9, z: i.z + Math.cos(i.ry) * 2.2, w: 46, d });
       else if (i.k === "s_lantern") L.push({ x: i.x, y: i.y + 3.75, z: i.z, w: 13, d });
     });
-    for (const q of this.lamps) L.push({ x: q.x, y: Y0 + this.H(q.x, q.z) + 5.2, z: q.z, w: 24, d: Math.hypot(q.x - x, q.z - z) });
+    for (const q of this.market?.lamps ?? []) L.push({ ...q, d: Math.hypot(q.x - x, q.z - z) });
     L.sort((p, q) => p.d - q.d);
     U.uLamp.value.forEach((v, i) => (L[i] ? v.set(L[i].x, L[i].y, L[i].z, L[i].w) : v.set(0, -999, 0, 0)));
   }
@@ -645,6 +652,7 @@ export class StreetWorld {
     this.fences(x, z, 500);
     this.nearGround(x, z, 900);
     this.work(x, z, 900, 120);
+    this.market?.work(x, z, 1200, 60);
     this.propsAt.set(1e9, 0);
     this.envDirty = true;
     this.envN = 0;
@@ -858,16 +866,13 @@ export class StreetWorld {
   /** 모형 벽·기둥에서 막히고 모형 바닥을 딛는 지역인가 */
   readonly firm: boolean;
   private halls: RealHall[] = [];
-  private market: Market | null = null;
-  private lamps: { x: number; z: number }[] = [];
+  private market: MarketWorld | null = null;
   /** 지도 모형 대신 세운 것 (제자리로 옮긴 정전, 문을 연 광화문) */
   private swaps: ReturnType<typeof realModels> = [];
   private swap() {
     if (this.swapped) return;
     this.swapped = true;
     this.swaps = realModels([...this.home.keys()], this.halls, this.mats.hanok);
-    const mk = this.market && this.swaps.find((s) => s.src.name === "dio:" + MARKET);
-    if (mk) mk.g = buildMarket(this.market!, (x, z) => Y0 + this.H(x, z), Math.min(8, this.h.renderer.capabilities.getMaxAnisotropy()));
     // 모형에 딸린 각진 나무는 거리용 나무로
     const off = new Set(this.swaps.map((s) => s.src));
     this.regrown = { items: [], meshes: [] };
@@ -960,6 +965,10 @@ export class StreetWorld {
     return h > y - 12 ? h : this.floor(x, z);
   }
   /** 담·기둥·나무·차·모형에 부딪히거나 디딜 수 없는 자리인가 (y: 발 높이) */
+  /** 둘레에 시장 통로가 있으면 그 안에서 걷기 시작할 자리 [x, z, 얼굴] */
+  aisle(x: number, z: number, R: number): [number, number, number] | null {
+    return this.market?.start(x, z, R, (u, v) => this.blocked(u, v)) ?? null;
+  }
   blocked(x: number, z: number, y?: number) {
     const s = this.surface(x, z, y);
     if (s.wall) return true;
@@ -1092,7 +1101,10 @@ export class StreetWorld {
       m.am += (want - m.am) * Math.min(1, dt * 7);
       m.ph += dt * (p.speed < 0.1 ? 0 : 3.6 + 1.25 * p.speed);
     }
-    this.life.maxPeds = [120, 90, 64, 44][Math.min(3, this.q)];
+    const mk = this.market?.crowd(p.x, p.z) ?? 0; // 시장 안에서는 가까이 북적이게
+    this.life.reach = mk ? 46 : 88;
+    this.life.shadow(!mk || !this.market!.covered(p.x, p.z));
+    this.life.maxPeds = (mk ? [96, 72, 50, 32] : [120, 90, 64, 44])[Math.min(3, this.q)];
     this.life.umbrella = U.uWet.value > 0.5;
     this.life.maxCars = [36, 28, 20, 14][Math.min(3, this.q)];
     const me = this.human;
@@ -1101,6 +1113,7 @@ export class StreetWorld {
       const c = Math.cos(p.face), s = Math.sin(p.face), q = me.hand;
       this.life.held = this.life.umbrella && !p.hide ? [p.x + c * q.x + s * q.z, p.y + q.y - GRIP, p.z - s * q.x + c * q.z, p.face] : null;
     }
+    this.market?.update(p.x, p.z, cam.position, p.camYaw, this.q);
     this.pickStep(p);
     this.coupons.update(t, dt, p.x, p.z, this.act?.id);
     this.life.update(t, dt, p.x, p.z, p.camYaw, p.hide || me ? null : m, cam.position, () => {
@@ -1118,7 +1131,7 @@ export class StreetWorld {
     // 둘레 반사: 첫 프레임은 하늘만으로, 그다음 실제 거리까지 찍음. 70m 옮기면 다시
     const far = this.envAt.distanceTo(cam.position) > 70;
     if (this.envDirty || far) {
-      const at = tmpV.set(cam.position.x, cam.position.y + 7, cam.position.z);
+      const at = tmpV.set(cam.position.x, cam.position.y + (this.market?.covered(cam.position.x, cam.position.z) ? 15 : 7), cam.position.z); // 시장 지붕 밑이면 지붕 위에서
       const sh = r.shadowMap.autoUpdate;
       r.shadowMap.autoUpdate = false; // 그림자는 화면용 것을 그대로 (면마다 다시 그리지 않게)
       if (this.envN === 0) {
@@ -1139,7 +1152,8 @@ export class StreetWorld {
     }
     // 눈이 그늘에 익듯: 좁은 골목·그늘에선 조금 밝게
     const open = this.field.sky(cam.position.x, cam.position.z, cam.position.y - 1.5);
-    const want = 1.62 - 0.62 * THREE.MathUtils.smoothstep(open, 0.25, 0.85);
+    const cov = this.market?.covered(cam.position.x, cam.position.z) ?? 0; // 시장 지붕 아래는 따로 셈한 빛이라 덜 밝힘
+    const want = THREE.MathUtils.lerp(1.62 - 0.62 * THREE.MathUtils.smoothstep(open, 0.25, 0.85), 1.22, cov);
     this.adapt += (want - this.adapt) * (this.adapt ? Math.min(1, dt * 1.2) : 1);
     this.fade = Math.min(1, this.fade + Math.min(0.1, dt) * 2.4);
     this.tune(performance.now());
@@ -1207,6 +1221,8 @@ export class StreetWorld {
     this.human?.dispose();
     this.human = null;
     freeHuman();
+    this.market?.dispose();
+    if (this.market) freeMarket();
     this.life.dispose();
     this.sky.dispose();
     this.fall.dispose();

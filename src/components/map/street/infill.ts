@@ -28,6 +28,7 @@ export function infill(f: StreetField): number[][] {
   for (const k of ["g", "h", "q", "p", "w"] as const) rasterize(M, data[k] ?? [], 1);
   rasterize(M, (data.u ?? []).filter((u) => u[0] >= 4), 1, 1);
   rasterize(M, data.b, 1, 2);
+  rasterize(M, f.opt.lanes?.polys ?? [], 1);
   /** 길 가운데에서 건물 앞선까지 */
   const front = (l: Line) => (l.cls === 3 ? l.hw + 4.2 : l.cls === 2 ? l.hw + 2.9 : l.cls >= 0 ? l.hw + 0.5 : 1.7);
   for (const l of f.lines) strip(l.pts, front(l) - 0.1);

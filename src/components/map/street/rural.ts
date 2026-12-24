@@ -70,7 +70,7 @@ export class Rural {
         for (let i = 0; i < n; i++) {
           const px = i * TC - f.hw, pz = j * TC - f.hd;
           if (S.d(px, pz) > 70 || near(px, pz)) continue;
-          A[j * n + i] = f.zone(px, pz).boats ? 1 : this.town(px, pz);
+          A[j * n + i] = (f.zone(px, pz).boats ? 1 : this.town(px, pz)) * sm(4, 48, S.upland(px, pz, 120) - Math.max(0, S.d(px, pz))); // 냇물(산지천 등) 둘레는 바다 높이로 낮추지 않음
         }
       for (const l of f.data.x ?? []) {
         if (l[0] !== 3) continue;
@@ -131,6 +131,7 @@ export class Rural {
     return hash(Math.abs(i * 1213 + j * 3571) + 9) < 0.6;
   }
   nature(x: number, z: number, t = this.town(x, z)): Nature {
+    if (this.f.opt.lanes?.inside(x, z, 14)) return 0; // 장터 둘레엔 밭·억새 없음
     const m = this.mapped(x, z);
     if (m === 1 && t > 0.6 && this.f.wall(x, z, false) < 3.9) return 0;
     if (m) return m as Nature;
@@ -189,6 +190,7 @@ export class Rural {
     const f = this.f, r = this.rt;
     if (Math.abs(x) > f.hw - 2 || Math.abs(z) > f.hd - 2) return false;
     f.roads(x, z, r);
+    if (f.opt.lanes?.inside(x, z, 14)) return false; // 장터 앞은 트여 있게
     if (r[0] < 2.3 || r[1] < own || f.building(x, z) >= 0 || f.wall(x, z, false) < 0.7 || f.cleared(x, z)) return false;
     if (f.shore && (f.land(x, z) < 2.5 || f.sandy(x, z))) return false;
     f.path(x, z, this.pt);

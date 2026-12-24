@@ -1605,6 +1605,8 @@ export class SceneController {
     pos: THREE.Vector3;
     face: number; // 캐릭터가 보는 방향 (+z에서 +x쪽 각)
     camYaw: number; // 카메라가 보는 방향
+    /** 시장에서 걷기 시작: 시장 통로를 찾을 자리 */
+    at?: [number, number];
     pitch: number;
     dist: number;
     model: AvatarModel;
@@ -1635,7 +1637,7 @@ export class SceneController {
   }
 
   /** 골목 걷기 시작/끝. 시작 위치는 화면 가운데에서 가장 가까운 길 */
-  setWalk(on: boolean, at?: { lat: number; lon: number; face?: number; look?: boolean }) {
+  setWalk(on: boolean, at?: { lat: number; lon: number; face?: number; look?: boolean; market?: boolean }) {
     if (on === !!this.walk) return;
     if (!on) {
       const w = this.walk!;
@@ -1676,6 +1678,7 @@ export class SceneController {
     const toward = at?.look && at0 && Math.hypot(at0[0] - start[0], at0[1] - start[1]) > 1.5 ? Math.atan2(at0[0] - start[0], at0[1] - start[1]) : undefined;
     const face = at?.face ?? toward ?? this.az + Math.PI;
     this.walk = { pos: new THREE.Vector3(start[0], this.floorAt(start[0], start[1], this.heightAt(start[0], start[1])), start[1]), face, camYaw: face, pitch: 0.12, dist: 5, model, moving: 0, vx: 0, vz: 0 };
+    this.walk.at = at?.market && at0 ? at0 : undefined;
     this.walk.peds = this.buildPeds();
     this.buildStreetDress(start[0], start[1]);
     this.camera = this.persp;
@@ -1701,8 +1704,15 @@ export class SceneController {
       w.setEnv(this.look, this.env);
       this.streetDrops();
       this.dropsRoot.visible = false;
-      // 새 거리에서 막힌 자리(담·나무)면 가까운 빈자리로
       const p = this.walk.pos;
+      // 시장 장소에서 걷기 시작하면 큰길이 아니라 시장 통로 안에서
+      const m = this.walk.at && w.aisle(this.walk.at[0], this.walk.at[1], 90);
+      if (m) {
+        p.set(m[0], p.y, m[1]);
+        this.walk.face = this.walk.camYaw = m[2];
+      }
+      this.walk.at = undefined;
+      // 새 거리에서 막힌 자리(담·나무)면 가까운 빈자리로
       for (let k = 1; k < 900 && w.blocked(p.x, p.z); k++) {
         const a = k * 2.4, r = 1.1 * Math.sqrt(k); // 해바라기 씨 모양으로 33m까지
         if (!w.blocked(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r)) p.set(p.x + Math.cos(a) * r, p.y, p.z + Math.sin(a) * r);

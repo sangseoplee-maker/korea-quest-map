@@ -5,6 +5,7 @@
  * - 연석이 있는 길(폭 11 이상)만 차도 가장자리에 턱을 만들고, 골목은 바닥 재질만 바뀜 (서울 이면도로에 보도가 따로 없는 것처럼).
  * - 연석 길끼리 만나는 모서리는 둥글게(smin), 건물 벽에서 1.9m 안은 차도가 못 들어옴.
  */
+import type { Lanes } from "./market/lanes";
 import type { AreaData } from "../areaData";
 import { inBand, type Band } from "../carve";
 import { G, W } from "./assets";
@@ -30,13 +31,15 @@ export interface FieldOpt {
   /** 토지 용도로 거리 성격을 나누지 않음 (경복궁 지역: 거리마다 이미 정해 둠) */
   plain?: boolean;
   /** 궁궐 문을 열고 마당·연못을 따로 짓는 지역 (경복궁·종로) */
-  /** 건물 속으로 난 시장 통로 */
-  aisle?: (x: number, z: number) => boolean;
+  /** 재래시장 통로 (market/) */
+  lanes?: Lanes | null;
   palace?: { yards: Yard[]; pads: Pad[]; courts: number[][]; shrine: number[] | null };
 }
 
 export type Cls = -1 | 0 | 1 | 2 | 3; // 보도 / 골목(5) / 이면도로(6~8) / 2차로(11) / 큰길(14·18)
 export interface Line {
+  /** 시장 통로: 사람이 다니는 띠 [안, 밖] */
+  free?: [number, number];
   pts: number[]; // x, z, …
   cum: number[];
   len: number;
@@ -394,7 +397,7 @@ export class StreetField {
       if (b > 0.01) h = h * (1 - b) + b * (-0.95 + 1.25 * sm(0, 9, -d));
       return h + (lv - h) * sm(0, 60, -d) + this.rise(-d);
     }
-    if (this.rural && lv < 0.2 && d < 62 && h > 1.2 && h < 16) h -= this.rural.quay(x, z) * (1 - sm(26, 60, d)) * (1 - sm(9, 16, h)) * Math.max(0, h - 1.25 - Math.max(0, d - 10) * 0.05);
+    if (this.rural && d < 62 && h > 1.2 && h < 16) h -= this.rural.quay(x, z) * (1 - sm(26, 60, d)) * (1 - sm(9, 16, h)) * Math.max(0, h - 1.25 - Math.max(0, d - 10) * 0.05);
     if (d > 30) return h;
     // 못 둘레 땅이 물보다 낮지 않게
     if (lv > 0 && d < 12) h = Math.max(h, h + (lv + WATER_Y - y0 + 0.35 - h) * (1 - sm(3, 12, d)));
@@ -435,7 +438,7 @@ export class StreetField {
       const pts = l.slice(1);
       const cum = [0];
       for (let i = 2; i + 1 < pts.length; i += 2) cum.push(cum[cum.length - 1] + Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]));
-      this.lines.push({ pts, cum, len: cum[cum.length - 1], w, cls, hw: HALF[w] ?? w * 0.42, dual: 0 });
+      this.lines.push({ pts, cum, len: cum[cum.length - 1], w, cls, hw: HALF[w] ?? w * 0.42, dual: 0, free: this.opt.lanes?.free.get(l) });
     }
     // 나란한 반대 차로 찾기 (큰길은 방향마다 선이 따로 있음)
     const big = this.lines.filter((l) => l.cls >= 2);

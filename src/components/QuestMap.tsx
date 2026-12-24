@@ -124,6 +124,7 @@ const LABEL_SIZES = [
   { v: 1.2, k: "lblL" },
   { v: 1.4, k: "lblXL" },
 ] as const;
+const MARKET_NAME = /시장|상가|market|市场|市場/i; // 걸어보기를 시장 통로 안에서 시작할 장소
 const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️" };
 const WalkPad = dynamic(() => import("./WalkPad"), { ssr: false }); // 골목 걷기 조작판
 const DioramaView = dynamic(() => import("./DioramaView"), { ssr: false }); // 주요 랜드마크 디오라마 창 (열 때만 받음)
@@ -349,7 +350,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const [walking, setWalking] = useState(false); // 디오라마 보기: 골목 걷기 (거리 높이 3인칭)
   const [streetLoad, setStreetLoad] = useState(false); // 걸어보기 거리 풍경을 받는 중
   const [walkEdge, setWalkEdge] = useState<{ id: string; lat: number; lon: number; face: number } | null>(null); // 지도 끝 → 이웃 지역
-  const walkNext = useRef<{ lat: number; lon: number; face?: number; look?: boolean } | null>(null); // 이어 걷기: 새 지역이 뜨면 이 자리에서 걷기 시작
+  const walkNext = useRef<{ lat: number; lon: number; face?: number; look?: boolean; market?: boolean } | null>(null); // 이어 걷기: 새 지역이 뜨면 이 자리에서 걷기 시작
   const [dist, setDist] = useState<{ id: string; place: { name: string; lat: number; lon: number }; night: boolean } | null>(null);
   const [tour, setTour] = useState<TourPlace[]>([]);
   const [shops, setShops] = useState<{ list: PublicMerchant[]; coupons: Coupon[] }>({ list: [], coupons: [] });
@@ -1701,7 +1702,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       const c = ctrlRef.current;
       if (!c) return;
       if (walking) c.setWalk(false);
-      c.setWalk(true, { lat: p.lat, lon: p.lon, look: true });
+      c.setWalk(true, { lat: p.lat, lon: p.lon, look: true, market: MARKET_NAME.test(p.name) });
       flash(`🚶 ${p.name}`, 2400);
     };
     // 지금 지역 지도 밖 장소면 그 지역을 열고 그 자리에서 시작
@@ -1709,7 +1710,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       const there = AREAS.find((a) => inBbox(p, a.bbox));
       if (there) {
         if (settings.view !== "dio") update({ view: "dio", style: "real" });
-        walkNext.current = { lat: p.lat, lon: p.lon, look: true };
+        walkNext.current = { lat: p.lat, lon: p.lon, look: true, market: MARKET_NAME.test(p.name) };
         setAreaId(there.id);
         return;
       }

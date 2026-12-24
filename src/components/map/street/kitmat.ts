@@ -27,6 +27,12 @@ void pose(inout vec3 p, inout vec3 n){
   } else if (ch == 3.0 || ch == 4.0) {
     rx(p, n, vec3(sgn * 0.235, 1.135, -0.034), w.y * (0.16 + am * (0.22 + 0.2 * sin(f)) + run * 1.4));
     rx(p, n, vec3(sgn * 0.175, 1.415, -0.012), w.x * (0.4 * am * sin(f)));
+  } else if (ch == 5.0) { // 일하는 손 (전 부치기·담기)
+    float t = uTimeV * (2.2 + 1.6 * iA.z) + iA.z * 40.0, on = smoothstep(-0.3, 0.4, sin(uTimeV * 0.37 + iA.z * 19.0));
+    p += w.x * on * vec3(0.022 * sin(t), 0.03 * sin(t * 1.7), 0.026 * cos(t));
+  } else if (ch == 6.0) { // 고개 돌리기
+    float a = w.x * (0.34 * sin(uTimeV * 0.31 + iA.z * 50.0) + 0.16 * sin(uTimeV * 0.83 + iA.z * 21.0)), c = cos(a), s = sin(a);
+    p.xz = vec2(p.x * c + p.z * s, p.z * c - p.x * s); n.xz = vec2(n.x * c + n.z * s, n.z * c - n.x * s);
   }
   float up = smoothstep(0.85, 1.35, p.y);
   float tw = 0.07 * am * sin(ph) * (up - 0.35);
@@ -55,6 +61,8 @@ export function crowdMaterial() {
   diffuseColor.rgb = vC;
   float cl = step(0.5, vM) * step(vM, 2.5);
   float d = length(vW - uEye);
+  // 카메라 바로 앞을 막는 행인은 점점이 비켜 줌
+  if (length(vViewPosition) < 1.9 && fract(52.9829 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711, 0.00584)))) > smoothstep(1.0, 1.9, length(vViewPosition))) discard;
   diffuseColor.rgb *= 1.0 + cl * (vn(vL.xy * 260.0 + vL.z * 90.0) - 0.5) * 0.22 * (1.0 - smoothstep(2.0, 9.0, d)) + (vn(vL.xy * 9.0) - 0.5) * 0.1;
   sRough = vM > 3.5 ? 0.52 : vM > 2.5 ? 0.42 : 0.88;
   sSpec = vM > 2.5 && vM < 3.5 ? 0.06 : 0.035;
