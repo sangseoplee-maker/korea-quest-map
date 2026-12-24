@@ -15,7 +15,7 @@ import { bench, cart, ground, island, shop, stand, type Ctx, type Folk, type Puf
 import { trayMaterial, Trays, type MarketAssets } from "./trays";
 
 export { Lanes } from "./lanes";
-export { freeMarket, loadMarket, type MarketAssets } from "./trays";
+export { dropMarket, freeMarket, loadMarket, pullMarket, type MarketAssets } from "./trays";
 
 const STEP = 22;
 /** 걷는 동안 숨길 지도 모형 (골목을 줄여 지은 시장 디오라마) */
@@ -42,10 +42,111 @@ const COAT = ["#17181b", "#2c2f36", "#4b4438", "#6d6354", "#b3a68e", "#d8d2c4", 
 const PANTS = ["#15161a", "#2a3142", "#35425a", "#3c3a37", "#5a5348", "#5a3a4a", "#8b8067"].map(lin);
 const HAIR = ["#0d0b0a", "#15100d", "#1c1410", "#2a1c14", "#4a4642", "#7a7672"].map(lin);
 const pick = <T,>(a: T[], h: number) => a[Math.min(a.length - 1, Math.floor(h * a.length))];
+/** 상인·손님 한 사람의 옷·머리 빛깔 */
+export const folkLook = (p: Folk) => {
+  const h = (i: number) => (p.seed * (37.7 + i * 11.3)) % 1, v = p.k.startsWith("p_v");
+  return { iA: [p.seed * 6.28, 0, p.seed, 0], iT: v ? pick(TOP, h(1)) : pick(COAT, h(1)), iB: pick(PANTS, h(2)), iH: pick(HAIR, p.k.endsWith("aunt") || p.k.endsWith("granny") || p.k.endsWith("_o") ? 0.3 + h(3) * 0.7 : h(3) * 0.7) };
+};
 /** 지붕 꼭대기 높이 */
 const topOf = (l: Lane) => springOf(l) + (l.roof === "vault" ? l.half * 0.52 + 0.7 : l.roof === "clere" ? 2.1 : l.roof === "shed" ? l.half * 0.32 + 0.2 : 0.15);
 /** 지붕 아래가 얼마나 그늘지나 (비치는 지붕일수록 적게) */
 const SHADE: Record<string, number> = { vault: 0.8, clere: 0.82, shed: 0.72, hall: 1 };
+
+/** 통로 한 토막(a~b m)의 가게·좌판·지붕·바닥·어귀 문. top=false면 지붕을 걷음 (디오라마에서 안이 보이게) */
+export function layChunk(l: Lane, a: number, b: number, Y: (x: number, z: number) => number, top = true) {
+  const g = (s: number) => {
+    const [x, z] = on(l, Math.max(0, Math.min(l.len, s)));
+    return Y(x, z);
+  };
+  const P = new Path(l, g), bits = new Bits(), boards = new Bits(), sign = new Bits();
+  const o: Ctx = { bits, boards, trays: [], folk: [], puffs: [] };
+  const open = l.roof === "open" || l.roof === "wing", spring = springOf(l), m = l.d.m;
+  for (const q of l.bays) {
+    if (q.s < a || q.s >= b) continue;
+    const y = Y(q.x, q.z);
+    if (q.mid === "isle") island(o, q, y, l.m.rib);
+    else if (q.mid === "cart") cart(o, q, y, false);
+    else if (q.mid === "bench") bench(o, q, y);
+    else if (m === "cart2") cart(o, q, y, true);
+    else if (m === "ground") ground(o, q, y);
+    else if (m === "stand") stand(o, q, y, l.half - l.front);
+    else {
+      const up = open ? 6.4 + Math.floor(((q.k >> 3) * 0.618) % 1 * 2) * 2.7 : spring + g(q.s) - y + 0.05;
+      shop(o, q, y, up, { rib: l.m.rib, open, hall: l.roof === "hall", can: l.d.can, para: !!l.d.para });
+    }
+  }
+  const O = { x: 0, y: 0, z: 0, ry: 0 };
+  bits.at(O);
+  sign.at(O);
+  if (top) {
+    roof(l, P, a, b, bits);
+    banners(l, P, a, b, sign);
+  }
+  const none = !l.m.lanes.some((d) => d.g), ends = l.d.g ?? (none && l.d === l.m.lanes[0] ? "a" : "");
+  for (const e of ["a", "b"] as const) if (ends.includes(e) && (e === "a" ? a < 0.01 : b > l.len - 0.01)) gate(l, P, e, bits, sign, g(e === "a" ? 0 : l.len));
+  return { ...o, sign, floor: floor(l, a, b, Y, P) };
+}
+function chunkMeshes(k: ReturnType<typeof layChunk>, mats: { bits: THREE.Material; board: THREE.Material; floor: THREE.Material }, gateMat: () => THREE.Material) {
+  const G = new THREE.Group();
+  const put = (geo: THREE.BufferGeometry | null, mat: THREE.Material, cast: boolean) => {
+    if (!geo) return;
+    const q = new THREE.Mesh(geo, mat);
+    q.castShadow = cast;
+    q.receiveShadow = true;
+    G.add(q);
+  };
+  put(k.bits.geometry(), mats.bits, true);
+  put(k.boards.geometry(), mats.board, false);
+  if (k.sign.size) put(k.sign.geometry(), gateMat(), false);
+  put(k.floor, mats.floor, false);
+  return G;
+}
+
+/** 멈춘 시장 한 벌 (디오라마 창): 네모 안에 드는 토막을 한꺼번에 짓고 버리지 않음 */
+export function stillMarket(lanes: Lanes, a: MarketAssets, Y: (x: number, z: number) => number, o: { at: [number, number]; r: number; top: (x: number, z: number) => boolean; aniso: number; small: boolean }) {
+  const at = boardAtlas(o.aniso, o.small), tex: THREE.Texture[] = [at];
+  const mats = { bits: bitsMaterial(), board: boardMaterial(at), floor: floorMaterial(), tray: trayMaterial(a), puff: puffMaterial() };
+  const group = new THREE.Group(), trays = new Trays(mats.tray), folk: Folk[] = [], puffs: Puff[] = [], gates = new Map<string, THREE.Material>();
+  group.add(trays.group);
+  for (const l of lanes.lanes) {
+    const n = Math.max(1, Math.round(l.len / 11));
+    for (let i = 0; i < n; i++) {
+      const s0 = (l.len * i) / n, s1 = (l.len * (i + 1)) / n, [x, z] = on(l, (s0 + s1) / 2);
+      if (Math.abs(x - o.at[0]) > o.r + 3 || Math.abs(z - o.at[1]) > o.r + 3) continue;
+      const k = layChunk(l, s0, s1, Y, o.top(x, z));
+      group.add(
+        chunkMeshes(k, mats, () => {
+          let m = gates.get(l.m.id);
+          if (!m) {
+            const t = gateTexture(l.m.ko, l.m.en, l.m.gate[1], l.m.gate[2], o.aniso);
+            tex.push(t);
+            gates.set(l.m.id, (m = boardMaterial(t, "g")));
+          }
+          return m;
+        }),
+      );
+      trays.put(l.id + ":" + i, k.trays);
+      folk.push(...k.folk);
+      puffs.push(...k.puffs);
+    }
+  }
+  trays.update(o.at[0], o.at[1], o.r * 1.5, 34);
+  const pm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), mats.puff, Math.max(1, puffs.length)), M = new THREE.Matrix4();
+  puffs.forEach((p, i) => pm.setMatrixAt(i, M.makeScale(p.s, p.s * 1.7, p.s).setPosition(p.x, p.y, p.z)));
+  pm.count = puffs.length;
+  pm.frustumCulled = false;
+  pm.renderOrder = 6;
+  group.add(pm);
+  return {
+    group,
+    folk,
+    dispose() {
+      trays.dispose();
+      for (const m of [...Object.values(mats), ...gates.values()]) m.dispose();
+      for (const t of tex) t.dispose();
+    },
+  };
+}
 
 export class MarketWorld {
   readonly group = new THREE.Group();
@@ -179,49 +280,12 @@ export class MarketWorld {
     return m;
   }
   private build(c: Chunk) {
-    const { l, a, b } = c, Y = this.Y, g = (s: number) => {
-      const [x, z] = on(l, Math.max(0, Math.min(l.len, s)));
-      return Y(x, z);
-    };
-    const P = new Path(l, g), bits = new Bits(), boards = new Bits(), sign = new Bits();
-    const o: Ctx = { bits, boards, trays: [], folk: c.folk, puffs: c.puffs };
-    const open = l.roof === "open" || l.roof === "wing", spring = springOf(l), m = l.d.m;
-    for (const q of l.bays) {
-      if (q.s < a || q.s >= b) continue;
-      const y = Y(q.x, q.z);
-      if (q.mid === "isle") island(o, q, y, l.m.rib);
-      else if (q.mid === "cart") cart(o, q, y, false);
-      else if (q.mid === "bench") bench(o, q, y);
-      else if (m === "cart2") cart(o, q, y, true);
-      else if (m === "ground") ground(o, q, y);
-      else if (m === "stand") stand(o, q, y, l.half - l.front);
-      else {
-        const up = open ? 6.4 + Math.floor(((q.k >> 3) * 0.618) % 1 * 2) * 2.7 : spring + g(q.s) - y + 0.05;
-        shop(o, q, y, up, { rib: l.m.rib, open, hall: l.roof === "hall", can: l.d.can, para: !!l.d.para });
-      }
-    }
-    const O = { x: 0, y: 0, z: 0, ry: 0 };
-    bits.at(O);
-    sign.at(O);
-    roof(l, P, a, b, bits);
-    banners(l, P, a, b, sign);
-    const none = !l.m.lanes.some((d) => d.g), ends = l.d.g ?? (none && l.d === l.m.lanes[0] ? "a" : "");
-    for (const e of ["a", "b"] as const) if (ends.includes(e) && (e === "a" ? a < 0.01 : b > l.len - 0.01)) gate(l, P, e, bits, sign, g(e === "a" ? 0 : l.len));
-    const G = new THREE.Group();
-    const put = (geo: THREE.BufferGeometry | null, mat: THREE.Material, cast: boolean) => {
-      if (!geo) return;
-      const q = new THREE.Mesh(geo, mat);
-      q.castShadow = cast;
-      q.receiveShadow = true;
-      G.add(q);
-    };
-    put(bits.geometry(), this.mats.bits, true);
-    put(boards.geometry(), this.mats.board, false);
-    if (sign.size) put(sign.geometry(), this.gateMat(l), false);
-    put(floor(l, a, b, Y, P), this.mats.floor, false);
-    c.g = G;
+    const { l } = c, k = layChunk(l, c.a, c.b, this.Y);
+    c.folk = k.folk;
+    c.puffs = k.puffs;
+    const G = (c.g = chunkMeshes(k, this.mats, () => this.gateMat(l)));
     this.group.add(G);
-    this.trays.put(c.id, o.trays);
+    this.trays.put(c.id, k.trays);
     this.dirty = true;
   }
   private free(c: Chunk) {
@@ -278,8 +342,7 @@ export class MarketWorld {
     this.puffs.instanceMatrix.needsUpdate = true;
     F.sort((a, b) => a.d - b.d);
     for (const { p, d } of F) {
-      const L = this.pools.get(p.k)!, h = (i: number) => (p.seed * (37.7 + i * 11.3)) % 1, v = p.k.startsWith("p_v");
-      const A = { iA: [p.seed * 6.28, 0, p.seed, 0], iT: v ? pick(TOP, h(1)) : pick(COAT, h(1)), iB: pick(PANTS, h(2)), iH: pick(HAIR, p.k.endsWith("aunt") || p.k.endsWith("granny") || p.k.endsWith("_o") ? 0.3 + h(3) * 0.7 : h(3) * 0.7) };
+      const L = this.pools.get(p.k)!, A = folkLook(p);
       for (let i = d < 8 ? 0 : d < 24 ? 1 : 2; i < 3; i++) if (L[i].add(p.x, p.y, p.z, p.ry, p.s, A) >= 0) break;
     }
     for (const l of this.pools.values()) for (const p of l) p.flush();

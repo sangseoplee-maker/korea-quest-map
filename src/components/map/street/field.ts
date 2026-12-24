@@ -30,6 +30,12 @@ export interface FieldOpt {
   area?: string;
   /** 토지 용도로 거리 성격을 나누지 않음 (경복궁 지역: 거리마다 이미 정해 둠) */
   plain?: boolean;
+  /** 이 안에서는 큰 건물 옆·골목 안쪽 빈터까지 채움 (디오라마: 네모 안이 휑해 보이지 않게) */
+  dense?: (x: number, z: number) => boolean;
+  /** 산비탈까지 집이 들어찬 동네: 비탈을 숲으로 보지 않음 (디오라마) */
+  built?: boolean;
+  /** 거리 성격 몇 가지를 바꿔 씀 (디오라마) */
+  tone?: Partial<StreetZone>;
   /** 궁궐 문을 열고 마당·연못을 따로 짓는 지역 (경복궁·종로) */
   /** 재래시장 통로 (market/) */
   lanes?: Lanes | null;
@@ -306,7 +312,7 @@ export class StreetField {
     };
     for (const l of this.lines) if (l.cls < 0) add(l.pts, 1.25, 0);
     for (const l of this.data.c ?? []) add(l, 1.7, 1);
-    for (const l of this.data.k ?? []) add(l, 0.9, 2);
+    for (const l of this.data.k ?? []) add(l, 1.2, 2); // 땅 격자(1.5m)보다 좁으면 군데군데 끊겨 보임
   }
   /** 가까운 산책로 [가장자리까지 거리(안쪽 -, 3m까지), 종류] */
   path(x: number, z: number, out: Float64Array) {
@@ -412,6 +418,7 @@ export class StreetField {
   }
   /** 산자락(숲 바닥)인가 */
   wild(x: number, z: number, hy: number, c: number, wall: number) {
+    if (this.opt.built) return false;
     if (this.rural) return c > 2 && wall > 1.5 && this.rural.nature(x, z) === 1;
     if (!this.opt.dem) return hy > 9 && c > 5 && wall > 5;
     if (c < 6 || wall < 3.9) return false;
@@ -768,8 +775,13 @@ export class StreetField {
     return s / 10;
   }
 
+  private readonly toned = new Map<StreetZone, StreetZone>();
   zone(x: number, z: number): StreetZone {
-    return zoneAt(x, z, this);
+    const n = zoneAt(x, z, this), t = this.opt.tone;
+    if (!t) return n;
+    let m = this.toned.get(n);
+    if (!m) this.toned.set(n, (m = { ...n, ...t }));
+    return m;
   }
 }
 

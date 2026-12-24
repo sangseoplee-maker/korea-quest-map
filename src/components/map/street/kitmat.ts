@@ -300,3 +300,23 @@ export class Pool {
     this.mesh.dispose();
   }
 }
+
+export function mirrorX(g: THREE.BufferGeometry) {
+  const o = g.clone();
+  const p = o.getAttribute("position"), n = o.getAttribute("normal");
+  const N = new Float32Array(n.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    p.setX(i, -p.getX(i));
+    N[i * 3] = -n.getX(i);
+    N[i * 3 + 1] = n.getY(i);
+    N[i * 3 + 2] = n.getZ(i);
+  }
+  o.setAttribute("normal", new THREE.BufferAttribute(N, 3));
+  const ix = o.index!.array;
+  for (let i = 0; i < ix.length; i += 3) {
+    const t = ix[i];
+    ix[i] = ix[i + 1];
+    ix[i + 1] = t;
+  }
+  return o;
+}

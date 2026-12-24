@@ -47,6 +47,8 @@ export interface DioModel {
   cam?: { yaw?: number; dist?: number; lift?: number; at?: [number, number] };
   /** 모형 파일(glb)을 받아 채운 뒤 (그 전엔 보이지 않는 크기 상자만) */
   ready?: Promise<void>;
+  /** 창을 닫을 때 (모형이 따로 받은 그림 비우기) */
+  dispose?: () => void;
 }
 
 export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);

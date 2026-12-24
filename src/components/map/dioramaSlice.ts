@@ -16,6 +16,7 @@ import { boulderGeo, grassMaterial, rockMaterial, waterMaterial } from "./dioram
 import type { DioModel } from "./dioramaModels";
 import { buildingColors, buildingKind, realFacadeMaterial, RoofProps, tagBuilding } from "./facade";
 import { buildHanokKit, hanokKitParts } from "./hanokKit";
+import { buildStreet, loadStreet, type StreetLookOpt } from "./dioramaStreet";
 import { Shore, WATER_Y } from "./street/shore";
 import { demHeight, makeDem } from "./terrain";
 
@@ -103,6 +104,8 @@ export interface SliceOpt {
   /** 가장 높은 것 (m, 카메라 거리) */
   top?: number;
   cam?: DioModel["cam"];
+  /** 걸어보기와 같은 거리로 지음 (골목·시장: 가게 유리창·간판·한옥·보도·시장 통로) */
+  town?: StreetLookOpt;
   extra?: (c: SliceCtx) => void | Promise<unknown>;
   update?: (t: number) => void;
 }
@@ -134,6 +137,7 @@ function clip(p: number[], r: number): number[] {
   }
   return q;
 }
+const rel = ([x, z]: number[], ox: number, oz: number): [number, number] => [x - ox, z - oz];
 const areaOf = (p: number[]) => {
   let a = 0;
   for (let i = 0, j = p.length - 2; i + 1 < p.length; j = i, i += 2) a += p[j] * p[i + 1] - p[i] * p[j + 1];
@@ -498,7 +502,7 @@ export function slice(night: boolean, o: SliceOpt): DioModel {
   // 자료를 받기 전에도 받침 크기·카메라 거리가 맞게 하는 보이지 않는 상자
   const ghost = new THREE.Mesh(new THREE.BoxGeometry(2, o.top ?? 40, 2).translate(0, (o.top ?? 40) / 2, 0), new THREE.MeshBasicMaterial({ visible: false }));
   group.add(ghost);
-  const live = { H: (() => 0) as (x: number, z: number) => number, tick: [] as ((t: number) => void)[] };
+  const live: Live = { H: () => 0, tick: [] };
   const withKit = dioCtx.kit;
   const ready = make(night, o, group, live, withKit).then(() => {
     ghost.removeFromParent();
@@ -519,10 +523,16 @@ export function slice(night: boolean, o: SliceOpt): DioModel {
       o.update?.(t);
       for (const f of live.tick) f(t);
     },
+    dispose: () => live.drop?.(),
   };
 }
 
-async function make(night: boolean, o: SliceOpt, group: THREE.Group, live: { H: (x: number, z: number) => number; tick: ((t: number) => void)[] }, withKit: boolean) {
+interface Live {
+  H: (x: number, z: number) => number;
+  tick: ((t: number) => void)[];
+  drop?: () => void;
+}
+async function make(night: boolean, o: SliceOpt, group: THREE.Group, live: Live, withKit: boolean) {
   const meta = getArea(o.area), { r } = o, meta2 = o.also ? getArea(o.also) : null;
   const [raw, parts, bake, raw2] = await Promise.all([loadAreaData(meta, []), Promise.resolve(hanokKitParts()).catch(() => null), o.dem ? loadDem(o.dem) : null, meta2 ? loadAreaData(meta2, []) : null]);
   const org = areaOrigin(meta);
@@ -535,6 +545,8 @@ async function make(night: boolean, o: SliceOpt, group: THREE.Group, live: { H: 
     hd = Math.max(hd, Math.abs(s[1]) + e2.hd);
   }
   const [ox, oz] = toLocal(o.at[0], o.at[1], org);
+  const stuff = o.town ? await loadStreet(meta, data, org, hw, hd, ox, oz, r) : null;
+  if (stuff?.lanes) data = stuff.lanes.data;
   const at = (lat: number, lon: number): [number, number] => {
     const p = toLocal(lat, lon, org);
     return [p[0] - ox, p[1] - oz];
@@ -592,7 +604,7 @@ async function make(night: boolean, o: SliceOpt, group: THREE.Group, live: { H: 
     }
   const Y = (x: number, z: number) => land(x, z) - lo;
   const W = (x: number, z: number) => lvl(x, z) - lo;
-  const H = (x: number, z: number) => (d(x, z) < -13 * sand(x, z) ? W(x, z) : Math.max(Y(x, z), d(x, z) < 0 ? W(x, z) : -9));
+  let H = (x: number, z: number) => (d(x, z) < -13 * sand(x, z) ? W(x, z) : Math.max(Y(x, z), d(x, z) < 0 ? W(x, z) : -9));
   live.H = H;
 
   // ── 건물
@@ -627,12 +639,26 @@ async function make(night: boolean, o: SliceOpt, group: THREE.Group, live: { H: 
     const holder = new THREE.Object3D();
     holder.userData.spots = spots;
     group.add(holder);
-    ground(night, o, group, { r, d, sand, Y, W, seed, wet, tex: paintGround({ data, r, ox, oz, night, seed, bl, bare: o.bare, beach: S?.beach.length ? (x, z) => (d(x, z) < 38 && (what(x, z) === 0 || d(x, z) < 1) ? sand(x, z) : 0) : undefined, forest: o.forest ? (x, z) => o.forest!(x, z) && (what(x, z) === 4 || what(x, z) === 0) : undefined }), rocky: !!(bake || dm) });
-    buildings(night, group, list, Y, parts, o);
+    if (stuff) {
+      const gone = (b: number[]) => {
+        const [cx, cz] = mid(b.slice(2));
+        return cl.some(([x, z, q]) => Math.hypot(cx - ox - x, cz - oz - z) < q);
+      };
+      const bs = data.b.filter((b) => !gone(b)).map((b, i) => (o.tall ? [o.tall(b[0], ...rel(mid(b.slice(2)), ox, oz), areaOf(b.slice(2)), i), ...b.slice(1)] : b)).filter((b) => b[0] > 0);
+      const st = buildStreet({ night, meta, data: { ...data, b: bs }, org, hw, hd, ox, oz, r, Y, dem: !!(bake || dm), cut: (p) => clip(p, r), stuff, look: o.town!, tall: o.tall, spots });
+      live.drop = st.dispose;
+      group.add(st.group);
+      const H0 = H;
+      live.H = H = (x, z) => (d(x, z) < 1 ? H0(x, z) : st.floor(x, z));
+      ground(night, o, group, { r, d, sand, Y: (x, z) => (d(x, z) < 1 ? Y(x, z) : st.floor(x, z)), W, seed, wet, tex: null, rocky: !!(bake || dm) });
+    } else {
+      ground(night, o, group, { r, d, sand, Y, W, seed, wet, tex: paintGround({ data, r, ox, oz, night, seed, bl, bare: o.bare, beach: S?.beach.length ? (x, z) => (d(x, z) < 38 && (what(x, z) === 0 || d(x, z) < 1) ? sand(x, z) : 0) : undefined, forest: o.forest ? (x, z) => o.forest!(x, z) && (what(x, z) === 4 || what(x, z) === 0) : undefined }), rocky: !!(bake || dm) });
+      buildings(night, group, list, Y, parts, o);
+    }
     const roads = data.r.map((p) => ({ w: p[0], p: p.slice(1).map((v, k) => v - (k % 2 ? oz : ox)) }));
     const c: SliceCtx = { g: group, b, kit, night, data, r, rnd, at, H, d, sand, sea: W(0, 0), what: kind, roads, spots, off: [ox, oz], tick: live.tick };
     if (wet && !o.noBridge) bridges(c);
-    trees(c, o, ox, oz);
+    trees(c, stuff ? { ...o, street: null } : o, ox, oz); // 거리로 짓는 조각은 가로수를 dioramaStreet가 심음
     traffic(c, o, ox, oz);
     await o.extra?.(c);
     dioCtx.kit = withKit;
@@ -643,7 +669,7 @@ async function make(night: boolean, o: SliceOpt, group: THREE.Group, live: { H: 
 }
 
 /** 땅·물·단면 */
-function ground(night: boolean, o: SliceOpt, group: THREE.Group, q: { r: number; d: (x: number, z: number) => number; sand: (x: number, z: number) => number; Y: (x: number, z: number) => number; W: (x: number, z: number) => number; seed: number; wet: boolean; tex: THREE.Texture; rocky: boolean }) {
+function ground(night: boolean, o: SliceOpt, group: THREE.Group, q: { r: number; d: (x: number, z: number) => number; sand: (x: number, z: number) => number; Y: (x: number, z: number) => number; W: (x: number, z: number) => number; seed: number; wet: boolean; tex: THREE.Texture | null; rocky: boolean }) {
   const { r, d, sand, Y, W } = q;
   const N = Math.min(220, Math.max(90, Math.round(r * 0.9))), s = (2 * r) / N, M = N + 1;
   const f = new Float32Array(M * M), h = new Float32Array(M * M), dd = new Float32Array(M * M);
@@ -719,7 +745,7 @@ function ground(night: boolean, o: SliceOpt, group: THREE.Group, q: { r: number;
     return me;
   };
   const gm = new THREE.MeshStandardMaterial({ map: q.tex, roughness: 0.96 });
-  const land = mesh(pos, gm, true);
+  const land = q.tex ? mesh(pos, gm, true) : null; // 거리로 짓는 조각은 땅을 dioramaStreet가 깖
   if (land) smooth(land.geometry, Y);
   const rock = rockMaterial(o.rockColor ?? "#a39685", { unit: 1.6, moss: 0.3, layer: 0.5, wet: q.wet ? W(0, 0) + 1 : undefined });
   mesh(rk, rock);

@@ -74,7 +74,7 @@ export function infill(f: StreetField): number[][] {
     if (!no) {
       const a = around(px, pz);
       c = a.c;
-      no = a.tall && u !== 2 && zn.look !== "young" && zn.look !== "market"; // 아파트 단지 마당
+      no = !f.opt.dense?.(px, pz) && a.tall && u !== 2 && zn.look !== "young" && zn.look !== "market"; // 아파트 단지 마당
     }
     sites.set(k, (e = { zn, u, c, no }));
     return e;
@@ -108,7 +108,7 @@ export function infill(f: StreetField): number[][] {
           const px = p.x + nx * (front(l) + 6), pz = p.z + nz * (front(l) + 6);
           const { zn, u, c, no } = site(px, pz);
           // 동네인가: 토지 용도가 주거·상업·공업이거나, 주택가 길이거나, 둘레에 건물이 있거나
-          const town = zn.look === "choga" ? true : f.opt.dem ? c > 3 && l.w >= 6 : l.w === 5 ? (u > 0 && u < 4 && c > 1) || c > 4 : l.cls >= 2 ? (u > 0 && u < 4) || c > 3 : l.w >= 6 && l.w <= 8;
+          const town = zn.look === "choga" ? true : f.opt.dem && !f.opt.built ? c > 3 && l.w >= 6 : l.w === 5 ? (u > 0 && u < 4 && c > 1) || c > 4 : l.cls >= 2 ? (u > 0 && u < 4) || c > 3 : l.w >= 6 && l.w <= 8;
           if (!town || no || (zn.look === "glass" && l.cls >= 2) || H(1) < 0.06) {
             s += 9;
             continue;
@@ -120,7 +120,7 @@ export function infill(f: StreetField): number[][] {
             const q = at(l, Math.min(l.len, s + w / 2)), mx = q.dz * sd, mz = -q.dx * sd;
             if (s + w > l.len + 1.5) continue;
             const o = front(l) + back + d / 2, cx = q.x + mx * o, cz = q.z + mz * o;
-            if (slope(f, cx, cz) > (f.opt.dem ? 0.26 : 0.5) || f.cleared(cx, cz)) break;
+            if (slope(f, cx, cz) > (f.opt.built ? 0.7 : f.opt.dem ? 0.26 : 0.5) || f.cleared(cx, cz)) break;
             if (!take(cx, cz, q.dx, q.dz, w / 2, d / 2)) continue;
             const A = w / 2, B = d / 2, P: number[] = [];
             const pt = (a: number, b: number) => P.push(+(cx + q.dx * a + mx * b).toFixed(1), +(cz + q.dz * a + mz * b).toFixed(1));
@@ -141,7 +141,37 @@ export function infill(f: StreetField): number[][] {
         }
       }
   }
+  if (f.opt.dense) inner(f, f.opt.dense, out, take, (x, z) => site(x, z).zn);
   return out;
+}
+
+/** 길에서 떨어진 안쪽 빈터: 가장 가까운 길 방향에 맞춘 보통 집 */
+function inner(f: StreetField, ok: (x: number, z: number) => boolean, out: number[][], take: (cx: number, cz: number, ux: number, uz: number, a: number, b: number) => boolean, zone: (x: number, z: number) => StreetZone) {
+  const S: number[][] = [];
+  for (const l of f.lines) for (let i = 0; i + 3 < l.pts.length; i += 2) S.push(l.pts.slice(i, i + 4));
+  for (let x = Math.ceil(-f.hw / 3.5) * 3.5; x < f.hw; x += 3.5)
+    for (let z = Math.ceil(-f.hd / 3.5) * 3.5; z < f.hd; z += 3.5) {
+      if (!ok(x, z) || f.cleared(x, z)) continue;
+      const zn = zone(x, z);
+      if (KEEP.has(zn.id)) continue;
+      let u = [1, 0], D = 1e9;
+      for (const [ax, az, bx, bz] of S) {
+        const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (L * L)));
+        const q = Math.hypot(ax + dx * t - x, az + dz * t - z);
+        if (q < D) [D, u] = [q, [dx / L, dz / L]];
+      }
+      if (slope(f, x, z) > (f.opt.built ? 0.75 : 0.4)) continue;
+      const s = Math.abs(Math.round(x * 7919 + z * 104729)), low = zn.look === "village" || zn.look === "jeju" || zn.hanok > 0.3;
+      for (const [w, d] of [[13, 10.5], [10.5, 9], [8, 7.4], [6.2, 5.8]]) {
+        const a = (w / 2) * (0.88 + 0.12 * hash(s)), b = (d / 2) * (0.88 + 0.12 * hash(s + 1));
+        if (!take(x, z, u[0], u[1], a, b)) continue;
+        const P = [[-a, -b], [a, -b], [a, b], [-a, b]].flatMap(([p, q]) => [+(x + u[0] * p - u[1] * q).toFixed(1), +(z + u[1] * p + u[0] * q).toFixed(1)]);
+        let h = (low ? 1 : 2 + Math.floor(hash(s + 2) * 2.4)) * 3.2 + 1;
+        if (zn.maxH) h = Math.min(h, zn.maxH);
+        out.push([Math.round(h * 10) / 10, 0, ...P]);
+        break;
+      }
+    }
 }
 
 function slope(f: StreetField, x: number, z: number) {

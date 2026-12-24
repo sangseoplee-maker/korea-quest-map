@@ -29,7 +29,7 @@ import { Coupons, type CouponSpot } from "./coupon";
 import { PICK } from "./gait";
 import { freeHuman, Human } from "./human";
 import { buildChunk, CH, chunkSteps, FAR, groundMaterial, setSeason } from "./ground";
-import { billboardMaterial, crowdDepth, crowdMaterial, objectMaterial, Pool, treeDepth, treeMaterial } from "./kitmat";
+import { billboardMaterial, crowdDepth, crowdMaterial, objectMaterial, Pool, treeDepth, treeMaterial, mirrorX } from "./kitmat";
 import { CAR, dressLots, plantWoods, WOOD, placeShops, placeStreet, Spots, type Item, type Placed } from "./layout";
 import { U } from "./lit";
 import { buildMarks, marksMaterial, type Stop } from "./marks";
@@ -1242,24 +1242,4 @@ export class StreetWorld {
     for (const m of Object.values(this.mats)) m?.dispose();
     releaseAssets(this.a);
   }
-}
-
-function mirrorX(g: THREE.BufferGeometry) {
-  const o = g.clone();
-  const p = o.getAttribute("position"), n = o.getAttribute("normal");
-  const N = new Float32Array(n.count * 3);
-  for (let i = 0; i < p.count; i++) {
-    p.setX(i, -p.getX(i));
-    N[i * 3] = -n.getX(i);
-    N[i * 3 + 1] = n.getY(i);
-    N[i * 3 + 2] = n.getZ(i);
-  }
-  o.setAttribute("normal", new THREE.BufferAttribute(N, 3));
-  const ix = o.index!.array;
-  for (let i = 0; i < ix.length; i += 3) {
-    const t = ix[i];
-    ix[i] = ix[i + 1];
-    ix[i + 1] = t;
-  }
-  return o;
 }

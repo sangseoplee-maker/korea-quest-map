@@ -36,8 +36,8 @@ export interface Assets {
   bytes: number;
 }
 
-/** to: 칸 크기를 줄여 받음 (휴대폰 메모리) */
-export async function strip(files: string | string[], srgb: boolean, tally: { n: number }, aniso: number, clamp = false, to?: number): Promise<THREE.DataArrayTexture> {
+/** to: 칸 크기를 줄여 받음 (휴대폰 메모리). keep: 메모리 사본을 남김 (창을 열 때마다 그리개가 새로 생기는 디오라마) */
+export async function strip(files: string | string[], srgb: boolean, tally: { n: number }, aniso: number, clamp = false, to?: number, keep = false): Promise<THREE.DataArrayTexture> {
   const bmps = await Promise.all(
     [files].flat().map(async (file) => {
       const r = await fetch(url(file));
@@ -73,7 +73,7 @@ export async function strip(files: string | string[], srgb: boolean, tally: { n:
   t.anisotropy = aniso;
   t.needsUpdate = true;
   // GPU에 올라가면 메모리 사본은 버림 (휴대폰 메모리)
-  t.onUpdate = () => {
+  if (!keep) t.onUpdate = () => {
     (t.image as { data: Uint8Array | null }).data = null as unknown as Uint8Array;
     t.onUpdate = null;
   };
@@ -131,27 +131,33 @@ let coastal = false;
 export function loadAssets(aniso: number, coast = false): Promise<Assets> {
   if (cache && coast && !coastal) cache = null; // 다른 도시에서 받아 둔 것엔 바닷가 모형이 없음
   if (!cache) coastal = coast;
-  cache ??= (async () => {
-    const t = { n: 0 };
-    const [groundC, groundN, wallC, wallN, winC, winM, shopC, shopM, room, leaf, k, more] = await Promise.all([
-      strip("ground-c.webp", true, t, aniso),
-      strip("ground-n.webp", false, t, aniso),
-      strip("wall-c.webp", true, t, aniso),
-      strip("wall-n.webp", false, t, Math.min(4, aniso)),
-      strip("win-c.webp", true, t, aniso, true),
-      strip("win-m.webp", false, t, Math.min(4, aniso), true),
-      strip("shop-c.webp", true, t, aniso, true),
-      strip("shop-m.webp", false, t, Math.min(4, aniso), true),
-      strip("room.webp", true, t, 1, true),
-      strip(coast ? ["leaf.webp", "leaf-coast.webp"] : "leaf.webp", true, t, Math.min(4, aniso), true),
-      kit("kit.pack", t),
-      coast ? kit("coast.pack", t) : null,
-    ]);
-    more?.forEach((v, n) => k.set(n, v));
-    return { groundC, groundN, wallC, wallN, winC, winM, shopC, shopM, room, leaf, kit: k, bytes: t.n };
-  })();
+  cache ??= pullAssets(aniso, coast);
   cache.catch(() => (cache = null));
   return cache;
+}
+/** 받아서 풀기만 (나눠 쓰지 않음): 디오라마 창처럼 그리개가 따로인 곳. to = 칸 크기를 줄여 받음 */
+export async function pullAssets(aniso: number, coast: boolean, to?: number): Promise<Assets> {
+  const t = { n: 0 };
+  const [groundC, groundN, wallC, wallN, winC, winM, shopC, shopM, room, leaf, k, more] = await Promise.all([
+    strip("ground-c.webp", true, t, aniso, false, to),
+    strip("ground-n.webp", false, t, aniso, false, to),
+    strip("wall-c.webp", true, t, aniso, false, to),
+    strip("wall-n.webp", false, t, Math.min(4, aniso), false, to),
+    strip("win-c.webp", true, t, aniso, true),
+    strip("win-m.webp", false, t, Math.min(4, aniso), true),
+    strip("shop-c.webp", true, t, aniso, true, to),
+    strip("shop-m.webp", false, t, Math.min(4, aniso), true, to),
+    strip("room.webp", true, t, 1, true, to),
+    strip(coast ? ["leaf.webp", "leaf-coast.webp"] : "leaf.webp", true, t, Math.min(4, aniso), true),
+    kit("kit.pack", t),
+    coast ? kit("coast.pack", t) : null,
+  ]);
+  more?.forEach((v, n) => k.set(n, v));
+  return { groundC, groundN, wallC, wallN, winC, winM, shopC, shopM, room, leaf, kit: k, bytes: t.n };
+}
+export function freeAssets(a: Assets) {
+  for (const v of Object.values(a)) if (v instanceof THREE.Texture) v.dispose();
+  for (const l of a.kit.values()) for (const o of l) o.geo.dispose();
 }
 
 /** 디오라마 창에서 쓰는 것만: 나무 잎 그림 + 모형 묶음 (약 1.7MB, 제주는 바닷가 것도) */
@@ -162,7 +168,7 @@ export function loadDioKit(coast: boolean): Promise<DioKit> {
   if (!p) {
     p = (async () => {
       const t = { n: 0 };
-      const [leaf, k, more] = await Promise.all([strip(coast ? ["leaf.webp", "leaf-coast.webp"] : "leaf.webp", true, t, 4, true), kit("kit.pack", t), coast ? kit("coast.pack", t) : null]);
+      const [leaf, k, more] = await Promise.all([strip(coast ? ["leaf.webp", "leaf-coast.webp"] : "leaf.webp", true, t, 4, true, undefined, true), kit("kit.pack", t), coast ? kit("coast.pack", t) : null]);
       more?.forEach((v, n) => k.set(n, v));
       return { leaf, kit: k };
     })();
@@ -183,6 +189,5 @@ export function holdAssets() {
 export function releaseAssets(a: Assets) {
   if (--users > 0) return;
   cache = null;
-  for (const v of Object.values(a)) if (v instanceof THREE.Texture) v.dispose();
-  for (const l of a.kit.values()) for (const o of l) o.geo.dispose();
+  freeAssets(a);
 }

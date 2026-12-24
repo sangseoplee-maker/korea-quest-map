@@ -158,6 +158,9 @@ export const MARKETS: MarketDef[] = [
     { p: [12.9, -150, 9.1, 182], w: 6.4, t: ["clothes", "kitchen", "bed", "shoes", "snack", "bags", "clothes", "fabric", "kitchen"], g: "ab" },
     { p: [36.1, -125, 39.7, 182], w: 7, t: ["noodle", "kitchen", "bags", "clothes", "bunsik", "bed", "snack", "shoes"], g: "ab" },
   ] },
+  { id: "biff", ko: "비프광장", en: "BIFF SQUARE", at: [35.0982, 129.0279], roof: "open", gate: ["none", "#b3231b", "#ffffff", "#8c9298"], floor: 1, rib: "#8c9298", lanes: [
+    { p: [-60, 9.5, 20, -11.5, 104, -36], w: 11, t: ["clothes", "shoes", "snack", "bags", "clothes", "noodle", "snack", "clothes"], m: "cart", cart: ["hotteok", "fried", "bunsik", "snack", "hotteok", "fruit"], para: 1 },
+  ] },
   { id: "jagalchi", ko: "자갈치시장", en: "JAGALCHI MARKET", at: [35.096611, 129.030576], roof: "open", gate: ["beam", "#12508c", "#ffffff", "#d8dadc"], floor: 4, rib: "#8c9298", wet: 1, lanes: [
     { p: [-75.7, -9.9, 24, -39, 144.9, -50.5], w: 8.4, t: ["fish", "crab", "fish", "fish", "dryfish", "crab", "fish"], g: "a", para: 1 },
   ] },

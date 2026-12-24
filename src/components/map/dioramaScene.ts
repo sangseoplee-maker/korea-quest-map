@@ -667,6 +667,7 @@ export function buildScene(placeId: string, night: boolean, name: string, sub: s
     },
     dispose: () => {
       dead = true;
+      lm.dispose?.();
       env?.dispose();
       shore?.dispose();
       for (const p of pools) {

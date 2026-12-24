@@ -352,6 +352,14 @@ export function* chunkSteps(f: StreetField, cx: number, cz: number, heightAt: (x
     }
   }
   if (!any) return null;
+  if (!R && !far) {
+    // 잔디·마사토·광장 가장자리가 격자대로 톱니지지 않게 이웃과 섞음 (칸 둘레 줄은 옆 칸과 맞도록 그대로)
+    const S = B.slice();
+    for (let j = 1; j < N; j++) for (let i = 1; i < N; i++) for (let q = 0; q < 3; q++) {
+      const v = (a: number, b: number) => S[((j + b) * n1 + i + a) * 4 + q];
+      B[(j * n1 + i) * 4 + q] = (v(0, 0) * 4 + (v(-1, 0) + v(1, 0) + v(0, -1) + v(0, 1)) * 2 + v(-1, -1) + v(1, -1) + v(-1, 1) + v(1, 1)) / 16;
+    }
+  }
   const pos: number[] = [], aA: number[] = [], aB: number[] = [], aC: number[] = [], aP: number[] = [], aD: number[] = [], nor: number[] = [], idx: number[] = [];
   type P = { u: number; v: number };
   const vtx = (p: P, kind: number, k0: number) => {

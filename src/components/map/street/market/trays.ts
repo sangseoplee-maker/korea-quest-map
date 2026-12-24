@@ -14,21 +14,25 @@ export interface MarketAssets {
 }
 let cache: Promise<MarketAssets> | null = null;
 export function loadMarket(aniso: number, small: boolean): Promise<MarketAssets> {
-  const t = { n: 0 }, to = small ? 176 : undefined;
-  cache ??= Promise.all([strip(["goods-c1.webp", "goods-c2.webp"], true, t, aniso, true, to), strip(["goods-n1.webp", "goods-n2.webp"], false, t, Math.min(4, aniso), true, to), kit("market.pack", t)])
-    .then(([C, N, k]) => ({ C, N, kit: k }))
-    .catch((e) => {
-      cache = null;
-      throw e;
-    });
+  cache ??= pullMarket(aniso, small).catch((e) => {
+    cache = null;
+    throw e;
+  });
   return cache;
 }
+/** 받아서 풀기만 (디오라마 창: 그리개가 따로라 나눠 쓰지 않음) */
+export async function pullMarket(aniso: number, small: boolean): Promise<MarketAssets> {
+  const t = { n: 0 }, to = small ? 176 : undefined;
+  const [C, N, k] = await Promise.all([strip(["goods-c1.webp", "goods-c2.webp"], true, t, aniso, true, to), strip(["goods-n1.webp", "goods-n2.webp"], false, t, Math.min(4, aniso), true, to), kit("market.pack", t)]);
+  return { C, N, kit: k };
+}
+export function dropMarket(a: MarketAssets) {
+  a.C.dispose();
+  a.N.dispose();
+  a.kit.forEach((l) => l.forEach((q) => q.geo.dispose()));
+}
 export function freeMarket() {
-  void cache?.then((a) => {
-    a.C.dispose();
-    a.N.dispose();
-    a.kit.forEach((l) => l.forEach((q) => q.geo.dispose()));
-  });
+  void cache?.then(dropMarket);
   cache = null;
 }
 
@@ -143,7 +147,8 @@ export class Trays {
   drop(k: string) {
     if (this.sets.delete(k)) this.at.set(1e9, 0);
   }
-  update(x: number, z: number, R: number) {
+  /** mid: 이 거리까지는 물건 높이가 살아 있는 판으로 */
+  update(x: number, z: number, R: number, mid = 17) {
     if (Math.hypot(this.at.x - x, this.at.y - z) < 1.2) return;
     this.at.set(x, z);
     const L = this.lod;
@@ -165,7 +170,7 @@ export class Trays {
       for (const t of l) {
         const d = Math.hypot(t.x - x, t.z - z);
         if (d > R) continue;
-        if (d > 17) add(L[2], t);
+        if (d > mid) add(L[2], t);
         else near.push({ t, d });
       }
     near.sort((a, b) => a.d - b.d);
