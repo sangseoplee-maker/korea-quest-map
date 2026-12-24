@@ -1,0 +1,342 @@
+"""출제 엔진 공통 부분: 문항 만들기 도구와 자동 검사."""
+import re, random, hashlib
+from collections import defaultdict, Counter
+
+CIRC = '①②③④⑤'
+KO = 'ㄱㄴㄷㄹㅁ'
+
+
+def has_final(w):
+    """마지막 글자 받침 여부(조사 고르기)."""
+    w = re.sub(r'[\s\'"’”)\]$}]+$', '', re.sub(r'<[^>]+>', '', str(w)))
+    if not w:
+        return False
+    c = w[-1]
+    if '가' <= c <= '힣':
+        return (ord(c) - 0xAC00) % 28 != 0
+    if c.isdigit():
+        return c in '013678'
+    return c.lower() in 'lmnr'
+
+
+def J(w, pair):
+    """J('사과','을/를') → '사과를'"""
+    a, b = pair.split('/')
+    if pair == '으로/로':
+        c = re.sub(r'<[^>]+>', '', str(w)).strip()[-1]
+        rieul = ('가' <= c <= '힣' and (ord(c) - 0xAC00) % 28 == 8) or c in '178'
+        return f'{w}{a if has_final(w) and not rieul else b}'
+    return f'{w}{a if has_final(w) else b}'
+
+
+class St:
+    """참·거짓 두 벌을 가진 진술. why는 두 경우 모두에 통하는 근거."""
+    __slots__ = ('k', 't', 'f', 'why', 'trap')
+
+    def __init__(self, k, t, f, why, trap='내용 왜곡'):
+        self.k, self.t, self.f, self.why, self.trap = k, t, f, why, trap
+
+
+def pool(rows, prefix=''):
+    return [St(f'{prefix}{i}', *r) for i, r in enumerate(rows)]
+
+
+def pick(rng, seq, n):
+    return rng.sample(list(seq), n)
+
+
+def tf5(rng, sts, positive=True, must=None):
+    """진술 5개로 5지선다. positive=True면 옳은 것 하나, 아니면 옳지 않은 것 하나."""
+    sts = list(sts)
+    if must is not None:
+        rest = [s for s in sts if s.k != must.k]
+        five = [must] + rng.sample(rest, 4)
+    else:
+        five = rng.sample(sts, 5)
+    key = five[0]
+    order = five[:]
+    rng.shuffle(order)
+    ch, why, trap = [], [], []
+    for s in order:
+        ok = (s is key) == positive
+        ch.append(s.t if ok else s.f)
+        why.append(s.why)
+        trap.append('' if ok else s.trap)
+    return dict(ch=ch, ans=order.index(key), why=why, trap=trap, key=key.k)
+
+
+COMBOS = [
+    ['ㄱ', 'ㄴ', 'ㄱ, ㄷ', 'ㄴ, ㄷ', 'ㄱ, ㄴ, ㄷ'],
+    ['ㄱ', 'ㄷ', 'ㄱ, ㄴ', 'ㄴ, ㄷ', 'ㄱ, ㄴ, ㄷ'],
+    ['ㄴ', 'ㄷ', 'ㄱ, ㄴ', 'ㄱ, ㄷ', 'ㄱ, ㄴ, ㄷ'],
+    ['ㄱ', 'ㄱ, ㄴ', 'ㄱ, ㄷ', 'ㄴ, ㄷ', 'ㄱ, ㄴ, ㄷ'],
+    ['ㄴ', 'ㄱ, ㄴ', 'ㄱ, ㄷ', 'ㄴ, ㄷ', 'ㄱ, ㄴ, ㄷ'],
+    ['ㄷ', 'ㄱ, ㄴ', 'ㄱ, ㄷ', 'ㄴ, ㄷ', 'ㄱ, ㄴ, ㄷ'],
+]
+COMBO4 = ['ㄱ, ㄴ', 'ㄱ, ㄷ', 'ㄴ, ㄷ', 'ㄴ, ㄹ', 'ㄷ, ㄹ', 'ㄱ, ㄹ']
+
+
+def bogi(rng, sts, truth=None):
+    """진술 3개(ㄱㄴㄷ) 합답형. sts: [(글, 참거짓, 근거, 함정)]"""
+    assert len(sts) == 3
+    right = ', '.join(KO[i] for i, s in enumerate(sts) if s[1])
+    cands = [c for c in COMBOS if right in c]
+    assert cands, '모두 거짓인 조합'
+    ch = rng.choice(cands)
+    why, trap = [], []
+    for c in ch:
+        chosen = [KO.index(x) for x in c.split(', ')]
+        bad = [i for i in range(3) if (i in chosen) != bool(sts[i][1])]
+        if not bad:
+            why.append(' '.join(f'{KO[i]}: {sts[i][2]}' for i in range(3)))
+            trap.append('')
+        else:
+            why.append(' '.join(
+                (f'{KO[i]}은 옳은데 빠졌다. ' if sts[i][1] else f'{KO[i]}은 옳지 않은데 골랐다. ') + sts[i][2]
+                for i in bad))
+            trap.append(sts[bad[0]][3] if len(sts[bad[0]]) > 3 else '자료 해석')
+    return dict(ch=list(ch), ans=ch.index(right), why=why, trap=trap,
+                box=[f'{KO[i]}. {s[0]}' for i, s in enumerate(sts)],
+                sol=' '.join(f'{KO[i]}은 {"옳다" if s[1] else "옳지 않다"}. {s[2]}' for i, s in enumerate(sts)))
+
+
+def bogi_from(rng, sts):
+    """St 목록에서 3개를 뽑아 참·거짓을 섞어 ㄱㄴㄷ을 만든다."""
+    three = rng.sample(sts, 3)
+    pat = rng.choice([(1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 1, 0), (1, 0, 1), (0, 1, 1), (1, 1, 1), (1, 0, 1), (0, 1, 1)])
+    r = bogi(rng, [((s.t if p else s.f), bool(p), s.why, s.trap) for s, p in zip(three, pat)])
+    r['key'] = '+'.join(sorted(s.k for s in three))
+    return r
+
+
+def shuffle_choices(rng, right, wrongs):
+    """right=(글, 근거), wrongs=[(글, 근거, 함정)] 4개."""
+    rows = [(right[0], right[1], '')] + [(w[0], w[1], w[2] if len(w) > 2 else '개념 혼동') for w in wrongs]
+    assert len(rows) == 5, len(rows)
+    rng.shuffle(rows)
+    return dict(ch=[r[0] for r in rows], why=[r[1] for r in rows], trap=[r[2] for r in rows],
+                ans=[r[2] for r in rows].index(''))
+
+
+def table(head, rows, cap=''):
+    h = ''.join(f'<th>{c}</th>' for c in head)
+    b = ''.join('<tr>' + ''.join(f'<td>{c}</td>' for c in r) + '</tr>' for r in rows)
+    return (f'<p class="cap">{cap}</p>' if cap else '') + f'<table class="dt"><thead><tr>{h}</tr></thead><tbody>{b}</tbody></table>'
+
+
+# ── 벡터 도식 ────────────────────────────────────────────
+def svg(w, h, body, label=''):
+    return (f'<svg class="fig" viewBox="0 0 {w} {h}" role="img" aria-label="{label}">' + body + '</svg>')
+
+
+def line(x1, y1, x2, y2, c='ax'):
+    return f'<line class="{c}" x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}"/>'
+
+
+def txt(x, y, s, a='middle', c=''):
+    return f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="{a}"{f" class={chr(34)}{c}{chr(34)}" if c else ""}>{s}</text>'
+
+
+def path(pts, c='c1'):
+    return f'<path class="{c}" d="M' + 'L'.join(f'{x:.1f} {y:.1f}' for x, y in pts) + '"/>'
+
+
+class Plot:
+    """축이 있는 작은 그래프."""
+
+    def __init__(s, x0, x1, y0, y1, w=300, h=200, pad=(38, 14, 34, 16)):
+        s.r = (x0, x1, y0, y1)
+        s.w, s.h, s.pad, s.b = w, h, pad, []
+
+    def X(s, x):
+        l, r = s.pad[0], s.w - s.pad[1]
+        return l + (x - s.r[0]) / (s.r[1] - s.r[0]) * (r - l)
+
+    def Y(s, y):
+        t, b = s.pad[3], s.h - s.pad[2]
+        return b - (y - s.r[2]) / (s.r[3] - s.r[2]) * (b - t)
+
+    def axes(s, xl='', yl='', xt=(), yt=()):
+        l, r, t, b = s.pad[0], s.w - s.pad[1], s.pad[3], s.h - s.pad[2]
+        s.b += [line(l, b, r, b), line(l, b, l, t)]
+        for v in xt:
+            v, lab = v if isinstance(v, tuple) else (v, v)
+            s.b += [line(s.X(v), b, s.X(v), b + 4), txt(s.X(v), b + 15, lab)]
+        for v in yt:
+            v, lab = v if isinstance(v, tuple) else (v, v)
+            s.b += [line(l - 4, s.Y(v), l, s.Y(v)), txt(l - 6, s.Y(v) + 4, lab, 'end')]
+        if xl: s.b.append(txt(r, s.h - 3, xl, 'end'))
+        if yl: s.b.append(txt(l - 30 if l > 34 else 2, 11, yl, 'start'))
+        return s
+
+    def cross(s, xl='x', yl='y'):
+        """원점을 지나는 두 축."""
+        x0, y0 = s.X(0), s.Y(0)
+        s.b += [line(s.pad[0] - 10, y0, s.w - 4, y0), line(x0, s.h - 8, x0, 6),
+                txt(s.w - 6, y0 + 14, f'<tspan class="it">{xl}</tspan>', 'end'), txt(x0 + 10, 14, f'<tspan class="it">{yl}</tspan>'),
+                txt(x0 - 8, y0 + 13, 'O')]
+        return s
+
+    def curve(s, f, a, b, c='c1', n=60):
+        pts = []
+        for i in range(n + 1):
+            x = a + (b - a) * i / n
+            y = f(x)
+            if s.r[2] - .001 <= y <= s.r[3] + .001:
+                pts.append((s.X(x), s.Y(y)))
+            elif pts:
+                s.b.append(path(pts, c)); pts = []
+        if len(pts) > 1: s.b.append(path(pts, c))
+        return s
+
+    def poly(s, pts, c='c1'):
+        s.b.append(path([(s.X(x), s.Y(y)) for x, y in pts], c)); return s
+
+    def dot(s, x, y, lab='', dx=0, dy=-7, open_=False):
+        s.b.append(f'<circle class="{"od" if open_ else "pd"}" cx="{s.X(x):.1f}" cy="{s.Y(y):.1f}" r="3"/>')
+        if lab: s.b.append(txt(s.X(x) + dx, s.Y(y) + dy, lab))
+        return s
+
+    def seg(s, x1, y1, x2, y2, c='ds'):
+        s.b.append(line(s.X(x1), s.Y(y1), s.X(x2), s.Y(y2), c)); return s
+
+    def text(s, x, y, t, a='middle', dx=0, dy=0):
+        s.b.append(txt(s.X(x) + dx, s.Y(y) + dy, t, a)); return s
+
+    def out(s, label=''):
+        return svg(s.w, s.h, ''.join(s.b), label)
+
+
+def bars(cats, series, unit='', w=300, h=170, names=None):
+    """묶은 막대그래프."""
+    m = max(max(r) for r in series) * 1.15
+    n, k = len(cats), len(series)
+    gw = (w - 40) / n
+    bw = min(26, gw * .7 / k)
+    b = [line(34, h - 26, w - 6, h - 26), line(34, 12, 34, h - 26)]
+    for i, c in enumerate(cats):
+        cx = 34 + gw * (i + .5)
+        b.append(txt(cx, h - 11, c))
+        for j, r in enumerate(series):
+            x = cx - bw * k / 2 + bw * j
+            y = (h - 26) - (h - 50) * r[i] / m
+            b.append(f'<rect class="b{j + 1}" x="{x:.1f}" y="{y:.1f}" width="{bw - 2:.1f}" height="{h - 26 - y:.1f}"/>')
+            b.append(txt(x + bw / 2 - 1, y - 4, r[i]))
+    b.append(txt(4, 10, f'({unit})', 'start') if unit else '')
+    if names:
+        for j, nm in enumerate(names):
+            b.append(f'<rect class="b{j + 1}" x="{w - 78 * (k - j)}" y="2" width="9" height="9"/>' + txt(w - 78 * (k - j) + 13, 10, nm, 'start'))
+    return svg(w, h, ''.join(b), '막대그래프')
+
+
+# ── 문항 은행 ────────────────────────────────────────────
+class Reject(Exception):
+    pass
+
+
+def plain(s):
+    return re.sub(r'\s+', '', re.sub(r'<[^>]+>', '', str(s)))
+
+
+REQ = ['s', 'g', 'fam', 'tpl', 'area', 'unit', 'type', 'pt', 'lv', 'sec', 'q', 'ans', 'sol', 'key', 'app', 'tip']
+
+
+def check(it):
+    """자동 검사. 문제가 있으면 이유를 돌려준다."""
+    for k in REQ:
+        if it.get(k) in (None, ''):
+            return f'빠진 칸 {k}'
+    if it.get('ch'):
+        if len(it['ch']) != 5: return '선택지 5개 아님'
+        if len({plain(c) for c in it['ch']}) != 5: return '선택지 중복'
+        if not 0 <= it['ans'] <= 4: return '정답 범위'
+        if len(it.get('why') or []) != 5 or any(not w for w in it['why']): return '선택지 해설 누락'
+        if len(it.get('trap') or []) != 5: return '함정 누락'
+        if it['trap'][it['ans']]: return '정답에 함정 표시'
+    else:
+        if not (isinstance(it['ans'], int) and 0 <= it['ans'] <= 999): return '단답 범위'
+        if not it.get('wr'): return '단답 대표 오답 누락'
+        if any(int(w[0]) == it['ans'] for w in it['wr']): return '단답 오답이 정답과 같음'
+    if not 1 <= it['lv'] <= 5: return '난도 범위'
+    blob = ' '.join(str(it.get(k, '')) for k in ('q', 'pas', 'box', 'ch', 'sol', 'why', 'key', 'app', 'tip')).replace('\\\\$', '').replace('\\$', '')
+    if re.search(r'None|nan|\{[a-z_]+\}(?!\))|undefined|Fraction\(', re.sub(r'\$[^$]*\$', '', blob)): return '깨진 글'
+    if blob.count('$') % 2: return '수식 짝 안 맞음'
+    return ''
+
+
+class Bank:
+    def __init__(self):
+        self.items, self.sig, self.rej = [], set(), Counter()
+
+    def add(self, it):
+        e = check(it)
+        if e:
+            self.rej[(it.get('tpl'), e)] += 1
+            return False
+        body = plain(it.get('pas', '')) + plain(it['q']) + plain(it.get('box', '')) + plain(it.get('fig', '')) + '|'.join(sorted(plain(c) for c in it.get('ch', []))) + plain(it.get('scr', ''))
+        h = hashlib.md5(body.encode()).hexdigest()
+        if h in self.sig:
+            self.rej[(it['tpl'], '같은 문항')] += 1
+            return False
+        self.sig.add(h)
+        self.items.append(it)
+        return True
+
+
+def fill(bank, gens, quota, seed, base, cap=None, max_try=60):
+    """gens: [(함수, 비중)] — 비중대로 돌며 quota개를 채운다. 함수는 rng를 받아 문항(또는 문항 목록)을 준다."""
+    rng = random.Random(seed)
+    n0 = len(bank.items)
+    tot = sum(w for _, w in gens)
+    want = {i: quota * w / tot for i, (_, w) in enumerate(gens)}
+    got = Counter()
+    dead = set()
+    made = 0
+    fam_n = Counter()
+    while made < quota:
+        live = [i for i in want if i not in dead]
+        if not live:
+            raise SystemExit(f'문항 부족: {base} {made}/{quota}')
+        i = max(live, key=lambda i: (want[i] - got[i]) / max(want[i], .1) + rng.random() * .05)
+        ok = False
+        for _ in range(max_try):
+            try:
+                r = gens[i][0](rng)
+            except Reject:
+                continue
+            rs = r if isinstance(r, list) else [r]
+            rs = [dict(base, **x) for x in rs]
+            if cap and any(fam_n[x['fam']] >= cap for x in rs):
+                continue
+            if len(rs) > quota - made:
+                rs = rs[: quota - made]
+            k = 0
+            for x in rs:
+                if bank.add(x):
+                    k += 1; fam_n[x['fam']] += 1
+            if k:
+                made += k; got[i] += k; ok = True
+                break
+        if not ok:
+            dead.add(i)
+    return bank.items[n0:]
+
+
+def bogi4(rng, rows):
+    """〈보기〉 네 개 중 옳은 두 개 고르기. rows: [(글, 참거짓, 근거, 함정)] 참 2개·거짓 2개"""
+    assert len(rows) == 4 and sum(bool(r[1]) for r in rows) == 2
+    rows = list(rows)
+    rng.shuffle(rows)
+    right = ', '.join(KO[i] for i, r in enumerate(rows) if r[1])
+    keep = rng.sample([c for c in COMBO4 if c != right], 4)
+    ch = [c for c in COMBO4 if c == right or c in keep]
+    why, trap = [], []
+    for c in ch:
+        idx = [KO.index(x) for x in c.split(', ')]
+        bad = [i for i in idx if not rows[i][1]]
+        if not bad:
+            why.append(' '.join(f'{KO[i]}: {rows[i][2]}' for i in idx)); trap.append('')
+        else:
+            why.append(' '.join(f'{KO[i]}은 옳지 않다. {rows[i][2]}' for i in bad)); trap.append(rows[bad[0]][3])
+    return dict(ch=ch, ans=ch.index(right), why=why, trap=trap, box=[f'{KO[i]}. {r[0]}' for i, r in enumerate(rows)],
+                sol=' '.join(f'{KO[i]}은 {"옳다" if r[1] else "옳지 않다"}. {r[2]}' for i, r in enumerate(rows)))
