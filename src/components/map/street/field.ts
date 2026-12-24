@@ -12,6 +12,9 @@ import { BACK, DOORS, fromF, inPass, inRect, joined, LEAF, passOf, PLINTH, POST,
 import { pondOf, type Pond } from "./pond";
 import { toLocal } from "@/lib/areas";
 import { infill } from "./infill";
+import { Rural } from "./rural";
+import { pitchOf, type Pitch } from "./village";
+import { hanokUnits } from "../hanokKit";
 import { Shore, WATER_Y } from "./shore";
 import { zoneAt, type StreetZone } from "./zones";
 
@@ -23,6 +26,7 @@ export interface FieldOpt {
   /** 실제 지형(산) 지역 */
   dem?: boolean;
   city: string;
+  area?: string;
   /** 토지 용도로 거리 성격을 나누지 않음 (경복궁 지역: 거리마다 이미 정해 둠) */
   plain?: boolean;
   /** 궁궐 문을 열고 마당·연못을 따로 짓는 지역 (경복궁·종로) */
@@ -102,6 +106,7 @@ export class StreetField {
   private sg = new Map<number, number[]>();
   private wallG = new Map<number, number[]>(); // 8m 칸 → 벽 [ax,az,bx,bz] 번호
   private walls: number[] = [];
+  private fence0 = 1e9;
   private bG = new Map<number, number[]>();
   /** 건물 번호 → 채마다의 통로 (궁궐 안 전각만) */
   readonly passes = new Map<number, (Pass | null)[]>();
@@ -123,6 +128,8 @@ export class StreetField {
   private hn: number;
   private hm: number;
   private hgt: Float32Array;
+  /** 강원·제주: 읍내·들판·숲 가리기와 담 (다른 곳은 null) */
+  readonly rural: Rural | null = null;
 
   constructor(
     public data: AreaData,
@@ -187,11 +194,18 @@ export class StreetField {
     if (opt.palace) this.doors = DOORS.map(([a, b, c, d]) => toLocal((a + c) / 2, (b + d) / 2, origin));
     if (!opt.plain) {
       this.data = { ...data, b: data.b.map((b, i) => this.fit(b, i)) };
+      const n = this.data.b.length;
       this.data.b.push(...infill(this));
+      if (opt.city === "gangwon" || opt.city === "jeju") this.data.b = this.data.b.map((b, i) => (i < n ? b : this.fit(b, i)));
     }
     this.buildWalls();
     if (this.shore) this.buildDecks();
     this.buildPaths();
+    if (opt.city === "gangwon" || opt.city === "jeju") {
+      this.rural = new Rural(this);
+      this.fence0 = this.walls.length;
+      this.rural.plan();
+    }
     this.buildStrolls();
   }
   /** 모래사장을 거니는 사람들의 길 (지도엔 없는 선, 바닥에 그리지 않음): 물가를 따라 8m·22m 안쪽 */
@@ -221,9 +235,12 @@ export class StreetField {
     }
   }
   private kinds: number[] = [];
+  /** 비탈지붕을 얹을 집 (강원·제주): 건물 번호 → 지붕 종류 */
+  readonly pitch = new Map<number, Pitch>();
   /** 건물 높이 다듬기: 동네마다 정한 작은 집 높이 한도, 물 위에 떠 있는 건물은 두 층까지 */
   private fit(b: number[], i: number) {
-    if (b[1] !== 0 || b[0] < 8) return b;
+    const rural = this.opt.city === "gangwon" || this.opt.city === "jeju";
+    if (b[1] !== 0 || (b[0] < 8 && !rural)) return b;
     let cx = 0, cz = 0, a = 0;
     const n = (b.length - 2) / 2;
     for (let k = 2, j = b.length - 2; k + 1 < b.length; j = k, k += 2) {
@@ -235,6 +252,13 @@ export class StreetField {
     const m = this.zone(cx, cz).maxH;
     if (m && Math.abs(a) < 520) H = Math.min(H, m * (0.62 + 0.38 * hash(i * 17 + 3)));
     if (this.shore && this.shore.d(cx, cz) < -4) H = Math.min(H, 7.5);
+    if (rural) {
+      const zn = this.zone(cx, cz), A = Math.abs(a) / 2, k = pitchOf(H, A, i, zn, this.opt.city === "jeju");
+      if (k >= 0 && !(H <= 11 && A > 24 && A < 420 && hash(i * 71 + 5) < zn.hanok) && hanokUnits(b.slice(2)).length) {
+        this.pitch.set(i, k as Pitch);
+        H = k === 2 ? 2.35 : H > 5.2 ? 5.5 : 2.75; // 벽 높이 (지붕은 따로)
+      }
+    }
     return H === b[0] ? b : [H, ...b.slice(1)];
   }
   /** 토지 용도: 1 주거 2 상업 3 공업 4 학교 5 공사장, 모르면 0 */
@@ -379,6 +403,7 @@ export class StreetField {
   }
   /** 산자락(숲 바닥)인가 */
   wild(x: number, z: number, hy: number, c: number, wall: number) {
+    if (this.rural) return c > 2 && wall > 1.5 && this.rural.nature(x, z) === 1;
     if (!this.opt.dem) return hy > 9 && c > 5 && wall > 5;
     if (c < 6 || wall < 3.9) return false;
     const e = 9, H = this.opt.heightAt;
@@ -635,11 +660,12 @@ export class StreetField {
   }
 
   /** 가장 가까운 벽까지 거리 (4m 넘으면 4) */
-  wall(x: number, z: number) {
+  wall(x: number, z: number, fence = true) {
     const l = this.wallG.get(key(Math.floor(x / 8), Math.floor(z / 8)));
     let d = 16;
     if (l)
       for (const i of l) {
+        if (!fence && i >= this.fence0) continue; // 길가 담은 빼고 건물 벽만
         const w = this.walls, ax = w[i], az = w[i + 1], dx = w[i + 2] - ax, dz = w[i + 3] - az;
         const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
         const qx = ax + dx * t - x, qz = az + dz * t - z;
@@ -712,7 +738,7 @@ export class StreetField {
     if (p >= 0) return p;
     const c = this.carriage(x, z);
     if (c < 0) return 0;
-    return this.raise(this.tmp[0], this.tmp[1]);
+    return this.raise(this.tmp[0], this.tmp[1]) * (this.rural ? this.rural.town(x, z) : 1);
   }
 
   /** 하늘이 보이는 정도 0~1 (둘레 10방향 건물 높이) — 땅 높이 y에서 */

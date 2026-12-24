@@ -220,6 +220,16 @@ function lookOf(h: number, area: number, i: number, z: StreetZone): Style | null
       const wall = r < 0.34 ? W.mosaic : r < 0.54 ? W.red : r < 0.72 ? W.ivory : r < 0.88 ? W.exposed : W.stucco;
       return { wall, win: r2 < 0.55 ? 2 : 0, bw: 2.6, fh: 3.2, gh: 3.6, shop: 0, tint: [0.86 + r3 * 0.12, 0.84 + r3 * 0.12, 0.8 + r3 * 0.12] };
     }
+    case "village": {
+      const wall = r < 0.36 ? W.stucco : r < 0.6 ? W.red : r < 0.76 ? W.ivory : r < 0.9 ? W.mosaic : W.exposed;
+      return { wall, win: r2 < 0.7 ? 0 : 2, bw: 2.8, fh: 2.8, gh: 2.8, shop: 0, tint: wall === W.stucco ? (r3 < 0.6 ? [1.05, 1.02, 0.94] : r3 < 0.8 ? [0.98, 0.9, 0.74] : [0.8, 0.92, 0.94]) : [0.95 + r3 * 0.1, 0.94 + r3 * 0.08, 0.92] };
+    }
+    case "jeju": {
+      const wall = r < 0.5 ? W.stucco : r < 0.72 ? W.palace : r < 0.84 ? W.exposed : W.ivory;
+      return { wall, win: r2 < 0.72 ? 0 : 11, bw: 2.7, fh: 2.8, gh: 2.8, shop: 0, tint: wall === W.palace ? [0.3, 0.29, 0.285] : wall === W.stucco ? (r3 < 0.62 ? [1.1, 1.09, 1.04] : r3 < 0.82 ? [1.04, 0.95, 0.76] : [0.72, 0.9, 0.98]) : [1, 0.99, 0.96] };
+    }
+    case "choga":
+      return { wall: W.palace, win: 10, bw: 2.5, fh: 2.6, gh: 2.4, shop: 0, tint: r < 0.85 ? [0.32, 0.31, 0.3] : [0.7, 0.62, 0.5] };
     case "china":
       return { wall: r < 0.5 ? W.red : r < 0.8 ? W.stucco : W.ivory, win: r2 < 0.5 ? 10 : 2, bw: 2.6, fh: 3.2, gh: 3.7, shop: 0, tint: r < 0.5 ? [1.1, 0.7, 0.62] : r < 0.8 ? [1.15, 0.42, 0.34] : [1.05, 0.95, 0.74] };
     case "glass":
@@ -277,7 +287,7 @@ export function buildWalls(f: StreetField, ids: number[], heightAt: (x: number, 
   const r = new Float64Array(4);
   for (const i of ids) {
     const b = f.data.b[i];
-    const H0 = Math.max(3.4, b[0]);
+    const pitched = f.pitch.has(i), H0 = Math.max(pitched ? 2.3 : 3.4, b[0]);
     let area = 0, cx = 0, cz = 0;
     const n = (b.length - 2) / 2;
     for (let k = 2, j = b.length - 2; k + 1 < b.length; j = k, k += 2) {
@@ -295,7 +305,7 @@ export function buildWalls(f: StreetField, ids: number[], heightAt: (x: number, 
     let mL = 0;
     if (st.apt) for (let k = 0; k < n; k++) mL = Math.max(mL, Math.hypot(b[2 + ((k + 1) % n) * 2] - b[2 + k * 2], b[3 + ((k + 1) % n) * 2] - b[3 + k * 2]));
     const g0 = y0 + f.base(i, heightAt);
-    const par = H0 > 7 ? 0.85 : 0.35;
+    const par = pitched ? 0.04 : H0 > 7 ? 0.85 : 0.35;
     const gh = Math.min(st.gh, H0 - par);
     const nf = Math.max(0, Math.round((H0 - par - gh) / st.fh));
     const fh = nf ? (H0 - par - gh) / nf : 3;
@@ -323,7 +333,7 @@ export function buildWalls(f: StreetField, ids: number[], heightAt: (x: number, 
       const lively = zn.craft || zn.look === "market" || (zn.look === "young" && zn.nocar);
       const pk = !!st.pilotis && face && r[0] > 9 && hash(i * 37 + 9) < 0.5; // 빌라 1층 주차 필로티
       const rise = f.opt.plain ? 0 : y0 + heightAt(mx + nx, mz + nz) - g0; // 비탈: 이 벽 앞 땅이 1층 바닥보다 얼마나 높은가
-      const shop = !pk && face && rise > -0.6 && rise < 0.45 && !st.apt && (big || H0 < 60) && st.win !== 8 && (lively || r[0] < 13 || hash(i * 31 + 1) < (zn.look === "villa" ? (zn.id === "home" ? 0.2 : 0.5) : zn.look === "pastel" || zn.look === "white" ? 0.24 : 0.62));
+      const shop = !pk && face && rise > -0.6 && rise < 0.45 && !st.apt && (big || H0 < 60) && st.win !== 8 && (lively || r[0] < 13 || hash(i * 31 + 1) < (zn.look === "villa" ? (zn.id === "home" ? 0.2 : 0.5) : zn.look === "pastel" || zn.look === "white" ? 0.24 : zn.look === "jeju" || zn.look === "village" ? (pitched ? 0.12 : 0.42) : zn.look === "choga" ? 0.1 : 0.62));
       const flag = pk ? 2 : shop || (st.apt && big && face) ? (big ? 4 : 1) : 0;
       const blind = st.apt && L < mL * 0.42 && L < 16;
       const v0 = pos.length / 3;

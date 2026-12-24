@@ -40,6 +40,9 @@ import { StreetSky } from "./sky";
 import { BODY, DROP as FALL, Solid, type SolidKind } from "./solid";
 import { buildPalaceWalls, buildWires, palaceWallMaterial } from "./walls";
 import { buildRoofs, roofMaterial } from "./roofs";
+import { coastLook, HERB, placeCoast, plantHerbs, type CoastLook } from "./coast";
+import { buildFences, fenceMaterial } from "./stonewall";
+import { buildVillage, villageMaterial } from "./village";
 
 export interface StreetHost {
   renderer: THREE.WebGLRenderer;
@@ -69,6 +72,13 @@ const DROP = 0.12; // 청계천 모형은 지도의 길 높이(0.62)에 맞춰�
 const TILE = 128;
 /** 궁궐 문을 열고 모형 벽에서 막히게 하는 지역 */
 const PALACE = new Set(["gyeongbok", "jongno"]);
+const isRural = (a: AreaMeta) => cityOf(a) === "gangwon" || cityOf(a) === "jeju";
+/** 먼 나무 그림판에 찍어 두는 나무 (앞의 넷은 모든 도시, 뒤는 강원·제주) */
+const FAR_TREES = ["t_ginkgo0", "t_zelkova0", "t_pine0", "t_pine1", "t_palm0", "t_palm1", "t_citrus0", "t_ever0"];
+const farCell = (k: string) => (k === "t_ever1" ? 7 : Math.max(0, FAR_TREES.indexOf(k)));
+/** 강원·제주 나무·풀의 잎 그림 번호 (leaf-coast.webp는 4번부터) */
+const LEAVES: Record<string, number> = { t_palm0: 4, t_palm1: 4, t_citrus0: 5, t_ever0: 5, t_ever1: 5, t_reed0: 6, t_canola0: 7, t_tuft0: 8 };
+const HERBS = new Set(["t_reed0", "t_canola0", "t_tuft0"]);
 const tmpV = new THREE.Vector3();
 const tmpB = new THREE.Box3();
 
@@ -111,6 +121,8 @@ export class StreetWorld {
   private sky: StreetSky;
   private fall = new StreetFall();
   private post: StreetPost;
+  /** 강원·제주: 모래·바위·바다 빛 (다른 곳은 null) */
+  private look: CoastLook | null = null;
   private mats: ReturnType<StreetWorld["makeMats"]>;
   private jobs: { d: number; run: () => void }[] = [];
   private jobsAt = new THREE.Vector2(1e9, 0);
@@ -145,15 +157,15 @@ export class StreetWorld {
 
   /** alive: 받는 사이 걷기를 끝냈으면 짓지 않고 null */
   static async create(h: StreetHost, alive: () => boolean): Promise<StreetWorld | null> {
-    const [a, ring] = await Promise.all([loadAssets(Math.min(8, h.renderer.capabilities.getMaxAnisotropy())), fetchRing(h.area.id)]);
+    const [a, ring] = await Promise.all([loadAssets(Math.min(8, h.renderer.capabilities.getMaxAnisotropy()), isRural(h.area)), fetchRing(h.area.id)]);
     return alive() ? new StreetWorld(h, a, ring) : null;
   }
 
   private makeMats(a: Assets) {
     const fac = facadeMaterial(a);
     patchFacadeHead(fac);
-    const ground = groundMaterial(a);
-    setSeason(ground, this.h.season === "winter" ? 1 : this.h.season === "autumn" ? 0.45 : 0);
+    const ground = groundMaterial(a, this.look ?? undefined);
+    setSeason(ground, (this.h.season === "winter" ? 1 : this.h.season === "autumn" ? 0.45 : 0) * (this.look?.kind === 2 ? 0.45 : 1)); // 제주는 겨울에도 반쯤 푸름
     return {
       ground,
       marks: marksMaterial(),
@@ -169,6 +181,7 @@ export class StreetWorld {
       obj: objectMaterial(),
       tree: treeMaterial(a),
       treeD: treeDepth(a),
+      ...(this.look ? { village: villageMaterial(), fence: fenceMaterial() } : {}),
     };
   }
 
@@ -178,6 +191,7 @@ export class StreetWorld {
     ring: RingData | null,
   ) {
     holdAssets();
+    this.look = isRural(h.area) ? coastLook(cityOf(h.area), h.area.id) : null;
     this.tint = new Tint(h.season);
     const r = h.renderer;
     this.sky = new StreetSky(r);
@@ -209,7 +223,7 @@ export class StreetWorld {
     const cleared = (x: number, z: number, but?: string) => h.cleared(x, z, but ? new Set([...real, but]) : real) || own.some((b) => inPoly(b, x, z, 2)) || inHall(this.halls, x, z);
     const court = this.firm ? courts(h.data, h.origin) : { walls: [], pads: [], shrine: null };
     const f = (this.field = new StreetField(h.data, h.hw, h.hd, h.origin, cleared, {
-      y0: Y0, heightAt: h.heightAt, over: h.stream && streamOver(h.stream), dem: h.dem, city: cityOf(h.area), plain: h.area.id === "gyeongbok",
+      y0: Y0, heightAt: h.heightAt, over: h.stream && streamOver(h.stream), dem: h.dem, city: cityOf(h.area), area: h.area.id, plain: h.area.id === "gyeongbok",
       aisle: this.market ? (x, z) => inAisle(this.market!, x, z) : undefined,
       palace: this.firm ? { yards: yardsOf(this.halls), pads: [...palacePads(h.landmarks, this.halls), ...court.pads], courts: court.walls, shrine: court.shrine } : undefined,
     }));
@@ -224,6 +238,7 @@ export class StreetWorld {
     this.stops = mk.stops;
     this.scene.add(mk.group);
     this.placed = placeStreet(f, this.stops, this.H, Y0, h.trees);
+    if (this.look) placeCoast(f, this.look, this.H, Y0, this.placed);
     const wires = buildWires(this.placed.wires);
     if (wires) this.scene.add(wires);
     this.life = new Life(f, a, this.stops, this.H, Y0, h.season === "winter", this.mats);
@@ -233,7 +248,7 @@ export class StreetWorld {
         return this.solid?.floorKind ? y : h;
       };
     this.scene.add(this.life.group);
-    if (f.shore) this.extra(buildWater(f.shore, cityOf(h.area) !== "seoul"));
+    if (f.shore) this.extra(buildWater(f.shore, cityOf(h.area) !== "seoul", this.look?.sea));
     const br = buildBridges(f, Y0, this.mats.roof);
     if (br) this.extra(br);
     this.extra(buildBackdrop({ origin: h.origin, hw: h.hw, hd: h.hd, winter: h.season === "winter", city: cityOf(h.area), dem: h.dem, soft: !f.opt.plain, edgeY: (x, z) => Y0 + h.heightAt(x, z), water: !!f.shore, ring }));
@@ -304,6 +319,8 @@ export class StreetWorld {
       if (m) this.scene.add(m);
       const rf = buildRoofs(f, ids, this.H, Y0, mats.roof);
       if (rf) this.scene.add(rf);
+      const vl = mats.village && buildVillage(f, ids, this.H, Y0, mats.village);
+      if (vl) this.scene.add(vl);
       for (const o of buildSigns(shops, mats.sign, mats.awn)) {
         this.scene.add(o);
         this.small.push({ o, x: tx, z: tz, d: 230 });
@@ -380,7 +397,8 @@ export class StreetWorld {
   // ───────── 물건·나무 통
   private makePools() {
     const { a, mats } = this;
-    const cap: Record<string, number> = { s_bollard: 90, s_bollard2: 90, s_ac: 260, s_bike: 60, s_pole: 40, s_lamp: 40, s_lantern: 70, s_planter: 90, s_aframe: 70 };
+    const herb: Record<string, number> = { t_reed0: 2400, t_canola0: 2400, t_tuft0: 1600, t_citrus0: 240 };
+    const cap: Record<string, number> = { s_crag0: 90, s_crag1: 90, s_crag2: 90, s_tetra: 160, s_boat: 24, s_boatl: 24, s_haru: 16, s_bollard: 90, s_bollard2: 90, s_ac: 260, s_bike: 60, s_pole: 40, s_lamp: 40, s_lantern: 70, s_planter: 90, s_aframe: 70 };
     for (const [k, l] of a.kit) {
       if (k.startsWith("s_") && k !== "s_taxisign") {
         let g = l[0].geo;
@@ -395,7 +413,7 @@ export class StreetWorld {
         this.scene.add(p.mesh);
       }
       if (k.startsWith("t_")) {
-        const p = new Pool(l[0].geo, mats.tree, 60, { iA: 4, iT: 3 }, true, mats.treeD);
+        const p = new Pool(l[0].geo, mats.tree, herb[k] ?? 60, { iA: 4, iT: 3 }, !HERBS.has(k), mats.treeD);
         this.trees.set(k, p);
         this.scene.add(p.mesh);
       }
@@ -406,7 +424,8 @@ export class StreetWorld {
   private bakeTrees() {
     const r = this.h.renderer;
     const N = 256;
-    const rt = new THREE.WebGLRenderTarget(N * 4, N, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+    const L = this.look ? FAR_TREES : FAR_TREES.slice(0, 4);
+    const rt = new THREE.WebGLRenderTarget(N * L.length, N, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     const s = new THREE.Scene();
     s.add(new THREE.HemisphereLight(0xffffff, 0xb8b4a8, 3.1));
     const cam = new THREE.OrthographicCamera(-6, 6, 12, 0, 0.1, 40);
@@ -418,7 +437,7 @@ export class StreetWorld {
     const night = U.uNight.value;
     U.uNight.value = 0;
     const W = this.leafSet();
-    ["t_ginkgo0", "t_zelkova0", "t_pine0", "t_pine1"].forEach((k, i) => {
+    L.forEach((k, i) => {
       const p = new Pool(this.a.kit.get(k)![0].geo, this.mats.tree, 1, { iA: 4, iT: 3 }, false);
       const w = W(k, 0.4);
       p.add(k.startsWith("t_pine") ? -1 : 0, 0.15, 0, 0.7, 1, { iA: w.a, iT: w.t });
@@ -441,7 +460,7 @@ export class StreetWorld {
     r.setClearColor(cc, ca);
     this.atlas = rt;
     const q = new THREE.PlaneGeometry(12, 12).translate(0, 6, 0);
-    this.far = new Pool(q, billboardMaterial(rt.texture), 1600, { iA: 4 }, false);
+    this.far = new Pool(q, billboardMaterial(rt.texture, L.length), this.look ? 2600 : 1600, { iA: 4 }, false);
     this.far.mesh.renderOrder = 2;
     this.scene.add(this.far.mesh);
   }
@@ -451,6 +470,12 @@ export class StreetWorld {
     const s = this.h.season;
     return (k: string, h: number): { a: [number, number, number, number]; t: [number, number, number] } => {
       const pine = k.startsWith("t_pine"), gk = k.startsWith("t_ginkgo");
+      const ln = LEAVES[k];
+      if (ln) {
+        const j = this.look?.kind === 2, dry = s === "winter" ? (j ? 0.35 : 1) : s === "autumn" ? (j ? 0.25 : 0.6) : 0, m = (a: number, b: number) => a + (b - a) * dry;
+        const t: [number, number, number] = k === "t_tuft0" ? [m(0.42, 1.0) + h * 0.12, m(0.66, 0.8), m(0.2, 0.46)] : k === "t_reed0" ? [m(0.6, 1.02), m(0.92, 0.94), m(0.5, 0.82)] : k === "t_citrus0" ? [0.9, 1.0, 0.7] : k.startsWith("t_ever") ? [0.72 + h * 0.3, 0.86 + h * 0.14, 0.62] : [1, 1, 0.92];
+        return { a: [ln, h, 1, 0], t };
+      }
       if (pine) return { a: [2, h, 1, 0], t: [0.42 + h * 0.12, 0.56, 0.34] };
       if (s === "winter") return { a: [3, h, 1, 0], t: [1, 1, 1] };
       if (s === "autumn") return gk ? { a: [0, h, 1, 0], t: [2.6 + h * 0.5, 1.9 + h * 0.25, 0.4] } : { a: [1, h, 1, 0], t: [2.3 - h * 0.5, 0.95 + h * 0.35, 0.45] };
@@ -460,6 +485,32 @@ export class StreetWorld {
   }
 
   private planted = new Set<string>();
+  private herbs = new Spots();
+  private herbed = new Set<string>();
+  private plantHerbs(x: number, z: number, R: number) {
+    for (let i = Math.floor((x - R - 8) / HERB); i <= Math.floor((x + R + 8) / HERB); i++)
+      for (let j = Math.floor((z - R - 8) / HERB); j <= Math.floor((z + R + 8) / HERB); j++) {
+        const k = i + "," + j;
+        if (this.herbed.has(k)) continue;
+        this.herbed.add(k);
+        plantHerbs(this.field, i, j, this.H, Y0, this.herbs, this.placed.trees);
+      }
+  }
+  private fenceAt = new THREE.Vector2(1e9, 0);
+  /** 둘레 담 짓기: 40m쯤 옮길 때마다 새로 들어온 줄만 (한 번에 조금씩) */
+  private fences(x: number, z: number, ms: number) {
+    const R = this.field.rural;
+    if (!R || !this.mats.fence || Math.hypot(this.fenceAt.x - x, this.fenceAt.y - z) < 40) return;
+    const { list, done } = R.near(x, z, 200, ms);
+    if (list.length) {
+      const m = buildFences(this.field, list, this.H, Y0, this.mats.fence);
+      if (m) {
+        this.scene.add(m);
+        this.small.push({ o: m, x: m.geometry.boundingSphere!.center.x, z: m.geometry.boundingSphere!.center.z, d: 420 });
+      }
+    }
+    if (done) this.fenceAt.set(x, z);
+  }
   /** 둘레 산자락에 숲을 심음 (한 번에 몇 칸씩, 가까운 칸부터) */
   private woods(x: number, z: number) {
     if (this.field.opt.plain) return;
@@ -516,9 +567,21 @@ export class StreetWorld {
     };
     this.placed.trees.near(x, z, 620, tree);
     this.plants.near(x, z, 420, tree);
+    if (this.look) {
+      // 들풀·억새: 가까이만
+      const R2 = this.q >= 3 ? 26 : this.q >= 2 ? 36 : 48;
+      this.plantHerbs(x, z, R2);
+      const L: { i: Item; d: number }[] = [];
+      this.herbs.near(x, z, R2, (i, d) => L.push({ i, d }));
+      L.sort((p, q) => p.d - q.d);
+      for (const { i, d } of L) {
+        const w = W(i.k, i.a[1]);
+        this.trees.get(i.k)!.add(i.x, i.y, i.z, i.ry, i.s * Math.min(1, (R2 - d) / 9 + 0.15), { iA: w.a, iT: w.t });
+      }
+    }
     // 나무가 자리보다 많으면 가까운 것부터
-    if (farT.length > 1600) farT.sort((p, q) => p.d - q.d);
-    for (const { i } of farT) if (this.far && this.far.add(i.x, i.y, i.z, 0, i.s, { iA: [i.k.startsWith("t_pine") ? (i.k.endsWith("0") ? 2 : 3) : i.k.startsWith("t_g") ? 0 : 1, 0, 0, 0] }) < 0) break;
+    if (farT.length > (this.look ? 2600 : 1600)) farT.sort((p, q) => p.d - q.d);
+    for (const { i } of farT) if (this.far && this.far.add(i.x, i.y, i.z, 0, i.s, { iA: [farCell(i.k), 0, 0, 0] }) < 0) break;
     for (const p of this.props.values()) p.flush();
     for (const p of this.trees.values()) p.flush();
     this.far?.flush();
@@ -566,6 +629,7 @@ export class StreetWorld {
     this.stream = st ? -4.3 : 0;
     this.setMe(look);
     this.solids(x, z, 700);
+    this.fences(x, z, 500);
     this.nearGround(x, z, 900);
     this.work(x, z, 900, 120);
     this.propsAt.set(1e9, 0);
@@ -897,6 +961,7 @@ export class StreetWorld {
     this.stand.x = p.x;
     this.stand.y = p.y;
     this.stand.z = p.z;
+    this.fences(p.x, p.z, 3);
     this.nearGround(p.x, p.z, 4);
     this.work(p.x, p.z, this.t0 < 1 ? 14 : 4);
     if (!this.far) this.bakeTrees();
@@ -1045,7 +1110,7 @@ export class StreetWorld {
     this.sun.dispose();
     this.scene.clear();
     for (const o of this.extras) (o.userData.dispose as (() => void) | undefined)?.();
-    for (const m of Object.values(this.mats)) m.dispose();
+    for (const m of Object.values(this.mats)) m?.dispose();
     releaseAssets(this.a);
   }
 }

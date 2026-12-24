@@ -297,6 +297,12 @@ export class Life {
         const rx = Math.cos(m.ry), rz = -Math.sin(m.ry);
         const tx = m.still > 0 ? m.x + Math.sin(m.ry) * 0.95 : m.x + rx * 0.62, tz = m.still > 0 ? m.z + Math.cos(m.ry) * 0.95 : m.z + rz * 0.62;
         const j = d > 95 ? 1 : Math.min(1, dt * 4);
+        if (Math.hypot(tx - p.x, tz - p.z) > 9) {
+          // 짝이 멀리 옮겨 갔으면 바로 그 옆으로 (예전 높이로 공중에 떠 있지 않게)
+          p.x = tx;
+          p.z = tz;
+          p.y = this.under(tx, tz);
+        }
         const ox = p.x, oz = p.z;
         p.x += (tx - p.x) * j;
         p.z += (tz - p.z) * j;

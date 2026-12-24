@@ -249,6 +249,10 @@ export class Shore {
     return (A[k] * (1 - u) + A[k + 1] * u) * (1 - v) + (A[k + this.n] * (1 - u) + A[k + this.n + 1] * u) * v;
   }
 
+  /** 물가 토막들 [ax, az, bx, bz] */
+  *edges(): Generator<[number, number, number, number]> {
+    for (let i = 0; i + 3 < this.seg.length; i += 4) yield [this.seg[i], this.seg[i + 1], this.seg[i + 2], this.seg[i + 3]];
+  }
   water(x: number, z: number) {
     const hit = (l: Box[]) => l.some((b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && inP(b.p, x, z));
     return hit(this.bx) && !(this.lx.length && hit(this.lx));

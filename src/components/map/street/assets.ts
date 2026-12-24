@@ -36,13 +36,18 @@ export interface Assets {
   bytes: number;
 }
 
-async function strip(file: string, srgb: boolean, tally: { n: number }, aniso: number, clamp = false): Promise<THREE.DataArrayTexture> {
-  const r = await fetch(url(file));
-  if (!r.ok) throw new Error(`${file} ${r.status}`);
-  const blob = await r.blob();
-  tally.n += blob.size;
-  const bmp = await createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
-  const w = bmp.width, n = Math.round(bmp.height / w);
+async function strip(files: string | string[], srgb: boolean, tally: { n: number }, aniso: number, clamp = false): Promise<THREE.DataArrayTexture> {
+  const bmps = await Promise.all(
+    [files].flat().map(async (file) => {
+      const r = await fetch(url(file));
+      if (!r.ok) throw new Error(`${file} ${r.status}`);
+      const blob = await r.blob();
+      tally.n += blob.size;
+      return createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+    }),
+  );
+  // 여러 장이면 뒤에 이어 붙임 (칸 크기는 같음)
+  const w = bmps[0].width, cells = bmps.flatMap((b) => Array.from({ length: Math.round(b.height / w) }, (_, i) => [b, i] as const)), n = cells.length;
   const cv = document.createElement("canvas");
   cv.width = w;
   cv.height = w;
@@ -52,10 +57,10 @@ async function strip(file: string, srgb: boolean, tally: { n: number }, aniso: n
     // 그림은 위가 0행, 텍스처는 아래가 v=0 → 뒤집어 넣음
     x.setTransform(1, 0, 0, -1, 0, w);
     x.clearRect(0, 0, w, w);
-    x.drawImage(bmp, 0, i * w, w, w, 0, 0, w, w);
+    x.drawImage(cells[i][0], 0, cells[i][1] * w, w, w, 0, 0, w, w);
     data.set(x.getImageData(0, 0, w, w).data, i * w * w * 4);
   }
-  bmp.close();
+  bmps.forEach((b) => b.close());
   const t = new THREE.DataArrayTexture(data, w, w, n);
   t.format = THREE.RGBAFormat;
   t.type = THREE.UnsignedByteType;
@@ -74,9 +79,9 @@ async function strip(file: string, srgb: boolean, tally: { n: number }, aniso: n
   return t;
 }
 
-async function kit(tally: { n: number }): Promise<Map<string, Lod[]>> {
-  const r = await fetch(url("kit.pack"));
-  if (!r.ok) throw new Error(`kit ${r.status}`);
+async function kit(file: string, tally: { n: number }): Promise<Map<string, Lod[]>> {
+  const r = await fetch(url(file));
+  if (!r.ok) throw new Error(`${file} ${r.status}`);
   const z = await r.blob();
   tally.n += z.size;
   // 압축해 둔 묶음을 풂 (서버가 이미 풀어 준 경우엔 그대로).
@@ -120,10 +125,14 @@ async function kit(tally: { n: number }): Promise<Map<string, Lod[]>> {
 }
 
 let cache: Promise<Assets> | null = null;
-export function loadAssets(aniso: number): Promise<Assets> {
+let coastal = false;
+/** coast: 강원·제주에서만 쓰는 모형·잎 그림도 (야자·귤나무·억새·갯바위·고깃배…) */
+export function loadAssets(aniso: number, coast = false): Promise<Assets> {
+  if (cache && coast && !coastal) cache = null; // 다른 도시에서 받아 둔 것엔 바닷가 모형이 없음
+  if (!cache) coastal = coast;
   cache ??= (async () => {
     const t = { n: 0 };
-    const [groundC, groundN, wallC, wallN, winC, winM, shopC, shopM, room, leaf, k] = await Promise.all([
+    const [groundC, groundN, wallC, wallN, winC, winM, shopC, shopM, room, leaf, k, more] = await Promise.all([
       strip("ground-c.webp", true, t, aniso),
       strip("ground-n.webp", false, t, aniso),
       strip("wall-c.webp", true, t, aniso),
@@ -133,9 +142,11 @@ export function loadAssets(aniso: number): Promise<Assets> {
       strip("shop-c.webp", true, t, aniso, true),
       strip("shop-m.webp", false, t, Math.min(4, aniso), true),
       strip("room.webp", true, t, 1, true),
-      strip("leaf.webp", true, t, Math.min(4, aniso), true),
-      kit(t),
+      strip(coast ? ["leaf.webp", "leaf-coast.webp"] : "leaf.webp", true, t, Math.min(4, aniso), true),
+      kit("kit.pack", t),
+      coast ? kit("coast.pack", t) : null,
     ]);
+    more?.forEach((v, n) => k.set(n, v));
     return { groundC, groundN, wallC, wallN, winC, winM, shopC, shopM, room, leaf, kit: k, bytes: t.n };
   })();
   cache.catch(() => (cache = null));

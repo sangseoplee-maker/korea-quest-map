@@ -3,18 +3,18 @@ import * as THREE from "three";
 import { streetMaterial } from "./lit";
 import { Shore, WATER_Y } from "./shore";
 
-export function buildWater(S: Shore, sea: boolean): THREE.Group {
+export function buildWater(S: Shore, sea: boolean, tone?: [number, number, number]): THREE.Group {
   const g = new THREE.Group();
   const { t, rect } = S.texture();
   const mat = streetMaterial(
     {
       key: "water",
-      uniforms: { tSh: { value: t }, uRect: { value: rect }, uSea: { value: sea ? 1 : 0 }, uExt: { value: new THREE.Vector2(S.hw, S.hd) } },
+      uniforms: { tSh: { value: t }, uRect: { value: rect }, uSea: { value: sea ? 1 : 0 }, uTone: { value: new THREE.Vector3(...(tone ?? [0.055, 0.17, 0.17])) }, uClear: { value: tone && tone[1] > 0.22 ? 1 : 0 }, uExt: { value: new THREE.Vector2(S.hw, S.hd) } },
       vertHead: "attribute float aSea; varying float vSea;",
       vertEnd: "vSea = aSea;",
       fragHead: `
 varying float vSea;
-uniform sampler2D tSh; uniform vec4 uRect; uniform float uSea; uniform vec2 uExt;
+uniform sampler2D tSh; uniform vec4 uRect; uniform float uSea; uniform vec2 uExt; uniform vec3 uTone; uniform float uClear;
 vec2 wv(vec2 p, float t){ // 물결 기울기: 흐르는 잔물결 네 겹
   float e = 0.35;
   vec2 a = p + vec2(t * 0.55, t * 0.22), b = p * 0.93 - vec2(t * 0.31, t * 0.5);
@@ -46,8 +46,9 @@ vec2 wv(vec2 p, float t){ // 물결 기울기: 흐르는 잔물결 네 겹
   foam = max(foam, (1.0 - sand) * uS * (1.0 - smoothstep(0.2, 2.6, d + (vn(P * 0.6 + T * 0.3) - 0.5) * 3.2)) * lace * 0.8); // 갯바위·안벽에 부딪는 물거품
   float cap = uS * smoothstep(0.80, 0.90, vn(P * 0.21 + vec2(T * 0.35, T * 0.12))) * smoothstep(0.55, 0.75, big) * (1.0 - smoothstep(0.4, 3.0, px));
   vec3 deep = mix(vec3(0.030, 0.052, 0.046), vec3(0.010, 0.052, 0.080), uS);
-  vec3 shal = mix(vec3(0.075, 0.095, 0.070), vec3(0.055, 0.170, 0.170), uS);
-  vec3 c = mix(shal, deep, smoothstep(1.0, mix(14.0, 42.0, uS), d)) * (0.8 + 0.4 * big);
+  vec3 shal = mix(vec3(0.075, 0.095, 0.070), uTone, uS);
+  vec3 c = mix(shal, deep, smoothstep(1.0, mix(14.0, mix(42.0, 62.0, uClear), uS), d)) * (0.8 + 0.4 * big);
+  c = mix(c, c * vec3(0.45, 0.55, 0.6), uClear * uS * smoothstep(0.52, 0.62, fbm(P * 0.03 + 4.0)) * smoothstep(6.0, 26.0, d) * 0.7); // 맑은 물 밑 검은 여
   c = mix(c, vec3(0.30, 0.27, 0.20), sand * (1.0 - smoothstep(0.0, 6.0, d)) * 0.55);
   c = mix(c, vec3(0.80, 0.83, 0.84), clamp(foam + cap * 0.35, 0.0, 1.0) * 0.92);
   diffuseColor.rgb = c * mix(1.0, 0.5, uNight * 0.4);

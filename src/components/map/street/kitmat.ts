@@ -125,6 +125,10 @@ export function objectMaterial() {
     float on = abs(grn - (veh > 0.5 ? vI.y : 1.0 - vI.y)) < 0.5 ? 1.0 : 0.0;
     vec3 lc = grn > 0.5 ? vec3(0.03, 1.0, 0.45) : vec3(1.0, 0.05, 0.03);
     sEmis = lc * on * 2.2; c = lc * 0.06; sRough = 0.3;
+  } else if (vM > 11.5) { // 바위
+    vec3 q = vL * 3.1 + vI.z * 40.0; float a = vn(q.xy + q.z * 0.7) * 0.6 + vn(q.zy * 2.7 + q.x) * 0.4, b = vn(vL.xz * 23.0 + vL.y * 19.0);
+    c *= (0.5 + 0.85 * a) * (0.78 + 0.44 * b); sRough = 0.93; sSpec = 0.03;
+    float wl = 1.0 - smoothstep(-0.35, 0.45, vW.y + a * 0.25); c *= 1.0 - 0.55 * wl; sRough = mix(sRough, 0.4, wl); // 물에 젖은 밑동
   } else { c = mix(vec3(0.07, 0.13, 0.04), vec3(0.16, 0.2, 0.07), n); }
   diffuseColor.rgb = c;
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.83, 0.88), uSnow * smoothstep(0.6, 0.9, (vec4(normal, 0.0) * viewMatrix).y) * 0.85);
@@ -155,7 +159,7 @@ export function treeMaterial(a: Assets) {
     float px = length(fwidth(vUvL)) * 512.0;
     float fr = smoothstep(1.0, 5.0, px);
     // 가까이: 또렷한 잎 가장자리, 멀리: 잔가지가 뭉개지지 않게 옅기를 그대로 (alphaToCoverage)
-    float a = mix(clamp((t.a - 0.42) / max(fwidth(t.a), 0.04) + 0.5, 0.0, 1.0), clamp(t.a * (vI.x > 2.5 ? 1.15 : 1.9), 0.0, 1.0), fr);
+    float a = mix(clamp((t.a - 0.42) / max(fwidth(t.a), 0.04) + 0.5, 0.0, 1.0), clamp(t.a * (abs(vI.x - 3.0) < 0.5 ? 1.15 : 1.9), 0.0, 1.0), fr);
     if (a < 0.08) discard;
     diffuseColor.a = a;
     diffuseColor.rgb = t.rgb * vT * (0.55 + 0.6 * vC.r);
@@ -164,7 +168,7 @@ export function treeMaterial(a: Assets) {
     vec3 nu = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
     normal = normalize(normal * faceDirection * 0.8 + nu * 0.55);
     sAO = 0.45 + 0.55 * vC.r;
-    if (vI.x < 2.5) sEmis = diffuseColor.rgb * 0.05 * (1.0 - uNight);
+    if (abs(vI.x - 3.0) > 0.5) sEmis = diffuseColor.rgb * 0.05 * (1.0 - uNight);
   } else {
     float g = vn(vec2(vL.x * 14.0 + vL.z * 14.0, vL.y * 3.2)) * 0.6 + vn(vL.xy * 31.0) * 0.4;
     diffuseColor.rgb = pow(vC, vec3(2.0)) * (0.62 + 0.75 * g);
@@ -188,10 +192,10 @@ export const treeDepth = (a: Assets) => {
 };
 
 /** 멀리 있는 나무: 카메라를 보는 판 한 장 (가까운 나무를 미리 찍은 그림) */
-export function billboardMaterial(atlas: THREE.Texture) {
+export function billboardMaterial(atlas: THREE.Texture, cols = 4) {
   return streetMaterial(
     {
-      key: "treefar",
+      key: "treefar" + cols,
       uniforms: { tAt: { value: atlas } },
       vertHead: "attribute vec4 iA; varying vec2 vQ; flat varying float vS4;",
       vert: `
@@ -205,9 +209,9 @@ export function billboardMaterial(atlas: THREE.Texture) {
       vertEnd: "vQ = uv; vS4 = iA.x;",
       fragHead: "uniform sampler2D tAt; varying vec2 vQ; flat varying float vS4;",
       frag: `
-  vec4 t = texture2D(tAt, vec2((vQ.x + vS4) / 4.0, vQ.y));
+  vec4 t = texture2D(tAt, vec2((vQ.x + vS4) / ${cols}.0, vQ.y));
   if (t.a < 0.08) discard;
-  diffuseColor.rgb = t.rgb / max(t.a, 0.001);
+  diffuseColor.rgb = t.rgb / max(t.a, 0.001)${cols > 4 ? " * vec3(0.58, 0.62, 0.55)" : ""};
   diffuseColor.a = clamp(t.a * 1.25, 0.0, 1.0);
   normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz * 0.8 + normalize(vViewPosition) * 0.6);
   sAO = 0.6 + 0.4 * vQ.y; sRough = 0.95;

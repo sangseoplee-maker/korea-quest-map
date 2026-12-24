@@ -22,6 +22,7 @@ export function buildRoofs(f: StreetField, ids: number[], heightAt: (x: number, 
   const pos: number[] = [], nor: number[] = [], col: number[] = [], idx: number[] = [];
   const C = [[0.045, 0.16, 0.085], [0.05, 0.17, 0.10], [0.24, 0.235, 0.225], [0.3, 0.295, 0.28], [0.19, 0.185, 0.18]];
   for (const i of ids) {
+    if (f.pitch.has(i)) continue; // 비탈지붕 집은 village.ts
     const b = f.data.b[i];
     const H = Math.max(3.4, b[0]);
     const P: THREE.Vector2[] = [];

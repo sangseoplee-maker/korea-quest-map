@@ -90,7 +90,7 @@ export function placeStreet(f: StreetField, stops: Stop[], heightAt: (x: number,
   const tree = (kind: string, x: number, z: number, s: number) => {
     if (!dry(x, z) || f.sandy(x, z)) return;
     const h = hash(Math.round(x * 10) * 31 + Math.round(z * 10));
-    const v = kind === "zelkova" ? 0 : h < 0.5 ? 0 : 1;
+    const v = kind === "zelkova" || kind === "citrus" ? 0 : h < 0.5 ? 0 : 1;
     trees.add({ k: "t_" + kind + v, x, y: y0 + heightAt(x, z) + f.step(x, z) - 0.02, z, ry: h * 40, s: s * (0.86 + 0.26 * hash(Math.round(h * 1e5))), a: [kind === "ginkgo" ? 0 : kind === "zelkova" ? 1 : 2, h, 1, 0], t: [1, 1, 1] });
   };
 
@@ -114,6 +114,15 @@ export function placeStreet(f: StreetField, stops: Stop[], heightAt: (x: number,
           const toRoad = Math.atan2(-nx, -nz);
           const corner = nearStop(X(0), Z(0), 9);
           if (!free) continue;
+          const open_ = !!f.rural && f.rural.town(p.x, p.z) < 0.25;
+          if (open_ && wantM) {
+            nextMisc = s + 60; // 들판엔 벤치·쓰레기통이 없음
+            if (!wantT && !wantL && !wantB) continue;
+          }
+          if (open_ && wantL) {
+            nextLamp = s + 55;
+            if (hash(li * 71 + s) < 0.5) continue;
+          }
           if (wantB && !corner && f.wall(X(2), Z(2)) > 2.2) {
             put("s_busstop", X(1.75), Z(1.75), toRoad, 1, { r: 0 });
             nextBus = s + 320;
@@ -128,6 +137,7 @@ export function placeStreet(f: StreetField, stops: Stop[], heightAt: (x: number,
           }
           if (wantT) {
             nextTree = s + 6.4 + hash(li * 97 + s) * 1.8;
+            if (f.rural && f.rural.town(p.x, p.z) < 0.35) nextTree += 7; // 들길엔 드문드문
             if (zn.tree !== "none" && !corner && hash(li * 31 + s * 7) > 0.07) {
               tree(zn.tree, X(0.8), Z(0.8), zn.tree === "pine" ? 0.8 : l.cls === 3 ? 0.98 : 0.8);
               continue;
@@ -186,6 +196,10 @@ export function placeStreet(f: StreetField, stops: Stop[], heightAt: (x: number,
         nextCar = s + 5.4 + hash(li * 47 + s) * (zn.poles ? 16 : 40);
         if (zn.craft || zn.nocar || l.cls < 1) continue;
         const h = hash(li * 53 + s);
+        if (f.rural && f.rural.town(p.x, p.z) < 0.3) {
+          nextCar += 45; // 들길 가엔 어쩌다 한 대
+          if (hash(li * 83 + s) < 0.6) continue;
+        }
         const sd = h < 0.72 ? -psd : psd;
         const nm = h < 0.36 ? "c_sedan" : h < 0.66 ? "c_suv" : h < 0.86 ? "c_kei" : "c_truck";
         const C = CAR[nm];
@@ -227,7 +241,12 @@ export function placeStreet(f: StreetField, stops: Stop[], heightAt: (x: number,
     if (f.building(t.x, t.z) >= 0 || f.wall(t.x, t.z) < 1.6 || f.court(t.x, t.z)) continue;
     f.roads(t.x, t.z, r);
     if (Math.min(r[0], r[1]) < 1.2) continue;
-    const h = hash(Math.round(t.x * 3) * 17 + Math.round(t.z * 3));
+    const h = hash(Math.abs(Math.round(t.x * 3) * 17 + Math.round(t.z * 3)));
+    if (f.rural) {
+      if (f.rural.nature(t.x, t.z) === 3 || f.rural.nature(t.x, t.z) === 4) continue;
+      tree(f.rural.jeju ? (t.pine || h < 0.3 ? "pine" : f.zone(t.x, t.z).tree === "palm" && h < 0.55 ? "palm" : "ever") : t.pine || h < 0.7 ? "pine" : "zelkova", t.x, t.z, 0.8 + 0.3 * h);
+      continue;
+    }
     tree(t.pine || h < 0.42 ? "pine" : h < 0.8 ? "zelkova" : "ginkgo", t.x, t.z, 0.8 + 0.3 * h);
   }
   return { props, trees, wires };
@@ -259,7 +278,7 @@ export function dressLots(f: StreetField, x0: number, z0: number, T: number, hei
       const park = f.inside("p", px, pz);
       if (!free(px, pz, park ? 2.6 : 3.7)) continue;
       const u = f.use(px, pz), zn = f.zone(px, pz), h = hash(s + 2);
-      if (f.opt.dem && !park && f.wild(px, pz, 0, 20, 9)) continue; // 산자락 풀밭
+      if (f.opt.dem && !park && (f.rural ? f.rural.nature(px, pz) !== 0 : f.wild(px, pz, 0, 20, 9))) continue; // 산자락 풀밭
       if (!park && (u === 5 || (u === 4 && h < 0.8))) continue; // 공사장·운동장은 비워 둠
       if (park || (h > 0.74 && !zn.nocar && zn.id !== "museum" && !f.inside("q", px, pz))) {
         // 두세 대씩 나란히 (둘레 길 방향이 아니라 네모 격자에 맞춤)
@@ -270,8 +289,8 @@ export function dressLots(f: StreetField, x0: number, z0: number, T: number, hei
           if (hash(s + 11 + q) < (park ? 0.74 : 0.6) && free(qx, qz, 1.9)) car(qx, qz, a, s + 20 + q);
         }
       } else if (h < 0.46) {
-        const kd = h < 0.2 ? "zelkova" : h < 0.34 ? "ginkgo" : "pine", v = hash(s + 4);
-        P.trees.add({ k: "t_" + kd + (kd === "zelkova" || v < 0.5 ? 0 : 1), x: px, y: y(px, pz) - 0.02, z: pz, ry: v * 40, s: 0.62 + 0.3 * hash(s + 5), a: [kd === "ginkgo" ? 0 : kd === "zelkova" ? 1 : 2, v, 1, 0], t: [1, 1, 1] });
+        const kd = f.rural ? (f.rural.jeju ? (zn.tree === "palm" && h < 0.2 ? "palm" : h < 0.36 ? "ever" : h < 0.42 ? "citrus" : "pine") : h < 0.3 ? "pine" : "zelkova") : h < 0.2 ? "zelkova" : h < 0.34 ? "ginkgo" : "pine", v = hash(s + 4);
+        P.trees.add({ k: "t_" + kd + (kd === "zelkova" || kd === "citrus" || v < 0.5 ? 0 : 1), x: px, y: y(px, pz) - 0.02, z: pz, ry: v * 40, s: 0.62 + 0.3 * hash(s + 5), a: [kd === "ginkgo" ? 0 : kd === "zelkova" ? 1 : 2, v, 1, 0], t: [1, 1, 1] });
         if (hash(s + 6) < 0.3) P.props.add({ k: "s_bench", x: px + 1.7, y: y(px + 1.7, pz), z: pz, ry: Math.PI / 2, s: 1, a: [0, 0, v, 0], t: [1, 1, 1], r: 0.6 });
       } else if (h < 0.52) P.props.add({ k: "s_planter", x: px, y: y(px, pz), z: pz, ry: 0, s: 1, a: [0, 0, h, 0], t: [1, 1, 1], r: 0.5 });
     }
@@ -280,7 +299,7 @@ export function dressLots(f: StreetField, x0: number, z0: number, T: number, hei
 /** 산자락 숲: 지도엔 나무가 드문드문이라, 걷는 사람 둘레의 비탈·숲 바닥에만 그때그때 심음 (등산로·길·집 둘레는 비움) */
 export const WOOD = 96;
 export function plantWoods(f: StreetField, cx: number, cz: number, heightAt: (x: number, z: number) => number, y0: number, P: Placed) {
-  const G_ = 9.6, r = new Float64Array(4), pt = new Float64Array(2), H = f.opt.heightAt;
+  const G_ = f.rural ? 8 : 9.6, r = new Float64Array(4), pt = new Float64Array(2), H = f.opt.heightAt, R = f.rural;
   for (let i = 0; i < WOOD / G_; i++)
     for (let j = 0; j < WOOD / G_; j++) {
       const s = Math.abs((cx * 7919 + i * 31 + cz * 104729 + j * 577) | 0);
@@ -288,14 +307,24 @@ export function plantWoods(f: StreetField, cx: number, cz: number, heightAt: (x:
       if (Math.abs(x) > f.hw - 2 || Math.abs(z) > f.hd - 2) continue;
       const hy = heightAt(x, z), sl = Math.hypot(H(x + 8, z) - H(x - 8, z), H(x, z + 8) - H(x, z - 8)) / 16;
       const h = hash(s + 2);
-      if (h > (sl > 0.12 ? 0.86 : 0.12) || (sl > 0.95 && h > 0.25)) continue; // 평평한 풀밭과 바위 벼랑엔 드물게
+      if (R) {
+        // 숲은 빽빽이, 억새 언덕·바위 비탈엔 드문드문
+        const q = R.nature(x, z), p = q === 1 ? 0.9 : q === 2 ? 0.025 : q === 8 ? 0.12 : 0;
+        if (h > p * (sl > 0.72 ? 0.3 : 1)) continue;
+      } else if (h > (sl > 0.12 ? 0.86 : 0.12) || (sl > 0.95 && h > 0.25)) continue; // 평평한 풀밭과 바위 벼랑엔 드물게
       f.roads(x, z, r);
-      if (Math.min(r[0], r[1]) < 3 || f.wall(x, z) < 3.8 || f.building(x, z) >= 0 || f.cleared(x, z) || f.land(x, z, false) < 1.5) continue;
-      if (!f.inside("g", x, z) && !f.wild(x, z, hy, r[0], 9)) continue;
+      if (Math.min(r[0], r[1]) < (R ? 2.2 : 3) || f.wall(x, z) < (R ? 2.4 : 3.8) || (R && f.shore && f.sandy(x, z)) || f.building(x, z) >= 0 || f.cleared(x, z) || f.land(x, z, false) < 1.5) continue;
+      if (!R && !f.inside("g", x, z) && !f.wild(x, z, hy, r[0], 9)) continue;
       f.path(x, z, pt);
       if (pt[0] < 1.6) continue;
       // 산등성이 쪽은 소나무, 아래쪽은 참나무 숲 (느티나무 모형)
       const v = hash(s + 3), pine = hash(Math.floor(x / 60) * 13 + Math.floor(z / 60) * 57) * 0.7 + v * 0.3 > 0.55;
+      if (R?.jeju) {
+        // 곶자왈·오름: 늘푸른나무와 해송, 한라산 위쪽은 잎 진 나무도
+        const kd = hy > 700 && v < 0.5 ? "zelkova0" : (pine ? "pine" : "ever") + (v < 0.5 ? 0 : 1);
+        P.trees.add({ k: "t_" + kd, x, y: y0 + hy - 0.12, z, ry: v * 40, s: (kd.startsWith("ever") ? 0.85 : 0.62) + 0.4 * hash(s + 4), a: [2, v, 1, 0], t: [1, 1, 1], lim: 330 });
+        continue;
+      }
       P.trees.add({ k: pine ? "t_pine" + (v < 0.5 ? 0 : 1) : "t_zelkova0", x, y: y0 + hy - 0.12, z, ry: v * 40, s: 0.66 + 0.42 * hash(s + 4), a: [pine ? 2 : 1, v, 1, 0], t: [1, 1, 1], lim: 330 });
     }
 }

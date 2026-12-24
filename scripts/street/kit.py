@@ -11,18 +11,7 @@ OUT = os.path.join(HERE, "..", "..", "public", "street")
 import people, cars, trees, props
 
 
-def main():
-    t0 = time.time()
-    items = {}
-    for n in people.KINDS:
-        items["p_" + n] = people.build(n, [6000, 1500, 420])
-    for n in cars.ALL:
-        items["c_" + n] = cars.build(n)
-    for n, sd in (("ginkgo", (3, 8)), ("zelkova", (3,)), ("pine", (3, 6))):
-        for i, s in enumerate(sd):
-            items[f"t_{n}{i}"] = [trees.build(n, s)]
-    for n, f in props.ALL.items():
-        items["s_" + n] = f()
+def pack(items, f):
     vb, ib, meta = [], [], {}
     nv = ni = 0
     for name, lods in items.items():
@@ -54,11 +43,27 @@ def main():
     head = json.dumps({"m": meta, "v": nv}, separators=(",", ":")).encode()
     head += b" " * (-len(head) % 4)
     os.makedirs(OUT, exist_ok=True)
-    f = os.path.join(OUT, "kit.pack")
     with open(f, "wb") as o:
         o.write(gzip.compress(struct.pack("<II", 0x4B515354, len(head)) + head + b"".join(vb) + b"".join(ib), 9, mtime=0))
+    print(os.path.basename(f), os.path.getsize(f), "verts", nv, "tris", ni // 3)
+
+
+def main():
+    t0 = time.time()
+    items = {}
+    for n in people.KINDS:
+        items["p_" + n] = people.build(n, [6000, 1500, 420])
+    for n in cars.ALL:
+        items["c_" + n] = cars.build(n)
+    for n, sd in (("ginkgo", (3, 8)), ("zelkova", (3,)), ("pine", (3, 6))):
+        for i, s in enumerate(sd):
+            items[f"t_{n}{i}"] = [trees.build(n, s)]
+    for n, f in props.ALL.items():
+        items["s_" + n] = f()
+    pack(items, os.path.join(OUT, "kit.pack"))
     trees.cards(os.path.join(OUT, "leaf.webp"))
-    print("kit.pack", os.path.getsize(f), "verts", nv, "tris", ni // 3, "leaf", os.path.getsize(os.path.join(OUT, "leaf.webp")), round(time.time() - t0), "s")
+    print("leaf", os.path.getsize(os.path.join(OUT, "leaf.webp")), round(time.time() - t0), "s")
 
 
-main()
+if __name__ == "__main__":
+    main()

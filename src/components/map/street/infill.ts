@@ -152,7 +152,8 @@ function slope(f: StreetField, x: number, z: number) {
 function lotSize(l: Line, z: StreetZone, use: number, H: (k: number) => number) {
   const r = (a: number, b: number, k: number) => a + (b - a) * H(k);
   let w: number, d: number, fl: number, back = r(0.2, 1.1, 14);
-  if (z.look === "pastel" || z.look === "white") [w, d, fl] = [r(5.8, 8.6, 10), r(5.8, 8, 11), H(12) < 0.55 ? 1 : 2];
+  if (z.look === "village" || z.look === "jeju" || z.look === "choga") [w, d, fl, back] = [r(8, 12.5, 10), r(6.6, 8.6, 11), H(12) < 0.8 ? 1 : 2, r(2.4, 6, 14)];
+  else if (z.look === "pastel" || z.look === "white") [w, d, fl] = [r(5.8, 8.6, 10), r(5.8, 8, 11), H(12) < 0.55 ? 1 : 2];
   else if (use === 3) [w, d, fl] = [r(14, 26, 10), r(11, 18, 11), H(12) < 0.5 ? 1 : 2 + Math.floor(H(13) * 2)];
   else if (l.cls === 3) [w, d, fl, back] = [r(13, 24, 10), r(12, 18, 11), 5 + Math.floor(H(12) * H(13) * 12), r(0, 1.6, 14)];
   else if (l.cls === 2) [w, d, fl] = [r(10, 17, 10), r(10, 14, 11), 3 + Math.floor(H(12) * 4)];

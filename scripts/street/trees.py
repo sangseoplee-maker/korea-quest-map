@@ -124,6 +124,18 @@ def build(name, seed):
     return t.out()
 
 
+def bleed(im):
+    """투명한 곳 색이 번지지 않게 둘레 색으로 채움"""
+    a = np.asarray(im).astype(float)
+    al = a[..., 3:] / 255
+    bl = Image.fromarray((a[..., :3] * al).astype(np.uint8)).filter(ImageFilter.GaussianBlur(14))
+    bw = Image.fromarray((al[..., 0] * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(14))
+    fill = np.asarray(bl).astype(float) / np.maximum(np.asarray(bw).astype(float)[..., None] / 255, 0.02)
+    rgb = a[..., :3] * al + np.clip(fill, 0, 255) * (1 - al)
+    rgb = np.where(np.asarray(bw)[..., None] < 6, np.array([[[120, 118, 108]]]), rgb)
+    return np.concatenate([rgb, a[..., 3:]], -1).astype(np.uint8)
+
+
 def cards(out):
     """잎·잔가지 카드 그림"""
     S = 1024
@@ -172,15 +184,7 @@ def cards(out):
                     R = r.uniform(24, 52)
                     g = r.uniform(0.55, 1.15)
                     d.line([x, y, x + np.cos(q) * R, y - np.sin(q) * R], fill=tuple(int(min(255, v * g)) for v in (190, 200, 186)) + (255,), width=2)
-        a = np.asarray(im).astype(float)
-        # 투명한 곳 색이 번지지 않게 둘레 색으로 채움
-        al = a[..., 3:] / 255
-        bl = Image.fromarray((a[..., :3] * al).astype(np.uint8)).filter(ImageFilter.GaussianBlur(14))
-        bw = Image.fromarray((al[..., 0] * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(14))
-        fill = np.asarray(bl).astype(float) / np.maximum(np.asarray(bw).astype(float)[..., None] / 255, 0.02)
-        rgb = a[..., :3] * al + np.clip(fill, 0, 255) * (1 - al)
-        rgb = np.where(np.asarray(bw)[..., None] < 6, np.array([[[120, 118, 108]]]), rgb)
-        sheets.append(np.concatenate([rgb, a[..., 3:]], -1).astype(np.uint8))
+        sheets.append(bleed(im))
     im = Image.new("RGBA", (512, 512 * 4))
     for i, a in enumerate(sheets):
         rgb = Image.fromarray(a[..., :3]).resize((512, 512), Image.LANCZOS)
