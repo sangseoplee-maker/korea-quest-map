@@ -32,7 +32,7 @@ export function hanokMaterial(a: Assets) {
     fragHead: `uniform sampler2DArray tWC; uniform sampler2DArray tWN; uniform sampler2DArray tIC; uniform sampler2DArray tIM;
 varying vec4 vU; flat varying vec4 vT; varying vec3 vT3;${TILE}`,
     frag: `
-  float u = vU.x, v = vU.y, kind = vU.z, seed = vT.x, L = vT.y, H = vT.z, pal = vT.w;
+  float u = vU.x, v = vU.y, kind = vU.z, seed = vT.x, L = vT.y, H = vT.z, shr = step(3.5, vT.w), pal = vT.w - 3.0 * shr; // shr: 종묘 (단청 없이 붉은 칠만)
   vec2 dU = vec2(dFdx(u), dFdy(u)), dV = vec2(dFdx(v), dFdy(v));
   float px = max(length(dU), length(dV));
   vec2 gx = vec2(dU.x, dV.x), gy = vec2(dU.y, dV.y);
@@ -78,12 +78,20 @@ varying vec4 vU; flat varying vec4 vT; varying vec3 vT3;${TILE}`,
         c = mix(mix(vec3(0.55, 0.50, 0.40), green, clamp(bar + step(q.y, 0.28), 0.0, 1.0)), green * 0.8, clamp(fr, 0.0, 1.0));
         c = mix(c, vec3(0.20, 0.24, 0.17), smoothstep(0.03, 0.12, px));
         r = 0.7;
-        sEmis = vec3(1.0, 0.62, 0.3) * 0.5 * (1.0 - clamp(bar + fr, 0.0, 1.0)) * step(0.28, q.y) * uNight * step(0.4, rnd);
+        sEmis = vec3(1.0, 0.62, 0.3) * 0.5 * (1.0 - clamp(bar + fr, 0.0, 1.0)) * step(0.28, q.y) * uNight * step(0.4, rnd) * (1.0 - shr);
+        if (shr > 0.5) {
+          // 널문 두 짝: 세로 널 이음, 가운데 틈, 아래위 띳장
+          float pl = abs(fract(q.x * bw * 0.5 / 0.24) - 0.5);
+          c = vec3(0.205, 0.046, 0.030) * (0.80 + 0.34 * fbm(vec2(u * 9.0, v * 0.7) + seed * 7.0)) * (1.0 - 0.35 * smoothstep(0.46, 0.49, pl) * (1.0 - smoothstep(0.02, 0.1, px)));
+          c *= 1.0 - 0.6 * smoothstep(0.485, 0.497, abs(q.x - 0.5));
+          c = mix(c, wood * 1.15, step(0.93, q.y) + step(q.y, 0.07));
+        }
       }
       if (v > top - 0.12) {
         float z = fract(u / 0.62);
         vec3 d = z < 0.42 ? vec3(0.03, 0.17, 0.12) : z < 0.5 ? vec3(0.75, 0.72, 0.62) : z < 0.62 ? vec3(0.42, 0.06, 0.03) : z < 0.7 ? vec3(0.62, 0.32, 0.06) : z < 0.88 ? vec3(0.03, 0.09, 0.26) : vec3(0.75, 0.72, 0.62);
         c = mix(d, vec3(0.10, 0.15, 0.11), smoothstep(0.03, 0.14, px)); r = 0.75; beam = 0.0; post = 0.0;
+        if (shr > 0.5) c = (z < 0.42 ? vec3(0.055, 0.12, 0.085) : vec3(0.21, 0.045, 0.03)) * (0.85 + 0.3 * n1);
       }
     } else if (v > mid && v < top) {
       vec2 cuv = vec2(fract(cu), (v - mid) / (top - mid));
@@ -176,14 +184,14 @@ export function buildHanok(f: StreetField, ids: number[], heightAt: (x: number, 
   const rest: number[] = [];
   for (const i of ids) {
     const b = f.data.b[i];
-    const units = unitsOf(b), her = f.heritage(b);
+    const her = f.heritage(b), units = unitsOf(b, her && !!f.opt.palace);
     if (!units.length) {
       rest.push(i);
       continue;
     }
     units.forEach((un, k) => {
       const sd = hash(i * 17 + k * 5 + 1);
-      const pal = her ? palOf(un) : 0;
+      const pal = her ? palOf(un) : 0, tone = pal && f.plainRed(un.cx, un.cz) ? pal + 3 : pal;
       const cs = Math.cos(un.ang), sn = Math.sin(un.ang);
       const { a, c } = wallBox(un, pal); // 벽
       const pass = f.passes.get(i)?.[k];
@@ -200,7 +208,7 @@ export function buildHanok(f: StreetField, ids: number[], heightAt: (x: number, 
         pos.push(un.cx + lx * cs - lz * sn, y, un.cz + lx * sn + lz * cs);
         nor.push(n[0] * cs - n[2] * sn, n[1], n[0] * sn + n[2] * cs);
         U.push(u, v, kd, ao);
-        Tt.push(sd, L, H, pal);
+        Tt.push(sd, L, H, tone);
         return pos.length / 3 - 1;
       };
       /** 네모: 밖에서 볼 때 왼아래, 오른아래, 오른위, 왼위 */

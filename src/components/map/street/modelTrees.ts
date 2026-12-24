@@ -26,11 +26,12 @@ export interface Replant {
 
 export function replant(root: THREE.Object3D, out: Replant) {
   const bark: THREE.Mesh[] = [], leaf: THREE.Mesh[] = [];
-  for (const c of root.children) {
-    const m = c as THREE.Mesh;
+  for (const o of root.children) {
+    const m = o as THREE.Mesh;
     if (!m.isMesh) continue;
-    if (m.name === "GB_bark") bark.push(m);
-    else if (LEAF.test(m.name)) leaf.push(m);
+    const c = m.name ? "" : ((m.material as THREE.MeshStandardMaterial).color?.getHexString() ?? ""); // 이름 없이 색만 있는 옛 모형 (탑골공원)
+    if (m.name === "GB_bark" || c === "5a4030") bark.push(m);
+    else if (LEAF.test(m.name) || c === "4f8a3c" || c === "2f5a35") leaf.push(m);
   }
   if (!bark.length || !leaf.length) return;
   const base = root.getWorldPosition(new THREE.Vector3()).y;
@@ -69,8 +70,8 @@ export function replant(root: THREE.Object3D, out: Replant) {
     t.x = b.reduce((s, p) => s + p.x, 0) / b.length;
     t.z = b.reduce((s, p) => s + p.z, 0) / b.length;
   }
-  const owner = (x: number, y: number, z: number) => {
-    let r: Tree | null = null, bd = 5.2;
+  const owner = (x: number, y: number, z: number, R: number) => {
+    let r: Tree | null = null, bd = R;
     for (const t of trees) {
       const e = t.pts[t.pts.length - 1], d = Math.min(Math.hypot(e.x - x, e.z - z), Math.hypot(t.x - x, t.z - z));
       if (d < bd && y > t.y + 1.3) {
@@ -86,27 +87,16 @@ export function replant(root: THREE.Object3D, out: Replant) {
     for (let t = 0; t < n; t++) {
       const id = [0, 1, 2].map((k) => (ix ? ix.getX(t * 3 + k) : t * 3 + k));
       id.forEach((k, j) => v[j].fromBufferAttribute(p, k).applyMatrix4(m.matrixWorld));
-      const o = owner((v[0].x + v[1].x + v[2].x) / 3, (v[0].y + v[1].y + v[2].y) / 3, (v[0].z + v[1].z + v[2].z) / 3);
+      const o = owner((v[0].x + v[1].x + v[2].x) / 3, (v[0].y + v[1].y + v[2].y) / 3, (v[0].z + v[1].z + v[2].z) / 3, m.name ? 5.2 : 10); // 옛 모형은 가지가 넓게 퍼짐
       if (!o) {
         keep.push(...id);
         continue;
       }
       o.n++;
-      if (m.name !== "GB_leaf") o.pine++;
+      if (/pine/i.test(m.name)) o.pine++;
       o.top = Math.max(o.top, v[0].y, v[1].y, v[2].y);
     }
-    let rest: THREE.Mesh | null = null;
-    if (keep.length) {
-      const q = new THREE.BufferGeometry();
-      for (const k of Object.keys(g.attributes)) q.setAttribute(k, g.getAttribute(k));
-      q.setIndex(keep);
-      q.computeBoundingSphere();
-      rest = new THREE.Mesh(q, m.material);
-      rest.name = m.name;
-      rest.castShadow = rest.receiveShadow = true;
-      rest.applyMatrix4(m.matrixWorld);
-    }
-    out.meshes.push({ src: m, rest });
+    out.meshes.push({ src: m, rest: part(m, keep) });
   }
   for (const m of bark) out.meshes.push({ src: m, rest: null });
   for (const t of trees) {
@@ -115,4 +105,18 @@ export function replant(root: THREE.Object3D, out: Replant) {
     const k = pine ? (h < 0.5 ? "t_pine0" : "t_pine1") : "t_zelkova0";
     out.items.push({ k, x: t.x, y: t.y - 0.05, z: t.z, ry: h * 40, s: Math.max(0.45, Math.min(1.5, H / (pine ? 9 : 11.4))), a: [pine ? 2 : 1, h, 1, 0], t: [1, 1, 1] });
   }
+}
+
+/** 모형 조각에서 고른 삼각형만 담은 복사본 */
+function part(m: THREE.Mesh, keep: number[]) {
+  if (!keep.length) return null;
+  const q = new THREE.BufferGeometry();
+  for (const k of Object.keys(m.geometry.attributes)) q.setAttribute(k, m.geometry.getAttribute(k));
+  q.setIndex(keep);
+  q.computeBoundingSphere();
+  const r = new THREE.Mesh(q, m.material);
+  r.name = m.name;
+  r.castShadow = r.receiveShadow = true;
+  r.applyMatrix4(m.matrixWorld);
+  return r;
 }

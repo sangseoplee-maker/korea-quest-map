@@ -51,7 +51,15 @@ export interface Pass extends Frame {
 export type Unit = ReturnType<typeof hanokUnits>[number];
 export const POST = 0.13; // 통로 옆 기둥 반지름만큼 안으로
 
-export const unitsOf = (b: number[]) => hanokUnits(b.slice(2)).filter((u) => u.A > 1.1 && u.B > 0.9);
+const cut = (p: number[]) => hanokUnits(p).filter((u) => u.A > 1.1 && u.B > 0.9);
+/** slim: 채로 나누기엔 얕은 궁궐 쪽문(앞뒤 2.8m가 안 됨)도 살짝 키워 한 채로 봄 */
+export function unitsOf(b: number[], slim = false) {
+  const p = b.slice(2), l = cut(p);
+  if (l.length || !slim || p.length !== 8) return l;
+  const cx = (p[0] + p[2] + p[4] + p[6]) / 4, cz = (p[1] + p[3] + p[5] + p[7]) / 4;
+  const w = Math.min(Math.hypot(p[2] - p[0], p[3] - p[1]), Math.hypot(p[4] - p[2], p[5] - p[3]));
+  return w < 2 ? l : cut(p.map((v, i) => (i % 2 ? cz + ((v - cz) * 2.85) / w : cx + ((v - cx) * 2.85) / w)));
+}
 /** 지도 윤곽에서 벽까지 들어온 크기 */
 export const wallBox = (u: Unit, pal: number) => {
   const inset = pal ? 0.12 * u.B : 0.12;
@@ -71,6 +79,12 @@ export const DOORS: [number, number, number, number][] = [
   [37.578475, 126.990327, 37.57854, 126.990655], // 창덕궁 진선문
   [37.578706, 126.9915, 37.578797, 126.991806], // 창덕궁 숙장문
   [37.578697, 126.991177, 37.57896, 126.991143], // 창덕궁 인정문
+  [37.574394, 126.993708, 37.574277, 126.993648], // 종묘 정전 남신문
+  [37.574588, 126.994481, 37.57454, 126.994627], // 종묘 정전 동문
+  [37.575022, 126.993138, 37.574987, 126.993243], // 종묘 정전 서문
+  [37.57558, 126.992504, 37.57547, 126.992427], // 종묘 영녕전 남신문
+  [37.575608, 126.992894, 37.575546, 126.993032], // 종묘 영녕전 동문
+  [37.575936, 126.992188, 37.575892, 126.992287], // 종묘 영녕전 서문
 ];
 
 /** 끝이 맞닿은 길 선을 이어 붙임 (문 한가운데서 끊긴 선도 앞뒤로 지나간 것으로 보이게) */

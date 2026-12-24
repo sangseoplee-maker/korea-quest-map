@@ -241,7 +241,7 @@ export function* chunkSteps(f: StreetField, cx: number, cz: number, heightAt: (x
       const hy = heightAt(x, z);
       const sh = f.shore?.d(x, z) ?? 60;
       const sand = f.shore ? (f.sandy(x, z) ? 1 : sh < 20 ? f.shore.sand(x, z) : 0) : 0;
-      const green = ((f.inside("g", x, z) && c > 1.2) || f.wild(x, z, hy, c, wall)) && r[1] > 0.4; // 산자락은 숲 바닥
+      const green = ((f.inside("g", x, z) && c > 1.2) || f.wild(x, z, hy, c, wall)) && r[1] > 0.4 && !f.court(x, z); // 산자락은 숲 바닥
       const yard = f.yards.length > 0 && f.yard(x, z); // 정전 마당은 돌판
       const her = !green && !yard && f.inside("h", x, z);
       const plaza = !green && !yard && !her && f.inside("q", x, z);
