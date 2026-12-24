@@ -131,6 +131,7 @@ export function standingGuanyin(b: Batch, mat: THREE.Material, stone: THREE.Mate
 
 /** 소나무 (바위 위 외로운 소나무) */
 export function pine(b: Batch, trunk: THREE.Material, leaf: THREE.Material, h: number, lean: number, y0 = 0) {
+  if (b.tree(0, y0, 0, h * 1.18, "pine")) return;
   const t = new THREE.CylinderGeometry(0.22, 0.42, h, 7);
   t.translate(0, h / 2, 0);
   t.rotateZ(lean);

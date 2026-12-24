@@ -144,7 +144,7 @@ void sway(inout vec3 p, vec3 o){ float k = aLimb.x / 255.0; k = k * k * 1.6;
   p.x += k * (sin(uTimeV * 0.9 + o.x * 0.21 + p.y * 0.35) * 0.055 + sin(uTimeV * 2.3 + o.z * 0.4 + p.x * 1.7) * 0.02);
   p.z += k * (cos(uTimeV * 0.7 + o.z * 0.19 + p.y * 0.3) * 0.05 + sin(uTimeV * 2.7 + p.z * 1.9) * 0.018); }
 `;
-export function treeMaterial(a: Assets) {
+export function treeMaterial(a: Pick<Assets, "leaf">) {
   return streetMaterial(
     {
       key: "tree",
@@ -179,7 +179,7 @@ export function treeMaterial(a: Assets) {
     { side: THREE.DoubleSide, alphaToCoverage: true },
   );
 }
-export const treeDepth = (a: Assets) => {
+export const treeDepth = (a: Pick<Assets, "leaf">) => {
   const m = depthMaterial(
     "tree",
     "uniform float uTimeV;\n" + SWAY + "varying vec2 vUvL; flat varying float vLeaf; flat varying float vLay;",

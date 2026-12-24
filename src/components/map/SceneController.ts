@@ -42,7 +42,7 @@ import { loadNature, treeSet, type TreeModel } from "./nature";
 import { buildingColors, buildingKind, realFacadeMaterial, RoofProps, tagBuilding } from "./facade";
 import type { DioModel } from "./dioramaModels";
 import type { CgOpt, CgStream } from "./cheonggyeStream";
-import { DIORAMA_PLACES } from "@/lib/diorama";
+import { DIORAMA_PLACES, SCENE_ONLY } from "@/lib/diorama";
 import { buildHanokKit, HANOK_KIT, type HanokBld } from "./hanokKit";
 import { glbCached, loadGlb, type GlbPart } from "./glbModel";
 
@@ -1356,6 +1356,12 @@ export class SceneController {
   private placeDio(p: MapPoint, x: number, base: number, z: number, night: boolean): boolean {
     if (this.view !== "dio" || !this.dioBuild || !DIORAMA_PLACES.has(p.id)) return false;
     if (this.sightTops.has(p.id)) return false; // 강원 명소: 지형 위 실물 모형이 이미 있음
+    if (p.landmark === "lct") return false; // 엘시티: 실물 크기 랜드마크를 모든 보기에서 그대로
+    if (SCENE_ONLY.has(p.id)) {
+      // 줄여 꾸민 장면(해변·거리·벼랑): 실제 지도 위엔 얹지 않고 핀만
+      this.anchors.set(p.id, new THREE.Vector3(x, base + 6, z));
+      return true;
+    }
     if (this.dioFeet.some((f) => Math.hypot(f.x - x, f.z - z) < Math.max(f.hx, f.hz) * 0.8)) {
       this.anchors.set(p.id, new THREE.Vector3(x, base + 8, z)); // 같은 모형이 바로 옆에 이미 있음
       return true;

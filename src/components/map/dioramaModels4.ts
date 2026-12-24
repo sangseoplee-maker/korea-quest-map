@@ -1,6 +1,6 @@
 import { cheonggyePlazaDio } from "./cheonggyeDio";
 import * as THREE from "three";
-import { Batch, beam, eaveY, glassTex, lathe, makeKit, rng, roof, scaleUV, tiledWall, windowTex, type Kit, type RoofOpt } from "./dioramaKit";
+import { Batch, beam, dioCtx, eaveY, glassTex, lathe, makeKit, rng, roof, scaleUV, tiledWall, windowTex, type DioSpots, type Kit, type RoofOpt, type TreeKind } from "./dioramaKit";
 import { V, addLights, ctex, hanokL, houseMats, placed, sign, water, type DioModel } from "./dioramaModels";
 import { bigTree, rock, stoneMats, templeHall } from "./dioramaModels2";
 import { rectPavilion } from "./sights";
@@ -109,6 +109,12 @@ export function cableCars(g: THREE.Group, kit: Kit, night: boolean, a: THREE.Vec
 /** 벚나무·둥근 나무 묶음 (InstancedMesh) */
 export function blossom(g: THREE.Group, pts: [number, number, number, number][], leaf: string, bark: string, night: boolean, seed: number) {
   const r = rng(seed);
+  if (dioCtx.kit) {
+    const o = new THREE.Object3D(), c = new THREE.Color(leaf), k: TreeKind = c.r > 0.75 && c.b > 0.4 ? "blossom" : c.r > c.g * 1.05 ? "yellow" : "leaf";
+    o.userData.spots = { trees: pts.map(([x, y, z, h]) => [x, y, z, h * 1.15, k]), folks: [] } satisfies DioSpots;
+    g.add(o);
+    return;
+  }
   const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: leaf, roughness: 0.9, flatShading: true, emissive: new THREE.Color(night ? leaf : "#000"), emissiveIntensity: night ? 0.18 : 0 }), pts.length * 2);
   const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.2, 1, 6).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: bark, roughness: 1 }), pts.length);
   const o = new THREE.Object3D();
@@ -139,6 +145,12 @@ export function forestTrees(g: THREE.Group, n: number, hx: number, h: (x: number
     const x = (r() * 2 - 1) * hx * 0.97, z = (r() * 2 - 1) * hx * 0.97;
     if (skip(x, z)) continue;
     pts.push([x, h(x, z), z, size[0] + r() * (size[1] - size[0])]);
+  }
+  if (dioCtx.kit) {
+    const o = new THREE.Object3D();
+    o.userData.spots = { trees: pts.map(([x, y, z, s], i) => [x, y - s * 0.05, z, s, i % 5 < 3 ? "pine" : "leaf"]), folks: [] } satisfies DioSpots;
+    g.add(o);
+    return;
   }
   const cols = ["#2f5a35", "#3a6b3a", "#4a7d3c", "#2c4f33", "#5b8a45"];
   const half = Math.ceil(pts.length / 2);

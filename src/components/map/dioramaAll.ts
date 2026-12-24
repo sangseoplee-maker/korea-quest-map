@@ -9,10 +9,11 @@ import { BUILD8 } from "./dioramaModels8";
 import { BUILD9 } from "./dioramaModels9";
 import { BUILD10 } from "./gyeongbokHallsDio";
 import { BUILD11 } from "./dioramaModels10";
+import { BUILD12 } from "./dioramaModels11";
 
-/** 디오라마 모형 찾기 (1·2차 dioramaModels, 3차 dioramaModels2, 4차 dioramaModels3, 5차 dioramaModels4, 6차 dioramaModels5, 7차 dioramaModels6, 8차 dioramaModels7, 9차 사진 대조 dioramaModels8, 10차 dioramaModels9, 경회루·향원정 블렌더 glb gyeongbokHallsDio, 11차 제주 블렌더 glb dioramaModels10) */
+/** 디오라마 모형 찾기 (1·2차 dioramaModels, 3차 dioramaModels2, 4차 dioramaModels3, 5차 dioramaModels4, 6차 dioramaModels5, 7차 dioramaModels6, 8차 dioramaModels7, 9차 사진 대조 dioramaModels8, 10차 dioramaModels9, 경회루·향원정 블렌더 glb gyeongbokHallsDio, 11차 제주 블렌더 glb dioramaModels10, 12차 사진 대조로 다시 지은 것 dioramaModels11 — 먼저 찾음) */
 export function buildDioramaAny(id: string, night: boolean): DioModel | null {
-  const f = BUILD[id] ?? BUILD2[id] ?? BUILD3[id] ?? BUILD4[id] ?? BUILD5[id] ?? BUILD6[id] ?? BUILD7[id] ?? BUILD8[id] ?? BUILD9[id] ?? BUILD10[id] ?? BUILD11[id];
+  const f = BUILD12[id] ?? BUILD[id] ?? BUILD2[id] ?? BUILD3[id] ?? BUILD4[id] ?? BUILD5[id] ?? BUILD6[id] ?? BUILD7[id] ?? BUILD8[id] ?? BUILD9[id] ?? BUILD10[id] ?? BUILD11[id];
   return f ? f(night) : null;
 }
 

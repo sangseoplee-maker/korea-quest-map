@@ -481,8 +481,9 @@ export class StreetWorld {
       if (pine) return { a: [2, h, 1, 0], t: [0.42 + h * 0.12, 0.56, 0.34] };
       if (s === "winter") return { a: [3, h, 1, 0], t: [1, 1, 1] };
       if (s === "autumn") return gk ? { a: [0, h, 1, 0], t: [2.6 + h * 0.5, 1.9 + h * 0.25, 0.4] } : { a: [1, h, 1, 0], t: [2.3 - h * 0.5, 0.95 + h * 0.35, 0.45] };
-      const v = s === "spring" ? 1.18 : 1;
-      return { a: [gk ? 0 : 1, h, 1, 0], t: [v * (0.9 + h * 0.25), v, v * 0.85] };
+      // 잎 그림은 무채색이라 여기서 초록을 입힘 (봄은 조금 밝은 연두)
+      const v = s === "spring" ? 1.3 : 1;
+      return { a: [gk ? 0 : 1, h, 1, 0], t: [v * (0.27 + h * 0.15), v * (0.44 + h * 0.06), 0.1] };
     };
   }
 

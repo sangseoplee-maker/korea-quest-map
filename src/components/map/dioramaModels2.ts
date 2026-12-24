@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { Batch, balustrade, beam, eaveY, glassTex, hall, lathe, makeKit, rectPts, rng, roof, scaleUV, steps, tiledWall, windowTex, type Infill, type Kit, type RoofOpt } from "./dioramaKit";
 import { V, addLights, centered, ctex, hanokHouse, hanokL, houseMats, jars, placed, sign, water, type DioModel } from "./dioramaModels";
 import { hexPavilion, pine, rectPavilion, seatedBuddha, standingGuanyin } from "./sights";
-import { graniteTexture } from "./granite";
+import { boulderGeo, rockMaterial } from "./dioramaLook";
 import { lmGroup, type LmBox } from "./landmarkGlb";
 
 /**
@@ -14,11 +14,9 @@ import { lmGroup, type LmBox } from "./landmarkGlb";
 // ───────────────── 공통 도구 ─────────────────
 
 export function stoneMats(kit: Kit, night: boolean) {
-  // 사진 대조: 바닷가·산 바위는 흰빛이 아니라 물때 줄이 진 잿빛 갈색 — 세로 줄 무늬 + 따뜻한 회색으로 눌러 줌
-  const t = graniteTexture(true);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  // 사진 대조: 바닷가·산 바위는 잿빛 섞인 옅은 갈색 화강암 — 결·금·이끼는 셰이더로
   return {
-    rock: new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, flatShading: true, color: night ? "#7d776f" : "#b3a796" }),
+    rock: rockMaterial(night ? "#6f6a62" : "#a89f90"),
     bronze: new THREE.MeshStandardMaterial({ color: "#7d6236", roughness: 0.42, metalness: 0.75 }),
     white: kit.M("#e6e2d8", undefined, { roughness: 0.85 }),
     bark: kit.M("#5a4030", undefined, { roughness: 1 }),
@@ -29,18 +27,13 @@ export function stoneMats(kit: Kit, night: boolean) {
   };
 }
 
-/** 찌그러진 공 바위 */
+/** 바윗덩이 (평면으로 깎인 화강암, 틈 없음) */
 export function rock(b: Batch, mat: THREE.Material, x: number, y: number, z: number, sx: number, sy: number, sz: number, seed = 1) {
-  const geo = new THREE.IcosahedronGeometry(1, 2);
-  const p = geo.getAttribute("position") as THREE.BufferAttribute;
-  const r = rng(seed);
-  for (let i = 0; i < p.count; i++) {
-    const k = 0.84 + r() * 0.3;
-    p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k);
-  }
+  const geo = boulderGeo(seed, Math.max(sx, sy, sz) > 5 ? 4 : 3);
+  geo.rotateY(seed * 2.4);
   geo.scale(sx, sy, sz);
-  geo.translate(x, y, z);
   geo.computeVertexNormals();
+  geo.translate(x, y, z);
   b.add(geo, mat);
 }
 
@@ -85,6 +78,7 @@ export function stonePagoda(b: Batch, st: THREE.Material, x: number, z: number, 
 
 /** 큰 활엽수 (회화나무·느티나무) */
 export function bigTree(b: Batch, bark: THREE.Material, leaf: THREE.Material, x: number, z: number, h: number, spread: number, seed: number, y0 = 0) {
+  if (b.tree(x, y0, z, h * 1.05, (leaf as THREE.MeshStandardMaterial).color?.r > (leaf as THREE.MeshStandardMaterial).color?.g ? "yellow" : "leaf")) return;
   const r = rng(seed);
   b.add(new THREE.CylinderGeometry(h * 0.05, h * 0.09, h * 0.55, 8).translate(x, y0 + h * 0.275, z), bark);
   for (let i = 0; i < 4; i++) {
@@ -807,7 +801,7 @@ function busanTower(night: boolean): DioModel {
   return {
     group,
     ready,
-    hill: true,
+    off: [-10, -11], // 핀은 용두산공원, 탑은 OSM 자리 (지도 언덕 꼭대기는 평평해 그대로 얹음)
     keep: [26, 26],
     walk: [[-24, 4, 24, 22, 0.12], [-24, -22, -8, -2, 0.12]],
     update: (t) => {

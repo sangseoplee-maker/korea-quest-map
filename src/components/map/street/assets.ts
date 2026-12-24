@@ -153,6 +153,27 @@ export function loadAssets(aniso: number, coast = false): Promise<Assets> {
   return cache;
 }
 
+/** 디오라마 창에서 쓰는 것만: 나무 잎 그림 + 모형 묶음 (약 1.7MB, 제주는 바닷가 것도) */
+export type DioKit = Pick<Assets, "leaf" | "kit">;
+const dioCache = new Map<boolean, Promise<DioKit>>();
+export function loadDioKit(coast: boolean): Promise<DioKit> {
+  let p = dioCache.get(coast);
+  if (!p) {
+    p = (async () => {
+      const t = { n: 0 };
+      const [leaf, k, more] = await Promise.all([strip(coast ? ["leaf.webp", "leaf-coast.webp"] : "leaf.webp", true, t, 4, true), kit("kit.pack", t), coast ? kit("coast.pack", t) : null]);
+      more?.forEach((v, n) => k.set(n, v));
+      return { leaf, kit: k };
+    })();
+    p.catch(() => dioCache.delete(coast));
+    dioCache.set(coast, p);
+  }
+  return p;
+}
+export function dropDioKit(coast: boolean) {
+  dioCache.delete(coast);
+}
+
 let users = 0;
 /** 거리 세계 하나가 쓰기 시작 / 다 씀. 아무도 안 쓰면 그래픽 메모리(약 100MB)를 비움 */
 export function holdAssets() {

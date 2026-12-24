@@ -533,6 +533,7 @@ function haeundae(night: boolean): DioModel {
   b.add(sg, sm.sand);
   // 파도 거품 줄
   const foam = kit.M("#ffffff", undefined, { transparent: true, opacity: 0.8 });
+  foam.userData.foam = true;
   for (let k = 0; k < 3; k++) {
     const pts: THREE.Vector3[] = [];
     for (let i = 0; i <= 24; i++) {

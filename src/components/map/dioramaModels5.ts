@@ -45,7 +45,9 @@ function boat(b: Batch, kit: Kit, night: boolean, x: number, z: number, len: num
 
 /** 파도 거품 띠 (물가 선을 따라) */
 function foam(g: THREE.Group, pts: [number, number][], w = 2.2) {
-  g.add(new THREE.Mesh(ribbon(pts, w, () => 0.32), new THREE.MeshStandardMaterial({ color: "#ffffff", transparent: true, opacity: 0.7, roughness: 0.4 })));
+  const m = new THREE.Mesh(ribbon(pts, w, () => 0.32), new THREE.MeshStandardMaterial({ color: "#ffffff", transparent: true, opacity: 0.7, roughness: 0.4 }));
+  m.userData.foam = true;
+  g.add(m);
 }
 
 /** 바위 해안: 높은 뭍(top)이 물가 edge(x)에서 벼랑으로 떨어짐. 바위 땅 + 위 잔디 덮개 + 물 */

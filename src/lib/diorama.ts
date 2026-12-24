@@ -57,6 +57,7 @@ export const DIORAMA_PLACES = new Set([
   "seoul-plaza",
   "seoul-mosque",
   "haeundae-beach",
+  "busan-x-the-sky", // 엘시티 (실물 크기: components/map/lct.ts)
   "dongbaekseom",
   "taejongdae",
   "oryukdo-skywalk",
@@ -175,3 +176,19 @@ export const DIORAMA_PLACES = new Set([
   "yongmeori",
   "soesokkak",
 ]);
+
+/**
+ * 지도(디오라마 보기)에는 놓지 않고 핀만 두는 장면 모형 — 거리·해변·벼랑을 줄여 꾸민 것이라
+ * 실제 지도(OSM 건물·길·바다·지형) 위에 얹으면 아파트가 바다에 서는 등 어긋남. '디오라마로 보기' 창에서만.
+ */
+export const SCENE_ONLY = new Set(
+  (
+    "namsangol bukchon inwangsan haeundae-beach taejongdae oryukdo-skywalk huinnyeoul blueline-park songdo-cablecar jeongdongjin-station abai-village " +
+    "naksan olympic-park mongchon busan-chinatown choryang-ibagu gukje-market wanggok sodol insadong ikseondong gwangjang sewoon-rooftop seoulforest " +
+    "yundongju cheongsapo igidae dadaepo-beach molundae songjeong-beach bosu-books heundeulbawi biseondae jumunjin-market anmok-coffee badabuchae namdaemun " +
+    "yeontral gyeongui-path dongdaemun-fashion euljiro-alley nogari-alley garosugil seosulla-gil gwangalli-beach bupyeong-market biff-square dongnae-oncheon " +
+    "daepo-port jujeongol osaek-spring gyeongpo-beach jukdo-beach jukdojeong songjiho-beach hangang-park yeouido-bike mangwon-park ttukseom-park ihwa seochon " +
+    "tongin-market dosan-park haebangchon seongsu-popup understand noksapyeong-garden dongmyo-market pungmul-market millak-park songdo-beach " +
+    "busan-citizens-park sokcho-market gangneung-market hwajinpo-beach naksan-beach hajodae-beach seongeup-village coex coex-wave coex-aquarium lwt-aquarium"
+  ).split(" "),
+);

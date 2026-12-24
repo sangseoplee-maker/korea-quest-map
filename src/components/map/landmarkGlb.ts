@@ -9,7 +9,7 @@ import * as THREE from "three";
 import { makeKit } from "./dioramaKit";
 import { glbCached, loadGlb, type GlbPart } from "./glbModel";
 import { gbMaterials, gbMeshes } from "./gyeongbokHalls";
-import { graniteTexture } from "./granite";
+import { rockMaterial, waterMaterial } from "./dioramaLook";
 
 /** 크기 상자: [서 x, 북 z, 동 x, 남 z, 높이] */
 export type LmBox = [number, number, number, number, number];
@@ -97,13 +97,13 @@ function lmJeju(night: boolean, M: ReturnType<typeof makeKit>["M"]): Record<stri
     GB_thatch: M("#b9a072", undefined, { roughness: 1 }),
     GB_rope: M("#7a5f3c", undefined, { roughness: 1 }),
     GB_jjWood: M("#7f5d3d", undefined, { roughness: 0.9 }),
-    GB_tuff: rockMat(night ? "#7a6550" : "#a88a68"),
-    GB_tuff2: rockMat(night ? "#64503e" : "#8a6c50"),
+    GB_tuff: rockMat(night ? "#7a6550" : "#a88a68", { layer: 0.8, unit: 1.4 }),
+    GB_tuff2: rockMat(night ? "#64503e" : "#8a6c50", { layer: 0.8, unit: 1.4 }),
     GB_tea: M("#3f7a35", undefined, { roughness: 0.95, flatShading: true }),
     GB_horseRed: M("#d0302a", undefined, { roughness: 0.5, ...glow("#ff4a3a", 0.25) }),
     GB_horseWhite: M("#f4f4f2", undefined, { roughness: 0.5, ...glow("#fff6e0", 0.2) }),
-    GB_sea: M(night ? "#173c55" : "#2f8fb0", undefined, { roughness: 0.15, metalness: 0.2 }),
-    GB_sea2: M(night ? "#1f5a58" : "#5cc6bd", undefined, { roughness: 0.12, metalness: 0.15 }),
+    GB_sea: waterMaterial(night),
+    GB_sea2: waterMaterial(night, { deep: "#2f9a98", shallow: "#7fd6c8" }),
     GB_arkRoof: M("#a9b0b5", undefined, { roughness: 0.25, metalness: 0.75 }),
     GB_arkWood: M("#6e5038", undefined, { roughness: 0.85, ...glow("#2a1a10", 0.3) }),
     GB_osConc: M("#d6d2ca", undefined, { roughness: 0.85 }),
@@ -196,10 +196,8 @@ function lm4(night: boolean, M: ReturnType<typeof makeKit>["M"]): Record<string,
   return out;
 }
 
-function rockMat(color: string) {
-  const t = graniteTexture(true);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, flatShading: true, color });
+function rockMat(color: string, o: Parameters<typeof rockMaterial>[1] = {}) {
+  return rockMaterial(color, o);
 }
 
 function boundsBox(g: THREE.Object3D, box: LmBox) {

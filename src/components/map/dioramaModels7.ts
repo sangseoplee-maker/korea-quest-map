@@ -15,6 +15,7 @@ import { hexPavilion, pine, standingGuanyin } from "./sights";
 
 /** 서 있는 사람 (색 옷) */
 function folk(b: Batch, kit: Kit, x: number, y: number, z: number, c: string) {
+  if (b.folk(x, y, z, (x * 7.3 + z * 3.1) % 6.28)) return;
   b.add(new THREE.CylinderGeometry(0.2, 0.26, 1.1, 6).translate(x, y + 0.55, z), kit.M(c));
   b.add(new THREE.SphereGeometry(0.17, 8, 6).translate(x, y + 1.3, z), kit.M("#f1c9a5"));
 }

@@ -21,7 +21,8 @@ export type LandmarkKind =
   | "jbug"
   | "citywall"
   | "ddp"
-  | "moon";
+  | "moon"
+  | "lct";
 
 export interface Place {
   id: string;
@@ -1692,6 +1693,17 @@ export const PLACES: Place[] = [
       en: "Busan’s iconic 1.5 km sandy beach — umbrellas in summer, light festival in winter.",
       zh: "釜山代表性的1.5公里沙滩，夏天遮阳伞海洋，冬天灯光节。",
       ja: "釜山を代表する1.5kmの砂浜。夏のパラソルと冬の光祭りが有名。",
+    },
+  },
+  {
+    // 좌표: OSM 랜드마크타워 윤곽 가운데 (지도엔 실물 크기 엘시티 세 동)
+    id: "busan-x-the-sky", area: "haeundae", cat: "view", tier: 1, lat: 35.159903, lon: 129.169736, landmark: "lct",
+    name: { ko: "부산엑스더스카이 (엘시티)", en: "BUSAN X the SKY (LCT)", zh: "釜山X the SKY（LCT）", ja: "釜山エックス・ザ・スカイ（LCT）" },
+    desc: {
+      ko: "해운대 바다 앞 411.6m 엘시티 랜드마크타워 98~100층 전망대. 해운대 백사장과 광안대교가 한눈에 보여요.",
+      en: "Observatory on floors 98–100 of the 411.6 m LCT Landmark Tower, looking over Haeundae Beach and Gwangan Bridge.",
+      zh: "位于海云台海边411.6米LCT地标塔98至100层的观景台，海云台沙滩与广安大桥尽收眼底。",
+      ja: "海雲台の海の前、高さ411.6mのLCTランドマークタワー98〜100階の展望台。海雲台の砂浜と広安大橋を一望。",
     },
   },
   {

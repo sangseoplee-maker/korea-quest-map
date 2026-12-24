@@ -20,6 +20,7 @@
  */
 import * as THREE from "three";
 import { makeKit } from "./dioramaKit";
+import { waterMaterial } from "./dioramaLook";
 import { glbCached, loadGlb, type GlbPart } from "./glbModel";
 import { hanokMaterials } from "./hanokMaterials";
 
@@ -93,7 +94,7 @@ export function gbMaterials(night: boolean): Record<string, THREE.Material> {
   const glow = (c: string, i: number) => (night ? { emissive: new THREE.Color(c), emissiveIntensity: i } : {});
   Object.assign(out, {
     GB_floor: M("#8d6a48", undefined, { roughness: 0.8 }),
-    GB_water: M(night ? "#1d4b6b" : "#3fa7c9", undefined, { roughness: 0.15, metalness: 0.2, ...glow("#0d3550", 0.6) }),
+    GB_water: waterMaterial(night, { deep: "#2f5a55", shallow: "#6f9a86", wave: 0.35 }),
     GB_grass: M("#6f9e52", undefined, { roughness: 1 }),
     GB_earth: M("#c8b994", undefined, { roughness: 1 }),
     GB_pine: M("#355f3c", undefined, { roughness: 0.9, flatShading: true }),

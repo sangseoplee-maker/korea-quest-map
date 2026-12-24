@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { LandmarkKind } from "@/lib/places";
+import { buildLct, LCT_CLEARS, LCT_H } from "./lct";
 import { buildLotteTower, LWT_H } from "./lotteTower";
 import { buildNSeoulTower, NTOWER_H, NTOWER_MAST } from "./nseoulTower";
 
@@ -23,6 +24,7 @@ export const LANDMARK_SCALE: Record<LandmarkKind, number> = {
   hanok: 1.5,
   tower: 1, // 실물 크기
   cathedral: 1.8,
+  lct: 1, // 실물 크기 (엘시티 세 동)
   lotte: 1, // 실물 크기 (블렌더 glb)
   sixtythree: 1.3,
   castle: 1.5,
@@ -777,6 +779,8 @@ export function buildLandmark(kind: LandmarkKind, night: boolean): LandmarkModel
       return seoulTower(night);
     case "cathedral":
       return cathedral();
+    case "lct":
+      return { group: buildLct(night), height: LCT_H + 4, clear: 5, clears: LCT_CLEARS };
     case "lotte":
       return lotteTower(night);
     case "sixtythree":

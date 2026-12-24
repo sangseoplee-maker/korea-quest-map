@@ -60,7 +60,11 @@ export function beach(g: THREE.Group, b: Batch, kit: Kit, night: boolean, shore:
   sg.translate(0, 0.6, 0);
   b.add(sg, sand);
   const fm = new THREE.MeshStandardMaterial({ color: "#ffffff", transparent: true, opacity: 0.7, roughness: 0.4 });
-  for (let k = 0; k < 3; k++) g.add(new THREE.Mesh(ribbon(Array.from({ length: 51 }, (_, i) => [-200 + i * 8, shore(-200 + i * 8) + 2 + k * 7] as [number, number]), 1.6 + (k ? 0 : 1), () => 0.32), fm));
+  for (let k = 0; k < 3; k++) {
+    const m = new THREE.Mesh(ribbon(Array.from({ length: 51 }, (_, i) => [-200 + i * 8, shore(-200 + i * 8) + 2 + k * 7] as [number, number]), 1.6 + (k ? 0 : 1), () => 0.32), fm);
+    m.userData.foam = true;
+    g.add(m);
+  }
 }
 
 /** 등대 */

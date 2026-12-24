@@ -33,12 +33,39 @@ export function rng(seed: number) {
   };
 }
 
-/** 같은 재질 조각을 모아 한 메시로 */
-/** 지금 짓는 모형이 지도(디오라마 보기)에 놓일 것인지 — 지도엔 실물 크기 광안대교가 따로 있어 모형 속 줄인 실루엣은 빼야 함 */
-export const dioCtx = { map: false };
+/**
+ * map: 지금 짓는 모형이 지도(디오라마 보기)에 놓일 것인지 — 지도엔 실물 크기 광안대교가 따로 있어 모형 속 줄인 실루엣은 빼야 함.
+ * kit: '디오라마로 보기' 창에서 거리용 나무·사람 모형(public/street/kit.pack)을 받아 둔 상태 — 각진 나무·막대 사람 대신 자리만 적어 둠
+ */
+export const dioCtx = { map: false, kit: false };
 
+/** 창에서 진짜 나무·사람으로 심을 자리 (그룹 안 좌표): 나무 [x, y, z, 키, 종류], 사람 [x, y, z, 방향, 앉음] */
+export type TreeKind = "leaf" | "pine" | "palm" | "blossom" | "yellow" | "bush";
+export interface DioSpots {
+  trees: [number, number, number, number, TreeKind][];
+  folks: [number, number, number, number][];
+}
+
+/** 같은 재질 조각을 모아 한 메시로 */
 export class Batch {
   private parts = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  private spots: DioSpots = { trees: [], folks: [] };
+  private tops: { w: number; d: number; x: number; z: number; y0: number; y: number; ry: number; f: boolean }[] = [];
+  private roofs: THREE.Material[] = [];
+  /** 옥상 바닥 재질: 콘크리트 셋·초록 방수 페인트 */
+  private roofMat(i: number) {
+    const k = ((i % 4) + 4) % 4;
+    return (this.roofs[k] ??= new THREE.MeshStandardMaterial({ color: ["#a7a59d", "#b9b6ad", "#6f9079", "#97958f"][k], roughness: 0.95 }));
+  }
+  /** 창이면 자리만 적고 true (각진 모형을 만들지 않음) */
+  tree(x: number, y: number, z: number, h: number, k: TreeKind) {
+    if (dioCtx.kit) this.spots.trees.push([x, y, z, h, k]);
+    return dioCtx.kit;
+  }
+  folk(x: number, y: number, z: number, ry = 0) {
+    if (dioCtx.kit) this.spots.folks.push([x, y, z, ry]);
+    return dioCtx.kit;
+  }
   add(geo: THREE.BufferGeometry, m: THREE.Material) {
     const g = geo.index ? geo.toNonIndexed() : geo;
     if (g !== geo) geo.dispose();
@@ -46,6 +73,29 @@ export class Batch {
     if (!g.attributes.normal) g.computeVertexNormals();
     if (!g.attributes.uv) g.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array((g.attributes.position.count * 2) | 0), 2));
     g.clearGroups();
+    // 창 무늬 벽 재질로 통째로 지은 건물: 평평한 윗면은 떼어 옥상 바닥으로 (지붕에 창이 그려지지 않게)
+    if ((m as THREE.MeshStandardMaterial).map?.userData.facade) {
+      const n = g.attributes.normal.array, up: number[] = [], rest: number[] = [];
+      for (let i = 0; i < n.length; i += 9) (n[i + 1] > 0.985 && n[i + 4] > 0.985 && n[i + 7] > 0.985 ? up : rest).push(i / 9);
+      if (up.length) {
+        const pick = (L: number[]) => {
+          const q = new THREE.BufferGeometry();
+          for (const [k, a] of Object.entries(g.attributes)) {
+            const c = a.itemSize * 3, src = a.array as Float32Array, out = new Float32Array(L.length * c);
+            L.forEach((t, i) => out.set(src.subarray(t * c, t * c + c), i * c));
+            q.setAttribute(k, new THREE.BufferAttribute(out, a.itemSize));
+          }
+          return q;
+        };
+        const p = g.attributes.position.array, rm = this.roofMat(Math.abs(Math.round(p[up[0] * 9] * 1.7 + p[up[0] * 9 + 2] * 3.1)));
+        (this.parts.get(rm) ?? this.parts.set(rm, []).get(rm)!).push(pick(up));
+        if (!rest.length) return;
+        const r = pick(rest);
+        g.dispose();
+        (this.parts.get(m) ?? this.parts.set(m, []).get(m)!).push(r);
+        return;
+      }
+    }
     (this.parts.get(m) ?? this.parts.set(m, []).get(m)!).push(g);
   }
   box(w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number, ry = 0, uv?: [number, number]) {
@@ -53,9 +103,50 @@ export class Batch {
     if (uv) scaleUV(g, uv[0], uv[1]);
     if (ry) g.rotateY(ry);
     g.translate(x, y + h / 2, z);
+    if (w > 2 && d > 2) this.tops.push({ w, d, x, z, y0: y, y: y + h, ry, f: !!(m as THREE.MeshStandardMaterial).map?.userData.facade && h > 5 && w > 6 && d > 6 });
     this.add(g, m);
   }
+  /** 창 무늬 상자 건물의 옥상: 난간벽·계단실·물탱크·실외기 */
+  private dressRoofs() {
+    const T = this.tops;
+    this.tops = [];
+    for (const t of T) {
+      if (!t.f) continue;
+      const c = Math.cos(t.ry), s = Math.sin(t.ry);
+      const at = (u: number, v: number): [number, number] => [t.x + u * c + v * s, t.z - u * s + v * c];
+      const inside = (o: (typeof T)[number], x: number, z: number) => {
+        const dx = x - o.x, dz = z - o.z, oc = Math.cos(o.ry), os = Math.sin(o.ry);
+        return Math.abs(dx * oc - dz * os) < o.w / 2 + 0.3 && Math.abs(dx * os + dz * oc) < o.d / 2 + 0.3;
+      };
+      // 위에 다른 덩어리가 얹혀 있으면 그대로 둠
+      if (T.some((o) => o !== t && o.y > t.y + 0.2 && o.y0 < t.y + 4 && ([[0, 0], [0.3, 0.3], [-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3]] as const).some(([a, b]) => inside(o, ...at(a * t.w, b * t.d))))) continue;
+      const h = Math.abs(Math.round(t.x * 7.3 + t.z * 5.1 + t.y * 3)) , wall = this.roofMat(h % 2), dark = this.roofMat(3);
+      const bx = (w: number, hh: number, d: number, m: THREE.Material, u: number, v: number, dy = 0) => {
+        const g = new THREE.BoxGeometry(w, hh, d);
+        if (t.ry) g.rotateY(t.ry);
+        const [x, z] = at(u, v);
+        g.translate(x, t.y + dy + hh / 2, z);
+        this.add(g, m);
+      };
+      const e = 0.28, ph = t.y > 40 ? 1.4 : 0.9;
+      bx(t.w, ph, e, wall, 0, t.d / 2 - e / 2);
+      bx(t.w, ph, e, wall, 0, -t.d / 2 + e / 2);
+      bx(e, ph, t.d - e * 2, wall, t.w / 2 - e / 2, 0);
+      bx(e, ph, t.d - e * 2, wall, -t.w / 2 + e / 2, 0);
+      const sx = h % 2 ? 1 : -1, sz = h % 3 ? 1 : -1, big = Math.min(t.w, t.d);
+      const hw = Math.min(5, t.w * 0.34), hd = Math.min(4, t.d * 0.34);
+      bx(hw, t.y > 40 ? 4.2 : 2.7, hd, wall, sx * t.w * 0.22, sz * t.d * 0.2);
+      if (t.y < 30 && h % 5 < 3) {
+        const g = new THREE.CylinderGeometry(0.85, 0.9, 1.7, 12), [x, z] = at(sx * t.w * 0.22, sz * t.d * 0.2);
+        g.translate(x, t.y + 3.55, z);
+        this.add(g, (this.tank ??= new THREE.MeshStandardMaterial({ color: "#3f7fb4", roughness: 0.6 })));
+      }
+      for (let i = 0; i < Math.min(5, Math.floor(big / 3.4)); i++) bx(1, 0.85, 0.55, dark, -sx * (t.w * 0.38 - (i % 3) * 1.35), -sz * (t.d * 0.3 - Math.floor(i / 3) * 1.3), 0.1);
+    }
+  }
+  private tank?: THREE.Material;
   build(group: THREE.Group, shadow = true) {
+    this.dressRoofs();
     for (const [m, gs] of this.parts) {
       const g = mergeGeometries(gs, false);
       gs.forEach((x) => x.dispose());
@@ -66,6 +157,12 @@ export class Batch {
       group.add(me);
     }
     this.parts.clear();
+    if (this.spots.trees.length || this.spots.folks.length) {
+      const o = new THREE.Object3D();
+      o.userData.spots = this.spots;
+      group.add(o);
+      this.spots = { trees: [], folks: [] };
+    }
   }
 }
 
@@ -795,63 +892,143 @@ export function tiledWall(kit: Kit, b: Batch, a: THREE.Vector3, c: THREE.Vector3
 
 // ───────────────────────── 근대·현대 건물 ─────────────────────────
 
-/** 창이 난 벽 무늬: 한 장 = 창 cols×rows 칸 */
+/** 벽 무늬 표시(facade)를 단 그림 — Batch가 윗면에서 이 무늬를 뺌 */
+function facade(w: number, h: number, draw: Parameters<typeof canvasTex>[2]) {
+  const t = canvasTex(w, h, draw);
+  t.userData.facade = true;
+  return t;
+}
+
+/** 창 유리 한 장: 위는 하늘빛, 아래는 어두운 방 속 — 커튼·불빛은 가끔 */
+function pane(x: CanvasRenderingContext2D, px: number, py: number, w: number, h: number, win: string, r: () => number, lit?: string) {
+  if (lit && r() < 0.55) {
+    x.fillStyle = lit;
+    x.fillRect(px, py, w, h);
+    if (r() < 0.5) {
+      x.fillStyle = "rgba(90,50,20,0.28)";
+      x.fillRect(px, py, w * (0.2 + r() * 0.25), h);
+    }
+    return;
+  }
+  const c = new THREE.Color(win), sky = new THREE.Color("#9fb9cc"), k = 0.2 + r() * 0.4;
+  const g = x.createLinearGradient(px, py, px + w * 0.35, py + h);
+  g.addColorStop(0, "#" + c.clone().lerp(sky, k).getHexString());
+  g.addColorStop(0.55, "#" + c.clone().lerp(sky, k * 0.35).getHexString());
+  g.addColorStop(1, "#" + c.clone().multiplyScalar(0.8).getHexString());
+  x.fillStyle = g;
+  x.fillRect(px, py, w, h);
+  const q = r();
+  if (q < 0.26) {
+    // 커튼
+    x.fillStyle = ["rgba(236,230,216,0.75)", "rgba(214,204,186,0.7)", "rgba(176,186,190,0.6)"][Math.floor(q * 11)];
+    const cw = w * (0.22 + r() * 0.3);
+    x.fillRect(px, py, cw, h);
+    if (r() < 0.5) x.fillRect(px + w - cw * 0.8, py, cw * 0.8, h);
+  } else if (q < 0.4) {
+    // 블라인드
+    x.fillStyle = "rgba(228,226,218,0.7)";
+    x.fillRect(px, py, w, h * (0.25 + r() * 0.5));
+  }
+}
+
+/** 창이 난 벽 무늬: 한 장 = 창 cols×rows 칸. 유리 비침·창틀·창턱·층 줄·빗물 자국까지 */
 export function windowTex(o: { bg: string; frame?: string; win: string; lit?: string; cols: number; rows: number; arch?: boolean; ww?: number; wh?: number; band?: string; seed?: number }) {
   const r = rng(o.seed ?? 3);
-  return canvasTex(256, 256, (x, w, h) => {
+  const px = Math.max(o.cols, o.rows) > 3 ? 512 : 384;
+  return facade(px, px, (x, w, h) => {
+    const bg = new THREE.Color(o.bg), sc = px / 256;
     x.fillStyle = o.bg;
     x.fillRect(0, 0, w, h);
+    // 벽 얼룩 (칸마다 조금 다른 빛깔, 이어지게)
+    for (let i = 0; i < 260; i++) {
+      const l = r() < 0.5 ? 0 : 255;
+      x.fillStyle = `rgba(${l},${l},${l},${0.012 + r() * 0.02})`;
+      x.fillRect(Math.floor(r() * w), Math.floor(r() * h), 3 + r() * 26 * sc, 2 + r() * 14 * sc);
+    }
     const cw = w / o.cols, ch = h / o.rows;
     const ww = cw * (o.ww ?? 0.5), wh = ch * (o.wh ?? 0.6);
+    const shade = "#" + bg.clone().multiplyScalar(0.72).getHexString(), lite = "#" + bg.clone().lerp(new THREE.Color("#fff"), 0.45).getHexString();
     for (let j = 0; j < o.rows; j++) {
-      if (o.band) {
-        x.fillStyle = o.band;
-        x.fillRect(0, j * ch + ch - 4, w, 4);
-      }
+      // 층 사이 줄눈
+      x.fillStyle = o.band ?? shade;
+      x.globalAlpha = o.band ? 1 : 0.45;
+      x.fillRect(0, j * ch + ch - (o.band ? 4 : 2) * sc, w, (o.band ? 4 : 2) * sc);
+      x.globalAlpha = 1;
       for (let i = 0; i < o.cols; i++) {
-        const cx = i * cw + cw / 2, y0 = j * ch + (ch - wh) / 2;
-        x.fillStyle = o.lit && r() < 0.55 ? o.lit : o.win;
-        if (o.frame) {
-          x.fillStyle = o.frame;
-          x.fillRect(cx - ww / 2 - 3, y0 - 3, ww + 6, wh + 6);
-          x.fillStyle = o.lit && r() < 0.55 ? o.lit : o.win;
-        }
-        if (o.arch) {
+        const cx = i * cw + cw / 2, y0 = j * ch + (ch - wh) / 2, x0 = cx - ww / 2;
+        const path = (m: number) => {
           x.beginPath();
-          x.moveTo(cx - ww / 2, y0 + wh);
-          x.lineTo(cx - ww / 2, y0 + ww / 2);
-          x.quadraticCurveTo(cx - ww / 2, y0 - ww * 0.2, cx, y0 - ww * 0.35);
-          x.quadraticCurveTo(cx + ww / 2, y0 - ww * 0.2, cx + ww / 2, y0 + ww / 2);
-          x.lineTo(cx + ww / 2, y0 + wh);
-          x.fill();
-        } else x.fillRect(cx - ww / 2, y0, ww, wh);
+          x.moveTo(x0 - m, y0 + wh + m);
+          x.lineTo(x0 - m, y0 + ww / 2);
+          x.quadraticCurveTo(x0 - m, y0 - ww * 0.2 - m, cx, y0 - ww * 0.35 - m);
+          x.quadraticCurveTo(x0 + ww + m, y0 - ww * 0.2 - m, x0 + ww + m, y0 + ww / 2);
+          x.lineTo(x0 + ww + m, y0 + wh + m);
+          x.closePath();
+        };
+        const fr = 3 * sc;
+        if (o.arch) {
+          if (o.frame) {
+            x.fillStyle = o.frame;
+            path(fr);
+            x.fill();
+          }
+          x.save();
+          path(0);
+          x.clip();
+          pane(x, x0, y0 - ww * 0.4, ww, wh + ww * 0.4, o.win, r, o.lit);
+          x.restore();
+        } else {
+          x.fillStyle = "rgba(0,0,0,0.28)"; // 창 들어간 그늘
+          x.fillRect(x0 - fr, y0 - fr - 1.5 * sc, ww + fr * 2, wh + fr * 2);
+          x.fillStyle = o.frame ?? "#d8d9d8";
+          x.fillRect(x0 - fr * 0.8, y0 - fr * 0.8, ww + fr * 1.6, wh + fr * 1.6);
+          // 미닫이 두 짝 (넓으면 세 짝)
+          const n = ww > wh * 1.7 ? 3 : 2, pw = ww / n, gap = Math.max(1, 1.6 * sc);
+          for (let k = 0; k < n; k++) pane(x, x0 + k * pw + gap / 2, y0, pw - gap, wh, o.win, r, o.lit);
+          x.fillStyle = "rgba(0,0,0,0.25)";
+          x.fillRect(x0, y0, ww, 1.6 * sc);
+          // 창턱 + 빗물 자국
+          x.fillStyle = lite;
+          x.fillRect(x0 - fr * 1.6, y0 + wh + fr * 0.8, ww + fr * 3.2, 2.4 * sc);
+          x.fillStyle = "rgba(40,34,26,0.10)";
+          for (let k = 0; k < 2; k++) x.fillRect(x0 + r() * ww, y0 + wh + fr * 2, 2 + r() * 5 * sc, ch * 0.24 * r());
+        }
       }
     }
   });
 }
 
-/** 유리 커튼월 무늬 (세로 멀리언 + 층 띠) */
+/** 유리 커튼월 무늬 (세로 멀리언 + 층 띠): 판마다 비치는 하늘이 조금씩 다름 */
 export function glassTex(o: { glass: string; glass2: string; mullion: string; floors: number; cols: number; lit?: string; seed?: number }) {
   const r = rng(o.seed ?? 5);
-  return canvasTex(256, 256, (x, w, h) => {
-    const g = x.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, o.glass);
-    g.addColorStop(1, o.glass2);
-    x.fillStyle = g;
-    x.fillRect(0, 0, w, h);
+  return facade(512, 512, (x, w, h) => {
+    const a = new THREE.Color(o.glass), b = new THREE.Color(o.glass2);
     const fh = h / o.floors, cw = w / o.cols;
-    if (o.lit)
-      for (let j = 0; j < o.floors; j++)
-        for (let i = 0; i < o.cols; i++)
-          if (r() < 0.45) {
-            x.fillStyle = o.lit;
-            x.globalAlpha = 0.4 + r() * 0.6;
-            x.fillRect(i * cw + 1, j * fh + 2, cw - 2, fh - 4);
-            x.globalAlpha = 1;
-          }
+    for (let j = 0; j < o.floors; j++)
+      for (let i = 0; i < o.cols; i++) {
+        const k = 0.5 + 0.35 * Math.sin((i / o.cols) * 6.283 + 1) * Math.cos((j / o.floors) * 6.283) + (r() - 0.5) * 0.34;
+        const c = a.clone().lerp(b, Math.max(0, Math.min(1, k)));
+        x.fillStyle = "#" + c.getHexString();
+        x.fillRect(i * cw, j * fh, cw + 1, fh + 1);
+        const g = x.createLinearGradient(0, j * fh, 0, (j + 1) * fh);
+        g.addColorStop(0, "rgba(255,255,255,0.12)");
+        g.addColorStop(1, "rgba(0,0,0,0.14)");
+        x.fillStyle = g;
+        x.fillRect(i * cw, j * fh, cw, fh);
+        if (r() < 0.12) {
+          x.fillStyle = "rgba(240,236,224,0.35)"; // 블라인드
+          x.fillRect(i * cw + 1, j * fh, cw - 2, fh * (0.3 + r() * 0.5));
+        }
+        if (o.lit && r() < 0.45) {
+          x.fillStyle = o.lit;
+          x.globalAlpha = 0.4 + r() * 0.6;
+          x.fillRect(i * cw + 2, j * fh + 4, cw - 4, fh - 8);
+          x.globalAlpha = 1;
+        }
+      }
     x.fillStyle = o.mullion;
-    for (let j = 0; j < o.floors; j++) x.fillRect(0, j * fh, w, Math.max(1.5, fh * 0.16));
-    for (let i = 0; i < o.cols; i++) x.fillRect(i * cw, 0, 1.5, h);
+    for (let j = 0; j < o.floors; j++) x.fillRect(0, j * fh, w, Math.max(2, fh * 0.13));
+    for (let i = 0; i < o.cols; i++) x.fillRect(i * cw, 0, 2.4, h);
   });
 }
 

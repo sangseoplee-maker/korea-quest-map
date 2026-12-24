@@ -4,6 +4,7 @@ import { fountainJets, type Nozzle } from "./banpoBridge";
 import * as THREE from "three";
 import { lmGroup } from "./landmarkGlb";
 import { Batch, balustrade, beam, dioCtx, eaveY, gateBase, glassTex, hall, lathe, makeKit, parapet, platform, rectPts, rng, roof, scaleUV, steps, tiledWall, windowTex, type Kit, type RoofOpt } from "./dioramaKit";
+import { waterMaterial } from "./dioramaLook";
 
 /**
  * 디오라마 정밀 모형 (단위: 미터, 앞 = +z). 실제 사진(위키미디어 공용)을 보고 칸 수·비례·지붕 모양·색을 맞춤.
@@ -382,7 +383,7 @@ export function roofZ(kit: Kit, g: THREE.Group, o: RoofOpt, x: number, y: number
 }
 
 export function water(night: boolean) {
-  return new THREE.MeshStandardMaterial({ color: night ? "#1d4b6b" : "#3fa7c9", roughness: 0.15, metalness: 0.2, emissive: night ? new THREE.Color("#0d3550") : new THREE.Color(0), emissiveIntensity: 0.6 });
+  return waterMaterial(night);
 }
 
 // ───────────────── 종묘 정전 ─────────────────
