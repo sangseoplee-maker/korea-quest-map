@@ -102,6 +102,55 @@ function chunkMeshes(k: ReturnType<typeof layChunk>, mats: { bits: THREE.Materia
   return G;
 }
 
+type Hall = { a: number[]; p: number[]; cx: number; cz: number; r: number };
+/** 지붕 그늘: 통로를 큰 토막으로 (셰이더에는 가까운 여섯 토막만) */
+function hallsOf(l: Lane, k: number, Y: (x: number, z: number) => number) {
+  const out: Hall[] = [];
+  if (!k) return out;
+  const cut: [number, number][] = [];
+  let s = 0;
+  for (const [p, q] of [...l.breaks].sort((a, b) => a[0] - b[0])) {
+    if (p > s + 1) cut.push([s, p]);
+    s = Math.max(s, q);
+  }
+  if (l.len > s + 1) cut.push([s, l.len]);
+  for (const [a, b] of cut) {
+    // 거의 곧은 구간은 한 토막으로
+    const S = [a, ...l.cum.filter((c) => c > a + 0.5 && c < b - 0.5), b], keep = [0];
+    const far = (i: number, j: number) => {
+      const p = on(l, S[i]), q = on(l, S[j]), L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+      let m = 0, e = -1;
+      for (let t = i + 1; t < j; t++) {
+        const r = on(l, S[t]), d = Math.abs((r[0] - p[0]) * (q[1] - p[1]) - (r[1] - p[1]) * (q[0] - p[0])) / L;
+        if (d > m) [m, e] = [d, t];
+      }
+      if (m > 1.1) {
+        far(i, e);
+        keep.push(e);
+        far(e, j);
+      }
+    };
+    far(0, S.length - 1);
+    keep.push(S.length - 1);
+    for (let i = 0; i + 1 < keep.length; i++) {
+      const p = on(l, S[keep[i]]), q = on(l, S[keep[i + 1]]), y = Math.max(Y(p[0], p[1]), Y(q[0], q[1]));
+      const w = l.half + (l.d.m === "stand" ? 0.4 : l.D + 0.12);
+      out.push({ a: [p[0], p[1], q[0] - p[0], q[1] - p[1]], p: [w, y + topOf(l), k, (i === 0 ? 1 : 0) + (i + 2 === keep.length ? 2 : 0) + topOf(l) / 100], cx: (p[0] + q[0]) / 2, cz: (p[1] + q[1]) / 2, r: Math.hypot(q[0] - p[0], q[1] - p[1]) / 2 });
+    }
+  }
+  return out;
+}
+/** 가까운 여섯 토막을 셰이더로 */
+function setHalls(L: Hall[], x: number, z: number, R: number) {
+  const S = L.map((h) => ({ h, d: Math.max(0, Math.hypot(h.cx - x, h.cz - z) - h.r) })).sort((a, b) => a.d - b.d);
+  U.uHall.value.forEach((v, i) => {
+    const h = S[i] && S[i].d < R ? S[i].h : null;
+    if (h) {
+      v.set(h.a[0], h.a[1], h.a[2], h.a[3]);
+      U.uHallP.value[i].set(h.p[0], h.p[1], h.p[2], h.p[3]);
+    } else U.uHallP.value[i].set(0, 0, 0, 0);
+  });
+}
 /** 멈춘 시장 한 벌 (디오라마 창): 네모 안에 드는 토막을 한꺼번에 짓고 버리지 않음 */
 export function stillMarket(lanes: Lanes, a: MarketAssets, Y: (x: number, z: number) => number, o: { at: [number, number]; r: number; top: (x: number, z: number) => boolean; aniso: number; small: boolean }) {
   const at = boardAtlas(o.aniso, o.small), tex: THREE.Texture[] = [at];
@@ -131,6 +180,11 @@ export function stillMarket(lanes: Lanes, a: MarketAssets, Y: (x: number, z: num
     }
   }
   trays.update(o.at[0], o.at[1], o.r * 1.5, 34);
+  // 밤: 가게 앞 전구빛만 (지붕 그늘 없이)
+  if (U.uNight.value > 0.5) {
+    const [ox, oz] = o.at, L = lanes.lanes.flatMap((l) => hallsOf(l, 0.05, Y));
+    setHalls(L.map((h) => ({ ...h, a: [h.a[0] - ox, h.a[1] - oz, h.a[2], h.a[3]], cx: h.cx - ox, cz: h.cz - oz })), 0, 0, o.r + 6);
+  }
   const pm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), mats.puff, Math.max(1, puffs.length)), M = new THREE.Matrix4();
   puffs.forEach((p, i) => pm.setMatrixAt(i, M.makeScale(p.s, p.s * 1.7, p.s).setPosition(p.x, p.y, p.z)));
   pm.count = puffs.length;
@@ -160,7 +214,7 @@ export class MarketWorld {
   private at = new THREE.Vector2(1e9, 0);
   private dirty = true;
   /** 지붕 아래 그늘 토막 [ax, az, dx, dz], [반너비, 지붕 높이, 세기, 트인 끝] */
-  private halls: { a: C3 | number[]; p: number[]; cx: number; cz: number; r: number }[] = [];
+  private halls: Hall[] = [];
   /** 통로 전등 자리 */
   readonly lamps: { x: number; y: number; z: number; w: number }[] = [];
   /** 서 있는 사람들 (비켜 가게) */
@@ -186,7 +240,7 @@ export class MarketWorld {
         const s0 = (l.len * i) / n, s1 = (l.len * (i + 1)) / n, [x, z] = on(l, (s0 + s1) / 2);
         this.chunks.push({ l, a: s0, b: s1, x, z, id: l.id + ":" + i, g: null, folk: [], puffs: [] });
       }
-      this.shade(l);
+      this.halls.push(...hallsOf(l, SHADE[l.roof] ?? 0, this.Y));
       const covered = l.roof !== "open";
       for (let s = 3; s < l.len; s += covered ? 6 : 8) {
         if (l.breaks.some(([p, q]) => s > p && s < q)) continue;
@@ -208,43 +262,6 @@ export class MarketWorld {
     this.puffs.count = 0;
     this.group.add(this.puffs);
     this.walls();
-  }
-
-  /** 지붕 그늘: 통로를 큰 토막으로 (셰이더에는 가까운 여섯 토막만) */
-  private shade(l: Lane) {
-    const k = SHADE[l.roof];
-    if (!k) return;
-    const cut: [number, number][] = [];
-    let s = 0;
-    for (const [p, q] of [...l.breaks].sort((a, b) => a[0] - b[0])) {
-      if (p > s + 1) cut.push([s, p]);
-      s = Math.max(s, q);
-    }
-    if (l.len > s + 1) cut.push([s, l.len]);
-    for (const [a, b] of cut) {
-      // 거의 곧은 구간은 한 토막으로
-      const S = [a, ...l.cum.filter((c) => c > a + 0.5 && c < b - 0.5), b], keep = [0];
-      const far = (i: number, j: number) => {
-        const p = on(l, S[i]), q = on(l, S[j]), L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
-        let m = 0, e = -1;
-        for (let t = i + 1; t < j; t++) {
-          const r = on(l, S[t]), d = Math.abs((r[0] - p[0]) * (q[1] - p[1]) - (r[1] - p[1]) * (q[0] - p[0])) / L;
-          if (d > m) [m, e] = [d, t];
-        }
-        if (m > 1.1) {
-          far(i, e);
-          keep.push(e);
-          far(e, j);
-        }
-      };
-      far(0, S.length - 1);
-      keep.push(S.length - 1);
-      for (let i = 0; i + 1 < keep.length; i++) {
-        const p = on(l, S[keep[i]]), q = on(l, S[keep[i + 1]]), y = Math.max(this.Y(p[0], p[1]), this.Y(q[0], q[1]));
-        const w = l.half + (l.d.m === "stand" ? 0.4 : l.D + 0.12);
-        this.halls.push({ a: [p[0], p[1], q[0] - p[0], q[1] - p[1]], p: [w, y + topOf(l), k, (i === 0 ? 1 : 0) + (i + 2 === keep.length ? 2 : 0) + topOf(l) / 100], cx: (p[0] + q[0]) / 2, cz: (p[1] + q[1]) / 2, r: Math.hypot(q[0] - p[0], q[1] - p[1]) / 2 });
-      }
-    }
   }
 
   /** 부딪힘: 진열대·좌판 둘레 */
@@ -347,15 +364,7 @@ export class MarketWorld {
     }
     for (const l of this.pools.values()) for (const p of l) p.flush();
     void yaw;
-    // 지붕 그늘
-    const S = this.halls.map((h) => ({ h, d: Math.max(0, Math.hypot(h.cx - x, h.cz - z) - h.r) })).sort((a, b) => a.d - b.d);
-    U.uHall.value.forEach((v, i) => {
-      const h = S[i] && S[i].d < 140 ? S[i].h : null;
-      if (h) {
-        v.set(h.a[0], h.a[1], h.a[2], h.a[3]);
-        U.uHallP.value[i].set(h.p[0], h.p[1], h.p[2], h.p[3]);
-      } else U.uHallP.value[i].set(0, 0, 0, 0);
-    });
+    setHalls(this.halls, x, z, 140);
   }
   /** 시장 안이거나 어귀 바로 앞 */
   crowd(x: number, z: number) {

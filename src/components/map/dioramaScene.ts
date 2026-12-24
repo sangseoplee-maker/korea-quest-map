@@ -700,10 +700,11 @@ export function lightScene(scene: THREE.Scene, b: Built, night: boolean) {
 
 /** 거리 재질이 함께 쓰는 값: 창을 여는 동안만 맑은 낮·밤으로, 닫으면 되돌림 */
 export function holdStreetLight(night: boolean) {
-  const old = { n: U.uNight.value, w: U.uWet.value, s: U.uSnow.value, t: U.uTime.value, e: U.uEye.value.clone(), b: U.uBounce.value.clone(), l: U.uLamp.value.map((v) => v.clone()) };
+  const old = { n: U.uNight.value, w: U.uWet.value, s: U.uSnow.value, t: U.uTime.value, e: U.uEye.value.clone(), b: U.uBounce.value.clone(), l: U.uLamp.value.map((v) => v.clone()), h: U.uHallP.value.map((v) => v.clone()) };
   U.uNight.value = night ? 1 : 0;
   U.uWet.value = U.uSnow.value = 0;
   for (const v of U.uLamp.value) v.set(0, -999, 0, 0);
+  for (const v of U.uHallP.value) v.set(0, 0, 0, 0);
   return () => {
     U.uNight.value = old.n;
     U.uWet.value = old.w;
@@ -712,5 +713,6 @@ export function holdStreetLight(night: boolean) {
     U.uEye.value.copy(old.e);
     U.uBounce.value.copy(old.b);
     U.uLamp.value.forEach((v, i) => v.copy(old.l[i]));
+    U.uHallP.value.forEach((v, i) => v.copy(old.h[i]));
   };
 }

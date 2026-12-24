@@ -13,6 +13,7 @@ import { BACK, DOORS, fromF, inPass, inRect, joined, LEAF, passOf, PLINTH, POST,
 import { pondOf, type Pond } from "./pond";
 import { toLocal } from "@/lib/areas";
 import { infill } from "./infill";
+import { WANGGOK, wanggokHomes } from "./wanggok";
 import { Rural } from "./rural";
 import { pitchOf, type Pitch } from "./village";
 import { hanokUnits } from "../hanokKit";
@@ -204,6 +205,10 @@ export class StreetField {
     if (!opt.plain) {
       this.data = { ...data, b: data.b.map((b, i) => this.fit(b, i)) };
       const n = this.data.b.length;
+      if (opt.area === "songjiho") {
+        const [wx, wz] = toLocal(...WANGGOK, origin);
+        this.data.b.push(...wanggokHomes(wx, wz));
+      }
       this.data.b.push(...infill(this));
       if (opt.city === "gangwon" || opt.city === "jeju") this.data.b = this.data.b.map((b, i) => (i < n ? b : this.fit(b, i)));
     }

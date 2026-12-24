@@ -35,16 +35,16 @@ function patched(m: THREE.MeshStandardMaterial, key: string, fn: (s: THREE.WebGL
  * 바위: 자리(세계 좌표)로 셈하는 화강암 결 — 큰 얼룩, 갈라진 금, 잔 알갱이, 위쪽 이끼, 물가 젖은 밑동.
  * unit: 무늬 한 칸의 크기(m) — 줄인 모형은 작게. moss 0~1, layer: 가로 층(퇴적암·응회암) 세기
  */
-export function rockMaterial(color: string, o: { unit?: number; moss?: number; layer?: number; wet?: number } = {}) {
-  const unit = o.unit ?? 1, moss = o.moss ?? 0.25, layer = o.layer ?? 0, wet = o.wet ?? -99;
+export function rockMaterial(color: string, o: { unit?: number; moss?: number; layer?: number; wet?: number; /** 갈라진 금의 진하기 0~1 */ crack?: number } = {}) {
+  const crk = o.crack ?? 0.55, unit = o.unit ?? 1, moss = o.moss ?? 0.25, layer = o.layer ?? 0, wet = o.wet ?? -99;
   const m = new THREE.MeshStandardMaterial({ color, roughness: 0.94 });
   const f = (v: number) => v.toFixed(3);
-  return patched(m, `dio-rock-${f(unit)}-${f(moss)}-${f(layer)}-${f(wet)}`, (s) => {
+  return patched(m, `dio-rock-${f(unit)}-${f(moss)}-${f(layer)}-${f(wet)}-${f(crk)}`, (s) => {
     s.vertexShader = "varying vec3 vDW;\n" + s.vertexShader.replace("#include <project_vertex>", WPOS_V);
     s.fragmentShader =
       "varying vec3 vDW;\n" + NOISE3 +
       `float rockH(vec3 q){ float w = df(q * 0.45) ; float c = abs(dn(q * vec3(0.55, 0.32, 0.55) + w * 1.7) - 0.5); float l = ${f(layer)} * (0.5 + 0.5 * sin(q.y * 3.2 + w * 5.0));
-  return w * 0.9 + dn(q * 2.7) * 0.28 + dn(q * 8.0) * 0.09 - (1.0 - smoothstep(0.0, 0.05, c)) * 0.22 + l * 0.35; }\n` +
+  return w * 0.9 + dn(q * 2.7) * 0.28 + dn(q * 8.0) * 0.09 - (1.0 - smoothstep(0.0, 0.05, c)) * ${f(crk * 0.4)} + l * 0.35; }\n` +
       s.fragmentShader
         .replace(
           "#include <color_fragment>",
@@ -56,7 +56,7 @@ export function rockMaterial(color: string, o: { unit?: number; moss?: number; l
   float rl = ${f(layer)} * (0.5 + 0.5 * sin(rq.y * 3.2 + rw * 5.0));
   vec3 rk = diffuseColor.rgb * (0.62 + 0.62 * rw) * (0.82 + 0.36 * rm) * (0.84 + 0.32 * rg);
   rk = mix(rk, rk * vec3(1.12, 1.0, 0.84), smoothstep(0.5, 0.75, rm)); // 누렇게 삭은 자리
-  rk *= 1.0 - 0.55 * crack - 0.28 * rl;`,
+  rk *= 1.0 - ${f(crk)} * crack - 0.28 * rl;`,
         )
         .replace(
           "#include <normal_fragment_maps>",

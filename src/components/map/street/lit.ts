@@ -36,7 +36,7 @@ vec2 hallAt(vec3 p){
     if (k > 1.5) e = min(e, (1.0 - t) * m);
     float y = p.y - q.y + fract(q.w) * 100.0, in1 = (1.0 - smoothstep(q.x, q.x + 0.4, r)) * (1.0 - smoothstep(q.y - 0.1, q.y + 0.2, p.y));
     h.x = max(h.x, q.z * in1 * mix(0.35, 1.0, smoothstep(0.0, 9.0, e)));
-    h.y = max(h.y, in1 * smoothstep(q.x - 5.2, q.x - 3.2, r) * (1.0 - 0.72 * smoothstep(2.3, 3.6, y)) * (0.55 + 0.45 * smoothstep(0.0, 0.9, y)));
+    h.y = max(h.y, in1 * (q.z < 0.06 ? 3.4 + 2.6 * smoothstep(q.x - 5.0, q.x - 2.6, r) : smoothstep(q.x - 5.2, q.x - 3.2, r)) * (1.0 - 0.72 * smoothstep(2.3, 3.6, y)) * (0.55 + 0.45 * smoothstep(0.0, 0.9, y)));
   }
   return h;
 }
@@ -85,6 +85,8 @@ type Patch = {
 /** MeshStandardMaterial에 거리 셰이더를 끼움 (그림자·안개·환경 반사는 three 것을 그대로 씀) */
 export function streetMaterial(p: Patch, params: THREE.MeshStandardMaterialParameters = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, ...params });
+  // 옅기로 덮는 비율만 정하고 화면의 알파는 1로 남김 — 안 그러면 잎 가장자리로 웹 화면 바탕색이 비쳐 하얗게 뜸
+  if (m.alphaToCoverage) Object.assign(m, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U, p.uniforms);
     sh.vertexShader = (p.vertHead ?? "") + "\nvarying vec3 vW;\n" + sh.vertexShader;

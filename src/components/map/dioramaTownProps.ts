@@ -227,7 +227,7 @@ export function stairs(c: SliceCtx, a: P2, e: P2, w: number, o: { n?: number; ra
 
 /** 헌책 좌판: 가게 앞에 쌓은 책더미·책장·차양 */
 export function books(c: SliceCtx, line: P2[], o: { off?: number; awn?: string } = {}) {
-  const { b, kit, rnd } = c, wood = kit.M("#8a6a48", undefined, { roughness: 0.9 }), C = ["#b8463c", "#2f5c8a", "#e4ddc8", "#d9a63c", "#3f7f5c", "#f2efe4", "#6d4f7f", "#26343f", "#c98a5a"].map((v) => kit.M(v, undefined, { roughness: 0.8 })), aw = kit.M(o.awn ?? "#2f6f62", undefined, { roughness: 0.8, side: THREE.DoubleSide });
+  const { kit, rnd } = c, wood = kit.M("#8a6a48", undefined, { roughness: 0.9 }), C = ["#b8463c", "#2f5c8a", "#e4ddc8", "#d9a63c", "#3f7f5c", "#f2efe4", "#6d4f7f", "#26343f", "#c98a5a"].map((v) => kit.M(v, undefined, { roughness: 0.8 })), aw = kit.M(o.awn ?? "#2f6f62", undefined, { roughness: 0.8, side: THREE.DoubleSide });
   for (const P of runs(line, 3.1, c.r - 1.5)) P.forEach(([x0, z0], i) => {
     if (i + 1 >= P.length || rnd() < 0.12) return;
     const [nx, nz] = nrm(P, i), q = o.off ?? 0, J = jig(c, x0 + nx * q, z0 + nz * q, Math.atan2(-nx * Math.sign(q || 1), -nz * Math.sign(q || 1)));

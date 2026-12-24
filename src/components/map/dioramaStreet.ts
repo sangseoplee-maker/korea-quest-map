@@ -34,6 +34,8 @@ export interface StreetLookOpt {
   tone?: Partial<StreetZone>;
   /** 산비탈까지 집이 들어찬 동네 (비탈을 숲으로 보지 않음) */
   slope?: boolean;
+  /** 길에서 떨어진 안쪽 빈터는 채우지 않음 */
+  loose?: boolean;
   /** 이 자리 집은 한옥으로 (자료엔 보통 집으로만 적힌 한옥) */
   hanok?: (x: number, z: number) => boolean;
   /** 집을 채우지 않고 비워 둘 자리 (광장·마당) */
@@ -118,7 +120,7 @@ export function buildStreet(q: {
   };
   const data = { ...D, b: near(D.b, 2).map(trim).filter((b): b is number[] => !!b), r: near(D.r, 1), g: near(D.g, 0), h: near(D.h, 0), k: near(D.k, 0), c: near(D.c, 0), q: near(D.q, 0), p: near(D.p, 0), u: near(D.u, 1), w: near(D.w, 0), f: near(D.f, 1), x: near(D.x, 1) } as AreaData;
   const ry = rural(meta), look = ry ? coastLook(cityOf(meta), meta.id) : null;
-  const f = new StreetField(data, q.hw, q.hd, org, (x, z) => !!q.look.bare?.(x - ox, z - oz), { y0: 0, heightAt: (x, z) => q.Y(x - ox, z - oz), dem: q.dem, city: cityOf(meta), area: meta.id, lanes, dense: (x, z) => Math.abs(x - ox) < r + 4 && Math.abs(z - oz) < r + 4 && !q.look.bare?.(x - ox, z - oz), tone: q.look.tone, built: q.look.slope });
+  const f = new StreetField(data, q.hw, q.hd, org, (x, z) => !!q.look.bare?.(x - ox, z - oz), { y0: 0, heightAt: (x, z) => q.Y(x - ox, z - oz), dem: q.dem, city: cityOf(meta), area: meta.id, lanes, dense: (x, z) => !q.look.loose && Math.abs(x - ox) < r + 4 && Math.abs(z - oz) < r + 4 && !q.look.bare?.(x - ox, z - oz), tone: q.look.tone, built: q.look.slope });
   const H = (x: number, z: number) => f.level(x, z);
   const floor = (x: number, z: number) => H(x + ox, z + oz) + f.step(x + ox, z + oz);
   const inBox = (x: number, z: number, e = 0) => Math.abs(x - ox) < r - e && Math.abs(z - oz) < r - e;

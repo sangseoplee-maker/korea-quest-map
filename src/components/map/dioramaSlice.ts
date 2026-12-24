@@ -908,7 +908,7 @@ function buildings(night: boolean, group: THREE.Group, list: { p: number[]; b: n
     const me = new THREE.Mesh(mergeGeometries(geos)!, m);
     me.castShadow = me.receiveShadow = true;
     group.add(me);
-    group.add(...props.build());
+    for (const m of props.build()) group.add(m); // 빈 목록을 펼쳐 넣으면 three.js가 경고함
   }
   if (canopy.length) {
     const me = new THREE.Mesh(mergeGeometries(canopy)!, new THREE.MeshStandardMaterial({ color: "#a9aaa6", roughness: 0.7 }));
