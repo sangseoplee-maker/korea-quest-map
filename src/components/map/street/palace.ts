@@ -9,6 +9,7 @@ import type { AreaData } from "../areaData";
 import { toLocal } from "@/lib/areas";
 import { G } from "./assets";
 import { inPoly, type StreetField } from "./field";
+import { MARKET } from "./market";
 import { fromF, toF, unitsOf, type Frame, type Pad, type Yard } from "./gates";
 
 interface Hall {
@@ -21,12 +22,27 @@ interface Hall {
   keep: [number, number, number, number];
   /** 월대 돌난간: 모형에서 가로세로가 뒤바뀌어 놓인 것을 제자리로. [반너비, 반깊이, 아래 높이, 위 높이] 두 단 */
   rail: [number, number, number, number][];
-  /** 전각 가운데에서 잰 마당 (회랑 안쪽) */
-  yard: [number, number, number, number];
+  /** 전각 가운데에서 잰 마당 (회랑 안쪽). 없으면 돌마당을 깔지 않음 */
+  yard?: [number, number, number, number];
+  /** 전각 가운데에서 잰, 모형이 차지하는 자리 (지도의 옆 건물·나무를 비움) */
+  foot?: [number, number, number, number];
+  /** 모형의 왼쪽·오른쪽이 실제와 뒤바뀌어 있음 */
+  flip?: boolean;
 }
 const HALLS: Hall[] = [
   { id: "gyeongbokgung", at: [37.578544, 126.976991], mid: [0, -10], keep: [-38, -34, 38, 41], rail: [[25.8, 19.8, 1.45, 2.6], [20.3, 15.3, 2.85, 3.9]], yard: [-48, -32, 46.5, 85] },
   { id: "changdeokgung", at: [37.579448, 126.991092], mid: [0, -13.3], keep: [-31, -31, 31, 32], rail: [[18.8, 13.8, 1.15, 2.2], [15.3, 10.8, 2.35, 3.4]], yard: [-32, -18, 34, 65] },
+  // 종묘 정전: 양쪽 월랑과 월대까지 모형 그대로, 방향만 실제대로 (지도 모형은 정남향으로 놓여 있음).
+  // 트인 월랑은 동쪽, 벽으로 막힌 월랑은 서쪽인데 모형은 거꾸로라 좌우를 뒤집어 세움
+  { id: "jongmyo", at: [37.574904, 126.993974], mid: [0, -18], keep: [-52, -31, 52, 37.5], rail: [], foot: [-54, -13, 54, 53], flip: true },
+];
+/**
+ * 담으로 둘러싸인 전각: 전각 안의 한 점, 전각 가운데에서 잰 담 자리 [왼쪽, 뒤, 오른쪽, 앞], 앞마당 돌바닥(월대)과 신로.
+ * 담에 걸친 문(남신문·동문·서문)은 지도에 있는 건물이 그대로 섬
+ */
+const COURTS: { at: [number, number]; wall: [number, number, number, number]; pads: [number, number, number, number, number, number][] }[] = [
+  { at: [37.574904, 126.993974], wall: [-68.1, -19, 61.7, 68], pads: [[-1.6, 54.5, 1.6, 65, 0.1, G.flag]] }, // 정전
+  { at: [37.575942, 126.992752], wall: [-38.1, -15, 36, 52.6], pads: [[-31, 9, 30, 38, 0.4, G.bak], [-1.4, 38, 1.4, 49.6, 0.1, G.flag]] }, // 영녕전
 ];
 /** 광화문 홍예 셋: [가운데 x, 너비, 문짝 높이] */
 const ARCH: [number, number, number][] = [[-8.3, 4.6, 3.5], [0, 5.4, 4.2], [8.3, 4.6, 3.5]];
@@ -39,30 +55,59 @@ export interface RealHall {
 /** 제자리로 옮겨 지을 모형 이름 (지도에서 비워 둔 자리를 실제 건물로 채움) */
 export const REAL = new Set(HALLS.map((h) => h.id));
 
+/** 골목을 줄여 담은 디오라마: 걷는 동안엔 치우고 지도 윤곽대로 지은 실제 골목을 걸음 (광장시장은 market.ts가 통로를 지음) */
+export const ALLEY = ["ikseondong", "seosulla-gil", "nogari-alley", "euljiro-alley", MARKET];
+
 const child = (roots: THREE.Object3D[], id: string) => {
   for (const r of roots) for (const c of r.children) if (c.name === "dio:" + id) return c;
   return null;
 };
+
+/** 지도 윤곽에서 전각의 자리와 방향 (앞이 남쪽) */
+function frameAt(data: AreaData, origin: [number, number], at: [number, number], near = 0): { bld: number; frame: Frame } | null {
+  const [x, z] = toLocal(at[0], at[1], origin);
+  const bld = data.b.findIndex((b) => b[1] !== 2 && inPoly(b, x, z, 2));
+  const u = bld < 0 ? null : unitsOf(data.b[bld])[0];
+  if (!u) return null;
+  // 긴 축은 180도가 헷갈리니 near(지도 모형이 바라보는 쪽)에 가까운 것으로
+  let a = u.ang;
+  while (a + near > Math.PI / 2) a -= Math.PI;
+  while (a + near < -Math.PI / 2) a += Math.PI;
+  return { bld, frame: { cx: u.cx, cz: u.cz, cs: Math.cos(a), sn: Math.sin(a) } };
+}
+/** 전각을 둘러싼 담(다각형)과 그 안 돌바닥, 단청 없이 붉게만 칠한 경내(종묘) */
+export function courts(data: AreaData, origin: [number, number]) {
+  const [sx, sz] = toLocal(COURTS[0].at[0], COURTS[0].at[1], origin);
+  const shrine = (data.h ?? []).find((p) => inPoly(p, sx, sz)) ?? null;
+  const walls: number[][] = [], pads: Pad[] = [];
+  for (const c of COURTS) {
+    const f = frameAt(data, origin, c.at)?.frame;
+    if (!f) continue;
+    const [x0, z0, x1, z1] = c.wall;
+    walls.push([...fromF(f, x0, z0), ...fromF(f, x1, z0), ...fromF(f, x1, z1), ...fromF(f, x0, z1)]);
+    for (const [a, b, d, e, h, lay] of c.pads) pads.push({ ...f, x0: a, z0: b, x1: d, z1: e, h, lay });
+  }
+  return { walls, pads, shrine };
+}
 
 export function findHalls(data: AreaData, origin: [number, number], roots: THREE.Object3D[]): RealHall[] {
   const out: RealHall[] = [];
   for (const spec of HALLS) {
     const g = child(roots, spec.id);
     if (!g) continue;
-    const [x, z] = toLocal(spec.at[0], spec.at[1], origin);
-    const bld = data.b.findIndex((b) => b[1] !== 2 && inPoly(b, x, z, 2));
-    if (bld < 0) continue;
-    const u = unitsOf(data.b[bld])[0];
-    if (!u) continue;
-    // 긴 축은 180도가 헷갈리니 지도 모형이 바라보는 쪽에 가까운 것으로
-    let a = u.ang;
-    while (a + g.rotation.y > Math.PI / 2) a -= Math.PI;
-    while (a + g.rotation.y < -Math.PI / 2) a += Math.PI;
-    out.push({ spec, bld, frame: { cx: u.cx, cz: u.cz, cs: Math.cos(a), sn: Math.sin(a) } });
+    const f = frameAt(data, origin, spec.at, g.rotation.y);
+    if (f) out.push({ spec, ...f });
   }
   return out;
 }
-export const yardsOf = (l: RealHall[]): Yard[] => l.map(({ frame, spec: { yard: [x0, z0, x1, z1] } }) => ({ ...frame, x0, z0, x1, z1 }));
+export const yardsOf = (l: RealHall[]): Yard[] => l.flatMap(({ frame, spec: { yard: y } }) => (y ? [{ ...frame, x0: y[0], z0: y[1], x1: y[2], z1: y[3] }] : []));
+/** 제자리에 세운 모형이 차지하는 자리인가 */
+export const inHall = (l: RealHall[], x: number, z: number) =>
+  l.some(({ frame, spec: { foot: q } }) => {
+    if (!q) return false;
+    const [u, v] = toF(frame, x, z);
+    return u > q[0] && u < q[2] && v > q[1] && v < q[3];
+  });
 
 /** 모형 조각을 골라 새로 담기. pick: 삼각형 가운데를 보고 버림(false)·그대로(true)·옮김([dx, dz]) */
 function sift(src: THREE.Mesh, pick: (n: string, x: number, y: number, z: number) => boolean | [number, number]) {
@@ -174,8 +219,8 @@ export function realModels(roots: THREE.Object3D[], halls: RealHall[], doorMat: 
     if (!src || !loaded(src)) continue;
     const [x0, z0, x1, z1] = spec.keep, [mx, mz] = spec.mid;
     const g = copy(src, (n, x, y, z) => {
-      if (x < x0 || x > x1 || z < z0 || z > z1 || n === "GB_paving") return false;
-      if (y < 0.36 && Math.abs(x) < 3.4 && z > mz + spec.rail[0][1] + 3.2) return false; // 어도는 실제 길이로 새로 깖
+      if (x < x0 || x > x1 || z < z0 || z > z1 || (spec.yard && n === "GB_paving")) return false;
+      if (spec.yard && y < 0.36 && Math.abs(x) < 3.4 && z > mz + spec.rail[0][1] + 3.2) return false; // 어도는 실제 길이로 새로 깖
       if (n === "GB_stoneLight")
         for (const [hx, hz, y0, y1] of spec.rail) {
           const dx = Math.abs(Math.abs(x - mz) - hx), dz = Math.abs(Math.abs(z - mx) - hz);
@@ -185,8 +230,13 @@ export function realModels(roots: THREE.Object3D[], halls: RealHall[], doorMat: 
     });
     g.position.set(...worldOf(frame, -mx, -mz, src.position.y));
     g.rotation.y = -Math.atan2(frame.sn, frame.cs);
+    if (spec.flip) g.scale.x = -1;
     g.name = "real:" + spec.id;
     out.push({ src, g });
+  }
+  for (const id of ALLEY) {
+    const src = child(roots, id);
+    if (src) out.push({ src, g: new THREE.Group() });
   }
   const gw = child(roots, GATE);
   if (gw && loaded(gw)) {
@@ -269,6 +319,7 @@ export function palacePads(roots: THREE.Object3D[], halls: RealHall[]): Pad[] {
     }
   }
   for (const { frame, spec } of halls) {
+    if (!spec.yard) continue;
     // 어도: 월대 계단 앞에서 문까지, 가운데가 한 단 높은 세 줄
     const z0 = spec.rail[0][1] + 3, z1 = spec.yard[3] - 1.2;
     out.push({ ...frame, x0: -3.2, x1: 3.2, z0, z1, h: 0.09, lay: G.slab }, { ...frame, x0: -1.1, x1: 1.1, z0, z1, h: 0.15, lay: G.slab });

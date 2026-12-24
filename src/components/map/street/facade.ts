@@ -317,7 +317,8 @@ export function buildWalls(f: StreetField, ids: number[], heightAt: (x: number, 
       const nb = L > 1.5 ? f.building(mx + nx * 0.9, mz + nz * 0.9) : -1;
       const shut = nb >= 0 && f.data.b[nb][0] > H0 * 0.72;
       f.roads(mx + nx * 2.5, mz + nz * 2.5, r);
-      const face = !shut && L > 3 && (r[0] < 13 || r[1] < 5);
+      const aisle = !!f.opt.aisle?.(mx + nx * 1.5, mz + nz * 1.5);
+      const face = !shut && L > 3 && (r[0] < 13 || r[1] < 5 || aisle);
       const big = st.shop === 8;
       const lively = zn.craft || zn.look === "market" || (zn.look === "young" && zn.nocar);
       const pk = !!st.pilotis && face && r[0] > 9 && hash(i * 37 + 9) < 0.5; // 빌라 1층 주차 필로티
