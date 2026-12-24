@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'app', 'data')
 RAW = os.path.join(HERE, '..', 'build')
 SEED = 20260724
-CHUNK = 260
+CHUNK = 420
 SOC_W = {1: 5, 2: 8, 3: 12, 4: 12, 5: 9, 6: 12, 7: 11, 8: 14, 9: 9, 10: 8}
 
 
