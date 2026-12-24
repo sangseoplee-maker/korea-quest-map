@@ -302,7 +302,7 @@ const pinOnly = (): DioModel => ({ group: new THREE.Group(), noMap: true });
 export function cheonggyePlazaDio(night: boolean): DioModel {
   if (dioCtx.map) return pinOnly();
   const m = build(TOWN.plaza as Town, night);
-  m.cam = { yaw: 0.1, lift: 1.55, dist: 0.56 };
+  m.cam = { yaw: 3.0, lift: 0.5, dist: 0.3, at: [0, -78, 4] };
   return m;
 }
 

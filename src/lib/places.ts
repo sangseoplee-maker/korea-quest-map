@@ -766,7 +766,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "jabeolle", area: "ttukseom", cat: "fun", tier: 2, lat: 37.5307, lon: 127.0671, landmark: "jbug",
+    id: "jabeolle", area: "ttukseom", cat: "fun", tier: 2, lat: 37.53034, lon: 127.06574, landmark: "jbug",
     name: { ko: "뚝섬 자벌레", en: "Ttukseom J-Bug", zh: "纛岛尺蠖展望台", ja: "トゥクソム J-Bug" },
     desc: {
       ko: "애벌레 모양 전망·문화 공간. 한강을 내려다봐요.",
@@ -1109,7 +1109,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "seoul-dal", area: "yeouido", cat: "view", tier: 2, lat: 37.5243, lon: 126.9216, landmark: "moon",
+    id: "seoul-dal", area: "yeouido", cat: "view", tier: 2, lat: 37.52616, lon: 126.92244, landmark: "moon",
     name: { ko: "서울달", en: "Seoul Dal (Moon Balloon)", zh: "首尔月亮气球", ja: "ソウルダル（月の気球）" },
     desc: {
       ko: "여의도공원에서 130m까지 오르는 달 모양 열기구. 한강과 도심 야경이 한눈에.",
@@ -2095,7 +2095,7 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "hwajinpo-castle", area: "hwajinpo", cat: "culture", tier: 2, lat: 38.472481, lon: 128.443143,
+    id: "hwajinpo-castle", area: "hwajinpo", cat: "culture", tier: 2, lat: 38.4741, lon: 128.44354,
     name: { ko: "화진포의 성", en: "Hwajinpo Castle", zh: "花津浦之城", ja: "花津浦の城" },
     desc: {
       ko: "바닷가 솔숲 언덕 위 돌집. 분단 이전 북한 지도자의 별장으로 쓰여 '김일성 별장'으로도 불려요.",

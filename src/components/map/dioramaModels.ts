@@ -45,13 +45,16 @@ export interface DioModel {
   screen?: boolean;
   /** 모형 가운데가 핀에서 떨어진 거리 [동(+x), 남(+z)] m — 핀이 정문 앞 광장처럼 건물 가운데가 아닐 때 */
   off?: [number, number];
+  /** 모형 원점의 실제 위도·경도와 방향(정남에서 시계 방향, 도) — 있으면 지도에서 핀 자리·heading 대신 이대로 놓음 */
+  spot?: [number, number];
+  turn?: number;
   /** 지도에서 둘레 밖을 자르지 않음 (다리·흩어진 풍차처럼 넓게 놓이는 모형) */
   free?: boolean;
   /** 핀을 띄울 높이 (모형 바닥에서 m) — 없으면 모형 꼭대기 위 */
   pin?: number;
   /** 첫 시점: yaw(+z에서 +x쪽 각, 기본 π/4) · dist(기본 거리의 배수) · lift(높이 비율) */
   /** at = 처음 바라보는 곳 [동, 남] m */
-  cam?: { yaw?: number; dist?: number; lift?: number; at?: [number, number] };
+  cam?: { yaw?: number; dist?: number; lift?: number; at?: [number, number, number?] };
   /** 모형 파일(glb)을 받아 채운 뒤 (그 전엔 보이지 않는 크기 상자만) */
   ready?: Promise<void>;
   /** 창을 닫을 때 (모형이 따로 받은 그림 비우기) */
@@ -740,8 +743,8 @@ function lotte(night: boolean): DioModel {
 // ───────────────── 63빌딩 (금빛 유리, 위로 갈수록 좁아짐) ─────────────────
 function sixtythree(night: boolean): DioModel {
   const kit = makeKit(night);
-  const gT = glassTex({ glass: "#f0d58e", glass2: "#c29a52", mullion: "#9c7a3e", floors: 8, cols: 12, lit: night ? "#fff0c0" : undefined });
-  const gold = kit.M("#ffffff", gT, { roughness: 0.2, metalness: 0.15, ...(night ? { emissive: new THREE.Color("#ffffff"), emissiveMap: gT, emissiveIntensity: 0.35 } : {}) });
+  const gT = glassTex({ glass: "#e6bd78", glass2: "#b98a4c", mullion: "#94713f", floors: 8, cols: 12, lit: night ? "#fff0c0" : undefined });
+  const gold = kit.M("#ffffff", gT, { roughness: 0.14, metalness: 0.55, ...(night ? { emissive: new THREE.Color("#ffffff"), emissiveMap: gT, emissiveIntensity: 0.35 } : {}) });
   const low = kit.M("#ffffff", glassTex({ glass: "#5d5a52", glass2: "#3e3b35", mullion: "#c7b48b", floors: 2, cols: 10, lit: night ? "#ffd99a" : undefined }));
   const { group, ready } = lmGroup("sixtythree", night, [-65, -35, 65, 75, 263.5], sixtythreeOld, () => undefined, { GB_g63: gold, GB_g63low: low });
   return { group, ready, walk: [[-50, 58, 50, 70, 0.2]], keep: [66, 62], path: 14 };
@@ -752,8 +755,8 @@ function sixtythreeOld(night: boolean): DioModel {
   const kit = makeKit(night);
   const g = new THREE.Group();
   const b = new Batch();
-  const gT = glassTex({ glass: "#f0d58e", glass2: "#c29a52", mullion: "#9c7a3e", floors: 8, cols: 12, lit: night ? "#fff0c0" : undefined });
-  const gold = kit.M("#ffffff", gT, { roughness: 0.2, metalness: 0.15, ...(night ? { emissive: new THREE.Color("#ffffff"), emissiveMap: gT, emissiveIntensity: 0.35 } : {}) });
+  const gT = glassTex({ glass: "#e6bd78", glass2: "#b98a4c", mullion: "#94713f", floors: 8, cols: 12, lit: night ? "#fff0c0" : undefined });
+  const gold = kit.M("#ffffff", gT, { roughness: 0.14, metalness: 0.55, ...(night ? { emissive: new THREE.Color("#ffffff"), emissiveMap: gT, emissiveIntensity: 0.35 } : {}) });
   // 평면: 앞뒤로 긴 육각 (양끝이 비스듬)
   const hex = (hx: number, hz: number, cut: number) => {
     const s = new THREE.Shape();

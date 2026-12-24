@@ -71,6 +71,8 @@ export interface SliceOpt {
   sculpt?: (x: number, z: number, e: number, raw: (x: number, z: number) => number) => number;
   /** 물가까지의 거리 q 로 다시 깎음 (벼랑 밑 너럭바위 등) */
   edge?: (x: number, z: number, e: number, q: number) => number;
+  /** 전통건축 전각마다 터를 고르게 다짐: 터에서 이만큼(m) 밖까지 비탈로 이음 */
+  terrace?: number;
   /** 촘촘한 땅: 비탈에 따라 풀밭과 바위가 섞임 (lo~hi = 바위에서 풀로 바뀌는, 위를 보는 정도). 있으면 bareRock 은 안 씀 */
   craggy?: { color: string; unit?: number; moss?: number; layer?: number; crack?: number; lo?: number; hi?: number; n?: number };
   /** 땅 위에 덧칠: [빛깔, (x, z, 물가까지 거리) → 칠할까] (갯바위·자갈밭) */
@@ -183,7 +185,7 @@ function join(a: AreaData, b: AreaData, sx: number, sz: number, hw: number, hd: 
     return Math.abs(x) < hw - 2 && Math.abs(z) < hd - 2;
   };
   const out = { ...a };
-  const add = (k: "b" | "r" | "w" | "g" | "k" | "u" | "p" | "q" | "l" | "f" | "c", from: number, all = false) => {
+  const add = (k: "b" | "r" | "w" | "g" | "k" | "u" | "p" | "q" | "l" | "f" | "c" | "h", from: number, all = false) => {
     const L = ((b[k] as number[][] | undefined) ?? []).map((p) => mv(p, from)).filter((p) => all || !inA(p, from));
     (out as unknown as Record<string, number[][]>)[k] = [...((a[k] as number[][] | undefined) ?? []), ...L];
   };
@@ -191,6 +193,7 @@ function join(a: AreaData, b: AreaData, sx: number, sz: number, hw: number, hd: 
   add("r", 1);
   for (const k of ["g", "k", "p", "q", "l", "c"] as const) add(k, 0);
   add("w", 0, true);
+  add("h", 0, true);
   add("u", 1, true);
   add("f", 1, true);
   return out;
@@ -559,11 +562,11 @@ async function make(night: boolean, o: SliceOpt, group: THREE.Group, live: Live,
   const meta = getArea(o.area), { r } = o, meta2 = o.also ? getArea(o.also) : null;
   const [raw, parts, bake, raw2] = await Promise.all([loadAreaData(meta, []), Promise.resolve(hanokKitParts()).catch(() => null), o.dem ? loadDem(o.dem) : null, meta2 ? loadAreaData(meta2, []) : null]);
   const org = areaOrigin(meta);
-  let data = dropModernInHeritage(raw), { hw, hd } = areaExtent(meta);
+  let data = dropModernInHeritage(raw, (a, l) => toLocal(a, l, org)), { hw, hd } = areaExtent(meta);
   const own = { hw, hd };
   if (raw2 && meta2) {
     const s = toLocal(areaOrigin(meta2)[0], areaOrigin(meta2)[1], org), e2 = areaExtent(meta2);
-    data = join(data, dropModernInHeritage(raw2), s[0], s[1], hw, hd);
+    data = join(data, dropModernInHeritage(raw2, (a, l) => toLocal(a, l, areaOrigin(meta2))), s[0], s[1], hw, hd);
     hw = Math.max(hw, Math.abs(s[0]) + e2.hw);
     hd = Math.max(hd, Math.abs(s[1]) + e2.hd);
   }
@@ -580,7 +583,22 @@ async function make(night: boolean, o: SliceOpt, group: THREE.Group, live: Live,
   const dm = makeDem(data.e, hw, hd);
   // 구운 높이의 가운데가 조각 가운데와 다르면 그만큼 옮겨 읽음
   const [bx, bz] = bake ? at(...(bake.at.split(",").slice(0, 2).map(Number) as [number, number])) : [0, 0];
-  const elev = (x: number, z: number) => (o.sculpt ? o.sculpt(x, z, raise(x, z), raise) : raise(x, z));
+  const lay = (x: number, z: number) => (o.sculpt ? o.sculpt(x, z, raise(x, z), raise) : raise(x, z));
+  const pads: [number, number, number, number][] = [];
+  const elev = (x: number, z: number) => {
+    const e = lay(x, z);
+    if (!pads.length) return e;
+    let w = 0, s = 0, top = 0;
+    for (const [px, pz, R, h] of pads) {
+      const q = 1 - (Math.hypot(x - px, z - pz) - R) / o.terrace!;
+      if (q <= 0) continue;
+      const k = Math.min(1, q) ** 2;
+      w += k;
+      s += k * h;
+      top = Math.max(top, k);
+    }
+    return w ? e + (s / w - e) * top : e;
+  };
   const raise = (x: number, z: number) => {
     if (bake) {
       const n = bake.n, u = Math.max(0, Math.min(n - 1.001, ((x - bx + bake.r) / (2 * bake.r)) * (n - 1))), v = Math.max(0, Math.min(n - 1.001, ((z - bz + bake.r) / (2 * bake.r)) * (n - 1)));
@@ -589,6 +607,15 @@ async function make(night: boolean, o: SliceOpt, group: THREE.Group, live: Live,
     }
     return dm ? Math.max(0, demHeight(dm, x + ox, z + oz) - 0.55) : 0;
   };
+  if (o.terrace)
+    for (const v of data.b) {
+      if (v[1] !== 1) continue;
+      const p = v.slice(2), [mx, mz] = mid(p), px = mx - ox, pz = mz - oz;
+      if (Math.max(Math.abs(px), Math.abs(pz)) > r + 20) continue;
+      let R = 0;
+      for (let i = 0; i + 1 < p.length; i += 2) R = Math.max(R, Math.hypot(p[i] - mx, p[i + 1] - mz));
+      pads.push([px, pz, R * 0.9 + 1.5, lay(px, pz)]);
+    }
   const S = data.w.length ? Shore.make(data, hw, hd, () => false, true, (x, z) => elev(x - ox, z - oz), !!raw2) : null;
   const d = (x: number, z: number) => {
     if (o.open) {
@@ -678,7 +705,7 @@ async function make(night: boolean, o: SliceOpt, group: THREE.Group, live: Live,
       ground(night, o, group, { r, d, sand, Y: (x, z) => (d(x, z) < 1 ? Y(x, z) : st.floor(x, z)), W, seed, wet, tex: null, rocky: !!(bake || dm) });
     } else {
       ground(night, o, group, { r, d, sand, Y, W, seed, wet, tex: paintGround({ data, r, ox, oz, night, seed, bl, bare: o.bare, grass: o.grass, tint: o.tint?.map(([a, f]) => [a, (x, z) => f(x, z, d(x, z))]), beach: S?.beach.length ? (x, z) => (d(x, z) < 38 && (what(x, z) === 0 || d(x, z) < 1) ? sand(x, z) : 0) : undefined, forest: o.forest ? (x, z) => o.forest!(x, z) && (what(x, z) === 4 || what(x, z) === 0) : undefined }), rocky: !!(bake || dm) });
-      buildings(night, group, list, Y, parts, o);
+      buildings(night, group, list, Y, parts, o, (x, z) => (data.h ?? []).some((p) => inP(p, x + ox, z + oz)));
     }
     const roads = data.r.map((p) => ({ w: p[0], p: p.slice(1).map((v, k) => v - (k % 2 ? oz : ox)) }));
     const c: SliceCtx = { g: group, b, kit, night, data, r, rnd, at, H, d, sand, sea: W(0, 0), what: kind, roads, spots, off: [ox, oz], tick: live.tick };
@@ -869,14 +896,14 @@ function pitched(p: number[], cx: number, cz: number, ax: number, area: number, 
   return g;
 }
 
-function buildings(night: boolean, group: THREE.Group, list: { p: number[]; b: number[]; i: number }[], Y: (x: number, z: number) => number, parts: Awaited<ReturnType<typeof hanokKitParts>> | null, o: SliceOpt) {
+function buildings(night: boolean, group: THREE.Group, list: { p: number[]; b: number[]; i: number }[], Y: (x: number, z: number) => number, parts: Awaited<ReturnType<typeof hanokKitParts>> | null, o: SliceOpt, court: (x: number, z: number) => boolean) {
   const roofs: THREE.BufferGeometry[] = [];
   const geos: THREE.BufferGeometry[] = [], canopy: THREE.BufferGeometry[] = [];
   const props = new RoofProps();
   const trad = list.filter((q) => q.b[1] === 1 && areaOf(q.p) > 12);
   let left = trad;
   if (parts && trad.length) {
-    const k = buildHanokKit(trad.map((q) => ({ pts: q.p, palace: false, seed: q.i })), parts, (x, z) => Y(x, z) - 0.05, night);
+    const k = buildHanokKit(trad.map((q) => ({ pts: q.p, palace: court(...mid(q.p)), seed: q.i })), parts, (x, z) => Y(x, z) - 0.05, night);
     group.add(k.group);
     left = k.fallback.map((i) => trad[i]);
   }

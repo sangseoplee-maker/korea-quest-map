@@ -137,8 +137,60 @@ export function sampleArea(area: AreaMeta, places: Place[]): AreaData {
   return data;
 }
 
+/**
+ * OSM에 building=yes 로만 적혀 현대식 상자로 그려지던 절·고택·향교 터: [위도, 경도, 반지름(m), 단청(1 절·관아·향교, 0 살림집)].
+ * 이 안의 건물은 전통건축으로, 단청 있는 곳은 궁궐처럼 붉은 기둥·단청(h)으로 그림. 자리는 OSM 이름으로 확인
+ */
+const OLD_GROUNDS: [number, number, number, 0 | 1][] = [
+  [37.57391, 126.98185, 20, 1], // 조계사 대웅전
+  [37.57386, 126.98148, 19, 1], // 조계사 극락전
+  [37.57385, 126.98264, 12, 1], // 조계사 일주문
+  [37.5152, 127.0571, 116, 1], // 봉은사
+  [35.28383, 129.0685, 128, 1], // 범어사
+  [35.28183, 129.06527, 48, 1], // 범어사 금강암
+  [35.18838, 129.22309, 56, 1], // 해동용궁사
+  [35.20563, 129.22554, 56, 1], // 해광사
+  [35.05597, 129.08978, 26, 1], // 태종사
+  [35.20774, 129.08406, 46, 1], // 동래향교
+  [35.20991, 129.09244, 13, 1], // 동래읍성 북장대
+  [35.20888, 129.08717, 13, 1], // 동래읍성 서장대
+  [38.12545, 128.62792, 26, 1], // 낙산사 보타전
+  [38.176, 128.48475, 115, 1], // 신흥사
+  [38.18983, 128.47514, 24, 1], // 계조암
+  [38.0765, 128.44007, 24, 1], // 성국사
+  [37.7115, 129.00656, 48, 1], // 등명낙가사
+  [37.75305, 128.891857, 52, 1], // 임영관·강릉대도호부 관아
+  [37.7634, 128.89515, 50, 1], // 강릉향교
+  [37.78649, 128.88481, 118, 0], // 선교장
+  [37.77921, 128.87756, 66, 0], // 오죽헌
+  [37.55925, 126.9948, 46, 0], // 남산골한옥마을
+  [37.58041, 126.98412, 30, 0], // 백인제가옥
+  [37.57792, 126.96888, 14, 0], // 홍건익가옥
+  [37.64676, 126.99965, 32, 1], // 백련사
+  [37.64223, 126.95222, 44, 1], // 삼천사
+  [33.50418, 126.52905, 32, 1], // 삼성혈
+  [33.51367, 126.52205, 45, 1], // 제주목 관아
+];
+function oldGrounds(d: AreaData, local: (lat: number, lon: number) => [number, number]): AreaData {
+  const here = OLD_GROUNDS.map(([a, o, r, c]) => [...local(a, o), r, c]).filter(([x, z, r]) => d.b.some((v) => Math.abs(v[2] - x) < r && Math.abs(v[3] - z) < r));
+  if (!here.length) return d;
+  const b = d.b.map((v) => {
+    if (v[1] === 1) return v;
+    let x = 0, z = 0;
+    const n = (v.length - 2) / 2;
+    for (let i = 2; i + 1 < v.length; i += 2) {
+      x += v[i] / n;
+      z += v[i + 1] / n;
+    }
+    return here.some(([gx, gz, r]) => Math.hypot(x - gx, z - gz) < r) ? [Math.min(v[0], 5), 1, ...v.slice(2)] : v;
+  });
+  const ring = here.filter((q) => q[3]).map(([x, z, r]) => Array.from({ length: 32 }, (_, i) => (i % 2 ? z + Math.sin(((i >> 1) * Math.PI) / 8) * (r + 6) : x + Math.cos(((i >> 1) * Math.PI) / 8) * (r + 6))));
+  return { ...d, b, h: [...(d.h ?? []), ...ring] };
+}
+
 /** 궁궐·종묘·왕릉 경내(h) 안 건물: 큰 현대 건물은 빼고 나머지 전각은 전통건축으로 */
-export function dropModernInHeritage(d: AreaData): AreaData {
+export function dropModernInHeritage(d0: AreaData, local?: (lat: number, lon: number) => [number, number]): AreaData {
+  const d = local ? oldGrounds(d0, local) : d0;
   const hs = d.h;
   if (!hs?.length) return d;
   const inside = (x: number, z: number, p: number[]) => {

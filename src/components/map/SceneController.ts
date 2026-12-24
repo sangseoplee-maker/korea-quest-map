@@ -518,7 +518,7 @@ export class SceneController {
   setArea(meta: AreaMeta, data: AreaData, places: MapPoint[]) {
     if (this.walk && this.meta?.id !== meta.id) this.setWalk(false); // 다른 지역으로 가면 걷기 끝
     this.meta = meta;
-    this.data = capHeights(dropModernInHeritage(data), meta.id, (lat, lon) => toLocal(lat, lon, areaOrigin(meta))); // 궁궐 안 현대식 상자 건물은 빼고
+    this.data = capHeights(dropModernInHeritage(data, (lat, lon) => toLocal(lat, lon, areaOrigin(meta))), meta.id, (lat, lon) => toLocal(lat, lon, areaOrigin(meta))); // 궁궐 안 현대식 상자 건물은 빼고
     this.places = places;
     this.routeW = 0;
     this.outerParts = [];
@@ -1501,9 +1501,15 @@ export class SceneController {
       return true;
     }
     const g = lm.group;
-    const ry = p.heading ? (-p.heading * Math.PI) / 180 : 0;
+    const face = lm.turn ?? p.heading, ry = face ? (-face * Math.PI) / 180 : 0;
     g.rotation.y = ry;
-    if (lm.off) {
+    if (lm.spot && this.meta) {
+      // 모형 원점의 실제 자리를 아는 모형: OSM 건물 윤곽에 맞춘 자리·방향 그대로
+      const [sx, sz] = toLocal(lm.spot[0], lm.spot[1], areaOrigin(this.meta));
+      base += this.heightAt(sx, sz) - this.heightAt(x, z);
+      x = sx;
+      z = sz;
+    } else if (lm.off) {
       // 핀이 건물 가운데가 아닌 모형: 모형 가운데로 옮김 (지우는 둘레·자르는 면도 거기 기준)
       const v = new THREE.Vector3(lm.off[0], 0, lm.off[1]).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry);
       x += v.x;
@@ -1512,6 +1518,13 @@ export class SceneController {
     // 모형 가운데 땅 높이를 지도 땅에 맞춤 (바닷가 벼랑 위 모형 등) + 지도 길·바닥 무늬 위로 살짝
     const gy = lm.ground ? lm.ground(0, 0) : 0;
     g.position.set(x, base + 0.55 - gy, z);
+    g.updateMatrixWorld(true);
+    // 전각마다 따로 선 모형(compose): 저마다 제자리 땅 높이에
+    for (const o of g.children) {
+      if (!o.userData.foot) continue;
+      const v = o.getWorldPosition(new THREE.Vector3());
+      o.position.y += this.heightAt(v.x, v.z) - this.heightAt(x, z);
+    }
     g.updateMatrixWorld(true);
     // 받침 전체를 덮던 넓은 바다판·땅판은 실제 지도(바다·땅)와 어긋나니 걷어냄
     const dropWide = () => {

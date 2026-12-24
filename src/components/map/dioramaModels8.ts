@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Batch, beam, lathe, makeKit, windowTex, type Kit } from "./dioramaKit";
+import { Batch, beam, lathe, makeKit, rng, windowTex, type Kit } from "./dioramaKit";
 import { V, addLights, ctex, sign, type DioModel } from "./dioramaModels";
 import { bigTree, stoneMats } from "./dioramaModels2";
 import { lmGroup } from "./landmarkGlb";
@@ -401,20 +401,123 @@ function carved(text: string, vertical: boolean, w: number, h: number, ink: stri
 // ───────────────── 세종대왕 동상 (2009): 금빛 좌상 6.2m + 기단 4.2m ─────────────────
 // 오른손을 들어 펴고 왼손에 펼친 책, 익선관·곤룡포, 용상(어좌). 기단은 앞면이 비스듬한 사다리꼴 화강석에 '세종대왕'.
 // 앞(남쪽)에 혼천의·측우기·앙부일구 본뜬 것.
+/** 두 동상의 재질 (scripts/blender/statues.py): 꼭짓점 색 = 구석 그늘. 화강석 판 줄눈·어좌 조각·비늘 갑옷은 그림 + 돋을새김 */
+function statueMats(night: boolean): Record<string, THREE.Material> {
+  const glow = (c: string, i: number) => (night ? { emissive: new THREE.Color(c), emissiveIntensity: i } : {});
+  const M = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
+  const stone = (bg: string, seed: number) =>
+    ctex(512, 512, (x, w, h) => {
+      const r = rng(seed);
+      x.fillStyle = bg;
+      x.fillRect(0, 0, w, h);
+      // 판마다 조금씩 다른 빛, 물자국, 줄눈 (한 장 = 4m)
+      for (let j = 0; j < 4; j++)
+        for (let i = 0; i < 3; i++) {
+          x.fillStyle = `rgba(${r() < 0.5 ? "60,64,62" : "255,255,250"},${0.04 + r() * 0.1})`;
+          x.fillRect((i * w) / 3, (j * h) / 4, w / 3, h / 4);
+        }
+      for (let i = 0; i < 2600; i++) {
+        x.fillStyle = `rgba(${r() < 0.55 ? "52,54,54" : "250,250,246"},${0.05 + r() * 0.14})`;
+        x.fillRect(r() * w, r() * h, 1 + r() * 2.5, 1 + r() * 2.5);
+      }
+      for (let i = 0; i < 26; i++) {
+        const g = x.createLinearGradient(0, 0, 0, h), px = r() * w, a = 0.03 + r() * 0.07;
+        g.addColorStop(0, `rgba(48,52,50,${a})`);
+        g.addColorStop(1, "rgba(48,52,50,0)");
+        x.fillStyle = g;
+        x.fillRect(px, 0, 4 + r() * 22, h);
+      }
+      x.fillStyle = "rgba(66,66,62,.6)";
+      for (let j = 0; j < 4; j++) x.fillRect(0, (j * h) / 4, w, 2.2);
+      for (let i = 0; i < 3; i++) x.fillRect((i * w) / 3, 0, 1.6, h);
+    });
+  const st = stone("#b3b3ab", 5), sd = stone("#9b9e98", 9);
+  for (const t of [st, sd]) t.repeat.set(0.25, 0.25);
+  // 어좌 옆판: 네모 테 안의 덩굴 돋을새김
+  const vine = (hi: string, lo: string) =>
+    ctex(256, 256, (x, w) => {
+      x.fillStyle = lo;
+      x.fillRect(0, 0, w, w);
+      x.strokeStyle = hi;
+      x.lineCap = "round";
+      for (let j = 0; j < 4; j++)
+        for (let i = 0; i < 4; i++) {
+          const cx = (i + 0.5) * 64, cy = (j + 0.5) * 64, s = (i + j) % 2 ? 1 : -1;
+          x.lineWidth = 8;
+          x.beginPath();
+          for (let k = 0; k < 26; k++) {
+            const a = k * 0.36 * s, q = 2 + k * 1.05;
+            x[k ? "lineTo" : "moveTo"](cx + Math.cos(a) * q, cy + Math.sin(a) * q);
+          }
+          x.stroke();
+          x.lineWidth = 6;
+          x.beginPath();
+          x.arc(cx + 24 * s, cy - 22, 7, 0, 7);
+          x.stroke();
+        }
+    });
+  const carveB = vine("#ffffff", "#2a2a2a"), carveC = vine("#ffffff", "#d8cdbd");
+  // 비늘 갑옷 (한 장 = 0.13m × 4줄)
+  const mail = (bg: string, dark: string, hi: string) =>
+    ctex(256, 256, (x, w) => {
+      x.fillStyle = dark;
+      x.fillRect(0, 0, w, w);
+      for (let j = -1; j < 5; j++)
+        for (let i = -1; i < 5; i++) {
+          const cx = (i + (j % 2 ? 0.5 : 0)) * 64 + 32, cy = j * 64;
+          const g = x.createLinearGradient(0, cy, 0, cy + 78);
+          g.addColorStop(0, bg);
+          g.addColorStop(1, hi);
+          x.fillStyle = g;
+          x.beginPath();
+          x.moveTo(cx - 29, cy);
+          x.lineTo(cx - 29, cy + 48);
+          x.quadraticCurveTo(cx - 26, cy + 74, cx, cy + 78);
+          x.quadraticCurveTo(cx + 26, cy + 74, cx + 29, cy + 48);
+          x.lineTo(cx + 29, cy);
+          x.fill();
+        }
+    });
+  const mB = mail("#6a6a6a", "#101010", "#ffffff"), mC = mail("#8f9291", "#4b4d4e", "#c3c6c4");
+  for (const t of [carveB, mB]) t.colorSpace = THREE.NoColorSpace;
+  return {
+    GB_sjGold: M({ color: "#c3904c", roughness: 0.4, metalness: 0.5, ...glow("#7a4c16", 0.55) }),
+    GB_sjGoldD: M({ color: "#ac7d3c", roughness: 0.42, metalness: 0.5, ...glow("#5a3810", 0.4) }),
+    GB_sjCarve: M({ color: "#bb8a4b", map: carveC, bumpMap: carveB, bumpScale: 0.7, roughness: 0.45, metalness: 0.45, ...glow("#5e3a12", 0.5) }),
+    GB_yiBronze: M({ color: "#6f7372", roughness: 0.46, metalness: 0.45, ...glow("#7a684c", 0.75) }),
+    GB_yiMail: M({ color: "#8d918f", map: mC, bumpMap: mB, bumpScale: 2.4, roughness: 0.48, metalness: 0.42, ...glow("#7a684c", 0.6) }),
+    GB_stStone: M({ map: st, roughness: 0.92, ...glow("#4a3c28", 0.35) }),
+    GB_stStoneD: M({ map: sd, roughness: 0.9, ...glow("#4a3c28", 0.3) }),
+    GB_stDark: M({ color: "#3d4040", roughness: 0.6 }),
+  };
+}
+
+/** 기단에 새긴 글자 (바탕 없이 글자만) */
+function inscribed(text: string, vertical: boolean, w: number, h: number, ink: string, metal = 0) {
+  const k = 96, t = ctex(Math.round(w * k), Math.round(h * k), (x, cw, ch) => {
+    x.clearRect(0, 0, cw, ch);
+    x.fillStyle = ink;
+    x.textAlign = "center";
+    x.textBaseline = "middle";
+    const c = [...text], n = c.length, fs = vertical ? Math.min(cw * 0.92, (ch / n) * 0.8) : Math.min(ch * 0.9, (cw / n) * 0.86);
+    x.font = `600 ${fs}px "Nanum Myeongjo", "Batang", "Noto Serif KR", "Noto Serif CJK KR", serif`;
+    c.forEach((q, i) => (vertical ? x.fillText(q, cw / 2, (ch / n) * (i + 0.5)) : x.fillText(q, (cw / n) * (i + 0.5), ch / 2)));
+  }, false);
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.25, roughness: metal ? 0.35 : 0.9, metalness: metal, polygonOffset: true, polygonOffsetFactor: -2 }));
+}
+
 function sejongStatue(night: boolean): DioModel {
-  const kit = makeKit(night);
-  const { group, ready } = lmGroup("sejong-statue", night, [-7.1, -5.4, 7.1, 14, 9.2], sejongStatueOld, (g) => {
-    const b = new Batch();
-    b.box(24, 0.1, 34, kit.m.paving, 0, 0, 3, 0, [4, 6]);
-    b.build(g);
-    const slope = Math.atan2(1.5, 3.3);
-    const tx = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.6), kit.M("#ffffff", carved("세종대왕", false, 6.4, 1.6, "#4a463f", "#cfcac0"), { roughness: 0.9 }));
-    tx.rotation.x = -slope;
-    tx.position.set(0, 1.75, 5.1 - 1.5 * (1.75 / 3.3) + 0.06);
-    g.add(tx);
-    addLights(g, night, [[-6, 0.3, 9, 0, 6.5, 0], [6, 0.3, 9, 0, 6.5, 0], [0, 0.3, 11, 0, 8, 0]], "#ffe2ad", 1.6);
-  });
-  return { group, ready, walk: [[-10, 6, 10, 18, 0.1]], path: 0, keep: [12, 16] };
+  const { group, ready } = lmGroup(
+    "sejong-statue", night, [-5.8, -5.8, 5.8, 11, 10.3], sejongStatueOld,
+    (g) => {
+      const tx = inscribed("세종대왕", false, 3.9, 1, "#2e2f2d"), lean = Math.atan2(1.9, 3.05);
+      tx.rotation.x = -lean;
+      tx.position.set(0, 1.85, 5.75 - (1.9 * 1.85) / 3.05 + 0.03);
+      g.add(tx);
+    },
+    statueMats(night),
+  );
+  return { group, ready, walk: [[-10, 11, 10, 20, 0.1]], path: 0, keep: [12, 16] };
 }
 
 /** 예전 three.js 모형 (glb를 받지 못할 때) */
@@ -519,24 +622,28 @@ function sejongStatueOld(night: boolean): DioModel {
 function yiSunsinStatue(night: boolean): DioModel {
   const kit = makeKit(night);
   const jets: THREE.Mesh[] = [];
-  const { group, ready } = lmGroup("yi-statue", night, [-6.7, -6.7, 6.7, 6.7, 17.6], yiSunsinStatueOld, (g) => {
-    const b = new Batch();
-    b.box(26, 0.1, 40, kit.m.paving, 0, 0, 6, 0, [4, 7]);
-    b.box(14, 0.06, 18, kit.M("#5b5f63", undefined, { roughness: 0.25, metalness: 0.2 }), 0, 0.1, 16);
-    b.build(g);
-    const ins = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 4.2), kit.M("#ffffff", carved("충무공이순신장군상", true, 0.8, 4.2, "#a98a3e", "#c9c4ba"), { roughness: 0.8 }));
-    ins.position.set(0, 7.3, 1.6);
-    g.add(ins);
-    const jetM = new THREE.MeshStandardMaterial({ color: "#e6f4ff", transparent: true, opacity: 0.7, roughness: 0.2, emissive: new THREE.Color(night ? "#7ec8ff" : "#000"), emissiveIntensity: night ? 1 : 0 });
-    for (let i = 0; i < 4; i++)
-      for (let k = 0; k < 6; k++) {
-        const j = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.13, 1, 6).translate(0, 0.5, 0), jetM);
-        j.position.set(-4.5 + i * 3, 0.16, 9.5 + k * 2.6);
-        g.add(j);
-        jets.push(j);
-      }
-    addLights(g, night, [[-4, 0.3, 6, 0, 12, 0], [4, 0.3, 6, 0, 12, 0], [0, 0.3, 8, 0, 14, 0]], "#ffe2ad", 1.6);
-  });
+  const { group, ready } = lmGroup(
+    "yi-statue", night, [-3, -3, 3, 5.4, 17], yiSunsinStatueOld,
+    (g) => {
+      const b = new Batch();
+      b.box(13, 0.06, 17, kit.M("#7d8184", undefined, { roughness: 0.25, metalness: 0.2 }), 0, 0.1, 17);
+      b.build(g);
+      const ins = inscribed("忠武公李舜臣將軍像", true, 0.62, 5, "#c79a3a", 0.5);
+      ins.position.set(0, 7.1, 1.72);
+      ins.rotation.x = -0.012;
+      g.add(ins);
+      // 바닥 분수 (12·23 분수)
+      const jetM = new THREE.MeshStandardMaterial({ color: "#e6f4ff", transparent: true, opacity: 0.55, roughness: 0.2, depthWrite: false, emissive: new THREE.Color(night ? "#7ec8ff" : "#000"), emissiveIntensity: night ? 1 : 0 });
+      for (let i = 0; i < 5; i++)
+        for (let k = 0; k < 7; k++) {
+          const j = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.09, 1, 6).translate(0, 0.5, 0), jetM);
+          j.position.set(-4.8 + i * 2.4, 0.16, 9.8 + k * 2.4);
+          g.add(j);
+          jets.push(j);
+        }
+    },
+    statueMats(night),
+  );
   return {
     group,
     ready,

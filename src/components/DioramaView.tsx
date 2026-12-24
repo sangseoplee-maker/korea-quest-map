@@ -95,7 +95,7 @@ export default function DioramaView({ placeId, name, nameKo, locale, initialNigh
       const { R, H } = built;
       lightScene(scene, built, night);
       const tall = H > R * 1.6;
-      const tgtY = tall ? H * 0.42 : Math.min(H * 0.3, R * 0.8) - R * 0.08;
+      const tgtY = built.cam?.at?.[2] ?? (tall ? H * 0.42 : Math.min(H * 0.3, R * 0.8) - R * 0.08);
       // 받침 전체(옆 단면까지)가 화면에 들어오게: 세로 화면이면 더 멀리
       const aspect = el.clientWidth / Math.max(1, el.clientHeight);
       const dist = Math.max(R * 4.9, H * (tall ? 2.9 : 2.5), (R * (aspect < 1 ? 6.3 : 5.6)) / Math.min(aspect, 1.13)); // 마지막 항: 좁은 화면에서도 받침 양옆이 들어오게

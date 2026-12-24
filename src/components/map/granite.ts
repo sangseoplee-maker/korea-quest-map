@@ -9,6 +9,7 @@
  * - 바위 무더기: 해발 350m 넘고 가파른 곳(천불동·오색 계곡 등)에 화강암 덩어리를 흩뿌림
  */
 import * as THREE from "three";
+import { boulderGeo, rockMaterial } from "./dioramaLook";
 import { demHeight, demSlope, type Dem } from "./terrain";
 
 /** [위도, 경도, 정상 해발(m), 동서 반지름, 남북 반지름] — 서쪽부터 */
@@ -251,11 +252,35 @@ function gongryongKnobs(d: Dem, toXZ: ToXZ) {
   return knobs;
 }
 
+/** 화강암 재질: 회갈색 바탕에 세로로 벌어진 절리·물때·이끼 (사진 대조 — 예전 하얀 돌 그림은 녹은 초처럼 보였음) */
+export function graniteLook(vertexColors: boolean) {
+  const m = rockMaterial("#a89c89", { unit: 9, moss: 0.5, crack: 0.5 });
+  m.vertexColors = vertexColors;
+  return m;
+}
+
+/** 절리로 갈라진 바위 기둥: 자리를 울퉁불퉁한 칸(약 size m)으로 나눠 [기둥마다 정해진 값 0~1, 틈에서 떨어진 정도 0~1] */
+function pillar(x: number, z: number, size: number): [number, number] {
+  const X = x / size, Z = z / size, ix = Math.floor(X), iz = Math.floor(Z);
+  let a = 9, b = 9, id = 0;
+  for (let j = -1; j < 2; j++)
+    for (let i = -1; i < 2; i++) {
+      const h = Math.sin((ix + i) * 127.1 + (iz + j) * 311.7) * 43758.5453, u = h - Math.floor(h), g = Math.sin((ix + i) * 269.5 + (iz + j) * 183.3) * 43758.5453, v = g - Math.floor(g);
+      const q = Math.hypot(ix + i + u - X, iz + j + v - Z);
+      if (q < a) {
+        b = a;
+        a = q;
+        id = (u * 7.13 + v * 3.71) % 1;
+      } else if (q < b) b = q;
+    }
+  return [id, Math.min(1, (b - a) / 0.24)];
+}
+
 /**
  * 바위 덩어리 면: 봉우리마다 초타원 옆모습을 높이로 만들고, 겹치는 곳은 더 높은 쪽(봉우리 사이 골)으로 합쳐
  * 지형과 이어지는 한 장의 바위 면으로 만듦. 봉우리는 60m 칸에 나눠 담아 가까운 것만 따짐
  */
-function massifMesh(d: Dem, knobs: Knob[], STEP: number) {
+function massifMesh(d: Dem, knobs: Knob[], STEP: number, size: number) {
   if (!knobs.length) return null;
   const CELL = 60;
   const minX = Math.min(...knobs.map((k) => k.x - k.rx * 1.25)), maxX = Math.max(...knobs.map((k) => k.x + k.rx * 1.25));
@@ -322,13 +347,16 @@ function massifMesh(d: Dem, knobs: Knob[], STEP: number) {
       const sm = info[at[v]];
       // 머리 위 잔 암봉·갈라진 틈
       const crag = Math.abs(Math.sin(x * 0.09 + z * 0.05) * Math.sin(z * 0.08 - x * 0.03)) * 9 * sm.s * sm.s * sm.s;
-      y = sm.h + noise(x, z) * 2.5 * sm.s + crag;
+      // 절리 기둥: 큰 기둥·작은 기둥이 저마다 다른 높이로 솟고 사이가 벌어짐
+      const [h1, g1] = pillar(x + noise(z, x) * 5, z + noise(x, z) * 5, size), [h2, g2] = pillar(x * 1.1 + 40, z * 1.1 - 17, size * 0.42);
+      const spire = ((h1 - 0.42) * size * 1.5 - (1 - g1) * size * 0.42 + (h2 - 0.5) * size * 0.42 - (1 - g2) * size * 0.12) * Math.min(1, sm.s * 1.5);
+      y = Math.max(sm.g + 0.5, sm.h + noise(x, z) * 2.5 * sm.s + crag + spire);
       const k = knobs[sm.i];
       u = ((sm.a + Math.PI) / (2 * Math.PI)) * k.rep;
       w = y / 90;
       // 봉우리 사이 골·세로 골은 어둡게, 꼭대기는 밝게, 밑동은 이끼·풀빛
       const crease = sm.second > -Infinity ? 1 - Math.min(1, (sm.h - sm.second) / 25) : 0;
-      c = 1.02 + 0.1 * sm.s - 0.18 * crease - Math.max(0, -sm.fl) * 0.9;
+      c = (0.98 + 0.1 * sm.s - 0.18 * crease - Math.max(0, -sm.fl) * 0.9) * (0.62 + 0.38 * g1) * (0.84 + 0.16 * g2) * (0.86 + 0.26 * h1);
       const moss = Math.max(0, 1 - (y - sm.g) / 14) * 0.5;
       tint = [1 - moss * 0.45, 1 - moss * 0.2, 1 - moss * 0.55];
     } else y = demHeight(d, x, z) + 0.9;
@@ -360,20 +388,22 @@ function massifMesh(d: Dem, knobs: Knob[], STEP: number) {
     const ny = (nrm.getY(idx[t]) + nrm.getY(idx[t + 1]) + nrm.getY(idx[t + 2])) / 3;
     (ny < 0.6 ? wallIdx : topIdx).push(idx[t], idx[t + 1], idx[t + 2]);
   }
-  const part = (ids: number[], uvs: number[], streaks: boolean) => {
+  const look = graniteLook(true);
+  const part = (ids: number[], uvs: number[]) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", P);
     g.setAttribute("normal", nrm);
     g.setAttribute("color", Col);
     g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
     g.setIndex(ids);
-    const mm = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: graniteTexture(streaks), vertexColors: true, roughness: 0.88 }));
+    const mm = new THREE.Mesh(g, look);
+    mm.userData.crag = true;
     mm.castShadow = mm.receiveShadow = true;
     return mm;
   };
   geo.dispose();
   const m = new THREE.Group();
-  m.add(part(wallIdx, uv, true), part(topIdx, planar, false));
+  m.add(part(wallIdx, uv), part(topIdx, planar));
   const covers = (x: number, z: number, f = 1.15) => {
     for (const i of cells[Math.floor((z - minZ) / CELL) * cw + Math.floor((x - minX) / CELL)] ?? []) {
       const k = knobs[i];
@@ -387,7 +417,7 @@ function massifMesh(d: Dem, knobs: Knob[], STEP: number) {
 export function buildGranite(d: Dem, toXZ: (lat: number, lon: number) => [number, number]) {
   const group = new THREE.Group();
   // ── 울산바위·권금성·공룡능선 (지역 안에 들어오는 것만)
-  const masses = [massifMesh(d, ulsanKnobs(d, toXZ), 4), massifMesh(d, gwonKnobs(d, toXZ), 4), massifMesh(d, gongryongKnobs(d, toXZ), 4)].filter((m) => !!m);
+  const masses = [massifMesh(d, ulsanKnobs(d, toXZ), 4, 26), massifMesh(d, gwonKnobs(d, toXZ), 4, 17), massifMesh(d, gongryongKnobs(d, toXZ), 4, 15)].filter((m) => !!m);
   for (const m of masses) group.add(m.mesh);
   const covers = (x: number, z: number, f = 1.15) => masses.some((m) => m.covers(x, z, f));
   // ── 가파른 산비탈 바위 무더기
@@ -405,12 +435,7 @@ export function buildGranite(d: Dem, toXZ: (lat: number, lon: number) => [number
       if (spots.length >= 700) break;
     }
   if (spots.length) {
-    const geo = new THREE.IcosahedronGeometry(1, 1);
-    const p = geo.getAttribute("position") as THREE.BufferAttribute;
-    const rr = rng(5);
-    for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (0.8 + rr() * 0.4), p.getY(i) * (0.8 + rr() * 0.5), p.getZ(i) * (0.8 + rr() * 0.4));
-    geo.computeVertexNormals();
-    const mat = new THREE.MeshStandardMaterial({ map: graniteTexture(false), roughness: 0.95, flatShading: true });
+    const geo = boulderGeo(5, 2), mat = graniteLook(false);
     const inst = new THREE.InstancedMesh(geo, mat, spots.length);
     const o = new THREE.Object3D();
     spots.forEach(([x, z, y, s], i) => {
@@ -421,6 +446,7 @@ export function buildGranite(d: Dem, toXZ: (lat: number, lon: number) => [number
       o.updateMatrix();
       inst.setMatrixAt(i, o.matrix);
     });
+    inst.userData.crag = true;
     inst.castShadow = inst.receiveShadow = true;
     group.add(inst);
   }

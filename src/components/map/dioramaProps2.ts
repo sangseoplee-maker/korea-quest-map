@@ -252,7 +252,7 @@ export function gondola(c: C0, color = "#3a2f2b") {
 }
 
 /** 삭도: 기둥 [x, 바닥 y, z, 높이] 사이로 처지는 줄 두 쌍. 돌아오는 고리 선을 돌려줌 */
-export function ropeway(c: SliceCtx, T: [number, number, number, number][], o: { gap?: number; color?: string; sag?: number; bare?: number[] } = {}) {
+export function ropeway(c: SliceCtx, T: [number, number, number, number][], o: { gap?: number; color?: string; sag?: number; bare?: number[]; /** 줄 굵기 배수 (넓은 장면에서 보이게) */ fat?: number } = {}) {
   const st = c.kit.M(o.color ?? "#9fb0b8", undefined, { roughness: 0.5, metalness: 0.2 }), wire = c.kit.M("#3b4043"), g = (o.gap ?? 7) / 2, a = T[0], e = T[T.length - 1], L0 = Math.hypot(e[0] - a[0], e[2] - a[2]), nx = -(e[2] - a[2]) / L0, nz = (e[0] - a[0]) / L0;
   const line = (s: number) => {
     const P: THREE.Vector3[] = [];
@@ -266,7 +266,7 @@ export function ropeway(c: SliceCtx, T: [number, number, number, number][], o: {
     return P;
   };
   const p = line(1), q = line(-1).reverse();
-  for (const L of [p, q]) for (let i = 0; i + 1 < L.length; i++) if (Math.max(Math.abs(L[i].x), Math.abs(L[i].z), Math.abs(L[i + 1].x), Math.abs(L[i + 1].z)) < c.r) c.b.add(beam(L[i], L[i + 1].clone().add(V(0, 0, 0.001)), 0.09, 0.09), wire);
+  for (const L of [p, q]) for (let i = 0; i + 1 < L.length; i++) if (Math.max(Math.abs(L[i].x), Math.abs(L[i].z), Math.abs(L[i + 1].x), Math.abs(L[i + 1].z)) < c.r) c.b.add(beam(L[i], L[i + 1].clone().add(V(0, 0, 0.001)), 0.09 * (o.fat ?? 1), 0.09 * (o.fat ?? 1)), wire);
   T.forEach(([x, y, z, h], i) => {
     if (o.bare?.includes(i)) return;
     // 네 다리 철탑

@@ -10,7 +10,8 @@
  */
 import * as THREE from "three";
 import { Batch, balustrade, eaveY, hall, lathe, makeKit, rectPts, roof, type Kit, type RoofOpt } from "./dioramaKit";
-import { graniteTexture } from "./granite";
+import { boulderGeo } from "./dioramaLook";
+import { graniteLook } from "./granite";
 import { demHeight, demSlope, type Dem } from "./terrain";
 
 type XZ = (lat: number, lon: number) => [number, number];
@@ -161,14 +162,12 @@ export function buildSights(d: Dem, toXZ: XZ): Sights | null {
   };
   const kit = makeKit(false);
   kit.m.tile.side = THREE.DoubleSide;
-  const gTex = graniteTexture(false);
-  gTex.wrapS = gTex.wrapT = THREE.RepeatWrapping;
-  const granite = new THREE.MeshStandardMaterial({ map: gTex, roughness: 0.95 });
-  const graniteFlat = new THREE.MeshStandardMaterial({ map: gTex, roughness: 0.95, flatShading: true });
-  const bronze = new THREE.MeshStandardMaterial({ color: "#7d6236", roughness: 0.42, metalness: 0.75 });
+  const graniteFlat = graniteLook(false), granite = graniteFlat;
+  const bronze = new THREE.MeshStandardMaterial({ color: "#5f4f33", roughness: 0.5, metalness: 0.55 });
   const whiteStone = new THREE.MeshStandardMaterial({ color: "#e6e2d8", roughness: 0.85 });
   const bark = new THREE.MeshStandardMaterial({ color: "#5a4030", roughness: 1 });
   const needle = new THREE.MeshStandardMaterial({ color: "#2f5a35", roughness: 0.95, flatShading: true });
+  bark.name = needle.name = "blobPine"; // 창에서는 거리용 소나무로 바꿔 심음
   const rnd = rng(17);
 
   const place = (id: string | null, lat: number, lon: number, r: number, build: (b: Batch) => number, opts: { ry?: number; y?: number; dx?: number; dz?: number } = {}) => {
@@ -182,6 +181,9 @@ export function buildSights(d: Dem, toXZ: XZ): Sights | null {
     b.build(g);
     g.position.set(x, y, z);
     g.rotation.y = opts.ry ?? 0;
+    g.traverse((q) => {
+      if ((q as THREE.Mesh).material === graniteFlat) q.userData.crag = true;
+    });
     group.add(g);
     clears.push({ x, z, r: r + 4 });
     circles.push({ x, z, r });
@@ -190,16 +192,11 @@ export function buildSights(d: Dem, toXZ: XZ): Sights | null {
   };
   /** 바위 덩어리 (찌그러진 공) */
   const rock = (b: Batch, x: number, y: number, z: number, sx: number, sy: number, sz: number, mat = graniteFlat, seed = 1) => {
-    const geo = new THREE.IcosahedronGeometry(1, 2);
-    const p = geo.getAttribute("position") as THREE.BufferAttribute;
-    const r = rng(seed);
-    for (let i = 0; i < p.count; i++) {
-      const k = 0.86 + r() * 0.26;
-      p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k);
-    }
+    const geo = boulderGeo(seed, Math.max(sx, sy, sz) > 5 ? 4 : 3);
+    geo.rotateY(seed * 2.4);
     geo.scale(sx, sy, sz);
-    geo.translate(x, y, z);
     geo.computeVertexNormals();
+    geo.translate(x, y, z);
     b.add(geo, mat);
   };
   /** 바다 쪽(낮은 곳) 방향: 둘레 16방향 중 r m 앞이 가장 낮은 쪽 */
@@ -218,9 +215,9 @@ export function buildSights(d: Dem, toXZ: XZ): Sights | null {
 
   // ── 정자
   place("cheonggan-jeong", 38.264408, 128.558366, 9, (b) => rectPavilion(kit, b, { xw: [2.6, 2.9, 2.6], zw: [2.4, 2.4], floorY: 2.3, colH: 2.9, roofH: 3.4, over: 1.5 }));
-  place("gyeongpodae", 37.795514, 128.896484, 13, (b) => rectPavilion(kit, b, { xw: [2.5, 2.5, 2.7, 2.7, 2.5, 2.5], zw: [2.4, 2.4, 2.4, 2.4, 2.4], floorY: 1.5, colH: 3.3, roofH: 4.6, over: 1.8, ridge: 0.7 }));
+  place("gyeongpodae", 37.795016, 128.896643, 13, (b) => rectPavilion(kit, b, { xw: [2.5, 2.5, 2.7, 2.7, 2.5, 2.5], zw: [2.4, 2.4, 2.4, 2.4, 2.4], floorY: 1.5, colH: 3.3, roofH: 4.6, over: 1.8, ridge: 0.7 }));
   place("jukdojeong", 37.971615, 128.763508, 7, (b) => rectPavilion(kit, b, { xw: [2.3, 2.5, 2.3], zw: [2.2, 2.2], floorY: 0.8, colH: 2.7, roofH: 3.0, over: 1.3 }));
-  place(null, 38.1238, 128.6312, 5, (b) => hexPavilion(kit, b, 2.0, 0.6, 2.6, 2.4)); // 의상대
+  place(null, 38.12538, 128.63079, 5, (b) => hexPavilion(kit, b, 2.6, 0.6, 2.8, 2.7)); // 의상대 (OSM 건물 자리)
   // 하조대: 바위 곶 위 육각정 + 바다 쪽 바위섬의 소나무
   const hj = place("hajodae", 38.021109, 128.734876, 5, (b) => {
     for (let i = 0; i < 6; i++) rock(b, Math.sin(i) * 4.5, -1.5, Math.cos(i) * 4.5, 4 + rnd() * 2, 3 + rnd() * 2, 4 + rnd() * 2, graniteFlat, 30 + i);
@@ -241,7 +238,7 @@ export function buildSights(d: Dem, toXZ: XZ): Sights | null {
     circles.push({ x: px, z: pz, r: 10 });
   }
   // 영금정: 바다 바위 위 육각정 + 뭍으로 가는 다리
-  const yg = place("yeonggeumjeong", 38.21307, 128.601134, 5, (b) => {
+  const yg = place("yeonggeumjeong", 38.21205, 128.60208, 5, (b) => {
     for (let i = 0; i < 7; i++) rock(b, Math.sin(i * 0.9) * 5, -2.5, Math.cos(i * 0.9) * 5, 4 + rnd() * 2.5, 4, 4 + rnd() * 2.5, graniteFlat, 60 + i);
     return hexPavilion(kit, b, 2.2, 1.6, 2.7, 2.5);
   });
@@ -274,12 +271,15 @@ export function buildSights(d: Dem, toXZ: XZ): Sights | null {
   }
 
   // ── 불상·관음상
-  place(null, 38.1749, 128.4863, 11, (b) => seatedBuddha(b, bronze, kit.m.granite), { ry: Math.PI * 0.75 }); // 신흥사 통일대불 (북서쪽 소공원 길을 봄)
+  place(null, 38.17437, 128.48699, 11, (b) => {
+    b.add(new THREE.CylinderGeometry(10, 10.6, 7, 8).translate(0, -3.5, 0), kit.m.granite); // 비탈 아래쪽까지 내려오는 돌 축대
+    return seatedBuddha(b, bronze, kit.m.granite);
+  }, { ry: Math.PI * 0.75 }); // 신흥사 통일대불 (북서쪽 소공원 길을 봄)
   {
-    const [x, z] = toXZ(38.1265, 128.6283);
+    const [x, z] = toXZ(38.12649, 128.62847);
     if (inside(x, z)) {
       const a = seaward(x, z, 120);
-      place(null, 38.1265, 128.6283, 6, (b) => standingGuanyin(b, whiteStone, kit.m.granite), { ry: a }); // 낙산사 해수관음상 (바다를 봄)
+      place(null, 38.12649, 128.62847, 6, (b) => standingGuanyin(b, whiteStone, kit.m.granite), { ry: a }); // 낙산사 해수관음상 (바다를 봄)
     }
   }
 
@@ -320,14 +320,9 @@ export function buildSights(d: Dem, toXZ: XZ): Sights | null {
     }
   }
   if (spireSpots.length) {
-    const geo = new THREE.IcosahedronGeometry(1, 1);
-    const p = geo.getAttribute("position") as THREE.BufferAttribute;
-    const rr = rng(3);
-    for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (0.85 + rr() * 0.3), p.getY(i) * (0.9 + rr() * 0.2), p.getZ(i) * (0.85 + rr() * 0.3));
-    geo.computeVertexNormals();
-    const tex = graniteTexture(true);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    const inst = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, flatShading: true }), spireSpots.length);
+    const geo = boulderGeo(3, 3);
+    const inst = new THREE.InstancedMesh(geo, graniteFlat, spireSpots.length);
+    inst.userData.crag = true;
     const o = new THREE.Object3D();
     spireSpots.forEach(([x, z, y, s], i) => {
       // 비탈에 반쯤 묻힌 넓적한 바위 벽 (가파를수록 높게)

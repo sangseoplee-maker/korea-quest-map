@@ -35,6 +35,14 @@ const ROAD_WIDTH = {
   unclassified: 8, residential: 7, living_street: 6, pedestrian: 7, service: 5, footway: 3,
 };
 
+/** 땅속으로 지나는 찻길(터널·지하차도, 60m 넘는 것): 산 위나 다른 길 위에 큰길로 그려지지 않게 뺌. 걷는 굴(한강 나들목 등)은 둠 */
+const buried = (tags, g) => {
+  if (!tags.tunnel || tags.tunnel === "no" || tags.tunnel === "building_passage" || !(ROAD_WIDTH[tags.highway] >= 5) || tags.highway === "pedestrian") return false;
+  let len = 0;
+  for (let i = 1; i < g.length; i++) len += Math.hypot((g[i].lat - g[i - 1].lat) * 110540, (g[i].lon - g[i - 1].lon) * 88000);
+  return len > 60;
+};
+
 const GREEN = {
   leisure: ["park", "garden", "pitch", "playground", "golf_course"],
   landuse: ["grass", "forest", "recreation_ground", "meadow", "village_green", "cemetery"],
@@ -541,7 +549,7 @@ export function convert(area, osm) {
         }
       } else if (tags.highway) {
         const w = ROAD_WIDTH[tags.highway];
-        if (!w || tags.area === "yes") continue;
+        if (!w || tags.area === "yes" || buried(tags, el.geometry)) continue;
         for (const run of clipLine(ring(el.geometry), box)) {
           const s = simplify(run, 1);
           if (s.length > 1) out.r.push([w, ...flat(s)]);
@@ -682,7 +690,7 @@ export function convertRing(area, osm) {
       else if (tags.building) addBuilding(ring(el.geometry), tags, el.id);
       else if (tags.highway) {
         const w = ROAD_WIDTH[tags.highway];
-        if (!w || w < 5 || tags.area === "yes") continue;
+        if (!w || w < 5 || tags.area === "yes" || buried(tags, el.geometry)) continue;
         addRoad(ring(el.geometry), w);
       } else if (isWater(tags)) addPoly(ring(el.geometry), "w");
       else if (isGreen(tags)) addPoly(ring(el.geometry), "g");

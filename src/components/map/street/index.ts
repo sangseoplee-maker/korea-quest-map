@@ -642,7 +642,7 @@ export class StreetWorld {
       for (const o of this.home.keys())
         o.traverse((q) => {
           const m = q as THREE.Mesh, r = m.material as THREE.MeshStandardMaterial;
-          if (!m.isMesh || m.name || Array.isArray(r) || !r.isMeshStandardMaterial || !r.map || r.roughness < 0.87 || this.crags.has(m)) return;
+          if (!m.isMesh || !m.userData.crag || Array.isArray(r) || this.crags.has(m)) return;
           this.crags.set(m, r);
           m.material = this.mats.crag!;
         });
