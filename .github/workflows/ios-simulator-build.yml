@@ -1,0 +1,61 @@
+# 아이폰 시뮬레이터 빌드 (맥에서 실제로 컴파일하는 작업)
+# - 보통은 "App store build"가 scripts/ios-build-check.sh 로 이 작업을 맡기고 결과를 기다림.
+#   GitHub 맥 컴퓨터가 모자라 배정을 못 받으면 그쪽에서 새로 맡김
+# - 직접 돌리려면 Actions 탭 > "iPhone simulator build" > Run workflow
+# - 맥 종류는 공개 저장소에서 무료인 표준 두 가지만 둠 (이름에 large·xlarge가 붙은 것은 유료라 넣지 않음)
+name: iPhone simulator build
+run-name: "아이폰 시뮬레이터 빌드 · ${{ inputs.runner || 'macos-latest' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: 맥 종류
+        type: choice
+        options: [macos-latest, macos-26-intel]
+        default: macos-latest
+      sha:
+        description: 빌드할 커밋 (비우면 고른 브랜치의 최신)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: 아이폰 시뮬레이터 컴파일
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - run: npm ci
+      - name: Build web app for the device
+        run: npm run app:build
+        env:
+          NEXT_PUBLIC_BUILD_ID: ${{ inputs.sha || github.sha }}
+      - run: npx cap sync ios
+      - name: xcodebuild (simulator, no signing)
+        run: |
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Zip simulator app
+        run: |
+          cd build/Build/Products/Release-iphonesimulator
+          ditto -c -k --keepParent App.app "$GITHUB_WORKSPACE/kqm-ios-simulator.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kqm-ios-simulator-app
+          path: kqm-ios-simulator.zip
+          retention-days: 7
