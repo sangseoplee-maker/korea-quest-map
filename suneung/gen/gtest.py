@@ -20,5 +20,5 @@ for fn,w,*_ in m.GEN:
     if fn.__name__ in show or 'all' in show:
         import re
         t=lambda x: re.sub(r'<[^>]+>',' ',str(x))
-        print('■',fn.__name__,last['lv'],t(last.get('pas','')),t(last['fig'])[:200],last['q'],last.get('box'),last['ch'],last['ans']+1,'\n  해설',last['sol'],'\n')
+        print('■',fn.__name__,last['lv'],t(last.get('pas','')),t(last.get('fig',''))[:200],last['q'],last.get('box'),last['ch'],last['ans']+1,'\n  해설',last['sol'],'\n')
 print(len(m.GEN),'틀')

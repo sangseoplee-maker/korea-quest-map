@@ -1,4 +1,4 @@
-"""국어 독서 — 미니 글 두 편을 (가)(나)로 묶은 주제 통합 지문 세트"""
+"""국어 독서 — ① 두 글을 (가)(나)로 묶은 주제 통합 세트 ② 전공 분야를 깊이 다룬 단독 지문 세트"""
 import re, os
 from core import *
 
@@ -9,6 +9,9 @@ TR = {'반': '반대로 읽기', '주': '대상 혼동', '범': '범위 과장',
 GNAME = {'philo': '서양 윤리 사상', 'know': '과학 철학', 'east': '동양 사상', 'art': '미술 이론', 'law': '민사법', 'econ': '경제 원리', 'media': '언론과 여론', 'bio': '생명 과학', 'phys': '반도체와 빛', 'comp': '정보 기술'}
 
 
+FIELD = {'philo': '윤리학', 'know': '철학', 'east': '동양 철학', 'art': '예술', 'law': '법학', 'econ': '경제학', 'media': '사회·언론', 'bio': '의학·생명', 'phys': '공학', 'comp': '정보 공학'}
+
+
 def load(fn='kor_pas.txt'):
     out, p = {}, None
     for ln in open(os.path.join(HERE, fn), encoding='utf8'):
@@ -16,23 +19,33 @@ def load(fn='kor_pas.txt'):
         if not ln.strip(): continue
         if ln[0] == '@':
             i, grp, field, title, lv, fm = ln[1:].split('|')
-            p = out[i] = dict(id=i, grp=grp, field=field, title=title, lv=int(lv), fm=fm.split(','), P=[], F=[], C='', c=[])
+            p = out[i] = dict(id=i, grp=grp, field=FIELD.get(grp, field), title=title, lv=int(lv), fm=fm.split(','), P=[], F=[], cs=[], Q=[])
         elif ln[:2] == 'P:': p['P'].append(ln[2:].strip())
         elif ln[:2] == 'F:':
             n, rest = ln[2:].strip().split('|', 1); t, tag = rest.rsplit('#', 1)
             p['F'].append((int(n), t.strip(), tag.strip()))
-        elif ln[:2] == 'C:': p['C'] = ln[2:].strip()
+        elif ln[:2] == 'C:': p['cs'].append((ln[2:].strip(), []))
         elif ln[:2] == 'c:':
-            t, w = ln[2:].split('::'); p['c'].append((t.strip(), w.strip()))
+            t, w = ln[2:].split('::'); p['cs'][-1][1].append((t.strip(), w.strip()))
+        elif ln[:2] == 'Q:': p['Q'].append((ln[2:].strip(), []))
+        elif ln[:2] in ('+ ', '- '):
+            x = [y.strip() for y in ln[2:].split('::')]; assert len(x) == (2 if ln[0] == '+' else 3), ln
+            p['Q'][-1][1].insert(0, x) if ln[0] == '+' else p['Q'][-1][1].append(x)
         else: raise SystemExit('알 수 없는 줄: ' + ln[:40])
     return out
 
 
 BR = re.compile(r'\[([^|\]]*)\|([^\]]*)\]')
-tr = lambda s: BR.sub(r'\1', s)
-fa = lambda s: BR.sub(r'\2', s)
+tr = lambda s: br(s, 0)
+fa = lambda s: br(s, 1)
 WD = re.compile(r'«([^|»]*)\|([^|»]*)\|([^»]*)»')
 PS = load()
+DP = {**load('kor_deep1.txt'), **load('kor_deep2.txt')}
+for _ln in open(os.path.join(HERE, 'kor_deep3.txt'), encoding='utf8'):
+    _ln = _ln.strip()
+    if _ln[0] == '@': _q = DP[_ln[1:]]
+    elif _ln[0] == 'P': _q['P'].append(_ln[2:].strip())
+    else: _n, _r = _ln[2:].strip().split('|', 1); _t, _g = _r.rsplit('#', 1); _q['F'].append((len(_q['P']), _t.strip(), _g.strip()))
 
 FMT = {
     'def': '핵심 개념의 뜻을 밝히며 이론의 내용을 설명하고 있다', 'comp': '서로 다른 두 대상을 견주어 차이를 드러내고 있다', 'ex': '구체적인 사례를 들어 추상적인 내용을 이해하기 쉽게 풀어내고 있다',
@@ -52,16 +65,12 @@ CMP = {
     'phys': [('p형과 n형을 붙인 구조와 관련된 원리를 다룬다', 'pn solar led'), ('빛에너지를 전기 에너지로 바꾸는 장치를 설명한다', 'solar'), ('전류를 흘려 빛을 내는 장치를 설명한다', 'led'), ('띠 간격의 크기에 따라 달라지는 점을 설명한다', 'solar led'), ('교류를 직류로 바꾸는 데 쓰이는 소자를 설명한다', 'pn'), ('순수한 규소에 다른 원소를 넣었을 때의 변화를 설명한다', 'pn'), ('효율에 한계가 있는 까닭을 광자의 에너지로 설명한다', 'solar'), ('다른 조명과 견주어 장점을 밝힌다', 'led')],
     'comp': [('자료의 전체 길이를 줄이는 방법을 다룬다', 'huff'), ('자료에 여분의 비트를 덧붙이는 방법을 다룬다', 'parity'), ('정해진 사람만 자료를 읽을 수 있게 하는 방법을 다룬다', 'rsa'), ('자주 나오는 글자에 짧은 부호를 주는 원리를 이용한다', 'huff'), ('전송하는 동안 값이 바뀌었는지 알아내는 방법을 다룬다', 'parity'), ('글을 쓴 사람이 누구인지 확인하는 방법을 함께 다룬다', 'rsa'), ('방법의 원리와 함께 한계나 보완점을 설명한다', 'huff parity rsa'), ('큰 수를 두 소수로 나누기 어렵다는 사실을 이용한다', 'rsa')],
 }
-try:
-    from kor_read2 import GNAME2, CMP2
-    PS.update(load('kor_pas2.txt')); GNAME.update(GNAME2); CMP.update(CMP2)
-except ImportError:
-    pass
 GROUPS = {}
-for _p in PS.values(): GROUPS.setdefault(_p['grp'], []).append(_p['id'])
+for _p in [x for k, x in PS.items() if k not in DP]: GROUPS.setdefault(_p['grp'], []).append(_p['id'])
 PAIRS = [(a, b) for ids in GROUPS.values() for i, a in enumerate(ids) for b in ids[i + 1:]]
 MARK = 'ⓐⓑⓒⓓⓔ'
 LAB = ['(가)', '(나)']
+PS.update(DP)
 
 
 def textof(g, pair, vocab):
@@ -83,7 +92,7 @@ def textof(g, pair, vocab):
                 if n is not None: return f'<u>{MARK[n]}{m[1]}</u>'
                 return m[1] if g.random() < .6 else m[2]
             ps.append(WD.sub(rp, para))
-        out.append(LAB[k] + ' ' + ps[0] + '\n' + '\n'.join(ps[1:]))
+        out.append((LAB[k] + ' ' if len(pair) > 1 else '') + ps[0] + '\n' + '\n'.join(ps[1:]))
     return '\n\n'.join(out), use
 
 
@@ -105,7 +114,7 @@ def q_form(g, pair):
 
 def fst(pair, k, n):
     p = PS[pair[k]]; a, t, tag = p['F'][n]
-    return St(f'{p["id"]}{n}', tr(t), fa(t), f'{LAB[k]}의 {a}문단에 따르면, {tr(t)}', TR.get(tag, '내용 왜곡'))
+    return St(f'{p["id"]}{n}', tr(t), fa(t), f'{LAB[k] + "의 " if len(pair) > 1 else ""}{a}문단에 따르면, {tr(t)}', TR.get(tag, '내용 왜곡'))
 
 
 def q_fact(g, pair, mode, used):
@@ -115,8 +124,8 @@ def q_fact(g, pair, mode, used):
     fresh = [s for s in pool_ if s.k not in used]
     key = g.choice(fresh or pool_); used.add(key.k)
     b = tf5(g, pool_, pos, key)
-    tgt = '윗글' if mode == 2 else LAB[mode]
-    q = f'{tgt}의 내용과 일치하는 것은?' if pos and g.random() < .5 else f'{tgt}{"을" if mode == 2 else "를"} 이해한 내용으로 {"가장 적절한" if pos else "적절하지 않은"} 것은?'
+    one = len(pair) == 1; tgt = '윗글' if mode == 2 or one else LAB[mode]
+    q = f'{tgt}의 내용과 일치하는 것은?' if pos and g.random() < .5 else f'{tgt}{"을" if tgt == "윗글" else "를"} 이해한 내용으로 {"가장 적절한" if pos else "적절하지 않은"} 것은?'
     lv = (sum(PS[pair[k]]['lv'] for k in ks) / len(ks)) - 1 + (mode == 2) * .5 + (key.trap in ('인과 추론 오류', '범위 과장')) * .6
     s = f'{CIRC[b["ans"]]} {key.why}' if pos else f'{CIRC[b["ans"]]}은 글의 내용과 다르다. {key.why}'
     return base('fact', round(lv + g.random() * .4 - .2), q, b, type='내용 이해', key='선택지의 핵심 낱말이 나온 문단으로 돌아가 한 낱말씩 견준다.', app='주체·방향(많다/적다, 앞/뒤)·범위(모두/일부)를 바꾼 선택지를 의심한다.', sol=s, tip='기억으로 고르지 말고 반드시 근거 문장에 손가락을 짚는다.', v=key.k + ('t' if pos else 'f') + str(mode))
@@ -142,12 +151,20 @@ def q_cmp(g, pair):
     return base('cmp', 3 + (g.random() < .25), f'(가)와 (나)를 비교하여 이해한 내용으로 {"가장 적절한" if pos else "적절하지 않은"} 것은?', b, type='관점 비교', key='“모두”와 “달리”를 나누어, 각 글에 해당하는지 ○×로 표시한다.', app='선택지의 서술을 (가)에 먼저 대 보고, 남은 것만 (나)에 대 본다.', sol=f'{CIRC[b["ans"]]} {w}', tip='두 글이 같은 물음에 어떻게 답하는지 표로 정리하면 빠르다.', v=f'{n}{"t" if pos else "f"}')
 
 
-def q_case(g, pair, k):
-    p = PS[pair[k]]; n = g.randrange(len(p['c'])); pos = g.random() < .4
-    sts = [St(f'{i}', tr(t), fa(t), w, '사례 적용 오류') for i, (t, w) in enumerate(p['c'])]
+def q_case(g, pair, k, used=()):
+    p = PS[pair[k]]; ci = g.choice([i for i in range(len(p['cs'])) if i not in used] or [0]); box, cs = p['cs'][ci]; n = g.randrange(5); pos = g.random() < .4
+    sts = [St(f'{i}', tr(t), fa(t), w, '사례 적용 오류') for i, (t, w) in enumerate(cs)]
     b = tf5(g, sts, pos, sts[n])
     s = f'{CIRC[b["ans"]]} ' + ('' if pos else '바르게 고치면 “' + sts[n].t + '”이다. ') + sts[n].why
-    return base('case', p['lv'] + (g.random() < .45) - (g.random() < .15), f'{LAB[k]}를 바탕으로 〈보기〉를 이해한 내용으로 {"가장 적절한" if pos else "적절하지 않은"} 것은?', b, type='사례 적용', box=p['C'], key='〈보기〉의 사례에서 글의 개념에 해당하는 부분을 먼저 짝짓는다.', app='개념의 조건을 하나씩 〈보기〉에 대어 보고, 하나라도 어긋나면 지운다.', sol=s, tip='〈보기〉를 읽을 때 옆에 글의 용어를 바로 적어 둔다.', v=f'{p["id"]}{n}{"t" if pos else "f"}')
+    tgt = LAB[k] + '를' if len(pair) > 1 else '윗글을'
+    if not isinstance(used, tuple): used.add(ci)
+    return base('case', p['lv'] + (g.random() < .45) - (g.random() < .15), f'{tgt} 바탕으로 〈보기〉를 이해한 내용으로 {"가장 적절한" if pos else "적절하지 않은"} 것은?', b, type='사례 적용', box=box, key='〈보기〉의 사례에서 글의 개념에 해당하는 부분을 먼저 짝짓는다.', app='개념의 조건을 하나씩 〈보기〉에 대어 보고, 하나라도 어긋나면 지운다.' if not re.search(r'[0-9]{2}', box) else '글에 나온 관계(비례·반비례·더하기·빼기)를 식으로 옮긴 뒤 〈보기〉의 수를 넣는다.', sol=s, tip='〈보기〉를 읽을 때 옆에 글의 용어를 바로 적어 둔다.', v=f'{p["id"]}{ci}{n}{"t" if pos else "f"}')
+
+
+def q_infer(g, p):
+    n = g.randrange(len(p['Q'])); q, rows = p['Q'][n]
+    b = shuffle_choices(g, tuple(rows[0]), [tuple(r) for r in rows[1:]])
+    return base('infer', p['lv'] - (g.random() < .3), q, b, type='추론', key='묻는 까닭이나 결과와 직접 이어지는 문장을 글에서 두 군데 이상 찾는다.', app='선택지를 “글의 내용 + 새로운 결론”으로 나누어, 앞부분이 글과 어긋나면 바로 지운다.', sol=f'{CIRC[b["ans"]]} {rows[0][1]}', tip='글에 나온 낱말이 많이 보이는 선택지일수록 방향이 뒤집히지 않았는지 살핀다.', v=f'{n}')
 
 
 def q_word(g, use):
@@ -163,21 +180,46 @@ def q_word(g, use):
 
 
 GRADE = [0]
-LVG = {0: (1, 9), 1: (1, 3.4), 2: (2.4, 4), 3: (3, 9)}
+# 학년별 (주제 통합 지문의 평균 난도 범위, 단독 심화 지문의 비율, 단독 지문의 난도)
+LVG = {0: ((1, 9), .5, (1, 9)), 1: ((1, 3.4), .4, (1, 4)), 2: ((2.4, 4), .55, (1, 5)), 3: ((3, 9), .72, (4, 5))}
+USE = Counter()
 
 
-def read_set(g):
-    lo, hi = LVG[GRADE[0]]
-    ps = [p for p in PAIRS if lo <= (PS[p[0]]['lv'] + PS[p[1]]['lv']) / 2 <= hi]
-    pair = g.choice(ps); pair = pair if g.random() < .5 else pair[::-1]
+def least(g, xs, tag):
+    """덜 쓴 지문부터 고르게 돌려 쓴다."""
+    m = min(USE[(GRADE[0], tag, x)] for x in xs); x = g.choice([x for x in xs if USE[(GRADE[0], tag, x)] == m]); USE[(GRADE[0], tag, x)] += 1
+    return x
+
+
+def finish(g, qs, pair, pas):
+    pid = '+'.join(sorted(pair)); grp = f'kr{g.randrange(10**9):09d}'
+    for q in qs:
+        v = q.pop('v'); q.update(pas=pas, area='독서', unit=PS[pair[0]]['field'], topic=' / '.join(PS[i]['title'] for i in pair), grp=grp, fam=f'kr_{pid}_{q["tpl"][2:]}_{v}', dk=pid, src_id=pid)
+    return qs
+
+
+def pair_set(g):
+    (lo, hi), _, _ = LVG[GRADE[0]]
+    pair = least(g, [p for p in PAIRS if lo <= (PS[p[0]]['lv'] + PS[p[1]]['lv']) / 2 <= hi], 'p'); pair = pair if g.random() < .5 else pair[::-1]
     pas, use = textof(g, pair, True); used = set()
     n = g.choice([4, 5, 5]); k = g.randrange(2)
     qs = [q_fact(g, pair, k, used), q_cmp(g, pair), q_case(g, pair, 1 - k), q_word(g, use)]
     if n == 5: qs.insert(0, q_form(g, pair)) if g.random() < .45 else qs.insert(1, q_fact(g, pair, g.choice([1 - k, 2]), used)) if g.random() < .6 else qs.insert(3, q_case(g, pair, k))
-    A, B = PS[pair[0]], PS[pair[1]]; pid = '+'.join(sorted(pair)); grp = f'kr{g.randrange(10**9):09d}'
-    for q in qs:
-        v = q.pop('v'); q.update(pas=pas, area='독서', unit=A['field'], topic=f'{A["title"]} / {B["title"]}', grp=grp, fam=f'kr_{pid}_{q["tpl"][2:]}_{v}', dk=f'{pid}', src_id=pid)
-    return qs
+    return finish(g, qs, pair, pas)
+
+
+def deep_set(g):
+    _, _, (lo, hi) = LVG[GRADE[0]]
+    i = least(g, [k for k, p in DP.items() if lo <= p['lv'] <= hi], 'd'); p = DP[i]
+    pas, use = textof(g, (i,), True); used, uc = set(), set()
+    qs = [q_fact(g, (i,), 0, used), q_infer(g, p), q_case(g, (i,), 0, uc), q_word(g, use)]
+    if len(p['cs']) > 1: qs.insert(3, q_case(g, (i,), 0, uc))
+    if len(qs) < 5 or g.random() < .5: qs.insert(1, q_fact(g, (i,), 0, used))
+    return finish(g, qs, (i,), pas)
+
+
+def read_set(g):
+    return deep_set(g) if g.random() < LVG[GRADE[0]][1] else pair_set(g)
 
 
 GEN.append((read_set, 1, '독서'))

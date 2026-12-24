@@ -7,7 +7,7 @@ SEC = {1: 60, 2: 80, 3: 105, 4: 135, 5: 170}
 TAG = {'O': ('글의 내용과 반대이다.', '반대 진술'), 'N': ('글에 나오지 않는 내용이다.', '언급 없음'), 'S': ('글의 낱말이나 일부 내용만 가져왔을 뿐 중심 내용이 아니다.', '세부 정보 함정')}
 MK = re.compile(r'\[([vg]):([^|\]]+)\|([^|\]]+)(?:\|([^\]]*))?\]')
 plain = lambda s: MK.sub(lambda m: m[2], s)
-AREA = {'문화사': '지리·문화', '심리': '심리·행동', '의사소통': '언어·의사소통', '환경': '환경·생태', '경제': '경제·소비', '지리': '지리·문화', '교육': '교육·학습', '과학': '과학', '기술': '기술·매체', '사회': '사회', '과학사': '과학', '관광': '지리·문화', '언어': '언어·의사소통', '문화': '지리·문화'}
+AREA = {'문화사': '지리·문화', '심리': '심리·행동', '의사소통': '언어·의사소통', '환경': '환경·생태', '경제': '경제·소비', '지리': '지리·문화', '교육': '교육·학습', '과학': '과학', '기술': '기술·매체', '사회': '사회', '과학사': '과학', '관광': '지리·문화', '언어': '언어·의사소통', '문화': '지리·문화', '철학': '철학·윤리'}
 
 
 def opts(s):
@@ -23,7 +23,7 @@ def load(fn='eng_pas.txt'):
         t = raw.strip()
         if not t: continue
         if t[0] == '@':
-            a = t[1:].split('|'); cur = dict(id=a[0], field=a[1], lv=int(a[2]), claim='c' in a[3], S=[], B=[], I=[]); P.append(cur); continue
+            a = t[1:].split('|'); cur = dict(id=a[0], field=a[1], lv=int(a[2]), claim='c' in a[3], cr=a[4] if len(a) > 4 else '', S=[], B=[], I=[]); P.append(cur); continue
         m = re.match(r'([THGBUOIRMK]): (.*)', t)
         if not m: cur['S'].append([x.strip() for x in t.split(' || ')]); continue
         k, v = m[1], m[2]
@@ -38,9 +38,9 @@ def load(fn='eng_pas.txt'):
     return P
 
 
-PS = load()
+PS = load() + load('eng_classic.txt')
 GRADE = [0]  # build에서 학년을 넣으면 그 학년 수준의 지문만 고른다
-LVG = {0: (1, 2, 3), 1: (1, 2), 2: (1, 2, 3), 3: (2, 3)}
+LVG = {0: (1, 2, 3, 4), 1: (1, 2), 2: (1, 2, 3), 3: (2, 3, 4)}
 
 
 def pickv(g, p):
@@ -56,7 +56,7 @@ def rd(no, name, dl, w, tip, need=lambda p: True):
     def deco(fn):
         def run(g):
             p = g.choice([x for x in PS if need(x) and x['lv'] in LVG[GRADE[0]]]); S, code = pickv(g, p); x = fn(g, p, S); b = x['b']; lv = max(1, min(5, p['lv'] + dl + x.get('dl', 0)))
-            return dict(tpl=f'r_{fn.__name__}', fam=f'r_{fn.__name__}_{p["id"]}_{x.get("v", "")}', area='독해', unit=name, topic=AREA[p['field']], ach='[10공영1-02]', type=name, form='객관식', no=x.get('no', no), lv=lv, pt=3 if lv >= 4 else 2, sec=SEC[lv], q=x['q'], pas=x['pas'], box=x.get('box', ''), ch=b['ch'], ans=b['ans'], why=b['why'], trap=b['trap'], sol=x.get('sol') or p['K'], key=x['key'], app=x['app'], tip=tip, src_id=p['id'], psg=p['id'] + code)
+            return dict(tpl=f'r_{fn.__name__}', fam=f'r_{fn.__name__}_{p["id"]}_{x.get("v", "")}', area='독해', unit=name, topic=AREA[p['field']], ach='[10공영1-02]', type=name, form='객관식', no=x.get('no', no), lv=lv, pt=3 if lv >= 4 else 2, sec=SEC[lv], q=x['q'], pas=x['pas'], box=x.get('box', ''), ch=b['ch'], ans=b['ans'], why=b['why'], trap=b['trap'], sol=x.get('sol') or p['K'], key=x['key'], app=x['app'], tip=tip, src_id=p['id'], psg=p['id'] + code, **({'cr': p['cr'] + ' 발췌·다듬음'} if p['cr'] else {}))
         run.__name__ = fn.__name__; GEN.append((run, w, '독해')); return run
     return deco
 

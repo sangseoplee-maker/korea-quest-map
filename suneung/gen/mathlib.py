@@ -129,22 +129,26 @@ def make(t, rng, kind):
     tex = r.get('tex') or (lambda v: F(v))
     fmt = lambda v: v if isinstance(v, str) else M(tex(v))
     seen, ws = {fmt(val)}, []
-    cand = list(r['wrong'])
-    head, tail = cand[:4], cand[4:]
-    for v, why, *tr in head + tail:
-        s = fmt(v)
-        if s in seen or len(ws) == 4: continue
-        seen.add(s); ws.append((v, why, tr[0] if tr else '계산 과정'))
-    if len(ws) < 4:
-        if not num: raise Reject
+    cand = []
+    for v, why, *tr in r['wrong']:
+        if fmt(v) not in seen: seen.add(fmt(v)); cand.append((v, why, tr[0] if tr else '계산 과정'))
+    srt = num and all(isinstance(c[0], (int, Fr)) for c in cand) and not r.get('nosort') and 'ord' not in r
+    if num:
         step = r.get('step') or (Fr(1, Fr(val).denominator) if Fr(val).denominator > 1 else (1 if abs(val) < 30 else 2 if abs(val) < 80 else 5 if abs(val) < 300 else 10))
-        ks = [1, -1, 2, -2, 3, -3, 4, 5, 6]; rng.shuffle(ks); ks.sort(key=abs)
-        fi = 0
-        for k in ks:
-            v = val + k * step
-            if fmt(v) in seen or (val >= 0 and v < r.get('lo', 0)): continue
-            seen.add(fmt(v)); ws.append((v, FILL[fi % 4], '계산 실수')); fi += 1
-            if len(ws) == 4: break
+        ks = [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6]; rng.shuffle(ks); ks.sort(key=abs)
+        fill = [(v, FILL[i % 4], '계산 실수') for i, v in enumerate(v for v in (val + k * step for k in ks) if fmt(v) not in seen and not (val >= 0 and v < r.get('lo', 0)))]
+    if srt:  # 정답 번호가 가운데로 몰리지 않게 작은 오답과 큰 오답의 수를 고른다
+        lo, hi = [c for c in cand if c[0] < val], [c for c in cand if c[0] > val]; fl, fh = [c for c in fill if c[0] < val], [c for c in fill if c[0] > val]; opt = []
+        for t in range(5):
+            if len(lo) + len(fl) >= t and len(hi) + len(fh) >= 4 - t: opt.append((t, min(len(lo), t) + min(len(hi), 4 - t)))
+        if not opt: raise Reject
+        top = max(o[1] for o in opt); t = rng.choices([o[0] for o in opt], [1 if o[1] >= min(top, 2) else .12 for o in opt])[0]
+        ws = (lo + fl)[:t] + (hi + fh)[:4 - t]
+    else:
+        ws = cand[:4]
+        if len(ws) < 4:
+            if not num: raise Reject
+            ws += fill[:4 - len(ws)]
     if len(ws) < 4: raise Reject
     rows = [(val, r['sol'], '')] + ws
     if num and all(isinstance(x[0], (int, Fr)) for x in rows) and not r.get('nosort'):

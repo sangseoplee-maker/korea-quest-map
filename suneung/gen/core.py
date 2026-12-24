@@ -61,7 +61,7 @@ def tf5(rng, sts, positive=True, must=None):
         ok = (s is key) == positive
         ch.append(s.t if ok else s.f)
         why.append(s.why)
-        trap.append('' if ok else s.trap)
+        trap.append('' if s is key else s.trap)
     return dict(ch=ch, ans=order.index(key), why=why, trap=trap, key=key.k)
 
 
@@ -273,14 +273,20 @@ class Bank:
         if e:
             self.rej[(it.get('tpl'), e)] += 1
             return False
-        body = plain(it.get('dk') or it.get('pas', '')) + plain(it['q']) + plain(it.get('box', '')) + plain(it.get('fig', '')) + '|'.join(sorted(plain(c) for c in it.get('ch', []))) + plain(it.get('scr', ''))
-        h = hashlib.md5(body.encode()).hexdigest()
+        h = self.key(it)
         if h in self.sig:
             self.rej[(it['tpl'], '같은 문항')] += 1
             return False
         self.sig.add(h)
         self.items.append(it)
         return True
+
+    def fresh(self, it): return self.key(it) not in self.sig
+
+    @staticmethod
+    def key(it):
+        body = plain(it.get('dk') or it.get('pas', '')) + plain(it['q']) + plain(it.get('box', '')) + plain(it.get('fig', '')) + '|'.join(sorted(plain(c) for c in it.get('ch', []))) + plain(it.get('scr', ''))
+        return hashlib.md5(body.encode()).hexdigest()
 
 
 def fill(bank, gens, quota, seed, base, cap=None, max_try=60):
@@ -340,3 +346,74 @@ def bogi4(rng, rows):
             why.append(' '.join(f'{KO[i]}은 옳지 않다. {rows[i][2]}' for i in bad)); trap.append(rows[bad[0]][3])
     return dict(ch=ch, ans=ch.index(right), why=why, trap=trap, box=[f'{KO[i]}. {r[0]}' for i, r in enumerate(rows)],
                 sol=' '.join(f'{KO[i]}은 {"옳다" if r[1] else "옳지 않다"}. {r[2]}' for i, r in enumerate(rows)))
+
+
+# ── [참|거짓] 표기 풀기 + 바로 뒤 조사 맞추기 ─────────────────
+_BR = re.compile(r'\[([^|\]]*)\|([^\]]*)\](?:(을|를|은|는|이|가|과|와|으로|로)(?=[\s,.?!’”]|$|만 |도 |서 ))?')
+_JP = {'을': '을/를', '를': '을/를', '은': '은/는', '는': '은/는', '이': '이/가', '가': '이/가', '과': '과/와', '와': '과/와', '으로': '으로/로', '로': '으로/로'}
+
+
+def br(t, side):
+    """side 0 = 참, 1 = 거짓"""
+    return _BR.sub(lambda m: J(m[side + 1], _JP[m[3]]) if m[3] else m[side + 1], t)
+
+
+# ── 숫자·식·영문·기호 뒤 조사 자동 맞춤 ─────────────────────
+UNIT = {'m': 0, 'cm': 0, 'mm': 0, 'km': 0, 'kg': 1, 'g': 1, 'mg': 1, 'L': 0, 'mL': 0, 'J': 2, 'kJ': 2, 'N': 1, 'V': 0, 'A': 0, 'W': 0, 'kW': 0, 's': 0, 'mol': 2, 'M': 0, 'Pa': 2, 'hPa': 2, 'Hz': 0, 'K': 1, 'nm': 0}
+
+
+def tail(w):
+    """마지막 소리의 받침: 0 없음, 1 있음, 2 ㄹ, None 모름"""
+    w = re.sub(r'<[^>]+>', '', w).rstrip(' ’”)]\'"')
+    if not w: return None
+    if w[-1] == '$':
+        t = w[:-1]; t = t[t.rfind('$') + 1:].strip()
+        while True:
+            n = re.sub(r'(\\,|\\;|\\!|\\ |\\right|\\left)$', '', t).rstrip()
+            if n == t: break
+            t = n
+        m = re.search(r'\\d?frac\{([^{}]*)\}\{[^{}]*\}$', t)
+        if m: return tail('$' + m[1] + '$')
+        if re.search(r'\\d?frac\{', t) and t.endswith('}') and not re.search(r'[\^_]\{[^{}]*\}$|\\sqrt\{[^{}]*\}$|(rm|text|bar|line)\{[^{}]*\}$', t): return None
+        if re.search(r'\^\{?2\}?$', t): return 1
+        if re.search(r'\^\{?\\circ\}?$|\\circ$|\\%$', t): return 0
+        if re.search(r'\\(pi|theta|alpha|beta|infty|sigma)$', t): return 0
+        t = re.sub(r'[})\]|]+$', '', t)
+        if not t: return None
+        if t[-1].isdigit(): return tail(re.search(r'[0-9.,]+$', t)[0])
+        if t[-1].isalpha() and ord(t[-1]) < 128: return int(t[-1] in 'mnMN') or (2 if t[-1] in 'lL' else 0)
+        return tail(t) if '가' <= t[-1] <= '힣' else None
+    c = w[-1]
+    if '가' <= c <= '힣': f = (ord(c) - 0xAC00) % 28; return 0 if f == 0 else 2 if f == 8 else 1
+    if c.isdigit(): return {'0': 1, '1': 2, '3': 1, '6': 1, '7': 2, '8': 2}.get(c, 0)
+    if c in '%℃°': return 0
+    if 'ㄱ' <= c <= 'ㅎ' or '㉠' <= c <= '㉭' or 'ㅏ' <= c <= 'ㅣ': return (2 if c in 'ㄹ㉣' else 1) if not 'ㅏ' <= c <= 'ㅣ' else 0
+    if '㉮' <= c <= '㉻': return 0
+    if '①' <= c <= '⑨': return tail(str(ord(c) - 0x245F))
+    if 'ⓐ' <= c <= 'ⓚ': return 0
+    m = re.search(r'(^|[\s0-9/·(])([A-Za-z]+)$', w)
+    if m:
+        a = m[2]
+        if a in UNIT and re.search(r'[0-9/·]\s?' + a + '$', w): return UNIT[a]
+        if len(a) == 1 or a.isupper(): return 1 if a[-1] in 'MNmn' else 2 if a[-1] in 'Ll' else 0
+    return None
+
+
+_JX = re.compile(r'(?<=[0-9A-Za-z$%℃°㉠-㉻①-⑨ⓐ-ⓩㄱ-ㅣ’”)\]>])(을|를|은|는|이|가|과|와|으로|로)(?=[ ,.?!…\n]|$)')
+
+
+def fixjosa(t):
+    if '<svg' in t: return t
+    def r(m):
+        k = tail(t[max(0, m.start() - 90):m.start()] if '$' not in t[m.start() - 1:m.start()] else t[:m.start()])
+        if k is None: return m[1]
+        a, b = _JP[m[1]].split('/')
+        return (b if k in (0, 2) else a) if a == '으로' else (a if k else b)
+    return _JX.sub(r, t)
+
+
+def polish(it):
+    f = lambda v: fixjosa(v) if isinstance(v, str) else [f(x) for x in v] if isinstance(v, list) else v
+    for k in ('q', 'pas', 'box', 'ch', 'why', 'sol', 'key', 'app', 'tip', 'wr'):
+        if it.get(k) and (k != 'pas' or it.get('s') in ('soc', 'sci', 'math')): it[k] = f(it[k])
+    return it

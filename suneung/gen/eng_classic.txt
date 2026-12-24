@@ -1,0 +1,279 @@
+@mill1|철학|4|c|J. S. Mill, On Liberty (1859)
+He who knows only his own side of the case knows little of that.
+His reasons may be good, and no one may have been able to [v:refute|support] them.
+But if he is equally unable to refute the reasons on the opposite side, if he does not so much as know [g:what|that|동사 are의 보어 구실을 하는 의문사] they are, he has no ground for preferring either opinion.
+The rational position for him would be to suspend his judgment.
+Unless he contents himself with that, he is either led by authority or adopts the side to [g:which|what|전치사 to의 목적어이면서 앞의 the side를 꾸미는 관계대명사] he feels most inclined.
+Nor is it [v:enough|harmful] that he should hear the arguments of adversaries from his own teachers, presented as they state them.
+That is not the way to do justice to the arguments, or [g:bring|brings|to do와 나란히 이어지는 동사원형] them into real contact with his own mind.
+He must be able to hear them from persons who actually believe them and who defend them in earnest.
+He must know them in their most [v:persuasive|foolish] form, and feel the whole force of the difficulty which the true view has to meet.
+Otherwise he will never really [v:possess|lose] the portion of truth which removes that difficulty.
+T: the need to understand opposing arguments fully ;; the role of teachers in ending disputes #S ;; the danger of listening to one's opponents #O ;; reasons people change their opinions with age #N ;; the importance of respecting authority #O
+H: Know the Other Side or You Don't Know Your Own ;; Trust Your Teachers, Not Your Enemies #O ;; Why Good Reasons Always Win #N ;; Suspending Judgment: A Sign of Weakness #O ;; How to Defeat an Opponent Politely #N
+G: 반대편의 주장을 가장 설득력 있는 형태로 알아야 자신의 의견도 제대로 안다고 할 수 있다. ;; 자신의 의견을 지키려면 반대편의 주장을 듣지 말아야 한다. #O ;; 논쟁에서는 권위 있는 사람의 판단을 따르는 것이 옳다. #O ;; 확실하지 않은 문제에는 의견을 말하지 말아야 한다. #S ;; 토론할 때에는 상대의 감정을 존중해야 한다. #N
+B: in their most persuasive form || in their most foolish form ;; through the words of his own teachers #O ;; only after rejecting them #O ;; in the shortest time possible #N ;; without any personal interest #N
+B: no ground for preferring either opinion ;; no reason to listen to other people #O ;; a duty to defend his teachers #N ;; every right to feel confident #O ;; no chance of changing his feelings #N
+U: knows little of that ;; does not really understand even his own position ;; has never expressed his opinion in public #N ;; agrees with neither side of the case #O ;; is unfamiliar with the history of the case #N ;; knows more than he is willing to admit #O
+O: Teachers in those days were often paid by the families of their students. | 6
+I: 3 | But는 자신의 근거가 좋을 수 있다는 앞 문장을 뒤집고, equally는 앞의 ‘반박’을 가리킨다.
+I: 7 | That은 스승이 전해 주는 반대 주장을 듣는 일을 가리킨다.
+R: 2,5,8 | But으로 반대편을 모르는 경우를 들고, Nor로 불충분한 방법을 덧붙인 뒤 He must로 필요한 방법을 말한다.
+M: To hold an opinion rationally, one must (A) the opposing arguments as they are presented by those who (B) them. ;; understand/believe ;; ignore/believe #O ;; understand/fear #N ;; repeat/teach #S ;; avoid/reject #O
+K: 자기편의 근거만 아는 사람은 자신의 의견조차 제대로 모르므로, 반대 주장을 실제로 믿는 사람에게서 가장 설득력 있는 형태로 들어야 한다고 말한다.
+
+@mill2|철학|4|c|J. S. Mill, On Liberty (1859)
+The human faculties of perception, judgment, and even moral preference are exercised only in making a choice.
+He who does anything because it is the custom makes no [v:choice|mistake].
+He gains no practice either in discerning or in [g:desiring|desire|전치사 in에 나란히 이어지는 동명사] what is best.
+The mental and the moral, like the muscular powers, are improved only by [g:being used|using|힘이 ‘쓰이는’ 것이므로 수동의 동명사].
+They are not called into exercise when we do a thing merely because others do it.
+The same is true when we believe a thing only because others believe it.
+If the grounds of an opinion are not [v:convincing|surprising] to a person's own reason, his reason is likely to be [v:weakened|strengthened] by his adopting it.
+He who lets the world choose his plan of life for him has no need of any faculty other than that of imitation.
+He who chooses his plan for himself [g:employs|employ|단수 주어 He에 맞는 동사] all his faculties.
+He must use observation to see, reasoning to foresee, activity to gather materials for decision, and firmness to hold to his decision once it is made.
+T: the exercise of human faculties through one's own choices ;; the value of following old customs #O ;; ways to train the muscles efficiently #S ;; the influence of parents on moral judgment #N ;; the difficulty of predicting the future #S
+H: Choose for Yourself, or Your Mind Grows Weak ;; Custom: The Best Teacher of Judgment #O ;; Strong Muscles, Strong Morals #S ;; Why Imitation Is the Highest Art #O ;; How to Plan Your Life in One Day #N
+G: 인간의 능력은 스스로 선택할 때에만 길러진다. ;; 관습을 따르는 것이 판단력을 기르는 가장 좋은 길이다. #O ;; 몸을 튼튼히 해야 정신도 건강해진다. #S ;; 계획을 세울 때에는 다른 사람의 도움을 받아야 한다. #O ;; 한번 내린 결정도 상황에 따라 바꿀 수 있어야 한다. #N
+B: making a choice ;; following the custom #O ;; helping other people #N ;; avoiding a decision #O ;; competing with others #N
+B: improved only by being used ;; given equally to everyone at birth #N ;; protected by staying at rest #O ;; damaged by frequent exercise #O ;; formed by the opinions of others #O
+U: any faculty other than that of imitation ;; an ability beyond simply copying other people ;; a teacher better than the one he already has #N ;; the talent to create works of art #N ;; the courage to break the law #N ;; the power to control the world #O
+O: Many sports clubs in the city offer free lessons to beginners. | 4
+I: 6 | The same은 남이 한다고 따라 하는 앞 문장의 경우를 가리킨다.
+I: 9 | 세상에 선택을 맡기는 사람과 견주어 스스로 선택하는 사람을 내세우는 자리이다.
+R: 2,5,8 | 선택하지 않는 사람을 말한 뒤, They가 가리키는 정신과 도덕의 힘을 설명하고, 삶의 계획을 스스로 고르는 사람으로 나아간다.
+M: Human abilities grow when people (A) for themselves, but they are weakened when people merely (B) others. ;; decide/follow ;; decide/help #N ;; rest/follow #O ;; suffer/teach #N ;; exercise/defeat #S
+K: 지각, 판단, 도덕적 선호 같은 능력은 근육처럼 써야 길러지며, 관습이나 남을 따라 하는 것으로는 길러지지 않는다고 말한다.
+
+@smith1|경제|3||Adam Smith, The Wealth of Nations (1776)
+A workman not educated to the business of pin-making could scarcely make one pin in a day, and certainly could not make twenty.
+But in the way in which this business is now [g:carried on|carrying on|사업이 ‘운영되는’ 것이므로 수동태], the whole work is divided into a number of branches.
+One man draws out the wire, another straightens it, a third cuts it, and a fourth points it.
+The important business of making a pin is, in this manner, [v:divided|united] into about eighteen distinct operations.
+I have seen a small factory of this kind where only ten men were employed, and [g:where|which|뒤에 완전한 절이 이어지는 관계부사] some of them performed two or three distinct operations.
+Although they were very poor and lacked good machinery, they could, when they exerted themselves, make upwards of forty-eight thousand pins in a day.
+Each person, therefore, might be considered as [g:making|made|각 사람이 만드는 것이므로 능동의 현재분사] four thousand eight hundred pins in a day.
+But if they had all worked separately and [v:independently|together], they certainly could not each have made twenty.
+In every other art and manufacture, the effects of the division of labour are [v:similar|opposite] to what they are in this very trifling one.
+T: the great increase in output brought by dividing labour ;; the long history of pins in Europe #N ;; the poor working conditions of small factories #S ;; the advantages of working separately #O ;; ways to train skilled workmen #S
+H: Ten Workers, Forty-Eight Thousand Pins: The Power of Dividing Work ;; One Skilled Worker Beats Ten #O ;; How Good Machines Made Workers Poor #N ;; Why Every Worker Should Learn Eighteen Skills #O ;; The Decline of a Small Factory #N
+G: 일을 나누어 맡으면 한 사람이 만들어 내는 양이 크게 늘어난다. ;; 한 사람이 모든 과정을 익혀야 품질이 좋아진다. #O ;; 좋은 기계를 갖추어야 생산량을 늘릴 수 있다. #S ;; 작은 공장은 큰 공장과 경쟁하기 어렵다. #N ;; 노동자의 임금은 생산량에 따라 정해야 한다. #N
+B: worked separately and independently || worked separately and together ;; been given better machinery #N ;; divided the work among themselves #O ;; been paid for each pin #N ;; learned from one another #O
+B: divided into about eighteen distinct operations || united into about eighteen distinct operations ;; completed by a single skilled workman #O ;; carried out by machines alone #N ;; hidden from other factories #N ;; repeated until no mistake is found #N
+U: this very trifling one ;; the small and seemingly unimportant trade of making pins ;; the poor machinery used in the factory #S ;; the smallest of the eighteen operations #S ;; a workman who has not been educated #S ;; the art of drawing out a wire #S
+O: Iron was usually carried to the town by boat along the river. | 5
+I: 4 | in this manner는 앞 문장에서 사람마다 다른 일을 맡는 방식을 가리킨다.
+I: 8 | But으로 나누어 일할 때와 따로 일할 때를 견준다.
+R: 2,5,8 | But으로 나뉜 일을 늘어놓고, 작은 공장의 예와 한 사람 몫을 든 뒤, 따로 일할 때와 견준다.
+M: When a task is (A) into distinct operations, the amount each worker produces (B) enormously. ;; divided/increases ;; divided/decreases #O ;; combined/increases #O ;; turned/varies #N ;; simplified/shrinks #O
+K: 핀을 만드는 일을 여러 과정으로 나누면 혼자 일할 때보다 한 사람이 만드는 양이 엄청나게 늘어난다는 분업의 효과를 설명한다.
+
+@smith2|경제|3||Adam Smith, The Wealth of Nations (1776)
+In almost every other race of animals, each individual, when it is grown up, is entirely independent and has no need of the assistance of any other living creature.
+But man has almost constant occasion for the help of others, and it is in vain for him to expect it from their [v:kindness|selfishness] only.
+He will be more likely to succeed if he can [v:interest|hide] their self-love in his favour, and show them that it is for their own advantage to do for him what he requires.
+Whoever offers a bargain of any kind to another proposes to do this.
+“Give me that which I want, and you shall have this which you want” is the meaning of every such offer.
+It is in this manner [g:that|which|It is ~ that 강조 구문] we obtain from one another the far greater part of the help we need.
+It is not from the benevolence of the butcher, the brewer, or the baker that we expect our dinner, but from their regard to their own [v:interest|reputation].
+We address [g:ourselves|us|주어 We와 목적어가 같은 재귀대명사], not to their humanity, but to their self-love.
+We never talk to them of our own necessities, but of their [v:advantages|weaknesses].
+Nobody but a beggar [g:chooses|choose|단수 주어 Nobody에 맞는 동사] to depend chiefly upon the benevolence of others.
+T: self-interest as the basis of exchange between people ;; the independence of animals in the wild #S ;; the importance of kindness in trade #O ;; reasons beggars refuse to work #N ;; changes in the price of daily food #N
+H: Dinner Comes from Self-Interest, Not Kindness ;; Why Animals Never Trade with Humans #S ;; The Butcher Who Gave Everything Away #O ;; Kindness: The Hidden Force behind Every Bargain #O ;; How to Buy Food at the Lowest Price #N
+G: 사람들은 상대의 이익에 호소하는 교환을 통해 필요한 도움을 얻는다. ;; 거래가 이루어지려면 서로의 선의를 믿어야 한다. #O ;; 인간은 동물처럼 혼자 살아갈 수 있어야 한다. #O ;; 가난한 사람을 돕는 것은 사회의 의무이다. #N ;; 상인은 자신의 이익보다 손님의 이익을 앞세워야 한다. #O
+B: their regard to their own interest || their regard to their own reputation ;; their wish to help the poor #O ;; their fear of being punished #N ;; their respect for old customs #N ;; their love of cooking #N
+B: it is for their own advantage ;; it is a sign of true friendship #O ;; it was ordered by the law #N ;; it will cost him nothing #N ;; it is what animals would do #O
+U: Give me that which I want, and you shall have this which you want ;; Both sides can gain by exchanging what they have. ;; The stronger side should give more to the weaker. #N ;; It is better to give than to receive. #O ;; One side must lose for the other to win. #O ;; People do not know what they really want. #N
+O: Some animals sleep through the winter to save their energy. | 3
+I: 4 | this는 상대에게 이익이 됨을 보여 주는 앞 문장의 행동을 가리킨다.
+I: 6 | in this manner는 원하는 것을 서로 주고받는 앞 문장의 거래를 가리킨다.
+R: 2,4,7 | But으로 사람은 도움이 필요함을 말하고, 거래의 뜻을 풀이한 뒤, 우리가 상대에게 말하는 방식으로 정리한다.
+M: People obtain most of the help they need not by relying on others' (A) but by appealing to their (B). ;; goodwill/self-interest ;; goodwill/fear #N ;; labour/friendship #N ;; self-interest/goodwill #O ;; authority/reason #N
+K: 사람은 늘 남의 도움이 필요하지만 친절에 기대기보다 상대의 이익에 호소하는 거래로 도움을 얻는다고 말한다.
+
+@darwin1|과학|4||Charles Darwin, On the Origin of Species (1859)
+I use the term Struggle for Existence in a large and metaphorical sense.
+It includes the dependence of one being on another, and, which is more important, not only the life of the individual but success in [g:leaving|leave|전치사 in 뒤의 동명사] offspring.
+Two dogs in a time of hunger may be truly said to struggle with each other over [g:which|that|‘어느 쪽이’를 뜻하는 의문사] shall get food and live.
+But a plant on the edge of a desert is said to struggle for life against the drought, though it would be more [v:proper|mistaken] to say that it depends on the moisture.
+A plant whose thousand seeds yield on average only one mature plant may be said to struggle with those already covering the ground.
+The mistletoe [v:depends|preys] on the apple tree, but it can hardly be said to struggle with the tree, for if too many of these parasites grow on the same tree, it will die.
+Several young mistletoes growing close together on the same branch, however, may more truly be said to struggle with [g:each other|itself|여럿이 서로를 가리키는 대명사].
+And since the mistletoe is spread by birds, it may be said to struggle with other fruit-bearing plants in [v:tempting|frightening] birds to eat and thus scatter its seeds.
+In these several senses, which pass into each other, I use the general term Struggle for Existence.
+T: the broad meaning of the term “struggle for existence” ;; the methods plants use to survive in deserts #S ;; the harm that parasites do to apple trees #S ;; the fierce fights among hungry dogs #S ;; the uselessness of metaphors in science #O
+H: More Than a Fight: What “Struggle for Existence” Really Means ;; How Dogs Learn to Share Their Food #O ;; Mistletoe: The Enemy of Every Tree #S ;; Why Desert Plants Need No Water #O ;; Birds That Refuse to Eat Fruit #O
+G: ‘생존 투쟁’은 직접 싸우는 것뿐 아니라 의존과 번식의 성공까지 아우르는 넓은 뜻의 말이다. ;; 생존 투쟁은 같은 종의 동물이 먹이를 두고 싸우는 것만을 뜻한다. #O ;; 식물은 동물과 달리 살아남으려고 다투지 않는다. #O ;; 기생하는 식물은 나무를 죽여야만 살아남는다. #N ;; 과학에서는 비유적인 표현을 쓰지 말아야 한다. #O
+B: in a large and metaphorical sense ;; only when animals actually fight #O ;; in the way hunters usually do #N ;; to describe human society alone #N ;; without any clear purpose #N
+B: success in leaving offspring || success in leave offspring ;; the comfort of living alone #N ;; the size of its body #N ;; the ability to avoid all contact #O ;; the number of its enemies #N
+U: pass into each other ;; are connected without a clear line between them ;; are repeated in every language #N ;; disappear as time goes by #N ;; are the exact opposites of one another #O ;; are given to later generations #S
+O: In winter, people often hang mistletoe over their doors for decoration. | 7
+I: 4 | But으로 동물끼리 다투는 경우와 식물이 환경에 맞서는 경우를 견준다.
+I: 7 | however는 나무와는 투쟁이라 하기 어렵다는 앞 문장과 어린 겨우살이끼리의 투쟁을 견준다.
+R: 2,4,6 | 굶주린 개의 예에서 사막의 식물로 옮겨 간 뒤, 씨앗과 겨우살이의 예를 차례로 든다.
+M: Darwin's term covers not only direct (A) for food but also dependence on other beings and success in (B). ;; competition/reproduction ;; competition/hunting #S ;; cooperation/reproduction #O ;; searching/hiding #N ;; reward/migration #N
+K: ‘생존 투쟁’이라는 말을 직접적인 싸움에 한정하지 않고, 다른 생물에 대한 의존과 자손을 남기는 일까지 넓고 비유적인 뜻으로 쓴다고 밝힌다.
+
+@james1|철학|4||William James, Pragmatism (1907)
+Some years ago, being with a camping party in the mountains, I returned from a walk to find everyone engaged in a fierce dispute.
+A squirrel was supposed to be clinging to one side of a tree trunk, while a man was imagined to stand on the opposite side.
+The man tries to get sight of the squirrel by moving rapidly round the tree, but no matter [g:how|what|형용사·부사 fast를 이끄는 how] fast he goes, the squirrel moves as fast in the opposite direction and always keeps the tree between them.
+The problem was this: does the man go round the squirrel or not?
+Everyone had taken sides, and the numbers on both sides were [v:even|small], so each side appealed to me to make it a majority.
+“Which party is right,” I said, “[g:depends|depending|절의 동사 자리] on what you practically mean by ‘going round’ the squirrel.
+If you mean passing from the north of him to the east, then to the south, and then to the west, [v:obviously|hardly] the man does go round him.
+But if you mean being first in front of him, then on his right, then behind him, and then on his left, it is quite as obvious that the man [v:fails|manages] to go round him.
+Make the distinction, and there is no occasion for any [v:further|earlier] dispute.”
+T: settling a dispute by clarifying the practical meaning of words ;; the surprising speed of mountain squirrels #S ;; the best way to win a majority #S ;; the danger of camping in the mountains #N ;; the need to observe animals from every side #S
+H: Going Round the Squirrel: Define Your Words and End the Quarrel ;; How to Catch a Squirrel in the Mountains #N ;; The Majority Is Always Right #O ;; Why Campers Should Avoid Arguments #N ;; A Dispute That No Distinction Can Solve #O
+G: 말이 실제로 무엇을 뜻하는지 밝히면 끝없어 보이는 논쟁도 해결될 수 있다. ;; 의견이 갈릴 때에는 다수의 뜻을 따르는 것이 좋다. #O ;; 자연을 정확히 알려면 오랫동안 관찰해야 한다. #N ;; 논쟁에서는 어느 한쪽의 편을 분명히 들어야 한다. #O ;; 사소한 문제로 다투는 것은 시간 낭비이다. #N
+B: what you practically mean by ‘going round’ the squirrel ;; how many people agree with you #O ;; how fast the squirrel is able to run #S ;; whether the squirrel can see the man #S ;; who started the dispute first #N
+B: there is no occasion for any further dispute || there is no occasion for any earlier dispute ;; both sides will become angrier #O ;; the squirrel will come down the tree #N ;; the numbers on both sides will change #N ;; a new majority must be chosen #O
+U: make it a majority ;; give one side more votes than the other by joining it ;; persuade the squirrel's side to give up #N ;; count the people on both sides again #N ;; prove that both sides were wrong #O ;; increase the number of campers #S
+O: Squirrels usually store nuts in the autumn to prepare for the winter. | 3
+I: 5 | 앞에서 물음을 제시한 뒤, 그 물음을 두고 편이 갈렸음을 밝히는 자리이다.
+I: 8 | But if로 앞 문장과 다른 뜻의 ‘돌다’를 내세운다.
+R: 2,4,6 | 다툼의 상황을 설명하고, 문제와 편이 갈린 모습을 말한 뒤, 필자의 대답을 들려준다.
+M: The dispute could be ended by making clear the practical (A) of the expression that each side used (B). ;; meaning/differently ;; origin/differently #N ;; meaning/politely #N ;; beauty/repeatedly #N ;; sound/identically #O
+K: 사람이 다람쥐를 도는가 하는 다툼은 ‘돈다’는 말의 실제 뜻을 구별하면 사라진다는 일화로, 뜻을 분명히 하는 일의 중요성을 보여 준다.
+
+@franklin1|의사소통|3|c|Benjamin Franklin, The Autobiography
+I made it a rule to avoid all direct contradiction to the opinions of others, and all positive assertion of my own.
+I even gave up the use of every word that suggested a fixed opinion, such as “certainly” or “undoubtedly,” and I [v:adopted|abandoned], instead of them, “I imagine” or “it so appears to me at present.”
+When another asserted something that I thought an error, I denied myself the pleasure of contradicting him abruptly.
+I began by [g:observing|observe|전치사 by 뒤의 동명사] that in certain cases his opinion would be right, but that in the present case there seemed to me some difference.
+I soon found the [v:advantage|failure] of this change in my manner, for the conversations I took part in went on more pleasantly.
+The modest way in [g:which|what|the way를 꾸미는 전치사+관계대명사] I proposed my opinions won them a readier reception and less contradiction.
+I had less shame when I was found to be in the wrong.
+I also more easily persuaded others to give up their mistakes and [g:join|joining|give up과 나란히 이어지는 동사원형] with me when I happened to be in the right.
+This manner, which I at first put on with some violence to my natural inclination, became at length [v:easy|difficult] and habitual to me.
+T: the benefits of expressing opinions modestly ;; the pleasure of correcting other people's errors #O ;; the need to use words with fixed meanings #O ;; the difficulty of learning a foreign language #N ;; ways to hide one's mistakes from others #N
+H: Speak Modestly, Persuade More Easily ;; Say “Certainly” to Win Every Argument #O ;; The Joy of Pointing Out Mistakes #O ;; Why Conversations Must Be Short #N ;; Natural Habits Never Change #O
+G: 자신의 의견을 겸손하게 말하면 대화가 즐거워지고 상대를 설득하기도 쉬워진다. ;; 상대의 잘못은 그 자리에서 바로잡아 주어야 한다. #O ;; 의견을 말할 때에는 확신에 찬 표현을 써야 한다. #O ;; 타고난 성격은 노력해도 바뀌지 않는다. #O ;; 대화할 때에는 상대의 말을 끝까지 들어야 한다. #N
+B: avoid all direct contradiction to the opinions of others ;; speak louder than the people around me #N ;; point out every error I noticed #O ;; write down my thoughts each evening #N ;; use only words of certainty #O
+B: won them a readier reception and less contradiction ;; made people doubt my honesty #O ;; left no room for later correction #O ;; brought the conversations to an end #O ;; reminded others of their own youth #N
+U: with some violence to my natural inclination ;; by forcing myself to act against my own nature ;; by attacking those who disagreed with me #N ;; by following my feelings without effort #O ;; by hurting people I liked #N ;; by speaking in a loud and angry voice #N
+O: The printing business in the city was growing quickly at that time. | 5
+I: 5 | this change는 말투를 바꾼 앞 문장들의 내용을 가리킨다.
+I: 8 | also로 잘못했을 때의 이로움에 이어 옳았을 때의 이로움을 덧붙인다.
+R: 2,5,8 | 쓰지 않기로 한 말과 새 말투를 소개하고, this change로 그 이로움을 든 뒤, also로 옳았을 때의 이로움을 덧붙인다.
+M: By stating his opinions in a (A) manner, Franklin met less resistance and became more (B). ;; modest/persuasive ;; modest/isolated #O ;; confident/persuasive #O ;; humorous/popular #N ;; formal/hesitant #N
+K: 단정하는 말을 피하고 겸손하게 의견을 밝히자 대화가 즐거워지고 설득도 쉬워졌다는 경험을 들려준다.
+
+@dewey1|교육|4||John Dewey, Democracy and Education (1916)
+A being whose activities are associated with others has a social environment.
+What he does and what he can do [g:depend|depending|절의 동사 자리] upon the expectations, demands, approvals, and condemnations of others.
+A being connected with other beings cannot perform his own activities without [v:taking|leaving] the activities of others into account.
+We might as well try to imagine a businessman buying and selling all by himself as [g:think|thinking|might as well A as B에 맞는 동사원형] it possible to define the activities of an individual in terms of his isolated actions.
+The manufacturer, moreover, is as truly socially guided when he is laying plans in the [v:privacy|crowd] of his own office as when he is buying raw material or selling finished goods.
+Thinking and feeling that have to do with action in association with others [g:are|is|Thinking and feeling을 받는 복수 동사] as much a social mode of behavior as the most open cooperative or hostile act.
+A child growing up in a family of musicians will inevitably have whatever talent he has in music [v:stimulated|suppressed].
+Unless he takes an interest in music and gains some skill in it, he is “out of it” and unable to share in the life of the group to which he belongs.
+In this way the social environment exercises an educative influence unconsciously and [v:apart|directly] from any set purpose.
+T: the social nature of individual activity and its unplanned educational effect ;; the talents required of successful businessmen #S ;; the need to separate work from family life #N ;; the importance of planned lessons in music #O ;; the value of working alone #O
+H: Never Truly Alone: How Others Shape What We Do and Learn ;; Raising a Musician: Talent Matters Most #O ;; Private Offices Make Better Plans #N ;; Education Happens Only at School #O ;; The Isolated Individual as the Ideal Learner #O
+G: 개인의 활동은 다른 사람과의 관계 속에서 이루어지며, 사회적 환경은 의도하지 않아도 사람을 가르친다. ;; 교육은 뚜렷한 목적과 계획이 있어야 효과를 낸다. #O ;; 혼자 생각하는 시간이 많아야 창의성이 길러진다. #N ;; 음악 교육은 어릴 때 시작할수록 좋다. #S ;; 사업에 성공하려면 고객의 요구를 알아야 한다. #N
+B: taking the activities of others into account || leaving the activities of others into account ;; receiving money from them #N ;; giving up all of his own plans #O ;; being taught at a public school #N ;; competing with stronger rivals #N
+B: unconsciously and apart from any set purpose || unconsciously and directly from any set purpose ;; only when teachers plan it carefully #O ;; after a person leaves the group #O ;; by means of rewards and punishments #N ;; against the wishes of the family #N
+U: he is “out of it” ;; he cannot take part in what the people around him share ;; he has moved to another town #N ;; he has finished all his practice #N ;; he is no longer interested in success #N ;; he plays better than his family #O
+O: Musical instruments were expensive, and few shops in the area sold them. | 7
+I: 5 | moreover로 혼자 거래하는 사람의 예에 제조업자의 예를 덧붙인다.
+I: 9 | In this way는 음악가 집안에서 자라는 아이의 예를 가리킨다.
+R: 2,4,7 | 기대와 요구에 따라 달라지는 활동을 말하고, 사업가의 예를 든 뒤, 아이의 예로 교육적 영향을 끌어낸다.
+M: Because individual activities are always (A) to those of others, the social environment educates people even without (B). ;; related/intention ;; opposed/intention #O ;; related/talent #S ;; superior/effort #N ;; limited/cooperation #O
+K: 개인의 행동은 남의 기대와 행동에 이어져 있으며, 사회적 환경은 뚜렷한 목적이 없어도 저절로 사람을 가르친다고 설명한다.
+
+@veblen1|사회|4||Thorstein Veblen, The Theory of the Leisure Class (1899)
+In order to gain and to hold the esteem of men, it is not [v:sufficient|necessary] merely to possess wealth or power.
+The wealth or power must be put in evidence, for esteem [g:is awarded|awards|존경이 ‘주어지는’ 것이므로 수동태] only on evidence.
+The evidence of wealth serves to impress one's importance on others and to [g:keep|keeping|to impress와 나란히 이어지는 동사원형] their sense of his importance alive and alert.
+But it is of scarcely [v:less|more] use in building up and preserving one's own self-satisfaction.
+In all but the lowest stages of culture, a normal man is comforted and upheld in his self-respect by “decent surroundings” and by freedom from “menial offices.”
+If he is forced to depart from his habitual standard, whether in his possessions or in his everyday activity, he feels it as an [v:insult|honor] to his human dignity.
+He feels this even apart from any conscious [v:consideration|ignorance] of whether his fellows approve or disapprove.
+Thus the display of wealth, [g:which|that|콤마 뒤에서 앞말을 덧붙여 설명하는 관계대명사] seems to be aimed only at others, also works upon the person who displays it.
+T: the display of wealth for others' esteem and one's own self-respect ;; the most effective way to become wealthy #N ;; the harm of living in decent surroundings #O ;; the disappearance of social classes #N ;; the reasons people hide their wealth #O
+H: Showing Wealth: A Message to Others and to Oneself ;; True Esteem Needs No Evidence #O ;; Why the Rich Prefer Menial Work #O ;; How to Save Money in Hard Times #N ;; The Quiet Power of Hidden Wealth #O
+G: 부를 드러내는 일은 남의 존경을 얻게 할 뿐 아니라 자신의 자존감도 떠받친다. ;; 존경은 재산이 아니라 인품에서 나온다. #N ;; 부유할수록 재산을 감추려는 마음이 커진다. #O ;; 사람들은 다른 사람의 평가에 관심을 두지 않는다. #O ;; 생활 수준을 낮추어야 마음이 편해진다. #O
+B: must be put in evidence ;; should be shared with the poor #N ;; must be kept secret from others #O ;; must be earned by hard labour #N ;; should be handed down to children #N
+B: works upon the person who displays it ;; destroys the wealth of a nation #N ;; loses its power over the poor #N ;; depends on the approval of the state #N ;; prevents him from respecting himself #O
+U: esteem is awarded only on evidence ;; people respect wealth or power only when they can see it ;; judges should examine every proof carefully #N ;; honest people do not need to be respected #N ;; wealth is given only to those who are respected #O ;; respect cannot be lost once it is gained #N
+O: The price of silver changed greatly from year to year in that period. | 4
+I: 4 | But으로 남에게 미치는 효과에서 자신에게 미치는 효과로 넘어간다.
+I: 7 | this는 익숙한 수준에서 벗어날 때 모욕을 느끼는 앞 문장의 내용을 가리킨다.
+R: 2,4,6 | 부를 드러내야 하는 까닭을 말하고, But으로 자신에게 주는 만족으로 넘어간 뒤, 수준을 잃었을 때의 느낌으로 뒷받침한다.
+M: Displaying wealth not only wins (A) from others but also helps people maintain their own (B). ;; respect/self-respect ;; respect/modesty #O ;; money/health #N ;; jealousy/friendship #N ;; sympathy/self-respect #N
+K: 부와 권력은 눈에 보이게 드러내야 존경을 얻으며, 그 드러냄은 남뿐 아니라 자기 자신의 자존감에도 영향을 준다고 말한다.
+
+@crowd1|심리|3||Gustave Le Bon, The Crowd (1895, 영역본)
+By the mere fact that he forms part of an organised crowd, a man descends several steps on the ladder of civilisation.
+Isolated, he may be a [v:cultivated|violent] individual; in a crowd, he is a creature acting by instinct.
+He possesses the spontaneity, the violence, and also the enthusiasm and heroism of primitive beings.
+He further resembles them in the ease with [g:which|what|the ease를 꾸미는 전치사+관계대명사] he allows himself to be impressed by words and images.
+These would have no [v:effect|limit] at all on each of the individuals if he were alone.
+In a crowd he can even be led to commit acts [v:contrary|related] to his most obvious interests and his best-known habits.
+An individual in a crowd is a grain of sand among other grains of sand, which the wind stirs up at will.
+It is for these reasons [g:that|what|It is ~ that 강조 구문] juries are seen to deliver judgments of which each individual juror would disapprove.
+In the same way, assemblies adopt laws that each of their members would [v:reject|propose] in his own person.
+T: the change in individuals when they become part of a crowd ;; the high level of culture shown by crowds #O ;; the history of the jury system #S ;; ways to become a hero in a crisis #S ;; the effect of wind on sandy land #S
+H: Alone We Think, in a Crowd We Follow Instinct ;; Crowds Make Wiser Decisions Than Individuals #O ;; Heroes Are Always Alone #N ;; How Juries Reach Fair Judgments #O ;; Climbing the Ladder of Civilisation Together #O
+G: 사람은 군중의 한 부분이 되면 혼자일 때와 달리 본능에 따라 행동하게 된다. ;; 여럿이 함께 결정할수록 더 현명한 판단을 내릴 수 있다. #O ;; 군중 속에서도 개인의 성격은 달라지지 않는다. #O ;; 배심원은 법률 지식이 많은 사람이어야 한다. #N ;; 말과 그림은 혼자 있을 때 더 큰 영향을 준다. #O
+B: a creature acting by instinct ;; a careful and independent thinker #O ;; a leader respected by all #N ;; a stranger to his own family #N ;; a student of human nature #N
+B: contrary to his most obvious interests || related to his most obvious interests ;; required by the laws of his country #N ;; planned long before the event #O ;; that bring him great profit #O ;; that no one else can see #N
+U: a grain of sand among other grains of sand ;; a person who has lost his independent will and is moved by outside forces ;; a person who is rare and valuable #O ;; a person who refuses to be moved by others #O ;; a person who lives near the sea #S ;; a person who builds something great little by little #N
+O: Desert sand is often too smooth to be used for making buildings. | 7
+I: 5 | These는 앞 문장의 말과 그림을 가리킨다.
+I: 9 | In the same way로 배심원의 예에 의회의 예를 덧붙인다.
+R: 2,4,7 | 혼자일 때와 군중일 때를 견주고, 말과 그림에 쉽게 흔들리는 점을 덧붙인 뒤, 모래알의 비유와 예로 정리한다.
+M: When people become part of a crowd, they tend to act on (A) and may accept decisions they would (B) if alone. ;; instinct/oppose ;; instinct/support #O ;; reason/oppose #O ;; memory/forget #N ;; advice/announce #N
+K: 혼자일 때는 교양 있는 사람도 군중 속에서는 본능에 따라 움직이며, 자신의 이익이나 습관과 어긋나는 일까지 하게 된다고 말한다.
+
+@huxley1|과학|3||T. H. Huxley, “On the Educational Value of the Natural History Sciences” (1854)
+Science is, I believe, nothing but trained and organised common sense.
+It differs from common sense only as an experienced soldier may [v:differ|escape] from a new recruit.
+Its methods differ from those of common sense only as far as the guardsman's skillful strokes differ from the manner in [g:which|what|the manner를 꾸미는 전치사+관계대명사] a savage swings his club.
+The primary power is the [v:same|weakest] in each case, and perhaps the savage has the stronger arm of the two.
+The real advantage lies in the point and polish of the swordsman's weapon, and in the trained eye quick to spy out the [v:weakness|kindness] of the opponent.
+So the vast results obtained by science are won by no mystical powers.
+They come from no mental processes other than [g:those|that|복수 명사 processes를 받는 대명사] which are practised by every one of us in the humblest affairs of life.
+A detective [g:discovers|discovering|절의 동사 자리] a burglar from the marks made by his shoe.
+This mental process is [v:identical|opposed] with that by which a scientist restores an extinct animal from fragments of its bones.
+T: the common root of scientific and everyday thinking ;; the superiority of swords over clubs #S ;; the mystical origin of scientific discoveries #O ;; the methods detectives use to catch thieves #S ;; the uselessness of common sense in science #O
+H: Science: Everyday Thinking, Sharpened and Organised ;; Why Scientists Make Poor Soldiers #N ;; The Mysterious Power behind Great Discoveries #O ;; Common Sense: The Enemy of Science #O ;; How to Find a Lost Shoe #N
+G: 과학은 누구나 일상에서 쓰는 사고를 훈련하고 체계화한 것이다. ;; 과학적 발견은 타고난 천재만이 할 수 있다. #O ;; 과학을 하려면 상식을 버려야 한다. #O ;; 과학자는 형사처럼 증거를 숨기지 말아야 한다. #N ;; 과학의 발전은 무기의 발전에서 비롯되었다. #S
+B: trained and organised common sense ;; a gift given to a few #O ;; a collection of lucky guesses #N ;; the opposite of daily experience #O ;; a weapon for winning wars #S
+B: practised by every one of us || practised in every one of us ;; hidden from ordinary people #O ;; found only in extinct animals #S ;; taught by the police alone #N ;; long forgotten by scientists #O
+U: the savage has the stronger arm of the two ;; common sense may even have more raw power than science ;; science is always more powerful than common sense #O ;; uneducated people often become good soldiers #S ;; physical strength matters more in science #N ;; common sense should be taught by force #N
+O: Fossils are often sold at high prices in special markets. | 6
+I: 7 | They는 앞 문장의 과학이 얻은 큰 결과를 가리킨다.
+I: 9 | This mental process는 형사가 발자국으로 도둑을 알아내는 과정을 가리킨다.
+R: 2,4,6 | 군인의 비유로 과학과 상식의 차이를 말하고, 바탕이 되는 힘은 같음을 밝힌 뒤, So로 결론을 맺는다.
+M: Science does not rest on any (A) power; it is simply a (B) form of the thinking we use every day. ;; mysterious/refined ;; mysterious/weaker #O ;; physical/primitive #N ;; ordinary/refined #O ;; military/secret #S
+K: 과학은 신비한 능력이 아니라 누구나 일상에서 쓰는 상식을 훈련하고 다듬은 것임을 군인과 형사의 비유로 설명한다.
+
+@emerson1|철학|3|c|Ralph Waldo Emerson, “Self-Reliance” (1841)
+A foolish consistency is the hobgoblin of little minds, admired by little statesmen and little philosophers.
+With such consistency a great soul has simply [v:nothing|everything] to do.
+He may as well concern himself with his shadow on the wall.
+Speak what you think now in hard words, and tomorrow speak [g:what|that|think의 목적어를 품은 관계대명사] tomorrow thinks in hard words again, though it [v:contradict|repeat] everything you said today.
+“Ah, so you shall be sure to be misunderstood.”
+Is it so bad, then, [g:to be|be|가주어 it에 대한 진주어 to부정사] misunderstood?
+Socrates was misunderstood, and Copernicus, and Galileo, and Newton, and every pure and wise spirit.
+To be great is to be [v:misunderstood|imitated].
+The voyage of the best ship is a crooked line of a hundred turns.
+See the line from a [v:sufficient|short] distance, and it straightens itself to the average direction.
+Your honest action will explain itself and will explain your other honest actions, while mere agreement with the past [g:explains|explaining|절의 동사 자리] nothing.
+T: the freedom to express one's present thought despite past opinions ;; the importance of never changing one's mind #O ;; ways to avoid being misunderstood #O ;; the discoveries of famous astronomers #S ;; the best route for a long voyage #S
+H: Dare to Contradict Yourself: Greatness Is Often Misunderstood ;; Consistency: The Mark of a Great Soul #O ;; How to Steer a Ship in a Straight Line #S ;; Why Shadows Frighten Little Children #N ;; Think Twice before You Speak #N
+G: 어제의 생각에 얽매이지 말고 지금 옳다고 여기는 생각을 떳떳이 말해야 한다. ;; 오해를 받지 않도록 늘 같은 의견을 지켜야 한다. #O ;; 위대한 사람의 말은 의심하지 말고 따라야 한다. #N ;; 말하기 전에 자신의 말이 옳은지 거듭 확인해야 한다. #N ;; 목표를 이루려면 곧은 길만을 택해야 한다. #O
+B: To be great is to be misunderstood || To be great is to be imitated ;; To be wise is to be silent #N ;; To be honest is to be consistent #O ;; To be free is to be alone #N ;; To be right is to be popular #O
+B: a crooked line of a hundred turns ;; a gift for the brave sailor #N ;; a mystery to its own captain #N ;; a secret kept from the crowd #N ;; a straight path without error #O
+U: concern himself with his shadow on the wall ;; waste time on something that does not matter ;; look back on his honest actions #N ;; prepare for the dangers of tomorrow #N ;; admire the greatness of others #O ;; protect himself from his enemies #N
+O: Many ships at that time were built from oak trees grown in the north. | 9
+I: 6 | 앞 문장에서 오해를 받으리라는 걱정을 말하자, then으로 이어 되묻는 자리이다.
+I: 10 | the line은 앞 문장의 굽은 항로를 가리킨다.
+R: 3,6,8 | 지금의 생각을 말하라고 한 뒤, then으로 되물으며 오해받은 위인들을 들고, 배의 항로로 정직한 행동의 일관됨을 빗댄다.
+M: We should express our (A) convictions even if they conflict with earlier ones, for greatness is often (B). ;; present/misunderstood ;; present/rewarded #N ;; past/misunderstood #O ;; hidden/repeated #N ;; borrowed/admired #O
+K: 어리석은 일관성에 매이지 말고 지금의 생각을 떳떳이 말하라고 하며, 위대한 사람은 오해받기 마련이라고 말한다.
