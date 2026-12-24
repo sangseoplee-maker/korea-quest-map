@@ -104,7 +104,15 @@ function grid(cell) {
  * meta[i] = { known: 실제 높이(m)|null, type: OSM building 값, id } (out.b와 같은 순서)
  * 돌려주는 값: 건물마다 { h, canopy } — 높이(m)와 지붕만 있는 차양(building=roof) 여부
  */
-export function estimateHeights(out, meta) {
+export function estimateHeights(out, meta, opt = {}) {
+  // low: 읍내·어촌·중산간 마을(강원 동해안·제주). 큰 도시 골목과 달리 작은 집은 단층, 읍내 큰길가도 3~5층
+  const low = !!opt.low;
+  const houses = grid(60);
+  if (low)
+    out.b.forEach((b) => {
+      const [x0, z0, x1, z1] = bboxOf(b, 2);
+      houses.add((x0 + x1) / 2, (z0 + z1) / 2, (x0 + x1) / 2, (z0 + z1) / 2, b);
+    });
   const roads = grid(40);
   out.r.forEach((r) => {
     const w = r[0];
@@ -164,13 +172,20 @@ export function estimateHeights(out, meta) {
 
     // 바닥 넓이 → 기본 층수 (서울 도심 골목: 작은 필지 2~4층, 큰 바닥일수록 높음)
     let fl = area < 45 ? 1.6 : area < 90 ? 2.4 : area < 160 ? 3 : area < 300 ? 3.6 : area < 600 ? 4.3 : area < 1200 ? 5 : area < 2500 ? 5.5 : 6;
+    let dense = 0;
+    if (low) {
+      dense = houses.near(cx - 60, cz - 60, cx + 60, cz + 60).size; // 둘레 180m 네모 안 건물 수 (읍내 60~120, 마을 10~40)
+      fl = area < 60 ? 1 : area < 120 ? 1.1 : area < 200 ? 1.5 : area < 350 ? 2.1 : area < 700 ? 2.7 : area < 1500 ? 3 : 2.6;
+      if (dense > 70 && area >= 90) fl += 0.9;
+      else if (dense < 12 && area < 700) fl = Math.min(fl, 1.8);
+    }
     if (HOUSE_TYPES.has(type)) {
       // 단독주택·한옥: ㄱ·ㄷ·ㅁ자(채움 비율 낮음)는 단층 한옥, 아니면 2층 집
       const fill = fillRatio(b, 2, area);
-      fl = fill < 0.78 && area < 400 ? 1 : area > 260 ? 2.6 : 2;
+      fl = fill < 0.78 && area < 400 ? 1 : area > 260 ? 2.6 : low ? 1.4 : 2;
     } else if (type === "apartments") fl = area < 250 ? 4.5 : area < 700 ? 9 : 14;
-    else if (type === "hotel") fl = Math.max(fl, 7);
-    else if (type === "office") fl = Math.max(fl, 5);
+    else if (type === "hotel") fl = Math.max(fl, low ? (area < 350 ? 3.5 : area < 900 ? 5 : 8) : 7);
+    else if (type === "office") fl = Math.max(fl, low ? 3 : 5);
     else if (type === "church") fl = Math.min(Math.max(fl, 2.5), 5);
     else if (type === "kindergarten") fl = 2;
     else if (type === "school") fl = 4;
@@ -180,7 +195,10 @@ export function estimateHeights(out, meta) {
 
     // 큰길에 맞닿은 건물은 높고(간선 1.8배), 좁은 골목 안은 낮음
     const typed = HOUSE_TYPES.has(type) || type === "apartments" || type === "school" || type === "kindergarten";
-    if (!typed) {
+    if (!typed && low) {
+      if (type !== "hotel") fl *= front >= 14 && dense > 50 ? 1.5 : front >= 11 && dense > 35 ? 1.25 : 1;
+      fl = Math.min(fl, type === "hotel" ? 12 : area < 300 ? 4 : area < 1200 ? 6 : 8);
+    } else if (!typed) {
       // 간선(세종대로·종로·율곡로 등) 큰 바닥은 도심 업무 빌딩(실제 OSM 층수 있는 건물들 기준: 바닥 2천㎡ 넘으면 20층 안팎)
       const tower = area < 300 ? 5 : area < 600 ? 8 : area < 1200 ? 12 : area < 2500 ? 18 : 22;
       if (front >= 18) fl = Math.max(fl * 1.8, tower);

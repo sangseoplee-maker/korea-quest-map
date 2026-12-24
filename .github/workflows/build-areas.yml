@@ -57,6 +57,7 @@ jobs:
             nwr/waterway=riverbank \
             nwr/landuse=reservoir,basin,grass,forest,recreation_ground,meadow,village_green,cemetery \
             nwr/leisure=park,garden,pitch,playground,golf_course nwr/landuse=residential,commercial,retail,industrial,railway,education,construction nwr/amenity=parking,school,university,college nwr/place=square w/highway=pedestrian w/area:highway=pedestrian \
+            nwr/landuse=farmland,orchard,vineyard,plant_nursery,greenhouse_horticulture nwr/natural=bare_rock,scree,rock w/natural=cliff w/barrier=wall,city_wall w/man_made=pier,breakwater,groyne \
             wr/historic=palace,tomb,castle wr/name=종묘,경복궁,창덕궁,창경궁,덕수궁,경희궁,운현궁 wr/name:ko=종묘,경복궁,창덕궁,창경궁,덕수궁,경희궁 \
             -o filtered.osm.pbf --overwrite
       - name: Cut each area

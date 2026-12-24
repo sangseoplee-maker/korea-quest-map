@@ -367,6 +367,31 @@ function zoneOf(tags) {
   return null;
 }
 
+/** 읍내·마을·들판이 많은 지역 (강원 동해안·제주): 낮은 집 높이, 들판·바위·돌담 자료를 더 넣음 */
+const rural = (area) => area.city === "gangwon" || area.city === "jeju";
+
+/**
+ * 걸어보기 바닥용 자연 종류 (시골 지역만, "f" = [종류, ...다각형]):
+ * 1 숲 · 2 풀밭·억새·덤불 · 3 밭 · 4 과수원(제주는 귤밭) · 5 비닐하우스 · 6 바위 · 7 논
+ */
+function natureOf(tags) {
+  const lu = tags.landuse, n = tags.natural;
+  if (n === "wood" || lu === "forest") return 1;
+  if (n === "scrub" || n === "grassland" || n === "heath" || lu === "meadow") return 2;
+  if (lu === "greenhouse_horticulture" || tags.building === "greenhouse") return 5;
+  if (lu === "farmland") return tags.crop === "rice" || tags.paddy ? 7 : 3;
+  if (lu === "orchard" || lu === "vineyard" || lu === "plant_nursery") return 4;
+  if (n === "bare_rock" || n === "scree" || n === "rock") return 6;
+  return 0;
+}
+/** 선으로 된 것 ("x" = [종류, ...선]): 1 벼랑(오른쪽이 낮은 쪽) · 2 담 · 3 부두·방파제 */
+function edgeOf(tags) {
+  if (tags.natural === "cliff") return 1;
+  if (tags.barrier === "wall" || tags.barrier === "city_wall") return 2;
+  if (tags.man_made === "pier" || tags.man_made === "breakwater" || tags.man_made === "groyne") return 3;
+  return 0;
+}
+
 function isWater(tags) {
   return tags.natural === "water" || tags.waterway === "riverbank" || tags.landuse === "reservoir" || tags.landuse === "basin";
 }
@@ -431,8 +456,8 @@ async function fetchOverpass(area) {
 // ───────── 변환
 
 /** 추정 높이를 out.b에 넣음 (차양은 b[1]=2) */
-export function applyHeights(out, meta) {
-  const est = estimateHeights(out, meta);
+export function applyHeights(out, meta, low = false) {
+  const est = estimateHeights(out, meta, { low });
   out.b.forEach((b, i) => {
     b[0] = Math.round(est[i].h);
     if (est[i].canopy && b[1] !== 1) b[1] = 2;
@@ -477,12 +502,26 @@ export function convert(area, osm) {
     else out[kind].push(flat(p));
   };
 
+  if (rural(area)) Object.assign(out, { f: [], x: [] });
   for (const el of osm.elements || []) {
     const tags = el.tags || {};
     if (el.type === "way" && el.geometry) {
       if (tags.natural === "coastline") {
         coast.push(ring(el.geometry));
         continue;
+      }
+      if (out.f) {
+        const k = natureOf(tags), e = edgeOf(tags), g = el.geometry;
+        const closed = g.length > 3 && Math.hypot(g[0].lat - g[g.length - 1].lat, g[0].lon - g[g.length - 1].lon) < 1e-7;
+        if (k && closed) {
+          const p = simplifyRing(clipPolygon(ring(g).slice(0, -1), box), 1.5);
+          if (p.length > 2 && area2(p) > 80) out.f.push([k, ...flat(p)]);
+        }
+        if (e)
+          for (const run of clipLine(ring(g), box)) {
+            const s = simplify(run, 0.8);
+            if (s.length > 1) out.x.push([e, ...flat(s)]);
+          }
       }
       if (isHeritageGround(tags)) addPoly(ring(el.geometry), "h", tags, el.id); // 궁궐·종묘·왕릉 경내 (앱이 안의 현대식 상자 건물을 뺌)
       const z = tags.building ? null : zoneOf(tags);
@@ -520,11 +559,16 @@ export function convert(area, osm) {
     }
   }
   addSea(coast, box, (p) => addPoly(p, "w", {}, 0), (p) => addPoly(p, "l", {}, 0), area.id);
-  if (fit) applyHeights(out, meta);
+  if (fit) applyHeights(out, meta, rural(area));
   // 큰 녹지·물을 먼저(아래에) 그리도록 정렬
   out.g.sort((a, b) => b.length - a.length);
   out.w.sort((a, b) => b.length - a.length);
   out.u.sort((a, b) => b.length - a.length);
+  if (out.f) {
+    out.f.sort((a, b) => b.length - a.length);
+    // 선·면으로 두 번 내보낸 것 하나로
+    for (const k of ["f", "x"]) out[k] = [...new Map(out[k].map((v) => [v.join(), v])).values()];
+  }
   return out;
 }
 
@@ -553,6 +597,7 @@ export function convertRing(area, osm) {
   const ring = (geom) => geom.map((p) => to(p.lat, p.lon));
   const seen = new Set();
   const coast = [];
+  const low = rural(area);
 
   const addBuilding = (pts, tags, id) => {
     if (pts.length < 3 || pts.some(isIn)) return;
@@ -592,7 +637,7 @@ export function convertRing(area, osm) {
     seen.add(key);
     let deg = ri((a * 180) / Math.PI) % 180;
     if (deg < 0) deg += 180;
-    out.b.push(ri(x), ri(z), Math.max(2, ri(bw)), Math.max(2, ri(bd)), deg, Math.max(3, ri(heightOf(tags, id))));
+    out.b.push(ri(x), ri(z), Math.max(2, ri(bw)), Math.max(2, ri(bd)), deg, Math.max(3, ri(low && !(knownHeight(tags) > 0) ? (bw * bd < 160 ? 4.5 : bw * bd < 400 ? 7 : bw * bd < 1200 ? 10 : 12) + (id % 5) * 0.6 : heightOf(tags, id))));
   };
   const addPoly = (pts, kind) => {
     if (pts.length > 1) {
