@@ -114,7 +114,7 @@ def q_form(g, pair):
 
 def fst(pair, k, n):
     p = PS[pair[k]]; a, t, tag = p['F'][n]
-    return St(f'{p["id"]}{n}', tr(t), fa(t), f'{LAB[k] + "의 " if len(pair) > 1 else ""}{a}문단에 따르면, {tr(t)}', TR.get(tag, '내용 왜곡'))
+    return St(f'{p["id"]}{n}', tr(t), fa(t), f'근거는 {LAB[k] + "의 " if len(pair) > 1 else ""}{a}문단이다. {tr(t)}', TR.get(tag, '내용 왜곡'))
 
 
 def q_fact(g, pair, mode, used):

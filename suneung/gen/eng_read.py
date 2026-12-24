@@ -43,6 +43,15 @@ GRADE = [0]  # build에서 학년을 넣으면 그 학년 수준의 지문만 �
 LVG = {0: (1, 2, 3, 4), 1: (1, 2), 2: (1, 2, 3), 3: (2, 3, 4)}
 
 
+def share():
+    """필자의 주장(20번)은 지문이 적어 먼저 만드는 학년이 다 써 버린다. 세 학년이 고르게 갖도록 나눈다."""
+    C = sorted((x for x in PS if x['claim']), key=lambda x: x['lv']); n = len(C) // 3; one = [x for x in C if x['lv'] <= 2][:n]; rest = [x for x in C if x not in one]
+    return {**{x['id']: 1 for x in one}, **{x['id']: 2 for x in rest[:len(rest) // 2]}, **{x['id']: 3 for x in rest[len(rest) // 2:]}}
+
+
+CLAIM = share()
+
+
 def pickv(g, p):
     """문장마다 표현을 하나 고른다. 돌려주는 값: 문장 목록, 표현 번호."""
     c = [g.randrange(len(s)) for s in p['S']]; return [s[i] for s, i in zip(p['S'], c)], ''.join(map(str, c))
@@ -65,7 +74,7 @@ def fromopts(g, o, K):
     r = o[0][0]; return shuffle_choices(g, (r, K), [(a, *tagwhy(t, K)) for a, t in o[1:]])
 
 
-@rd(20, '필자의 주장', -1, .9, 'should, must, 명령문처럼 행동을 권하는 문장이 주장이다.', lambda p: p['claim'])
+@rd(20, '필자의 주장', -1, .9, 'should, must, 명령문처럼 행동을 권하는 문장이 주장이다.', lambda p: p['claim'] and GRADE[0] in (0, CLAIM[p['id']]))
 def claim(g, p, S):
     return dict(q='다음 글에서 필자가 주장하는 바로 가장 적절한 것은?', pas=plain(' '.join(S)), b=fromopts(g, p['G'], p['K']), key='통념을 소개한 뒤 필자가 권하는 행동을 찾는다.', app='명령문, should, So 뒤를 먼저 읽고 앞부분으로 확인한다.')
 
@@ -168,6 +177,12 @@ def order(g, p, S):
     return dict(no=g.choice([36, 37]), q='주어진 글 다음에 이어질 글의 순서로 가장 적절한 것은?', box=' '.join(T[:a-1]), pas='\n'.join(f'({l}) {D[l]}' for l in 'ABC'), b=dict(ch=ORD[:], ans=ans, why=[k if i == ans else f'({re.findall("[(](.)[)]", x)[0]})로 시작하면 주어진 글과 이어지지 않거나 지시어가 받을 말이 없다. {why}' if x[1] != lab[0] else f'첫 단락은 맞지만 뒤의 두 단락의 순서가 바뀌었다. {why}' for i, x in enumerate(ORD)], trap=['' if i == ans else '연결 단서 놓침' for i in range(5)]), sol=k, key='각 단락 첫 문장의 연결어와 지시어가 가리키는 말을 찾는다.', app='주어진 글의 마지막 말과 가장 가까운 단락을 먼저 고른다.')
 
 
+def gapwhy(T, x, k):
+    h = lambda t: ' '.join(t.split()[:6]).rstrip('.,;') + ('…' if len(t.split()) > 6 else '')
+    r = f'앞 문장 “{h(T[x-1])}”과 뒤 문장 “{h(T[x])}”이 바로 이어진다.' if x < len(T) else f'앞 문장 “{h(T[x-1])}”으로 글이 마무리된다.'
+    return r + f' 주어진 문장이 받을 내용은 {CIRC[k]} 앞에 있다.'
+
+
 @rd(38, '문장 삽입', 1, 1.8, '주어진 문장의 연결어와 지시어로 앞뒤 내용을 미리 짐작한다.')
 def insert(g, p, S):
     n, why = g.choice(p['I']); T = [plain(x) for x in S]; s = T.pop(n - 1); gaps = list(range(1, len(T))); right = n - 1; near = sorted([x for x in gaps if x != right], key=lambda x: abs(x - right))[:5]; use = sorted([right] + g.sample(near, 4)); k = use.index(right); out = []
@@ -176,7 +191,7 @@ def insert(g, p, S):
         out.append(x)
     if len(T) in use: out.append(f'( {CIRC[use.index(len(T))]} )')
     w = f'주어진 문장은 {CIRC[k]}에 들어가야 한다. {why}'
-    return dict(v=n, no=g.choice([38, 39]), q='글의 흐름으로 보아, 주어진 문장이 들어가기에 가장 적절한 곳은?', box=s, pas=' '.join(out), b=dict(ch=[CIRC[i] for i in range(5)], ans=k, why=[w if i == k else f'앞뒤 문장이 이미 자연스럽게 이어진다. {why}' for i in range(5)], trap=['' if i == k else '연결 단서 놓침' for i in range(5)]), sol=w, key='주어진 문장의 지시어·연결어가 받는 말이 바로 앞에 와야 한다.', app='앞뒤 문장 사이에 논리가 끊긴 곳을 먼저 찾는다.')
+    return dict(v=n, no=g.choice([38, 39]), q='글의 흐름으로 보아, 주어진 문장이 들어가기에 가장 적절한 곳은?', box=s, pas=' '.join(out), b=dict(ch=[CIRC[i] for i in range(5)], ans=k, why=[w if i == k else gapwhy(T, use[i], k) for i in range(5)], trap=['' if i == k else '연결 단서 놓침' for i in range(5)]), sol=w, key='주어진 문장의 지시어·연결어가 받는 말이 바로 앞에 와야 한다.', app='앞뒤 문장 사이에 논리가 끊긴 곳을 먼저 찾는다.')
 
 
 @rd(40, '요약문 완성', 0, 1, '요약문을 먼저 읽고 (A), (B)에 들어갈 말의 방향을 정한다.')

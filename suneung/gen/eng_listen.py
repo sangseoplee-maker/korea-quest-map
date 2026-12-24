@@ -1,4 +1,5 @@
 """영어 듣기 — 수능 1~17번 유형. 대본은 기기 음성으로 읽는다(M: 남자, W: 여자)."""
+import re
 from core import *
 
 GEN = []
@@ -267,10 +268,21 @@ WHO = {'M': '남자', 'W': '여자'}
 SEX = {'wifi': 'M', 'baker': 'M', 'late': 'W', 'movie': 'W', 'homework': 'W', 'garden': 'M', 'concert': 'M', 'coat': 'M'}
 
 
+STOP = set('about after again also always been before best both came cannot come could does done each else ever every feel first from gave give going gone good great have haven hear here into just know last leave like little look make many maybe more much must need never next okay only other over please really right said same should some soon such sure take than thank thanks that their them then there these they thing think this those three time today told took tomorrow very want wanted well were what when where which will with would yesterday your yours'.split())
+
+
+def noans(y, talk_, last):
+    """오답 응답의 까닭: 대화와 겹치는 낱말이 있으면 짚고, 없으면 대화에 없는 내용임을 밝힌다."""
+    w = lambda t: re.findall(r"[a-z]{4,}", t.lower())
+    same = [a for a in w(y) if a not in STOP and any(a == b or a.rstrip('s') == b.rstrip('s') for b in w(talk_))]
+    q = re.split(r'(?<=[.!?]) ', last)[-1]
+    return f'마지막 말 “{q}”에 대한 답이 아니다. ' + (f'대화에 나온 낱말({same[0]})을 되풀이했을 뿐이다.' if same else '대화에 나오지 않은 이야기를 꺼냈다.')
+
+
 @lg(11, '짧은 대화의 응답', 2, 2, '마지막 말이 질문인지, 사실인지, 제안인지에 따라 답의 모양이 정해진다.')
 def shortr(g):
     x = g.choice(SH); v = VAR(g); f = lambda t: t.format(**v); a = SEX.get(x[0]) or g.choice('MW'); o = 'W' if a == 'M' else 'M'; no = g.choice([11, 12])
-    b = shuffle_choices(g, (f(x[3]), f'마지막 말 “{f(x[2]).split(". ")[-1]}”에 자연스럽게 이어진다.'), [(f(y), '대화에 나온 낱말을 썼지만 마지막 말에 대한 답이 되지 않는다.', '같은 낱말 함정') for y in x[4]])
+    b = shuffle_choices(g, (f(x[3]), f'마지막 말 “{f(x[2]).split(". ")[-1]}”에 자연스럽게 이어진다.'), [(f(y), noans(f(y), f(x[1]) + ' ' + f(x[2]), f(x[2])), '같은 낱말 함정') for y in x[4]])
     return dict(v=x[0], no=no, unit='짧은 대화의 응답', lv=1 + (x[0] in ('ticket', 'concert', 'test', 'movie', 'elevator', 'phone', 'tour')), q=f'대화를 듣고, {WHO[o]}의 마지막 말에 대한 {WHO[a]}의 응답으로 가장 적절한 것을 고르시오.', b=b, scr=[[a, f(x[1])], [o, f(x[2])]], key='마지막 말이 무엇을 바라는지 파악한다.', app='같은 낱말이 되풀이되는 선택지를 먼저 의심한다.')
 
 
@@ -295,7 +307,7 @@ LO = [
 def longr(g):
     x = g.choice(LO); v = VAR(g); fst = g.choice('MW'); m, w = duo(g); o = 'W' if fst == 'M' else 'M'; nm = {'M': m, 'W': w}
     v.update(a=nm[fst] if x[1][0].startswith('Hi, {b}') or '{b}' in x[1][0] else nm[o], b=nm[o] if '{b}' in x[1][0] else nm[fst]); f = lambda t: t.format(**v); no = g.choice([13, 14]); L = talk(fst, *map(f, x[1])); a = fst
-    b = shuffle_choices(g, (f(x[2]), f'상대방의 마지막 말 “{f(x[1][-1]).split(". ")[-1]}”에 대한 알맞은 답이다.'), [(f(y), '앞의 내용과 맞지 않거나 마지막 말에 대한 답이 되지 않는다.', '대화 상황 오해') for y in x[3]])
+    b = shuffle_choices(g, (f(x[2]), f'상대방의 마지막 말 “{f(x[1][-1]).split(". ")[-1]}”에 대한 알맞은 답이다.'), [(f(y), noans(f(y), ' '.join(map(f, x[1])), f(x[1][-1])), '대화 상황 오해') for y in x[3]])
     return dict(v=x[0], no=no, unit='긴 대화의 응답', q=f'대화를 듣고, {WHO[o]}의 마지막 말에 대한 {WHO[a]}의 응답으로 가장 적절한 것을 고르시오.', b=b, scr=L, key='대화의 문제와 해결책을 정리한 뒤 마지막 말에 답한다.', app='“누가 무엇을 해 줄 수 있는가”를 한 줄로 적는다.')
 
 

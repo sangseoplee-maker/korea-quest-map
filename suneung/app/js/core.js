@@ -1,0 +1,315 @@
+// 화면과 무관한 계산. node로 바로 시험한다(test/core.test.mjs).
+
+export const SUBJECTS = {
+  kor: { name: '국어', color: 'var(--c-kor)', items: 45, min: 80, full: 100 },
+  math: { name: '수학', color: 'var(--c-math)', items: 30, min: 100, full: 100 },
+  eng: { name: '영어', color: 'var(--c-eng)', items: 45, min: 70, full: 100 },
+  soc: { name: '통합사회', color: 'var(--c-soc)', items: 25, min: 40, full: 50 },
+  sci: { name: '통합과학', color: 'var(--c-sci)', items: 25, min: 40, full: 50 },
+};
+export const SUBJECT_KEYS = Object.keys(SUBJECTS);
+export const LEVELS = [
+  null,
+  { name: '기본', band: '85~98%', p: 0.92 },
+  { name: '쉬움', band: '70~85%', p: 0.78 },
+  { name: '보통', band: '50~70%', p: 0.6 },
+  { name: '어려움', band: '30~50%', p: 0.4 },
+  { name: '최고난도', band: '30% 아래', p: 0.16 },
+];
+const DIFF = LEVELS.map((l) => (l ? -Math.log(l.p / (1 - l.p)) : 0));
+
+export function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+export const shuffle = (a, r) => {
+  a = [...a];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const addDays = (n, d = new Date()) => dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12));
+export const weekKey = (d = new Date()) => addDays(-((d.getDay() + 6) % 7), d);
+
+// ── 상태 ─────────────────────────────
+export const blankGrade = () => ({ rec: [], seen: {}, rev: {}, lvl: {}, cur: {}, mocks: [], xp: {}, duel: { w: 0, l: 0, d: 0 }, grad: 0, last: 'kor' });
+export function blankState() {
+  return { v: 1, grade: 0, per: { 1: blankGrade(), 2: blankGrade(), 3: blankGrade() }, none: [], saved: [], reports: [], opt: { rate: 1, big: false }, at: 0 };
+}
+/** 옛 기록이나 빠진 칸이 있는 기록을 지금 모양으로 맞춘다. 학년을 알 수 없는 기록은 none(학년 미지정)으로 보낸다. */
+export function migrate(raw) {
+  const s = blankState();
+  if (!raw || typeof raw !== 'object') return s;
+  for (const k of ['grade', 'saved', 'reports', 'at', 'open', 'wiped']) if (raw[k] != null) s[k] = raw[k];
+  s.opt = { ...s.opt, ...(raw.opt || {}) };
+  s.none = Array.isArray(raw.none) ? [...raw.none] : [];
+  for (const g of [1, 2, 3]) if (raw.per?.[g]) s.per[g] = { ...blankGrade(), ...raw.per[g] };
+  for (const r of raw.rec || raw.records || []) {
+    const g = Number(r.g ?? r.grade);
+    if ([1, 2, 3].includes(g) && r.id && SUBJECTS[r.s]) s.per[g].rec.push([r.t || 0, r.id, r.s, r.lv || 3, r.ok ? 1 : 0, r.sec || 0, r.trap || '', r.unit || '']);
+    else s.none.push(r);
+  }
+  if (![0, 1, 2, 3].includes(s.grade)) s.grade = 0;
+  return s;
+}
+/** 두 기기의 기록을 합친다. 풀이 기록은 시각+문항으로 하나씩만 남긴다. */
+export function mergeState(a, b) {
+  const [n, o] = (a.at || 0) >= (b.at || 0) ? [a, b] : [b, a];
+  const out = migrate(JSON.parse(JSON.stringify(n)));
+  for (const g of [1, 2, 3]) {
+    const p = out.per[g], q = migrate(o).per[g], m = new Map();
+    for (const r of [...q.rec, ...p.rec]) m.set(r[0] + r[1], r);
+    p.rec = [...m.values()].sort((x, y) => x[0] - y[0]);
+    for (const s in q.seen) p.seen[s] = { ...q.seen[s], ...(p.seen[s] || {}) };
+    for (const w in q.xp) p.xp[w] = Math.max(p.xp[w] || 0, q.xp[w]);
+    const mk = new Map([...q.mocks, ...p.mocks].map((x) => [x.t, x]));
+    p.mocks = [...mk.values()].sort((x, y) => x.t - y.t);
+    for (const k in q.rev) if (!p.rev[k] && !p.rec.some((r) => `${r[2]}.${r[1]}` === k && r[0] > (o.at || 0))) p.rev[k] = q.rev[k];
+  }
+  out.saved = [...new Set([...n.saved, ...o.saved])];
+  return out;
+}
+
+// ── 실력 추정 ─────────────────────────
+/** 최근 응답으로 능력값을 잰다(평균 0, 표준편차 1인 집단을 가정). 응답: [난도, 맞음] */
+export function ability(rs) {
+  let t = 0, info = 1;
+  for (let k = 0; k < 25; k++) {
+    let g = -t;
+    info = 1;
+    for (const [lv, ok] of rs) {
+      const p = 1 / (1 + Math.exp(DIFF[lv] - t));
+      g += ok - p;
+      info += p * (1 - p);
+    }
+    const d = g / info;
+    t += d;
+    if (Math.abs(d) < 1e-6) break;
+  }
+  return { t, se: 1 / Math.sqrt(info), n: rs.length };
+}
+export function recLevel(rs) {
+  if (rs.length < 5) return 2;
+  const { t } = ability(rs.slice(-60));
+  let best = 1, gap = 9;
+  for (let l = 1; l <= 5; l++) {
+    const p = 1 / (1 + Math.exp(DIFF[l] - t));
+    if (Math.abs(p - 0.65) < gap) { gap = Math.abs(p - 0.65); best = l; }
+  }
+  return best;
+}
+export const normCdf = (z) => {
+  const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp((-z * z) / 2);
+  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return z > 0 ? 1 - p : p;
+};
+const CUT = [4, 11, 23, 40, 60, 77, 89, 96, 100];
+export const gradeOf = (topPct) => CUT.findIndex((c) => topPct <= c) + 1 || 9;
+/** 능력값 → 예상 등급 범위와 가상 등수. 응답이 10문항보다 적으면 null */
+export function standing(rs, crowd = 450000) {
+  if (rs.length < 10) return null;
+  const a = ability(rs.slice(-120)), top = (z) => (1 - normCdf(z)) * 100;
+  const lo = gradeOf(top(a.t + 0.67 * a.se)), hi = gradeOf(top(a.t - 0.67 * a.se));
+  return { lo, hi, mid: gradeOf(top(a.t)), top: top(a.t), rank: Math.max(1, Math.round((top(a.t) / 100) * crowd)), t: a.t, n: rs.length };
+}
+/** 원점수로 보는 등급. 영어는 90·80·70…점 절대평가 */
+export function mockGrade(s, score, items) {
+  if (s === 'eng') return Math.max(1, Math.min(9, 10 - Math.floor(score / 10) + (score >= 100 ? 1 : 0)));
+  return gradeOf((1 - normCdf(ability(items).t)) * 100);
+}
+
+// ── 문항 고르기 ────────────────────────
+/** 묶음(같은 지문)을 한 단위로 만든다 */
+export function units(meta, ok) {
+  const m = new Map();
+  for (let i = 0; i < meta.n; i++) if (ok(i)) { const k = meta.c_r[i] ? 'g' + meta.c_r[i] : 'i' + i; if (!m.has(k)) m.set(k, []); m.get(k).push(i); }
+  return [...m.values()];
+}
+export const freshCount = (meta, seen, ok = () => true) => {
+  const f = new Set();
+  for (let i = 0; i < meta.n; i++) if (ok(i) && !seen[meta.fam[meta.c_f[i]]]) f.add(meta.c_f[i]);
+  return f.size;
+};
+/** 조건에 맞는 새 문항 n개. lv: 추천 난도(가까울수록 잘 뽑힘), exact: 그 난도만, used: 이미 푼 문항 번호, variant: 본 문항군의 변형 허용 */
+export function pick(meta, n, { seen = {}, used = new Set(), ok = () => true, lv = 3, exact = false, variant = false, avoid = new Set(), weak = null, r = Math.random } = {}) {
+  const good = (i) => ok(i) && (!exact || meta.c_l[i] === lv) && !used.has(meta.c_i[i]) && !avoid.has(meta.c_i[i]) && (variant || !seen[meta.fam[meta.c_f[i]]]);
+  const pool = units(meta, good).map((u) => {
+    const d = Math.min(...u.map((i) => Math.abs(meta.c_l[i] - lv)));
+    let w = [6, 2, 0.4, 0.1, 0.05][d];
+    if (weak) w *= 1 + 3 * (weak[meta.unit[meta.c_u[u[0]]]] || 0);
+    return [Math.pow(r(), 1 / w), u];
+  });
+  pool.sort((a, b) => b[0] - a[0]);
+  const out = [], fam = new Set();
+  for (const [, u] of pool) {
+    const v = u.filter((i) => !fam.has(meta.c_f[i]) || variant).sort((a, b) => Math.abs(meta.c_l[a] - lv) - Math.abs(meta.c_l[b] - lv)).slice(0, Math.min(n - out.length, 4)).sort((a, b) => a - b);
+    for (const i of v) { if (out.length < n) { out.push(i); fam.add(meta.c_f[i]); } }
+    if (out.length >= n) break;
+  }
+  return out;
+}
+
+export const MOCK = {
+  kor: { parts: [['독서', 20, ['독서']], ['문학', 15, ['문학']], ['언어', 6, ['언어']], ['화법·작문', 4, ['화법', '작문']]], lv: [3, 9, 17, 11, 5], pts: [[2, 35], [3, 10]] },
+  math: { parts: [['객관식', 21, null, 0], ['단답형', 9, null, 1]], lv: [3, 9, 10, 5, 3], pts: [[2, 3], [3, 14], [4, 13]] },
+  eng: { parts: [['듣기', 17], ['독해', 28]], lv: [9, 13, 13, 7, 3], pts: [[2, 35], [3, 10]] },
+  soc: { areas: [1, 2, 3, 3, 2, 3, 3, 4, 2, 2], lv: [3, 7, 9, 4, 2], pts: [[1.5, 7], [2, 11], [2.5, 7]] },
+  sci: { areas: [3, 5, 5, 5, 5, 2], lv: [3, 7, 9, 4, 2], pts: [[1.5, 7], [2, 11], [2.5, 7]] },
+};
+const SOC_AREAS = ['통합적 관점', '인간, 사회, 환경과 행복', '자연환경과 인간', '문화와 다양성', '생활공간과 사회', '인권 보장과 헌법', '사회 정의와 불평등', '시장경제와 지속가능발전', '세계화와 평화', '미래와 지속가능한 삶'];
+const SCI_AREAS = ['과학의 기초', '물질과 규칙성', '시스템과 상호작용', '변화와 다양성', '환경과 에너지', '과학과 미래 사회'];
+export const areaOrder = (s, a) => (s === 'soc' ? SOC_AREAS : s === 'sci' ? SCI_AREAS : []).indexOf(a);
+
+/** 모의고사 한 세트. 새 문항이 모자라면 짧은 세트(short)를 돌려준다. */
+export function composeMock(s, meta, { seen = {}, used = new Set(), variant = false, r = Math.random } = {}) {
+  const spec = MOCK[s], left = [0, ...spec.lv], fam = new Set(), uUse = {}, out = [];
+  const free = (i) => !used.has(meta.c_i[i]) && (variant || !seen[meta.fam[meta.c_f[i]]]) && (variant || !fam.has(meta.c_f[i]));
+  const area = (i) => meta.area[meta.c_a[i]];
+  const score = (u) => u.reduce((a, i) => a + Math.max(-1, left[meta.c_l[i]]) / (spec.lv[meta.c_l[i] - 1] || 1), 0) / u.length - 0.5 * (uUse[meta.c_u[u[0]]] || 0) + r() * 0.35;
+  const take = (u) => { for (const i of u) { out.push(i); fam.add(meta.c_f[i]); left[meta.c_l[i]]--; } uUse[meta.c_u[u[0]]] = (uUse[meta.c_u[u[0]]] || 0) + 1; };
+  const fill = (n, ok) => {
+    let pool = units(meta, (i) => ok(i) && free(i)), k = 0, guard = 0;
+    while (k < n && pool.length && guard++ < 200) {
+      let best = null, bs = -1e9;
+      for (const u of pool) { const v = u.length <= n - k ? score(u) : score(u) - 1.2; if (v > bs) { bs = v; best = u; } }
+      const u = best.filter(free).filter((i, a, all) => variant || all.findIndex((j) => meta.c_f[j] === meta.c_f[i]) === a).slice(0, n - k);
+      take(u); k += u.length;
+      pool = pool.filter((p) => p !== best).map((p) => p.filter(free)).filter((p) => p.length);
+    }
+    return k;
+  };
+  if (s === 'eng') {
+    const by = new Map();
+    for (const u of units(meta, free)) { const k = meta.c_n[u[0]]; if (!by.has(k)) by.set(k, []); by.get(k).push(u); }
+    for (let no = 1; no <= 45; no++) {
+      if (out.some((i) => i.no === no) || out.filter((i) => meta.c_n[i] === no).length) continue;
+      const us = (by.get(no) || []).filter((u) => u.every((i) => variant || !fam.has(meta.c_f[i])));
+      if (us.length) take(us.reduce((a, b) => (score(b) > score(a) ? b : a)));
+    }
+    out.sort((a, b) => meta.c_n[a] - meta.c_n[b]);
+  } else if (spec.areas) {
+    const A = s === 'soc' ? SOC_AREAS : SCI_AREAS;
+    A.forEach((a, k) => fill(spec.areas[k], (i) => area(i) === a));
+  } else for (const [, n, areas, sa] of spec.parts) {
+    const from = out.length;
+    fill(n, (i) => (areas ? areas.includes(area(i)) : meta.c_m[i] === sa));
+    if (s === 'math') out.push(...out.splice(from).sort((a, b) => meta.c_l[a] - meta.c_l[b]));
+  }
+  const need = SUBJECTS[s].items, idx = out.slice(0, need);
+  const pts = Array(idx.length).fill(spec.pts[0][0]);
+  if (idx.length === need) {
+    const o = idx.map((i, k) => [meta.c_l[i], k]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    let p = 0;
+    for (const [v, n] of spec.pts) for (let j = 0; j < n; j++) pts[o[p++][1]] = v;
+  } else idx.forEach((i, k) => (pts[k] = meta.c_p[i] / 2));
+  return { idx, pts, need };
+}
+
+// ── 복습 ─────────────────────────────
+export const STEPS = [1, 3, 7];
+/** 복습 결과를 반영한다. 맞히면 1·3·7일 뒤, 다 맞히면 졸업(null), 틀리면 처음부터 */
+export function nextReview(r, ok, now = new Date()) {
+  if (!ok) return { ...r, st: 0, due: dayKey(now), n: (r?.n || 0) + 1 };
+  const st = (r?.st || 0) + 1;
+  return st > STEPS.length ? null : { ...r, st, due: addDays(STEPS[st - 1], now) };
+}
+
+// ── 통계 ─────────────────────────────
+export function summary(rec, s) {
+  const R = rec.filter((r) => r[2] === s), U = {}, T = {}, L = [null, [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]];
+  let ok = 0, sec = 0;
+  for (const r of R) {
+    ok += r[4]; sec += r[5];
+    L[r[3]][0] += r[4]; L[r[3]][1]++;
+    if (r[7]) { U[r[7]] ||= [0, 0]; U[r[7]][0] += r[4]; U[r[7]][1]++; }
+    if (!r[4] && r[6]) T[r[6]] = (T[r[6]] || 0) + 1;
+  }
+  const weak = Object.entries(U).filter(([, v]) => v[1] >= 2 && v[0] / v[1] < 0.7).sort((a, b) => (a[1][0] + 1) / (a[1][1] + 2) - (b[1][0] + 1) / (b[1][1] + 2));
+  return { n: R.length, ok, rate: R.length ? ok / R.length : 0, sec: R.length ? sec / R.length : 0, level: L, weak, traps: Object.entries(T).sort((a, b) => b[1] - a[1]) };
+}
+export const responses = (rec, s) => rec.filter((r) => r[2] === s).map((r) => [r[3], r[4]]);
+export const xpFor = (lv, ok) => (ok ? lv * 10 : 2);
+
+// ── 대결·순위(모두 가상) ─────────────────────
+export const RIVALS = [
+  { id: 'a', name: '새벽 자판기', t: -0.2, desc: '5등급쯤, 느긋하게 푸는 상대' },
+  { id: 'b', name: '도서관 자판기', t: 0.75, desc: '3등급쯤, 고르게 푸는 상대' },
+  { id: 'c', name: '교무실 자판기', t: 1.85, desc: '1등급쯤, 어려운 문제도 빠른 상대' },
+];
+export function rivalPlay(rv, lv, sec, r) {
+  const p = 1 / (1 + Math.exp(DIFF[lv] - rv.t));
+  return { ok: r() < p ? 1 : 0, sec: Math.round(sec * (0.55 + r() * 0.6) * (1.15 - 0.12 * rv.t)) };
+}
+const NAMES = ['커피 자판기', '생수 자판기', '컵라면 자판기', '우산 자판기', '책 자판기', '꽃 자판기', '우유 자판기', '과자 자판기', '배터리 자판기'];
+export function league(week, xp, now = new Date()) {
+  const r = rng([...week].reduce((a, c) => a * 31 + c.charCodeAt(0), 7)), f = (((now.getDay() + 6) % 7) + now.getHours() / 24) / 7;
+  const rows = NAMES.map((name) => { const goal = 120 + r() * r() * 1900, bend = 0.7 + r() * 0.7; return { name, xp: Math.round(goal * Math.pow(f, bend)) }; });
+  rows.push({ name: '나', xp, me: true });
+  return rows.sort((a, b) => b.xp - a.xp || (a.me ? -1 : 1));
+}
+
+// ── 수식 읽기 ──────────────────────────
+const READ = [
+  [/\\left|\\right|\\displaystyle|\\,|\\;|\\!|\\quad|\\qquad|~/g, ' '], [/\\(?:text|mathrm|mbox|textbf)\{([^{}]*)\}/g, ' $1 '],
+  [/\\(?:overline|bar)\{([^{}]*)\}/g, ' $1 '], [/\\vec\{([^{}]*)\}/g, ' 벡터 $1 '], [/\\hat\{?([a-z])\}?/g, ' $1 햇 '],
+  [/\\lim_\{([^{}]*?)\\to([^{}]*)\}/g, ' 리미트 $1 가 $2 로 갈 때 '], [/\\int_\{?([^{}^\s]+)\}?\^\{?([^{}\s]+)\}?/g, ' 인테그랄 $1 에서 $2 까지 '], [/\\int/g, ' 인테그랄 '],
+  [/\\sum_\{([a-z])=([^{}]*)\}\^\{?([^{}\s]+)\}?/g, ' 시그마 $1 은 $2 부터 $3 까지 '],
+  [/\\log_\{?([^{}\s\\])\}?/g, ' 로그 $1 의 '], [/\\log_\{([^{}]*)\}/g, ' 로그 $1 의 '], [/\\log/g, ' 로그 '], [/\\ln/g, ' 자연로그 '],
+  [/\\sin/g, ' 사인 '], [/\\cos/g, ' 코사인 '], [/\\tan/g, ' 탄젠트 '],
+  [/\{\}_\{?([^{}])\}?\s*(?:\\mathrm)?\{?P\}?_\{?([^{}])\}?/g, ' $1 피 $2 '], [/\{\}_\{?([^{}])\}?\s*(?:\\mathrm)?\{?C\}?_\{?([^{}])\}?/g, ' $1 씨 $2 '],
+  [/\^\{?\\circ\}?/g, ' 도 '], [/\^\{?2\}?/g, ' 제곱 '], [/\^\{?3\}?/g, ' 세제곱 '], [/\^\{([^{}]*)\}/g, ' 의 $1 승 '], [/\^([0-9a-zA-Z])/g, ' 의 $1 승 '],
+  [/_\{([^{}]*)\}/g, ' $1 '], [/_([0-9a-zA-Z])/g, ' $1 '], [/'/g, ' 프라임 '],
+  [/\\times|\\cdot/g, ' 곱하기 '], [/\\div/g, ' 나누기 '], [/\\pm/g, ' 플러스마이너스 '], [/\\leq?|≤/g, ' 작거나 같다 '], [/\\geq?|≥/g, ' 크거나 같다 '], [/\\neq?/g, ' 같지 않다 '],
+  [/\\pi/g, ' 파이 '], [/\\theta/g, ' 세타 '], [/\\alpha/g, ' 알파 '], [/\\beta/g, ' 베타 '], [/\\sigma/g, ' 시그마 '], [/\\Delta/g, ' 델타 '], [/\\infty/g, ' 무한대 '],
+  [/\\cap/g, ' 교집합 '], [/\\cup/g, ' 합집합 '], [/\\subset/g, ' 은 부분집합 '], [/\\in\b/g, ' 은 원소 '], [/\\to|\\rightarrow|→/g, ' 에서 '], [/\\cdots|\\ldots|\\dots/g, ' 이어서 '],
+  [/\\approx/g, ' 약 '], [/\\triangle/g, ' 삼각형 '], [/\\angle/g, ' 각 '], [/\\%/g, ' 퍼센트 '], [/=/g, ' 은 '], [/\+/g, ' 더하기 '], [/<|&lt;/g, ' 보다 작다 '], [/>|&gt;/g, ' 보다 크다 '], [/\|/g, ' '], [/:/g, ' 대 '],
+  [/(^|[(,\s])-/g, '$1 마이너스 '], [/-/g, ' 빼기 '], [/\\[a-zA-Z]+/g, ' '], [/[{}\\]/g, ' '],
+];
+export function readTex(t) {
+  for (let k = 0; k < 6; k++) {
+    const u = t.replace(/\\[dt]?frac\{((?:[^{}]|\{[^{}]*\})*)\}\{((?:[^{}]|\{[^{}]*\})*)\}/g, ' $2 분의 $1 ').replace(/\\sqrt\[3\]\{((?:[^{}]|\{[^{}]*\})*)\}/g, ' 세제곱근 $1 ').replace(/\\sqrt\{((?:[^{}]|\{[^{}]*\})*)\}/g, ' 루트 $1 ').replace(/\\frac(\d)(\d)/g, ' $2 분의 $1 ');
+    if (u === t) break;
+    t = u;
+  }
+  for (const [a, b] of READ) t = t.replace(a, b);
+  return t.replace(/\s+/g, ' ').trim();
+}
+export function plain(html) {
+  const s = String(html).replace(/\\\$/g, '\u0001').replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<\/(p|tr|li|div)>/g, ' ').replace(/<[a-z/][^<>]*>/gi, '');
+  return s.split('$').map((p, i) => (i % 2 ? readTex(p) : p)).join(' ').replace(/\u0001/g, '달러 ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/[“”‘’〈〉「」]/g, '').replace(/→/g, ', ').replace(/\s+([,.을를은는이가과와도의로])/g, '$1').replace(/\s+/g, ' ').trim();
+}
+export const sentences = (t) => (t.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)|[^\s]+/g) || [t]).map((x) => x.trim()).filter(Boolean).reduce((a, x) => { const l = a[a.length - 1]; if (l && (l.length < 14 || /\d\.$/.test(l) || /(^|\s)[ㄱ-ㅎ가-라]\.$/.test(l))) a[a.length - 1] = `${l} ${x}`; else a.push(x); return a; }, []);
+
+const N = ['1번', '2번', '3번', '4번', '5번'];
+/** 5단계 음성 강의 대본(450~650자를 목표). q: 문제, a: 정답 파일의 항목, my: 내가 고른 답 */
+export function lecture(q, a, my, info) {
+  const P = (x) => plain(x).replace(/([^.!?])$/, '$1.');
+  const mc = Array.isArray(a.why), W = [];
+  if (mc) for (const i of [my, ...a.why.keys()]) { if (i == null || i < 0 || i === a.ans || W.some((w) => w[0] === i)) continue; W.push([i, `${N[i]}은 답이 아닙니다. ${P(a.why[i])}`]); }
+  else for (const [v, w] of a.wr || []) W.push([v, `${v}${josaRa(v)} 답했다면, ${P(w)}`]);
+  const cut = (t, n) => { if (t.length <= n) return t; const s = sentences(t); let o = s[0]; for (const x of s.slice(1)) { if ((o + x).length > n) break; o += ' ' + x; } return o; };
+  const steps = [
+    ['핵심 포인트', `${info.unit} 단원에서 나온 ${info.type} 문제입니다. 먼저 이것을 기억하세요. ${P(a.key)}`],
+    ['접근법', P(a.app)],
+    ['정답 풀이', `${mc ? `정답은 ${N[a.ans]}입니다.` : `정답은 ${a.ans}입니다.`} ${cut(P(a.sol), 260)}`],
+    ['오답 체크', ''],
+    ['시험장 팁', `${P(a.tip)} 이 문제의 난도는 ${info.lv}단계이고, 시험장에서는 ${info.sec >= 60 ? `${Math.floor(info.sec / 60)}분${info.sec % 60 ? ` ${info.sec % 60}초` : ''}` : `${info.sec}초`} 안에 푸는 것이 목표입니다.`],
+  ];
+  const size = () => steps.reduce((t, s) => t + s[1].length, 0);
+  for (const [, w] of W) { const x = cut(w, 150); if (steps[3][1] && size() + x.length > 640) continue; steps[3][1] = `${steps[3][1]} ${x}`.trim(); }
+  if (!steps[3][1]) steps[3][1] = '선택지를 하나씩 근거와 맞춰 보며 지워 나가세요.';
+  const PAD = [[1, '문제를 다시 읽으면서 주어진 조건에 밑줄을 긋고, 무엇을 묻는지 한 문장으로 말해 보세요.'], [3, '틀린 선택지는 어디에서 틀렸는지 낱말 하나를 짚어 말할 수 있어야 합니다.'], [4, '풀이를 덮고 처음부터 혼자 다시 풀어 본 뒤, 막힌 곳이 있으면 복습 상자에 넣어 두세요.'], [0, '이 내용이 낯설다면 개념 카드에서 같은 단원을 찾아 먼저 읽어도 좋습니다.']];
+  for (const [i, t] of PAD) if (size() < 450) steps[i][1] += ' ' + t;
+  return steps.map(([name, text]) => ({ name, text }));
+}
+/** 숫자를 읽은 끝소리에 맞춰 이/가를 고른다 */
+export const iga = (v) => (/[013678]$/.test(String(v)) ? '이' : '가');
+const josaRa = (v) => (/[1378]$/.test(String(v)) ? '이라고' : /[06]$/.test(String(v)) ? '이라고' : '라고');

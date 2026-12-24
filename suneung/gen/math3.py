@@ -125,7 +125,7 @@ def monotone(g):
         if (r + s) % 3 or (r * s) % 3: raise Reject
         c, d = (r + s) // 3, -r * s // 3; ks = [a for a in range(-40, 40) if a * a - 3 * (c * a + d) <= 0]; val = len(ks); must(val == s - r + 1)
         ca = P([c, d], 'a') if c else str(d)
-        return dict(v=0, q=f'함수 $f(x)=x^3+ax^2+({ca})x+{g.randint(1, 9)}$이 실수 전체의 집합에서 증가하도록 하는 정수 $a$의 개수는?', val=val, wrong=[(val - 2, '등호가 들어가는데 경계의 값을 뺐다.', '경계 처리'), (val - 1, '한쪽 경계의 값을 뺐다.', '경계 처리'), (s, '양수인 $a$만 세었다.', '경우 누락'), (s - r + 3, '판별식의 해를 넓게 잡았다.', '계산 과정')], sol=f"$f'(x)=3x^2+2ax+({ca})\\ge0$이 항상 성립해야 하므로 $\\frac D4=a^2-3({ca})\\le0$이다. ${r}\\le a\\le {s}$이므로 정수 $a$는 {val}개이다.", key="실수 전체에서 증가하면 $f'(x)\\ge0$이 항상 성립한다.", app='도함수의 판별식이 0 이하라는 부등식을 푼다. 등호를 빼지 않는다.')
+        return dict(v=0, q=f'함수 $f(x)=x^3+ax^2+({ca})x+{g.randint(1, 9)}$이 실수 전체의 집합에서 증가하도록 하는 정수 $a$의 개수는?', val=val, wrong=[(val - 2, '등호가 들어가는데 경계의 값을 뺐다.', '경계 처리'), (val - 1, '한쪽 경계의 값을 뺐다.', '경계 처리'), (s, '양수인 $a$만 세었다.', '경우 누락')], sol=f"$f'(x)=3x^2+2ax+({ca})\\ge0$이 항상 성립해야 하므로 $\\frac D4=a^2-3({ca})\\le0$이다. ${r}\\le a\\le {s}$이므로 정수 $a$는 {val}개이다.", key="실수 전체에서 증가하면 $f'(x)\\ge0$이 항상 성립한다.", app='도함수의 판별식이 0 이하라는 부등식을 푼다. 등호를 빼지 않는다.')
     p, q = sorted(g.sample(range(-4, 6), 2)); 
     if (p + q) % 2: raise Reject
     c = [1, Fr(-3 * (p + q), 2), 3 * p * q, g.randint(-5, 5)]; c = [int(x) for x in c]

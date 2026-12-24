@@ -38,7 +38,7 @@ def make_bank(s, g, n, bank):
         for _, w, a in G: c[a] += w
         A = {a: (SOC_W[a] if s == 'soc' else 1) for a in c}; q = bench._largest(n, A)
         parts = [(a, q[a], [(f, w) for f, w, b in G if b == a]) for a in sorted(c)]
-    mix = level_mix(s, g); need = {l: p * n for l, p in mix.items()}; got = Counter(); fams = Counter(); pos = Counter(); K = 9 if s == 'math' else 5
+    mix = level_mix(s, g); need = {l: p * n for l, p in mix.items()}; got = Counter(); fams = Counter(); pos = Counter(); grps = Counter(); K = 9 if s == 'math' else 5
     for name, quota, gens in parts:
         tot = sum(w for _, w in gens); want = [quota * w / tot for _, w in gens]; have = [0] * len(gens); dead = Counter(); made = 0
         while made < quota:
@@ -53,7 +53,10 @@ def make_bank(s, g, n, bank):
                 C.append((sum((need[x['lv']] - got[x['lv']]) / need[x['lv']] - .22 * fams[x['fam']] - (4 * (pos[x['ans']] / max(1, pos['n']) - .2) if 'ch' in x else 0) for x in rs) / len(rs), rng.random(), rs))
                 if len(C) >= K: break
             if not C: dead[i] += 1; continue
-            rs = max(C, key=lambda c: c[:2])[2][:quota - made]; k = 0
+            rs = max(C, key=lambda c: c[:2])[2][:quota - made]; k = 0; gid = rs[0].get('grp')
+            if gid:
+                grps[gid] += 1
+                for x in rs: x['grp'] = f'{gid}_{grps[gid]}'
             for x in rs:
                 x['part'] = name
                 if bank.add(x): k += 1; got[x['lv']] += 1; fams[x['fam']] += 1; pos[x['ans'] if 'ch' in x else 'sa'] += 1; pos['n'] += 'ch' in x

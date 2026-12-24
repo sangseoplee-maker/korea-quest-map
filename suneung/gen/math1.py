@@ -141,7 +141,7 @@ def discr(g):
     if n < 3: raise Reject
     w = '서로 다른 두 실근' if f == 0 else '실근'
     return dict(v=f, q=f'이차방정식 $x^2-{2*a}x+k{co(-c, "")}=0$이 {w}을 갖도록 하는 자연수 $k$의 개수는?', val=n,
-                wrong=[(n + 1 if f == 0 else n - 1, '등호가 들어가는지 잘못 판단했다. 중근도 실근인지 발문을 확인한다.', '경계 처리'), (4 * a * a + c, '판별식에서 $k$에 곱해진 4를 빠뜨렸다.', '공식 혼동'), (a * a if a * a != n else a * a + 2, f'상수항에 붙은 ${-c}$를 빠뜨렸다.', '항 누락')],
+                wrong=[(n + 1 if f == 0 else n - 1, '등호가 들어가는지 잘못 판단했다. 중근도 실근인지 발문을 확인한다.', '경계 처리'), (4 * a * a + c - (f == 0), '판별식에서 $k$에 곱해진 4를 빠뜨렸다.', '공식 혼동'), *([(a * a - (f == 0), f'상수항에 붙은 ${-c}$를 빠뜨렸다.', '항 누락')] if c else [])],
                 sol=f'$\\frac{{D}}{{4}}={a*a}-(k{co(-c, "")}){">" if f == 0 else "\\\\ge "}0$에서 $k{"<" if f == 0 else "\\\\le "}{lim}$이다. 자연수 $k$는 {n}개이다.', key='실근의 개수는 판별식의 부호로 정해진다.', app='$\\frac{D}{4}$를 $k$에 대한 부등식으로 바꾼다.')
 
 
@@ -206,7 +206,7 @@ def absineq(g):
     if len(s) < 2: raise Reject
     le = len([x for x in range(-60, 60) if abs(a * x + b) <= c])
     return dict(v=f, q=f'부등식 $|{P([a, b])}|<{c}$를 만족시키는 모든 정수 $x$의 ' + ('개수는?' if f == 0 else '값의 합은?'), val=val, lo=-300,
-                wrong=[(le if f == 0 else sum(x for x in range(-60, 60) if abs(a * x + b) <= c), '등호가 없는데 경계의 정수까지 넣었다.', '경계 처리'), (len([x for x in range(0, 60) if a * x + b < c]) if f == 0 else len(s), '절댓값을 풀 때 한쪽 범위만 썼거나 개수와 합을 바꿔 답했다.', '경우 누락'), (len(s) - 1 if f == 0 else -val, '정수의 개수를 셀 때 양 끝 처리나 부호를 틀렸다.', '경계 처리')],
+                wrong=[(le if f == 0 else sum(x for x in range(-60, 60) if abs(a * x + b) <= c), '등호가 없는데 경계의 정수까지 넣었다.', '경계 처리'), (len([x for x in range(0, 60) if a * x + b < c]) if f == 0 else len(s), '음수인 $x$를 빠뜨리고 세었다.' if f == 0 else '합이 아니라 개수를 답했다.', '경우 누락'), (len(s) - 1 if f == 0 else -val, '범위 끝의 정수 하나를 빠뜨렸다.' if f == 0 else '합의 부호를 반대로 구했다.', '경계 처리')],
                 sol=f'$-{c}<{P([a, b])}<{c}$에서 ${F(lo)}<x<{F(hi)}$이다. 정수는 ${s[0]}$부터 ${s[-1]}$까지 {len(s)}개이고' + (f' 답은 ${val}$이다.' if f == 0 else f' 그 합은 ${val}$이다.'), key='$|X|<c$는 $-c<X<c$이다.', app='절댓값을 풀어 양쪽 부등식으로 쓴다.')
 
 
@@ -272,7 +272,7 @@ def combcond(g):
         v = comb(a, k - 1) * b; t = '2학년 학생이 정확히 한 명 포함되도록'; s = f'2학년 한 명을 뽑는 {b}가지와 1학년 {k-1}명을 뽑는 ${{}}_{{{a}}}\\mathrm{{C}}_{{{k-1}}}={comb(a, k-1)}$가지를 곱한다.'
     c = sum((1 <= sum(x >= a for x in z)) if f == 0 else (sum(x >= a for x in z) == 1) for z in combinations(range(a + b), k)); must(c == v)
     return dict(v=f, q=f'1학년 학생 {a}명과 2학년 학생 {b}명 중에서 {k}명의 대표를 뽑을 때, {t} 뽑는 경우의 수는?', val=v,
-                wrong=[(comb(a + b, k), '조건 없이 뽑는 경우의 수이다.', '조건 누락'), (b * comb(a + b - 1, k - 1), '먼저 한 명을 고정하고 나머지를 뽑으면 같은 경우를 여러 번 세게 된다.', '중복 처리'), (comb(a, k), '여사건의 수이다.', '발문 오독'), (v * factorial(k), '뽑기만 하는데 순서까지 곱했다.', '순열·조합 혼동')],
+                wrong=[(comb(a + b, k), '조건 없이 뽑는 경우의 수이다.', '조건 누락'), (b * comb(a + b - 1, k - 1), '먼저 한 명을 고정하고 나머지를 뽑으면 같은 경우를 여러 번 세게 된다.', '중복 처리'), (comb(a, k), '2학년 학생을 한 명도 뽑지 않는 경우의 수이다.', '발문 오독'), (v * factorial(k), '뽑기만 하는데 순서까지 곱했다.', '순열·조합 혼동')],
                 sol=s + f' 답은 ${v}$이다.', key='“적어도 하나”는 전체에서 하나도 없는 경우를 뺀다.', app='여사건이 간단한지 먼저 살핀다.')
 
 
@@ -313,7 +313,7 @@ def matpow(g):
     for _ in range(n): Y = [[sum(Y[i][k] * X[k][j] for k in range(2)) for j in range(2)] for i in range(2)]
     must(sum(map(sum, Y)) == val)
     return dict(v=f, q=f'행렬 $A={tx}$에 대하여 행렬 $A^{{{n}}}$의 모든 성분의 합은?', val=val,
-                wrong=[(w, '규칙을 추측할 때 $A^2$을 잘못 계산했다.', '계산 과정'), (n * sum(map(sum, X)), '$A$의 성분의 합에 지수를 곱했다.', '개념 혼동'), (a * n if f == 0 else 2**n, '일부 성분만 더했다.', '항 누락'), (val - 1, '대각선 성분 하나를 빠뜨렸다.', '항 누락')],
+                wrong=[(n * sum(map(sum, X)), '$A$의 성분의 합에 지수를 곱했다.', '개념 혼동'), (a * n if f == 0 else 2**n, '일부 성분만 더했다.', '항 누락'), (val - 1, '대각선 성분 하나를 빠뜨렸다.', '항 누락')],
                 sol=s + f' 모든 성분의 합은 ${val}$이다.', key='$A^2, A^3$을 구해 규칙을 찾는다.', app='거듭제곱을 끝까지 하지 말고 작은 지수에서 규칙을 확인한다.')
 
 
@@ -324,7 +324,7 @@ def divpt(g):
     px, py = (m * x2 + n * x1) // s, (m * y2 + n * y1) // s; qx, qy = Fr(n * x2 + m * x1, s), Fr(n * y2 + m * y1, s); f = g.choice([0, 1])
     val = px + py if f == 0 else px * px + py * py
     return dict(v=f, q=f'좌표평면 위의 두 점 $\\mathrm{{A}}({x1}, {y1}), \\mathrm{{B}}({x2}, {y2})$에 대하여 선분 $\\mathrm{{AB}}$를 ${m}:{n}$으로 내분하는 점을 $\\mathrm{{P}}(a, b)$라 할 때, ' + ('$a+b$의 값은?' if f == 0 else '$a^2+b^2$의 값은?'), val=val, lo=-60,
-                wrong=[(qx + qy if f == 0 else qx**2 + qy**2, f'비를 거꾸로 써서 ${n}:{m}$으로 내분했다.', '순서 혼동'), (Fr(x1 + x2 + y1 + y2, 2) if f == 0 else Fr((x1 + x2)**2 + (y1 + y2)**2, 4), '중점을 구했다.', '개념 혼동'), (px - py if f == 0 else (px + py)**2, '마지막 계산을 다르게 했다.', '발문 오독')],
+                wrong=[(qx + qy if f == 0 else qx**2 + qy**2, f'비를 거꾸로 써서 ${n}:{m}$으로 내분했다.', '순서 혼동'), (Fr(x1 + x2 + y1 + y2, 2) if f == 0 else Fr((x1 + x2)**2 + (y1 + y2)**2, 4), '중점을 구했다.', '개념 혼동'), (px - py if f == 0 else (px + py)**2, '좌표를 더하지 않고 뺐다.' if f == 0 else '제곱의 합이 아니라 합의 제곱을 구했다.', '발문 오독')],
                 sol=f'내분점의 $x$좌표는 $\\dfrac{{{m}\\times({x2})+{n}\\times({x1})}}{{{s}}}={px}$, $y$좌표는 $\\dfrac{{{m}\\times({y2})+{n}\\times({y1})}}{{{s}}}={py}$이다. 답은 ${val}$이다.', key='$m:n$ 내분점은 먼 쪽 비를 엇갈려 곱한다.', app='그림에 비를 적어 두면 거꾸로 쓰는 실수를 막는다.')
 
 
@@ -377,7 +377,7 @@ def circmax(g):
     gen = [1, -2 * p, -2 * q, p * p + q * q - r * r]
     e = 'x^2+y^2' + co(gen[1], 'x') + co(gen[2], 'y') + co(gen[3], '')
     return dict(v=f, q=f'점 $\\mathrm{{A}}({x}, {y})$와 원 ${e}=0$ 위의 점 $\\mathrm{{P}}$에 대하여 선분 $\\mathrm{{AP}}$의 길이의 ' + ('최댓값은?' if f == 0 else '최댓값을 $M$, 최솟값을 $m$이라 할 때, $Mm$의 값은?'), val=val,
-                wrong=[(D - r if f == 0 else 2 * D, '최솟값을 구했거나 곱 대신 합을 구했다.', '발문 오독'), (D, '점과 원의 중심 사이의 거리만 구했다.', '항 누락'), (D + r * r if f == 0 else D * D, '반지름 대신 반지름의 제곱을 썼거나 반지름을 빠뜨렸다.', '식 해석'), (D * D + r * r, '합과 차의 곱을 잘못 전개했다.', '공식 혼동')],
+                wrong=[(D - r if f == 0 else 2 * D, '최솟값을 구했다.' if f == 0 else '최댓값과 최솟값의 곱이 아니라 합을 구했다.', '발문 오독'), (D, '점과 원의 중심 사이의 거리만 구했다.', '항 누락'), (D + r * r if f == 0 else D * D, '반지름 대신 반지름의 제곱을 더했다.' if f == 0 else '반지름을 빠뜨렸다.', '식 해석'), *([(D * D + r * r, '합과 차의 곱을 전개할 때 부호를 바꿔 썼다.', '공식 혼동')] if f else [])],
                 sol=f'원은 중심이 $({p}, {q})$, 반지름이 ${r}$이다. 중심과 점 $\\mathrm{{A}}$ 사이의 거리는 ${D}$이므로 최댓값은 ${D}+{r}={D+r}$, 최솟값은 ${D}-{r}={D-r}$이다. 답은 ${val}$이다.', key='점과 원 위의 점 사이의 거리는 중심까지의 거리에 반지름을 더하거나 뺀다.', app='일반형을 표준형으로 고쳐 중심과 반지름을 읽는다.')
 
 

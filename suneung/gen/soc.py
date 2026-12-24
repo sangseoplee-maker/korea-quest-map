@@ -83,6 +83,38 @@ for gid, D in GROUPS.items():
     GEN.append((group_gen(gid, D), D.get('w', 1.0), D['area']))
 
 
+# ── 영역 융합: 한 주제를 서로 다른 두 영역의 개념으로 본다 ──
+MIX = [('이주와 다문화 사회', 'move', 'multi'), ('세계화와 문화의 만남', 'globalissue', 'contact'), ('문화 이해와 세계화', 'attitude', 'globalissue'), ('무역과 다국적 기업', 'trade', 'multicorp'), ('환경 문제와 시장', 'fail', 'treaty'), ('에너지와 기후 대응', 'resource', 'treaty'),
+       ('지속가능한 경제', 'role', 'sustain'), ('정보 사회와 인권', 'tele', 'newright'), ('복지와 기본권', 'welfaresys', 'basic'), ('불평등과 기본권', 'gap', 'basic'), ('자본주의와 인권의 발전', 'capital', 'righthist'), ('인구 변화와 복지', 'popstage', 'welfaresys'), ('도시화와 인구 이동', 'citychange', 'move'),
+       ('행복과 인권', 'happycond', 'newright'), ('국제 사회와 환경 협약', 'actor', 'treaty'), ('분배 기준과 복지', 'criteria', 'sustain'), ('자연재해와 안전할 권리', 'disaster', 'newright'), ('금융과 시장 참여자의 책임', 'asset', 'sustain')]
+
+
+def mix_gen(title, ga, gb, area):
+    D = (GROUPS[ga], GROUPS[gb])
+
+    def run(g):
+        ms = [g.choice(list(d['m'])) for d in D]; cs = [g.choice(d['m'][m]['c']) for d, m in zip(D, ms)]; L = ['(가)', '(나)']; T_, F_ = [], []
+        for i, (d, m) in enumerate(zip(D, ms)):
+            M = d['m']; me = f'{J(L[i], "은/는")} {J(m, "과/와")} 관련된다. {M[m]["k"]}'
+            for j, a in enumerate(M[m]['a']): T_.append((i, f'{J(L[i], "은/는")} {a}.', f'{J(L[i], "은/는")} {J(m, "과/와")} 관련된다. {J(m, "은/는")} {a}.', (i, j)))
+            for n in M:
+                if n != m:
+                    for j, a in enumerate(M[n]['a']): F_.append((i, f'{J(L[i], "은/는")} {a}.', f'“{a}”는 {n}에 대한 설명이다. {me}', (i, n, j)))
+        g.shuffle(T_); g.shuffle(F_); t = [next(x for x in T_ if x[0] == i) for i in (0, 1)]; f = [next(x for x in F_ if x[0] == i) for i in (0, 1)]
+        b = bogi4(g, [(x[1], 1, x[2], '') for x in t] + [(x[1], 0, x[2], '개념 혼동') for x in f]); l = max(2, min(5, round((D[0]['lv'] + D[1]['lv']) / 2) + g.choice([0, 1, 1])))
+        it = fin(area, D[0]['unit'] if D[0]['area'] == area else D[1]['unit'], '영역 융합', f'c_mix_{ga}_{gb}', f'c_mix_{ga}_{gb}_{"/".join(ms)}_{t[0][3]}{t[1][3]}', l, f'다음은 ‘{title}’라는 주제로 모은 자료이다. (가), (나)에 대한 설명으로 옳은 것만을 〈보기〉에서 고른 것은?'.replace('’라는', '’이라는' if has_final(title) else '’라는'), b,
+                 ' / '.join(f'{L[i]} {ms[i]}: {D[i]["m"][ms[i]]["k"]}' for i in (0, 1)), '두 자료가 각각 어느 단원의 개념인지 먼저 적고, 〈보기〉를 (가)와 (나)로 나누어 판단한다.', '융합 문항은 새로운 내용이 아니라 배운 개념 두 개를 이어 묻는다.', ''.join(f'<p>{L[i]} {c}</p>' for i, c in enumerate(cs)))
+        it['cross'] = f'{AREA[D[0]["area"]]} + {AREA[D[1]["area"]]}'
+        return it
+    run.__name__ = f'c_mix_{ga}_{gb}'
+    return run
+
+
+for n, (title, ga, gb) in enumerate(MIX):
+    a, b = GROUPS[ga], GROUPS[gb]; assert a['area'] != b['area'], (ga, gb)
+    for r in (a, b): GEN.append((mix_gen(title, ga, gb, r['area']), .16, r['area']))
+
+
 # ── 계산·통계형 ──
 def S(t, f, why, trap='자료 해석'): return (t, f, why, trap)
 

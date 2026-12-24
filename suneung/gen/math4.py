@@ -48,7 +48,7 @@ def repcomb(g):
     else: m = g.randint(2, 4); h = lambda t: t[0] != m; c = f'방정식 ${eq}$를 만족시키는 음이 아닌 정수 ${", ".join(V)}$의 순서쌍 중 $x\\ne{m}$인 것의 개수는?'; s = f'전체 ${HH(k, n)}={len(A)}$에서 $x={m}$인 ${HH(k-1, n-m)}={comb(n-m+k-2, k-2)}$을 뺀다. $'[:-1]
     v = sum(map(h, A)); 
     if v < 3 or v > 999: raise Reject
-    return dict(v=f, lv=2 + (f > 0) + (f == 2), q=c, val=v, wrong=[(len(A), '조건을 쓰지 않은 음이 아닌 정수해의 개수이다.', '조건 누락'), (comb(n, k - 1), '$n-1$ 대신 $n$으로 계산했다.', '공식 혼동'), (len(A) - v, '여사건의 개수이다.', '발문 오독'), (k**min(n, 5), '중복순열로 계산했다.', '순열·조합 혼동')], sol=s + f' 답은 ${v}$이다.', key='$x_1+\\cdots+x_k=n$의 음이 아닌 정수해는 ${}_k\\mathrm{H}_n$개이다.', app='최솟값 조건은 미리 나누어 주고 남은 합으로 센다.')
+    return dict(v=f, lv=2 + (f > 0) + (f == 2), q=c, val=v, wrong=[(len(A), '조건을 쓰지 않은 음이 아닌 정수해의 개수이다.', '조건 누락'), (comb(n, k - 1), '$n-1$ 대신 $n$으로 계산했다.', '공식 혼동'), (len(A) - v, '여사건의 개수이다.', '발문 오독')], sol=s + f' 답은 ${v}$이다.', key='$x_1+\\cdots+x_k=n$의 음이 아닌 정수해는 ${}_k\\mathrm{H}_n$개이다.', app='최솟값 조건은 미리 나누어 주고 남은 합으로 센다.')
 
 
 @tpl(G, A1, '중복조합과 이항정리', 2, '이항정리와 계수', sa=True, w=1.2)
@@ -78,7 +78,7 @@ def funcnt(g):
     else: h = lambda t: sum(t) % 2 == 0 and t[0] < t[1]; c = ['(가) $f(1)<f(2)$', f'(나) $f(1)+f(2)+\\cdots+f({n})$의 값은 짝수이다.']; s = '$f(1)<f(2)$인 쌍을 합의 홀짝에 따라 나누고, 남은 원소의 함숫값의 합이 같은 홀짝이 되는 경우를 센다.'
     v = sum(map(h, allf))
     if not 3 < v < 1000 or m < 3: raise Reject
-    return dict(v=f, lv=4 + (f in (2, 3)), box=c, q=f'두 집합 $X=\\{{{", ".join(map(str, X))}\\}}, Y=\\{{{", ".join(map(str, Y))}\\}}$에 대하여 다음 조건을 만족시키는 함수 $f:X\\to Y$의 개수는?', val=v, wrong=[(comb(m + n - 1, n), '조건 하나만 쓴 결과이다.', '조건 누락'), (comb(m, n) if m >= n and comb(m, n) else perm(m, min(3, m)), '함숫값이 모두 다르다고 보았다.', '조건 해석'), (v // 2, '두 경우 가운데 하나만 세었다.', '경우 누락'), (v + m, '제외해야 할 경우를 빼지 않았다.', '여사건 누락')], sol=s + f' 답은 ${v}$이다.', key='크기 순서가 정해진 함수는 중복조합, 치역이 정해진 함수는 여사건으로 센다.', app='조건이 붙은 원소에서 경우를 나눈다.')
+    return dict(v=f, lv=4 + (f in (2, 3)), box=c, q=f'두 집합 $X=\\{{{", ".join(map(str, X))}\\}}, Y=\\{{{", ".join(map(str, Y))}\\}}$에 대하여 다음 조건을 만족시키는 함수 $f:X\\to Y$의 개수는?', val=v, wrong=[(comb(m + n - 1, n), '조건 하나만 쓴 결과이다.', '조건 누락'), *([(comb(m, n), '함숫값이 모두 다르다고 보았다.', '조건 해석')] if m >= n else []), (v // 2, '두 경우 가운데 하나만 세었다.', '경우 누락')], sol=s + f' 답은 ${v}$이다.', key='크기 순서가 정해진 함수는 중복조합, 치역이 정해진 함수는 여사건으로 센다.', app='조건이 붙은 원소에서 경우를 나눈다.')
 
 
 @tpl(G, A2, '확률의 뜻과 활용', 2, '주머니와 카드의 확률', sa=False, w=1.4)
@@ -202,7 +202,7 @@ def sampmean(g):
     if abs(x * 10 - round(x * 10)) > 1e-9: raise Reject
     if f == 1:
         fmt = lambda v: f'${v:.4f}$'; v = .5 - Z[z]; zz = float(z) / r; al = [k for k in Z if k != z]
-        return dict(v=1, fig=ZT, q=f'정규분포 $\\mathrm{{N}}({m}, {s}^2)$을 따르는 모집단에서 크기가 ${n}$인 표본을 임의추출하여 구한 표본평균 $\\overline{{X}}$에 대하여 $\\mathrm{{P}}(\\overline{{X}}\\ge{x:g})$의 값을 표준정규분포표를 이용하여 구한 것은?', val=fmt(v), wrong=[(fmt(Z[z]), '0.5에서 빼지 않았다.', '구간 오류'), (fmt(.5 + Z[z]), '빼야 하는데 더했다.', '구간 오류'), (fmt(.5 - Z[al[0]]), '표준편차를 $\\sqrt n$으로 나눌 때 계산이 어긋났다.', '표준화 실수'), (fmt(.5 - Z[al[1]]), '모표준편차를 그대로 써서 다른 $z$의 값을 읽었다.', '공식 혼동')], sol=f'$\\overline{{X}}$의 표준편차는 ${F(se)}$이다. $\\mathrm{{P}}\\left(Z\\ge\\dfrac{{{x:g}-{m}}}{{{F(se, False)}}}\\right)=\\mathrm{{P}}(Z\\ge{z})=0.5-{Z[z]:.4f}={v:.4f}$이다.', key='표본평균을 표준화할 때 분모는 $\\dfrac{\\sigma}{\\sqrt n}$이다.', app='표본의 크기부터 확인하고 표준편차를 고친다.')
+        return dict(v=1, fig=ZT, q=f'정규분포 $\\mathrm{{N}}({m}, {s}^2)$을 따르는 모집단에서 크기가 ${n}$인 표본을 임의추출하여 구한 표본평균 $\\overline{{X}}$에 대하여 $\\mathrm{{P}}(\\overline{{X}}\\ge{x:g})$의 값을 표준정규분포표를 이용하여 구한 것은?', val=fmt(v), wrong=[(fmt(Z[z]), '0.5에서 빼지 않았다.', '구간 오류'), (fmt(.5 + Z[z]), '빼야 하는데 더했다.', '구간 오류'), (fmt(.5 - Z[al[0]]), f'표준화한 값을 $z={al[0]}$으로 읽은 값이다. $\\sqrt n$으로 나눈 표준편차로 다시 구한다.', '표준화 실수'), (fmt(.5 - Z[al[1]]), f'표준화한 값을 $z={al[1]}$으로 읽은 값이다. 표본평균의 표준편차는 $\\dfrac{{\\sigma}}{{\\sqrt n}}$이다.', '공식 혼동')], sol=f'$\\overline{{X}}$의 표준편차는 ${F(se)}$이다. $\\mathrm{{P}}\\left(Z\\ge\\dfrac{{{x:g}-{m}}}{{{F(se, False)}}}\\right)=\\mathrm{{P}}(Z\\ge{z})=0.5-{Z[z]:.4f}={v:.4f}$이다.', key='표본평균을 표준화할 때 분모는 $\\dfrac{\\sigma}{\\sqrt n}$이다.', app='표본의 크기부터 확인하고 표준편차를 고친다.')
     k = g.choice([3, 5, 6, 9, 10]); q = Fr(s, k)
     return dict(v=2, q=f'모표준편차가 ${s}$인 모집단에서 크기가 $n$인 표본을 임의추출하여 구한 표본평균 $\\overline{{X}}$에 대하여 $\\sigma(\\overline{{X}})={F(q)}$일 때, $n$의 값은?', val=k * k, wrong=[(k, '제곱을 하지 않았다.', '계산 과정'), (Fr(s * s, 1) / q, '분산과 표준편차를 섞어 썼다.', '공식 혼동'), (2 * k, '제곱 대신 2를 곱했다.', '계산 과정')], sol=f'$\\dfrac{{{s}}}{{\\sqrt n}}={F(q)}$이므로 $\\sqrt n={k}$, $n={k*k}$이다.', key='표본평균의 표준편차는 $\\dfrac{\\sigma}{\\sqrt n}$이다.', app='$\\sqrt n$을 먼저 구한 뒤 제곱한다.')
 

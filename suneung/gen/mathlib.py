@@ -5,10 +5,9 @@ from core import Reject, shuffle_choices, table, Plot, svg, line, txt, path
 
 T = []  # (함수, 학년들, 단답 가능, 비중)
 SEC = {1: 45, 2: 95, 3: 170, 4: 270, 5: 420}
-FILL = ['마지막 정리에서 계수 하나를 잘못 옮겼을 때 나오는 값이다. 구한 값을 처음 조건에 넣으면 성립하지 않는다.',
-        '중간 식의 부호를 한 번 놓쳤을 때 나오는 값이다. 조건에 다시 대입해 확인하면 걸러진다.',
-        '필요한 경우를 하나 빠뜨렸을 때 나오는 값이다. 경우를 나눈 기준을 다시 본다.',
-        '구하라는 값이 아니라 풀이 중간에 나온 수를 답으로 고른 경우다. 발문의 마지막 줄을 다시 읽는다.']
+# 특정한 실수에서 나온 값이 아닌 오답에는 까닭을 지어내지 않고 사실대로 적는다
+FILL = '조건에 맞지 않는 값이다. 이 값이 나왔다면 정답 풀이와 한 줄씩 견주어 처음으로 달라지는 곳을 찾는다.'
+VAGUE = __import__('re').compile('어긋났다|다르게 했다|넓게 잡았다|계수를 틀렸다|잘못 (정리|붙였|처리했|계산했|골랐|더했|세었|잡았)')
 
 
 def F(x, d=True):
@@ -111,7 +110,7 @@ TIPS = {1: '쉬운 문항일수록 부호와 계산을 한 번 더 확인하고 
 def make(t, rng, kind):
     """틀 t로 객관식(mc) 또는 단답형(sa) 문항을 만든다."""
     r = t['f'](rng)
-    val = r['val']
+    val = r['val']; r['wrong'] = [(w[0], FILL, '계산 실수') if VAGUE.search(w[1]) else w for w in r['wrong']]
     lv = max(1, min(5, r.get('lv', t['lv'])))
     it = dict(tpl='m_' + t['id'], fam=f"m_{t['id']}_{r.get('v', 0)}", area=t['area'], unit=t['unit'], type=t['name'],
               lv=lv, q=r['q'], sol=r['sol'], key=r['key'], app=r['app'], tip=t['tip'] or TIPS[lv], fig=r.get('fig', ''), box=r.get('box', ''))
@@ -121,7 +120,7 @@ def make(t, rng, kind):
         val = int(val)
         wr, seen = [], {val}
         for v, why, *_ in r['wrong']:
-            if isinstance(v, (int, Fr)) and Fr(v).denominator == 1 and 0 <= v <= 999 and int(v) not in seen:
+            if why != FILL and isinstance(v, (int, Fr)) and Fr(v).denominator == 1 and 0 <= v <= 999 and int(v) not in seen:
                 seen.add(int(v)); wr.append([int(v), why])
         if not wr: raise Reject
         it.update(ans=val, wr=wr[:4], pt=3 if lv <= 2 else 4, sec=int(SEC[lv] * 1.1), form='단답형')
@@ -136,7 +135,7 @@ def make(t, rng, kind):
     if num:
         step = r.get('step') or (Fr(1, Fr(val).denominator) if Fr(val).denominator > 1 else (1 if abs(val) < 30 else 2 if abs(val) < 80 else 5 if abs(val) < 300 else 10))
         ks = [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6]; rng.shuffle(ks); ks.sort(key=abs)
-        fill = [(v, FILL[i % 4], '계산 실수') for i, v in enumerate(v for v in (val + k * step for k in ks) if fmt(v) not in seen and not (val >= 0 and v < r.get('lo', 0)))]
+        fill = [(v, FILL, '계산 실수') for v in (v for v in (val + k * step for k in ks) if fmt(v) not in seen and not (val >= 0 and v < r.get('lo', 0)))]
     if srt:  # 정답 번호가 가운데로 몰리지 않게 작은 오답과 큰 오답의 수를 고른다
         lo, hi = [c for c in cand if c[0] < val], [c for c in cand if c[0] > val]; fl, fh = [c for c in fill if c[0] < val], [c for c in fill if c[0] > val]; opt = []
         for t in range(5):
