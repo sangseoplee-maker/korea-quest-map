@@ -53,6 +53,8 @@ export interface Line {
   w: number;
   cls: Cls;
   hw: number; // 차도 반너비
+  /** 강변·모래사장 산책로 */
+  stroll?: boolean;
   dual: number; // 나란한 반대 차로 쪽: 0 없음, +1 왼쪽, -1 오른쪽 (진행 방향 기준), 값의 크기 = 두 선 사이 거리
 }
 interface Seg {
@@ -231,7 +233,7 @@ export class StreetField {
       const flush = () => {
         const cum = [0];
         for (let i = 2; i + 1 < pts.length; i += 2) cum.push(cum[cum.length - 1] + Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]));
-        if (cum[cum.length - 1] > 30) this.lines.push({ pts, cum, len: cum[cum.length - 1], w: 3, cls: -1, hw: 1.3, dual: 0 });
+        if (cum[cum.length - 1] > 30) this.lines.push({ pts, cum, len: cum[cum.length - 1], w: 3, cls: -1, hw: 1.3, dual: 0, stroll: true });
         pts = [];
       };
       for (const [ax, az, bx, bz, nx, nz] of S.beach) {

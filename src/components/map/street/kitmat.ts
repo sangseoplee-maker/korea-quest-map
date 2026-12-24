@@ -2,52 +2,14 @@
 import * as THREE from "three";
 import type { Assets } from "./assets";
 import { streetMaterial, U } from "./lit";
+import { walkGLSL, type WalkTable } from "./walkers";
 
 // ───────── 사람
-const GAIT = `
-attribute vec4 aCol; attribute vec4 aLimb;
-attribute vec4 iA; // 걸음 위상, 걸음 크기(0 섬 ~1 걷기 ~1.6 뛰기), 씨앗, 오른손에 우산(1)
-void rx(inout vec3 p, inout vec3 n, vec3 o, float a){ float c = cos(a), s = sin(a); p -= o; p = vec3(p.x, p.y * c + p.z * s, p.z * c - p.y * s) + o; n = vec3(n.x, n.y * c + n.z * s, n.z * c - n.y * s); }
-void pose(inout vec3 p, inout vec3 n){
-  float ph = iA.x, am = iA.y, ch = floor(aLimb.x + 0.5);
-  vec3 w = aLimb.yzw / 255.0;
-  float sgn = (ch == 2.0 || ch == 4.0) ? 1.0 : -1.0;
-  float f = ph + (ch == 2.0 || ch == 3.0 ? 3.14159 : 0.0);
-  float run = max(0.0, am - 1.0);
-  if (ch == 1.0 || ch == 2.0) {
-    float k = 0.5 + 0.5 * cos(f + 0.75);
-    float knee = (0.06 + (0.88 + run * 1.3) * k * k * k) * min(am, 1.15);
-    float hip = 0.43 * am * sin(f) + 0.06 * am;
-    rx(p, n, vec3(sgn * 0.104, 0.085, -0.012), w.z * am * 0.3 * sin(f + 0.9));
-    rx(p, n, vec3(sgn * 0.1, 0.505, 0.018), -w.y * knee);
-    rx(p, n, vec3(sgn * 0.092, 0.93, 0.0), w.x * hip);
-  } else if (ch == 3.0 && iA.w > 0.5) {
-    rx(p, n, vec3(sgn * 0.235, 1.135, -0.034), w.y * 1.95);
-    rx(p, n, vec3(sgn * 0.175, 1.415, -0.012), w.x * (0.42 + 0.05 * am * sin(f)));
-  } else if (ch == 3.0 || ch == 4.0) {
-    rx(p, n, vec3(sgn * 0.235, 1.135, -0.034), w.y * (0.16 + am * (0.22 + 0.2 * sin(f)) + run * 1.4));
-    rx(p, n, vec3(sgn * 0.175, 1.415, -0.012), w.x * (0.4 * am * sin(f)));
-  } else if (ch == 5.0) { // 일하는 손 (전 부치기·담기)
-    float t = uTimeV * (2.2 + 1.6 * iA.z) + iA.z * 40.0, on = smoothstep(-0.3, 0.4, sin(uTimeV * 0.37 + iA.z * 19.0));
-    p += w.x * on * vec3(0.022 * sin(t), 0.03 * sin(t * 1.7), 0.026 * cos(t));
-  } else if (ch == 6.0) { // 고개 돌리기
-    float a = w.x * (0.34 * sin(uTimeV * 0.31 + iA.z * 50.0) + 0.16 * sin(uTimeV * 0.83 + iA.z * 21.0)), c = cos(a), s = sin(a);
-    p.xz = vec2(p.x * c + p.z * s, p.z * c - p.x * s); n.xz = vec2(n.x * c + n.z * s, n.z * c - n.x * s);
-  }
-  float up = smoothstep(0.85, 1.35, p.y);
-  float tw = 0.07 * am * sin(ph) * (up - 0.35);
-  float ct = cos(tw), st = sin(tw);
-  p.xz = vec2(p.x * ct + p.z * st, p.z * ct - p.x * st);
-  p.z += up * (0.012 + 0.05 * run) * am;
-  p.x += 0.012 * am * sin(ph + 1.57);
-  p.y += 0.02 * am * cos(2.0 * ph + 0.4) - 0.015 * am + 0.004 * sin(uTimeV * 1.4 + iA.z * 30.0) * up * (1.0 - min(am, 1.0));
-}
-`;
-
-export function crowdMaterial() {
+/** 몸짓은 걸음 표에서 (walkers.ts) */
+export function crowdMaterial(walk: WalkTable) {
   return streetMaterial({
     key: "crowd",
-    vertHead: "uniform float uTimeV;\n" + GAIT + "attribute vec3 iT; attribute vec3 iB; attribute vec3 iH; varying vec3 vC; flat varying float vM; varying float vAO; varying vec3 vL;",
+    vertHead: "uniform float uTimeV;\n" + walkGLSL(walk) + "attribute vec3 iT; attribute vec3 iB; attribute vec3 iH; varying vec3 vC; flat varying float vM; varying float vAO; varying vec3 vL;",
     vertN: "vec3 sP = position; if (aCol.a > 1.5 && aCol.a < 2.5) sP -= objectNormal * 0.02 * smoothstep(0.80, 0.90, sP.y); /* 바지허리가 윗옷 밖으로 비치지 않게 */ pose(sP, objectNormal);",
     vert: "transformed = sP;",
     vertEnd: `
@@ -71,7 +33,7 @@ export function crowdMaterial() {
   // 옷감 테두리에 살짝 도는 빛
   float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
   diffuseColor.rgb *= 1.0 + 0.5 * fr * cl;`,
-    uniforms: { uTimeV: U.uTime },
+    uniforms: { uTimeV: U.uTime, tWalk: { value: walk.tex } },
   });
 }
 
@@ -85,7 +47,7 @@ function depthMaterial(key: string, head: string, body: string, uniforms: Record
   m.customProgramCacheKey = () => "kqm-street-d-" + key;
   return m;
 }
-export const crowdDepth = () => depthMaterial("crowd", "uniform float uTimeV;\n" + GAIT, "vec3 q = vec3(0.0, 1.0, 0.0); pose(transformed, q);", { uTimeV: U.uTime });
+export const crowdDepth = (walk: WalkTable) => depthMaterial("crowd", "uniform float uTimeV;\n" + walkGLSL(walk), "vec3 q = vec3(0.0, 1.0, 0.0); pose(transformed, q);", { uTimeV: U.uTime, tWalk: { value: walk.tex } });
 
 // ───────── 차·소품
 const WHEEL = `

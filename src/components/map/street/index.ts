@@ -21,7 +21,7 @@ import type { AreaMeta } from "@/lib/areas";
 import { buildBridges } from "./bridge";
 import { buildWater } from "./water";
 import { buildBackdrop } from "./backdrop";
-import { Life, phase, type Ped } from "./crowd";
+import { GRIP, Life, phase, type Ped } from "./crowd";
 import { buildWalls, facadeMaterial, patchFacadeHead, type AcSpot, type ShopSpot } from "./facade";
 import { hash, inPoly, StreetField, type Over } from "./field";
 import { buildHanok, hanokMaterial } from "./hanok";
@@ -29,6 +29,7 @@ import { Coupons, type CouponSpot } from "./coupon";
 import { PICK } from "./gait";
 import { freeHuman, Human } from "./human";
 import { buildChunk, CH, chunkSteps, FAR, groundMaterial, setSeason } from "./ground";
+import { stepOn, WALK } from "./walkers";
 import { billboardMaterial, crowdDepth, crowdMaterial, objectMaterial, Pool, treeDepth, treeMaterial, mirrorX } from "./kitmat";
 import { CAR, dressLots, plantWoods, WOOD, placeShops, placeStreet, Spots, type Item, type Placed } from "./layout";
 import { U } from "./lit";
@@ -73,7 +74,6 @@ export interface StreetHost {
 export const Y0 = 0.5; // 거리 바닥 높이 (지도의 길 띠 높이와 맞춤)
 const DROP = 0.12; // 청계천 모형은 지도의 길 높이(0.62)에 맞춰져 있어 그만큼 내려 거리 바닥에 맞춤
 const TILE = 128;
-const GRIP = 1.13; // 우산 모형에서 손으로 쥐는 높이
 /** 궁궐 문을 열고 모형 벽에서 막히게 하는 지역 */
 const PALACE = new Set(["gyeongbok", "jongno"]);
 const isRural = (a: AreaMeta) => cityOf(a) === "gangwon" || cityOf(a) === "jeju";
@@ -183,8 +183,8 @@ export class StreetWorld {
       sign: signMaterial(signAtlas(Math.min(8, this.h.renderer.capabilities.getMaxAnisotropy()), this.h.area.id)),
       awn: awningMaterial(),
       pond: pondMaterial(),
-      crowd: crowdMaterial(),
-      crowdD: crowdDepth(),
+      crowd: crowdMaterial(a.walk),
+      crowdD: crowdDepth(a.walk),
       obj: objectMaterial(),
       tree: treeMaterial(a),
       treeD: treeDepth(a),
@@ -1097,9 +1097,9 @@ export class StreetWorld {
       m.y = p.y;
       m.z = p.z;
       m.ry = p.face;
-      const want = p.speed < 0.1 ? 0 : Math.min(1.6, 0.55 + p.speed * 0.18);
-      m.am += (want - m.am) * Math.min(1, dt * 7);
-      m.ph += dt * (p.speed < 0.1 ? 0 : 3.6 + 1.25 * p.speed);
+      const run = p.speed > 2.4;
+      if (m.sty[0] === WALK.m || m.sty[0] === WALK.jog) m.sty[0] = run ? WALK.jog : WALK.m;
+      stepOn(this.a.walk, m, m.sty[0], p.speed * dt, dt, 1);
     }
     const mk = this.market?.crowd(p.x, p.z) ?? 0; // 시장 안에서는 가까이 북적이게
     this.life.reach = mk ? 46 : 88;

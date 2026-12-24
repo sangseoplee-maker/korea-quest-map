@@ -180,6 +180,8 @@ export class Gait {
   ticket = { p: new THREE.Vector3(), q: new THREE.Quaternion(), k: 0 };
   /** 시험: 걸음 자리 */
   ph = 0.62;
+  /** 사람마다 다른 버릇 (군중 걸음을 구울 때: scripts/street/walk.mjs). 골반 기울기·돌림, 두 발 사이, 잰걸음 */
+  mod = { list: 1, yaw: 1, width: 1, cad: 1 };
   private rest: THREE.Vector3[];
   private invT: THREE.Quaternion;
   private invS: THREE.Quaternion;
@@ -289,7 +291,7 @@ export class Gait {
     const fx = Math.sin(dl), fz = Math.cos(dl);
 
     // ── 발걸음 수와 보폭 (빠를수록 둘 다 늘어남)
-    const cad = mix(0.62 + 0.32 * Math.min(v, 2.6), 1.3 + 0.05 * v, r) * (v < 0.5 ? Math.max(0.35, v / 0.5) : 1);
+    const cad = this.mod.cad * mix(0.62 + 0.32 * Math.min(v, 2.6), 1.3 + 0.05 * v, r) * (v < 0.5 ? Math.max(0.35, v / 0.5) : 1);
     const T = mix(WALK.T, clamp(0.42 - 0.029 * v, 0.24, 0.35), r);
     const a: number[] = [0, 0, 0], o: number[] = [0, 0, 0, 0, 0];
     const pa = mix(WALK.a, RUN.a, r) * (T / mix(WALK.T, RUN.T, r)), pb = mix(WALK.b, RUN.b, r) * (T / mix(WALK.T, RUN.T, r));
@@ -344,8 +346,8 @@ export class Gait {
     let hy = mix(Re[B.thighL].y - 0.006 + 0.0015 * breath, h0 + bob, m) - Re[B.thighL].y;
     hy -= 0.5 * C;
     const hipX = this.shiftX * idle * (1 - C) + mix(0.021, 0.008, r) * s1(ph - 0.05) * amp + Math.sin(t * 0.7) * 0.003 * idle;
-    const pyaw = -mix(0.095, 0.15, r) * c1(ph - 0.02) * amp + dl * 0.55 + (this.shiftX / 0.026) * 0.04 * idle;
-    const list = mix(0.07, 0.085, r) * s1(ph + 0.1) * amp + (this.shiftX / 0.026) * 0.045 * idle;
+    const pyaw = -mix(0.095, 0.15, r) * this.mod.yaw * c1(ph - 0.02) * amp + dl * 0.55 + (this.shiftX / 0.026) * 0.04 * idle;
+    const list = mix(0.07, 0.085, r) * this.mod.list * s1(ph + 0.1) * amp + (this.shiftX / 0.026) * 0.045 * idle;
     Q[B.hips].setFromAxisAngle(Y, pyaw).multiply(q1.setFromAxisAngle(Z, list - this.bank * 0.5)).multiply(q2.setFromAxisAngle(X, 0.04 * m + lean * 0.45 + 0.34 * C));
     const hipZ = lean * -0.02 + 0.09 * C;
 
@@ -363,7 +365,7 @@ export class Gait {
       if (jump) Object.assign(f, foot(), this.stand(p, sg));
       const u = (ph + (i ? 0.5 : 0)) % 1;
       this.fk(this.legAt(u, T, r, s, a), o);
-      const sx = sg * mix(mix(0.092, 0.066, Math.min(1, s)), 0.04, r);
+      const sx = sg * mix(mix(0.092, 0.066, Math.min(1, s)), 0.04, r) * this.mod.width;
       const mz = o[3] + mix(0.0, -0.03, r), mx = sx * fz + mz * fx, mzz = mz * fz - sx * fx;
       const wx = p.x + mx * cf + mzz * sf, wz = p.z - mx * sf + mzz * cf, wyaw = p.face + dl * 0.8 + sg * 0.07;
       if (u < T) {

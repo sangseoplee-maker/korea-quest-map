@@ -48,11 +48,18 @@ def pack(items, f):
     print(os.path.basename(f), os.path.getsize(f), "verts", nv, "tris", ni // 3)
 
 
+def _person(n):
+    return people.build(n, [6000, 1500, 420])
+
+
 def main():
     t0 = time.time()
     items = {}
-    for n in people.KINDS:
-        items["p_" + n] = people.build(n, [6000, 1500, 420])
+    from multiprocessing import Pool
+
+    with Pool(4) as p:
+        for n, l in zip(people.KINDS, p.map(_person, list(people.KINDS), chunksize=1)):
+            items["p_" + n] = l
     for n in cars.ALL:
         items["c_" + n] = cars.build(n)
     for n, sd in (("ginkgo", (3, 8)), ("zelkova", (3,)), ("pine", (3, 6))):

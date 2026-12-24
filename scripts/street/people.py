@@ -492,11 +492,14 @@ KINDS = {
     "dress_f": dict(top="hoodie", fem=True, skirt="long", bare=2, leg=0.052, cuff=0.7, hair="bob", hood=False, shoe="#5a4334", sole="#2f2620"),
     "tourist_m": dict(top="puffer", leg=0.08, hair="short", cap="#3b4a5e", pack="#6e5a3f", shoe="#8a8378", sole="#dcd8ce"),
 }
+for _k in KINDS.values():  # 팔을 벌린 채 지어 소매가 몸통에 눌어붙지 않게 (walk.mjs의 ARM과 같음)
+    _k["spread"] = "all"
 
 
 def build(name, targets, seed=0):
     """targets: LOD마다 삼각형 수 → [정점·법선·색·무게·번호]"""
     parts, J = make(KINDS[name])
+    cut = {"hanbok": 0.24, "long": 0.5}.get(KINDS[name].get("skirt"), {"robe": 0.3, "coat": 0.64}.get(KINDS[name]["top"], 0)) if KINDS[name].get("spread") == "all" else 0
     whole = lambda P: np.min([f(P) for f, *_ in parts if _[3] != "head0"], 0)
     raw = []
     tot = sum(p[4] for p in parts)
@@ -519,6 +522,10 @@ def build(name, targets, seed=0):
             if tg < 900 and tag == "head0":
                 continue
             v2, t2 = decimate(v, t, max(14, int(tg * w / tot)))
+            if cut and tag == "leg":  # 긴 치마·외투 속 다리는 빼 둠 (걸을 때 천 밖으로 비치지 않게)
+                t2 = t2[v2[t2, 1].min(1) < cut]
+                u_, i_ = np.unique(t2, return_inverse=True)
+                v2, t2 = v2[u_], i_.reshape(t2.shape)
             n = grad(f, v2, 0.006)
             ao = occl(whole, v2 + n * 0.004, n) if tag != "head0" else np.ones(len(v2))
             rgb = np.array([int(c[i : i + 2], 16) / 255 for i in (1, 3, 5)])
@@ -527,7 +534,14 @@ def build(name, targets, seed=0):
             V.append(v2)
             Nn.append(n)
             C.append(np.concatenate([col, np.full((len(v2), 1), tint)], 1))
-            L.append(limbs(v2, {"head0": "head"}.get(tag, tag), J))
+            w2 = limbs(v2, {"head0": "head"}.get(tag, tag), J)
+            if KINDS[name].get("spread") == "all" and tag in ("arm", "sleeve"):  # 손도 벌린 소매 끝으로 (걷는 사람: 걸음 표가 되돌림)
+                sd = np.sign(v2[:, :1])
+                c_, s_ = np.cos(ARM), np.sin(ARM)
+                p_, n_ = v2 * np.concatenate([sd, np.ones((len(v2), 2))], 1) - J["SH"], n * np.concatenate([sd, np.ones((len(v2), 2))], 1)
+                f_ = lambda a: np.stack([(a[:, 0] * c_ - a[:, 1] * s_) * sd[:, 0], a[:, 1] * c_ + a[:, 0] * s_, a[:, 2]], 1)
+                V[-1], Nn[-1] = f_(p_) + J["SH"] * np.concatenate([sd, np.ones((len(v2), 2))], 1), f_(n_)
+            L.append(w2)
             T.append(t2 + base)
             base += len(v2)
         lods.append(dict(pos=np.concatenate(V), nor=np.concatenate(Nn), col=np.concatenate(C), limb=np.concatenate(L), idx=np.concatenate(T)))

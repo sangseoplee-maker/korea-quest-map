@@ -15,6 +15,7 @@ import { crowdDepth, crowdMaterial, objectMaterial, Pool, treeDepth, treeMateria
 import { CAR, paint } from "./street/layout";
 import { U } from "./street/lit";
 import { replant, type Replant } from "./street/modelTrees";
+import { KINDS, strideOf, styleOf, type WalkTable } from "./street/walkers";
 
 export const isJeju = (id: string) => id in BUILD11;
 
@@ -214,6 +215,11 @@ function farCar() {
 const TOPS = ["#e6e1d6", "#cfd6dc", "#5f7fa0", "#2f3f57", "#26282c", "#d9c7a2", "#c99b7a", "#a9bfa1", "#b04a42", "#f0e6c0", "#f1efe9", "#d8892f", "#3d7c74"].map((c) => new THREE.Color(c));
 const LEGS = ["#1d2026", "#2a3142", "#35425a", "#4a5b75", "#3c3a37", "#8b8067", "#c2b9a5"].map((c) => new THREE.Color(c));
 const HAIRC = ["#0d0b0a", "#15100d", "#2a1c14"].map((c) => new THREE.Color(c));
+/** 행인의 걸음: 사람 종류·씨앗으로 걸음 유형을, 걸어온 거리로 발 자리를 */
+const stride = (T: WalkTable, k: string, seed: number, d: number, v: number) => {
+  const [w, i] = styleOf(KINDS.indexOf(k), seed);
+  return { iA: [d ? (6.283185 * d) / (strideOf(T, w, v) * (0.96 + seed * 0.08)) + seed * 6 : 0, v / 1.25, seed, v > 0 ? 0 : 1], iG: [w, i, 0, 0] };
+};
 const WHO = ["p_hoodie_m", "p_dress_f", "p_tourist_m", "p_hoodie_m", "p_dress_f", "p_tourist_m", "p_suit_m"];
 
 export function buildScene(placeId: string, night: boolean, name: string, sub: string, trees: TreeModel[] | null, kit: DioKit | null, gl?: THREE.WebGLRenderer): Built | null {
@@ -454,7 +460,7 @@ export function buildScene(placeId: string, night: boolean, name: string, sub: s
   const pools: Pool[] = [];
   const mats: THREE.Material[] = [];
   if (kit) {
-    const cm = crowdMaterial(), cd = crowdDepth();
+    const cm = crowdMaterial(kit.walk), cd = crowdDepth(kit.walk);
     mats.push(cm, cd);
     const by = new Map<number, { p: Pool; L: typeof walkers }>();
     walkers.forEach((w) => {
@@ -464,7 +470,7 @@ export function buildScene(placeId: string, night: boolean, name: string, sub: s
     });
     for (const [who, e] of by) {
       const l = kit.kit.get(WHO[who])!;
-      e.p = new Pool(l[R < 45 * ms ? 1 : 2].geo, cm, e.L.length, { iA: 4, iT: 3, iB: 3, iH: 3 }, true, cd);
+      e.p = new Pool(l[R < 45 * ms ? 1 : 2].geo, cm, e.L.length, { iA: 4, iG: 4, iT: 3, iB: 3, iH: 3 }, true, cd);
       e.p.mesh.userData.dioTree = true;
       root.add(e.p.mesh);
       pools.push(e.p);
@@ -474,7 +480,7 @@ export function buildScene(placeId: string, night: boolean, name: string, sub: s
         p.reset();
         for (const w of L) {
           const q = at(w, t);
-          p.add(q.x, q.y, q.z, q.ry, ms * (0.96 + w.seed * 0.08), { iA: [(q.d / ms) * 4.6, 1, w.seed, 0], iT: TOPS[w.t].toArray(), iB: LEGS[w.b].toArray(), iH: HAIRC[Math.floor(w.seed * 3)].toArray() });
+          p.add(q.x, q.y, q.z, q.ry, ms * (0.96 + w.seed * 0.08), { ...stride(kit.walk, WHO[w.who], w.seed, q.d / ms, w.sp / ms), iT: TOPS[w.t].toArray(), iB: LEGS[w.b].toArray(), iH: HAIRC[Math.floor(w.seed * 3)].toArray() });
         }
         p.flush();
       }
@@ -582,9 +588,9 @@ export function buildScene(placeId: string, night: boolean, name: string, sub: s
         }
       };
       if (walks.length)
-        group(walks, (w) => WHO[Math.floor(w.v * 997) % WHO.length], (k) => kit.kit.get(k)![lodOf].geo, mats[0], { iA: 4, iT: 3, iB: 3, iH: 3 }, (w) => {
+        group(walks, (w) => WHO[Math.floor(w.v * 997) % WHO.length], (k) => kit.kit.get(k)![lodOf].geo, mats[0], { iA: 4, iG: 4, iT: 3, iB: 3, iH: 3 }, (w, k) => {
           const T = TOPS[Math.floor(w.v * 7919) % TOPS.length].toArray(), B = LEGS[Math.floor(w.v * 6131) % LEGS.length].toArray(), h = HAIRC[Math.floor(w.v * 3)].toArray();
-          return (p, x, y, z, ry, d) => void p.add(x, y, z, ry, 0.96 + w.v * 0.08, { iA: [d * 4.6, 1, w.v, 0], iT: T, iB: B, iH: h });
+          return (p, x, y, z, ry, d) => void p.add(x, y, z, ry, 0.96 + w.v * 0.08, { ...stride(kit.walk, k, w.v, d, w.sp), iT: T, iB: B, iH: h });
         }, mats[1]);
       if (cars.length && R > 95 * ms) {
         // 넓은 조각: 몇 픽셀로 보이는 차라 가벼운 모형으로
@@ -616,8 +622,8 @@ export function buildScene(placeId: string, night: boolean, name: string, sub: s
           (by.get(k) ?? by.set(k, []).get(k)!).push(f);
         });
         for (const [k, L] of by) {
-          const p = new Pool(kit.kit.get(k)![R < 45 * ms ? 1 : 2].geo, cm, L.length, { iA: 4, iT: 3, iB: 3, iH: 3 }, true, cd);
-          L.forEach(([x, y0, z, ry, sc], i) => p.add(x, y0, z, ry, sc, { iA: [0, 0, (i * 0.37) % 1, 0], iT: TOPS[(i * 7 + 3) % TOPS.length].toArray(), iB: LEGS[(i * 3) % LEGS.length].toArray(), iH: HAIRC[i % 3].toArray() }));
+          const p = new Pool(kit.kit.get(k)![R < 45 * ms ? 1 : 2].geo, cm, L.length, { iA: 4, iG: 4, iT: 3, iB: 3, iH: 3 }, true, cd);
+          L.forEach(([x, y0, z, ry, sc], i) => p.add(x, y0, z, ry, sc, { ...stride(kit.walk, k, (i * 0.37) % 1, 0, 0), iT: TOPS[(i * 7 + 3) % TOPS.length].toArray(), iB: LEGS[(i * 3) % LEGS.length].toArray(), iH: HAIRC[i % 3].toArray() }));
           p.flush();
           p.mesh.userData.dioTree = true;
           root.add(p.mesh);

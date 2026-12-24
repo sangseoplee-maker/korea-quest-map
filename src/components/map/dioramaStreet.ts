@@ -135,8 +135,8 @@ export function buildStreet(q: {
     sign: signMaterial(signAtlas(8, meta.id)),
     awn: awningMaterial(),
     obj: objectMaterial(),
-    crowd: crowdMaterial(),
-    crowdD: crowdDepth(),
+    crowd: crowdMaterial(a.walk),
+    crowdD: crowdDepth(a.walk),
   };
   setSeason(mats.ground, 0);
   const add = (o: THREE.Object3D | null | undefined) => o && group.add(o);
@@ -201,7 +201,7 @@ export function buildStreet(q: {
     for (const [k, L] of by) {
       const l = goods!.kit.get(k) ?? a.kit.get(k);
       if (!l) continue;
-      const p = new Pool(l[Math.min(l.length - 1, r < 60 ? 1 : 2)].geo, mats.crowd, L.length, { iA: 4, iT: 3, iB: 3, iH: 3 }, true, mats.crowdD);
+      const p = new Pool(l[Math.min(l.length - 1, r < 60 ? 1 : 2)].geo, mats.crowd, L.length, { iA: 4, iG: 4, iT: 3, iB: 3, iH: 3 }, true, mats.crowdD);
       for (const w of L) p.add(w.x, w.y, w.z, w.ry, w.s, folkLook(w));
       pools.push(p);
     }

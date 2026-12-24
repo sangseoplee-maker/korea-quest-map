@@ -8,8 +8,8 @@ import { at, hash, type Line, type StreetField } from "./field";
 import { CAR, paint } from "./layout";
 import { Pool } from "./kitmat";
 import type { Stop } from "./marks";
+import { handAt, holdsPhone, IDLE, KINDS, stepOn, type Step, styleOf, WALK } from "./walkers";
 
-const KINDS = ["p_puffer_m", "p_coat_f", "p_suit_m", "p_puffer_f", "p_hoodie_m", "p_hanbok_f", "p_robe_m", "p_dress_f", "p_tourist_m"];
 type C3 = [number, number, number];
 const lin = (h: string): C3 => {
   const c = new THREE.Color(h);
@@ -22,9 +22,12 @@ const SUIT = ["#14171d", "#1b2029", "#23262b", "#2b313c", "#33302e", "#1a1c20"].
 const HAIR = ["#0d0b0a", "#100d0b", "#15100d", "#1c1410", "#2a1c14", "#3a261a", "#0b0a0a"].map(lin);
 const HANBOK_T = ["#e9c9d0", "#f0ead8", "#a9c4d8", "#e8d49a", "#c7dcc0", "#8f3044"].map(lin);
 const HANBOK_B = ["#b33a55", "#27477a", "#8a6bb0", "#d8849a", "#2e6b5a", "#c9a24a", "#34406e"].map(lin);
+/** 우산 모형에서 손으로 쥐는 높이 */
+export const GRIP = 1.13;
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const pick = <T,>(a: T[], h: number) => a[Math.min(a.length - 1, Math.floor(h * a.length))];
 
-interface Ped {
+interface Ped extends Step {
   kind: number;
   line: number;
   s: number;
@@ -37,16 +40,20 @@ interface Ped {
   vz: number;
   v: number;
   ry: number;
-  ph: number;
-  am: number;
   tall: number;
   seed: number;
   t: C3;
   b: C3;
   h: C3;
   still: number; // 서 있는 시간
-  mate: number; // 같이 걷는 사람 번호
+  mate: number; // 따라 걷는 사람 번호
+  pal: number; // 나란히 걷는 둘의 상대 번호
   y: number;
+  sty: [number, number]; // 걸음 유형, 서 있는 유형 (walkers.ts)
+  look: number; // 고개 돌림
+  lookTo: number;
+  lookAt: number; // 다음에 고개를 돌릴 때
+  to: number; // 서서 바라볼 쪽
 }
 interface Car {
   kind: string;
@@ -119,7 +126,7 @@ export class Life {
   ) {
     KINDS.forEach((k) => {
       const l = a.kit.get(k)!;
-      this.pools.set(k, l.map((lod, i) => this.pool(lod.geo, mats.crowd, [14, 40, 90][i], { iA: 4, iT: 3, iB: 3, iH: 3 }, i < 2, mats.crowdD)));
+      this.pools.set(k, l.map((lod, i) => this.pool(lod.geo, mats.crowd, [14, 40, 90][i], { iA: 4, iG: 4, iT: 3, iB: 3, iH: 3 }, i < 2, mats.crowdD)));
     });
     Object.keys(CAR).forEach((k) => {
       const l = a.kit.get(k)!;
@@ -127,6 +134,7 @@ export class Life {
     });
     this.pools.set("s_taxisign", [this.pool(a.kit.get("s_taxisign")![0].geo, mats.obj, 20, { iA: 4, iT: 3, iW: 3 }, false)]);
     this.pools.set("umbrella", [this.pool(umbrellaGeo(), mats.obj, 100, { iA: 4, iT: 3, iW: 3 }, true)]);
+    this.pools.set("phone", [this.pool(phoneGeo(), mats.obj, 40, { iA: 4, iT: 3, iW: 3 }, false)]);
     const add = (l: number, s: number, x: number, z: number) => {
       const k = Math.round(x) + "," + Math.round(z);
       const e = this.node.get(k);
@@ -242,6 +250,9 @@ export class Life {
     p.seed = r();
     p.tall = [1.0, 0.94, 1.0, 0.93, 1.0, 0.94, 1.0, 0.94, 1.0][kind] * (0.95 + r() * 0.09);
     p.h = pick(HAIR, r());
+    p.sty = styleOf(kind, p.seed);
+    p.look = p.lookTo = p.lean = 0;
+    p.lookAt = r() * 4;
     if (kind === 5) {
       p.t = pick(HANBOK_T, r());
       p.b = pick(HANBOK_B, r());
@@ -287,9 +298,19 @@ export class Life {
       p.vx = Math.sin(p.ry) * p.v;
       p.vz = Math.cos(p.ry) * p.v;
       p.ph = this.rnd() * 6.28;
-      p.am = 1;
+      p.pal = -1;
       p.still = this.rnd() < (zn.craft || palace ? 0.16 : 0.07) ? 20 + this.rnd() * 60 : 0;
       if (p.still) p.ry += (this.rnd() - 0.5) * 5;
+      else if (l.stroll && (kind === 4 || kind === 8 || kind === 0) && this.rnd() < 0.4) {
+        // 강변·바닷가 길에서 뛰는 사람
+        this.dress(p, 4);
+        p.sty = [WALK.jog, IDLE.m];
+        p.v = 2.5 + this.rnd() * 0.7;
+      }
+      p.id = p.still ? 1 : 0;
+      p.am = p.still ? 0 : p.v / 1.25;
+      if (p.still) p.vx = p.vz = 0;
+      p.to = p.ry;
       return true;
     }
     return false;
@@ -306,11 +327,17 @@ export class Life {
       if (!this.spawnPed(p, x, z, first, fx, fz)) break;
       const i = P.push(p) - 1;
       // 셋 중 하나는 둘이 나란히
-      if (this.rnd() < 0.36 && P.length < want) {
+      if (p.sty[0] !== WALK.jog && this.rnd() < 0.36 && P.length < want) {
         const q = { ...p, mate: i, ph: p.ph + 0.4, still: p.still };
         this.dress(q, p.kind === 5 ? 6 : p.kind === 6 ? 5 : pick(this.winter ? [0, 1, 3, 4] : [2, 4, 7, 8], this.rnd()));
         q.mate = i;
-        P.push(q);
+        q.pal = i;
+        p.pal = P.push(q) - 1;
+        // 나란히 걸으며 이야기: 휴대폰은 넣어 두고, 서면 한 사람은 손짓하고 한 사람은 듣고
+        for (const e of [p, q]) {
+          if (holdsPhone(e.sty[0], 0, 0)) e.sty[0] = e.kind === 1 || e.kind === 3 || e.kind === 5 || e.kind === 7 ? WALK.f : WALK.m;
+          e.sty[1] = e === p ? IDLE.talk : e.kind === 0 || e.kind === 2 ? IDLE.pocket : IDLE.front;
+        }
       }
     }
     if (P.length > want + 6) P.length = want;
@@ -330,17 +357,18 @@ export class Life {
           p.z = tz;
           p.y = this.under(tx, tz);
         }
-        const ox = p.x, oz = p.z;
-        p.x += (tx - p.x) * j;
-        p.z += (tz - p.z) * j;
+        const ox = p.x, oz = p.z, far = Math.hypot(tx - ox, tz - oz), go = d > this.reach + 7 ? 1 : Math.min(j, (2 * dt) / Math.max(far, 1e-3));
+        p.x += (tx - p.x) * go;
+        p.z += (tz - p.z) * go;
         if (f.wall(p.x, p.z) < 0.35) {
           p.x += (m.x - p.x) * 0.3;
           p.z += (m.z - p.z) * 0.3;
         }
-        const sp = Math.min(2, Math.hypot(p.x - ox, p.z - oz) / Math.max(dt, 0.001));
-        p.am += (Math.min(1, m.still > 0 ? 0 : sp / 1.25) - p.am) * Math.min(1, dt * 5);
-        p.ph += dt * (3.2 + 1.55 * Math.min(1.6, sp));
-        p.ry = m.still > 0 ? m.ry + Math.PI : m.ry;
+        const dist = Math.hypot(p.x - ox, p.z - oz), sp = dist / Math.max(dt, 0.001);
+        stepOn(this.a.walk, p, this.sty(p)[0], dist, dt, p.tall);
+        const face = m.still > 0 && far < 0.35 ? m.ry + Math.PI : sp > 0.2 && far > 0.9 ? Math.atan2(p.x - ox, p.z - oz) : m.ry;
+        p.ry += wrap(face - p.ry) * Math.min(1, dt * 5);
+        this.gazes(p, t, dt, d, x, z);
         this.foot(p, dt);
         continue;
       }
@@ -349,11 +377,30 @@ export class Life {
         continue;
       }
       if (p.still > 0) {
+        // 몇 걸음에 걸쳐 멈춰 서서, 볼 쪽으로 몸을 돌림
         p.still -= dt;
-        p.am += (0 - p.am) * Math.min(1, dt * 5);
+        const e = Math.exp(-dt * 4), v = Math.hypot(p.vx, p.vz) * e;
+        p.vx *= v < 0.1 ? 0 : e;
+        p.vz *= v < 0.1 ? 0 : e;
+        const nx = p.x + p.vx * dt, nz = p.z + p.vz * dt, ok = v >= 0.1 && f.building(nx, nz) < 0 && f.wall(nx, nz) > 0.4;
+        if (ok) {
+          p.x = nx;
+          p.z = nz;
+        }
+        stepOn(this.a.walk, p, this.sty(p)[0], ok ? v * dt : 0, dt, p.tall);
+        p.ry += wrap(p.to - p.ry) * Math.min(1, dt * 2.6);
+        this.gazes(p, t, dt, d, x, z);
+        this.foot(p, dt);
         continue;
       }
       const l = f.lines[p.line];
+      if (d < 60 && p.pal < 0 && p.sty[0] !== WALK.jog && this.rnd() < dt * (l.free ? 0.03 : 0.008)) {
+        // 가끔 멈춰 가게를 들여다보거나 휴대폰을 봄 (시장에서는 좌판 앞에)
+        const q = at(l, Math.max(0, Math.min(l.len, p.s))), shop = this.rnd() < (l.free ? 0.9 : 0.6);
+        p.still = 4 + this.rnd() * 11;
+        p.to = shop ? Math.atan2(q.dz * p.side, -q.dx * p.side) + (this.rnd() - 0.5) * 0.7 : p.ry + (this.rnd() - 0.5) * 0.8;
+        continue;
+      }
       p.s += p.dir * p.v * dt;
       if (p.s < 0 || p.s > l.len) this.turn(p);
       const l2 = f.lines[p.line];
@@ -386,6 +433,7 @@ export class Life {
       const j = Math.min(1, dt * 3.5);
       p.vx += (wx - p.vx) * j;
       p.vz += (wz - p.vz) * j;
+      const ox = p.x, oz = p.z;
       let nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
       if (d < 50)
         for (const c of this.solid) {
@@ -402,15 +450,29 @@ export class Life {
         p.vz *= 0.4;
       }
       const v = Math.hypot(p.vx, p.vz);
-      if (v > 0.15) {
-        let e = Math.atan2(p.vx, p.vz) - p.ry;
-        e = Math.atan2(Math.sin(e), Math.cos(e));
-        p.ry += e * Math.min(1, dt * 6);
-      }
-      p.am += (Math.min(1.15, v / 1.25) - p.am) * Math.min(1, dt * 5);
-      p.ph += dt * (3.2 + 1.55 * Math.min(2, v));
+      if (v > 0.15) p.ry += wrap(Math.atan2(p.vx, p.vz) - p.ry) * Math.min(1, dt * (p.id > 0.3 ? 3 : 6));
+      stepOn(this.a.walk, p, this.sty(p)[0], Math.hypot(p.x - ox, p.z - oz), dt, p.tall);
+      this.gazes(p, t, dt, d, x, z);
       this.foot(p, dt);
     }
+  }
+  /** 지금 걸음 유형 (비 오면 다섯에 넷은 우산) */
+  private sty(p: Ped, all = false) {
+    return this.umbrella && p.sty[0] !== WALK.jog && (all || p.seed < 0.82) ? styleOf(p.kind, p.seed, true) : p.sty;
+  }
+  /** 고개: 짝을 보며 이야기하고, 가까이 오는 나를 힐끗 보고, 이따금 둘러봄 */
+  private gazes(p: Ped, t: number, dt: number, d: number, x: number, z: number) {
+    if (d > 45) return;
+    if (t > p.lookAt || p.lookAt > t + 9) {
+      const r = this.rnd(), pal = p.pal >= 0 ? this.peds[p.pal] : undefined, idle = p.id > 0.5;
+      p.lookAt = t + 1.2 + this.rnd() * (idle ? 3 : 4.5);
+      let to = 0;
+      if (pal && r < 0.6) to = wrap(Math.atan2(pal.x - p.x, pal.z - p.z) - p.ry);
+      else if (d < 5 && r > 0.72) to = wrap(Math.atan2(x - p.x, z - p.z) - p.ry);
+      else if (!holdsPhone(p.sty[0], p.sty[1], p.id)) to = (this.rnd() - 0.5) * (idle ? 1.5 : r < 0.5 ? 0.2 : 0.9);
+      p.lookTo = Math.abs(to) > 1.9 ? 0 : Math.max(-0.95, Math.min(0.95, to));
+    }
+    p.look += (p.lookTo - p.look) * Math.min(1, dt * 3.6);
   }
   /** 빌려 온 모형의 바닥 높이 (땅 높이 y를 주면 그 위에 놓인 월대·돌바닥까지) */
   floorOn: ((x: number, z: number, y: number) => number) | null = null;
@@ -622,14 +684,16 @@ export class Life {
       if (!lod0 && d > 14 && (p.x - eye.x) * fx + (p.z - eye.z) * fz < 0) return;
       const L = this.pools.get(KINDS[p.kind])!;
       const i = lod0 || d < 9 ? 0 : d < 30 ? 1 : 2;
-      const um = this.umbrella && (lod0 || p.seed < 0.82);
-      const at_ = { iA: [p.ph, p.am, p.seed, um ? 1 : 0], iT: p.t, iB: p.b, iH: p.h };
+      const sty = this.sty(p, lod0), [w, i0] = sty, um = sty !== p.sty;
+      const at_ = { iA: [p.ph, p.am, p.seed, p.id], iG: [w, i0, p.look, p.lean], iT: p.t, iB: p.b, iH: p.h };
       if (L[i].add(p.x, p.y, p.z, p.ry, p.tall, at_) < 0 && i < 2) L[i + 1].add(p.x, p.y, p.z, p.ry, p.tall, at_);
-      if (um && d < 75) {
-        // 오른손에 든 우산 (걸음에 맞춰 조금 흔들림)
-        const c = Math.cos(p.ry), s = Math.sin(p.ry), ox = -0.23, oz = 0.27;
-        this.pools.get("umbrella")![0].add(p.x + c * ox + s * oz, p.y + 0.02 * p.am * Math.cos(2 * p.ph), p.z - s * ox + c * oz, p.ry + p.seed * 6, p.tall, { iA: [0, 0, p.seed, 0], iT: pick(UMB, (p.seed * 13.7) % 1), iW: [0, 0.3, 0] });
-      }
+      const phone = d < 26 && holdsPhone(w, i0, p.id);
+      if ((!um || d > 75) && !phone) return;
+      // 손에 쥔 우산·휴대폰 (걸음 표의 손 자리)
+      const c = Math.cos(p.ry), s = Math.sin(p.ry), h = handAt(this.a.walk, w, i0, p, p.seed, t), hx = h[0] * p.tall, hz = h[2] * p.tall;
+      const X = p.x + c * hx + s * hz, Z = p.z - s * hx + c * hz;
+      if (phone) this.pools.get("phone")![0].add(X, p.y + h[1] * p.tall, Z, p.ry, 1, { iA: [0, 0, p.seed, 0], iT: UMB[Math.floor(p.seed * 97) % 8], iW: [0, 0.3, 0] });
+      else this.pools.get("umbrella")![0].add(X, p.y + (h[1] - GRIP) * p.tall, Z, p.ry, p.tall, { iA: [0, 0, p.seed, 0], iT: pick(UMB, (p.seed * 13.7) % 1), iW: [0, 0.3, 0] });
     };
     for (const p of this.peds) if (p.kind !== undefined) drawPed(p, false);
     if (me) drawPed(me, true);
@@ -655,7 +719,7 @@ export class Life {
 
   /** 주인공: 꾸미기에서 고른 색을 입힌 어른 */
   me(kind: number, top: string, hair: string, bottom?: string): Ped {
-    const p = { kind, line: 0, s: 0, dir: 1, side: 1, k: 0, x: 0, z: 0, vx: 0, vz: 0, v: 0, ry: 0, ph: 0, am: 0, tall: 1, seed: 0.02, t: lin(top), b: lin(bottom ?? "#1d2026"), h: lin(hair), still: 0, mate: -1, y: 0 } as Ped;
+    const p = { kind, line: 0, s: 0, dir: 1, side: 1, k: 0, x: 0, z: 0, vx: 0, vz: 0, v: 0, ry: 0, ph: 0, am: 0, id: 1, lean: 0, look: 0, lookTo: 0, lookAt: 0, to: 0, pal: -1, sty: [WALK.m, IDLE.m], tall: 1, seed: 0.02, t: lin(top), b: lin(bottom ?? "#1d2026"), h: lin(hair), still: 0, mate: -1, y: 0 } as Ped;
     return p;
   }
   get stats() {
@@ -666,6 +730,20 @@ export class Life {
   }
 }
 const UMB: C3[] = ["#101113", "#15171c", "#1b2740", "#101113", "#5a1a1e", "#2c4a3c", "#c9c4b8", "#6d7d8c", "#c8a23a"].map(lin);
+/** 휴대폰: 오른손 위로 비스듬히 (화면은 얼굴 쪽) */
+function phoneGeo() {
+  const g = new THREE.BoxGeometry(0.074, 0.009, 0.152), n = g.getAttribute("position").count, col = new Uint8Array(n * 4), lim = new Uint8Array(n * 4);
+  const N = g.getAttribute("normal");
+  for (let i = 0; i < n; i++) {
+    const lit = N.getY(i) > 0.5;
+    col.set(lit ? [118, 128, 142, 0] : [255, 255, 255, 1], i * 4);
+    lim.set([0, lit ? 8 : 0, 255, 0], i * 4);
+  }
+  g.setAttribute("aCol", new THREE.BufferAttribute(col, 4, false));
+  g.setAttribute("aLimb", new THREE.BufferAttribute(lim, 4, false));
+  g.deleteAttribute("uv");
+  return g.translate(0.005, 0.02, 0.045).rotateX(-0.44).translate(0.01, 0.03, 0.0);
+}
 /** 우산: 여덟 살 천 + 대 */
 function umbrellaGeo() {
   const pos: number[] = [], nor: number[] = [], col: number[] = [], lim: number[] = [], idx: number[] = [];

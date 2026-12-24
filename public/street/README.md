@@ -9,6 +9,7 @@
 | `win-c/m.webp`, `shop-c/m.webp` | 창 12가지, 가게 앞면 12가지 색 / 유리·불빛 자리 | `scripts/street/windows.py` (PIL로 그림) |
 | `room.webp` | 유리창 안으로 보이는 가게 속 8가지 | `scripts/street/interiors.py` (블렌더로 직접 만든 방을 렌더) |
 | `kit.pack`, `leaf.webp` | 사람·차·나무·거리 물건 모형과 잎 그림 | `scripts/street/kit.py` (people·cars·trees·props.py) |
+| `walk.pack` | 거리 사람들의 걸음 14가지·선 자세 9가지 표 (아바타 걸음을 미리 셈한 것, 0.14MB) | `node --experimental-strip-types scripts/street/walk.mjs` |
 | `coast.pack`, `leaf-coast.webp` | 강원·제주만: 야자·동백·억새·유채·감귤, 갯바위·테트라포드·고깃배·돌하르방 | `scripts/street/coast.py` |
 | `goods-c1·c2/n1·n2.webp`, `market.pack` | 재래시장이 있는 지역만(약 2.9MB): 쌓인 물건 78종 색 / 요철·높이, 상인·앉은 손님 | `scripts/street/goods.py`, `scripts/street/market_people.py` |
 | `me/*.pack`, `me/hair.webp`, `me/skin-*.webp` | 내 아바타 (얼굴·손·머리 모양·옷·소품이 조각마다 따로, 한 사람 약 0.7MB) | `scripts/street/human.py` (face·hair·mhbase·people.py) |
