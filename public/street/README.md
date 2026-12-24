@@ -10,13 +10,17 @@
 | `room.webp` | 유리창 안으로 보이는 가게 속 8가지 | `scripts/street/interiors.py` (블렌더로 직접 만든 방을 렌더) |
 | `kit.pack`, `leaf.webp` | 사람·차·나무·거리 물건 모형과 잎 그림 | `scripts/street/kit.py` (people·cars·trees·props.py) |
 | `coast.pack`, `leaf-coast.webp` | 강원·제주만: 야자·동백·억새·유채·감귤, 갯바위·테트라포드·고깃배·돌하르방 | `scripts/street/coast.py` |
+| `me/*.pack`, `me/hair.webp`, `me/skin-*.webp` | 내 아바타 (얼굴·손·머리 모양·옷·소품이 조각마다 따로, 한 사람 약 0.7MB) | `scripts/street/human.py` (face·hair·mhbase·people.py) |
 
 ## 출처
 
-- 모두 이 저장소의 스크립트로 직접 만든 것입니다. 사진, 스캔, 내려받은 모형, 거리뷰 이미지는 쓰지 않았습니다.
+- 내 아바타의 얼굴·손 바탕 모양만 MakeHuman/MPFB2의 CC0 1.0 자료(PyPI `anny` 0.6.2에 든 `data/mpfb2`)에서 가져와 비율을 섞은 것입니다. 특정 인물의 얼굴이 아니고, 살결·눈·머리카락·옷·동작은 직접 만들었습니다.
+- 그 밖에는 모두 이 저장소의 스크립트로 직접 만든 것입니다. 사진, 스캔, 내려받은 모형, 거리뷰 이미지는 쓰지 않았습니다.
 - 간판 이름은 지어낸 것이고 실제 상호·상표·로고를 쓰지 않았습니다 (`src/components/map/street/signs.ts`).
 - 거리 모양(길·건물 바닥·녹지)은 앱이 이미 쓰는 OpenStreetMap 자료(`public/areas/`)에서 셈합니다.
 - 은행나무길과 궁궐 돌담 등 거리 성격은 서울시 "내 손안에 서울" 글(2019918, 2000609)을 참고했고, 바닥 색 같은 세부는 흔한 모습으로 정한 것입니다 (현장 실측 아님).
 
 다시 만들기: `python3 scripts/street/textures.py && python3 scripts/street/windows.py && python3 scripts/street/interiors.py && python3 scripts/street/kit.py && python3 scripts/street/coast.py`
 (numpy·Pillow·bpy 필요)
+
+내 아바타: `pip download anny==0.6.2 --no-deps`로 받은 묶음을 풀고 `MH_DATA=<푼 곳>/anny/data python3 scripts/street/human.py male female hair` (하나에 40초쯤)

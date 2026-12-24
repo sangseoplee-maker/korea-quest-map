@@ -89,6 +89,8 @@ export class Life {
   private n = 0;
   /** 비 오면 우산 */
   umbrella = false;
+  /** 내 아바타(human.ts)가 든 우산 자리: x, y(발 높이 기준), z, 방향 */
+  held: [number, number, number, number] | null = null;
   maxPeds = 110;
   maxCars = 34;
   private seed = 1;
@@ -606,6 +608,7 @@ export class Life {
     };
     for (const p of this.peds) if (p.kind !== undefined) drawPed(p, false);
     if (me) drawPed(me, true);
+    if (this.held) this.pools.get("umbrella")![0].add(this.held[0], this.held[1], this.held[2], this.held[3], 1, { iA: [0, 0, 0.02, 0], iT: UMB[2], iW: [0, 0.3, 0] });
     const ts = this.pools.get("s_taxisign")![0];
     for (const c of this.cars) {
       if (!c.on) continue;

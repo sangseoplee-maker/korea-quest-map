@@ -1494,6 +1494,8 @@ export class SceneController {
     dist: number;
     model: AvatarModel;
     moving: number;
+    vx: number; // 지금 움직이는 속도 (m/초, 거리 장면)
+    vz: number;
     peds?: { body: THREE.InstancedMesh; head: THREE.InstancedMesh; st: { path: number; s: number; v: number; side: number }[]; paths: { pts: number[]; cum: number[]; len: number; w: number }[] };
   } = null;
   private walkIn = { x: 0, y: 0, run: false };
@@ -1558,7 +1560,7 @@ export class SceneController {
     // 이어 걷기면 걷던 방향, 장소에서 걷기(look)면 길에서 그 장소를 바라보게, 아니면 지금 보던 쪽으로
     const toward = at?.look && at0 && Math.hypot(at0[0] - start[0], at0[1] - start[1]) > 1.5 ? Math.atan2(at0[0] - start[0], at0[1] - start[1]) : undefined;
     const face = at?.face ?? toward ?? this.az + Math.PI;
-    this.walk = { pos: new THREE.Vector3(start[0], this.floorAt(start[0], start[1], this.heightAt(start[0], start[1])), start[1]), face, camYaw: face, pitch: 0.12, dist: 5, model, moving: 0 };
+    this.walk = { pos: new THREE.Vector3(start[0], this.floorAt(start[0], start[1], this.heightAt(start[0], start[1])), start[1]), face, camYaw: face, pitch: 0.12, dist: 5, model, moving: 0, vx: 0, vz: 0 };
     this.walk.peds = this.buildPeds();
     this.buildStreetDress(start[0], start[1]);
     this.camera = this.persp;
@@ -1870,12 +1872,24 @@ export class SceneController {
     const mag = Math.min(1, Math.hypot(ix, iy));
     const run = this.walkIn.run || K.has("shift");
     let moving = 0;
-    if (mag > 0.08) {
-      const fx = Math.sin(w.camYaw), fz = Math.cos(w.camYaw);
-      const mx = fx * iy - fz * ix, mz = fz * iy + fx * ix; // 오른쪽 = (-cos, sin)
-      const ml = Math.hypot(mx, mz) || 1;
-      const st = this.street;
-      const sp = (st ? (run ? 6 : 2.7) : run ? 9 : 4.2) * mag * dt; // 실제 거리에선 사람 걸음에 가깝게
+    const st = this.street, go = mag > 0.08;
+    const fx = Math.sin(w.camYaw), fz = Math.cos(w.camYaw);
+    let mx = go ? fx * iy - fz * ix : 0, mz = go ? fz * iy + fx * ix : 0; // 오른쪽 = (-cos, sin)
+    let ml = Math.hypot(mx, mz) || 1;
+    if (st) {
+      // 실제 거리에선 사람처럼: 걸음 2.1m/초·달리기 5.6m/초까지 서서히 붙고, 멈출 때도 한두 걸음에 걸쳐 섬
+      const top = go ? (run ? 5.6 : 2.1) * mag : 0, now = Math.hypot(w.vx, w.vz);
+      const k = 1 - Math.exp(-dt * (top < now - 0.3 ? 6.5 : run ? 3.6 : 6));
+      w.vx += ((mx / ml) * top - w.vx) * k;
+      w.vz += ((mz / ml) * top - w.vz) * k;
+      mx = w.vx;
+      mz = w.vz;
+      ml = Math.hypot(mx, mz) || 1;
+      if (!go && ml < 0.12) w.vx = w.vz = mx = mz = 0;
+    }
+    const x0 = w.pos.x, z0 = w.pos.z;
+    if (st ? mx || mz : go) {
+      const sp = st ? ml * dt : (run ? 9 : 4.2) * mag * dt;
       const nx = w.pos.x + (mx / ml) * sp, nz = w.pos.z + (mz / ml) * sp;
       // 벽에 닿으면 미끄러지듯 (x만·z만). 모형 위에선 1.3m 넘는 턱도 벽
       const tryAt = (x: number, z: number) => {
@@ -1903,9 +1917,9 @@ export class SceneController {
       const want = Math.atan2(mx, mz);
       let d = want - w.face;
       d = Math.atan2(Math.sin(d), Math.cos(d));
-      w.face += d * Math.min(1, dt * 10);
+      if (!st || go) w.face += d * Math.min(1, dt * (st ? 7.5 : 10));
       // 뒤로 가는 게 아니면 카메라가 캐릭터 등 뒤로 천천히
-      if (iy > -0.3 && !this.pointers.size) {
+      if (go && iy > -0.3 && !this.pointers.size) {
         let c = w.face - w.camYaw;
         c = Math.atan2(Math.sin(c), Math.cos(c));
         w.camYaw += c * Math.min(1, dt * 1.6 * Math.abs(ix) + dt * 0.4);
@@ -1928,7 +1942,13 @@ export class SceneController {
       }
     }
     if (this.street) {
-      const sp = mag > 0.08 ? (run ? 6 : 2.7) * mag : 0;
+      // 벽에 막혀 제자리면 속도도 줄임 (걸음은 실제로 간 만큼만)
+      const sp = dt > 0 ? Math.min(ml, Math.hypot(w.pos.x - x0, w.pos.z - z0) / dt) : 0;
+      if (ml > 0.5 && sp < ml * 0.5) {
+        const k = Math.max(0.3, sp / ml);
+        w.vx *= 1 - (1 - k) * Math.min(1, dt * 12);
+        w.vz *= 1 - (1 - k) * Math.min(1, dt * 12);
+      }
       this.street.update(t, dt, { x: w.pos.x, y: w.pos.y, z: w.pos.z, face: w.face, speed: sp, camYaw: w.camYaw, hide: this.camD < 0.95 }, this.persp);
       return;
     }

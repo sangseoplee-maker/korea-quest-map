@@ -6,7 +6,7 @@ import * as THREE from "three";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
-const url = (f: string) => `${BASE}/street/${f}?v=${VER}`;
+export const url = (f: string) => `${BASE}/street/${f}?v=${VER}`;
 
 /** 재질 한 칸의 실제 크기(m) — scripts/street/textures.py의 S와 같아야 함 */
 export const GROUND_SIZE = [3.0, 2.4, 2.4, 1.84, 3.0, 2.4, 2.0, 2.4];

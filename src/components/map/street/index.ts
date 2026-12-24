@@ -25,6 +25,7 @@ import { Life, phase, type Ped } from "./crowd";
 import { buildWalls, facadeMaterial, patchFacadeHead, type AcSpot, type ShopSpot } from "./facade";
 import { hash, inPoly, StreetField, type Over } from "./field";
 import { buildHanok, hanokMaterial } from "./hanok";
+import { freeHuman, Human } from "./human";
 import { buildChunk, CH, chunkSteps, FAR, groundMaterial, setSeason } from "./ground";
 import { billboardMaterial, crowdDepth, crowdMaterial, objectMaterial, Pool, treeDepth, treeMaterial } from "./kitmat";
 import { CAR, dressLots, plantWoods, WOOD, placeShops, placeStreet, Spots, type Item, type Placed } from "./layout";
@@ -70,6 +71,7 @@ export interface StreetHost {
 export const Y0 = 0.5; // 거리 바닥 높이 (지도의 길 띠 높이와 맞춤)
 const DROP = 0.12; // 청계천 모형은 지도의 길 높이(0.62)에 맞춰져 있어 그만큼 내려 거리 바닥에 맞춤
 const TILE = 128;
+const GRIP = 1.13; // 우산 모형에서 손으로 쥐는 높이
 /** 궁궐 문을 열고 모형 벽에서 막히게 하는 지역 */
 const PALACE = new Set(["gyeongbok", "jongno"]);
 const isRural = (a: AreaMeta) => cityOf(a) === "gangwon" || cityOf(a) === "jeju";
@@ -684,7 +686,20 @@ export class StreetWorld {
     c.setHSL(hsl.h, hsl.s * 0.55, Math.min(0.78, hsl.l * 0.72)); // 옷감답게 가라앉힌 색
     const hair = look && look.hairColor < 4 ? ["#120e0c", "#33231a", "#6b4a2a", "#9a8250"][look.hairColor] : (HAIR_COLORS[look?.hairColor ?? 0] ?? "#120e0c");
     this.me = this.life.me(kind, "#" + c.getHexString(), hair, hanbok ? "#34406e" : undefined);
+    // 정밀한 내 아바타는 따로 받음. 다 받을 때까지(또는 못 받으면) 거리 사람 모형으로
+    const gen = ++this.meGen;
+    Human.load(look, Math.min(8, this.h.renderer.capabilities.getMaxAnisotropy()))
+      .then((m) => {
+        if (gen !== this.meGen) return m.dispose();
+        this.human?.dispose();
+        this.human = m;
+        m.group.visible = false;
+        this.scene.add(m.group);
+      })
+      .catch(() => 0);
   }
+  private human: Human | null = null;
+  private meGen = 0;
 
   /** 하늘·해·날씨 */
   setEnv(L: EnvLook, env: EnvState) {
@@ -1007,7 +1022,13 @@ export class StreetWorld {
     this.life.maxPeds = [120, 90, 64, 44][Math.min(3, this.q)];
     this.life.umbrella = U.uWet.value > 0.5;
     this.life.maxCars = [36, 28, 20, 14][Math.min(3, this.q)];
-    this.life.update(t, dt, p.x, p.z, p.camYaw, p.hide ? null : m, cam.position, () => {
+    const me = this.human;
+    if (me) {
+      me.update(dt, p, (x, z) => (this.firm ? this.foot(x, z, p.y + 0.3) : this.floor(x, z, p.y)), this.life.umbrella, this.sunDir);
+      const c = Math.cos(p.face), s = Math.sin(p.face), q = me.hand;
+      this.life.held = this.life.umbrella && !p.hide ? [p.x + c * q.x + s * q.z, p.y + q.y - GRIP, p.z - s * q.x + c * q.z, p.face] : null;
+    }
+    this.life.update(t, dt, p.x, p.z, p.camYaw, p.hide || me ? null : m, cam.position, () => {
       for (const i of this.parked) this.life.parked(i.k, i.x, i.y, i.z, i.ry, i.a, i.t, Math.hypot(i.x - p.x, i.z - p.z));
     });
   }
@@ -1106,6 +1127,10 @@ export class StreetWorld {
 
   dispose() {
     this.exit();
+    this.meGen++;
+    this.human?.dispose();
+    this.human = null;
+    freeHuman();
     this.life.dispose();
     this.sky.dispose();
     this.fall.dispose();

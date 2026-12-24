@@ -47,12 +47,16 @@ type Patch = {
   vert?: string;
   /** #include <beginnormal_vertex> 뒤 (objectNormal) */
   vertN?: string;
+  /** #include <skinning_vertex> 뒤 (뼈대로 옮긴 자리) */
+  vertSkin?: string;
   /** #include <project_vertex> 뒤 */
   vertEnd?: string;
   fragHead?: string;
   /** 색·거칠기·금속·법선(nView)·발광 정하기: diffuseColor, sRough, sMetal, sAO, sBounce, sEmis, sSpec, sF90(비스듬히 볼 때 반사) 사용 */
   frag: string;
   uniforms?: Record<string, THREE.IUniform>;
+  /** 햇빛 받는 셈 바꾸기: RE_Direct를 새로 정의 (살결·머리카락) */
+  light?: string;
 };
 
 /** MeshStandardMaterial에 거리 셰이더를 끼움 (그림자·안개·환경 반사는 three 것을 그대로 씀) */
@@ -62,6 +66,8 @@ export function streetMaterial(p: Patch, params: THREE.MeshStandardMaterialParam
     Object.assign(sh.uniforms, U, p.uniforms);
     sh.vertexShader = (p.vertHead ?? "") + "\nvarying vec3 vW;\n" + sh.vertexShader;
     if (p.vertN) sh.vertexShader = sh.vertexShader.replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\n" + p.vertN);
+    if (p.vertSkin) sh.vertexShader = sh.vertexShader.replace("#include <skinning_vertex>", "#include <skinning_vertex>\n" + p.vertSkin);
+    if (p.light) sh.fragmentShader = sh.fragmentShader.replace("#include <lights_physical_pars_fragment>", "#include <lights_physical_pars_fragment>\n" + p.light);
     sh.vertexShader = sh.vertexShader
       .replace("#include <begin_vertex>", "#include <begin_vertex>\n" + (p.vert ?? ""))
       .replace(

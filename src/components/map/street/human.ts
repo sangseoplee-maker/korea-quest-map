@@ -1,0 +1,449 @@
+/** 내 아바타: 진짜 사람 비례의 얼굴(살결·눈·속눈썹)·손·머리카락·옷을 뼈대(gait.ts)로 움직임.
+ *  모형·그림은 scripts/street/human.py (바탕 얼굴은 CC0, 특정 인물 아님). 걷기를 시작할 때 한 사람 치만 받음 */
+import * as THREE from "three";
+import type { AvatarLook } from "@/lib/avatar";
+import { HAIR_COLORS, OUTFIT_COLORS } from "@/lib/avatar";
+import { url } from "./assets";
+import { BONE, Gait, type GaitIn } from "./gait";
+import { streetMaterial } from "./lit";
+
+type Sex = "m" | "f";
+interface Head {
+  n: number;
+  k: number;
+  o: number[];
+  s: number;
+  [a: string]: number | number[];
+}
+interface Body {
+  geo: Map<string, THREE.BufferGeometry>;
+  rest: THREE.Vector3[];
+  skin: number[];
+  eye: number[];
+  hats: Record<string, number[]>;
+  skinC: THREE.Texture;
+  skinD: THREE.Texture;
+  hair: THREE.Texture;
+}
+
+async function image(f: string, srgb: boolean, aniso: number) {
+  const r = await fetch(url(f));
+  if (!r.ok) throw new Error(`${f} ${r.status}`);
+  const b = await createImageBitmap(await r.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+  const t = new THREE.Texture(b as unknown as HTMLImageElement);
+  t.flipY = false;
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.anisotropy = aniso;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
+type Meta = { bones: [string, number, number, number][]; skin: number[]; eye: number[]; hats: Record<string, number[]> };
+/** 조각 묶음 하나 (몸·머리 모양·옷·소품이 따로) */
+async function pack(name: string) {
+  const r = await fetch(url(`me/${name}.pack`));
+  if (!r.ok) throw new Error(`${name} ${r.status}`);
+  const z = await r.blob(), m = new Uint8Array(await z.slice(0, 2).arrayBuffer());
+  const buf = await new Response(m[0] === 0x1f && m[1] === 0x8b ? z.stream().pipeThrough(new DecompressionStream("gzip")) : z).arrayBuffer();
+  const dv = new DataView(buf);
+  if (dv.getUint32(0, true) !== 0x4b51484d) throw new Error("me magic");
+  const hl = dv.getUint32(4, true), o = 8 + hl;
+  const J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hl))) as { m: Record<string, Head> } & Meta;
+  const geo = new Map<string, THREE.BufferGeometry>();
+  for (const [nm, h] of Object.entries(J.m)) {
+    const g = new THREE.BufferGeometry(), n = h.n;
+    const p = new Uint16Array(buf, o + (h.pos as number), n * 3), P = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) P[i * 3 + a] = h.o[a] + p[i * 3 + a] * h.s;
+    g.setAttribute("position", new THREE.BufferAttribute(P, 3));
+    const i8 = (k: string, to: string, d = 3) => h[k] !== undefined && g.setAttribute(to, new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Int8Array(buf, o + (h[k] as number), n * 4), 4), d, 0, true));
+    const u8 = (k: string, to: string, norm: boolean) => h[k] !== undefined && g.setAttribute(to, new THREE.BufferAttribute(new Uint8Array(buf, o + (h[k] as number), n * 4), 4, norm));
+    i8("nor", "normal");
+    i8("tan", "aTan");
+    i8("blk", "aBlk");
+    u8("col", "aCol", true);
+    u8("aux", "aAux", true);
+    u8("ji", "skinIndex", false);
+    u8("jw", "skinWeight", true);
+    if (h.uv !== undefined) g.setAttribute("aUv", new THREE.BufferAttribute(new Uint16Array(buf, o + (h.uv as number), n * 2), 2, true));
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf, o + (h.idx as number), h.k), 1));
+    geo.set(nm, g);
+  }
+  return { geo, meta: J as Meta };
+}
+
+/** 오른팔·오른손은 왼쪽을 거울로 */
+function mirror(src: THREE.BufferGeometry) {
+  const g = src.clone();
+  for (const k of ["position", "normal"]) {
+    const a = g.getAttribute(k);
+    for (let i = 0; i < a.count; i++) a.setX(i, -a.getX(i));
+  }
+  const ji = g.getAttribute("skinIndex"), I = g.getIndex()!;
+  for (let i = 0; i < ji.count; i++) for (let k = 0; k < 4; k++) if (ji.getComponent(i, k) >= 13) ji.setComponent(i, k, ji.getComponent(i, k) + 3);
+  for (let i = 0; i < I.count; i += 3) {
+    const t = I.getX(i);
+    I.setX(i, I.getX(i + 1));
+    I.setX(i + 1, t);
+  }
+  return g;
+}
+
+const bodies = new Map<Sex, Promise<Body>>();
+const parts = new Map<string, Promise<THREE.BufferGeometry>>();
+function loadBody(sex: Sex, aniso: number): Promise<Body> {
+  let c = bodies.get(sex);
+  if (c) return c;
+  c = (async () => {
+    const [p, skinC, skinD, hair] = await Promise.all([pack(`${sex}-body`), image(`me/skin-${sex}-c.webp`, true, aniso), image(`me/skin-${sex}-d.webp`, false, aniso), image("me/hair.webp", false, aniso)]);
+    const { geo, meta } = p;
+    for (const nm of ["arm", "hand"]) geo.set(nm + "R", mirror(geo.get(nm)!));
+    return { geo, rest: meta.bones.map((b) => new THREE.Vector3(b[1], b[2], b[3])), skin: meta.skin, eye: meta.eye, hats: meta.hats, skinC, skinD, hair };
+  })();
+  bodies.set(sex, c);
+  c.catch(() => bodies.delete(sex));
+  return c;
+}
+function loadPart(name: string) {
+  let c = parts.get(name);
+  if (c) return c;
+  c = pack(name).then((p) => [...p.geo.values()][0]);
+  parts.set(name, c);
+  c.catch(() => parts.delete(name));
+  return c;
+}
+/** 그래픽 메모리 비우기 (걸어보기가 끝나고 한참 뒤) */
+export function freeHuman() {
+  for (const c of bodies.values())
+    c.then((b) => {
+      b.geo.forEach((g) => g.dispose());
+      for (const t of [b.skinC, b.skinD, b.hair]) t.dispose();
+    }).catch(() => 0);
+  for (const c of parts.values()) c.then((g) => g.dispose()).catch(() => 0);
+  bodies.clear();
+  parts.clear();
+}
+
+const lin = (h: string) => new THREE.Color(h);
+// 꾸미기의 살색·머리색을 실제 사람 빛깔로 (선형 rgb)
+const TONES = [[0.7, 0.45, 0.35], [0.61, 0.375, 0.272], [0.47, 0.268, 0.178], [0.29, 0.15, 0.092], [0.145, 0.073, 0.044]];
+const HAIRS = ["#0f0c0b", "#2a1a12", "#5c3a20", "#a88654"];
+
+const HEADV = `
+attribute vec4 aAux;
+#ifdef BLINK
+attribute vec3 aBlk; uniform float uBlink;
+#endif
+varying vec3 vL; varying vec4 vX;
+`;
+const BUMP = `
+vec3 bumpN(vec3 N, vec3 P, float h){
+  vec3 sx = dFdx(P), sy = dFdy(P); vec3 r1 = cross(sy, N), r2 = cross(N, sx); float d = dot(sx, r1);
+  vec3 g = sign(d) * (dFdx(h) * r1 + dFdy(h) * r2);
+  return normalize(abs(d) * N - g + N * 1e-9);
+}
+`;
+const PAR = "const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight";
+const ARG = "directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight";
+
+const UP = new THREE.Vector3(0, 1, 0);
+interface Uni {
+  [k: string]: THREE.IUniform;
+}
+
+function skinMaterial(b: Body, u: Uni) {
+  return streetMaterial(
+    {
+      key: "me-skin",
+      uniforms: { tC: { value: b.skinC }, tD: { value: b.skinD }, ...u },
+      vertHead: "#define BLINK\n" + HEADV + "attribute vec2 aUv; varying vec2 vU;",
+      vert: "transformed += aBlk * uBlink * 0.015875; vL = position; vX = aAux; vU = aUv;",
+      fragHead: "uniform sampler2D tC, tD; uniform vec3 uTone, uHair, uMean; varying vec3 vL; varying vec4 vX; varying vec2 vU; vec3 gN;" + BUMP,
+      light: `
+void RE_Direct_Skin(${PAR}) {
+  RE_Direct_Physical(${ARG});
+  // 살 속으로 번지는 빛: 붉은빛일수록 그늘 쪽으로 더 멀리
+  float nl = dot(gN, directLight.direction);
+  vec3 w = vec3(0.34, 0.13, 0.07);
+  vec3 s = clamp((nl + w) / (1.0 + w), 0.0, 1.0); s = s * s * (1.5 - 0.5 * s);
+  reflectedLight.directDiffuse += directLight.color * BRDF_Lambert(material.diffuseColor) * max(vec3(0.0), s - max(nl, 0.0)) * vec3(1.0, 0.72, 0.6);
+}
+#undef RE_Direct
+#define RE_Direct RE_Direct_Skin`,
+      frag: `
+  float plain = step(0.999, vU.x);
+  vec3 d = mix(texture2D(tD, vU).rgb, vec3(0.5, 0.0, 0.34), plain);
+  vec3 c = mix(texture2D(tC, vU).rgb, uMean * (0.92 + 0.10 * vn(vL.xy * 60.0 + vL.z * 47.0) + 0.06 * vn(vL.yz * 210.0)), plain);
+  c = pow(c / uMean, vec3(0.92)) * uMean * uTone;
+  diffuseColor.rgb = mix(c, uHair * 0.55, d.g);
+  sRough = mix(0.66, 0.36, d.b); sSpec = 0.028; sAO = 0.25 + 0.75 * vX.x; sBounce = 0.8;
+  sRefl = 0.35 + 0.65 * vX.x;
+  gN = normal;
+  float far = length(vViewPosition);
+  if (far < 5.0) normal = bumpN(normal, -vViewPosition, (d.r - 0.5) * 0.0011 * (1.0 - smoothstep(2.0, 5.0, far)));`,
+    },
+  );
+}
+
+function eyeMaterial(u: Uni) {
+  return streetMaterial({
+    key: "me-eye",
+    uniforms: u,
+    vertHead: "attribute vec3 aTan; varying vec3 vD; varying vec3 vE;",
+    vert: "vD = normal; vE = aTan;",
+    fragHead: "uniform vec2 uGaze; uniform vec3 uIris; varying vec3 vD; varying vec3 vE;",
+    frag: `
+  vec3 e = normalize(vD), g = normalize(vec3(sin(uGaze.x), sin(uGaze.y), 1.0));
+  float a = acos(clamp(dot(e, g), -1.0, 1.0)) / 0.50; // 1 = 홍채 가장자리
+  vec3 u1 = normalize(cross(vec3(0.0, 1.0, 0.0), g)), u2 = cross(g, u1);
+  vec2 q = vec2(dot(e, u1), dot(e, u2));
+  float th = atan(q.y, q.x);
+  float fw = fwidth(a) + 0.02;
+  // 흰자: 구석으로 갈수록 불그레하고 실핏줄
+  float cx = abs(vE.x);
+  vec3 sc = mix(vec3(0.60, 0.55, 0.51), vec3(0.50, 0.30, 0.25), smoothstep(0.45, 0.85, cx) * 0.8);
+  sc *= 1.0 - 0.10 * smoothstep(0.62, 0.72, vn(vec2(th * 7.0, a * 1.7) + 3.0)) * smoothstep(1.2, 2.0, a) * vec3(0.2, 1.0, 1.0);
+  // 홍채: 짙은 밤색, 바깥 테, 동공 둘레 밝은 결
+  float fib = vn(vec2(th * 14.0, a * 3.0)) * 0.6 + vn(vec2(th * 34.0, a * 6.0)) * 0.4;
+  vec3 ir = uIris * (0.45 + 1.1 * fib) * (0.7 + 0.8 * smoothstep(0.95, 0.45, a));
+  ir *= 1.0 - 0.75 * smoothstep(0.74, 1.0, a);
+  ir += uIris * 0.9 * smoothstep(0.1, -0.6, q.y / 0.3) * smoothstep(1.0, 0.5, a); // 각막에 모인 빛이 아래쪽 홍채를 밝힘
+  ir = mix(vec3(0.0015), ir, smoothstep(0.34 - fw, 0.34 + fw, a));
+  vec3 c = mix(ir, sc, smoothstep(1.0 - fw * 1.3, 1.0 + fw * 1.3, a));
+  // 위 눈꺼풀·속눈썹 그늘
+  float sh = smoothstep(0.02, 0.30, e.y) * 0.72 + smoothstep(0.12, 0.34, -e.y) * 0.3 + smoothstep(0.55, 0.9, cx) * 0.35;
+  c *= 1.0 - clamp(sh, 0.0, 0.85);
+  diffuseColor.rgb = c;
+  sRough = 0.07; sSpec = 0.035; sAO = 0.9 - 0.6 * clamp(sh, 0.0, 1.0); sRefl = 0.75 * (1.0 - 0.8 * clamp(sh, 0.0, 1.0)); sF90 = 0.5;`,
+  });
+}
+
+function hairMaterial(b: Body, u: Uni) {
+  return streetMaterial(
+    {
+      key: "me-hair",
+      uniforms: { tH: { value: b.hair }, ...u },
+      vertHead: "#define BLINK\n" + HEADV + "attribute vec2 aUv; attribute vec3 aTan; uniform vec3 uSway, uSunL; varying vec2 vU; varying vec3 vT;",
+      vert: "transformed += aBlk * uBlink * 0.015875; vL = position; vX = aAux; vU = aUv;",
+      vertN: "vec3 hT = aTan;",
+      vertSkin: `
+  #ifdef USE_SKINNING
+    hT = (bindMatrixInverse * skinMatrix * bindMatrix * vec4(hT, 0.0)).xyz;
+  #endif
+  transformed += uSway * aAux.x * aAux.x * (0.75 + 0.5 * aAux.z) * step(aAux.w, 0.002 + step(0.006, aAux.w)); vT = (modelViewMatrix * vec4(hT + vec3(0.0, -1e-4, 0.0), 0.0)).xyz;`,
+      vertEnd: "transformed += uSunL * 0.05; // 타래끼리는 그늘지지 않게 (그림자만 해 쪽으로 당겨 봄)",
+      fragHead: "uniform sampler2D tH; uniform vec3 uHair; uniform vec3 uHat; varying vec3 vL; varying vec4 vX; varying vec2 vU; varying vec3 vT; vec3 gT; float gS; float gA;",
+      light: `
+uniform vec3 uShine;
+void RE_Direct_Hair(${PAR}) {
+  vec3 L = directLight.direction, V = geometryViewDir, H = normalize(L + V + geometryNormal * 1e-3);
+  float nl = dot(geometryNormal, L), tl = dot(gT, L);
+  float df = mix(clamp(nl * 0.75 + 0.25, 0.0, 1.0), sqrt(max(0.0, 1.0 - tl * tl)), 0.3) * smoothstep(-0.35, 0.25, nl);
+  reflectedLight.directDiffuse += directLight.color * BRDF_Lambert(material.diffuseColor) * df * gA;
+  // 결 따라 도는 윤기 두 줄: 겉(흰빛)·속(머리빛)
+  vec3 t1 = normalize(gT + geometryNormal * (-0.10 + gS * 0.14)), t2 = normalize(gT + geometryNormal * (0.10 + gS * 0.20));
+  float a1 = dot(t1, H), a2 = dot(t2, H);
+  float s1 = pow(max(0.0, 1.0 - a1 * a1), 75.0), s2 = pow(max(0.0, 1.0 - a2 * a2), 14.0);
+  reflectedLight.directSpecular += directLight.color * smoothstep(-0.1, 0.35, nl) * gA * (vec3(0.024) * s1 + uShine * 0.09 * s2);
+}
+#undef RE_Direct
+#define RE_Direct RE_Direct_Hair`,
+      frag: `
+  float shell = step(0.0045, vX.w), lash = step(0.002, vX.w) * (1.0 - shell);
+  if (uHat.z > 0.5 && lash < 0.5 && vL.y - 1.632 - uHat.x - uHat.y * vL.z > -0.003) discard;
+  float a = 1.0, tone = 0.5;
+  if (shell < 0.5) {
+    vec4 t = texture2D(tH, vU);
+    float px = length(fwidth(vU) * vec2(1024.0, 512.0));
+    float fr = smoothstep(1.0, 5.0, px);
+    a = mix(clamp((t.r - 0.42) / max(fwidth(t.r), 0.05) + 0.5, 0.0, 1.0), clamp(t.r * 1.7, 0.0, 1.0), fr);
+    if (lash > 0.5) a = clamp(t.r * 1.3, 0.0, 1.0) * mix(1.0, 0.62, smoothstep(0.2, 1.0, vU.y)) * vX.y * step(vU.y, 0.99);
+    else a *= smoothstep(0.0, 0.07, vU.y + (t.g - 0.5) * 0.07); // 뿌리는 올올이 돋아남
+    if (a < 0.08) discard;
+    tone = t.g;
+  } else {
+    vec3 cr = cross(normalize(vT + vec3(0.0, 1e-5, 0.0)), normal);
+    float s = dot(-vViewPosition, cr) * 900.0;
+    tone = 0.12 + 0.55 * vn(vec2(s, vL.y * 14.0)) + 0.25 * (vn(vec2(s * 0.23, vL.y * 5.0)) - 0.5);
+  }
+  diffuseColor.a = a;
+  gT = normalize(vT + vec3(0.0, 1e-5, 0.0));
+  gS = tone - 0.5 + (vX.z - 0.5) * 0.2;
+  gA = mix(0.25, 1.0, vX.y) * (1.0 - 0.25 * shell);
+  float root = lash > 0.5 ? 0.35 : mix(0.55, 1.0, smoothstep(0.0, 0.3, vU.y + shell));
+  diffuseColor.rgb = uHair * (0.55 + 0.8 * tone) * (0.9 + 0.2 * vX.z) * root * mix(0.45, 1.0, vX.y);
+  if (lash > 0.5) { diffuseColor.rgb = vec3(0.006, 0.004, 0.003); gA = 0.2; }
+  sRough = 0.52; sSpec = 0.03; sF90 = 0.25; sAO = 0.2 + 0.8 * vX.y; sRefl = 0.55 * vX.y; sBounce = 0.6;`,
+    },
+    { side: THREE.DoubleSide, alphaToCoverage: true },
+  );
+}
+
+function clothMaterial(u: Uni) {
+  return streetMaterial(
+    {
+      key: "me-cloth",
+      uniforms: u,
+      vertHead: "attribute vec4 aAux, aCol; uniform vec3 uSway; uniform vec3 uLeg[6]; varying vec3 vL; varying vec4 vX; varying vec4 vC;",
+      vert: "vL = position; vX = aAux; vC = aCol;",
+      vertSkin: `
+  if (aAux.x > 0.01 || aAux.y > 0.01) { // 치마·긴 옷자락: 다리에 밀리고 바람에 뒤처짐
+    transformed += vec3(uSway.x, 0.0, uSway.z) * aAux.y * 1.1;
+    // 그 높이에서 두 다리를 감싸는 둘레 밖으로 (다리가 천을 뚫지 않게)
+    vec2 c0 = (uLeg[0].xz + uLeg[3].xz) * 0.5, dv = transformed.xz - c0;
+    float ro = length(dv), su = 0.0; dv /= max(ro, 1e-3);
+    for (int i = 0; i < 2; i++) {
+      vec3 A = uLeg[i * 3], K = uLeg[i * 3 + 1], F = uLeg[i * 3 + 2];
+      float y = transformed.y, th = clamp((A.y - y) / max(A.y - K.y, 0.05), 0.0, 1.0), sh = clamp((K.y - y) / max(K.y - F.y, 0.05), 0.0, 1.0);
+      vec3 c = y > K.y ? mix(A, K, th) : mix(K, F, sh);
+      float rr = y > K.y ? mix(0.105, 0.078, th) : mix(0.078, 0.062, sh);
+      rr += 0.085 * exp(-pow((y - F.y + 0.01) / 0.10, 2.0)); // 신발
+      su = max(su, dot(c.xz - c0, dv) + rr + 0.012);
+    }
+    float d = su - ro, push = d > 0.05 ? d : d > -0.05 ? (d + 0.05) * (d + 0.05) * 5.0 : 0.0;
+    transformed.xz += dv * push * aAux.x;
+  }`,
+      fragHead: "uniform vec3 uTop, uBot, uAcc, uTone, uMean; varying vec3 vL; varying vec4 vX; varying vec4 vC;" + BUMP,
+      frag: `
+  float ti = floor(vC.a * 255.0 + 0.5), mt = floor(vX.w * 255.0 + 0.5);
+  float ao = vX.z;
+  vec3 t = ti < 0.5 ? vec3(1.0) : ti < 1.5 ? uTop : ti < 2.5 ? uBot : ti > 4.5 ? uAcc : uMean * uTone;
+  vec3 c = pow(vC.rgb, vec3(2.2)) * t;
+  float d = length(vViewPosition), near = 1.0 - smoothstep(1.5, 6.0, d);
+  float h = 0.0; sRough = 0.9; sSpec = 0.035;
+  bool cloth = mt < 1.5 && !(ti > 3.5 && ti < 4.5);
+  if (cloth) {
+    // 올 결 + 큰 주름 + 팔꿈치·무릎·허리 잔주름
+    vec3 q = vL;
+    float w1 = vn(vec2(q.x * 7.0 + q.z * 5.0, q.y * 15.0) + 4.0) , w2 = vn(vec2(q.x * 21.0 - q.z * 17.0, q.y * 38.0));
+    float j = exp(-pow((q.y - 1.13) / 0.075, 2.0)) * step(0.19, abs(q.x)) + exp(-pow((q.y - 0.52) / 0.07, 2.0)) + exp(-pow((q.y - 0.13) / 0.05, 2.0)) + 0.6 * exp(-pow((q.y - 0.95) / 0.06, 2.0));
+    h = 0.0045 * w1 + (0.0016 + 0.0030 * j) * (1.0 - abs(2.0 * w2 - 1.0));
+    float weave = mt > 0.5 ? vn(vec2((q.x + q.z) * 900.0, q.y * 260.0)) : vn(q.xy * 620.0 + q.z * 410.0);
+    c *= 1.0 + (weave - 0.5) * (mt > 0.5 ? 0.42 : 0.26) * near + (vn(q.xy * 6.0 + q.z * 5.0) - 0.5) * 0.10;
+    if (mt > 0.5 && ti > 1.5) c *= 0.86 + 0.42 * smoothstep(0.55, 0.9, vn(q.xy * vec2(9.0, 4.0) + q.z * 6.0)) * smoothstep(0.35, 0.8, q.y); // 물 빠진 바지
+    sF90 = 0.6;
+  } else if (mt > 1.5 && mt < 2.5) { sRough = 0.55; sSpec = 0.04; c *= 0.9 + 0.2 * vn(vL.xz * 90.0); c *= mix(0.45, 1.0, smoothstep(0.002, 0.02, vL.y)); }
+  else if (mt > 2.5) { sRough = 0.22; sSpec = 0.06; }
+  else { sRough = 0.5; sSpec = 0.028; }
+  if (cloth && near > 0.0) normal = bumpN(normal, -vViewPosition, h * near);
+  sAO = 0.3 + 0.7 * ao; c *= mix(0.55, 1.0, ao); sBounce = 0.9;
+  // 옷감 테두리에 살짝 도는 솜털 빛
+  float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
+  if (cloth) c *= 1.0 + 0.7 * fr;
+  diffuseColor.rgb = c;
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.62, uWet * 0.6 * step(0.5, float(cloth)));`,
+    },
+    { side: THREE.DoubleSide },
+  );
+}
+
+/** 꾸미기 → 남녀 몸·머리·옷 */
+export function pickBody(l: AvatarLook | null): { sex: Sex; hair: string; outfit: string } {
+  if (!l) return { sex: "m", hair: "short", outfit: "hoodie" };
+  const male = (l.hair === "short" || l.hair === "spiky") && l.outfit !== "dress";
+  const outfit = l.outfit === "hanbok" ? (male ? "robe" : "hanbok") : l.outfit;
+  return { sex: male ? "m" : "f", hair: !male && l.hair === "spiky" ? "short" : l.hair, outfit };
+}
+
+export class Human {
+  group = new THREE.Group();
+  gait: Gait;
+  private bones: THREE.Bone[];
+  private legs = Array.from({ length: 6 }, () => new THREE.Vector3());
+  private u: Uni;
+  private mats: THREE.Material[] = [];
+  private skel: THREE.Skeleton;
+
+  static async load(look: AvatarLook | null, aniso: number) {
+    const p = pickBody(look), hat = look?.hat ?? "none", acc = look?.acc ?? "none";
+    const names = ["hair_" + p.hair, "o_" + p.outfit];
+    if (hat !== "none") names.push("x_" + hat);
+    if (acc === "glasses" || acc === "camera" || acc === "backpack") names.push("x_" + acc);
+    const [b, ...g] = await Promise.all([loadBody(p.sex, aniso), ...names.map((n) => loadPart(`${p.sex}-${n}`))]);
+    return new Human(b, look, p.outfit, names.map((n, i) => [n, g[i]]));
+  }
+
+  private constructor(b: Body, look: AvatarLook | null, outfit: string, extra: [string, THREE.BufferGeometry][]) {
+    this.gait = new Gait(b.rest);
+    this.bones = b.rest.map((r) => {
+      const o = new THREE.Bone();
+      o.position.copy(r);
+      this.group.add(o);
+      return o;
+    });
+    this.skel = new THREE.Skeleton(this.bones, b.rest.map((r) => new THREE.Matrix4().makeTranslation(-r.x, -r.y, -r.z)));
+    const tone = TONES[look?.skin ?? 1] ?? TONES[1];
+    const hc = lin(HAIRS[look?.hairColor ?? 0] ?? HAIR_COLORS[look?.hairColor ?? 0]);
+    const cloth = (i: number, sat: number, light: number) => {
+      const c = lin(OUTFIT_COLORS[i] ?? "#2f3542"), h = { h: 0, s: 0, l: 0 };
+      c.getHSL(h);
+      return c.setHSL(h.h, h.s * sat, Math.min(0.72, h.l * light));
+    };
+    const oc = look?.outfitColor ?? 7, top = outfit === "suit" && oc === 7 ? lin("#262b36") : cloth(oc, 0.6, 0.66);
+    const bot = outfit === "suit" ? top.clone().multiplyScalar(0.92) : outfit === "hanbok" ? lin("#34406e") : outfit === "dress" ? top.clone() : outfit === "hoodie" ? lin("#2c3444") : lin("#35425a");
+    const hat = look?.hat ?? "none", hp = b.hats[hat];
+    this.u = {
+      uTone: { value: new THREE.Vector3(tone[0] / b.skin[0], tone[1] / b.skin[1], tone[2] / b.skin[2]) },
+      uMean: { value: new THREE.Vector3(...b.skin) },
+      uHair: { value: hc },
+      uShine: { value: hc.clone().lerp(new THREE.Color(0.35, 0.24, 0.17), 0.45) },
+      uIris: { value: new THREE.Color(0.05, 0.022, 0.0105) },
+      uHat: { value: hp ? new THREE.Vector3(hp[0], hp[1], 1) : new THREE.Vector3() },
+      uBlink: { value: 0 },
+      uGaze: { value: this.gait.gaze },
+      uSway: { value: this.gait.sway },
+      uSunL: { value: new THREE.Vector3(0, 1, 0) },
+      uLeg: { value: this.legs },
+      uTop: { value: top },
+      uBot: { value: bot },
+      uAcc: { value: hat === "cap" || hat === "beanie" ? cloth((oc + 3) % 8, 0.35, 0.45) : lin("#2b3138") },
+    };
+    const skin = skinMaterial(b, this.u), eye = eyeMaterial(this.u), hm = hairMaterial(b, this.u), cm = clothMaterial(this.u);
+    this.mats = [skin, eye, hm, cm];
+    const add = (n: string, m: THREE.Material, shadow = true) => {
+      const g = b.geo.get(n) ?? extra.find((e) => e[0] === n)![1];
+      const s = new THREE.SkinnedMesh(g, m);
+      s.bind(this.skel, new THREE.Matrix4());
+      s.frustumCulled = false;
+      s.castShadow = shadow;
+      s.receiveShadow = true;
+      s.name = n;
+      this.group.add(s);
+    };
+    add("head", skin);
+    for (const n of outfit === "tee" || outfit === "dress" ? ["hand", "arm"] : ["hand"]) {
+      add(n, skin);
+      add(n + "R", skin);
+    }
+    add("eye", eye, false);
+    add("lash", hm, false);
+    for (const [n] of extra) add(n, n.startsWith("hair_") ? hm : cm);
+    this.group.name = "me";
+  }
+
+  /** sun: 해 쪽 (세계) */
+  update(dt: number, p: GaitIn & { hide?: boolean }, ground: (x: number, z: number) => number, umbrella: boolean, sun: THREE.Vector3) {
+    const g = this.gait, B = BONE;
+    g.update(dt, p, ground, umbrella);
+    for (let i = 0; i < this.bones.length; i++) {
+      this.bones[i].position.copy(g.pos[i]);
+      this.bones[i].quaternion.copy(g.rot[i]);
+    }
+    [B.thighL, B.shinL, B.footL, B.thighR, B.shinR, B.footR].forEach((b, i) => this.legs[i].copy(g.pos[b]));
+    this.u.uBlink.value = g.blink;
+    (this.u.uSunL.value as THREE.Vector3).copy(sun).applyAxisAngle(UP, -p.face);
+    this.group.position.set(p.x, p.y, p.z);
+    this.group.rotation.y = p.face;
+    this.group.visible = !p.hide;
+  }
+  /** 오른손 자리 (아바타 기준) */
+  get hand() {
+    return this.gait.pos[BONE.handR];
+  }
+  dispose() {
+    this.group.removeFromParent();
+    this.mats.forEach((m) => m.dispose());
+    this.skel.dispose();
+  }
+}
