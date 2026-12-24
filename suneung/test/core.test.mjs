@@ -75,6 +75,10 @@ test('합치기: 초기화한 기록은 되살아나지 않고, 그 뒤 기록�
   const fresh = C.blankState(); Object.assign(fresh, { grade: 2, at: 400 }); const m = C.mergeState(fresh, old); assert.equal(m.grade, 2); assert.equal(m.per[1].cur.kor.made, 45);
   const done = C.blankState(); done.at = 400; done.per[1].rec.push([60, 'x', 'kor', 2, 1, 9, '', 'u']); assert.equal(C.mergeState(done, old).per[1].cur.kor, undefined);
 });
+test('바뀐 문항을 세트에서 빼도 나머지 답이 제자리에 남는다', () => {
+  const s = { items: [['kor', 'a'], ['kor', 'b'], ['kor', 'c'], ['kor', 'd']], pts: [2, 3, 2, 3], ans: { 0: 1, 1: 4, 3: 2 }, sec: { 0: 9, 1: 5, 2: 7, 3: 3 }, conf: { 3: 1 }, res: { 1: { ok: 0 }, 3: { ok: 1 } } };
+  C.dropItem(s, 1); assert.deepEqual([s.items.map((x) => x[1]).join(''), s.pts, s.ans, s.sec, s.conf, s.res], ['acd', [2, 2, 3], { 0: 1, 2: 2 }, { 0: 9, 1: 7, 2: 3 }, { 2: 1 }, { 2: { ok: 1 } }]);
+});
 test('수식 읽기', () => {
   assert.equal(C.readTex('\\dfrac{2}{3}'), '3 분의 2'); assert.match(C.readTex('x^2+3x=0'), /x 제곱 더하기 3x 은 0/); assert.match(C.readTex('\\sqrt{3}'), /루트 3/);
   assert(!/[\\{}$^_]/.test(C.plain('값은 $\\int_0^2 (x^2-1)\\,dx=\\dfrac{2}{3}$이고 \\$25이다.')));

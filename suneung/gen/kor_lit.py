@@ -36,6 +36,21 @@ PA = {
     'refl': ('일상의 경험에서 얻은 깨달음을 삶의 태도로 넓혀 가고 있다', '경험에서 깨달음을 끌어낸다')}
 PAF = ['여러 인물이 번갈아 서술자가 되어 같은 사건을 서로 다르게 전하고 있다', '꿈과 현실을 오가는 짜임으로 신비로운 분위기를 만들고 있다', '편지를 주고받는 형식으로 인물의 갈등을 드러내고 있다', '서로 다른 곳에서 같은 때에 벌어지는 두 사건을 나란히 보여 주고 있다', '역사적 사실을 늘어놓아 인물의 업적을 기리고 있다']
 
+# 그 작품에 없는 특징을 골랐을 때 들려줄 까닭
+VX = {
+    'rep': '비슷한 말이나 문장 짜임이 되풀이되는 곳이 없다.', 'sym': '처음과 끝의 짜임이 서로 다르다.', 'nat': '화자의 마음을 자연물에 기대어 나타내지 않았다.', 'iro': '겉으로 한 말과 속마음이 반대가 되는 곳이 없다.',
+    'pol': '대상을 높이는 말씨를 쓰지 않았다.', 'imit': '소리나 모양을 흉내 낸 말이 나오지 않는다.', 'col': '색채를 나타내는 말이 나오지 않는다.', 'addr': '대상을 부르거나 대상에게 말을 건네는 곳이 없다.',
+    'will': '굳은 다짐을 드러내는 단호한 말씨가 아니다.', 'para': '앞뒤가 어긋나 보이는 표현이 쓰이지 않았다.', 'time': '시간이나 계절이 바뀌는 흐름이 나타나지 않는다.', 'q': '묻는 형식의 문장이 쓰이지 않았다.', 'sense': '감각을 앞세운 묘사보다 생각이나 정서를 말하는 데 무게가 있다.'}
+VAF = [('우스꽝스러운 말로 대상을 비웃으며 잘못을 꾸짖고 있다', '대상을 비웃거나 꾸짖는 태도가 아니다.'), ('역사 속의 인물을 차례로 불러내어 업적을 기리고 있다', '역사 속 인물의 업적을 기리는 내용이 없다.'), ('사물의 이름을 길게 늘어놓아 웃음을 자아내고 있다', '사물의 이름을 늘어놓아 웃음을 주는 곳이 없다.')]
+PAX = ['한 서술자가 끝까지 이야기를 이끈다.', '꿈속의 일이 나오지 않고 현실의 일만 다룬다.', '편지가 오가는 장면이 없다.', '한 흐름의 이야기를 따라갈 뿐, 다른 곳의 사건을 함께 보여 주지 않는다.', '역사적 사실을 늘어놓거나 업적을 기리는 내용이 없다.']
+
+
+def pno(p, x):
+    out = 'o3' in p['yes']
+    return {'i1': '이야기 속에 서술자 ‘나’가 나오지 않고, 작품 밖의 서술자가 전한다.', 'i1o': '이야기 속에 서술자 ‘나’가 나오지 않고, 작품 밖의 서술자가 전한다.' if out else '‘나’가 다른 인물을 지켜보고 전하는 글이 아니다.',
+            'o3': '글 속의 ‘나’가 직접 말하고 있다.' if {'i1', 'i1o'} & {*p['yes']} else '글쓴이가 자기 생각을 직접 말하고 있다.', 'dial': '인물끼리 주고받는 대화가 이야기를 이끌지 않는다.', 'inner': '인물의 속마음을 바로 알려 주기보다 말과 행동으로 짐작하게 한다.' if out else '마음속 갈등을 드러내는 데 초점을 둔 글이 아니다.',
+            'obj': '뜻을 담아 주제를 드러내는 중심 사물이 따로 없다.', 'past': '지난 일을 떠올리는 부분 없이 눈앞의 일이나 생각을 전한다.', 'time': '사건의 차례가 아니라 생각의 흐름을 따라 이어진다.' if p['kind'] == '수필' else '이야기가 사건이 일어난 차례대로만 이어지지 않는다.', 'ed': '서술자는 사건을 전할 뿐 자기 판단을 덧붙이지 않는다.' if out else '‘나’는 글 속의 인물이지, 이야기 밖에서 끼어드는 서술자가 아니다.', 'refl': '경험에서 교훈을 끌어내지 않고 인물의 상황을 보여 주는 데 그친다.' if p['kind'] != '수필' else '자신의 경험에서 깨달음을 끌어내는 흐름이 아니다.'}[x]
+
 
 def load(fn):
     P, c = {}, None; mode = ''
@@ -96,16 +111,17 @@ def e_mean(g, ps, k, used):
 
 def e_expr(g, ps, k):
     """한 작품의 표현·서술 특징"""
-    p = ps[k]; vs = p['id'] in V; D = VA if vs else PA; pos = g.random() < .6 or len(p['yes']) < 4
+    p = ps[k]; vs = p['id'] in V; D = VA if vs else PA; paf = [x for x in PAF if not (p['id'] == 'escape' and '편지' in x)]; pos = g.random() < .6 or len(p['yes']) < 4
+    nx = (lambda a: VX[a]) if vs else (lambda a: pno(p, a))
     no = [a for a in D if a not in p['yes'] + p['may']]
     if not vs and 'i1' in p['yes']: no = [a for a in no if a != 'i1o']
     if pos:
-        r = g.choice(p['yes']); w = [(D[a][0] + '.', f'이 작품에서는 찾을 수 없는 특징이다.', '표현 특징의 착각') for a in g.sample(no, min(len(no), 4 if vs else 3))]
-        if len(w) < 4: w += [(x + '.', '이 작품에서는 찾을 수 없는 특징이다.', '서술 특징의 착각') for x in g.sample(PAF, 4 - len(w))]
+        r = g.choice(p['yes']); w = [(D[a][0] + '.', nx(a), '표현 특징의 착각') for a in g.sample(no, min(len(no), 4 if vs else 3))]
+        if len(w) < 4: w += [(x + '.', y, '표현 특징의 착각' if vs else '서술 특징의 착각') for x, y in g.sample(VAF if vs else [(x, PAX[PAF.index(x)]) for x in paf], 4 - len(w))]
         b = mc(g, (D[r][0] + '.', D[r][1] + '.'), w)
     else:
-        x = g.choice(no) if vs or g.random() < .5 else None; r = x or 'x'; t = D[x][0] if x else g.choice(PAF)
-        b = mc(g, (t + '.', '이 작품에서는 찾을 수 없는 특징이다.'), [(D[a][0] + '.', D[a][1] + '.', '맞는 설명을 틀렸다고 판단') for a in g.sample(p['yes'], 4)])
+        x = g.choice(no) if vs or g.random() < .5 else None; r = x or 'x'; t = D[x][0] if x else g.choice(paf)
+        b = mc(g, (t + '.', nx(x) if x else PAX[PAF.index(t)]), [(D[a][0] + '.', D[a][1] + '.', '맞는 설명을 틀렸다고 판단') for a in g.sample(p['yes'], 4)])
     tgt = LAB[k] if len(ps) > 1 else '윗글'
     return base('expr', p['lv'] - (g.random() < .5), f'{tgt}의 {"표현상" if vs else "서술상"} 특징으로 {"가장 적절한" if pos else "적절하지 않은"} 것은?', b, type='표현상의 특징' if vs else '서술상의 특징', key='선택지를 “방법”과 “효과”로 나누어 방법이 작품에 실제로 있는지부터 확인한다.', app='묻는 문장, 부르는 말, 되풀이되는 구절처럼 눈에 보이는 표지를 먼저 찾는다.' if vs else '서술자가 작품 안에 있는지 밖에 있는지, 속마음을 직접 말하는지부터 정한다.', sol=f'{CIRC[b["ans"]]} {b["why"][b["ans"]]}', tip='방법이 작품에 없으면 효과가 그럴듯해도 틀린 선택지이다.', v=f'{p["id"]}{r}{"t" if pos else "f"}')
 

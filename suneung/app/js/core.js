@@ -73,6 +73,11 @@ function afterWipe(p, w) {
   for (const r of p.rec) { const k = weekKey(new Date(r[0])); p.xp[k] = (p.xp[k] || 0) + xpFor(r[3], r[4]); }
 }
 const union = (a, b) => [...new Map([...a, ...b].map((x) => [JSON.stringify(x), x])).values()];
+/** 풀던 세트에서 n번째 문항을 뺀다. 답·시간·채점은 차례 번호로 적혀 있어 뒤의 것을 한 칸씩 당긴다. */
+export function dropItem(set, n) {
+  set.items.splice(n, 1); set.pts?.splice?.(n, 1);
+  for (const k of ['ans', 'sec', 'conf', 'res']) if (set[k]) set[k] = Object.fromEntries(Object.entries(set[k]).filter(([i]) => +i !== n).map(([i, v]) => [+i > n ? i - 1 : i, v]));
+}
 /** 두 기기의 기록을 합친다. 풀이 기록은 시각+문항으로 하나씩만 남기고, 한쪽에서 초기화한 기록은 되살리지 않는다. */
 export function mergeState(a, b) {
   const [n, o] = ((a.at || 0) >= (b.at || 0) ? [a, b] : [b, a]).map((x) => migrate(JSON.parse(JSON.stringify(x)))), out = n;

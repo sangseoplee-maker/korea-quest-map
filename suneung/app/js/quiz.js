@@ -1,5 +1,5 @@
 // 풀이 화면: 연습·모의고사·복습·대결을 한 틀로 다룬다.
-import { SUBJECTS, LEVELS, dayKey, weekKey, xpFor, nextReview, recLevel, responses, mockGrade, lecture, sentences, plain, rivalPlay, RIVALS, rng, iga } from './core.js';
+import { SUBJECTS, LEVELS, dayKey, weekKey, xpFor, nextReview, recLevel, responses, mockGrade, lecture, sentences, plain, rivalPlay, RIVALS, rng, iga, dropItem } from './core.js';
 import { meta, question, answer } from './data.js';
 import { state, me, save } from './store.js';
 import { esc, rich, passage, box, mmss, dur, icon, CIRC, num } from './render.js';
@@ -38,7 +38,7 @@ function open(set) {
 const clock = () => (Q.limit ? mmss(Math.max(0, Q.limit - Q.t)) : mmss(Q.sec[Q.cur] || 0));
 function shut() {
   clearInterval(tick); stopAll(); player = null; cur = null;
-  state().open = ''; if (Q?.end) delete me().cur[Q.k];
+  state().open = ''; if (Q && (Q.end || !Q.items.length)) delete me().cur[Q.k];
   Q = null; save();
   root().hidden = true; root().innerHTML = ''; $('#shell').inert = false; document.documentElement.style.overflow = '';
   done();
@@ -74,7 +74,7 @@ async function show(n) {
     $('.qbody').innerHTML = '<div class="qin"><p>문제 파일을 받지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.</p><button class="btn" data-a="q-go" data-n="' + n + '">다시 받기</button></div>'; return;
   }
   if (Q !== set || Q.cur !== n) return;
-  if (!q) { Q.items.splice(n, 1); Q.pts?.splice(n, 1); toast('문항이 새로 바뀌어 건너뛰었어요.'); if (!Q.items.length) return shut(); return show(Math.min(n, Q.items.length - 1)); }
+  if (!q) { dropItem(Q, n); toast('문항이 새로 바뀌어 건너뛰었어요.'); if (!Q.items.length) return shut(); return show(Math.min(n, Q.items.length - 1)); }
   cur = { q, a };
   (me().seen[q.s] ||= {})[q.fam] ||= Date.now(); // 문제를 연 순간 이 문항군은 본 것으로 적는다
   save(); paint();
