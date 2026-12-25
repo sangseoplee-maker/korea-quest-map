@@ -153,14 +153,25 @@ def car(name, targets):
     # 속(실내·바퀴집)이 비쳐 보이지 않게 어두운 덩어리
     f = lambda P: body(P) + 0.05
     raw.append((f, nets(f, lo, hi, 0.06), "#0b0b0c", 0, MATTE, 0.06))
+    # 가벼운 모형: 창·등을 파내지 않고 매끈한 차체 겉에 얇은 판으로 얹음 — 파낸 턱이 있으면 면을 줄일 때 차체가 무너짐
+    shell = lambda P: np.maximum(body(P), -arch(P))
+    light = [(shell, nets(shell, lo, hi, 0.0185), "#ffffff", 1, PAINT, 0.5)]
+    for r, t, c, m in regs:
+        up = 0.012 if m == GLASS else 0.008
+        f = lambda P, r=r, up=up: np.maximum(np.maximum(body(P) - up, r(P)), -arch(P))
+        v, t2 = nets(f, lo, hi, 0.026)
+        t2 = t2[(body(v[t2]) > up - 0.012).all(1)]  # 겉으로 나온 면만
+        i, inv = np.unique(t2, return_inverse=True)
+        light.append((f, (v[i], inv.reshape(-1, 3)), c, 0, m, 0.17 if m == GLASS else 0.045))
+    light.append((raw[-1][0], nets(raw[-1][0], lo, hi, 0.06), "#0b0b0c", 0, MATTE, 0.05))
     whole = lambda P: np.minimum(cutAll(P), P[..., 1])
     lods = []
     for tg in targets:
         parts = []
-        for f, (v, t), c, tint, m, w in raw:
+        for f, (v, t), c, tint, m, w in raw if tg > 3000 else light:
             v2, t2 = decimate(v, t, int(tg * w))
             n = grad(f if m != PAINT else body, v2, 0.012)
-            if m == PAINT:  # 파인 턱은 본래 모양 법선이 아니라 제 모양 법선
+            if m == PAINT and tg > 3000:  # 파인 턱은 본래 모양 법선이 아니라 제 모양 법선
                 far = np.abs(body(v2)) > 0.008
                 n = np.where(far[:, None], grad(cutAll, v2, 0.012), n)
             ao = occl(whole, v2 + n * 0.01, n, (0.06, 0.15, 0.3, 0.5), 0.9)
@@ -350,7 +361,7 @@ def scooter(targets):
 
 def build(name):
     if name in SPEC:
-        return car(name, [5200, 1100])
+        return car(name, [5200, 1500])
     if name == "scooter":
         return scooter([1600])
     return boxy(name, [5600 if name == "bus" else 4200, 1200])

@@ -259,7 +259,7 @@ export function realFacadeMaterial(u: typeof FACADE = FACADE) {
       "attribute vec3 aBld;\nvarying vec3 vWPos;\nvarying vec3 vWN;\nvarying vec3 vBld;\n" +
       sh.vertexShader.replace(
         "#include <project_vertex>",
-        "#include <project_vertex>\n  vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\n  vWN = normalize(mat3(modelMatrix) * objectNormal);\n  vBld = aBld;",
+        "#include <project_vertex>\n  vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\n  vWN = normalize(mat3(modelMatrix) * objectNormal + vec3(0.0, 1e-9, 0.0));\n  vBld = aBld;",
       );
     sh.fragmentShader = (FRAG_HEAD + sh.fragmentShader)
       .replace("#include <color_fragment>", FRAG_COLOR)

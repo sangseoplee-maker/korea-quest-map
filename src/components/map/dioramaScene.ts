@@ -3,6 +3,7 @@
  * 나무·사람은 걸어보기의 모형(public/street/kit.pack)을 받아 심음. 못 받으면 예전처럼 간단한 모양으로.
  */
 import * as THREE from "three";
+import "./safeShader";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { buildDioramaAny } from "./dioramaAll";
 import { BUILD11 } from "./dioramaModels10";

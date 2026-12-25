@@ -1,6 +1,7 @@
 /** 아바타 사진관: 내 정보·꾸미기의 큰 미리보기. 걸어보기와 같은 사람(human.ts)을 사진관 조명으로 비춤.
  *  얼굴 목록의 작은 사진(public/street/me/p-*.webp)도 이것으로 찍음 (scripts/street/portraits.mjs) */
 import * as THREE from "three";
+import "../safeShader";
 import type { AvatarLook } from "@/lib/avatar";
 import { Human, keepFace, pickBody } from "./human";
 import { U } from "./lit";

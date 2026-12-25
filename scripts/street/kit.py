@@ -1,5 +1,6 @@
 """걸어보기 모형 묶음 만들기: 사람·차·나무·소품을 한 파일로 → public/street/kit.pack (머리 JSON + 이진)
   python3 scripts/street/kit.py            (전부, 1~2분)
+  python3 scripts/street/kit.py c_sedan …  (그것만 다시 만들어 묶음에 바꿔 넣음)
 정점 20바이트: 자리 int16×3(+빈칸) · 법선 int8×3(+빈칸) · 색 uint8×4(rgb는 sRGB, a는 물들임 번호) · 무게 uint8×4
 머리: {"m": {이름: [[정점 시작, 정점 수, 번호 시작, 번호 수, 자리 배율], …LOD]}, "v": 정점 수}. 번호는 uint16(LOD 안 기준)."""
 import gzip, json, os, struct, sys, time
@@ -17,6 +18,13 @@ def pack(items, f):
     for name, lods in items.items():
         rows = []
         for l in lods:
+            if isinstance(l, tuple):  # 풀어 둔 그대로
+                vb.append(l[1].tobytes())
+                ib.append(l[2].tobytes())
+                rows.append([nv, len(l[1]), ni, l[2].size, l[3], *l[4]])
+                nv += len(l[1])
+                ni += l[2].size
+                continue
             P, N, C, L, T = l["pos"], l["nor"], l["col"], l["limb"], l["idx"]
             N = np.nan_to_num(N)
             sc = float(np.abs(P).max()) / 32000
@@ -52,6 +60,24 @@ def _person(n):
     return people.build(n, [6000, 1500, 420])
 
 
+def unpack(f):
+    """묶음을 풀어 pack()에 다시 넣을 수 있는 꼴로"""
+    b = gzip.decompress(open(f, "rb").read())
+    hl = struct.unpack_from("<II", b)[1]
+    h = json.loads(b[8 : 8 + hl])
+    v = np.frombuffer(b, np.uint8, h["v"] * 20, 8 + hl).reshape(-1, 20)
+    ix = np.frombuffer(b, "<u2", offset=8 + hl + h["v"] * 20)
+    return {n: [("raw", v[r[0] : r[0] + r[1]], ix[r[2] : r[2] + r[3]], r[4], r[5:]) for r in rows] for n, rows in h["m"].items()}
+
+
+def some(names):
+    f = os.path.join(OUT, "kit.pack")
+    items = unpack(f)
+    for n in names:
+        items[n] = cars.build(n[2:]) if n[0] == "c" else _person(n[2:]) if n[0] == "p" else props.ALL[n[2:]]()
+    pack(items, f)
+
+
 def main():
     t0 = time.time()
     items = {}
@@ -73,4 +99,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    some(sys.argv[1:]) if sys.argv[1:] else main()

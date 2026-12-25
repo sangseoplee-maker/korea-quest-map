@@ -6,6 +6,7 @@
  * 매 프레임: 사람·차 움직임(crowd) → 둘레 물건 채우기 → 그림자·하늘 → 마무리(post).
  */
 import * as THREE from "three";
+import "../safeShader";
 import { SunLight } from "three/examples/jsm/lights/SunLight.js";
 import type { AreaData } from "../areaData";
 import type { CgStream } from "../cheonggyeStream";

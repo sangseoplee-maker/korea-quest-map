@@ -30,6 +30,8 @@ import { buildGyeongbokHallsMap, GB_SPOTS } from "./gyeongbokHalls";
 import { DEFAULT_ENV, envLook, palette, season, type EnvLook, type EnvState } from "./environment";
 import { FACADE, Fireworks, patchFacade, Precipitation, SkyBackground, treeSpots } from "./effects";
 import { buildAvatar, type AvatarModel } from "./avatar3d";
+import { safeBloom } from "./safeShader";
+import type { Traffic } from "./traffic"; // 지도 위 차·사람 — 지도가 뜬 뒤 받아 옴 (syncTraffic)
 import type { StreetWorld, Talker } from "./street"; // 걸어보기 거리 세계 — 걷기 시작할 때만 받아 옴 (startStreet)
 import { buildShop } from "./shop3d";
 import { buildGift, PickupBurst, type GiftModel } from "./drop3d";
@@ -288,12 +290,6 @@ function disposeTree(o: THREE.Object3D) {
   });
 }
 
-interface CarPath {
-  pts: number[];
-  cum: number[];
-  len: number;
-}
-
 export class SceneController {
   readonly renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -360,9 +356,6 @@ export class SceneController {
   private landmarksGroup = new THREE.Group();
   private treesGroup = new THREE.Group();
   private animGroup = new THREE.Group();
-  private cars?: THREE.InstancedMesh;
-  private carState: { path: number; s: number; v: number }[] = [];
-  private carPaths: CarPath[] = [];
   private clouds: THREE.Mesh[] = [];
 
   // 날씨에 따라 색을 바꾸는 재질
@@ -475,7 +468,7 @@ export class SceneController {
     this.ink = new ShaderPass(InkShader);
     this.composer.addPass(this.ink);
     // 밤: 창문·가로등 빛 번짐
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.42, 0.35, 0.9);
+    this.bloom = safeBloom(new UnrealBloomPass(new THREE.Vector2(512, 512), 0.42, 0.35, 0.9));
     this.composer.addPass(this.bloom);
     // 미니어처: 진한 색 + 대비 + 틸트시프트 + 비네팅
     const sat = new ShaderPass(HueSaturationShader);
@@ -570,6 +563,7 @@ export class SceneController {
     this.animGroup.visible = v === "anim";
     this.applyGroundThickness();
     this.applyEnv();
+    this.syncTraffic();
   }
 
   /** 시간·날씨·미세먼지·스타일 */
@@ -1305,6 +1299,7 @@ export class SceneController {
     const again = !!this.walk && !!this.street;
     this.stopStreet(true);
     if (again) window.setTimeout(() => this.walk && this.startStreet()); // 지도 스타일만 바뀐 것: 새로 지은 뒤 다시
+    this.dropTraffic();
     for (const g of [this.buildingsGroup, this.landmarksGroup, this.treesGroup, this.animGroup]) {
       disposeTree(g);
       g.clear();
@@ -1315,7 +1310,6 @@ export class SceneController {
         this.world.remove(c);
       }
     }
-    this.cars = undefined;
     this.crowns = undefined;
     this.animators = [];
     this.worldAnimators = [];
@@ -1426,7 +1420,7 @@ export class SceneController {
     }
     this.addRoads(data.r, P);
     this.bikeMesh = this.addRibbons(data.c ?? [], "#6fb981", 2.8, 0.9, "#51cf66");
-    this.trailMesh = this.addRibbons(data.k ?? [], "#e8590c", 2.4, 0.85, "#ffa94d");
+    this.trailMesh = this.env.style === "real" ? this.addRibbons(data.k ?? [], "#b3936a", 2.4, 0.85, "#c9a878") : this.addRibbons(data.k ?? [], "#e8590c", 2.4, 0.85, "#ffa94d"); // 실사 화풍은 흙길 색
     if (this.view === "dio" && this.streamBuild && !this.dem) {
       const o = areaOrigin(this.meta);
       const st = (this.stream = this.streamBuild({ toXZ: (la, lo) => toLocal(la, lo, o), hw, hd, night: this.look.dayF < 0.4, road: P.roadMajor, flat: this.toon, wake: () => this.wake() }));
@@ -1440,7 +1434,7 @@ export class SceneController {
     this.buildLandmarks();
     this.addBuildings(data.b, P);
     this.addTrees(data.g, data.w);
-    this.addAnimLayer(data.r);
+    this.addAnimLayer();
     if (this.toon) {
       for (const c of this.world.children) if (c !== this.landmarksGroup && c !== this.outerCity?.group) toonify(c, this.toonPairs, "world");
     }
@@ -1459,8 +1453,70 @@ export class SceneController {
     this.placeEdgeTags();
     this.placeExtra();
     this.setOptions({});
-    this.animGroup.visible = this.view === "anim" || !!this.walk;
+    this.animGroup.visible = this.view === "anim";
     this.applyEnv();
+    this.syncTraffic();
+  }
+
+  // ───────────────────────── 지도 위 차·사람 (디오라마·애니메이션 보기)
+  private traffic: Traffic | null = null;
+  private trafficGen = 0;
+  private trafficTimer = 0;
+  /** 큰길 가로수 자리 (traffic이 길에서 셈) */
+  private sideTrees: number[] = [];
+  private get trafficOn() {
+    return (this.view === "dio" || this.view === "anim") && !(this.walk && this.street);
+  }
+  private dropTraffic() {
+    this.trafficGen++;
+    window.clearTimeout(this.trafficTimer);
+    this.trafficTimer = 0;
+    this.traffic?.dispose();
+    this.traffic = null;
+    this.sideTrees = [];
+  }
+  /** 보기가 바뀌었거나 지도를 새로 지었을 때: 필요하면 (지도가 먼저 뜨고 나서) 받아 지음 */
+  private syncTraffic() {
+    if (this.traffic) this.traffic.group.visible = this.trafficOn;
+    if (!this.trafficOn || this.traffic || this.trafficTimer || !this.data || !this.meta) return;
+    const gen = ++this.trafficGen;
+    this.trafficTimer = window.setTimeout(() => {
+      void import("./traffic")
+        .then(({ Traffic }) => {
+          this.trafficTimer = 0;
+          if (gen !== this.trafficGen || this.disposed || !this.data || !this.meta) return;
+          const { hw, hd } = this.extent;
+          const tr = new Traffic({
+            data: this.data,
+            hw,
+            hd,
+            origin: areaOrigin(this.meta),
+            area: this.meta.id,
+            city: this.meta.city ?? "seoul",
+            coast: this.meta.city === "gangwon" || this.meta.city === "jeju",
+            taken: (x, z) => this.onDioFoot(x, z),
+            heightAt: (x, z) => this.heightAt(x, z),
+            floor: (x, z) => this.stream?.floorY(x, z) ?? null,
+            dem: !!this.dem,
+            rough: !!this.dem || this.hills.length > 0,
+            low: this.env.quality === "low",
+          });
+          this.stream?.carve([tr.group.children[0]]);
+          tr.group.visible = this.trafficOn;
+          this.traffic = tr;
+          this.world.add(tr.group);
+          if (tr.net.trees.length) {
+            this.sideTrees = tr.net.trees;
+            this.replantTrees();
+            this.applyEnv();
+          }
+          this.wake();
+        })
+        .catch((e) => {
+          this.trafficTimer = 0;
+          console.warn("지도 위 차·사람을 불러오지 못함", e);
+        });
+    }, 900);
   }
 
   /** 미니어처처럼 책상 위 모형으로 보는 보기 (미니어처·디오라마) */
@@ -1768,7 +1824,6 @@ export class SceneController {
     this.camera = this.persp;
     this.renderPass.camera = this.avPass.camera = this.camera;
     this.syncAO();
-    this.animGroup.visible = true; // 달리는 차
     this.avatarRoot.visible = false;
     this.wake();
     this.onWalk?.(true);
@@ -3326,7 +3381,11 @@ export class SceneController {
     const onWater = (x: number, z: number) => wbox.some((w) => x > w.x0 - 3 && x < w.x1 + 3 && z > w.z0 - 3 && z < w.z1 + 3 && inPoly(x, z, w.f));
     // 지도 판 밖으로 삐져나온 나무는 빼기
     const spots = treeSpots(green, this.hills, (x, z) => this.heightAt(x, z) + 0.3).filter((t) => Math.abs(t.x) < hw - 2 && Math.abs(t.z) < hd - 2 && !onWater(t.x, t.z) && (!this.dem || demSlope(this.dem, t.x, t.z) < 0.7) && !this.rockCovers?.(t.x, t.z) && !this.onDioFoot(t.x, t.z) && !this.stream?.inside(t.x, t.z, 3));
-    this.treeAt = spots;
+    this.treeAt = spots.slice(); // 걸어보기는 제 가로수를 따로 심으니 큰길 가로수는 빼고 넘김
+    for (let i = 0; i < this.sideTrees.length; i += 2) {
+      const x = this.sideTrees[i], z = this.sideTrees[i + 1];
+      if (!this.stream?.inside(x, z, 2)) spots.push({ x, y: this.heightAt(x, z) + 0.3, z, s: 0.62 + hash(i * 3 + 1) * 0.24, pine: false });
+    }
     if (!spots.length) return;
     const s = season();
     const n = spots.length;
@@ -3490,31 +3549,8 @@ export class SceneController {
     this.treesGroup.visible = true;
   }
 
-  /** 애니메이션 뷰 전용: 도로를 달리는 차, 떠가는 구름 */
-  private addAnimLayer(lines: number[][]) {
-    this.carPaths = [];
-    for (const l of lines) {
-      if (l[0] < 9 || l.length < 5) continue;
-      const pts = l.slice(1);
-      const cum = [0];
-      for (let i = 2; i + 1 < pts.length; i += 2) cum.push(cum[cum.length - 1] + Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]));
-      const len = cum[cum.length - 1];
-      if (len > 120) this.carPaths.push({ pts, cum, len });
-    }
-    const n = Math.min(90, this.carPaths.length * 3);
-    if (n > 0) {
-      const geo = new THREE.BoxGeometry(4.2, 2.2, 8);
-      this.cars = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.3, flatShading: true }), n);
-      this.cars.castShadow = true;
-      const colors = ["#e9ecef", "#212529", "#868e96", "#c92a2a", "#1c7ed6", "#f8f9fa"].map((c) => new THREE.Color(c));
-      this.carState = [];
-      for (let i = 0; i < n; i++) {
-        const path = i % this.carPaths.length;
-        this.carState.push({ path, s: hash(i * 13) * this.carPaths[path].len, v: (9 + hash(i * 5) * 7) * (hash(i * 3) < 0.5 ? 1 : -1) });
-        this.cars.setColorAt(i, colors[i % colors.length]);
-      }
-      this.animGroup.add(this.cars);
-    }
+  /** 애니메이션 보기 전용: 떠가는 구름 (차·사람은 traffic) */
+  private addAnimLayer() {
     const cloudMat = new THREE.MeshStandardMaterial({ color: "#ffffff", flatShading: true, transparent: true, opacity: 0.9 });
     const { hw, hd } = this.extent;
     for (let i = 0; i < 7; i++) {
@@ -3534,33 +3570,18 @@ export class SceneController {
     }
   }
 
+  private updateTraffic(dt: number) {
+    const tr = this.traffic;
+    if (!tr) return;
+    tr.group.visible = this.trafficOn;
+    if (!tr.group.visible) return;
+    const h = this.walk ? 160 : this.viewH;
+    tr.setNight(Math.max(0, Math.min(1, (0.62 - this.look.dayF) / 0.3)));
+    tr.update(dt * (this.view === "anim" ? this.opts.speed : 1), this.walk ? this.walk.pos : this.target, h, this.camera, h / Math.max(1, this.h));
+  }
+
   private updateAnim(dt: number) {
     const sp = this.opts.speed;
-    if (this.cars) {
-      const m = new THREE.Matrix4();
-      const q = new THREE.Quaternion();
-      const up = new THREE.Vector3(0, 1, 0);
-      const pos = new THREE.Vector3();
-      const one = new THREE.Vector3(1, 1, 1);
-      this.carState.forEach((c, i) => {
-        const p = this.carPaths[c.path];
-        c.s = (c.s + c.v * dt * sp * 3 + p.len) % p.len;
-        let k = 1;
-        while (k < p.cum.length - 1 && p.cum[k] < c.s) k++;
-        const a = p.cum[k - 1], b = p.cum[k];
-        const t = b > a ? (c.s - a) / (b - a) : 0;
-        const x1 = p.pts[(k - 1) * 2], z1 = p.pts[(k - 1) * 2 + 1], x2 = p.pts[k * 2], z2 = p.pts[k * 2 + 1];
-        const ang = Math.atan2(x2 - x1, z2 - z1);
-        const off = c.v > 0 ? 2.5 : -2.5;
-        const x = x1 + (x2 - x1) * t + Math.cos(ang) * off;
-        const z = z1 + (z2 - z1) * t - Math.sin(ang) * off;
-        pos.set(x, 1.8 + this.heightAt(x, z), z);
-        q.setFromAxisAngle(up, ang);
-        m.compose(pos, q, one);
-        this.cars!.setMatrixAt(i, m);
-      });
-      this.cars.instanceMatrix.needsUpdate = true;
-    }
     const { hw } = this.extent;
     for (const c of this.clouds) {
       c.position.x += dt * 14 * sp;
@@ -3798,11 +3819,17 @@ export class SceneController {
     }
   }
 
+  /** 가만히 둘 때 초당 몇 장: 차·사람이 다니는 게 보이면 부드럽게, 손을 뗀 지 오래면 조금 줄임 */
+  private idleFps(now: number) {
+    if (this.traffic && this.trafficOn && this.viewH < 1500) return this.env.quality === "low" ? 18 : now - this.activeUntil < 45000 ? 30 : 20;
+    return this.precip.falling ? IDLE_FPS_PRECIP : IDLE_FPS;
+  }
+
   private loop(now: number) {
     if (this.paused) return;
     this.raf = requestAnimationFrame(this.loop);
     const idle = now > this.activeUntil && !this.busy();
-    if (idle && now - this.lastDraw < 1000 / (this.precip.falling ? IDLE_FPS_PRECIP : IDLE_FPS) - 4) return;
+    if (idle && now - this.lastDraw < 1000 / this.idleFps(now) - 4) return;
     this.lastDraw = now;
     const rawDt = (now - this.last) / 1000;
     const dt = Math.min(idle ? 0.12 : 0.05, rawDt);
@@ -3815,7 +3842,8 @@ export class SceneController {
     this.updateWalk(now / 1000, Math.min(0.25, rawDt)); // 느린 기기에서도 걷는 속도는 실제 시간대로
     this.updateCamera(dt);
     this.watchCamera(now);
-    if (this.view === "anim" || (this.walk && !this.street)) this.updateAnim(dt);
+    if (this.view === "anim") this.updateAnim(dt);
+    this.updateTraffic(dt);
     this.precip.update(dt, this.target);
     const t = now / 1000;
     for (const a of this.animators) a(t, dt);

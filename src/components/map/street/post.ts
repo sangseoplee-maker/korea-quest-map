@@ -17,7 +17,8 @@ export class StreetPost {
   private q = new FullScreenQuad();
   private mBright = mk(
     `varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float th;
-vec3 s(vec2 o){ vec3 c = min(texture2D(t, vUv + o * px).rgb, vec3(24.0)); float l = max(c.r, max(c.g, c.b)); return c * smoothstep(th, th * 2.2, l) / (1.0 + l * 0.12); }
+vec3 s(vec2 o){ vec3 c = min(vec3(24.0), max(vec3(0.0), texture2D(t, vUv + o * px).rgb)); // 깨진 값(NaN)은 0으로
+  float l = max(c.r, max(c.g, c.b)); return c * smoothstep(th, th * 2.2, l) / (1.0 + l * 0.12); }
 void main(){ gl_FragColor = vec4((s(vec2(-1.0)) + s(vec2(1.0, -1.0)) + s(vec2(-1.0, 1.0)) + s(vec2(1.0))) * 0.25, 1.0); }`,
     { t: { value: null }, px: { value: new THREE.Vector2() }, th: { value: 1.6 } },
   );
@@ -70,7 +71,7 @@ vec3 aces(vec3 v){ // RRT+ODT 맞춤 (Hill)
   v = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777) * v;
   vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081;
   return clamp(mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602) * (a / b), 0.0, 1.0); }
-vec3 s(vec2 o){ return min(texture2D(t, vUv + o * px).rgb, vec3(30.0)); }
+vec3 s(vec2 o){ return min(vec3(30.0), max(vec3(0.0), texture2D(t, vUv + o * px).rgb)); }
 float lum(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
 void main(){
   vec3 c = s(vec2(0.0));
