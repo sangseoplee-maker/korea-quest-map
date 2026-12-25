@@ -29,8 +29,9 @@ import { Coupons, type CouponSpot } from "./coupon";
 import { PICK } from "./gait";
 import { freeHuman, Human } from "./human";
 import { buildChunk, CH, chunkSteps, FAR, groundMaterial, setSeason } from "./ground";
-import { stepOn, WALK } from "./walkers";
+import { KINDS, stepOn, WALK } from "./walkers";
 import { billboardMaterial, crowdDepth, crowdMaterial, objectMaterial, Pool, treeDepth, treeMaterial, mirrorX } from "./kitmat";
+import type { Folk } from "./market/stalls";
 import { CAR, dressLots, plantWoods, WOOD, placeShops, placeStreet, Spots, type Item, type Placed } from "./layout";
 import { U } from "./lit";
 import { buildMarks, marksMaterial, type Stop } from "./marks";
@@ -48,6 +49,15 @@ import { coastLook, HERB, placeCoast, plantHerbs, type CoastLook } from "./coast
 import { buildFences, fenceMaterial, rockMaterial } from "./stonewall";
 import { buildVillage, villageMaterial } from "./village";
 
+/** 말을 걸 수 있는 사람 */
+export interface Talker {
+  ped: Ped | null;
+  folk: Folk | null;
+  /** 사람 종류 (crowd.ts KINDS, 상인은 p_v_…) */
+  kind: string;
+  seed: number;
+  tall: number;
+}
 export interface StreetHost {
   renderer: THREE.WebGLRenderer;
   data: AreaData;
@@ -673,6 +683,7 @@ export class StreetWorld {
     });
   }
   exit() {
+    this.life.endChat();
     this.stopPick();
     this.noCast.forEach((o) => (o.castShadow = true));
     this.noCast = [];
@@ -740,6 +751,22 @@ export class StreetWorld {
   }
   private act: { id: string; got: boolean; put: boolean } | null = null;
   /** 줍기 몸짓 시작: 아바타는 쿠폰을 보고 서 있어야 함. 정밀 아바타가 아직이면 false */
+  /** 말을 걸 만한 가까운 사람: 길 가는 사람이나 시장 상인 */
+  nearTalker(x: number, y: number, z: number, face: number): Talker | null {
+    const p = this.life.nearby(x, y, z, face), m = this.market?.seller(x, z, face);
+    const near = (q: { x: number; z: number }) => Math.hypot(q.x - x, q.z - z) - 1.1 * Math.cos(Math.atan2(q.x - x, q.z - z) - face);
+    if (m && (!p || near(m) < near(p))) return { ped: null, folk: m, kind: m.k, seed: m.seed, tall: m.s * (/granny|_sit_/.test(m.k) ? 0.8 : 0.96) };
+    return p && { ped: p, folk: null, kind: KINDS[p.kind], seed: p.seed, tall: p.tall };
+  }
+  startTalk(t: Talker) {
+    if (t.ped) this.life.startChat(t.ped);
+  }
+  endTalk() {
+    this.life.endChat();
+  }
+  speak(on: boolean) {
+    this.life.speak(on);
+  }
   startPick(id: string, x: number, y: number, z: number) {
     const c = this.coupons.at(id), h = this.human;
     if (!c || !h) return false;

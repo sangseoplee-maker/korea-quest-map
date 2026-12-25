@@ -366,6 +366,19 @@ export class MarketWorld {
     void yaw;
     setHalls(this.halls, x, z, 140);
   }
+  /** 말을 걸 만한 가까운 상인: 앞쪽 3.2m 안 */
+  seller(x: number, z: number, face: number): Folk | null {
+    let best: Folk | null = null, b = 1e9;
+    for (const c of this.chunks) {
+      if (Math.hypot(c.x - x, c.z - z) > STEP * 1.5 + 6) continue;
+      for (const p of c.folk) {
+        if (!p.k.startsWith("p_v")) continue;
+        const ex = p.x - x, ez = p.z - z, d = Math.hypot(ex, ez), a = (ex * Math.sin(face) + ez * Math.cos(face)) / (d || 1), k = d - a * 1.1;
+        if (d < 3.2 && (d < 1 || a > 0.35) && k < b) [b, best] = [k, p];
+      }
+    }
+    return best;
+  }
   /** 시장 안이거나 어귀 바로 앞 */
   crowd(x: number, z: number) {
     return this.lanes.near(x, z, 6) ? 1 : 0;

@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { josaRo } from "@/lib/josa";
 import s from "./WalkPad.module.css";
 
 type L = "ko" | "en" | "zh" | "ja";
@@ -81,7 +82,7 @@ export function WalkStart({ locale, onStart }: { locale: L; onStart: () => void 
   );
 }
 
-const NEXT = { ko: (n: string) => `→ ${n}(으)로 계속 걷기`, en: (n: string) => `→ Keep walking to ${n}`, zh: (n: string) => `→ 继续走到${n}`, ja: (n: string) => `→ ${n}へ歩き続ける` };
+const NEXT = { ko: (n: string) => `→ ${josaRo(n)} 계속 걷기`, en: (n: string) => `→ Keep walking to ${n}`, zh: (n: string) => `→ 继续走到${n}`, ja: (n: string) => `→ ${n}へ歩き続ける` };
 /** 걷다가 지도 끝에 닿았을 때: 이웃 지역으로 이어 걷기 */
 export function WalkNext({ locale, name, onGo }: { locale: L; name: string; onGo: () => void }) {
   return (

@@ -63,6 +63,7 @@ import { loadMichelin, michBadge, michLine, type MichelinData } from "@/lib/mich
 import { loadLocalPicks, localLine, srcName, type LocalPicks, type LocalPick } from "@/lib/localpicks";
 import { loadYoutubers, ytPinId, ytUrl, creatorName, channelName, channelUrl, type Youtubers, type YtVideo, type YtSpot } from "@/lib/youtubers";
 import YoutuberPanel from "./YoutuberPanel";
+import type { TalkItem, TalkWorld } from "@/lib/streetTalk";
 import { rankTop, topLine, whyName, type TopMark } from "@/lib/topPicks";
 import { loadWikivoyage, type WvItem } from "@/lib/wikivoyage";
 import { loadLegacy, legacyLine, LEGACY_ICON, LEGACY_NAME, LEGACY_ORDER, type LegacyData, type LegacyKind } from "@/lib/legacy";
@@ -71,7 +72,7 @@ import { loadRestaurants, type OsmRestaurant } from "@/lib/restaurants";
 import type { SearchAct } from "@/lib/searchCmds";
 import LiveTicker, { type FeedItem } from "./LiveTicker";
 import FestivalPanel from "./FestivalPanel";
-import { festivalNow, festOn, spotState, type FestSpot } from "@/lib/festival";
+import { FEST_EVENTS, festivalNow, festOn, spotState, type FestSpot } from "@/lib/festival";
 import { FOOD_STREETS } from "@/lib/foodStreets";
 import { kakaoCategory, kakaoKeyword, kakaoOn, kakaoQueriesFor, type KPlace } from "@/lib/kakao";
 import { agoText, ReportCard, reportIcon, reportLabel, ReportPanel, RTX } from "./ReportPanel";
@@ -131,6 +132,8 @@ const WalkPad = dynamic(() => import("./WalkPad"), { ssr: false }); // 골목 �
 const DioramaView = dynamic(() => import("./DioramaView"), { ssr: false }); // 주요 랜드마크 디오라마 창 (열 때만 받음)
 const WalkMap = dynamic(() => import("./WalkHud").then((m) => m.WalkMap), { ssr: false });
 const WalkPick = dynamic(() => import("./WalkHud").then((m) => m.WalkPick), { ssr: false });
+const WalkTalk = dynamic(() => import("./WalkTalk").then((m) => m.WalkTalk), { ssr: false }); // 거리 사람에게 말 걸기
+const WalkGoal = dynamic(() => import("./WalkTalk").then((m) => m.WalkGoal), { ssr: false });
 const WalkStart = dynamic(() => import("./WalkPad").then((m) => m.WalkStart), { ssr: false });
 const WalkNext = dynamic(() => import("./WalkPad").then((m) => m.WalkNext), { ssr: false });
 const VIEW_ORDER: ViewMode[] = ["dio", "iso", "bird", "anim"]; // 디오라마가 기본(맨 앞), 미니어처는 디오라마로 대신함
@@ -478,6 +481,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const [drops, setDrops] = useState<DropItem[]>([]);
   const [wallet, setWallet] = useState<MyCoupon[]>([]);
   const [kept, setKept] = useState<KeptDrop[]>([]); // 걸어보기에서 가방에 담아 둔 쿠폰
+  const [talking, setTalking] = useState(false); // 거리 사람과 이야기 중 (조작판을 잠깐 감춤)
+  const [walkGoal, setWalkGoal] = useState<{ area: string; name: string; lat: number; lon: number } | null>(null); // 걸어보기 길잡이가 가리키는 곳
   const [picking, setPicking] = useState(false); // 쿠폰을 줍는 장면 (조작판을 잠깐 감춤)
   const [nearDrop, setNearDrop] = useState<DropItem | null>(null);
   const [demo, setDemo] = useState(false);
@@ -2389,6 +2394,24 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     return { ...m, names };
   };
 
+  /** 거리에서 만난 사람이 아는 것: 이 지도의 핀·행사·제보 */
+  const talkWorld = (): TalkWorld => {
+    const seen = new Set<string>();
+    return {
+      L, area: area.name[L], pins, reports, today: todayKST(), now: Date.now(), hour: new Date(Date.now() + 9 * 3600e3).getUTCHours(),
+      events: [...FEST_EVENTS, ...events].filter((e) => (e.area === area.id || (e.lat != null && e.lon != null && inBbox(e as { lat: number; lon: number }, area.bbox))) && !seen.has(e.id) && !!seen.add(e.id)),
+    };
+  };
+  /** 이야기 속 장소의 카드 (행사는 행사 핀이나 공연장 핀, 제보는 제보 창) */
+  const talkCard = (i: TalkItem) => {
+    if (i.id.startsWith("rp:")) return setPanel("report");
+    const e = i.id.startsWith("ev:") ? [...FEST_EVENTS, ...events].find((x) => x.id === i.id.slice(3)) : undefined;
+    const p = pins.find((x) => x.id === (e ? `e-${e.id}` : i.id)) ?? (e ? pins.find((x) => x.id === `v-${e.venue}`) ?? pins.filter((x) => nearM(x, i) < 60).sort((a, b) => nearM(a, i) - nearM(b, i))[0] : undefined);
+    if (p) pick(p);
+    else if (e?.url) window.open(e.url, "_blank", "noopener");
+    else setPanel("events");
+  };
+
   const nextDrop = () => {
     if (!shownDrops.length) return;
     const g = gpsRef.current;
@@ -2949,7 +2972,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         })()}
         {/* 오른쪽 끝: 작은 서울 위치 지도 (누르면 지역 고르기) + 그 아래 나침반 (2026-12-23 사용자: 나침반을 미니지도 아래로) */}
         <div className={`${s.locTools} ${s.keep}`}>
-        {walking ? <WalkMap info={walkInfo} spot={() => ctrlRef.current?.walkSpot() ?? null} locale={L} night={night} /> : <SeoulLocator area={area} locale={L} onOpen={() => setPanel(panel === "areas" ? "none" : "areas")} />}
+        {walking ? <WalkMap info={walkInfo} spot={() => { const w = ctrlRef.current?.walkSpot(); return w ? { ...w, goal: walkGoal?.area === area.id ? toLocal(walkGoal.lat, walkGoal.lon, areaOrigin(area)) : undefined } : null; }} locale={L} night={night} /> : <SeoulLocator area={area} locale={L} onOpen={() => setPanel(panel === "areas" ? "none" : "areas")} />}
         <button className={`${s.hud} ${s.compass}`} onClick={() => ctrlRef.current?.faceNorth()} title={t("north")} aria-label={t("north")}>
           <MapCompass roseRef={compassRef} roseClass={s.rose} night={night} />
         </button>
@@ -3297,7 +3320,25 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           }}
         />
       )}
-      {walking && <WalkPad locale={L} onMove={(x, y, run) => ctrlRef.current?.setWalkInput(x, y, run)} onStop={() => ctrlRef.current?.setWalk(false)} loading={streetLoad} hidden={picking} />}
+      {walking && <WalkPad locale={L} onMove={(x, y, run) => ctrlRef.current?.setWalkInput(x, y, run)} onStop={() => ctrlRef.current?.setWalk(false)} loading={streetLoad} hidden={picking || talking || !!sel} />}
+      {walking && !streetLoad && !sel && panel === "none" && (
+        <WalkTalk
+          locale={L}
+          near={() => ctrlRef.current?.nearTalk() ?? null}
+          head={() => ctrlRef.current?.talkHead() ?? null}
+          start={() => !!ctrlRef.current?.startTalk()}
+          end={() => ctrlRef.current?.endTalk()}
+          talking={() => !!ctrlRef.current?.talking}
+          speak={(on) => ctrlRef.current?.talkSpeak(on)}
+          geo={() => ctrlRef.current?.walkGeo() ?? null}
+          world={talkWorld}
+          busy={() => !!ctrlRef.current?.pickingDrop || !!ctrlRef.current?.nearStreetDrop()}
+          onOpen={setTalking}
+          onCard={talkCard}
+          onGo={(i) => setWalkGoal({ area: area.id, name: i.name, lat: i.lat, lon: i.lon })}
+        />
+      )}
+      {walking && !streetLoad && !talking && walkGoal?.area === area.id && <WalkGoal key={`${walkGoal.lat},${walkGoal.lon}`} goal={walkGoal} geo={() => ctrlRef.current?.walkGeo() ?? null} locale={L} onClose={() => setWalkGoal(null)} />}
       {walking && !streetLoad && <WalkPick near={() => ctrlRef.current?.nearStreetDrop() ?? null} busy={() => !!ctrlRef.current?.pickingDrop} drops={shownDrops} locale={L} onPick={(d) => void grab(d)} />}
       {dist && (
         <DistrictView

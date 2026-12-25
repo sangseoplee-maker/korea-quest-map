@@ -28,7 +28,7 @@ export const GRIP = 1.13;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const pick = <T,>(a: T[], h: number) => a[Math.min(a.length - 1, Math.floor(h * a.length))];
 
-interface Ped extends Step {
+export interface Ped extends Step {
   kind: number;
   line: number;
   s: number;
@@ -507,8 +507,54 @@ export class Life {
     return T;
   }
 
+  // ───────── 말 걸기
+  /** 이야기 중인 사람: p 말하는 사람, lead 걸음을 이끄는 쪽(짝이면), was 끝나고 되돌릴 자세 */
+  private chat: { p: Ped; lead: Ped; still: number; to: number; idle: number } | null = null;
+  /** 마지막에 고른 사람 (둘 사이를 왔다 갔다 하지 않게) */
+  private eyed: Ped | null = null;
+  /** 말을 걸 만한 가까운 사람: 내 앞쪽 3m 안 (뛰는 사람 빼고) */
+  nearby(x: number, y: number, z: number, face: number): Ped | null {
+    let best: Ped | null = null, b = 1e9;
+    const s = Math.sin(face), c = Math.cos(face);
+    for (const p of this.peds) {
+      if (p.kind === undefined || p.sty[0] === WALK.jog || Math.abs(p.y - y) > 1.1) continue;
+      const ex = p.x - x, ez = p.z - z, d = Math.hypot(ex, ez), a = d > 1e-3 ? (ex * s + ez * c) / d : 1;
+      if (d > (p === this.eyed ? 3.4 : 3) || (d > 1 && a < 0.2) || this.f.building((p.x + x) / 2, (p.z + z) / 2) >= 0) continue;
+      const k = d - a * 1.1 - (p === this.eyed ? 0.6 : 0);
+      if (k < b) [b, best] = [k, p];
+    }
+    return (this.eyed = best);
+  }
+  startChat(p: Ped) {
+    const m = p.mate >= 0 ? this.peds[p.mate] : undefined, lead = m && m !== p ? m : p;
+    this.chat = { p, lead, still: lead.still, to: lead.to, idle: p.sty[1] };
+    this.speak(true);
+  }
+  /** 말하는 동안은 손짓, 듣는 동안은 가만히 */
+  speak(on: boolean) {
+    const c = this.chat;
+    if (c) c.p.sty = [c.p.sty[0], on ? IDLE.talk : holdsPhone(0, c.idle, 1) || c.idle === IDLE.talk ? IDLE.front : c.idle];
+  }
+  /** 이야기를 마침: 고개를 숙여 인사하고 가던 길을 감 */
+  endChat() {
+    const c = this.chat;
+    if (!c) return;
+    this.chat = null;
+    c.p.sty = [c.p.sty[0], c.idle];
+    c.p.bow = 1;
+    c.p.lookAt = 0;
+    c.lead.still = c.still > 0 ? Math.max(4, c.still) : 1.2;
+    if (c.still > 0) c.lead.to = c.to;
+  }
+
   private stepPeds(t: number, dt: number, x: number, z: number, fx: number, fz: number) {
-    const f = this.f, P = this.peds;
+    const f = this.f, P = this.peds, talk = this.chat;
+    if (talk) {
+      // 이야기 중에는 짝도 함께 멈춰 나를 봄
+      if (!P.includes(talk.p)) this.chat = null;
+      talk.lead.still = Math.max(talk.lead.still, 0.6);
+      talk.lead.to = Math.atan2(x - talk.lead.x, z - talk.lead.z);
+    }
     const want = this.reach < 88 ? this.maxPeds : Math.min(this.maxPeds, Math.round(this.maxPeds * Math.min(1, 0.42 * f.zone(x, z).busy + 0.18) * (f.rural ? 0.2 + 0.8 * f.rural.town(x, z) : 1))); // 들길은 한산하게
     const first = this.n === 0;
     let add = first ? want : 2;
@@ -543,7 +589,11 @@ export class Life {
         let sx = m.x + c * 0.62 * (1 - u) - n * 0.88 * u, sz = m.z - n * 0.62 * (1 - u) - c * 0.88 * u;
         const tight = d < 50 && m.still <= 0 && (p.risk > 0.22 || !this.free(m.x + c * 0.62, m.z - n * 0.62));
         p.tuck = Math.max(0, Math.min(1, p.tuck + dt * (tight ? 1.7 : -0.6)));
-        if (m.still > 0) {
+        const here = talk?.lead === m; // 이야기 중: 선 자리 그대로 (너무 멀면 몇 걸음 다가옴)
+        if (here && Math.hypot(m.x - p.x, m.z - p.z) < 1.5) {
+          sx = p.x;
+          sz = p.z;
+        } else if (m.still > 0 && !here) {
           sx = m.x + n * 0.95;
           sz = m.z + c * 0.95;
         }
@@ -584,7 +634,7 @@ export class Life {
         }
         const dist = Math.hypot(p.x - ox, p.z - oz), sp = dist / Math.max(dt, 0.001);
         stepOn(this.a.walk, p, this.sty(p)[0], dist, dt, p.tall);
-        const face = m.still > 0 && far < 0.35 ? m.ry + Math.PI : sp > 0.2 && (far > 0.9 || p.risk > 0.1) ? Math.atan2(p.vx + m.vx * 0.6, p.vz + m.vz * 0.6) : m.ry;
+        const face = here ? Math.atan2(x - p.x, z - p.z) : m.still > 0 && far < 0.35 ? m.ry + Math.PI : sp > 0.2 && (far > 0.9 || p.risk > 0.1) ? Math.atan2(p.vx + m.vx * 0.6, p.vz + m.vz * 0.6) : m.ry;
         p.ry += wrap(face - p.ry) * Math.min(1, dt * 5);
         this.gazes(p, t, dt, d, x, z);
         this.foot(p, dt);
@@ -703,6 +753,12 @@ export class Life {
   /** 고개: 짝을 보며 이야기하고, 가까이 오는 나를 힐끗 보고, 이따금 둘러봄 */
   private gazes(p: Ped, t: number, dt: number, d: number, x: number, z: number) {
     if (d > 45) return;
+    if (this.chat && (p === this.chat.p || p === this.chat.lead)) {
+      // 말할 땐 나를 보며 고개를 조금씩 움직임
+      p.lookTo = Math.max(-0.95, Math.min(0.95, wrap(Math.atan2(x - p.x, z - p.z) - p.ry))) + 0.07 * Math.sin(t * 1.7 + p.seed * 9);
+      p.look += (p.lookTo - p.look) * Math.min(1, dt * 5);
+      return;
+    }
     if (t > p.lookAt || p.lookAt > t + 9) {
       const r = this.rnd(), pal = p.pal >= 0 ? this.peds[p.pal] : undefined, idle = p.id > 0.5;
       p.lookAt = t + 1.2 + this.rnd() * (idle ? 3 : 4.5);
@@ -1089,4 +1145,3 @@ function umbrellaGeo() {
   g.setIndex(idx);
   return g;
 }
-export type { Ped };

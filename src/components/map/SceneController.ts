@@ -30,7 +30,7 @@ import { buildGyeongbokHallsMap, GB_SPOTS } from "./gyeongbokHalls";
 import { DEFAULT_ENV, envLook, palette, season, type EnvLook, type EnvState } from "./environment";
 import { FACADE, Fireworks, patchFacade, Precipitation, SkyBackground, treeSpots } from "./effects";
 import { buildAvatar, type AvatarModel } from "./avatar3d";
-import type { StreetWorld } from "./street"; // 걸어보기 거리 세계 — 걷기 시작할 때만 받아 옴 (startStreet)
+import type { StreetWorld, Talker } from "./street"; // 걸어보기 거리 세계 — 걷기 시작할 때만 받아 옴 (startStreet)
 import { buildShop } from "./shop3d";
 import { buildGift, PickupBurst, type GiftModel } from "./drop3d";
 import type { ShopDeco } from "@/lib/shopDeco";
@@ -1024,6 +1024,13 @@ export class SceneController {
     const w = this.walk;
     return w && { x: w.pos.x, z: w.pos.z, face: w.face, cam: w.camYaw, drops: this.street?.coupons.spots() ?? [] };
   }
+  /** 걷는 자리의 위도·경도와 카메라가 보는 쪽(북쪽에서 시계 방향 라디안) */
+  walkGeo(): { lat: number; lon: number; cam: number } | null {
+    const w = this.walk;
+    if (!w || !this.meta) return null;
+    const [lat, lon] = fromLocal(w.pos.x, w.pos.z, areaOrigin(this.meta));
+    return { lat, lon, cam: Math.atan2(Math.sin(w.camYaw), -Math.cos(w.camYaw)) };
+  }
   private endPick(ok: boolean) {
     const p = this.pick;
     if (!p) return;
@@ -1066,6 +1073,60 @@ export class SceneController {
       st.coupons.drop();
       this.endPick(true);
     }
+    return { x: 0, z: 0, v: 0 };
+  }
+
+  /** 거리에서 만난 사람과 이야기: 다가가 마주 서고, 카메라는 어깨 너머로 둘을 함께 비춤 */
+  private talk: null | { who: Talker; t: number } = null;
+  private talkEye: Talker | null = null;
+  /** 말을 걸 만한 가까운 사람 (없거나 달리는 중이면 null) */
+  nearTalk(): { kind: string; seed: number; seller: boolean } | null {
+    const w = this.walk, st = this.street;
+    const q = w && st && !this.pick && !this.talk && Math.hypot(w.vx, w.vz) < 3.2 ? st.nearTalker(w.pos.x, w.pos.y, w.pos.z, w.face) : null;
+    this.talkEye = q;
+    return q && { kind: q.kind, seed: q.seed, seller: !!q.folk };
+  }
+  /** 그 사람(이야기 중이면 상대) 머리 위의 화면 자리 */
+  talkHead(): { x: number; y: number } | null {
+    const q = this.talk?.who ?? this.talkEye, p = q?.ped ?? q?.folk;
+    return q && p && this.walk ? this.project(tmpA.set(p.x, p.y + 1.72 * q.tall + 0.16, p.z)) : null;
+  }
+  /** 이야기 중인가 (걸어가 버리거나 Esc를 누르면 저절로 끝남) */
+  get talking() {
+    return !!this.talk;
+  }
+  startTalk() {
+    const q = this.talkEye;
+    if (!q || !this.street || !this.walk || this.pick || this.talk) return false;
+    this.street.startTalk(q);
+    this.talk = { who: q, t: 0 };
+    this.wake();
+    return true;
+  }
+  endTalk() {
+    if (!this.talk) return;
+    this.talk = null;
+    this.street?.endTalk();
+  }
+  talkSpeak(on: boolean) {
+    if (this.talk) this.street?.speak(on);
+  }
+  /** 마주 서기: 1.25m 앞까지 다가가고 바짝 붙었으면 반걸음 물러남. 걸으려 하면 이야기 끝 */
+  private talkStep(dt: number, want: number): { x: number; z: number; v: number } | null {
+    const q = this.talk, w = this.walk, st = this.street;
+    if (!q || !w || !st) return null;
+    q.t += dt;
+    const p = q.who.ped ?? q.who.folk!, dx = p.x - w.pos.x, dz = p.z - w.pos.z, d = Math.hypot(dx, dz) || 1;
+    if ((want > 0.3 && q.t > 0.5) || d > 6) {
+      this.endTalk();
+      return null;
+    }
+    let turn = Math.atan2(dx, dz) - w.face;
+    turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    const stop = q.who.folk ? 1.7 : 1.25;
+    if (d > stop + 0.12 && q.t < 3) return { x: dx / d, z: dz / d, v: Math.min(1.7, 0.35 + (d - stop) * 2) };
+    w.face += turn * Math.min(1, dt * 6);
+    if (d < 0.85 && q.t < 3 && !st.blocked(w.pos.x - (dx / d) * 0.3, w.pos.z - (dz / d) * 0.3)) return { x: -dx / d, z: -dz / d, v: 0.6 };
     return { x: 0, z: 0, v: 0 };
   }
 
@@ -1781,6 +1842,8 @@ export class SceneController {
     window.clearTimeout(this.streetDrop);
     const w = this.street;
     if (!w) return;
+    this.endTalk();
+    this.talkEye = null;
     w.exit();
     this.endPick(false);
     this.dropsRoot.visible = true;
@@ -2017,11 +2080,11 @@ export class SceneController {
     if (!w) return;
     const K = this.walkKeys;
     let ix = this.walkIn.x, iy = this.walkIn.y;
-    const au = this.pickStep(dt);
     if (K.has("w") || K.has("arrowup")) iy = 1;
     if (K.has("s") || K.has("arrowdown")) iy = -1;
     if (K.has("a") || K.has("arrowleft")) ix = -1;
     if (K.has("d") || K.has("arrowright")) ix = 1;
+    const au = this.pickStep(dt) ?? this.talkStep(dt, Math.hypot(ix, iy));
     if (au) ix = iy = 0;
     const mag = Math.min(1, Math.hypot(ix, iy));
     const run = !au && (this.walkIn.run || K.has("shift"));
@@ -2218,10 +2281,61 @@ export class SceneController {
     c.position.set(ex, ey, ez);
     c.lookAt(ex + fx * 10 * cp, ey - 10 * Math.sin(w.pitch) - 0.2, ez + fz * 10 * cp);
     this.pickCamera(ex, ey, ez);
+    this.talkCamera(ey);
     this.target.set(w.pos.x, w.pos.y, w.pos.z);
     this.targetGoal.copy(this.target);
     this.viewH = this.viewHGoal = 70;
     this.az = this.azGoal = w.camYaw + Math.PI;
+  }
+  /** 이야기하는 동안: 내 어깨 옆으로 돌아 나와 둘을 함께 비춤. 아래쪽은 대화 창이 가리니 사람을 화면 위쪽에 */
+  private camTalk = { k: 0, side: 1, a: 0, face: 0, x: 0, z: 0, y: 0, on: false, at: 0 };
+  private talkCamera(ey: number) {
+    const w = this.walk!, st = this.street!, C = this.camTalk, now = performance.now(), dt = Math.min(0.1, (now - C.at) / 1000);
+    C.at = now;
+    const q = this.talk?.who, p = q && (q.ped ?? q.folk!);
+    if (!p && C.k < 0.002) {
+      C.k = 0;
+      C.on = false;
+      return;
+    }
+    const tall = this.persp.aspect < 0.8, D = tall ? 2.75 : 2.5;
+    if (p) {
+      const dx = p.x - w.pos.x, dz = p.z - w.pos.z;
+      C.face = Math.atan2(dx, dz);
+      // 둘 사이 (상대 쪽으로 조금)
+      C.x = w.pos.x + dx * 0.56;
+      C.z = w.pos.z + dz * 0.56;
+      C.y = w.pos.y + (p.y - w.pos.y) * 0.5;
+      if (!C.on) {
+        C.on = true;
+        let best = -1e9;
+        for (const [sd, a] of [[1, 2.42], [-1, 2.42], [1, 1.9], [-1, 1.9], [1, 2.8], [-1, 2.8]]) {
+          const u = C.face + sd * a, X = C.x + Math.sin(u) * D, Z = C.z + Math.cos(u) * D;
+          let ok = -Math.abs(a - 2.42);
+          for (const r of [0.6, 1.2, 1.8, D + 0.2]) if (st.camBlocked(C.x + Math.sin(u) * r, C.z + Math.cos(u) * r)) ok -= 5;
+          if (st.sight(C.x, C.y + 1.5, C.z, X, C.y + 1.6, Z) < 1) ok -= 5;
+          if (ok > best) [best, C.side, C.a] = [ok, sd, a];
+        }
+        if (best < -9) C.a = 0; // 막힌 골목: 카메라는 그대로
+      }
+    }
+    C.k += ((p && C.a && !this.pointers.size ? 1 : 0) - C.k) * (1 - Math.exp(-dt * (p ? 3.2 : 3)));
+    if (C.k < 0.002) return;
+    const c = this.persp, k = C.k, u = C.face + C.side * C.a;
+    const gx = C.x + Math.sin(u) * D - w.pos.x, gz = C.z + Math.cos(u) * D - w.pos.z;
+    // 나를 가운데 둔 둥근 길로 (몸을 뚫고 지나가지 않게)
+    const bx = c.position.x - w.pos.x, bz = c.position.z - w.pos.z, a0 = Math.atan2(bx, bz);
+    let da = Math.atan2(gx, gz) - a0;
+    da = Math.atan2(Math.sin(da), Math.cos(da));
+    const a = a0 + da * k, r = Math.hypot(bx, bz) + (Math.hypot(gx, gz) - Math.hypot(bx, bz)) * k;
+    const x = w.pos.x + Math.sin(a) * r, z = w.pos.z + Math.cos(a) * r;
+    const y = ey + (Math.max(C.y + 1.62, st.floor(x, z, C.y + 1) + 0.4) - ey) * k;
+    tmpA.set(0, 0, -1).applyQuaternion(c.quaternion).multiplyScalar(4).add(c.position);
+    tmpB.set(C.x, C.y + (tall ? 0.72 : 1), C.z);
+    c.position.set(x, y, z);
+    c.lookAt(tmpA.lerp(tmpB, THREE.MathUtils.smoothstep(k, 0, 0.6)));
+    c.fov += ((tall ? 56 : 42) - c.fov) * k;
+    c.updateProjectionMatrix();
   }
   /** 쿠폰을 줍는 동안: 등 뒤에서 앞 비스듬한 쪽으로 돌아가 손과 얼굴이 보이게, 끝나면 되돌아옴 */
   private camAct = { k: 0, side: 1, yaw: 0, on: false };
@@ -4107,7 +4221,10 @@ export class SceneController {
           this.walkKeys.add(k);
           if (k.startsWith("arrow")) e.preventDefault();
           this.wake();
-        } else if (k === "escape") this.setWalk(false);
+        } else if (k === "escape") {
+          if (!this.talk) return this.setWalk(false);
+          this.endTalk();
+        }
         return;
       }
       if (/^[qQeEnN]$/.test(e.key)) this.wake();

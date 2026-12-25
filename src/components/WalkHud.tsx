@@ -17,6 +17,8 @@ export interface Spot {
   face: number;
   cam: number;
   drops: number[][];
+  /** 길잡이가 가리키는 곳 */
+  goal?: number[];
 }
 export interface MapInfo {
   id: string;
@@ -148,6 +150,28 @@ export function WalkMap({ info, spot, locale, night }: { info: () => MapInfo | n
           g.fillStyle = night ? "#f1f3f5" : "#212529";
           g.fillText(n, u, v - 10 * dpr);
         }
+      }
+      // 가려는 곳: 깃발 (지도 밖이면 가장자리에)
+      if (p.goal) {
+        const [gu, gv] = at(p.goal[0], p.goal[1]), q = 9 * dpr, u = Math.max(q, Math.min(W - q, gu)), v = Math.max(q * 1.4, Math.min(H - q, gv)), z = (big ? 1.25 : 1) * dpr;
+        const [mu, mv] = at(p.x, p.z);
+        g.setLineDash([4 * dpr, 4 * dpr]);
+        g.lineWidth = 2 * dpr;
+        g.strokeStyle = "#e03131";
+        g.beginPath();
+        g.moveTo(mu, mv);
+        g.lineTo(u, v);
+        g.stroke();
+        g.setLineDash([]);
+        g.beginPath();
+        g.arc(u, v - 5 * z, 5.2 * z, Math.PI * 0.85, Math.PI * 0.15);
+        g.lineTo(u, v + 3.4 * z);
+        g.closePath();
+        g.fillStyle = "#e03131";
+        g.fill();
+        g.lineWidth = 1.5 * dpr;
+        g.strokeStyle = "#fff";
+        g.stroke();
       }
       // 나: 보는 쪽 부채꼴 + 화살표
       const [u, v] = at(p.x, p.z), a = Math.atan2(Math.cos(p.cam), Math.sin(p.cam)), f = Math.atan2(Math.cos(p.face), Math.sin(p.face)), R = (big ? 44 : 23) * dpr;
