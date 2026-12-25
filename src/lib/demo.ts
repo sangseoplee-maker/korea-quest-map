@@ -59,6 +59,7 @@ function demoProfile(locale: Locale): Record<string, unknown> {
   return {
     id: UID, nickname: NICK[locale], country: "KR", interests: ["culture", "food", "cafe"], look: { ...LOOK, name: NICK[locale] },
     stamps: Object.keys(log), foods: FOODS, username: USERNAME, resident: "visitor", prefs: {}, stamp_log: log,
+    helper: ["contributor"], home_areas: ["mangwon", "hongdae"], guide_intro: "", guide_status: null, guide_areas: [], guide_note: null,
   };
 }
 
@@ -91,7 +92,7 @@ export function memoryStorage(): Storage {
 }
 
 /** 로그인 없이도 되는 '읽기' 함수만 서버로 (나머지는 모두 막음) */
-const READ_RPC = new Set(["trending_places", "trending_posts", "place_review_stats", "nearby_presence", "shops_v2", "coupon_drops", "live_reports_in", "area_live"]);
+const READ_RPC = new Set(["trending_places", "trending_posts", "place_review_stats", "nearby_presence", "shops_v2", "coupon_drops", "live_reports_in", "area_live", "area_tips"]);
 
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "Content-Type": "application/json" } });
 const empty = (status = 204) => new Response(null, { status });

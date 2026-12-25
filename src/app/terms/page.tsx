@@ -24,7 +24,7 @@ const ko: Sec[] = [
       </ul>
     ),
   },
-  { h: "제7조 게시물", body: <p>이용자가 올린 글의 권리는 이용자에게 있습니다. 운영자는 앱 안에서 보여 주는 데 필요한 범위에서만 씁니다. 제6조를 어기거나 신고된 게시물은 운영자가 가리거나 지울 수 있고, 반복되면 이용을 제한할 수 있습니다.</p> },
+  { h: "제7조 게시물", body: <p>이용자가 올린 글의 권리는 이용자에게 있습니다. 운영자는 앱 안에서 보여 주는 데 필요한 범위에서만 씁니다. 제6조를 어기거나 신고된 게시물은 운영자가 가리거나 지울 수 있고, 반복되면 이용을 제한할 수 있습니다. 동네 정보는 직접 아는 내용만 올릴 수 있고, 운영자가 확인한 뒤 싣거나 돌려보낼 수 있습니다. &lsquo;정보 기여자&rsquo;와 &lsquo;로컬 가이드&rsquo;는 이 앱 안의 표시일 뿐, 돈을 받고 관광객을 안내할 수 있는 자격(관광통역안내사 등)을 뜻하지 않습니다.</p> },
   { h: "제8조 위치 기반 기능", body: <p>위치 사용과 &lsquo;주변 여행자&rsquo; 공유는 이용자가 직접 켤 때만 작동하고, 설정에서 언제든 끌 수 있습니다. 위치정보 처리는 개인정보처리방침을 따릅니다. [위치기반서비스 이용약관 별도 작성·신고 여부 확인 필요]</p> },
   { h: "제9조 쿠폰", body: <p>쿠폰은 각 가게가 정하고 제공합니다. 쿠폰의 내용, 사용 조건, 상품·서비스에 대한 책임은 해당 가게에 있으며, 운영자는 쿠폰을 소개하는 역할만 합니다.</p> },
   { h: "제10조 탈퇴와 이용 제한", body: <p>이용자는 앱의 내 정보 화면에서 언제든 탈퇴할 수 있습니다. 탈퇴하면 계정과 기록은 바로 지워지고 되살릴 수 없습니다. 이용자가 이 약관을 크게 어기면 운영자는 이용을 제한하거나 계정을 해지할 수 있습니다.</p> },
@@ -36,7 +36,7 @@ const ko: Sec[] = [
 const en: Sec[] = [
   { h: "The service", body: <p>The app offers a free tourist map of Seoul, Busan and other areas, place, event and weather information, stamp collecting, a user community and coupon alerts from shops. You can use the map without an account.</p> },
   { h: "Information accuracy", body: <p>Place, opening-hour, event and crowd information comes from public data and open map sources and may differ from reality. Please check with the venue before you go.</p> },
-  { h: "Your conduct", body: <p>Do not post abusive, illegal or spam content, share others&rsquo; personal data or location without consent, disrupt the service, or fake your location to collect stamps. We may hide reported posts and restrict accounts that break these rules.</p> },
+  { h: "Your conduct", body: <p>Do not post abusive, illegal or spam content, share others&rsquo; personal data or location without consent, disrupt the service, or fake your location to collect stamps. Local tips must be your own knowledge and may be checked before they appear; &ldquo;contributor&rdquo; and &ldquo;local guide&rdquo; are badges in this app, not a license to guide tourists for pay. We may hide reported posts and restrict accounts that break these rules.</p> },
   { h: "Coupons and liability", body: <p>Coupons are offered and honoured by each shop. We are not liable for disputes between users or with shops, or for losses beyond our control, except as required by law.</p> },
   { h: "Account deletion and law", body: <p>You can delete your account at any time in the app. These terms are governed by the laws of the Republic of Korea. Contact: [contact email].</p> },
 ];

@@ -9,9 +9,10 @@ import { BIZ_CAT_LABEL, BIZ_ICON, bizCheck, type Coupon, type Merchant, type Txt
 import { distM, geocode, type LL, type PinCheck } from "@/lib/pinCheck";
 import PinPicker from "./PinPicker";
 import EmailLogin from "./EmailLogin";
+import LocalReview from "./LocalReview";
 import c from "./console.module.css";
 
-type Tab = "merchants" | "coupons" | "notice" | "log" | "reports" | "users" | "audit";
+type Tab = "merchants" | "coupons" | "notice" | "log" | "reports" | "local" | "users" | "audit";
 const STATUS: Record<string, string> = { pending: "심사 중", approved: "승인", rejected: "반려", suspended: "정지", ended: "종료", sent: "발송됨", draft: "임시" };
 const areaName = (id: string | null) => (id ? (AREAS.find((a) => a.id === id)?.name.ko ?? id) : "지도 밖");
 
@@ -107,6 +108,8 @@ export default function AdminConsole() {
                   <Stat n={stats.coupons_pending} label="쿠폰 심사 대기" />
                   <Stat n={stats.presence_now} label="지금 공유 중인 여행자" />
                   <Stat n={stats.reports_open ?? 0} label="처리할 신고" />
+                  <Stat n={stats.guides_pending ?? 0} label="가이드 신청" />
+                  <Stat n={stats.tips_pending ?? 0} label="확인할 동네 정보" />
                   <Stat n={stats.posts_7d ?? 0} label="최근 7일 게시글" />
                   <Stat n={stats.live_reports_now ?? 0} label="지금 현장 제보" />
                 </div>
@@ -119,6 +122,7 @@ export default function AdminConsole() {
                     ["notice", "📢 소식 보내기"],
                     ["log", "📜 발송 기록"],
                     ["reports", "🚩 커뮤니티 신고"],
+                    ["local", "🏡 동네 정보·가이드"],
                     ["users", "👥 회원 관리"],
                     ["audit", "🗂️ 관리 기록"],
                   ] as [Tab, string][]
@@ -133,6 +137,7 @@ export default function AdminConsole() {
               {tab === "notice" && <NoticeForm db={client} onSent={() => setTab("log")} />}
               {tab === "log" && <NoticeLog db={client} />}
               {tab === "reports" && <Reports db={client} />}
+              {tab === "local" && <LocalReview db={client} onChange={loadStats} />}
               {tab === "users" && <Users db={client} me={session.user.id} owner={role === "owner"} onChange={loadStats} />}
               {tab === "audit" && <Audit db={client} />}
             </>
@@ -498,7 +503,7 @@ function NoticeLog({ db }: { db: SupabaseClient }) {
 }
 
 interface ReportRow {
-  kind: "post" | "comment" | "activity" | "message";
+  kind: "post" | "comment" | "activity" | "message" | "tip";
   target: number;
   n: number;
   reasons: string[] | null;
@@ -508,7 +513,7 @@ interface ReportRow {
   hidden: boolean | null;
   last_at: string;
 }
-const KIND_KO = { post: "게시글", comment: "댓글", activity: "모임", message: "대화 메시지" };
+const KIND_KO = { post: "게시글", comment: "댓글", activity: "모임", message: "대화 메시지", tip: "동네 정보" };
 
 /** 커뮤니티 신고 처리: 3건이면 이미 자동으로 숨겨져 있음. 관리자가 숨김 유지/복구, 이용 정지 결정 */
 function Reports({ db }: { db: SupabaseClient }) {

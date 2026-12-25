@@ -122,7 +122,7 @@ export async function block(user: string) {
   return code(error);
 }
 
-export async function report(kind: "post" | "comment" | "activity" | "message", target: number, reason: string) {
+export async function report(kind: "post" | "comment" | "activity" | "message" | "tip", target: number, reason: string) {
   const c = await sb();
   const { error } = await c.from("reports").insert({ kind, target, reason: reason.slice(0, 300) || null });
   return error && code(error) === "dup" ? null : code(error);

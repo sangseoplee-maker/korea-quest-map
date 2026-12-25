@@ -38,6 +38,12 @@
 - 지역 순서 = areas.json 순서(지역 고르기 목록). 스크립트의 `areaOf`는 첫 번째로 맞는 지역에 넣지만, 앱은 지역끼리 겹친 곳의 장소·카페·공연장·행사를 지도 네모(bbox) 안이면 양쪽 지도에 다 보여 줌(`inBbox`)
 - 생성 데이터(`public/*.json`, `public/areas`, `public/places`)는 GitHub Actions가 만듦 — 손으로 고치지 말 것
 
+## 정보 기여자·로컬 가이드 (동네 정보)
+- 가입 2단계 '나는'(또는 내 정보 '🏡 동네 정보 나누기')에서 ✍️ 정보 기여자·🧭 로컬 가이드 체크 + 내 동네·잘 아는 지역 5곳까지. 화면 `components/LocalGuide.tsx`(가입·내 정보·글 목록 같이), 자료 `lib/localTips.ts`, DB `migrations/20261226000000_local_guides.sql`(`profiles.helper·home_areas·guide_*`, 표 `local_tips`)
+- 정보 기여자 글은 관리자 확인 뒤(`/admin` '동네 정보·가이드'), 승인된 가이드가 맡은 지역에 쓴 글은 바로 보임. 승인 상태는 본인이 못 바꿈(트리거 `profiles_helper_guard`), 쓰기는 `submit_tip`·읽기는 `area_tips`로만. 링크·가맹점 계정 금지, 신고 3건이면 가려짐, 하루 10개
+- 보이는 곳: 관광정보 탭 '동네 사람이 알려 줘요'(`app/LocalTipsBox.tsx`), 장소를 이어 둔 글은 그 장소 카드에도(`LocalTips.tsx`). 다른 말로 쓴 글은 번역 링크
+- 서버에 표가 없으면(`tipsReady()` false) 화면에서 통째로 숨음. '로컬 가이드'는 앱 안 배지일 뿐 관광통역안내사 자격이 아니라는 문구를 빼지 말 것
+
 ## 스토어용 앱 (Capacitor 9)
 - 웹 빌드를 앱 안에 넣는 방식(`webDir: out`, `npm run app:build` = 하위 경로 없이 빌드). 앱은 켜질 때 배포 사이트에서 최신 데이터를 받고 못 받으면 앱 안 사본(`src/lib/offline.ts` `dataFetch`). 새 데이터 파일을 읽을 땐 `fetch(BASE…)` 대신 `dataFetch`
 - 휴대폰 고유 기능: 위치 `@capacitor/geolocation`(`lib/geo.ts`, 도착 체크인 `lib/checkin.ts`), 기기 알림 `@capacitor/local-notifications`(`lib/notify.ts`), 캘린더 '일정 추가' 화면 `@ebarooni/capacitor-calendar`(`lib/calendar.ts`, 권한 요청 없음). 웹에서는 동적 import 안 함(`lib/native.ts` isNative)

@@ -27,6 +27,9 @@ const ko: Sec[] = [
           <b>선택 정보:</b> 국가, 관심사, 거주자·여행자 구분, 여행 취향, 아바타, 복구 이메일. 맞춤 추천, 아바타 표시, 비밀번호 찾기에 씁니다.
         </li>
         <li>
+          <b>정보 기여자·로컬 가이드(신청한 경우만):</b> 내 동네·잘 아는 지역(5곳까지), 그 동네와의 인연을 적은 소개, 올린 동네 정보. 자격 확인과 글 보여 주기에 씁니다. 글에는 닉네임·국가·가이드 배지가 함께 보이고, 고른 지역 목록과 소개는 운영자만 봅니다.
+        </li>
+        <li>
           <b>이용 중 생기는 정보:</b> 스탬프 기록(장소·시각), 먹어 본 음식, 장소 좋아요, 게시글·댓글·메시지·모임 참여, 신고·차단 내역. 기능 제공과 다른 기기 동기화, 커뮤니티 운영과 신고 처리에 씁니다.
         </li>
         <li>
@@ -49,7 +52,7 @@ const ko: Sec[] = [
     body: (
       <ul>
         <li>계정 정보와 이용 기록은 탈퇴할 때까지 보관하고, 탈퇴하면 바로 지웁니다. 앱의 내 정보 화면에서 직접 탈퇴할 수 있어요.</li>
-        <li>주변 여행자 위치는 1시간, 비밀번호 찾기 인증 코드는 15분이 지나면 지웁니다.</li>
+        <li>주변 여행자 위치는 1시간, 비밀번호 찾기 인증 코드는 15분이 지나면 지웁니다. 운영자가 돌려보낸 동네 정보는 90일 뒤 지웁니다.</li>
         <li>법령에 따라 보관해야 하는 정보가 생기면 그 기간 동안만 따로 보관합니다. [유료 판매·결제가 생기면 전자상거래법 보관 기간 추가]</li>
         <li>전자 파일은 복구할 수 없는 방법으로 지웁니다.</li>
       </ul>
@@ -59,7 +62,7 @@ const ko: Sec[] = [
     h: "4. 다른 사람에게 주는 경우",
     body: (
       <p>
-        운영자는 개인정보를 다른 회사나 사람에게 팔거나 넘기지 않습니다. 이용자가 직접 올린 게시글·댓글, 닉네임·아바타, 그리고 &lsquo;주변 여행자&rsquo; 공유를 켠 경우의 대략적인 위치는 다른 이용자에게 보입니다. 법령에 따른 수사기관 요청 등 법이 정한 경우는 예외입니다.
+        운영자는 개인정보를 다른 회사나 사람에게 팔거나 넘기지 않습니다. 이용자가 직접 올린 게시글·댓글·동네 정보, 닉네임·국가·아바타, 그리고 &lsquo;주변 여행자&rsquo; 공유를 켠 경우의 대략적인 위치는 다른 이용자에게 보입니다. 법령에 따른 수사기관 요청 등 법이 정한 경우는 예외입니다.
       </p>
     ),
   },
@@ -111,9 +114,9 @@ const ko: Sec[] = [
 ];
 
 const en: Sec[] = [
-  { h: "What we collect", body: <p>If you sign up: user ID, password (stored encrypted) and nickname. Optional: country, interests, local/visitor status, travel preferences, avatar and a recovery email. While you use the app: stamps, foods tried, likes, posts, comments, messages, group joins, reports and blocks. Server access logs (such as IP address) may be kept for a limited time for security.</p> },
+  { h: "What we collect", body: <p>If you sign up: user ID, password (stored encrypted) and nickname. Optional: country, interests, local/visitor status, travel preferences, avatar and a recovery email. If you apply as a contributor or local guide: the areas you know (up to 5), your short intro (seen only by the operator) and the local tips you post, which are shown with your nickname, country and guide badge. While you use the app: stamps, foods tried, likes, posts, comments, messages, group joins, reports and blocks. Server access logs (such as IP address) may be kept for a limited time for security.</p> },
   { h: "Location", body: <p>Your precise location is used only on your device, to show you on the map and suggest nearby stamps. Only if you turn on &ldquo;nearby travelers&rdquo; is a location rounded to about 500 m sent to the server with your nickname and avatar; it is deleted within 1 hour. If you allow ad notifications, a neighbourhood cell of about 500 m is used to send nearby coupons.</p> },
-  { h: "How long we keep it", body: <p>Until you delete your account, which you can do yourself in the app. Nearby-traveler locations are deleted within 1 hour, and recovery codes after 15 minutes.</p> },
+  { h: "How long we keep it", body: <p>Until you delete your account, which you can do yourself in the app. Nearby-traveler locations are deleted within 1 hour, recovery codes after 15 minutes, and local tips returned by the operator after 90 days.</p> },
   { h: "Sharing and processors", body: <p>We do not sell or give your data to others. Posts, your nickname and avatar, and your rough location if you share it are visible to other users. We use Supabase (data storage, kept on servers in Seoul, Korea), Resend (recovery emails, USA), GitHub Pages (hosting) and browser push services (notifications).</p> },
   { h: "Your rights and contact", body: <p>You can view, correct or delete your data in the app at any time, and turn off location, sharing and notifications in Settings. Contact: [contact email].</p> },
 ];

@@ -5,7 +5,9 @@ import { COUNTRIES, flag, forgotPassword, ID_RE, idAvailable, recoveryStatus, re
 import { useEffect } from "react";
 import type { Locale } from "@/lib/i18n";
 import { PALACE } from "@/lib/icons";
+import { NO_HELPER, saveHelper, tipsReady, type HelperPick } from "@/lib/localTips";
 import { Ico } from "./Ico";
+import { HelperFields, LG_TX } from "./LocalGuide";
 import s from "./QuestMap.module.css";
 
 /** 가입 때 '끌리는 것' → 지도 분류(관심사) + 세부 취향 */
@@ -353,6 +355,15 @@ export function SignupFlow({
   const [resident, setResident] = useState<Resident | null>(null);
   const [country, setCountry] = useState("");
   const [stay, setStay] = useState<TravelPrefs["stay"]>();
+  const [helper, setHelper] = useState<HelperPick>(NO_HELPER); // 정보 기여자·로컬 가이드
+  const [helperOn, setHelperOn] = useState(false); // 서버에 표가 있을 때만 보임
+  useEffect(() => {
+    let dead = false;
+    void tipsReady().then((ok) => !dead && setHelperOn(ok));
+    return () => {
+      dead = true;
+    };
+  }, []);
   const [likes, setLikes] = useState<string[]>([]);
   const [style, setStyle] = useState<TravelPrefs["style"]>();
   const [withWho, setWithWho] = useState<TravelPrefs["with"]>();
@@ -397,6 +408,7 @@ export function SignupFlow({
       if (e === "id_taken" || e === "id_format" || e === "pw_length" || e === "pw_weak") setStep(0);
       return;
     }
+    if (helper.roles.length && helper.areas.length) await saveHelper(helper);
     // 복구 이메일을 적었으면 로그인된 상태로 등록 → 인증 코드 메일 (메일 준비 전이면 주소만 저장)
     let recovery: "sent" | "saved" | null = null;
     if (recEmail.trim()) {
@@ -502,6 +514,13 @@ export function SignupFlow({
               </div>
             </>
           )}
+          {helperOn && (
+            <>
+              <b>🏡 {LG_TX[locale].title}</b>
+              <p className={s.note}>{LG_TX[locale].why}</p>
+              <HelperFields locale={locale} value={helper} onChange={setHelper} />
+            </>
+          )}
         </>
       )}
 
@@ -563,12 +582,19 @@ export function SignupFlow({
           </button>
         )}
         {step === 1 || step === 2 ? (
-          <button type="button" className={s.alt} onClick={() => setStep(step + 1)}>
+          <button
+            type="button"
+            className={s.alt}
+            onClick={() => {
+              if (step === 1) setHelper(NO_HELPER);
+              setStep(step + 1);
+            }}
+          >
             {T.skip}
           </button>
         ) : null}
         {step < 3 ? (
-          <button type="button" className={s.primary} disabled={step === 0 && !step0ok} onClick={() => setStep(step + 1)}>
+          <button type="button" className={s.primary} disabled={(step === 0 && !step0ok) || (step === 1 && helper.roles.length > 0 && !helper.areas.length)} onClick={() => setStep(step + 1)}>
             {T.next}
           </button>
         ) : (

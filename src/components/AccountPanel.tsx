@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { COUNTRIES, deleteAccount, emailToId, flag, signOut, type Profile, type Resident } from "@/lib/account";
 import { AUTH_TX, LoginForm, RecoveryBox, SignupFlow } from "./AuthForms";
+import { HelperBox, LG_TX } from "./LocalGuide";
 import type { DictKey, Locale } from "@/lib/i18n";
 import { CAT_ICON } from "@/lib/places";
 import s from "./QuestMap.module.css";
@@ -16,7 +17,7 @@ export type SignedUp = { location: boolean; share: boolean; nickname: string; co
 
 /** 계정: 로그아웃 상태면 아이디 로그인·가입, 로그인 상태면 내 정보 + 아바타 연결 */
 export default function AccountPanel({
-  locale, t, email, profile, recoverySent, onSave, onSuggest, onEditAvatar, onSignedUp, onClose, extra,
+  locale, t, email, profile, recoverySent, onSave, onSuggest, onEditAvatar, onSignedUp, onClose, extra, helper,
 }: {
   locale: Locale;
   t: (k: DictKey) => string;
@@ -29,6 +30,7 @@ export default function AccountPanel({
   onSignedUp: (r: SignedUp) => void;
   onClose: () => void;
   extra?: ReactNode; // 내 스탬프 기록 등
+  helper?: boolean; // 관광정보의 '동네 정보 쓰기'로 들어옴 → 그 상자로 바로
 }) {
   const A = AUTH_TX[locale];
   const [mode, setMode] = useState<"login" | "signup">("login");
@@ -64,7 +66,9 @@ export default function AccountPanel({
 
       {!email ? (
         <>
-          <p className={s.note}>{t("loginWhy")}</p>
+          <p className={s.note} ref={helper ? (e) => e?.scrollIntoView({ block: "start" }) : undefined}>
+            {helper ? `🏡 ${LG_TX[locale].loginFirst}` : t("loginWhy")}
+          </p>
           <div className={s.authTabs}>
             <button className={mode === "login" ? s.on : ""} onClick={() => setMode("login")}>
               {A.login}
@@ -145,6 +149,7 @@ export default function AccountPanel({
             </button>
           </div>
           {msg && <p className={s.note}>{msg}</p>}
+          <HelperBox locale={locale} focus={helper} />
           {emailToId(email) && <RecoveryBox locale={locale} justSent={recoverySent} />}
           <button className={s.wide} onClick={onEditAvatar}>
             {t("editAvatar")}

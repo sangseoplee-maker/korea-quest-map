@@ -49,6 +49,7 @@ import SeoulLocator from "./SeoulLocator";
 import GoogleTopFood from "./GoogleTopFood";
 import PlaceBuzz from "./PlaceBuzz";
 import TravelerView from "./TravelerView";
+import LocalTips from "./LocalTips";
 import HotPanel from "./HotPanel";
 import { hotPlaces, likePlace, myPlaceLikes, placeLikeCount } from "@/lib/trending";
 import { AREA_LIVE_MS, everyVisible, fetchAreaLive } from "@/lib/areaLive";
@@ -404,6 +405,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   }, [festSpots]);
   const pendingPick = useRef<SearchHit | null>(null);
   const [recoverySent, setRecoverySent] = useState(false);
+  const [acctHelp, setAcctHelp] = useState(false); // 내 정보를 '동네 정보 쓰기'로 열었는지
   const scaleBar = useRef<HTMLDivElement>(null);
   const scaleText = useRef<HTMLSpanElement>(null);
   const scaleLast = useRef("");
@@ -1964,7 +1966,10 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   }, []);
   // 앱 껍데기의 '내 정보' 탭 → 진짜 계정 패널 열기
   useEffect(() => {
-    const on = () => setPanel("account");
+    const on = (e: Event) => {
+      setAcctHelp((e as CustomEvent<string | null>).detail === "helper");
+      setPanel("account");
+    };
     window.addEventListener("kqm-open-account", on);
     return () => window.removeEventListener("kqm-open-account", on);
   }, []);
@@ -3615,6 +3620,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           {/* 소개 글을 먼저 읽고 AI 질문으로 (출시 다듬기: AI 상자가 소개 글보다 위에 있던 것) */}
           {!sel.biz && <AskAI name={sel.name} nameKo={sel.nameKo} area={area.name[L]} city={cityShape(cityOf(area)).name[L]} lat={sel.lat} lon={sel.lon} locale={L} />}
           {!sel.biz && <PlaceBuzz id={sel.id} locale={L} />}
+          {!sel.biz && !sel.event && <LocalTips area={areaId} id={sel.id} locale={L} />}
           {!sel.biz && !sel.event && <TravelerView name={sel.name} nameKo={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} google={!sel.street && !sel.cvs} />}
           {sel.hall && (
             <div className={s.hallBox}>
@@ -3901,6 +3907,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           t={t}
           email={email}
           profile={profile}
+          helper={acctHelp}
           extra={
             <>
               <AvatarStudio card look={look} locale={L} onChange={changeLook} />

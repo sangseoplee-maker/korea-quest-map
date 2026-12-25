@@ -68,6 +68,12 @@ export default function AppShell({ locale, seg }: { locale: Locale; seg?: string
     window.setTimeout(() => window.dispatchEvent(new CustomEvent("kqm-route", { detail: c })), 80);
   }, []);
 
+  // 내 정보(지도 안의 계정 패널). "helper"면 동네 정보 쓰기 상자로 바로
+  const openAccount = useCallback((what?: "helper") => {
+    setTab("map");
+    window.setTimeout(() => window.dispatchEvent(new CustomEvent("kqm-open-account", { detail: what ?? null })), 80);
+  }, []);
+
   // 지도 → 탭
   const posts = usePosts(st);
   const idx = useMemo(() => postIndex(posts), [posts]);
@@ -147,6 +153,7 @@ export default function AppShell({ locale, seg }: { locale: Locale; seg?: string
             openPosts={app.openPosts}
             goMap={goMap}
             goRoute={goRoute}
+            onWriteTip={() => openAccount("helper")}
           />
         )}
 
@@ -165,8 +172,7 @@ export default function AppShell({ locale, seg }: { locale: Locale; seg?: string
               onClick={() => {
                 if (k === "me") {
                   // 진짜 계정 패널은 지도 안에 있음 → 지도로 가서 연다
-                  setTab("map");
-                  window.setTimeout(() => window.dispatchEvent(new Event("kqm-open-account")), 80);
+                  openAccount();
                   return;
                 }
                 if (k === "community" && tab === "community") {

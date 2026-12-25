@@ -16,6 +16,7 @@ import { placeFocus, type Focus } from "./shared";
 import type { PlaceRef } from "./links";
 import { distM } from "./route";
 import { DayPlanBox } from "./DayPlanBox";
+import { LocalTipsBox } from "./LocalTipsBox";
 import { TalkLinks } from "./TalkLinks";
 import a from "./App.module.css";
 
@@ -39,11 +40,14 @@ export default function InfoTab({
   setNear,
   postCount,
   openPosts,
+  onWriteTip,
 }: {
   area: string;
   setArea: (id: string) => void;
   goMap: (f: Focus) => void;
   goRoute: (c: AnyCourse) => void;
+  /** 동네 정보 쓰기 → 내 정보 */
+  onWriteTip?: () => void;
   /** 지도 장소 카드에서 '주변 관광정보' → 이 장소 둘레를 맨 위에 */
   near?: PlaceRef | null;
   setNear?: (r: PlaceRef | null) => void;
@@ -372,6 +376,8 @@ export default function InfoTab({
             })}
           </div>
         </section>
+
+        <LocalTipsBox area={area} goMap={goMap} onWrite={onWriteTip} />
 
         <TalkLinks key={l} area={area} at={wwRef} />
 
