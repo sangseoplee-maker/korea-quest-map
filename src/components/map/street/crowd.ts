@@ -1,9 +1,10 @@
 /**
  * 길 가는 사람들과 차. 걷는 사람 둘레(거품)에만 있고, 멀어지면 다시 다른 자리에 나타남.
- * 사람: 보도·골목의 걸을 수 있는 폭(띠)을 따라 걷고 서로·주인공을 비켜 감. 차: 차로를 따라가며 앞차·신호·사람 앞에 섬.
+ * 사람: 보도·골목의 걸을 수 있는 폭(띠)을 따라 걸으며 서로·주인공을 미리 비켜 가고(avoid.ts), 닿으면 막히고 어깨를 틀어 지나감. 차: 차로를 따라가며 앞차·신호·사람 앞에 섬.
  */
 import * as THREE from "three";
 import type { Assets } from "./assets";
+import { BODY, brush, choose, type Mover } from "./avoid";
 import { at, hash, type Line, type StreetField } from "./field";
 import { CAR, paint } from "./layout";
 import { Pool } from "./kitmat";
@@ -54,7 +55,20 @@ interface Ped extends Step {
   lookTo: number;
   lookAt: number; // 다음에 고개를 돌릴 때
   to: number; // 서서 바라볼 쪽
+  // 비켜 가기
+  gx: number; // 고른 빠르기
+  gz: number;
+  think: number; // 다음에 고를 때까지
+  nb: number[]; // 가까운 사람들 (-1 = 나)
+  risk: number; // 곧장 갈 때의 위험
+  stall: number; // 벽·건물에 걸려 못 나아간 시간
+  jam: number; // 막혀 있던 시간 → 몸을 좁혀 지나감
+  tw: number; // 어깨 틀기
+  tuck: number; // 짝: 0 나란히 ~ 1 뒤로 한 줄
+  bow: number; // 부딪힌 뒤 고개 숙여 미안해하는 시간
+  cool: number; // 다시 놀라기까지
 }
+const fresh = () => ({ gx: 0, gz: 0, think: 0, nb: [] as number[], risk: 0, stall: 0, jam: 0, tw: 0, tuck: 0, bow: 0, cool: 0 });
 interface Car {
   kind: string;
   line: number;
@@ -278,6 +292,8 @@ export class Life {
       p.k = this.rnd();
       if (!this.spot(p, p.s, o)) continue;
       if (this.solid.some((c) => Math.hypot(c.x - o.x, c.z - o.z) < c.r + 0.3)) continue;
+      if (this.peds.some((q) => q !== p && Math.abs(q.x - o.x) < 0.9 && Math.abs(q.z - o.z) < 0.9)) continue; // 남이 선 자리에 나타나지 않게
+      if (this.f.building(o.x, o.z) >= 0) continue;
       const d = Math.hypot(o.x - x, o.z - z);
       if (d > this.reach || d < (first ? 3.5 : Math.min(40, this.reach * 0.55))) continue;
       // 눈앞에서 갑자기 생기지 않게: 가까우면 등 뒤에서만
@@ -300,6 +316,8 @@ export class Life {
       p.ph = this.rnd() * 6.28;
       p.pal = -1;
       p.still = this.rnd() < (zn.craft || palace ? 0.16 : 0.07) ? 20 + this.rnd() * 60 : 0;
+      Object.assign(p, fresh());
+      p.think = this.rnd() * 0.12;
       if (p.still) p.ry += (this.rnd() - 0.5) * 5;
       else if (l.stroll && (kind === 4 || kind === 8 || kind === 0) && this.rnd() < 0.4) {
         // 강변·바닷가 길에서 뛰는 사람
@@ -316,7 +334,177 @@ export class Life {
     return false;
   }
 
-  private stepPeds(t: number, dt: number, x: number, z: number, fx: number, fz: number, pr: number) {
+  /** 나(주인공): 행인이 보고 비켜 감 */
+  private hero: Mover & { y: number; r: number } = { x: 1e9, z: 0, vx: 0, vz: 0, y: 0, r: 0 };
+  private M: Mover[] = [];
+  private soft: number[] = [];
+  private out = { x: 0, z: 0 };
+  /** 발 디딜 만한 곳인가 (비켜 갈 쪽 고르기) */
+  private free = (x: number, z: number) => this.f.wall(x, z) > 0.36 && this.f.building(x, z) < 0 && this.f.open(x, z, 0.4) && !this.f.pond(x, z) && !this.solid.some((c) => Math.abs(c.x - x) < c.r + 0.2 && Math.abs(c.z - z) < c.r + 0.2);
+  /** 가까운 사람 여덟 (앞쪽은 6m, 뒤쪽은 1.6m) */
+  private around(p: Ped, i: number) {
+    const P = this.peds, L: [number, number][] = [], v = Math.hypot(p.vx, p.vz) || 1, ux = p.vx / v, uz = p.vz / v;
+    for (let j = 0; j < P.length; j++) {
+      const q = P[j], ex = q.x - p.x, ez = q.z - p.z;
+      if (j === i || ex > 6 || ex < -6 || ez > 6 || ez < -6 || q.kind === undefined || Math.abs(q.y - p.y) > 1.5) continue;
+      const e = Math.hypot(ex, ez), a = ex * ux + ez * uz;
+      if (e < 6 && (a > 0 || e < 1.6)) L.push([e - a * 0.3, j]);
+    }
+    const h = this.hero, e = Math.hypot(h.x - p.x, h.z - p.z);
+    if (e < 6 + 1.6 * Math.hypot(h.vx, h.vz) && Math.abs(h.y - p.y) < 1.5) L.push([e * 0.5, -1]);
+    L.sort((a, b) => a[0] - b[0]);
+    p.nb.length = 0;
+    for (let k = 0; k < L.length && k < 8; k++) p.nb.push(L[k][1]);
+  }
+  /** 가고 싶은 빠르기 (wx, wz)를 사람들 사이로 갈 수 있는 걸음으로 (0.12초마다 새로 고름) */
+  private weave(p: Ped, i: number, wx: number, wz: number, dt: number) {
+    p.think -= dt;
+    if (p.think <= 0) {
+      p.think = 0.1 + this.rnd() * 0.05;
+      this.around(p, i);
+      const M = this.M, S = this.soft, P = this.peds;
+      M.length = S.length = 0;
+      for (const j of p.nb) {
+        if (j >= 0 && (j === p.pal || j === p.mate)) continue;
+        const q = j < 0 ? this.hero : P[j];
+        M.push(q);
+        S.push(j < 0 || P[j].still > 0 ? 0 : 1);
+      }
+      p.risk = choose(p, wx, wz, M, S, 0.64 - 0.25 * Math.min(1, p.jam / 1.4), this.free, this.out);
+      p.gx = this.out.x - wx;
+      p.gz = this.out.z - wz;
+      const g = Math.hypot(this.out.x, this.out.z), w = Math.hypot(wx, wz);
+      p.jam = p.risk > 0.3 && g < w * 0.5 ? p.jam + 0.12 : Math.max(0, p.jam - 0.05);
+    }
+    return this.out2(wx + p.gx, wz + p.gz);
+  }
+  private o2 = { x: 0, z: 0 };
+  private out2(x: number, z: number) {
+    this.o2.x = x;
+    this.o2.z = z;
+    return this.o2;
+  }
+  /** 몸이 겹치지 않게 밀어내고, 스칠 땐 어깨를 틂 */
+  private bodies(p: Ped, i: number, dt: number) {
+    const P = this.peds;
+    let tw = 0, mx = 0, mz = 0;
+    for (const j of p.nb) {
+      const q = j < 0 ? this.hero : P[j];
+      if (!q || j === i) continue;
+      const mate = j >= 0 && (j === p.pal || j === p.mate);
+      if (!mate) {
+        const b = brush(p, p.ry, q);
+        if (Math.abs(b) > Math.abs(tw)) tw = b;
+      }
+      const ex = p.x - q.x, ez = p.z - q.z, e = Math.hypot(ex, ez);
+      const R = j < 0 ? this.hero.r : 2 * BODY - 0.07 * (Math.abs(p.tw) + Math.abs(P[j].tw)) / 0.62;
+      if (e >= R) continue;
+      const w = j < 0 ? 0 : P[j].still > 0 ? (p.still > 0 ? 0.5 : 0.75) : p.still > 0 ? 0.25 : 0.5; // 나와 닿는 것은 meet에서
+      const nx = e > 1e-3 ? ex / e : Math.cos(p.ry) * (i < j ? 1 : -1), nz = e > 1e-3 ? ez / e : -Math.sin(p.ry) * (i < j ? 1 : -1), vn = p.vx * nx + p.vz * nz;
+      mx += nx * (R - e) * w;
+      mz += nz * (R - e) * w;
+      if (vn < 0 && p.still <= 0) {
+        p.vx -= nx * vn * 0.6;
+        p.vz -= nz * vn * 0.6;
+      }
+    }
+    const m = Math.hypot(mx, mz);
+    if (m > 1e-4) {
+      const k = Math.min(1, (2.4 * dt) / m), nx = p.x + mx * k, nz = p.z + mz * k;
+      if (this.f.building(nx, nz) < 0 && (this.f.wall(nx, nz) > 0.3 || this.f.wall(nx, nz) > this.f.wall(p.x, p.z)) && this.f.open(nx, nz, 0.3)) {
+        p.x = nx;
+        p.z = nz;
+      }
+    }
+    if (p.id > 0.9 && p.pal >= 0) tw = 0;
+    p.tw += (tw - p.tw) * Math.min(1, dt * (Math.abs(tw) > Math.abs(p.tw) ? 7 : 3.2));
+    p.bow = Math.max(0, p.bow - dt);
+    p.cool = Math.max(0, p.cool - dt);
+  }
+  /** 걷는 방향으로 몸 돌리기: 옆으로 비킬 땐 다 돌지 않고 게걸음처럼 */
+  private heading(p: Ped, wx: number, wz: number, dt: number) {
+    const v = Math.hypot(p.vx, p.vz), k = p.risk > 0.05 ? 0.75 : 0.15;
+    if (v > 0.15) p.ry += wrap(Math.atan2(p.vx + wx * k, p.vz + wz * k) - p.ry) * Math.min(1, dt * (p.id > 0.3 ? 3 : 6));
+  }
+
+  /** 내가 (vx, vz)로 걷는 동안 닿은 행인: 나를 밀어낼 만큼을 돌려주고, 행인은 비켜서거나 휘청이며 돌아봄 */
+  readonly touch = { x: 0, z: 0, hit: 0, nx: 0, nz: 0, tw: 0, sx: 0, sz: 0 };
+  private press = 0; // 사람에 막혀 있던 시간
+  meet(x: number, y: number, z: number, face: number, vx: number, vz: number, dt: number) {
+    const T = this.touch, h = this.hero;
+    T.x = T.z = T.hit = T.nx = T.nz = T.tw = T.sx = T.sz = 0;
+    h.x = x;
+    h.y = y;
+    h.z = z;
+    h.vx = vx;
+    h.vz = vz;
+    const v = Math.hypot(vx, vz);
+    h.r = 2 * BODY - 0.16 * Math.max(0, Math.min(1, (this.press - 0.7) / 0.8)); // 오래 막히면 "실례합니다" 하고 비집고 지나감
+    let on = false;
+    for (const p of this.peds) {
+      if (p.kind === undefined) continue;
+      const ex = x - p.x, ez = z - p.z;
+      if (ex > 3 || ex < -3 || ez > 3 || ez < -3 || Math.abs(p.y - y) > 1.5) continue;
+      const b = brush(h, face, p);
+      if (Math.abs(b) > Math.abs(T.tw)) T.tw = b;
+      const e = Math.hypot(ex, ez), R = h.r - (0.07 * Math.abs(p.tw)) / 0.62;
+      const nx = e > 1e-3 ? ex / e : Math.cos(face), nz = e > 1e-3 ? ez / e : -Math.sin(face);
+      const close = -((vx - p.vx) * nx + (vz - p.vz) * nz); // 다가가는 빠르기
+      // 걷다가 스칠 것 같으면 나도 반 발 비킴
+      if (v > 0.6 && v < 3.4 && e < 1.7 && e >= R && close > 0.3) {
+        const side = (-vz * -ex + vx * -ez) / v; // 상대가 내 오른쪽(+)
+        const off = Math.abs(side);
+        if (off < 0.6 && -(ex * vx + ez * vz) / v > 0) {
+          const k = (side > -0.02 ? -1 : 1) * (1 - off / 0.6) * 0.75;
+          T.sx += (-vz / v) * k;
+          T.sz += (vx / v) * k;
+        }
+      }
+      if (e >= R) continue;
+      on = true;
+      const pen = R - e, mine = p.still > 0 ? 0.55 : 0.5;
+      T.x += nx * pen * mine;
+      T.z += nz * pen * mine;
+      // 행인 쪽 몫
+      const qx = p.x - nx * pen * (1 - mine), qz = p.z - nz * pen * (1 - mine);
+      if (this.f.building(qx, qz) < 0 && this.f.wall(qx, qz) > 0.28 && this.f.open(qx, qz, 0.3)) {
+        p.x = qx;
+        p.z = qz;
+      } else {
+        T.x += nx * pen * (1 - mine);
+        T.z += nz * pen * (1 - mine);
+      }
+      if (close > T.hit) {
+        T.hit = close;
+        T.nx = nx;
+        T.nz = nz;
+      }
+      // 옆으로 비켜서는 쪽: 내 앞길에서 벗어나게
+      const s = v > 0.2 ? Math.sign(-vz * (p.x - x) + vx * (p.z - z)) || 1 : 0, bx = v > 0.2 ? (-vz / v) * s : 0, bz = v > 0.2 ? (vx / v) * s : 0;
+      if (p.cool <= 0 && close > 0.35) {
+        const hard = Math.min(1, close / 4.5);
+        p.vx += -nx * close * 0.42 + bx * 0.8;
+        p.vz += -nz * close * 0.42 + bz * 0.8;
+        p.look = p.look * 0.7;
+        p.lookTo = Math.max(-0.95, Math.min(0.95, wrap(Math.atan2(ex, ez) - p.ry)));
+        p.lookAt = 0;
+        p.cool = 2.2;
+        if (hard > 0.6 && p.mate < 0) {
+          // 세게 부딪힘: 휘청이고 멈춰 돌아본 뒤 고개를 숙이고 다시 감
+          if (p.still <= 0) p.still = 1.5 + hard * 0.8;
+          p.to = Math.atan2(ex, ez);
+          p.bow = 1.9;
+        } else if (hard > 0.15) p.bow = 1.1;
+      } else if (p.still > 0 || v < 0.2) {
+        p.vx += (bx * 0.9 - nx * 0.5) * Math.min(1, dt * 5);
+        p.vz += (bz * 0.9 - nz * 0.5) * Math.min(1, dt * 5);
+      }
+    }
+    this.press = on && v > 0.2 ? this.press + dt : Math.max(0, this.press - dt * 1.5);
+    return T;
+  }
+
+  private stepPeds(t: number, dt: number, x: number, z: number, fx: number, fz: number) {
     const f = this.f, P = this.peds;
     const want = this.reach < 88 ? this.maxPeds : Math.min(this.maxPeds, Math.round(this.maxPeds * Math.min(1, 0.42 * f.zone(x, z).busy + 0.18) * (f.rural ? 0.2 + 0.8 * f.rural.town(x, z) : 1))); // 들길은 한산하게
     const first = this.n === 0;
@@ -328,7 +516,7 @@ export class Life {
       const i = P.push(p) - 1;
       // 셋 중 하나는 둘이 나란히
       if (p.sty[0] !== WALK.jog && this.rnd() < 0.36 && P.length < want) {
-        const q = { ...p, mate: i, ph: p.ph + 0.4, still: p.still };
+        const q = { ...p, ...fresh(), mate: i, ph: p.ph + 0.4, still: p.still, x: p.x + Math.cos(p.ry) * (p.still ? 0 : 0.6) + Math.sin(p.ry) * (p.still ? 0.9 : 0), z: p.z - Math.sin(p.ry) * (p.still ? 0 : 0.6) + Math.cos(p.ry) * (p.still ? 0.9 : 0) };
         this.dress(q, p.kind === 5 ? 6 : p.kind === 6 ? 5 : pick(this.winter ? [0, 1, 3, 4] : [2, 4, 7, 8], this.rnd()));
         q.mate = i;
         q.pal = i;
@@ -347,26 +535,53 @@ export class Life {
       const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz);
       const m = p.mate >= 0 ? P[p.mate] : undefined;
       if (m && m !== p) {
-        // 짝: 옆 0.62m 자리를 따라감 (서 있으면 마주 봄)
-        const rx = Math.cos(m.ry), rz = -Math.sin(m.ry);
-        const tx = m.still > 0 ? m.x + Math.sin(m.ry) * 0.95 : m.x + rx * 0.62, tz = m.still > 0 ? m.z + Math.cos(m.ry) * 0.95 : m.z + rz * 0.62;
-        const j = d > this.reach + 7 ? 1 : Math.min(1, dt * 4);
-        if (Math.hypot(tx - p.x, tz - p.z) > 9) {
-          // 짝이 멀리 옮겨 갔으면 바로 그 옆으로 (예전 높이로 공중에 떠 있지 않게)
-          p.x = tx;
-          p.z = tz;
-          p.y = this.under(tx, tz);
+        // 짝: 옆 0.62m 자리를 따라감 (서 있으면 마주 봄). 마주 오는 사람이 있거나 길이 좁으면 뒤로 들어가 한 줄로
+        const c = Math.cos(m.ry), n = Math.sin(m.ry), u = p.tuck * p.tuck * (3 - 2 * p.tuck);
+        let sx = m.x + c * 0.62 * (1 - u) - n * 0.88 * u, sz = m.z - n * 0.62 * (1 - u) - c * 0.88 * u;
+        const tight = d < 50 && m.still <= 0 && (p.risk > 0.22 || !this.free(m.x + c * 0.62, m.z - n * 0.62));
+        p.tuck = Math.max(0, Math.min(1, p.tuck + dt * (tight ? 1.7 : -0.6)));
+        if (m.still > 0) {
+          sx = m.x + n * 0.95;
+          sz = m.z + c * 0.95;
         }
-        const ox = p.x, oz = p.z, far = Math.hypot(tx - ox, tz - oz), go = d > this.reach + 7 ? 1 : Math.min(j, (2 * dt) / Math.max(far, 1e-3));
-        p.x += (tx - p.x) * go;
-        p.z += (tz - p.z) * go;
-        if (f.wall(p.x, p.z) < 0.35) {
-          p.x += (m.x - p.x) * 0.3;
-          p.z += (m.z - p.z) * 0.3;
+        if (Math.hypot(sx - p.x, sz - p.z) > 9) {
+          // 짝이 멀리 옮겨 갔으면 바로 그 옆으로 (예전 높이로 공중에 떠 있지 않게)
+          p.x = sx;
+          p.z = sz;
+          p.y = this.under(sx, sz);
+          p.vx = m.vx;
+          p.vz = m.vz;
+        }
+        const ox = p.x, oz = p.z, ex = sx - ox, ez = sz - oz, far = Math.hypot(ex, ez);
+        if (d > this.reach + 7) {
+          p.x = sx;
+          p.z = sz;
+        } else {
+          // 자리로 다가가는 걸음: 짝의 빠르기 + 모자란 만큼
+          const mv = m.still > 0 ? 0 : 1, top = Math.max(1.9, m.v * 1.45);
+          let wx = m.vx * mv + ex * (m.still > 0 ? 1.5 : 1.8), wz = m.vz * mv + ez * (m.still > 0 ? 1.5 : 1.8);
+          const w = Math.hypot(wx, wz);
+          if (w > top) {
+            wx *= top / w;
+            wz *= top / w;
+          } else if (m.still > 0 && far < 0.16) wx = wz = 0;
+          const g = d < 50 ? this.weave(p, i, wx, wz, dt) : this.out2(wx, wz), k = Math.min(1, dt * 5);
+          p.vx += (g.x - p.vx) * k;
+          p.vz += (g.z - p.vz) * k;
+          const nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
+          if (f.building(nx, nz) < 0 && (f.wall(nx, nz) > 0.33 || f.wall(nx, nz) >= f.wall(p.x, p.z))) {
+            p.x = nx;
+            p.z = nz;
+          } else if (Math.hypot(m.x - p.x, m.z - p.z) > 0.6) {
+            // 벽에 걸리면 짝 쪽으로 붙음
+            p.x += (m.x - p.x) * Math.min(1, dt * 1.2);
+            p.z += (m.z - p.z) * Math.min(1, dt * 1.2);
+          }
+          if (d < 50) this.bodies(p, i, dt);
         }
         const dist = Math.hypot(p.x - ox, p.z - oz), sp = dist / Math.max(dt, 0.001);
         stepOn(this.a.walk, p, this.sty(p)[0], dist, dt, p.tall);
-        const face = m.still > 0 && far < 0.35 ? m.ry + Math.PI : sp > 0.2 && far > 0.9 ? Math.atan2(p.x - ox, p.z - oz) : m.ry;
+        const face = m.still > 0 && far < 0.35 ? m.ry + Math.PI : sp > 0.2 && (far > 0.9 || p.risk > 0.1) ? Math.atan2(p.vx + m.vx * 0.6, p.vz + m.vz * 0.6) : m.ry;
         p.ry += wrap(face - p.ry) * Math.min(1, dt * 5);
         this.gazes(p, t, dt, d, x, z);
         this.foot(p, dt);
@@ -383,11 +598,21 @@ export class Life {
         p.vx *= v < 0.1 ? 0 : e;
         p.vz *= v < 0.1 ? 0 : e;
         const nx = p.x + p.vx * dt, nz = p.z + p.vz * dt, ok = v >= 0.1 && f.building(nx, nz) < 0 && f.wall(nx, nz) > 0.4;
+        const ox = p.x, oz = p.z;
         if (ok) {
           p.x = nx;
           p.z = nz;
         }
-        stepOn(this.a.walk, p, this.sty(p)[0], ok ? v * dt : 0, dt, p.tall);
+        if (d < 50) {
+          p.think -= dt;
+          if (p.think <= 0) {
+            p.think = 0.15;
+            this.around(p, i);
+          }
+          this.bodies(p, i, dt);
+        }
+        const go = Math.hypot(p.x - ox, p.z - oz);
+        stepOn(this.a.walk, p, this.sty(p)[0], go < dt * 0.12 ? 0 : go, dt, p.tall);
         p.ry += wrap(p.to - p.ry) * Math.min(1, dt * 2.6);
         this.gazes(p, t, dt, d, x, z);
         this.foot(p, dt);
@@ -401,7 +626,14 @@ export class Life {
         p.to = shop ? Math.atan2(q.dz * p.side, -q.dx * p.side) + (this.rnd() - 0.5) * 0.7 : p.ry + (this.rnd() - 0.5) * 0.8;
         continue;
       }
-      p.s += p.dir * p.v * dt;
+      // 가려는 자리는 사람이 따라온 만큼만 앞서 감 (비켜 가느라 늦어지면 기다려 줌)
+      const lag = this.spot(p, p.s + p.dir * 1.6, o) ? Math.hypot(o.x - p.x, o.z - p.z) : 0;
+      p.s += p.dir * p.v * dt * (d < 60 && p.stall < 1 ? Math.max(0, Math.min(1, (3.2 - lag) / 1.2)) || (lag > 9 ? 1 : 0) : 1);
+      if (p.stall > 5) {
+        // 오래 걸려 있으면 돌아서서 온 길로
+        p.stall = 0;
+        p.dir = -p.dir;
+      }
       if (p.s < 0 || p.s > l.len) this.turn(p);
       const l2 = f.lines[p.line];
       const ok = this.spot(p, p.s + p.dir * 1.6, o);
@@ -417,22 +649,12 @@ export class Life {
       }
       tx /= tl;
       tz /= tl;
-      // 비켜 가기: 앞의 사람은 오른쪽으로
-      let ax = 0, az = 0;
-      const push = (qx: number, qz: number, R: number, w: number) => {
-        const ex = p.x - qx, ez = p.z - qz, e = Math.hypot(ex, ez);
-        if (e > R || e < 0.001) return;
-        const k = (1 - e / R) * w;
-        ax += (ex / e) * k - tz * k * 0.7 * (ex * tx + ez * tz < 0 ? 1 : 0);
-        az += (ez / e) * k + tx * k * 0.7 * (ex * tx + ez * tz < 0 ? 1 : 0);
-      };
-      if (d < 3) push(x, z, 1.5 + pr, 1.8);
-      if (d < 45) for (let j = (i + (this.n & 1)) % 2; j < P.length; j += 2) if (j !== i && Math.abs(P[j].x - p.x) < 1.3 && Math.abs(P[j].z - p.z) < 1.3 && P[j].mate !== i) push(P[j].x, P[j].z, 1.3, 1.1);
-      const sp = p.v * Math.min(1.25, 0.6 + tl / 3);
-      const wx = tx * sp + ax * 1.4, wz = tz * sp + az * 1.4;
-      const j = Math.min(1, dt * 3.5);
-      p.vx += (wx - p.vx) * j;
-      p.vz += (wz - p.vz) * j;
+      // 비켜 가기 (avoid.ts)
+      const sp = p.v * Math.min(1.25, 0.6 + tl / 3), wx = tx * sp, wz = tz * sp;
+      const g = d < 50 ? this.weave(p, i, wx, wz, dt) : this.out2(wx, wz);
+      const j = Math.min(1, dt * (p.risk > 0.8 ? 7 : 4));
+      p.vx += (g.x - p.vx) * j;
+      p.vz += (g.z - p.vz) * j;
       const ox = p.x, oz = p.z;
       let nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
       if (d < 50)
@@ -442,15 +664,30 @@ export class Life {
           nx = c.x + (ex / e) * R;
           nz = c.z + (ez / e) * R;
         }
-      if (d > 60 || (f.building(nx, nz) < 0 && f.open(nx, nz, 0.4) && !f.pond(nx, nz))) {
+      const can = (x: number, z: number) => f.building(x, z) < 0 && f.open(x, z, 0.4) && !f.pond(x, z);
+      if (d > 60 || can(nx, nz) || f.building(p.x, p.z) >= 0) {
         p.x = nx;
         p.z = nz;
       } else {
-        p.vx *= 0.4;
-        p.vz *= 0.4;
+        // 벽에 닿으면 가던 쪽에 가까운 방향으로 벽을 따라감
+        let hit = true;
+        for (const a of [0.6, -0.6, 1.1, -1.1, 1.6, -1.6]) {
+          const c = Math.cos(a), n = Math.sin(a), qx = p.x + (wx * c - wz * n) * dt * 0.7, qz = p.z + (wx * n + wz * c) * dt * 0.7;
+          if (!can(qx, qz)) continue;
+          p.x = qx;
+          p.z = qz;
+          hit = false;
+          break;
+        }
+        p.vx *= hit ? 0.4 : 0.9;
+        p.vz *= hit ? 0.4 : 0.9;
       }
-      const v = Math.hypot(p.vx, p.vz);
-      if (v > 0.15) p.ry += wrap(Math.atan2(p.vx, p.vz) - p.ry) * Math.min(1, dt * (p.id > 0.3 ? 3 : 6));
+      if (d < 60) {
+        const go = ((p.x - ox) * tx + (p.z - oz) * tz) / Math.max(dt, 1e-3);
+        p.stall = go < p.v * 0.2 && p.risk < 0.3 ? p.stall + dt : Math.max(0, p.stall - dt * 2);
+      }
+      if (d < 50) this.bodies(p, i, dt);
+      this.heading(p, wx, wz, dt);
       stepOn(this.a.walk, p, this.sty(p)[0], Math.hypot(p.x - ox, p.z - oz), dt, p.tall);
       this.gazes(p, t, dt, d, x, z);
       this.foot(p, dt);
@@ -674,7 +911,7 @@ export class Life {
   update(t: number, dt: number, x: number, z: number, yaw: number, me: Ped | null, eye: THREE.Vector3, more?: () => void) {
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
     this.relist(x, z);
-    if (this.near.length) this.stepPeds(t, dt, x, z, fx, fz, 0.2);
+    if (this.near.length) this.stepPeds(t, dt, x, z, fx, fz);
     if (this.nearCars.length || this.cars.length) this.stepCars(t, dt, x, z, fx, fz);
     this.n++;
     for (const l of this.pools.values()) for (const p of l) p.reset();
@@ -685,12 +922,12 @@ export class Life {
       const L = this.pools.get(KINDS[p.kind])!;
       const i = lod0 || d < 9 ? 0 : d < 30 ? 1 : 2;
       const sty = this.sty(p, lod0), [w, i0] = sty, um = sty !== p.sty;
-      const at_ = { iA: [p.ph, p.am, p.seed, p.id], iG: [w, i0, p.look, p.lean], iT: p.t, iB: p.b, iH: p.h };
+      const at_ = { iA: [p.ph, p.am, p.seed, p.id], iG: [w, i0 + p.tw * 0.5, p.look, p.lean + 0.13 * Math.sin(Math.min(1, p.bow / 1.0) * Math.PI) * (p.bow < 1 ? 1 : 0)], iT: p.t, iB: p.b, iH: p.h };
       if (L[i].add(p.x, p.y, p.z, p.ry, p.tall, at_) < 0 && i < 2) L[i + 1].add(p.x, p.y, p.z, p.ry, p.tall, at_);
       const phone = d < 26 && holdsPhone(w, i0, p.id);
       if ((!um || d > 75) && !phone) return;
       // 손에 쥔 우산·휴대폰 (걸음 표의 손 자리)
-      const c = Math.cos(p.ry), s = Math.sin(p.ry), h = handAt(this.a.walk, w, i0, p, p.seed, t), hx = h[0] * p.tall, hz = h[2] * p.tall;
+      const c = Math.cos(p.ry), s = Math.sin(p.ry), h = handAt(this.a.walk, w, i0, p, p.seed, t), ct = Math.cos(p.tw), st = Math.sin(p.tw), hx = (h[0] * ct + h[2] * st) * p.tall, hz = (h[2] * ct - h[0] * st) * p.tall;
       const X = p.x + c * hx + s * hz, Z = p.z - s * hx + c * hz;
       if (phone) this.pools.get("phone")![0].add(X, p.y + h[1] * p.tall, Z, p.ry, 1, { iA: [0, 0, p.seed, 0], iT: UMB[Math.floor(p.seed * 97) % 8], iW: [0, 0.3, 0] });
       else this.pools.get("umbrella")![0].add(X, p.y + (h[1] - GRIP) * p.tall, Z, p.ry, p.tall, { iA: [0, 0, p.seed, 0], iT: pick(UMB, (p.seed * 13.7) % 1), iW: [0, 0.3, 0] });
@@ -719,7 +956,7 @@ export class Life {
 
   /** 주인공: 꾸미기에서 고른 색을 입힌 어른 */
   me(kind: number, top: string, hair: string, bottom?: string): Ped {
-    const p = { kind, line: 0, s: 0, dir: 1, side: 1, k: 0, x: 0, z: 0, vx: 0, vz: 0, v: 0, ry: 0, ph: 0, am: 0, id: 1, lean: 0, look: 0, lookTo: 0, lookAt: 0, to: 0, pal: -1, sty: [WALK.m, IDLE.m], tall: 1, seed: 0.02, t: lin(top), b: lin(bottom ?? "#1d2026"), h: lin(hair), still: 0, mate: -1, y: 0 } as Ped;
+    const p = { kind, line: 0, s: 0, dir: 1, side: 1, k: 0, x: 0, z: 0, vx: 0, vz: 0, v: 0, ry: 0, ph: 0, am: 0, id: 1, lean: 0, look: 0, lookTo: 0, lookAt: 0, to: 0, ...fresh(), pal: -1, sty: [WALK.m, IDLE.m], tall: 1, seed: 0.02, t: lin(top), b: lin(bottom ?? "#1d2026"), h: lin(hair), still: 0, mate: -1, y: 0 } as Ped;
     return p;
   }
   get stats() {

@@ -180,6 +180,20 @@ export class Gait {
   act: Act | null = null;
   /** 손에 든 쿠폰의 자리·방향 (아바타 기준), k = 크기 (0이면 안 보임) */
   ticket = { p: new THREE.Vector3(), q: new THREE.Quaternion(), k: 0 };
+  /** 사람 사이를 스칠 때 어깨를 틀 만큼 (+면 왼쪽 어깨가 뒤로) */
+  brush = 0;
+  private tw = 0;
+  /** 부딪혀 휘청임: 기울기(좌우, 앞뒤)와 그 빠르기 — 되돌아오는 용수철 */
+  private jx = 0;
+  private jz = 0;
+  private jvx = 0;
+  private jvz = 0;
+  /** (nx, nz) 쪽(세계)으로 k(0~1) 세기로 떠밀림 */
+  jolt(nx: number, nz: number, k: number) {
+    const c = Math.cos(this.face), s = Math.sin(this.face);
+    this.jvx += (nx * c - nz * s) * k * 2.6;
+    this.jvz += (nx * s + nz * c) * k * 2.6;
+  }
   /** 시험: 걸음 자리 */
   ph = 0.62;
   /** 사람마다 다른 버릇 (군중 걸음을 구울 때: scripts/street/walk.mjs). 골반 기울기·돌림, 두 발 사이, 잰걸음 */
@@ -286,6 +300,13 @@ export class Gait {
     this.r += (sm(2.15, 3.3, v) - this.r) * damp(dt, 0.12);
     const m = sm(0, 1, this.m), r = this.r;
     this.acc += (clamp((v - v0) / Math.max(dt, 1e-3), -9, 9) - this.acc) * damp(dt, 0.12);
+    this.tw += (this.brush - this.tw) * damp(dt, Math.abs(this.brush) > Math.abs(this.tw) ? 0.13 : 0.28);
+    for (let i = 0, h = dt / 2; i < 2; i++) {
+      this.jvx += (-120 * this.jx - 13 * this.jvx) * h;
+      this.jvz += (-120 * this.jz - 13 * this.jvz) * h;
+      this.jx = clamp(this.jx + this.jvx * h, -0.3, 0.3);
+      this.jz = clamp(this.jz + this.jvz * h, -0.3, 0.3);
+    }
     this.bank += (clamp(this.vyaw * Math.min(v, 6) * 0.02, -0.16, 0.16) - this.bank) * damp(dt, 0.14);
     // 몸이 보는 쪽과 가는 쪽의 차이
     const cf = Math.cos(p.face), sf = Math.sin(p.face);
@@ -350,7 +371,7 @@ export class Gait {
     const hipX = this.shiftX * idle * (1 - C) + mix(0.021, 0.008, r) * s1(ph - 0.05) * amp + Math.sin(t * 0.7) * 0.003 * idle;
     const pyaw = -mix(0.095, 0.15, r) * this.mod.yaw * c1(ph - 0.02) * amp + dl * 0.55 + (this.shiftX / 0.026) * 0.04 * idle;
     const list = mix(0.07, 0.085, r) * this.mod.list * s1(ph + 0.1) * amp + (this.shiftX / 0.026) * 0.045 * idle;
-    Q[B.hips].setFromAxisAngle(Y, pyaw).multiply(q1.setFromAxisAngle(Z, list - this.bank * 0.5)).multiply(q2.setFromAxisAngle(X, 0.04 * m + lean * 0.45 + 0.34 * C));
+    Q[B.hips].setFromAxisAngle(Y, pyaw + this.tw * 0.3).multiply(q1.setFromAxisAngle(Z, list - this.bank * 0.5 - this.jx * 0.3)).multiply(q2.setFromAxisAngle(X, 0.04 * m + lean * 0.45 + 0.34 * C + this.jz * 0.3));
     const hipZ = lean * -0.02 + 0.09 * C;
 
     // ── 발
@@ -477,13 +498,13 @@ export class Gait {
 
     // ── 몸통·머리
     this.eyes(dt, t, m, v);
-    const cyaw = mix(0.105, 0.21, r) * c1(ph - 0.045) * amp + dl * 0.25 + this.shift * -0.02 * idle;
+    const cyaw = mix(0.105, 0.21, r) * c1(ph - 0.045) * amp + dl * 0.25 + this.shift * -0.02 * idle + this.tw;
     const wob = Math.sin(t * 0.83 + 1) * 0.012;
     const ch = Q[B.chest].setFromAxisAngle(Y, cyaw + this.look.x * 0.16);
     if (C > 0.001) ch.premultiply(q1.setFromAxisAngle(Y, 0.3 * C));
-    ch.multiply(q1.setFromAxisAngle(Z, -list * 0.45 - this.bank * 0.9 + wob * 0.4)).multiply(q2.setFromAxisAngle(X, lean + 0.92 * C + (act ? 0.07 * sm(1.6, 2, act.t) * (1 - sm(3.4, 3.9, act.t)) : 0) + 0.012 * breath * (idle * 0.8 + 0.3) - 0.012 - (1 - m) * 0.012));
+    ch.multiply(q1.setFromAxisAngle(Z, -list * 0.45 - this.bank * 0.9 + wob * 0.4 - this.jx)).multiply(q2.setFromAxisAngle(X, lean + this.jz + 0.92 * C + (act ? 0.07 * sm(1.6, 2, act.t) * (1 - sm(3.4, 3.9, act.t)) : 0) + 0.012 * breath * (idle * 0.8 + 0.3) - 0.012 - (1 - m) * 0.012));
     Q[B.spine].copy(Q[B.hips]).slerp(ch, 0.5);
-    Q[B.head].setFromAxisAngle(Y, this.look.x + this.vyaw * 0.05 * m).multiply(q1.setFromAxisAngle(X, -this.look.y + lean * 0.25 + 0.012 * c1(2 * ph) * amp)).multiply(q2.setFromAxisAngle(Z, -this.bank * 0.25 + wob));
+    Q[B.head].setFromAxisAngle(Y, this.look.x + this.vyaw * 0.05 * m).multiply(q1.setFromAxisAngle(X, -this.look.y + lean * 0.25 + 0.012 * c1(2 * ph) * amp)).multiply(q2.setFromAxisAngle(Z, -this.bank * 0.25 + wob + this.jx * 0.35));
     Q[B.neck].copy(ch).slerp(Q[B.head], 0.5);
     const chain = (c: number, p0: number) => P[c].subVectors(Re[c], Re[p0]).applyQuaternion(Q[p0]).add(P[p0]);
     chain(B.spine, B.hips);

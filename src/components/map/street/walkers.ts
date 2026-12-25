@@ -153,14 +153,14 @@ const f1 = (x: number) => x.toFixed(4);
 export const walkGLSL = (T: WalkTable) => `
 attribute vec4 aCol; attribute vec4 aLimb;
 attribute vec4 iA; // 걸음 자리(라디안), 빠르기 ÷ 1.25, 씨앗, 서 있는 정도(0 걷기 ~ 1)
-attribute vec4 iG; // 걸음 유형(-1 = 굽혀 지은 몸: 시장 사람), 서 있는 유형, 고개 돌림, 몸 기울기
+attribute vec4 iG; // 걸음 유형(-1 = 굽혀 지은 몸: 시장 사람), 서 있는 유형(소수점 = 어깨 틀기 ÷ 2), 고개 돌림, 몸 기울기
 uniform highp sampler2D tWalk;
 const vec3 JT[${NB}] = vec3[${NB}](${T.rest.map((r) => `vec3(${r.map(f1).join(",")})`).join(",")});
 vec3 gI; // 서 있는 정도, 빠르기 줄, 가로 자리
 vec4 wk(int b, float k) {
   vec4 a = vec4(0.0), c = vec4(0.0);
   if (gI.x < 0.999) a = textureLod(tWalk, vec2(iA.x * 0.1591549 + ${f1(0.5 / 64)}, ((iG.x * ${f1(NB * 2)} + float(b) * 2.0 + k) * ${f1(S)} + gI.y + 0.5) / ${f1(NW * NB * 2 * S + NI * NB * 2)}), 0.0);
-  if (gI.x > 0.001) c = textureLod(tWalk, vec2(gI.z, (${f1(NW * NB * 2 * S)} + (iG.y * ${f1(NB)} + float(b)) * 2.0 + k + 0.5) / ${f1(NW * NB * 2 * S + NI * NB * 2)}), 0.0);
+  if (gI.x > 0.001) c = textureLod(tWalk, vec2(gI.z, (${f1(NW * NB * 2 * S)} + (floor(iG.y + 0.5) * ${f1(NB)} + float(b)) * 2.0 + k + 0.5) / ${f1(NW * NB * 2 * S + NI * NB * 2)}), 0.0);
   return mix(a, c, gI.x);
 }
 vec3 qr(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
@@ -222,7 +222,9 @@ void pose(inout vec3 p, inout vec3 n) {
     float e = min(su - r, 0.13);
     P.xz += d * (e > 0.05 ? e : e > -0.05 ? (e + 0.05) * (e + 0.05) * 5.0 : 0.0);
   }
-  p = P + vec3(0.0, 0.0, iG.w * P.y * P.y * 0.6);
   n = dot(N, N) > 1e-6 ? normalize(N) : vec3(0.0, 1.0, 0.0);
+  float tw = (iG.y - floor(iG.y + 0.5)) * 2.0; // 스쳐 지날 때: 어깨·팔은 다, 골반은 조금, 고개는 앞을 봄
+  if (abs(tw) > 0.004) turn(P, n, tw * (ch > 2.5 && ch < 4.5 ? 1.0 : ch > 0.5 && ch < 2.5 ? 0.0 : (0.25 + 0.75 * smoothstep(0.95, 1.25, p.y)) * (1.0 - 0.8 * smoothstep(1.45, 1.56, p.y))));
+  p = P + vec3(0.0, 0.0, iG.w * P.y * P.y * 0.6);
 }
 `;

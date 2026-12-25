@@ -657,7 +657,7 @@ export class StreetWorld {
     this.envDirty = true;
     this.envN = 0;
     this.fade = 0;
-    this.t0 = 0;
+    this.t0 = this.jolted = 0;
   }
   /** 모형의 작은 조각(반지름 0.7m 아래)은 그림자를 따로 그리지 않음 — 수백 조각이라 휴대폰에 부담 */
   private noCast: THREE.Object3D[] = [];
@@ -1051,6 +1051,31 @@ export class StreetWorld {
     }
     return false;
   }
+  /** 사람과 닿았나: 닿은 만큼 물러서고, 아바타는 어깨를 틀거나 휘청임. 돌려주는 값 = 부딪힌 세기와 밀린 쪽·비켜 갈 옆걸음 */
+  meet(p: { x: number; y: number; z: number }, face: number, vx: number, vz: number, dt: number) {
+    const T = this.life.meet(p.x, p.y, p.z, face, vx, vz, dt);
+    if (T.x || T.z) {
+      if (this.firm) this.move(p, T.x, T.z);
+      else {
+        const q = this.slide(p.x + T.x, p.z + T.z, p.y);
+        if (q) {
+          p.x = q[0];
+          p.z = q[1];
+          p.y = this.floor(p.x, p.z, p.y);
+        }
+      }
+    }
+    const g = this.human?.gait;
+    if (g) {
+      g.brush = this.act ? 0 : T.tw;
+      if (T.hit > 0.7 && this.t0 > this.jolted) {
+        this.jolted = this.t0 + 0.7;
+        g.jolt(T.nx, T.nz, Math.min(1, T.hit / 5));
+      }
+    }
+    return T;
+  }
+  private jolted = 0;
   /** 막힌 자리에서 0.5m 안의 가장 가까운 트인 자리 */
   private nudge(x: number, z: number, bad: (x: number, z: number) => boolean): [number, number] | null {
     for (let r = 0.06; r < 0.5; r += 0.06)

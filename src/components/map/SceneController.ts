@@ -2043,6 +2043,31 @@ export class SceneController {
       if (!go && ml < 0.12) w.vx = w.vz = mx = mz = 0;
     }
     const x0 = w.pos.x, z0 = w.pos.z;
+    // 사람과 부딪힘: 닿으면 막히고, 스칠 것 같으면 반 발 옆으로
+    if (st && dt > 0) {
+      const T = st.meet(w.pos, w.face, w.vx, w.vz, dt);
+      if (T.hit > 0) {
+        const vn = w.vx * T.nx + w.vz * T.nz;
+        if (vn < 0) {
+          const k = (T.hit > 2.4 ? 1.15 : 0.9) * vn;
+          w.vx -= T.nx * k;
+          w.vz -= T.nz * k;
+          if (T.hit > 2.4) {
+            w.vx *= 0.35;
+            w.vz *= 0.35;
+          }
+        }
+      }
+      if (go && !au) {
+        mx = w.vx + T.sx;
+        mz = w.vz + T.sz;
+        ml = Math.hypot(mx, mz) || 1;
+      } else if (T.hit > 0) {
+        mx = w.vx;
+        mz = w.vz;
+        ml = Math.hypot(mx, mz) || 1;
+      }
+    }
     if (st ? mx || mz : go) {
       const sp = st ? ml * dt : (run ? 9 : 4.2) * mag * dt;
       const nx = w.pos.x + (mx / ml) * sp, nz = w.pos.z + (mz / ml) * sp;
@@ -2069,7 +2094,7 @@ export class SceneController {
           w.pos.set(p[0], y, p[1]);
         }
       } else if (!tryAt(nx, nz) && !tryAt(nx, w.pos.z)) tryAt(w.pos.x, nz);
-      const want = Math.atan2(mx, mz);
+      const want = st && go && !au ? Math.atan2(mx + fx * iy - fz * ix, mz + fz * iy + fx * ix) : Math.atan2(mx, mz);
       let d = want - w.face;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       if ((!st || go) && !(au && au.v < 0.65 && Math.abs(d) > 1.6)) w.face += d * Math.min(1, dt * (st ? 7.5 : 10)); // 물러날 땐 돌아서지 않음
