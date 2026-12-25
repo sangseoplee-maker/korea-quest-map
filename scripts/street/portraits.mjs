@@ -19,9 +19,9 @@ import { DEFAULT_LOOK, FACES } from "@/lib/avatar";
 const c = document.createElement("canvas"), p = new Portrait(c);
 p.size(400, 400, 1);
 window.ids = FACES.map((f) => f.id);
-window.shoot = async (id, px, yaw) => {
-  const f = FACES.find((x) => x.id === id), [outfit, outfitColor] = f.wear;
-  await p.wear({ ...DEFAULT_LOOK, ...f, face: id, outfit, outfitColor, acc: "none" });
+window.shoot = async (id, px, yaw, wear) => {
+  const f = FACES.find((x) => x.id === id), [outfit, outfitColor] = wear ? [wear, f.wear[1]] : f.wear;
+  await p.wear({ ...DEFAULT_LOOK, ...f, face: id, outfit, outfitColor, acc: "none", ...window.LOOK });
   if (window.HIDE) (p as any).human.group.children.forEach((m: any) => window.HIDE.split(",").includes(m.name) && (m.visible = false)); // 살펴볼 때: 숨길 조각 이름
   return p.shoot(px, yaw, "image/png", 1, window.CAM);
 };
@@ -44,13 +44,16 @@ const page = async (n, k) => {
   await p.goto(`http://localhost:${srv.address().port}/`);
   if (process.env.CAM) await p.evaluate((v) => (window.CAM = v), process.env.CAM.split(",").map(Number)); // 거리, 눈높이, 보는 높이, 화각
   if (process.env.HIDE) await p.evaluate((v) => (window.HIDE = v), process.env.HIDE);
+  if (process.env.LOOK) await p.evaluate((v) => (window.LOOK = JSON.parse(v)), process.env.LOOK); // 살펴볼 때: 모자·머리 등 {"hat":"cap"}
   const ids = (await p.evaluate(() => window.ids)).filter((i) => !want.length || want.includes(i));
-  for (const [i, id] of ids.entries()) {
+  // 살펴볼 때 WEAR=suit,tee: 옷마다 따로 p-<얼굴>-<옷>.webp
+  const jobs = ids.flatMap((id) => (process.env.WEAR ? process.env.WEAR.split(",") : [""]).map((o) => [id, o]));
+  for (const [i, [id, o]] of jobs.entries()) {
     if (i % k !== n) continue;
-    const u = await p.evaluate(([id, px, yaw]) => window.shoot(id, px, yaw ?? (id[1] === "m" ? 0.34 : -0.3)), [id, px * 2, process.env.YAW ? +process.env.YAW : null]);
+    const u = await p.evaluate(([id, px, yaw, o]) => window.shoot(id, px, yaw ?? (id[1] === "m" ? 0.34 : -0.3), o), [id, px * 2, process.env.YAW ? +process.env.YAW : null, o]);
     const f = path.join(tmp, `${id}.png`);
     fs.writeFileSync(f, Buffer.from(u.split(",")[1], "base64"));
-    execFileSync("python3", ["-c", "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').resize((int(sys.argv[3]),)*2,Image.LANCZOS).save(sys.argv[2],quality=84,method=6)", f, path.join(OUT, `p-${id}.webp`), String(px)]);
+    execFileSync("python3", ["-c", "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').resize((int(sys.argv[3]),)*2,Image.LANCZOS).save(sys.argv[2],quality=84,method=6)", f, path.join(OUT, `p-${id}${o && "-" + o}.webp`), String(px)]);
   }
   await p.close();
 };

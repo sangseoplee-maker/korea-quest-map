@@ -108,11 +108,11 @@ export const OPTION_LABEL: Record<string, L10n> = {
 export const DEFAULT_LOOK: AvatarLook = {
   name: "",
   skin: 1,
-  hair: "short",
+  hair: "side",
   hairColor: 0,
   eyes: "sparkle",
-  outfit: "hoodie",
-  outfitColor: 0,
+  outfit: "cardigan",
+  outfitColor: 9,
   hat: "none",
   acc: "camera",
   pet: "none",
@@ -136,9 +136,11 @@ export function faceOf(l: AvatarLook | null | undefined): FaceInfo {
 }
 export const hairFor = (f: FaceInfo, h?: Hair): Hair => (h && HAIRS_OF[f.sex].includes(h) ? h : f.hair);
 
+/** 예전 기본 옷 그대로 (손대지 않은 것으로 봄) */
+const plain = (l: Partial<AvatarLook>) => l.outfit === "hoodie" && !l.outfitColor;
 /** 얼굴을 고르면 그 얼굴의 살색·머리로. 옷을 따로 고르지 않았으면 옷도 사진대로 (모자·소품은 그대로) */
 export const wearFace = (l: AvatarLook, f: FaceInfo): AvatarLook => {
-  const w = faceOf(l).wear, own = (l.outfit === w[0] && l.outfitColor === w[1]) || (l.outfit === DEFAULT_LOOK.outfit && l.outfitColor === DEFAULT_LOOK.outfitColor);
+  const w = faceOf(l).wear, own = (l.outfit === w[0] && l.outfitColor === w[1]) || (l.outfit === DEFAULT_LOOK.outfit && l.outfitColor === DEFAULT_LOOK.outfitColor) || plain(l);
   const [outfit, outfitColor] = own ? f.wear : [f.sex === "m" && l.outfit === "dress" ? "tee" : l.outfit, l.outfitColor];
   return { ...l, face: f.id, skin: f.skin, hair: f.hair, hairColor: f.hairColor, outfit, outfitColor };
 };
@@ -167,7 +169,15 @@ const KEY = "kqm-avatar";
 export function loadLook(): AvatarLook | null {
   try {
     const v = localStorage.getItem(KEY);
-    return v ? { ...DEFAULT_LOOK, ...JSON.parse(v) } : null;
+    if (!v) return null;
+    const l = JSON.parse(v) as Partial<AvatarLook>;
+    // 얼굴 고르기 전에 이름만 정하고 겉모습은 기본 그대로 두었던 사람 → 새 기본 모습으로
+    if (!l.face && plain(l) && l.hair === "short") {
+      l.hair = DEFAULT_LOOK.hair;
+      l.outfit = DEFAULT_LOOK.outfit;
+      l.outfitColor = DEFAULT_LOOK.outfitColor;
+    }
+    return { ...DEFAULT_LOOK, ...l };
   } catch {
     return null;
   }

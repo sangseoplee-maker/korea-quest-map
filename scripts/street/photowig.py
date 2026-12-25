@@ -356,6 +356,11 @@ class Wig:
             hi = self.strands(hi, W_, P)
         self.hi = hi
         col = np.exp(low + hi * (1.55 if self.short else 1.75))
+        md = float(lum(np.maximum(tgt, 1e-4)[None])[0])
+        if md < 0.06:  # 검은 머리: 가장자리에 묻은 하늘·건물 빛은 머리 빛깔로 누름
+            q = lum(col) / md
+            col = col * (np.minimum(q, 2.6 + 0.8 * np.tanh(np.maximum(q - 2.6, 0) / 2)) / np.maximum(q, 1e-6))[..., None]
+        print("   dark", round(md, 4))
         al = np.where(ws < 3e-6, 0, al)
         hl = hairline(P)
         al = np.maximum(al, sm(0.032, 0.050, hl))
@@ -413,7 +418,7 @@ class Wig:
                 m = ni.minimum_filter(ni.maximum_filter((al > 0.5).astype(np.float32), 61), 61)
                 al = np.maximum(al, ni.gaussian_filter(m, 3) * sm(1.700, 1.712, P[..., 1]))
             # 반쯤 비치는 번짐은 가닥 모양으로 또렷하게
-            al = np.where(P[..., 1] < 1.64, sm(0.40, 0.62, al + np.clip(lum(self.hi), -0.6, 0.6) * 0.45 * sm(1.64, 1.60, P[..., 1])), al)
+            al = np.where((P[..., 1] < 1.64) | (azp > 72), sm(0.40, 0.62, al + np.clip(lum(self.hi), -0.6, 0.6) * 0.45 * np.maximum(sm(1.64, 1.60, P[..., 1]), sm(72, 80, azp))), al)
             lab, n_ = ni.label(np.concatenate([al, al], 1) > 0.35)
             big = np.bincount(lab.ravel())[1:]
             ok = np.concatenate([[False], big > big.max() * 0.02])[lab]

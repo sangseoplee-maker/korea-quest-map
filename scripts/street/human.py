@@ -266,6 +266,7 @@ from people import SHO, ELB, WRI, HIP, KNEE, ANK
 from sdf import *
 import hair as hairlib
 import coif
+import straps
 
 BONES = ["hips", "spine", "chest", "neck", "head", "thighL", "shinL", "footL", "toeL", "thighR", "shinR", "footR", "toeR", "uarmL", "farmL", "handL", "uarmR", "farmR", "handR"]
 BI = {n: i for i, n in enumerate(BONES)}
@@ -710,20 +711,16 @@ def extras(s, H):
     K["bunny"] = [(band, "#f3efe9", 0.0035, 500, "head", 0), (ear, "#f6f2ec", 0.0055, 900, "head", 0)]
     cr = lambda P: smax(np.abs(np.hypot(P[..., 0], P[..., 2] + 0.010) - 0.068 - 0.1 * (P[..., 1] - ty)) - 0.0026, np.maximum(ty + 0.004 - P[..., 1], P[..., 1] - ty - 0.030 - 0.022 * np.abs(np.cos(np.arctan2(P[..., 0], P[..., 2] + 0.010) * 4)) ** 1.5), 0.0012)
     K["crown"] = [(cr, "#d8a93a", 0.0026, 1500, "head", 0)]
-    tor = lambda P: smin(ellipsoid(P, (0, 1.30, -0.004), (0.172, 0.175, 0.122)), both_(lambda Q: cone(Q, (0.045, 1.47, -0.018), (0.158, 1.403, -0.012), 0.047, 0.060), P), 0.06)
     K["backpack"] = [
         (lambda P: smin(box(P, (0, 1.22, -0.215), (0.135, 0.205, 0.075), 0.055), box(P, (0, 1.13, -0.30), (0.1, 0.09, 0.03), 0.028), 0.012) + 0.0016 * np.sin(P[..., 1] * 60 + 3 * np.sin(P[..., 0] * 30)), "#ffffff", 0.0075, 1500, "torso", 1),
         (lambda P: smax(np.abs(smin(box(P, (0, 1.22, -0.215), (0.135, 0.205, 0.075), 0.055), box(P, (0, 1.13, -0.30), (0.1, 0.09, 0.03), 0.028), 0.012)) - 0.0028, np.maximum(np.abs(P[..., 1] - 1.318 - 0.5 * np.abs(P[..., 0]) ** 1.6) - 0.0035, P[..., 2] + 0.20), 0.001), "#101113", 0.0036, 420, "torso", 0),
-        (lambda P: both_(lambda Q: smax(smax(np.abs(tor(P) - 0.011) - 0.004, np.abs(Q[..., 0] - 0.098 - 0.02 * sm(1.4, 1.15, P[..., 1])) - 0.021, 0.004), np.maximum(1.10 - P[..., 1], -0.19 - P[..., 2]), 0.01), P), "#e2e2e2", 0.0058, 900, "torso", 1),
     ]
     K["camera"] = [
         (lambda P: smin(box(P, (0, 1.205, 0.172), (0.062, 0.040, 0.022), 0.008), box(P, (0, 1.247, 0.170), (0.020, 0.012, 0.018), 0.005), 0.004), "#1b1c1e", 0.0042, 500, "torso", 0),
         (lambda P: np.minimum(smax(np.hypot(P[..., 0], P[..., 1] - 1.203) - 0.031, np.abs(P[..., 2] - 0.206) - 0.024, 0.003), smax(np.abs(np.hypot(P[..., 0], P[..., 1] - 1.203) - 0.031) - 0.0025, np.abs(P[..., 2] - 0.226) - 0.006, 0.001)), "#101113", 0.0036, 420, "torso", 0),
         (lambda P: smax(np.hypot(P[..., 0], P[..., 1] - 1.203) - 0.024, np.abs(P[..., 2] - 0.2305) - 0.001, 0.0005), "#0a1a2a", 0.0026, 120, "torso", 2),
-        (lambda P: smax(smax(np.abs(tor(P) - 0.004) - 0.0068, np.abs(np.abs(P[..., 0]) - (0.060 + 0.05 * sm(1.22, 1.45, P[..., 1]))) - 0.0095, 0.001), 1.235 - P[..., 1], 0.002), "#26272a", 0.0036, 800, "torso", 0),
     ]
     # 쿠폰을 담는 작은 가방 (왼쪽 앞, 끈은 오른쪽 어깨로): 거리에 떨어진 쿠폰이 있을 때 멤
-    sd = np.array([0.27, -0.44]) / np.hypot(0.27, 0.44)  # 끈이 가는 쪽 (오른쪽 어깨 → 왼쪽 옆구리)
     ca, sa = np.cos(0.42), np.sin(0.42)
 
     def bagP(P):  # 가방 좌표: 몸 둘레를 따라 조금 돌려 앉힘
@@ -731,12 +728,10 @@ def extras(s, H):
         return np.stack([x * ca - z * sa, P[..., 1] - 1.035, x * sa + z * ca], -1)
 
     SZ = 0.158
-    slope = lambda P: (P[..., 0] + 0.105) * -sd[1] - (P[..., 1] - 1.47) * -sd[0]
     K["sling"] = [
         (lambda P: smax(box(bagP(P), (0, 0, 0), (0.092, 0.062, 0.030), 0.022), -box(bagP(P), (0, 0.062, 0.002), (0.074, 0.020, 0.013), 0.006), 0.004) + 0.0010 * np.sin(P[..., 0] * 70 + 2.0 * np.sin(P[..., 1] * 40)), "#8a5a35", 0.0046, 1300, "torso", 3),
         (lambda P: smin(box(bagP(P), (0, -0.012, 0.031), (0.066, 0.036, 0.006), 0.006), box(bagP(P), (0, 0.020, 0.036), (0.066, 0.010, 0.004), 0.004), 0.004), "#7a4d2c", 0.0040, 500, "torso", 3),
         (lambda P: np.minimum(box(bagP(P), (0, 0.008, 0.041), (0.012, 0.008, 0.003), 0.002), smax(np.abs(np.hypot(bagP(P)[..., 0] - 0.088, bagP(P)[..., 1] - 0.05) - 0.012) - 0.0028, np.abs(bagP(P)[..., 2]) - 0.004, 0.001)), "#c9a55a", 0.0026, 260, "torso", 2),
-        (lambda P: smax(smax(np.abs(tor(P) - 0.012) - 0.0038, np.abs(slope(P)) - 0.0165, 0.003), 1.03 - P[..., 1], 0.004), "#6f4527", 0.0052, 1100, "torso", 3),
     ]
     out = {}
     for n, L in K.items():
@@ -1149,7 +1144,7 @@ def common(sex, what):
         for n, k in OUTFITS[sex].items():
             M["o_" + n], _ = clothes(k)
     for n in M:
-        pack(f"{t}-{n}", {n: M[n]})
+        pack(f"{t}-{n}", {n: M[n], **(straps.fit(M[n]) if n[:2] == "o_" else {})})
     print(sex, round(time.time() - t0, 1), "s")
 
 
@@ -1166,6 +1161,7 @@ if __name__ == "__main__":
             one_face(i)
     elif a[0] == "wear":  # human.py wear male blazer … : 옷만
         for n in a[2:] or OUTFITS[a[1]]:
-            pack(f"{a[1][0]}-o_{n}", {"o_" + n: clothes(OUTFITS[a[1]][n])[0]})
+            m = clothes(OUTFITS[a[1]][n])[0]
+            pack(f"{a[1][0]}-o_{n}", {"o_" + n: m, **straps.fit(m)})
     else:
         common(a[0], a[1:] or ["body", "hair", "extras", "clothes"])

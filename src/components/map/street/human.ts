@@ -109,7 +109,7 @@ function mirror(src: THREE.BufferGeometry) {
 
 const bodies = new Map<Sex, Promise<Body>>();
 const faces = new Map<string, Promise<Face>>();
-const parts = new Map<string, Promise<THREE.BufferGeometry>>();
+const parts = new Map<string, Promise<Map<string, THREE.BufferGeometry>>>();
 const owns = new Map<string, Promise<Own>>();
 function once<K, V>(m: Map<K, Promise<V>>, k: K, f: () => Promise<V>) {
   let c = m.get(k);
@@ -142,7 +142,7 @@ const freeOwn = (c: Promise<Own>) =>
     o.relief.dispose();
     o.tex.dispose();
   }).catch(() => 0);
-const loadPart = (name: string) => once(parts, name, () => pack(name).then((p) => [...p.geo.values()][0]));
+const loadPart = (name: string) => once(parts, name, () => pack(name).then((p) => p.geo));
 /** 여러 얼굴을 둘러볼 때 지금 얼굴만 남김 */
 export function keepFace(id: string) {
   for (const [k, c] of faces)
@@ -173,7 +173,7 @@ export function freeHuman() {
       f.skinC.dispose();
       f.skinD.dispose();
     }).catch(() => 0);
-  for (const c of parts.values()) c.then((g) => g.dispose()).catch(() => 0);
+  for (const c of parts.values()) c.then((m) => m.forEach((g) => g.dispose())).catch(() => 0);
   for (const c of owns.values()) freeOwn(c);
   owns.clear();
   bodies.clear();
@@ -377,15 +377,19 @@ function reliefMaterial(o: Own, u: Uni, soft: boolean) {
   if (!gl_FrontFacing && vX.z > 0.75 && !far) discard; // 앞 판은 뒤에서 안 보임 (옆·뒤 겉면이 이어받음)
   vec4 t = texture2D(tO, vU);
   if (!gl_FrontFacing) t.rgb *= vX.z > 0.75 ? 0.95 : 0.35; // 겉면 안쪽은 그늘
-  float a = t.a * vX.w;
+  float a;
   // 앞에서는 앞 사진 판, 옆·뒤로 돌아가면 옆·뒤 사진을 입힌 겉면으로 (둘이 겹치는 동안에는 둘 다)
+  // 유리처럼 비치며 겹치지 않게, 가닥 모양으로 갈라지며 바뀜
+  float q = 0.55 * vn(vec2((vL.x + vL.z * 0.6) * 620.0, vL.y * 26.0)) + 0.45 * vn(vec2((vL.x + vL.z * 0.6) * 190.0 + 7.0, vL.y * 11.0));
+  a = t.a * smoothstep(q * 0.8, q * 0.8 + 0.12, vX.w);
   if (vX.z > 0.75) {
-    // 유리처럼 비치며 겹치지 않게, 가닥 모양으로 갈라지며 바뀜
-    float q = 0.55 * vn(vec2((vL.x + vL.z * 0.6) * 620.0, vL.y * 26.0)) + 0.45 * vn(vec2((vL.x + vL.z * 0.6) * 190.0 + 7.0, vL.y * 11.0));
     float front = smoothstep(q - 0.06, q + 0.06, (vF - 0.53 - uTurn) / 0.05 * 1.12 - 0.06);
     a = mix(a, smoothstep(q * 0.6, q * 0.6 + 0.3, a), smoothstep(0.93, 0.85, vF)); // 비스듬히 보면 흐린 자리도 가닥으로
     a = max(a * front, far ? smoothstep(0.45, 0.62, a) * smoothstep(1.592, 1.580, vL.y) * step(0.40, vF) : 0.0);
-  } else a *= 1.0 - smoothstep(0.30, 0.42, clamp((0.5 - vX.z) / 0.2, 0.0, 1.0) * smoothstep(0.60 + uTurn, 0.66 + uTurn, vF));
+  } else {
+    float gone = smoothstep(0.26, 0.46, clamp((0.5 - vX.z) / 0.2, 0.0, 1.0) * smoothstep(0.60 + uTurn, 0.66 + uTurn, vF));
+    a *= 1.0 - smoothstep(q - 0.05, q + 0.05, gone * 1.12 - 0.06);
+  }
   ${soft ? "if (a < 0.03 || a >= 0.80) discard;" : "if (a < 0.80) discard;"}
   diffuseColor.a = a;
   float lu = dot(t.rgb, vec3(0.2126, 0.7152, 0.0722));
@@ -510,7 +514,14 @@ export class Human {
     if (acc === "glasses" || acc === "camera" || acc === "backpack") names.push("x_" + acc);
     if (bag && acc !== "backpack") names.push("x_sling"); // 쿠폰을 담는 작은 가방
     const [b, f, o, ...g] = await Promise.all([loadBody(p.sex, aniso), loadFace(p.face, aniso), p.own ? loadOwn(p.face, aniso) : null, ...names.map((n) => loadPart(`${p.sex}-${n}`))]);
-    return new Human(b, f, o, look, p, names.map((n, i) => [n, g[i]]));
+    const extra = names.map((n, i): [string, THREE.BufferGeometry] => [n, [...g[i].values()][0]]);
+    // 배낭·사진기·작은 가방의 끈은 옷 묶음에 옷마다 맞춰 들어 있음
+    const worn = g[names.indexOf("o_" + p.outfit)];
+    for (const n of names) {
+      const s = n.startsWith("x_") && worn.get("s_" + n.slice(2));
+      if (s) extra.push(["s_" + n.slice(2), s]);
+    }
+    return new Human(b, f, o, look, p, extra);
   }
 
   private constructor(b: Body, f: Face, o: Own | null, look: AvatarLook | null, { outfit, skin: own, hair, face }: ReturnType<typeof pickBody>, extra: [string, THREE.BufferGeometry][]) {
