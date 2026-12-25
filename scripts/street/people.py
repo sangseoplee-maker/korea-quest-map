@@ -28,6 +28,17 @@ def both(fn, P):
 
 
 ARM = 0.5
+MY_HEM = {"knit": 0.885, "sweater": 0.895, "shirt": 0.862, "cardigan": 0.852, "overshirt": 0.850, "sweat": 0.890}  # 내 아바타 옷 (my_top)
+VN = 1.352  # 셔츠를 여민 높이
+vneck = lambda y: 0.004 + 0.29 * np.maximum(0, y - VN)
+# 내 아바타 윗옷의 목둘레: 목을 감싸는 관(neck_in = 안쪽 면)과 테 높이(rim: 앞이 낮고 옆·뒤가 높음)
+NECKED = ("tee", "knit", "sweater", "shirt", "suit", "cardigan", "overshirt", "sweat")
+neck_in = lambda P: cone(P, (0, 1.34, -0.004), (0, 1.60, -0.006), 0.0745, 0.0640, 1.0, 1.04)
+rim = lambda P: 1.510 - 0.92 * np.maximum(P[..., 2] - 0.004, 0) ** 1.0 - 0.10 * np.maximum(-P[..., 2], 0)
+# 테에서 옷 겉을 따라 잰 거리
+from_rim = lambda P, up=0.0: np.hypot(np.maximum(rim(P) + up - P[..., 1], 0), np.maximum(neck_in(P) - 0.011, 0))
+# 앞을 풀어 헤친 겉옷: 앞섶이 벌어진 반폭
+ajar = lambda y: 0.052 + 0.016 * sm(1.05, 0.86, y) + 0.012 * sm(1.30, 1.45, y)
 
 
 def arm_rest(sw, me=False):
@@ -115,7 +126,7 @@ def make(kind):
     t_ = k["top"]
     # ── 다리
     bw = k.get("leg", 0.075)
-    hem_ = {"suit": 0.83, "hoodie": 0.89, "tee": 0.92}.get(k["top"], 9)
+    hem_ = {"suit": 0.83, "hoodie": 0.89, "tee": 0.92, **MY_HEM}.get(k["top"], 9)
 
     def legs(P):
         def one(Q):
@@ -190,8 +201,9 @@ def make(kind):
 
     # ── 윗옷
     t = k["top"]
-    th = {"puffer": 0.034, "coat": 0.02, "suit": 0.014, "hoodie": 0.018, "tee": 0.004, "jeogori": 0.012, "robe": 0.02}[t]
-    hem = {"puffer": k.get("hem", 0.87), "coat": 0.47, "suit": 0.83, "hoodie": 0.89, "tee": 0.92, "jeogori": 1.2, "robe": 0.16}[t]
+    th = {"puffer": 0.034, "coat": 0.02, "suit": 0.014, "hoodie": 0.018, "tee": 0.004, "jeogori": 0.012, "robe": 0.02, "knit": 0.017, "sweater": 0.010, "shirt": 0.008, "cardigan": 0.017, "overshirt": 0.018, "sweat": 0.016}[t]
+    necked = me and t in NECKED
+    hem = {"puffer": k.get("hem", 0.87), "coat": 0.47, "suit": 0.83, "hoodie": 0.89, "tee": 0.92, "jeogori": 1.2, "robe": 0.16, **MY_HEM}[t]
     chest, waist, hipw = (0.142, 0.112, 0.152) if fem else (0.158, 0.138, 0.146)
 
     def torso(P):
@@ -201,6 +213,8 @@ def make(kind):
         if hem >= 0.85:
             d = smin(d, cone(P, (0, 0.99, -0.004), (0, hem - 0.2, -0.004), hipw + th, hipw + th * 0.8, 1.0, 0.76), 0.05)
         d = smin(d, both(lambda Q: cone(Q, (0.045, 1.47, -0.018), SH + [-0.022, -0.012, 0], 0.045, 0.052 + th * 0.5), P), 0.06)
+        if necked:  # 목 밑동 (뒷목이 V로 파이지 않게)
+            d = smin(d, smax(neck_in(P) - 0.0105, P[..., 1] - 1.53, 0.004), 0.022)
         if fem and t != "puffer":
             d = smin(d, both(lambda Q: ellipsoid(Q, (0.062, 1.285, 0.082), (0.06, 0.06, 0.045 + th)), P), 0.04)
         if hem < 0.85:  # 긴 옷자락
@@ -211,14 +225,15 @@ def make(kind):
     def sleeve(P):
         r0, r1, r2 = {
             "puffer": (0.062, 0.058, 0.049), "coat": (0.058, 0.052, 0.05), "suit": (0.056, 0.049, 0.043), "hoodie": (0.056, 0.051, 0.042),
-            "tee": (0.05, 0.045, 0.04), "jeogori": (0.056, 0.074, 0.052), "robe": (0.062, 0.095, 0.12),
+            "tee": (0.05, 0.045, 0.04), "jeogori": (0.056, 0.074, 0.052), "robe": (0.062, 0.095, 0.12), "knit": (0.057, 0.053, 0.045), "sweater": (0.053, 0.047, 0.040), "shirt": (0.054, 0.049, 0.045),
+            "cardigan": (0.059, 0.054, 0.046), "overshirt": (0.060, 0.056, 0.047), "sweat": (0.058, 0.053, 0.044),
         }[t]
         if fem:
             r0, r1, r2 = r0 * 0.92, r1 * 0.93, r2 * 0.95
 
         def one(Q):
             d = cone(Q, SH, EL, r0, r1)
-            e = WR + [0, 0.028, 0] if t != "tee" else EL + [0, 0.02, 0]
+            e = WR + [0, 0.028, 0] if t not in ("tee", "shirt") else EL + (WR - EL) * 0.30 if t == "shirt" else EL + [0, 0.02, 0]
             if k.get("short"):  # 반팔 (human.py)
                 return smax(cone(Q, SH, SH + (EL - SH) * 0.8, r0, r1 * 1.22), (Q - (SH + (EL - SH) * 0.62)) @ ((EL - SH) / np.linalg.norm(EL - SH)), 0.005)
             d = smin(d, cone(Q, EL, e, r1, r2, 0.75 if t == "robe" else 1, 1), 0.012 if me else 0.035)
@@ -230,10 +245,19 @@ def make(kind):
     def top(P):
         y = P[..., 1]
         d = smin(smax(torso(P), hem - y, 0.012), sleeve(P), 0.010 if me and k.get("short") else 0.028)
-        if me and t in ("hoodie", "tee"):  # 밑단은 살짝 오므림
-            d = d + (0.012 if t == "hoodie" else 0.004) * sm(hem + 0.09, hem, y) * sm(0.24, 0.20, np.abs(P[..., 0]))
+        if me and t in ("hoodie", "tee", "knit", "sweater", "sweat"):  # 밑단은 살짝 오므림
+            d = d + (0.012 if t in ("hoodie", "knit", "sweat") else 0.004) * sm(hem + 0.09, hem, y) * sm(0.24, 0.20, np.abs(P[..., 0]))
         # 목둘레
-        d = smax(d, -cone(P, (0, 1.45, 0.012), (0, 1.62, 0.03), 0.062, 0.085), 0.012)
+        if necked:
+            out = t in ("cardigan", "overshirt") or (t == "suit")
+            o_ = 0.0 if t == "shirt" else 0.004 if out else 0.006  # 거친 테는 목둘레 골지·깃 밑에 숨김
+            d = smax(d, np.maximum(y - rim(P) + o_, o_ - neck_in(P)), 0.005)
+        else:
+            d = smax(d, -cone(P, (0, 1.45, 0.012), (0, 1.62, 0.03), 0.062, 0.085), 0.012)
+        if t in ("cardigan", "overshirt"):
+            d = smax(d, -np.maximum(np.abs(P[..., 0]) - ajar(y), -0.01 - P[..., 2]), 0.004)
+        if t == "shirt":  # 단추를 푼 앞섶
+            d = smax(d, -np.maximum(np.abs(P[..., 0]) - vneck(y), 0.02 - P[..., 2]), 0.003)
         if t == "puffer":
             d = d + 0.0085 * (np.abs(np.sin((y + 0.10 * np.abs(P[..., 0])) * np.pi / 0.082)) ** 0.6 - 0.8) * -1 + 0.003 * noise(P, 60)
         elif t == "robe":
@@ -246,6 +270,7 @@ def make(kind):
             d = d + 0.0042 * noise(P * [1, 1.9, 1], 30) * (0.5 + sm(1.1, 0.95, y))
         return d
 
+    top.mat = {"knit": 4, "shirt": 6, "cardigan": 5, "overshirt": 7, "sweat": 8}.get(t, 5 if k.get("rib") else None)
     parts.append((top, "#ffffff", TOP, 0.0095, 2.4, "top"))
     if t in ("puffer", "coat"):  # 옷깃
         def collar(P):
@@ -331,13 +356,15 @@ def make(kind):
         parts.append((lambda P: smin(smax(ellipsoid(P, (0, 1.665, -0.01), (0.09, 0.092, 0.104)), 1.668 - P[..., 1], 0.004), smax(ellipsoid(P, (0, 1.672, 0.115), (0.075, 0.012, 0.07)), 0.04 - P[..., 2], 0.004), 0.006), k["cap"], FIX, 0.007, 0.5, "head"))
     if k.get("beanie"):
         parts.append((lambda P: smin(smax(ellipsoid(P, (0, 1.668, -0.012), (0.09, 0.105, 0.105)), 1.668 - P[..., 1], 0.006), smax(np.abs(ellipsoid(P, (0, 1.66, -0.012), (0.091, 0.1, 0.106))) - 0.007, np.abs(P[..., 1] - 1.675) - 0.02, 0.005), 0.005), k["beanie"], FIX, 0.007, 0.5, "head"))
-    return parts, dict(SH=SH, EL=EL, WR=WR, sleeve=sleeve, torso=torso, hem=hem)
+    return parts, dict(SH=SH, EL=EL, WR=WR, sleeve=sleeve, torso=torso, hem=hem, fem=fem)
 
 
 def my_top(t, torso, sleeve, hem, th, fem, k, SH, EL, WR):
     """내 아바타 옷의 잔손질: 모자·끈·주머니·시보리, 깃·셔츠·넥타이 (human.py)"""
     L = []
     A = lambda f, c, tint, h, w, tag="torso": L.append((f, c, tint, h, w, tag))
+    # 목둘레 골지: 너비 w, 두께 a
+    crewband = lambda P, w, a, off=0.0015: smax(np.abs(torso(P) - off) - a, np.maximum(np.maximum(from_rim(P) - w, P[..., 1] - rim(P) - 0.001), 0.0005 - neck_in(P)), 0.004)
     # 몸통 겉에 붙은 얇은 판: 두께 a, 앞면만
     skin_ = lambda P, off, a: np.abs(torso(P) - off) - a
     front = lambda P: 0.01 - P[..., 2]
@@ -383,30 +410,129 @@ def my_top(t, torso, sleeve, hem, th, fem, k, SH, EL, WR):
         A(cuff, "#ededed", TOP, 0.0058, 0.5, "top")
     if t == "tee":
         def neckrib(P):
-            d = cone(P, (0, 1.45, 0.012), (0, 1.62, 0.03), 0.062, 0.085)
-            return np.maximum(np.hypot(torso(P) - 0.0005, (d - 0.004) * 0.55) - 0.0052, P[..., 1] - 1.53)
+            return crewband(P, 0.015, 0.0034, 0.0012)
 
         A(neckrib, "#f0f0f0", TOP, 0.0042, 1.3)
+    # 목을 두르는 깃: 세운 띠 + 밖으로 접힌 깃. up: 테 위로 솟은 높이, wb·wf: 접힌 너비(뒤·앞), cut(P): 앞이 벌어진 반폭
+    def collar(up, wb, wf, cut, off=0.004, th=0.0031, inn=0.0):
+        def f(P):
+            y, z, n = P[..., 1], P[..., 2], neck_in(P) - inn
+            yt, back = rim(P) + up, 9 * (z < 0)
+            ct = cut(P) - np.abs(P[..., 0]) - back
+            stand = smax(np.abs(n - 0.0032) - 0.0030, np.maximum(np.maximum(y - yt, yt - up - 0.018 - y), ct), 0.002)
+            B = smin(n - 0.0100, torso(P) - off, 0.010)
+            w = wb + (wf - wb) * sm(-0.02, 0.055, z)
+            leaf = smax(np.abs(B) - th, np.maximum(np.maximum(from_rim(P, up) - w, y - yt - 0.001), ct), 0.002)
+            return np.minimum(stand, leaf)
+
+        return f
+
+    if t in ("knit", "sweater", "sweat", "cardigan"):
+        crew_ = lambda P: crewband(P, 0.026 if t == "knit" else 0.021, 0.0062 if t == "knit" else 0.0044)
+        def hemr(P):
+            d = smax(skin_(P, 0.001, 0.0055), np.abs(P[..., 1] - hem - 0.024) - 0.032, 0.004)
+            return smax(d, -np.maximum(np.abs(P[..., 0]) - ajar(P[..., 1]), -0.01 - P[..., 2]), 0.003) if t == "cardigan" else d
+
+        def cuffr(P):
+            def one(Q):
+                s = (Q - WR) @ ax
+                q = Q - WR - s[..., None] * ax
+                return smax(length(q) - {"knit": 0.039, "cardigan": 0.041, "sweat": 0.038}.get(t, 0.0355) * (0.94 if fem else 1), np.abs(s + 0.026) - 0.032, 0.006)
+
+            return both(one, P)
+
+        for f, h, wt, tag in (*([] if t == "cardigan" else [(crew_, 0.0036, 2.4, "torso")]), (hemr, 0.0062, 0.9, "torso"), (cuffr, 0.0058, 0.5, "top")):
+            f.mat = 5
+            A(f, "#f4f4f4", TOP, h, wt, tag)
+        if t == "sweater":
+            A(collar(0.012, 0.020, 0.058, lambda P: 0.006 + 0.45 * np.maximum(rim(P) + 0.012 - P[..., 1], 0), 0.0055), k.get("inner", "#f1f0ec"), FIX, 0.0030, 2.6)
+        if t == "sweat":  # 목 안쪽으로 살짝 보이는 흰 티셔츠
+            A(lambda P: smax(np.abs(neck_in(P) - 0.0012) - 0.0026, np.abs(P[..., 1] - rim(P) - 0.001) - 0.0085, 0.002), k.get("inner", "#f3f2ee"), FIX, 0.0030, 1.7)
+    if t in ("cardigan", "overshirt"):  # 앞을 풀어 헤침: 안에 흰 티셔츠
+        y0 = hem + 0.032
+        A(lambda P: smax(torso(P) + 0.0045, np.maximum(np.maximum(np.abs(P[..., 0]) - ajar(P[..., 1]) - 0.028, -0.02 - P[..., 2]), np.maximum(np.maximum(y0 - P[..., 1], P[..., 1] - rim(P) + 0.004), 0.0005 - neck_in(P))), 0.003), k.get("inner", "#f1f0ed"), FIX, 0.0062, 1.3)
+        A(lambda P: smax(np.abs(neck_in(P) - 0.0042) - 0.0042, np.maximum(P[..., 1] - rim(P) - 0.004, rim(P) - 0.013 - P[..., 1]), 0.002), k.get("inner", "#f1f0ed"), FIX, 0.0032, 1.9)
+        edge = lambda P, w: np.abs(np.abs(P[..., 0]) - ajar(P[..., 1]) - w / 2) - w / 2
+        bw = 0.030 if t == "cardigan" else 0.027
+
+        def fband(P):  # 앞단: 목 뒤를 돌아 이어짐 (카디건)
+            y = P[..., 1]
+            a = smax(skin_(P, 0.0035 if t == "cardigan" else 0.0022, 0.0052 if t == "cardigan" else 0.0036), np.maximum(edge(P, bw), np.maximum(np.maximum(hem - 0.004 - y, y - 1.462), -P[..., 2])), 0.003)
+            if t == "cardigan":
+                a = np.minimum(a, smax(np.abs(torso(P) - 0.0035) - 0.0052, np.maximum(np.maximum(from_rim(P) - 0.031, y - rim(P) + 0.003), np.maximum(0.0045 - neck_in(P), ajar(y) - np.abs(P[..., 0]) - 9 * (P[..., 2] < 0))), 0.004))
+            return a
+
+        fband.mat = 5 if t == "cardigan" else 7
+        A(fband, "#f0f0f0", TOP, 0.0040, 2.0)
+        n = 5 if t == "cardigan" else 6
+        top_ = 1.235 if t == "cardigan" else 1.36
+        ys = top_ - (top_ - hem - 0.05) / (n - 1) * np.arange(n)
+        btn = lambda P: np.min([np.maximum(np.hypot(P[..., 0] - ajar(y) - bw / 2, P[..., 1] - y) - (0.0095 if t == "cardigan" else 0.0062), np.abs(torso(P) - (0.0105 if t == "cardigan" else 0.0072)) - 0.0020) + 9 * (P[..., 2] < 0) for y in ys], 0)
+        btn.mat = 3
+        A(btn, k.get("button", "#1d1c1e" if t == "cardigan" else "#4a4a40"), FIX, 0.0030, 0.35)
+        # 붙임 주머니: 카디건은 허리 아래 양쪽, 셔츠 재킷은 가슴
+        px, py, pw, ph_ = (0.118, 0.985, 0.050, 0.062) if t == "cardigan" else (0.116, 1.268, 0.033, 0.044)
+        pok = lambda P: both(lambda Q: np.minimum(smax(skin_(P, 0.0032, 0.0034), np.maximum(np.maximum(np.abs(Q[..., 0] - px) - pw, np.abs(P[..., 1] - py) - ph_), front(P)), 0.004), smax(skin_(P, 0.0052, 0.0040), np.maximum(np.maximum(np.abs(Q[..., 0] - px) - pw - 0.001, np.abs(P[..., 1] - py - ph_ + 0.008) - 0.010), front(P)), 0.003)), P)
+        pok.mat = 5 if t == "cardigan" else 7
+        A(pok, "#f3f3f3", TOP, 0.0050, 0.9)
+    if t == "overshirt":
+        col = collar(0.010, 0.044, 0.070, lambda P: ajar(P[..., 1]) - 0.010 + 0.12 * np.maximum(from_rim(P) - 0.03, 0), 0.0055, 0.0034, 0.004)
+        col.mat = 7
+        A(col, "#f6f6f6", TOP, 0.0034, 2.6)
+
+        def cuffs(P):
+            def one(Q):
+                s = (Q - WR) @ ax
+                q = Q - WR - s[..., None] * ax
+                return smax(length(q) - 0.0425 * (0.94 if fem else 1), np.abs(s + 0.020) - 0.030, 0.004)
+
+            return both(one, P)
+
+        cuffs.mat = 7
+        A(cuffs, "#f0f0f0", TOP, 0.0055, 0.6, "top")
+    if t == "shirt":
+        col = collar(0.008, 0.040, 0.066, lambda P: np.maximum(vneck(P[..., 1]) + 0.002, 0.026) + 0.35 * np.maximum(from_rim(P) - 0.03, 0), 0.0048)
+        col.mat = 6
+        A(col, "#fafafa", TOP, 0.0030, 3.0)
+        # 앞섶 속살, 앞단, 단추, 걷어 올린 소매
+        A(lambda P: smax(smax(torso(P) + 0.0045 + 0.020 * sm(1.405, 1.462, P[..., 1]), np.abs(P[..., 0]) - vneck(P[..., 1]) - 0.018, 0.002), np.maximum(front(P), np.maximum(VN - 0.03 - P[..., 1], P[..., 1] - 1.462)), 0.003), "#ffffff", SKIN, 0.0055, 0.7)
+
+        def placket(P):
+            y = P[..., 1]
+            low = smax(skin_(P, 0.0030, 0.0036), np.maximum(np.abs(P[..., 0] - 0.004) - 0.0165, np.maximum(hem + 0.004 - y, np.maximum(y - VN - 0.004, front(P)))), 0.002)
+            up = both(lambda Q: smax(skin_(P, 0.0022, 0.0046), np.maximum(np.abs(Q[..., 0] - vneck(y) - 0.0085) - 0.0125, np.maximum(VN - 0.004 - y, np.maximum(y - 1.462, front(P)))), 0.003), P)
+            return np.minimum(low, up)
+
+        placket.mat = 6
+        A(placket, "#f6f6f6", TOP, 0.0032, 2.2)
+        btn = lambda P: np.min([np.maximum(np.hypot(P[..., 0] - 0.004, P[..., 1] - y) - 0.0056, np.abs(torso(P) - 0.0072) - 0.0018) + 9 * (P[..., 2] < 0) for y in VN - 0.012 - 0.088 * np.arange(6)], 0)
+        btn.mat = 3
+        A(btn, k.get("button", "#e9e4d8"), FIX, 0.0026, 0.35)
+
+        def roll(P):
+            def one(Q):
+                c = EL + (WR - EL) * 0.30
+                s = (Q - c) @ ax
+                q = length(Q - c - s[..., None] * ax)
+                return np.minimum(smax(np.abs(q - 0.0475 * (0.94 if fem else 1)) - 0.0042, np.abs(s - 0.004) - 0.026, 0.004), smax(np.abs(q - 0.0505 * (0.94 if fem else 1)) - 0.0036, np.abs(s + 0.012) - 0.016, 0.004))
+
+            return both(one, P)
+
+        roll.mat = 6
+        A(roll, "#f4f4f4", TOP, 0.0052, 0.9, "top")
     if t == "suit":
         V0 = 1.13 if not fem else 1.15  # 단추 높이
         vx = lambda y: np.minimum(0.004 + 0.27 * np.maximum(0, y - V0), np.maximum(0.034, 0.070 - 0.75 * np.maximum(0, y - 1.405)))  # 앞섶이 벌어진 반폭
-        A(lambda P: smax(smax(torso(P) - 0.0035, np.abs(P[..., 0]) - vx(P[..., 1]) - 0.012, 0.002), np.maximum(front(P), np.maximum(V0 - P[..., 1], np.maximum(P[..., 1] - 1.462, -cone(P, (0, 1.40, -0.004), (0, 1.52, -0.002), 0.064, 0.058)))), 0.003), k.get("inner", "#eeece6"), FIX, 0.0055, 0.9)
-        # 셔츠 깃: 목을 두르는 띠 + 밖으로 접힌 깃 (앞은 벌어짐)
-        ctop = lambda P: 1.4870 - 0.27 * P[..., 2]
+        crew = k.get("crew")
+        hole = lambda P: neck_in(P) - (0.0005 if crew else -0.004)
+        A(lambda P: smax(smax(torso(P) - 0.0035, np.abs(P[..., 0]) - vx(P[..., 1]) - 0.012, 0.002), np.maximum(front(P), np.maximum(V0 - P[..., 1], np.maximum(P[..., 1] - (rim(P) - 0.004 if crew else 1.462), -hole(P)))), 0.003), k.get("inner", "#eeece6"), FIX, 0.0055, 0.9)
+        if crew:
+            A(lambda P: smax(np.abs(neck_in(P) - 0.0042) - 0.0042, np.maximum(P[..., 1] - rim(P) - 0.004, rim(P) - 0.013 - P[..., 1]), 0.002), k.get("inner", "#eeece6"), FIX, 0.0036, 1.1)
         gap = 0.030 if fem else 0.006
-
-        def scol(P):
-            y, tp = P[..., 1], ctop(P)
-            q = cone(P, (0, 1.40, -0.004), (0, 1.52, -0.002), 0.0700, 0.0610, 1.0, 1.02)
-            stand = smax(np.abs(q) - 0.0032, np.maximum(np.abs(y - tp + 0.017) - 0.017, gap - np.abs(P[..., 0]) - 9 * (P[..., 2] < 0)), 0.002)
-            u = tp - y  # 접힌 데서 내려온 길이
-            leaf = np.abs(q - 0.0045 - 0.13 * np.maximum(u, 0)) - 0.0030
-            low = 0.034 + 0.022 * sm(0.035, 0.075, P[..., 2])
-            leaf = smax(leaf, np.maximum(np.maximum(u - low, -u - 0.001), gap + 0.62 * np.maximum(u, 0) - np.abs(P[..., 0]) - 9 * (P[..., 2] < 0)), 0.002)
-            return np.minimum(stand, leaf)
-
-        A(scol, k.get("inner", "#eeece6"), FIX, 0.0033, 2.2)
-        if not fem:  # 넥타이
+        scol = collar(0.016, 0.022, 0.066, lambda P: gap + 0.50 * np.maximum(rim(P) + 0.016 - P[..., 1], 0), 0.0030)
+        if not crew:
+            A(scol, k.get("inner", "#eeece6"), FIX, 0.0033, 2.2)
+        if not fem and not crew:  # 넥타이
             A(lambda P: np.minimum(smax(np.abs(torso(P) - 0.007) - 0.0035, np.maximum(np.abs(P[..., 0]) - 0.017 - 0.045 * np.maximum(0, 1.42 - P[..., 1]), np.maximum(V0 - 0.02 - P[..., 1], np.maximum(P[..., 1] - 1.425, front(P)))), 0.003),
                 smax(ellipsoid(P, (0, 1.432, 0.098), (0.019, 0.020, 0.016)), P[..., 1] - 1.448, 0.004)), "#3a2230", FIX, 0.0045, 0.5)
 
@@ -421,13 +547,10 @@ def my_top(t, torso, sleeve, hem, th, fem, k, SH, EL, WR):
 
             return both(one, P)
 
-        A(lapel, "#f4f4f4", TOP, 0.0052, 1.3)
-        def jcol(P):  # 겉깃 뒤쪽: 목을 돌아 앞깃으로 이어짐
-            y, tp = P[..., 1], 1.476 - 0.33 * P[..., 2]
-            q = cone(P, (0, 1.40, -0.010), (0, 1.50, -0.014), 0.094, 0.076, 1.0, 1.0)
-            return smax(np.abs(q) - 0.0050, np.maximum(np.abs(y - tp + 0.026) - 0.026, np.maximum(P[..., 2] - 0.075, vx(y) + 0.012 - np.abs(P[..., 0]) - 9 * (P[..., 2] < 0))), 0.004)
-
-        A(jcol, "#f4f4f4", TOP, 0.0052, 1.0)
+        A(lapel, "#f4f4f4", TOP, 0.0040, 1.8)
+        jc = collar(0.002, 0.046, 0.052, lambda P: vx(P[..., 1]) + 0.004, 0.0085, 0.0036, 0.004)
+        jcol = lambda P: smax(jc(P), np.maximum(P[..., 2] - 0.085, 1.40 - P[..., 1]), 0.004)  # 겉깃: 목을 돌아 앞깃으로 이어짐
+        A(jcol, "#f4f4f4", TOP, 0.0036, 2.2)
         A(lambda P: smax(smax(torso(P) - 0.003, np.abs(P[..., 0] - 0.010) - 0.0025, 0.001), np.maximum(front(P), np.maximum(hem + 0.01 - P[..., 1], P[..., 1] - V0)), 0.002), "#8d8d90", TOP, 0.0045, 0.25)
         A(lambda P: np.minimum(*[np.maximum(np.hypot(P[..., 0] - 0.0, P[..., 1] - y) - 0.0085, np.abs(torso(P) - 0.004) - 0.003) + 9 * (P[..., 2] < 0) for y in (V0 - 0.012, V0 - 0.105)]), "#1c1a1a", FIX, 0.0034, 0.12)
         A(lambda P: both(lambda Q: smax(np.abs(torso(P) - 0.0035) - 0.0028, np.maximum(np.abs(Q[..., 0] - 0.098) - 0.052, np.maximum(np.abs(P[..., 1] - 0.985 + 0.1 * (Q[..., 0] - 0.098)) - 0.019, front(P))), 0.003), P), "#efefef", TOP, 0.0052, 0.5)

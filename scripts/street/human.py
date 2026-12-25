@@ -96,6 +96,7 @@ def cached(tag, f, *a):
 def build_skin(sex, face_id=None):
     """face_id가 없으면 머리통 바탕(머리카락·모자·옷을 재는 데 씀, 그림은 안 만듦)"""
     t0 = time.time()
+    teeth = None
     B = Base()
     h = Human(B, sex, FACES[face_id] if face_id else None)
     F = h.head()
@@ -134,6 +135,14 @@ def build_skin(sex, face_id=None):
     # 그림 칸 채우기
     T, U, At = [], [], []
 
+    ex = np.zeros((len(V), 12))
+    if h.photo:  # 사진에 맞춘 자리·법선과 그 거울 짝
+        import photo
+
+        FV, FN = face.limit(h.F, [B.quads[f] for f in F])
+        mm = photo.mirror_map(B.V0)
+        ex = np.concatenate([FV, FN, FV[mm], FN[mm]], 1)
+
     def add(faces, kind, vv, nn, aa, tag, rest):
         for f in faces:
             q, uv = B.quads[f], B.UV[B.quv[f]]
@@ -142,7 +151,7 @@ def build_skin(sex, face_id=None):
                 i = [q[k] for k in t]
                 T.append(i)
                 U.append(r[list(t)])
-                At.append(np.concatenate([rest[i], nn[i], aa[i][:, None], uv[list(t)], np.full((3, 1), tag)], 1))
+                At.append(np.concatenate([rest[i], nn[i], aa[i][:, None], uv[list(t)], np.full((3, 1), tag), ex[i]], 1))
 
     add(h.f_isle, "isle", V, N, A, 0, V)
     add(h.f_ear, "ear", V, N, A, 1, V)
@@ -160,10 +169,67 @@ def build_skin(sex, face_id=None):
     rng = np.random.default_rng(sum(map(ord, face_id)))
     h.decal = face.brow_decal(h, rng)
     c, d = face.paint(h, img[..., :3], img[..., 3:6], img[..., 6], lipm, lid, ear, hand, rng)
+    if h.photo:
+        TT = np.array([[q[k] for k in t] for f in F for q in [B.quads[f]] for t in ((0, 1, 2), (0, 2, 3))[: len(q) - 2]])
+        isle = hit & (tag == 0)
+        hl = face.hairline(img[..., :3])
+        cp, al, bs, fine, tone, med = photo.bake(h.photo, np.array([0, face.EYE_Y, face.EYE_Z]), img[..., 10:13], img[..., 13:16], img[..., 16:19], img[..., 19:22], isle, ear, lipm, FV[TT], c, h.spec.get("bang", 0))
+        sc = sm(0.004, 0.016, hl)  # 머리털 밑은 머리빛 (사진에 보이는 앞쪽은 사진 속 머리 자리대로)
+        ho, hs = photo.under_hair(h.photo, np.array([0, face.EYE_Y, face.EYE_Z]), img[..., 10:13], img[..., 13:16])
+        hs = hs * sm(-0.030, 0.0, img[..., 2])  # 귀 뒤는 귀에 가려 안 보이던 데
+        if h.spec.get("own") == "fade":  # 옆·뒤로 갈수록 살이 비치게 깎은 머리
+            sk = sm(-0.004, 0.050, hl) ** 0.85 * (0.90 + 0.45 * (face.vnoise(img[..., :3], 900, 4) - 0.5))
+            sc, d[..., 1] = np.clip(sk, 0, 1), np.clip(sk, 0, 1)
+        sc = sc * (1 - hs) + ho * hs
+        d[..., 1] = np.where(isle, d[..., 1] * (1 - hs) + ho * hs, d[..., 1])
+        al = al * (1 - sc)
+        c = bs * (1 - al[..., None]) + cp * al[..., None]
+        d[..., 0] = d[..., 0] * (1 - al) + np.clip(0.5 + fine, 0, 1) * al
+        d[..., 1] = d[..., 1] * (1 - al)
+        if os.path.exists(os.path.join(photo.DIR, h.spec["photo"] + "s.npz")):  # 옆얼굴·귀·목덜미
+            o = np.array([0, face.EYE_Y, face.EYE_Z])
+            VT = np.array([[q[k] for k in t] for f in F for q in [B.quads[f]] for t in ((0, 1, 2), (0, 2, 3))[: len(q) - 2]])
+            eye = -h.photo.R.T @ h.photo.t + o - img[..., :3]
+            ff = (img[..., 3:6] * eye).sum(-1) / (np.linalg.norm(eye, axis=-1) + 1e-9)
+            c, sc2, fn, dn = photo.around(h.spec["photo"], o, img[..., :3], img[..., 3:6], V[VT], hit & (tag < 3), ear, c, al, np.where(isle, sc, 0), fine * 0, ff, h.spec.get("own") == "fade")
+            sc2 = sc2 * np.maximum(sm(-0.016, 0.004, hl), sm(0.040, 0.058, np.abs(img[..., 0])))  # 이마 한가운데는 살
+            d[..., 1] = np.where(isle, d[..., 1] * (1 - dn) + sc2 * dn, d[..., 1])
+            d[..., 1] = np.where(isle & (sc2 < d[..., 1]), sc2, d[..., 1])
+            d[..., 0] = d[..., 0] * (1 - dn) + np.clip(0.5 + fn, 0, 1) * dn
+        # 이마에 진 앞머리 그늘은 옅게 (머리 모양이 바뀌면 얼룩으로 남음)
+        fh = isle * sm(1.655, 1.672, img[..., 1]) * sm(0.02, 0.05, img[..., 2]) * (1 - np.clip(d[..., 1] * 2, 0, 1))
+        from scipy.ndimage import gaussian_filter
+        Lf = np.log(np.maximum(c @ [0.2126, 0.7152, 0.0722], 2e-3))
+        if (fh > 0.8).any():
+            mf = np.quantile(Lf[fh > 0.8], 0.6)
+            lw = gaussian_filter(Lf * fh, 12) / np.maximum(gaussian_filter(fh, 12), 1e-3)
+            c = c * np.exp(np.clip((mf - lw) * 0.7, -0.1, 0.8) * fh)[..., None]
+        # 옆얼굴·턱·목에 남은 사진 속 그늘은 반쯤 덜어 내고(앱이 다시 빛을 비춤), 살빛은 사진의 밝은 쪽에 맞춤
+        sk = ((hit & (tag < 3)) * (1 - np.clip(d[..., 1] * 2, 0, 1))).astype(float) + 1e-6
+        Lf = np.log(np.maximum(c @ [0.2126, 0.7152, 0.0722], 2e-3))
+        front_ = hit & (tag == 0) & (img[..., 2] > 0.045) & (d[..., 1] < 0.1)
+        mf = np.median(Lf[front_])
+        lw = gaussian_filter(Lf * sk, 45) / gaussian_filter(sk, 45)
+        c = c * np.exp(np.clip((mf - lw) * 0.5, -0.12, 0.6) * (tag < 3) * hit * np.clip(sk, 0, 1))[..., None]
+        nk = hit & (tag == 2)
+        ch = lambda x: x / np.maximum(x @ [0.2126, 0.7152, 0.0722], 1e-4)[..., None]
+        cn = np.median(ch(c)[nk], 0) * 0.5 + np.median(ch(c)[front_], 0) * 0.5
+        ln = c @ [0.2126, 0.7152, 0.0722]
+        mn = np.median(ln[nk])
+        c = np.where(nk[..., None], (cn * 0.8 + ch(c) * 0.2) * (mn * (np.maximum(ln, 1e-4) / mn) ** 0.45)[..., None], c)
+        want = photo.skin_tone(h.spec["photo"])
+        k_ = (want / np.median(c[front_], 0)) ** 0.85
+        print("   tone x", k_.round(2))
+        c = c * np.where(hit[..., None], 1 + (k_ - 1) * np.clip(sk, 0, 1)[..., None] + (k_ - 1) * (tag == 3)[..., None], 1)
+        c = np.clip(c, 0, 1)
+        teeth = photo.teeth(h.photo, np.array([0, face.EYE_Y, face.EYE_Z]), face.remap, c, d, hit)
     c, d = face.bleed(c * hit[..., None], hit), face.bleed(d * hit[..., None], hit)
     mean = c[hit & (tag == 0) & (img[..., 2] > 0.03) & (d[..., 1] < 0.1)].mean(0)
+    nk = hit & (tag != 3) & (img[..., 1] > 1.485) & (img[..., 1] < 1.525) & (img[..., 2] > 0.0)  # 목 밑동 빛깔 (옷 앞섶 속살을 여기에 맞춤)
+    h.neckc = c[nk].mean(0) if nk.any() else mean
+    c = c + (h.neckc - c) * ((tag == 2) * hit * sm(1.525, 1.480, img[..., 1]) * sm(-0.06, -0.02, img[..., 2]))[..., None]
     print("skin mean", mean.round(3), "sRGB", (face.srgb(mean) * 255).round(), round(time.time() - t0, 1))
-    return dict(h=h, B=B, F=F, H=H, V=V, N=N, A=A, HV=hv, HV0=HV, HN=hn, HA=HA, frame=(w, fwd, side, palm), col=c, dat=d, hit=hit, mean=mean)
+    return dict(h=h, B=B, F=F, H=H, V=V, N=N, A=A, HV=hv, HV0=HV, HN=hn, HA=HA, frame=(w, fwd, side, palm), col=c, dat=d, hit=hit, mean=mean, teeth=teeth)
 
 
 def uvs(s, f):
@@ -177,7 +243,7 @@ import people
 from people import SHO, ELB, WRI, HIP, KNEE, ANK
 from sdf import *
 import hair as hairlib
-import groom
+import coif
 
 BONES = ["hips", "spine", "chest", "neck", "head", "thighL", "shinL", "footL", "toeL", "thighR", "shinR", "footR", "toeR", "uarmL", "farmL", "handL", "uarmR", "farmR", "handR"]
 BI = {n: i for i, n in enumerate(BONES)}
@@ -266,16 +332,66 @@ OUTFITS = {
         "hoodie": dict(top="hoodie", leg=0.082, cuff=0.78, shoe="#d9d7d2", sole="#f4f3ef"),
         "suit": dict(top="suit", leg=0.077, inner="#eceae6", shoe="#1c1a1a", sole="#111111"),
         "robe": dict(top="robe", leg=0.08, shoe="#2a2829", sole="#19181a"),
+        "knit": dict(top="knit", leg=0.081, cuff=0.76, shoe="#e6e3dc", sole="#f4f3ef"),
+        "blazer": dict(top="suit", crew=True, leg=0.078, inner="#f3f2ee", shoe="#e9e6df", sole="#f4f3ef"),
+        "shirt": dict(top="shirt", leg=0.080, cuff=0.76, shoe="#6b4a33", sole="#d9cfbf"),
+        "sweater": dict(top="sweater", leg=0.079, cuff=0.74, shoe="#e6e3dc", sole="#f4f3ef"),
+        "rib": dict(top="tee", short=True, rib=True, leg=0.079, cuff=0.74, shoe="#e6e3dc", sole="#f4f3ef"),
+        "cardigan": dict(top="cardigan", leg=0.080, cuff=0.76, shoe="#e6e3dc", sole="#f4f3ef"),
+        "overshirt": dict(top="overshirt", leg=0.080, cuff=0.76, shoe="#6b4a33", sole="#d9cfbf"),
+        "sweat": dict(top="sweat", leg=0.080, cuff=0.76, shoe="#e6e3dc", sole="#f4f3ef"),
     },
     "female": {
         "tee": dict(top="tee", short=True, fem=True, leg=0.067, cuff=0.68, shoe="#ece9e3", sole="#f6f5f1"),
         "hoodie": dict(top="hoodie", fem=True, leg=0.068, cuff=0.68, shoe="#ece9e3", sole="#f6f5f1"),
         "suit": dict(top="suit", fem=True, leg=0.066, cuff=0.70, inner="#efede8", shoe="#2a2422", sole="#1c1a19"),
+        "knit": dict(top="knit", fem=True, leg=0.067, cuff=0.68, shoe="#ece9e3", sole="#f6f5f1"),
+        "blazer": dict(top="suit", crew=True, fem=True, leg=0.067, cuff=0.70, inner="#f3f2ee", shoe="#ece9e3", sole="#f6f5f1"),
+        "shirt": dict(top="shirt", fem=True, leg=0.067, cuff=0.70, shoe="#ece9e3", sole="#f6f5f1"),
+        "sweater": dict(top="sweater", fem=True, leg=0.067, cuff=0.68, shoe="#ece9e3", sole="#f6f5f1"),
+        "rib": dict(top="tee", short=True, rib=True, fem=True, leg=0.067, cuff=0.68, shoe="#ece9e3", sole="#f6f5f1"),
+        "cardigan": dict(top="cardigan", fem=True, leg=0.067, cuff=0.68, shoe="#ece9e3", sole="#f6f5f1"),
+        "overshirt": dict(top="overshirt", fem=True, leg=0.067, cuff=0.70, shoe="#ece9e3", sole="#f6f5f1"),
+        "sweat": dict(top="sweat", fem=True, leg=0.067, cuff=0.68, shoe="#ece9e3", sole="#f6f5f1"),
         "dress": dict(top="tee", short=True, fem=True, skirt="long", bare=1, leg=0.053, cuff=0.7, shoe="#e9e2d6", sole="#cfc6b6"),
         "hanbok": dict(top="jeogori", fem=True, skirt="hanbok", shoe="#f3f0ea", sole="#d8d4ca"),
     },
 }
 TRI = 13000
+
+
+def weave_uv(v, t, J):
+    """짜임 무늬 자리 (m): 몸통은 둘레·높이, 소매는 팔 둘레·길이. 한 바퀴 길이를 무늬 간격(5.6·6.2mm)의 배수로 맞춰 등 가운데·팔 안쪽 이음매가 안 보임"""
+    SH, EL, WR = people.arm_rest(0.93 if J.get("fem") else 1.0, True)
+    Q = np.abs(v) * [1, 0, 0] + v * [0, 1, 1]
+    RT, RA = 0.1736 * 6 / (2 * np.pi), 0.1736 * 2 / (2 * np.pi)
+
+    def arm(a, b):
+        d = b - a
+        L = np.linalg.norm(d)
+        d = d / L
+        s = (Q - a) @ d
+        q = Q - a - s[:, None] * d
+        e = np.cross(d, [0, 0, 1.0])
+        e = e / np.linalg.norm(e)
+        return s, L, length(q), np.arctan2(q @ np.cross(d, e), q @ e)
+
+    s1, L1, r1, a1 = arm(SH, EL)
+    s2, L2, r2, a2 = arm(EL, WR)
+    lo = s2 > 0
+    A = np.stack([np.where(lo, a2, a1) * RA, np.where(lo, L1 + s2, s1)], 1)
+    T = np.stack([np.arctan2(v[:, 0], v[:, 2] * 1.35) * RT, v[:, 1]], 1)
+    sleeve = (s1 > 0.045) & (np.where(lo, r2, r1) < 0.085) & (Q[:, 0] > 0.17)
+    ts = sleeve[t].sum(1) >= 2  # 삼각형마다 몸통·소매를 정하고 솔기에서 꼭짓점을 나눔
+    U = np.where(ts[:, None], A[t, 0], T[t, 0])
+    per = np.where(ts, RA, RT) * 2 * np.pi
+    wrap = ((U.max(1) - U.min(1)) > per / 2)[:, None] & (U < 0)  # 한 바퀴 도는 데를 가로지른 삼각형
+    n = len(v)
+    u, inv = np.unique(t + n * ts[:, None] + 2 * n * wrap, return_inverse=True)
+    keep, a, w = u % n, (u // n) % 2, u // (2 * n)
+    uv = np.where((a > 0)[:, None], A[keep], T[keep])
+    uv[:, 0] += w * np.where(a > 0, RA, RT) * 2 * np.pi
+    return v[keep], inv.reshape(-1, 3), np.clip((uv + [0.6, 0.2]) / 2.0, 0, 1), keep
 
 
 def clothes(kind, tri=TRI):
@@ -295,8 +411,12 @@ def clothes(kind, tri=TRI):
         ao = occl(whole, v + n * 0.004, n)
         rgb = np.array([int(c[i : i + 2], 16) / 255 for i in (1, 3, 5)])
         (ji, jw), aux = cloth_weights(v, tag, J)
-        mat = 2 if tag == "foot" else 1 if tag == "leg" else 0
-        out.append(dict(pos=v, nor=n, col=np.concatenate([np.tile(rgb, (len(v), 1)), np.full((len(v), 1), tint / 255)], 1), ji=ji, jw=jw, aux=np.stack([aux[:, 0], aux[:, 1], ao, np.full(len(v), mat / 255)], 1), idx=t))
+        mat = getattr(f, "mat", None) or (2 if tag == "foot" else 1 if tag == "leg" else 0)
+        uv = np.zeros((len(v), 2))
+        if mat in (4, 5, 6):  # 짜임 무늬 자리 (m): 몸통은 둘레·높이, 소매는 팔 둘레·길이
+            v, t, uv, keep = weave_uv(v, t, J)
+            n, ao, ji, jw, aux = n[keep], ao[keep], ji[keep], jw[keep], aux[keep]
+        out.append(dict(pos=v, nor=n, uv=uv, col=np.concatenate([np.tile(rgb, (len(v), 1)), np.full((len(v), 1), tint / 255)], 1), ji=ji, jw=jw, aux=np.stack([aux[:, 0], aux[:, 1], ao, np.full(len(v), mat / 255)], 1), idx=t))
     return join(out), J
 
 
@@ -451,7 +571,7 @@ def body(s, R, hidden):
     bul = 1 + 0.05 * sm(0.52, 0.30, th)
     E = []
     for sg in (1, -1):
-        c = h.eye_c * [sg, 1, 1]
+        c = h.eye_lr[0 if sg > 0 else 1]
         P = c + D_ * (h.eye_r * bul)[..., None]
         i = np.arange(28)[:, None] * 13 + np.arange(12)[None]
         i = i.reshape(-1)
@@ -487,6 +607,10 @@ def body(s, R, hidden):
             L.append(dict(pos=h.V[q], nor=nn, tan=nn, uv=np.stack([(7.02 + 0.96 * uu[q]) / 8, r[q] / short], 1), blk=blink[q], idx=m[I], ji=np.tile([BI["head"], 0, 0, 0], (len(q), 1)), jw=np.tile([255, 0, 0, 0], (len(q), 1)),
                           aux=np.tile([0.0, 1.0 if k == "2" else 0.6, 0, 1 / 255], (len(q), 1))))
     out["lash"] = join(L)
+    if s.get("teeth"):
+        P, N_, uv, I = s["teeth"]
+        n = len(P)
+        out["head"] = join([out["head"], dict(pos=P, nor=N_, uv=uv, blk=np.zeros((n, 3)), idx=I, ji=np.tile([BI["head"], 0, 0, 0], (n, 1)), jw=np.tile([255, 0, 0, 0], (n, 1)), aux=np.tile([1.0, 0, 0, 0], (n, 1)))])
     return out
 
 
@@ -495,7 +619,7 @@ def hairs(s, styles):
     q = [B.quads[f] for f in h.f_isle + h.f_ear + h.f_neck]
     H = hairlib.Hair(s["V"], s["N"], q)
     H.torso = people.make({**OUTFITS["female"]["suit"], "me": True})[1]["torso"]
-    G = groom.Groom(H, s["V"], [B.quads[f] for f in h.f_isle])
+    G = coif.Coif(H, s["V"], [B.quads[f] for f in h.f_isle])
     out = {}
     for st in styles:
         t0 = time.time()
@@ -507,11 +631,11 @@ def hairs(s, styles):
         P = m["pos"]
         w = W(len(P))
         y = P[:, 1]
-        c = sm(1.53, 1.40, y) * 0.88 if st in ("long", "wave") else sm(1.54, 1.46, y) * 0.25
+        c = sm(1.53, 1.40, y) * 0.88 if st in LONG else sm(1.54, 1.46, y) * 0.25
         w.add("head", 1 - c)
         w.add("chest", c)
         ji, jw = w.top()
-        sway = {"long": sm(1.56, 1.25, y) * 0.9, "wave": sm(1.56, 1.25, y) * 0.9, "bob": sm(1.60, 1.48, y) * 0.5, "curly": sm(1.60, 1.46, y) * 0.4}.get(st, m["sway"])
+        sway = {**{k: sm(1.56, 1.25, y) * 0.9 for k in LONG}, "coils": sm(1.60, 1.42, y) * 0.35, "bob": sm(1.60, 1.48, y) * 0.5, "curly": sm(1.60, 1.46, y) * 0.4}.get(st, m["sway"])
         out["hair_" + st] = dict(pos=P, nor=m["nor"], tan=m["tan"], uv=m["uv"], ji=ji, jw=jw, idx=m["idx"], aux=np.stack([sway, m["ao"], m["tone"], 0 * sway], 1), blk=np.zeros((len(P), 3)))
         print("  hair", st, len(P), len(m["idx"]), round(time.time() - t0, 1))
     return out, H
@@ -746,11 +870,38 @@ def pack(name, meshes, meta={}):
     print(os.path.basename(f), os.path.getsize(f), "verts", tv, "tris", tt)
 
 
-STYLES = {"male": ["part", "short", "spiky", "curl", "buzz"], "female": ["long", "wave", "bob", "pony", "bun", "short", "curly"]}
+STYLES = {"male": ["side", "swept", "fade", "part", "short", "spiky", "curl", "buzz"], "female": ["sweep", "mid", "coils", "long", "wave", "bob", "pony", "bun", "short", "curly"]}
+LONG = ("long", "wave", "sweep", "mid")
 
 
 FACE_PARTS = ("head", "eye", "lash")
 neck = lambda c: c[1] < 1.50 and cone(np.array([c]), (0, 1.40, 0.006), (0, 1.62, 0.028), 0.060, 0.083)[0] > 0.034
+
+
+h_quads = lambda s, g: s["B"].quads[g]
+
+
+def hoops(E, r):
+    """고리 귀걸이: 귓불에 거는 금빛 고리 (r: 고리 반지름)"""
+    out = []
+    for sg in (1, -1):
+        e = E[E[:, 0] * sg > 0]
+        lo = e[e[:, 1] < e[:, 1].min() + 0.006]
+        c = np.array([sg * (np.abs(lo[:, 0]).max() + 0.0005), lo[:, 1].mean() + 0.001 - r, lo[:, 2].mean() + 0.001])
+        a, b = np.meshgrid(np.arange(28) / 28 * 2 * np.pi, np.arange(8) / 8 * 2 * np.pi, indexing="ij")
+        ax = np.array([sg * 0.62, 0, 0.78])
+        u, v = np.cross([0, 1.0, 0], ax), np.array([0, 1.0, 0])
+        rad = np.cos(a)[..., None] * u + np.sin(a)[..., None] * v
+        n = rad * np.cos(b)[..., None] + ax * np.sin(b)[..., None]
+        P = (c + rad * r + n * 0.0012).reshape(-1, 3)
+        i = np.arange(28 * 8).reshape(28, 8)
+        j, k, l = np.roll(i, -1, 0), np.roll(i, -1, 1), np.roll(np.roll(i, -1, 0), -1, 1)
+        I = np.concatenate([np.stack([i, j, l], -1).reshape(-1, 3), np.stack([i, l, k], -1).reshape(-1, 3)])
+        w = W(len(P))
+        w.add("head", np.ones(len(P)))
+        ji, jw = w.top()
+        out.append(dict(pos=P, nor=n.reshape(-1, 3), uv=np.zeros((len(P), 2)), col=np.tile([0.90, 0.70, 0.34, 0.0], (len(P), 1)), aux=np.tile([0, 0, 1, 3 / 255], (len(P), 1)), ji=ji, jw=jw, idx=I))
+    return join(out)
 
 
 def one_face(i):
@@ -764,8 +915,159 @@ def one_face(i):
     Image.fromarray((s["dat"] * 255 + 0.5).astype(np.uint8)).resize((min(SIZE, 1024),) * 2, Image.LANCZOS).save(os.path.join(OUT, f"face-{i}-d.webp"), quality=80, method=6)
     M = body(s, rest(f["sex"]), neck)
     h = s["h"]
-    pack(f"face-{i}", {n: M[n] for n in FACE_PARTS}, dict(skin=[round(float(x), 4) for x in s["mean"]], eye=[*[round(float(x), 5) for x in h.eye_c], round(float(h.eye_r), 5)], iris=f["iris"]))
+    parts = {n: M[n] for n in FACE_PARTS}
+    if f.get("hoop"):
+        parts["hoop"] = hoops(s["V"][sorted({k for g in h.f_ear for k in h_quads(s, g)})], f["hoop"])
+    pack(f"face-{i}", parts, dict(skin=[round(float(x), 4) for x in s["mean"]], neck=[round(float(x), 4) for x in h.neckc], eye=[*[round(float(x), 5) for x in h.eye_c], round(float(h.eye_r), 5)], iris=f["iris"]))
     print(i, round(time.time() - t0, 1), "s")
+
+
+def wig(r, i, o, skull, G, st, rel, atlas, skin, sw):
+    """앞 판에 옆·뒤 겉면(photowig.py)을 이어 붙임 → (한 덩이, 그림 한 장)"""
+    import photowig
+    from PIL import Image
+
+    s, b = photowig.View(i, "s"), photowig.View(i, "b")
+    yy = np.nonzero((b.a > 0.6).mean(1) > 0.01)[0][-1]
+    c0, d = b.cam(photowig.CC[None], o)
+    bottom = max(b.uncam(np.array([c0[0, 0], yy]), d[0], o)[1] - 0.012, 1.10)
+    # 앞 사진에서 햇빛에 하얗게 날아간 데는 앞 판을 걷고, 옆 사진을 입힌 겉면이 앞에서도 보이게
+    from scipy.ndimage import gaussian_filter
+    from scipy.ndimage import maximum_filter
+    hz = next(x for x in FACES.values() if x.get("photo") == i).get("haze", 0.17)
+    lt = np.log(np.maximum(photohair_lin(r.fg) @ [0.2126, 0.7152, 0.0722], 1e-4))
+    wa = r.a ** 2 + 1e-6
+    lt = gaussian_filter(lt * wa, 24) / gaussian_filter(wa, 24)
+    lost = gaussian_filter(maximum_filter(sm(np.log(hz), np.log(hz * 1.75), lt) * (r.a > 0.02) * sm(0.7, 1.2, lt - np.median(lt[r.a > 0.95])), 25), 9)
+    print("   lost", float(lost[r.a > 0.9].mean().round(3)))
+    w = photowig.Wig(r, s, b, o, skull, bottom, {"side": 0.026, "swept": 0.030, "fade": 0.010}.get(st), step=0.0062 if st in ("coils", "mid") else 0.0085)
+    rel["pos"] = w.tuck(rel["pos"], photowig.eye_of(r, o))
+    P = w.P
+    P2 = G.off_body(P.reshape(-1, 3), 0.012).reshape(P.shape)
+    w.P = np.where((P[..., 1] < 1.54)[..., None], P2, P)
+    m = r.a > 0.95
+    r.a = r.a * (1 - lost)
+    if atlas.shape[:2] == lost.shape:
+        atlas[..., 3] *= 1 - lost
+    else:
+        print("   !! atlas", atlas.shape, lost.shape)
+    w.lost = lost
+    c, a, _ = w.bake(2300, np.median(photohair_lin(r.texture()[m][:, :3]), 0))
+    img = np.concatenate([photowig.tosrgb(np.clip(c, 0, 1)), a[..., None]], -1)
+    # 앞 사진 한쪽만 하얗게 뜬 햇빛을 눅임
+    Lg, al_, k_ = np.log(np.maximum(photohair_lin(atlas[..., :3]), 1e-4)), atlas[..., 3] ** 2 + 1e-6, 0.03 * max(atlas.shape)
+    lo_ = np.stack([gaussian_filter(Lg[..., j] * al_, k_) for j in range(3)], -1) / gaussian_filter(al_, k_)[..., None]
+    ref = np.median(Lg[atlas[..., 3] > 0.95], 0)
+    atlas = np.concatenate([photowig.tosrgb(np.clip(np.exp(Lg + (ref - lo_) * np.where(lo_ > ref, 0.55, 0.35)), 0, 1)), atlas[..., 3:]], -1)
+    atlas = np.concatenate([photowig.tosrgb(np.clip(photohair_lin(atlas[..., :3]) * np.exp(w.shift), 0, 1)), atlas[..., 3:]], -1)
+    f = Image.fromarray((atlas * 255 + 0.5).astype(np.uint8))
+    f.thumbnail((1024, 1024), Image.LANCZOS)
+    f = np.asarray(f, float) / 255
+    H, Wd = f.shape[0] + 8 + img.shape[0], max(f.shape[1], img.shape[1])
+    out = np.zeros((H, Wd, 4))
+    out[: f.shape[0], : f.shape[1]] = f
+    out[f.shape[0] + 8 :, : img.shape[1]] = img
+    rel["uv"] = rel["uv"] * [f.shape[1] / Wd, f.shape[0] / H]
+    ny, nx = P.shape[:2]
+    u = np.stack(np.meshgrid(np.linspace(0.5, img.shape[1] - 0.5, nx) / Wd, (f.shape[0] + 8 + np.linspace(0.5, img.shape[0] - 0.5, ny)) / H), -1)
+    gy, gx = np.meshgrid(np.linspace(0, len(a) - 1, ny), np.linspace(0, a.shape[1] - 1, nx), indexing="ij")
+    amp = {"coils": 0.0065, "sweep": 0.0022, "mid": 0.0042, "swept": 0.0030, "side": 0.0012}.get(st, 0)
+    from scipy.ndimage import map_coordinates
+    bp = map_coordinates(w.bump, [gy, gx], order=1) * (0.25 + 0.75 * np.minimum(map_coordinates(a, [gy, gx], order=1) * 1.2, 1))
+    bp[:, -1] = bp[:, 0]
+    w.P = w.P + w.normals() * (bp * amp * people.sm(0, 6, np.arange(ny))[:, None])[..., None]
+    lead = map_coordinates(w.lead, [gy, gx], order=1).ravel()
+    n = w.normals()
+    n = n * 0.75 + np.array([0, 0.22, 0])
+    n = n / np.linalg.norm(n, axis=-1, keepdims=True)
+    j = np.arange(ny * nx).reshape(ny, nx)
+    big = ni_max(a, (img.shape[0] // ny * 2 + 1, img.shape[1] // nx * 2 + 1))
+    on = big[np.linspace(0, len(a) - 1, ny).astype(int)[:, None], np.linspace(0, a.shape[1] - 1, nx).astype(int)[None]] > 0.10
+    q = on[:-1, :-1] | on[1:, :-1] | on[:-1, 1:] | on[1:, 1:]
+    q0, q1, q2, q3 = j[:-1, :-1][q], j[1:, :-1][q], j[1:, 1:][q], j[:-1, 1:][q]
+    I = np.concatenate([np.stack([q0, q1, q2], 1), np.stack([q0, q2, q3], 1)])
+    k, inv = np.unique(I, return_inverse=True)
+    X = w.P.reshape(-1, 3)[k]
+    one = np.ones(len(X))
+    m = dict(pos=X, nor=n.reshape(-1, 3)[k], uv=u.reshape(-1, 2)[k], idx=inv.reshape(-1, 3), **skin(X, sw(X), [one, 0.5 - 0.2 * lead[k]]))
+    m["aux"][:, 3] = 1.0
+    print("   wig", len(X), "verts", out.shape)
+    if os.environ.get("WIG"):
+        Image.fromarray((np.clip(out[..., :3] * out[..., 3:] + 0.6 * (1 - out[..., 3:]), 0, 1) * 255).astype(np.uint8)).save(os.environ["WIG"])
+    return join([rel, m]), out
+
+
+def photohair_lin(c):
+    import photo
+
+    return photo.tolin(c)
+
+
+def ni_max(a, k):
+    from scipy import ndimage as ni
+
+    return ni.maximum_filter(a, k)
+
+
+def own_hair(i):
+    """사진 속 머리 그대로 (photohair.py): 앞은 사진에서 떠낸 판, 옆·뒤는 타래"""
+    import photo, photohair
+    from PIL import Image
+
+    t0 = time.time()
+    f = FACES[i]
+    B = Base()
+    h = Human(B, f["sex"], f)
+    F = h.head()
+    V, N = face.limit(h.V, [B.quads[k] for k in F])
+    o = np.array([0, face.EYE_Y, face.EYE_Z])
+    st, k = f["own"], f.get("relief", {})
+    T = np.array([[q[a] for a in t] for g in F for q in [B.quads[g]] for t in ((0, 1, 2), (0, 2, 3))[: len(q) - 2]])
+    r = photohair.Relief(h.photo, f["photo"])
+    # 떨어져 나온 작은 얼룩은 지움
+    from scipy.ndimage import label, maximum_filter
+
+    lab, n = label(r.a > 0.30)
+    big = np.bincount(lab.ravel())[1:]
+    r.a = r.a * maximum_filter(np.concatenate([[False], big > big.max() * 0.03])[lab], 9)
+    r.depth(o, V[T], **k)
+    r.lim = (0.20, 0.46) if os.path.exists(os.path.join(photo.DIR, f["photo"] + "b.npz")) else (0.04, 0.17)
+    P, Nn, uv, I, fade = r.mesh(o)
+    H = hairlib.Hair(V, N, [B.quads[g] for g in h.f_isle + h.f_ear + h.f_neck])
+    H.torso = people.make({**OUTFITS[f["sex"]]["suit"], "me": True})[1]["torso"]
+    G = coif.Coif(H, V, [B.quads[g] for g in h.f_isle])
+    G.dist = H.dist_ear
+    P2 = G.off_body(P, 0.012)
+    P = np.where((P[:, 1] < 1.54)[:, None], P2, P)
+    ax = h.photo.R.T @ np.array([0, 0, 1.0])
+    Nn = Nn + ax * 0.6 + np.array([0, 0.2, 0])  # 사진에 이미 빛이 있으니 그늘은 반만
+    Nn = Nn / length(Nn)[:, None]
+
+    def skin(P, sway, aux):
+        w, y = W(len(P)), P[:, 1]
+        c = sm(1.53, 1.40, y) * 0.88 if st in LONG else sm(1.54, 1.46, y) * 0.25
+        w.add("head", 1 - c)
+        w.add("chest", c)
+        ji, jw = w.top()
+        return dict(ji=ji, jw=jw, aux=np.stack([sway, *aux, 0 * sway], 1), blk=np.zeros((len(P), 3)))
+
+    sw = lambda P: {**{a: sm(1.56, 1.25, P[:, 1]) * 0.9 for a in LONG}, "coils": sm(1.60, 1.42, P[:, 1]) * 0.35}.get(st, 0 * P[:, 1])
+    rel = dict(pos=P, nor=Nn, uv=uv, idx=I, **skin(P, sw(P), [1 + 0 * P[:, 0], 1 + 0 * P[:, 0]]))
+    rel["aux"][:, 3] = fade
+    atlas = r.texture()
+    ear = (((V[:, 1] - o[1] + 0.020) / 0.030) ** 2 + ((V[:, 2] - o[2] + 0.080) / 0.0205) ** 2 < 1) & (np.abs(V[:, 0]) > 0.0665)
+    noear = np.array([t for t in T if not ear[t].any()])
+    rel, atlas = wig(r, f["photo"], o, V[noear], G, st, rel, atlas, skin, sw)
+    # 옆·뒤 사진이 있으면 겉면만으로 충분함: 타래 자리엔 머리통 속에 숨는 작은 조각 하나만 (앱이 늘 찾으므로)
+    q = np.array([[0, 0, 0], [0.002, 0, 0], [0, 0.002, 0]]) + [0, o[1] + 0.03, -0.02]
+    one = np.ones(3)
+    crd = dict(pos=q, nor=np.tile([0.0, 0, 1], (3, 1)), tan=np.tile([1.0, 0, 0], (3, 1)), uv=np.zeros((3, 2)), idx=np.array([[0, 1, 2]]), **skin(q, 0 * one, [one, one]))
+    top, tip = r.colors()
+    y = P[:, 1]
+    pack(f"own-{i}", dict(cards=crd, relief=rel), dict(top=[round(float(x), 4) for x in top], tip=[round(float(x), 4) for x in tip], span=[round(float(np.quantile(y, q)), 3) for q in (0.15, 0.65)]))
+    im = Image.fromarray((np.clip(atlas, 0, 1) * 255 + 0.5).astype(np.uint8))
+    im.save(os.path.join(OUT, f"own-{i}.webp"), quality=84, method=6, exact=True)
+    print(i, "own", st, im.size, round(time.time() - t0, 1), "s")
 
 
 def common(sex, what):
@@ -794,12 +1096,18 @@ def common(sex, what):
 
 
 if __name__ == "__main__":
-    # human.py atlas | face km1 kf1 … | male body hair extras clothes hair_short …
+    # human.py atlas | face km4 kf4 … | own km4 … | wear male blazer … | male body hair extras clothes hair_short …
     a = sys.argv[1:]
     if a[0] == "atlas":
         hairlib.atlas(os.path.join(OUT, "hair.webp"))
+    elif a[0] == "own":
+        for i in a[1:]:
+            own_hair(i)
     elif a[0] == "face":
         for i in a[1:] or FACES:
             one_face(i)
+    elif a[0] == "wear":  # human.py wear male blazer … : 옷만
+        for n in a[2:] or OUTFITS[a[1]]:
+            pack(f"{a[1][0]}-o_{n}", {"o_" + n: clothes(OUTFITS[a[1]][n])[0]})
     else:
         common(a[0], a[1:] or ["body", "hair", "extras", "clothes"])

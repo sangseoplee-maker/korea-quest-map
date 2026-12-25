@@ -54,7 +54,7 @@ export class Portrait {
   private r: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private cam = new THREE.PerspectiveCamera(21, 1, 0.05, 60);
-  private key = new THREE.DirectionalLight("#fff1e2", 2.9);
+  private key = new THREE.DirectionalLight("#fff0df", 1.9);
   private floor: THREE.Mesh;
   private human: Human | null = null;
   private gen = 0;
@@ -77,7 +77,7 @@ export class Portrait {
     const s = this.scene, k = this.key;
     s.background = backdrop();
     s.environment = room(r);
-    s.environmentIntensity = 0.5;
+    s.environmentIntensity = 0.62;
     k.position.set(-1.9, 3.5, 3.2);
     k.target.position.set(0, 1.1, 0);
     k.castShadow = true;
@@ -85,7 +85,7 @@ export class Portrait {
     k.shadow.bias = -0.0004;
     k.shadow.normalBias = 0.006;
     Object.assign(k.shadow.camera, { left: -1.2, right: 1.2, top: 1.3, bottom: -1.4, near: 0.5, far: 9 });
-    const fill = new THREE.DirectionalLight("#dfe8ff", 0.4), rim = new THREE.DirectionalLight("#ffeedd", 2.0);
+    const fill = new THREE.DirectionalLight("#eaf0ff", 0.55), rim = new THREE.DirectionalLight("#ffeedd", 1.5);
     fill.position.set(3, 1.6, 2.6);
     rim.position.set(1.8, 3, -4);
     this.floor = new THREE.Mesh(new THREE.CircleGeometry(1.6, 40).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.28 }));
@@ -160,7 +160,7 @@ export class Portrait {
     cancelAnimationFrame(this.raf);
   }
   /** 얼굴 사진 한 장 (작은 그림) */
-  shoot(px: number, yaw = 0.3, type = "image/webp", q = 0.86): string {
+  shoot(px: number, yaw = 0.3, type = "image/webp", q = 0.86, at: [number, number, number, number] = [1.3, 1.6, 1.592, 16.5]): string {
     if (!this.human) return "";
     const old = this.yaw, dpr = this.r.getPixelRatio();
     this.yaw = yaw;
@@ -168,7 +168,7 @@ export class Portrait {
     for (let i = 0; i < 9 && this.human.gait.blink > 0.02; i++) this.step(1 / 30); // 눈을 감은 때는 피함
     this.r.setPixelRatio(1);
     this.r.setSize(px, px, false);
-    this.draw([1.3, 1.6, 1.592, 16.5], px, px);
+    this.draw(at, px, px);
     const u = this.r.domElement.toDataURL(type, q);
     this.yaw = old;
     this.step(0);

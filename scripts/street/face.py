@@ -80,7 +80,15 @@ class Human:
         F = self.place(F)
         for c, r, d in self.spec.get("sculpt", ()):
             F = F + bump(F, np.array(c), np.array(r), np.array(d))
-        F = self.fit(F)
+        self.photo = None
+        if self.spec.get("photo"):  # 사진에 맞춘 얼굴 (photo.py)
+            from photo import Photo
+
+            self.photo = Photo(self.spec["photo"])
+            F = self.photo.F + [0, EYE_Y, EYE_Z]
+            self.F = F
+        else:
+            F = self.fit(F)
         # 얼굴 앞쪽만 그 사람 것, 머리통·귀·목은 바탕
         R = self.R
         y = R[:, 1] - EYE_Y
@@ -94,13 +102,17 @@ class Human:
             G = self.place(B.shape(m))
             for c, r, d in self.spec.get("sculpt", ()):
                 G = G + bump(F, np.array(c), np.array(r), np.array(d))
-            setattr(self, n, (self.fit(G) - F) * self.m)
+            setattr(self, n, (self.photo.blk if self.photo else self.fit(G) - F) * self.m)
         self.e = e
         self.J = lambda n: self.B.joint(self.V, n)
         self.eye = np.abs(self.J("l-eye"))
         q = sorted({a for f in B.groups["helper-l-eye"] for a in B.quads[f]})
         P = self.V[q]
         self.eye_c, self.eye_r = (P.min(0) + P.max(0)) / 2, (P.max(0) - P.min(0))[1] / 2
+        self.eye_lr = [self.eye_c, self.eye_c * [-1, 1, 1]]
+        if self.photo:
+            self.eye_lr = [e[:3] + [0, EYE_Y, EYE_Z] for e in self.photo.eyes]
+            self.eye_c, self.eye_r = self.eye_lr[0], self.photo.eyes[:, 3].mean()
 
     def lids(self):
         """눈꺼풀 가장자리 줄(앞에서 본 것, 눈 가운데에서 잰 mm): 위 (x, y), 아래 (x, y)"""
@@ -187,7 +199,9 @@ def remap(kind, uv):
         a, b = np.clip((u - 0.636) / 0.362, 0, 1), np.clip((v - 0.145) / 0.677, 0, 1)
         return np.stack([widen(a, FACE_UV[0], 1.7, 0.20) * (SPLIT - 0.006) + 0.003, widen(b, FACE_UV[1], 2.6, 0.13) * 0.99 + 0.005], -1)
     if kind == "ear":  # 귓속: 두 귀 나란히
-        return np.stack([R((u - 0.008) / 0.146), (v - 0.545) / 0.092 * 0.12 + 0.87], -1)
+        return np.stack([R((u - 0.008) / 0.146 * 0.48), (v - 0.545) / 0.092 * 0.12 + 0.87], -1)
+    if kind == "teeth":  # 웃을 때 보이는 이 (귓속 옆)
+        return np.stack([R(0.52 + 0.48 * u), 0.875 + 0.115 * v], -1)
     if kind == "neck":
         return np.stack([R((u - 0.2) / 0.36), (v - 0.82) / 0.16 * 0.24 + 0.61], -1)
     if kind == "hand":
@@ -369,7 +383,7 @@ def sample(img, x, y, span=0.16):
 def hairline(P):
     """머리털이 시작되는 높이(눈에서 m)보다 얼마나 위인가"""
     th = np.degrees(np.arctan2(np.abs(P[..., 0]), P[..., 2] + 0.022))
-    y = np.interp(th, [0, 18, 32, 44, 54, 64, 73, 82, 92, 104, 118, 135, 180], [0.061, 0.0605, 0.055, 0.041, 0.020, -0.008, -0.026, -0.010, 0.012, -0.012, -0.042, -0.062, -0.076])
+    y = np.interp(th, [0, 18, 32, 44, 54, 64, 73, 82, 92, 104, 118, 135, 180], [0.061, 0.0605, 0.055, 0.041, 0.020, -0.008, -0.026, -0.010, 0.009, -0.024, -0.055, -0.071, -0.078])
     return P[..., 1] - EYE_Y - y
 
 

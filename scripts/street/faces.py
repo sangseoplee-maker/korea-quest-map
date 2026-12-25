@@ -64,4 +64,11 @@ FACES = {
                 skin=(1.02, 0.32), tone=3, brow=dict(arch=2.2, tilt=1.6, w=0.95, len=1.05, d=1.1, y=-0.2), lip=(1.15, 0.85, 0.4, 0.85), crease=0, liner=0.90, wing=0.8, shadow=0.50, aegyo=0.2, blush=0.35, iris=(0.05, 0.022, 0.01)),
     "bf2": dict(sex="female", eth=dict(african=0.95, caucasian=0.05), ideal=0.8, smile=0.10, low=0.90, wide=0.95, mix=m(BASE_F, {"cheek-bones-incr": 0.45, "eye-scale-incr": -0.1, "nose-width3-decr": 0.25, "chin-triangle": 0.1, "eye-height2-incr": -0.34}),
                 skin=(1.85, 0.3), tone=4, brow=dict(arch=2.0, tilt=1.8, w=0.9, len=1.05, d=1.15, y=0), lip=(1.45, 1.15, 0.3, 0.8), crease=0, liner=0.95, wing=1.0, shadow=0.45, aegyo=0.1, blush=0.25, iris=(0.026, 0.012, 0.006)),
+    # ── 사진에서 옮긴 얼굴 (photo.py). 칠하는 값은 사진이 안 닿는 귀·목·손에만 씀
+    "kf4": dict(sex="female", photo="kf", own="sweep", eth=dict(asian=1.0), ideal=0.7, mix={}, skin=(0.30, 0.26), tone=0, brow=dict(d=0.0), lip=(0.9, 0.3, 0.3, 0.4), liner=0.0, aegyo=0.0, iris=(0.045, 0.020, 0.010)),
+    "km4": dict(relief=dict(lift=0.005, curve=20.0), sex="male", photo="km", own="side", bang=41, eth=dict(asian=1.0), ideal=0.7, mix={}, skin=(0.36, 0.24), tone=1, brow=dict(d=0.0), lip=(0.8, 0.35, 0.3, 0.3), liner=0.0, aegyo=0.0, iris=(0.038, 0.017, 0.009)),
+    "wm3": dict(sex="male", photo="wm", own="swept", eth=dict(caucasian=1.0), ideal=0.7, mix={}, skin=(0.30, 0.34), tone=1, brow=dict(d=0.0), lip=(0.8, 0.3, 0.3, 0.3), liner=0.0, aegyo=0.0, beard=0.75, iris=(0.062, 0.047, 0.030)),
+    "wf3": dict(sex="female", photo="wf", own="mid", eth=dict(caucasian=1.0), ideal=0.7, mix={}, skin=(0.26, 0.30), tone=0, brow=dict(d=0.0), lip=(0.9, 0.3, 0.3, 0.3), liner=0.0, aegyo=0.0, iris=(0.080, 0.105, 0.110)),
+    "bf3": dict(haze=0.045, hoop=0.0125, sex="female", photo="bf", own="coils", eth=dict(african=1.0), ideal=0.7, mix={}, skin=(1.20, 0.42), tone=3, brow=dict(d=0.0), lip=(0.9, 0.9, 0.2, 0.4), liner=0.0, aegyo=0.0, iris=(0.026, 0.011, 0.006)),
+    "bm3": dict(sex="male", photo="bm", own="fade", eth=dict(african=1.0), ideal=0.7, mix={}, skin=(1.20, 0.40), tone=3, brow=dict(d=0.0), lip=(0.8, 0.9, 0.2, 0.3), liner=0.0, aegyo=0.0, beard=0.9, iris=(0.024, 0.010, 0.006)),
 }

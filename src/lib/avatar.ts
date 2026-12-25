@@ -26,17 +26,21 @@ export interface FaceInfo {
   skin: number;
   hair: Hair;
   hairColor: number;
+  /** 사진에서 옮긴 사람: 기본 머리는 사진 속 머리 그대로 (public/street/me/own-<id>.*) */
+  own?: boolean;
+  /** 사진 속 옷 [종류, 색] */
+  wear: [Outfit, number];
 }
 
 export const SKINS = ["#ffe3cc", "#f6caa5", "#e2a97f", "#bd7d57", "#8a5538"];
 export const HAIR_COLORS = ["#2b1d16", "#6b4226", "#c98a3d", "#f2d16b", "#ff8fb1", "#4d96ff", "#9b6bd6", "#eeeeee"];
 /** 진짜 사람 모습의 머리색 (HAIR_COLORS의 앞 네 색은 자연스러운 검정·갈색·밝은 갈색·금발로) */
 export const REAL_HAIR = ["#1e1815", "#38271d", "#664c36", "#b29a72", ...HAIR_COLORS.slice(4)];
-export const OUTFIT_COLORS = ["#ff5a5f", "#ffb627", "#4d96ff", "#4cc76a", "#a77bf3", "#ff8fab", "#ffffff", "#2f3542"];
+export const OUTFIT_COLORS = ["#ff5a5f", "#ffb627", "#4d96ff", "#4cc76a", "#a77bf3", "#ff8fab", "#ffffff", "#2f3542", "#d9cdbb", "#2c323f", "#565b4d", "#c6b8a3", "#9f5a4a", "#9ea1a6"];
 
-export const HAIRS = ["short", "spiky", "bob", "long", "pony", "bun", "part", "curl", "buzz", "wave", "curly"] as const;
+export const HAIRS = ["short", "spiky", "bob", "long", "pony", "bun", "part", "curl", "buzz", "wave", "curly", "side", "swept", "fade", "sweep", "mid", "coils"] as const;
 export const EYES = ["dot", "sparkle", "happy", "wink"] as const;
-export const OUTFITS = ["tee", "hoodie", "hanbok", "dress", "suit"] as const;
+export const OUTFITS = ["knit", "cardigan", "overshirt", "shirt", "sweat", "rib", "blazer", "sweater", "tee", "hoodie", "hanbok", "dress", "suit"] as const;
 export const HATS = ["none", "cap", "beanie", "gat", "flower", "bunny", "crown"] as const;
 export const ACCS = ["none", "glasses", "camera", "backpack", "balloon", "flag"] as const;
 export const PETS = ["none", "cat", "dog", "bird"] as const;
@@ -61,10 +65,24 @@ export const OPTION_LABEL: Record<string, L10n> = {
   buzz: l("아주 짧은 머리", "Buzz cut", "寸头", "ボウズ"),
   wave: l("긴 웨이브", "Long waves", "长卷发", "ロングウェーブ"),
   curly: l("풍성한 곱슬", "Big curls", "蓬松卷发", "ボリュームカール"),
+  side: l("옆가르마", "Side part", "侧分", "サイドパート"),
+  swept: l("쓸어 올린 머리", "Swept back", "后梳短发", "かき上げ"),
+  fade: l("페이드컷", "Fade", "渐变短发", "フェード"),
+  sweep: l("넘긴 긴 머리", "Long, tucked back", "长发别耳后", "耳かけロング"),
+  mid: l("중간 웨이브", "Mid waves", "中长波浪", "ミディアムウェーブ"),
+  coils: l("굵은 곱슬", "Coils", "螺旋卷发", "スパイラルカール"),
   dot: l("동글", "Round", "圆眼", "まる目"),
   sparkle: l("반짝", "Sparkly", "闪亮", "キラキラ"),
   happy: l("웃음", "Smile", "笑眼", "にっこり"),
   wink: l("윙크", "Wink", "眨眼", "ウインク"),
+  knit: l("꽈배기 니트", "Cable knit", "麻花毛衣", "ケーブルニット"),
+  cardigan: l("카디건", "Cardigan", "开衫", "カーディガン"),
+  overshirt: l("셔츠 재킷", "Overshirt", "衬衫外套", "シャツジャケット"),
+  sweat: l("맨투맨", "Sweatshirt", "卫衣", "スウェット"),
+  blazer: l("블레이저", "Blazer", "休闲西装", "ジャケット"),
+  shirt: l("리넨 셔츠", "Linen shirt", "亚麻衬衫", "リネンシャツ"),
+  sweater: l("셔츠+스웨터", "Sweater & collar", "衬衫+毛衣", "シャツ+セーター"),
+  rib: l("골지 티", "Ribbed tee", "罗纹T恤", "リブT"),
   tee: l("티셔츠", "T-shirt", "T恤", "Tシャツ"),
   hoodie: l("후드티", "Hoodie", "卫衣", "パーカー"),
   hanbok: l("한복", "Hanbok", "韩服", "韓服"),
@@ -100,26 +118,30 @@ export const DEFAULT_LOOK: AvatarLook = {
   pet: "none",
 };
 
-const F = (id: string, skin: number, hair: Hair, hairColor: number): FaceInfo => ({ id, sex: id[1] as "m" | "f", group: id[0] as "k" | "w" | "b", skin, hair, hairColor });
+const F = (id: string, skin: number, hair: Hair, hairColor: number, outfit: Outfit, color: number): FaceInfo => ({ id, sex: id[1] as "m" | "f", group: id[0] as "k" | "w" | "b", skin, hair, hairColor, own: true, wear: [outfit, color] });
 export const FACES: FaceInfo[] = [
-  F("km1", 0, "part", 0), F("kf1", 0, "long", 0), F("km2", 1, "short", 0), F("kf2", 0, "bob", 0), F("km3", 0, "part", 1), F("kf3", 1, "pony", 1),
-  F("wm1", 0, "short", 2), F("wf1", 0, "wave", 3), F("wm2", 1, "spiky", 1), F("wf2", 1, "bun", 1),
-  F("bm1", 3, "curl", 0), F("bf1", 3, "curly", 0), F("bm2", 4, "buzz", 0), F("bf2", 4, "bun", 0),
+  F("kf4", 0, "sweep", 1, "knit", 8), F("km4", 1, "side", 0, "cardigan", 9), F("wm3", 1, "swept", 2, "overshirt", 10),
+  F("wf3", 0, "mid", 3, "shirt", 11), F("bf3", 3, "coils", 0, "rib", 12), F("bm3", 3, "fade", 0, "sweat", 13),
 ];
 /** 남녀마다 있는 머리 모양 */
-export const HAIRS_OF: Record<"m" | "f", Hair[]> = { m: ["part", "short", "spiky", "curl", "buzz"], f: ["long", "wave", "bob", "pony", "bun", "short", "curly"] };
+export const HAIRS_OF: Record<"m" | "f", Hair[]> = { m: ["side", "swept", "fade", "part", "short", "spiky", "curl", "buzz"], f: ["sweep", "mid", "coils", "long", "wave", "bob", "pony", "bun", "short", "curly"] };
 export const faceById = (id?: string) => FACES.find((f) => f.id === id);
-/** 고른 얼굴. 얼굴을 고르기 전에 저장한 꾸미기는 머리 모양·살색으로 어울리는 얼굴을 정함 */
+/** 고른 얼굴. 예전 얼굴(km1 등)은 같은 남녀·피부의 새 얼굴로, 얼굴을 고르기 전에 저장한 꾸미기는 머리 모양·살색으로 정함 */
 export function faceOf(l: AvatarLook | null | undefined): FaceInfo {
   const f = faceById(l?.face);
   if (f) return f;
   const male = !l || ((l.hair === "short" || l.hair === "spiky") && l.outfit !== "dress"), dark = (l?.skin ?? 0) >= 3;
-  return faceById((dark ? "b" : "k") + (male ? "m" : "f") + "1")!;
+  const k = /^[kwb][mf]\d/.test(l?.face ?? "") ? l!.face!.slice(0, 2) : (dark ? "b" : "k") + (male ? "m" : "f");
+  return FACES.find((x) => x.id.startsWith(k)) ?? FACES[1];
 }
 export const hairFor = (f: FaceInfo, h?: Hair): Hair => (h && HAIRS_OF[f.sex].includes(h) ? h : f.hair);
 
-/** 얼굴을 고르면 그 얼굴의 살색·머리로 (옷·모자·소품은 그대로) */
-export const wearFace = (l: AvatarLook, f: FaceInfo): AvatarLook => ({ ...l, face: f.id, skin: f.skin, hair: f.hair, hairColor: f.hairColor, outfit: f.sex === "m" && l.outfit === "dress" ? "tee" : l.outfit });
+/** 얼굴을 고르면 그 얼굴의 살색·머리로. 옷을 따로 고르지 않았으면 옷도 사진대로 (모자·소품은 그대로) */
+export const wearFace = (l: AvatarLook, f: FaceInfo): AvatarLook => {
+  const w = faceOf(l).wear, own = (l.outfit === w[0] && l.outfitColor === w[1]) || (l.outfit === DEFAULT_LOOK.outfit && l.outfitColor === DEFAULT_LOOK.outfitColor);
+  const [outfit, outfitColor] = own ? f.wear : [f.sex === "m" && l.outfit === "dress" ? "tee" : l.outfit, l.outfitColor];
+  return { ...l, face: f.id, skin: f.skin, hair: f.hair, hairColor: f.hairColor, outfit, outfitColor };
+};
 
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
 

@@ -692,7 +692,7 @@ export class StreetWorld {
   setMe(look: AvatarLook | null) {
     this.worn = look;
     const hanbok = look?.outfit === "hanbok";
-    const kind = !look ? 8 : hanbok ? (look.hat === "gat" ? 6 : 5) : ({ tee: 8, hoodie: 4, dress: 7, suit: 2, hanbok: 5 } as const)[look.outfit];
+    const kind = !look ? 8 : hanbok ? (look.hat === "gat" ? 6 : 5) : ({ tee: 8, rib: 8, shirt: 8, hoodie: 4, knit: 4, sweater: 4, cardigan: 4, overshirt: 4, sweat: 4, dress: 7, suit: 2, blazer: 2, hanbok: 5 } as const)[look.outfit];
     const c = new THREE.Color(OUTFIT_COLORS[look?.outfitColor ?? 7] ?? "#2f3542");
     const hsl = { h: 0, s: 0, l: 0 };
     c.getHSL(hsl);

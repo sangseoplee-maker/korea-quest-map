@@ -96,6 +96,17 @@ export function buildAvatar(look: AvatarLook): AvatarModel {
     const tie = mesh(new THREE.BoxGeometry(0.06, 0.24, 0.03), mat(oc === "#2f3542" ? "#ff5a5f" : oc), 0, 0.72, 0.31);
     body.add(shirt, tie);
   }
+  const open = look.outfit === "blazer" || look.outfit === "cardigan" || look.outfit === "overshirt"; // 앞이 벌어진 겉옷
+  if (open || look.outfit === "shirt" || look.outfit === "sweater") {
+    const inner = mesh(new THREE.ConeGeometry(open ? 0.13 : 0.08, open ? 0.32 : 0.16, 3), look.outfit === "shirt" ? skin : mat("#ffffff"), 0, open ? 0.77 : 0.85, 0.27);
+    inner.rotation.x = Math.PI;
+    body.add(inner);
+  }
+  if (look.outfit === "knit" || look.outfit === "sweater" || look.outfit === "sweat") {
+    const neck = mesh(new THREE.TorusGeometry(0.2, 0.05, 8, 20), cloth, 0, 0.91, 0);
+    neck.rotation.x = Math.PI / 2;
+    body.add(neck);
+  }
   if (look.outfit === "tee") {
     const star = mesh(new THREE.CircleGeometry(0.08, 5), mat("#ffffff"), 0, 0.68, 0.315);
     body.add(star);
@@ -162,14 +173,14 @@ export function buildAvatar(look: AvatarLook): AvatarModel {
   cap.rotation.x = -0.55;
   head.add(cap);
   const fringe = mesh(new THREE.SphereGeometry(R * 1.07, 24, 8, Math.PI * 0.6, Math.PI * 0.8, Math.PI * 0.18, Math.PI * 0.16), hairM);
-  if (look.hair !== "buzz" && look.hair !== "part") head.add(fringe);
+  if (!["buzz", "part", "fade", "swept", "side"].includes(look.hair)) head.add(fringe);
   const sideHair = (len: number) => {
     const g = new THREE.CylinderGeometry(R * 1.02, R * 1.1, len, 28, 1, true, Math.PI * 0.3, Math.PI * 1.4);
     const m = mesh(g, hairM, 0, -len / 2 + 0.12, -0.02);
     (m.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
     return m;
   };
-  if (look.hair === "spiky") {
+  if (look.hair === "spiky" || look.hair === "swept") {
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * Math.PI * 2;
       const c = mesh(new THREE.ConeGeometry(0.13, 0.32, 8), hairM, Math.cos(a) * 0.3, 0.5, Math.sin(a) * 0.3 - 0.05);
@@ -178,17 +189,17 @@ export function buildAvatar(look: AvatarLook): AvatarModel {
     }
   } else if (look.hair === "bob") {
     head.add(sideHair(0.5));
-  } else if (look.hair === "long" || look.hair === "wave") {
+  } else if (look.hair === "long" || look.hair === "wave" || look.hair === "sweep" || look.hair === "mid") {
     head.add(sideHair(0.95));
-  } else if (look.hair === "part") {
+  } else if (look.hair === "part" || look.hair === "side") {
     for (const sx of [-1, 1]) {
       const c = mesh(new THREE.SphereGeometry(0.3, 16, 12), hairM, sx * 0.24, 0.36, 0.2);
       c.scale.set(1, 0.7, 0.9);
       head.add(c);
     }
-  } else if (look.hair === "curl" || look.hair === "curly") {
+  } else if (look.hair === "curl" || look.hair === "curly" || look.hair === "coils") {
     // 뽀글뽀글: 작은 공을 머리 위에 고르게
-    const big = look.hair === "curly", n = big ? 46 : 30;
+    const big = look.hair !== "curl", n = big ? 46 : 30;
     for (let i = 0; i < n; i++) {
       const y = 1 - ((i + 0.5) / n) * (big ? 1.25 : 0.8), a = i * 2.4, q = Math.sqrt(1 - y * y), z = Math.sin(a) * q;
       if (z > 0.45 && y < 0.62) continue;

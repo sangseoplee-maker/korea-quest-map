@@ -16,14 +16,14 @@ const src = path.join(tmp, "in.ts"), js = path.join(tmp, "out.js");
 fs.writeFileSync(src, `
 import { Portrait } from "@/components/map/street/portrait";
 import { DEFAULT_LOOK, FACES } from "@/lib/avatar";
-const TOP = { km1: ["hoodie", 7], km2: ["suit", 7], km3: ["tee", 6], kf1: ["tee", 6], kf2: ["suit", 7], kf3: ["hoodie", 5], wm1: ["tee", 7], wm2: ["suit", 7], wf1: ["tee", 6], wf2: ["suit", 7], bm1: ["hoodie", 6], bm2: ["tee", 6], bf1: ["tee", 1], bf2: ["suit", 7] };
 const c = document.createElement("canvas"), p = new Portrait(c);
 p.size(400, 400, 1);
 window.ids = FACES.map((f) => f.id);
 window.shoot = async (id, px, yaw) => {
-  const f = FACES.find((x) => x.id === id), [outfit, outfitColor] = TOP[id];
+  const f = FACES.find((x) => x.id === id), [outfit, outfitColor] = f.wear;
   await p.wear({ ...DEFAULT_LOOK, ...f, face: id, outfit, outfitColor, acc: "none" });
-  return p.shoot(px, yaw, "image/png");
+  if (window.HIDE) (p as any).human.group.children.forEach((m: any) => window.HIDE.split(",").includes(m.name) && (m.visible = false)); // 살펴볼 때: 숨길 조각 이름
+  return p.shoot(px, yaw, "image/png", 1, window.CAM);
 };
 `);
 const cfg = path.join(tmp, "tsconfig.json");
@@ -42,10 +42,12 @@ const page = async (n, k) => {
   p.on("pageerror", (e) => console.log(e.message));
   p.on("console", (m) => m.type() === "error" && !/404/.test(m.text()) && console.log(m.text().slice(0, 600)));
   await p.goto(`http://localhost:${srv.address().port}/`);
+  if (process.env.CAM) await p.evaluate((v) => (window.CAM = v), process.env.CAM.split(",").map(Number)); // 거리, 눈높이, 보는 높이, 화각
+  if (process.env.HIDE) await p.evaluate((v) => (window.HIDE = v), process.env.HIDE);
   const ids = (await p.evaluate(() => window.ids)).filter((i) => !want.length || want.includes(i));
   for (const [i, id] of ids.entries()) {
     if (i % k !== n) continue;
-    const u = await p.evaluate(([id, px]) => window.shoot(id, px, id[1] === "m" ? 0.34 : -0.3), [id, px * 2]);
+    const u = await p.evaluate(([id, px, yaw]) => window.shoot(id, px, yaw ?? (id[1] === "m" ? 0.34 : -0.3)), [id, px * 2, process.env.YAW ? +process.env.YAW : null]);
     const f = path.join(tmp, `${id}.png`);
     fs.writeFileSync(f, Buffer.from(u.split(",")[1], "base64"));
     execFileSync("python3", ["-c", "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').resize((int(sys.argv[3]),)*2,Image.LANCZOS).save(sys.argv[2],quality=84,method=6)", f, path.join(OUT, `p-${id}.webp`), String(px)]);
