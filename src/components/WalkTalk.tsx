@@ -156,7 +156,7 @@ export function WalkTalk(p: Props) {
     return () => window.clearInterval(h);
   }, [open, line, done, l]);
 
-  // 자판: F 말 걸기, 1~6 물어보기, 0·Enter 고마워요
+  // 자판: F 말 걸기, 1~7 물어보기, 0·Enter 고마워요
   const key = useRef<(e: KeyboardEvent) => void>(() => {});
   useEffect(() => {
     key.current = (e) => {

@@ -1,0 +1,217 @@
+/* 하루 추천 말풍선: 실시간 소식 띠·걷기 단추 바로 위 */
+.bub {
+  left: 50%;
+  bottom: calc(128px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(430px, calc(100% - 20px));
+  max-height: calc(100% - 270px);
+  overflow: auto;
+  padding: 12px 14px;
+  z-index: 5;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  animation: up 0.38s cubic-bezier(0.2, 0.8, 0.3, 1.1);
+}
+@media (min-width: 521px) {
+  .bub {
+    bottom: calc(144px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@keyframes up {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 14px);
+  }
+}
+.bub header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.bub header > b {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-base);
+  line-height: 1.35;
+}
+.x {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: -6px -8px -6px 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--mu) !important;
+}
+.theme {
+  justify-self: start;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-b);
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: rgba(47, 158, 68, 0.16);
+}
+.say {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+:lang(ja) .say,
+:lang(zh) .say {
+  word-break: normal;
+}
+.meta {
+  color: var(--mu);
+  font-size: var(--fs-sm);
+}
+.warn {
+  display: grid;
+  gap: 2px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: color-mix(in srgb, var(--tx) 42%, #f76707);
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.acts button {
+  border: 1px solid var(--bd);
+  border-radius: var(--r-pill);
+  background: transparent;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-b);
+  padding: 7px 12px;
+  min-height: 34px;
+}
+.acts .main {
+  border-color: transparent;
+  background: #237a35;
+  color: #fff;
+}
+
+@media (max-width: 380px) {
+  .bub .acts button {
+    font-size: var(--fs-sm);
+    padding: 7px 9px;
+  }
+}
+.panel h4 {
+  padding-right: 34px;
+}
+.sub {
+  margin: -4px 0 10px;
+  color: var(--mu);
+  font-size: var(--fs-sm);
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.list > li {
+  display: grid;
+  gap: 6px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-md);
+  padding: 11px 12px;
+}
+.list > li.on {
+  border-color: rgba(47, 158, 68, 0.55);
+}
+.steps {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.leg {
+  display: block;
+  margin: 0 0 0 11px;
+  padding: 3px 0 3px 18px;
+  border-left: 2px dotted var(--mu);
+  color: var(--mu);
+  font-size: var(--fs-xs);
+}
+.step {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  column-gap: 8px;
+  align-items: center;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 4px 0;
+}
+.step > em {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #237a35;
+  color: #fff;
+  font-style: normal;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-x);
+}
+.step > b {
+  font-size: 14px;
+}
+.step > span {
+  grid-column: 2;
+  color: var(--mu);
+  font-size: var(--fs-sm);
+}
+.step i {
+  font-style: normal;
+  font-weight: var(--fw-b);
+  color: color-mix(in srgb, var(--tx) 30%, #339af0);
+  margin-left: 8px;
+}
+.eat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 4px 32px;
+}
+.eat small {
+  color: var(--mu);
+  font-size: var(--fs-xs);
+}
+.eat button {
+  border: 1px solid var(--bd);
+  border-radius: var(--r-pill);
+  background: transparent;
+  font-size: var(--fs-sm);
+  padding: 4px 9px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bub,
+  .poke {
+    animation: none;
+  }
+}
+/* 말풍선이 접히면 '🧭 하루 추천' 칩이 두 번 반짝 (어디서 다시 여는지) */
+.chip {
+  font-weight: var(--fw-b);
+  white-space: nowrap;
+}
+.poke {
+  animation: poke 0.9s ease-in-out 3;
+}
+@keyframes poke {
+  50% {
+    background: rgba(55, 178, 77, 0.45);
+  }
+}

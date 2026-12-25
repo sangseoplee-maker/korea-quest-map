@@ -705,6 +705,32 @@
   display: none;
 }
 /* 전 세계 한국여행 커뮤니티 */
+.planBox {
+  background: #fff;
+  border-radius: 18px;
+  padding: 13px 14px 12px;
+}
+.planBox > p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.65;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+:lang(ja) .planBox > p,
+:lang(zh) .planBox > p {
+  word-break: normal;
+}
+.planGo {
+  border: 0;
+  border-radius: 999px;
+  background: #237a35;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 8px 14px;
+  cursor: pointer;
+}
 .wwJump {
   display: flex;
   align-items: center;

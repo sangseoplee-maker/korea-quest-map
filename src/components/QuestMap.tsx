@@ -71,6 +71,9 @@ import { loadCafes, type OsmCafe } from "@/lib/cafes";
 import { loadRestaurants, type OsmRestaurant } from "@/lib/restaurants";
 import type { SearchAct } from "@/lib/searchCmds";
 import LiveTicker, { type FeedItem } from "./LiveTicker";
+import { PlanBubble, PlanPanel, type PlanLib } from "./DayPlan";
+import ps from "./DayPlan.module.css";
+import { markPlanSeen, planFresh, planSeenToday } from "@/lib/planSeen";
 import FestivalPanel from "./FestivalPanel";
 import { FEST_EVENTS, festivalNow, festOn, spotState, type FestSpot } from "@/lib/festival";
 import { FOOD_STREETS } from "@/lib/foodStreets";
@@ -384,7 +387,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const [stamps, setStamps] = useState<string[]>([]);
   const [dio, setDio] = useState<{ id: string; name: string; nameKo: string; night: boolean } | null>(null); // 카드의 '디오라마로 보기' 창
   const [stampLog, setStampLog] = useState<StampLogMap>({}); // 스탬프 찍은 때·곳 (내 정보에서 보기)
-  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account" | "wallet" | "community" | "report" | "search" | "hot" | "fest">("none");
+  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account" | "wallet" | "community" | "report" | "search" | "hot" | "fest" | "plan">("none");
   // 도시 대형 축제 (예: 서울윈터페스티벌): 기간 중에만 칩·패널·지도 연출
   const [festToday] = useState(todayKST);
   const fest = useMemo(() => festivalNow(festToday), [festToday]);
@@ -1169,6 +1172,49 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 핀 목록이 바뀔 때만
   }, [pins, loading]);
+  // ───────── 하루 추천 (미리 써 둔 코스, lib/dayPlans.ts): 지역에 들어오면 말풍선 하루 한 번 + '🧭 하루 추천' 칩
+  const [planLib, setPlanLib] = useState<PlanLib | null>(null);
+  useEffect(() => {
+    void import("@/lib/dayPlans").then((m) => setPlanLib(() => m)).catch(() => {});
+  }, []);
+  const [planFrom] = useState(() => Date.now());
+  const plans = useMemo(() => {
+    if (!planLib) return [];
+    const at = new Date((clock || planFrom) + 9 * 3600e3), date = at.toISOString().slice(0, 10);
+    return planLib.plansNow(area.id, { date, hour: at.getUTCHours(), wet: weatherNow === "rain" || weatherNow === "snow", fresh: planFresh(area.id, date) });
+  }, [planLib, area.id, clock, planFrom, weatherNow]);
+  const [planBub, setPlanBub] = useState<string | null>(null); // 말풍선이 떠 있는 지역
+  const [planPoke, setPlanPoke] = useState(false);
+  const [mapAway, setMapAway] = useState(false); // 앱 껍데기에서 다른 탭을 보는 중
+  const planClear = plans.length > 0 && !loading && loadedArea === area.id && !fly && !guide && !walking && !sel && panel === "none" && hudOn && !cur && !dio && !dist && !mapAway;
+  useEffect(() => {
+    if (!planClear || toast || planSeenToday(area.id, todayKST())) return;
+    const h = window.setTimeout(() => {
+      markPlanSeen(area.id, todayKST());
+      setPlanBub(area.id);
+    }, 2200); // 첫 손짓 안내(1.5초 뒤 6초 동안)와 겹치지 않게 그 뒤에
+    return () => window.clearTimeout(h);
+  }, [planClear, area.id, toast]);
+  useEffect(() => {
+    if (!planBub || planClear) return;
+    const h = window.setTimeout(() => setPlanBub(null), 400); // 카드·창을 열면 말풍선은 접음
+    return () => window.clearTimeout(h);
+  }, [planBub, planClear]);
+  const foldPlan = () => {
+    setPlanBub(null);
+    setPlanPoke(true);
+    window.setTimeout(() => setPlanPoke(false), 3000);
+  };
+  const drawPlan = (id: string) => {
+    const p = plans.find((x) => x.id === id);
+    if (!p || !planLib) return;
+    const c = planLib.planCourse(p);
+    setPlanBub(null);
+    setPanel("none");
+    setExtCourse(c);
+    routeReq.current = c.id;
+  };
+
   const pickCourse = (id: string | null) => {
     setCourse(id);
     const c = areaCourses.find((x) => x.id === id);
@@ -1897,7 +1943,10 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   }, []);
   // 앱 셸에서 다른 탭으로 가면 지도 그리기 멈춤
   useEffect(() => {
-    const on = (e: Event) => ctrlRef.current?.setPaused(!!(e as CustomEvent<boolean>).detail);
+    const on = (e: Event) => {
+      ctrlRef.current?.setPaused(!!(e as CustomEvent<boolean>).detail);
+      setMapAway(!!(e as CustomEvent<boolean>).detail);
+    };
     window.addEventListener("kqm-pause", on);
     return () => window.removeEventListener("kqm-pause", on);
   }, []);
@@ -2403,6 +2452,16 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     return {
       L, area: area.name[L], pins, reports, today: todayKST(), now: Date.now(), hour: new Date(Date.now() + 9 * 3600e3).getUTCHours(),
       events: [...FEST_EVENTS, ...events].filter((e) => (e.area === area.id || (e.lat != null && e.lon != null && inBbox(e as { lat: number; lon: number }, area.bbox))) && !seen.has(e.id) && !!seen.add(e.id)),
+      plans: planLib
+        ? plans.map((p) => ({
+            id: p.id,
+            say: planLib.planSay(p, L),
+            items: p.steps
+              .filter((x, i, a) => x.inside && a.findIndex((y) => y.id === x.id) === i && pins.some((q) => q.id === x.id))
+              .slice(0, 4)
+              .map((x) => ({ id: x.id, icon: planLib.ROLE[x.roles[0]].i, name: x.name[L], note: x.roles.map((k) => planLib.ROLE[k].tag[L]).join(" · "), lat: x.lat, lon: x.lon })),
+          }))
+        : [],
     };
   };
   /** 이야기 속 장소의 카드 (행사는 행사 핀이나 공연장 핀, 제보는 제보 창) */
@@ -2788,6 +2847,11 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
             <button className={`${s.row3Btn} ${row3Open || cur ? s.row3BtnOn : ""}`} aria-expanded={row3Open || !!cur} onClick={() => setRow3Open(!row3Open)}>
               🚶 {t("course")}
               {!area.city && " · 🚦"} <span aria-hidden>{row3Open || cur ? "▴" : "▾"}</span>
+            </button>
+          )}
+          {plans.length > 0 && (
+            <button className={`${ps.chip} ${panel === "plan" ? s.on : planPoke ? ps.poke : ""}`} aria-expanded={panel === "plan"} onClick={() => setPanel(panel === "plan" ? "none" : "plan")}>
+              🧭 {t("dayPlan")}
             </button>
           )}
           {CATS.map((c) => (
@@ -3262,6 +3326,39 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         />
       )}
 
+      {planLib && planBub === area.id && planClear && (
+        <PlanBubble key={area.id} lib={planLib} plans={plans} area={area.id} today={todayKST()} locale={L} onDraw={(p) => drawPlan(p.id)} onAll={() => setPanel("plan")} onClose={foldPlan} />
+      )}
+      {planLib && panel === "plan" && (
+        <PlanPanel
+          key={area.id}
+          lib={planLib}
+          plans={plans}
+          area={area.id}
+          today={todayKST()}
+          locale={L}
+          food={(at) =>
+            pins
+              .filter((p) => p.cat === "food" && !p.kakao && !p.street && p.sub !== "market" && p.id !== at.id && nearM(p, at) < 600)
+              .sort((a, b) => (a.top?.r ?? 99) - (b.top?.r ?? 99) || Number(!!b.mich) - Number(!!a.mich) || Number(!!b.legacy) - Number(!!a.legacy) || nearM(a, at) - nearM(b, at))
+              .slice(0, 3)
+              .map((p) => ({ id: p.id, name: p.name, icon: p.top ? "👑" : p.mich ? "🎖️" : "🍚" }))
+          }
+          onDraw={(p) => drawPlan(p.id)}
+          onStep={(x) => {
+            const p = x.inside ? pins.find((q) => q.id === x.id) : undefined;
+            if (p) return pick(p);
+            setPanel("none");
+            if (x.inside) ctrlRef.current?.focusAt(x.lat, x.lon);
+            else if (x.area) onSearchPick({ key: `plan-${x.id}`, kind: "place", id: x.id, area: x.area, lat: x.lat, lon: x.lon, names: x.name, icon: "", norm: "", cho: "", boost: 0 } as SearchHit);
+          }}
+          onFood={(id) => {
+            const p = pins.find((q) => q.id === id);
+            if (p) pick(p);
+          }}
+          onClose={() => setPanel("none")}
+        />
+      )}
       {panel === "fest" && fest && (
         <FestivalPanel fest={fest} today={festToday} locale={L} areaId={area.id} onGo={goFestSpot} onClose={() => setPanel("none")} />
       )}

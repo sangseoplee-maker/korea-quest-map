@@ -9,9 +9,9 @@ import type { LiveReport } from "./reports";
 import type { TopMark, TopWhy } from "./topPicks";
 import { whyName } from "./topPicks";
 
-export type TalkTopic = "food" | "snack" | "see" | "shop" | "event" | "busk";
-export const TOPICS: TalkTopic[] = ["food", "snack", "see", "shop", "event", "busk"];
-export const TOPIC_ICON: Record<TalkTopic, string> = { food: "🍜", snack: "🍢", see: "⭐", shop: "🛍️", event: "🎉", busk: "🎸" };
+export type TalkTopic = "food" | "snack" | "see" | "plan" | "shop" | "event" | "busk";
+export const TOPICS: TalkTopic[] = ["food", "snack", "see", "plan", "shop", "event", "busk"];
+export const TOPIC_ICON: Record<TalkTopic, string> = { food: "🍜", snack: "🍢", see: "⭐", plan: "🧭", shop: "🛍️", event: "🎉", busk: "🎸" };
 
 /** 지도 핀에서 쓰는 것만 */
 export interface TalkPin {
@@ -66,6 +66,8 @@ export interface TalkWorld {
   today: string; // YYYY-MM-DD
   hour: number; // 한국 시각
   now: number;
+  /** 미리 써 둔 하루 추천 (지금 어울리는 차례, lib/dayPlans.ts) */
+  plans: { id: string; say: string; items: TalkItem[] }[];
 }
 
 type P = { lat: number; lon: number };
@@ -219,6 +221,7 @@ export const ASK: Record<TalkTopic, Record<Locale, string>> = {
   snack: { ko: "거리음식 먹을 곳은요?", en: "Street food", zh: "街头小吃", ja: "屋台グルメ" },
   shop: { ko: "쇼핑·기념품 살 곳은요?", en: "Shopping & souvenirs", zh: "购物·纪念品", ja: "買い物・お土産" },
   see: { ko: "꼭 가 볼 곳은요?", en: "Must-see places", zh: "必去的地方", ja: "必見スポット" },
+  plan: { ko: "하루 코스 추천해 주세요", en: "A plan for the day", zh: "推荐一日路线", ja: "一日のおすすめコース" },
   event: { ko: "축제·행사 있어요?", en: "Festivals & events", zh: "庆典·活动", ja: "祭り・イベント" },
   busk: { ko: "거리공연은요?", en: "Street performances", zh: "街头表演", ja: "路上ライブ" },
 };
@@ -889,12 +892,31 @@ function busk(w: TalkWorld, me: P, said: Set<string>): TalkAnswer {
   };
 }
 
+const PLAN_SAY: Record<Locale, string[]> = {
+  ko: ["저라면 이렇게 돌아요. ", "이 동네는 이 순서가 편해요. ", "이런 코스는 어때요? "],
+  en: ["Here's how I'd do it. ", "This order works well around here. ", "How about this? "],
+  zh: ["换作我会这样走。", "在这一带，这个顺序最顺路。", "这样安排怎么样？"],
+  ja: ["私ならこう回ります。", "この辺りはこの順番が楽ですよ。", "こんなコースはどうですか？"],
+};
+/** 미리 써 둔 하루 추천을 하나씩 */
+function dayPlan(w: TalkWorld, said: Set<string>, n: number): TalkAnswer & { id?: string } {
+  const left = w.plans.filter((p) => !said.has(p.id)),
+    p = left[0];
+  if (!p) return { say: { ko: "제가 아는 코스는 다 말씀드렸어요. 지도 위 '🧭 하루 추천'에서 다시 볼 수 있어요.", en: "That's every route I know. You can see them again under 🧭 Day plans on the map.", zh: "我知道的路线都说完了。可以在地图上的“🧭 一日推荐”里再看。", ja: "知っているコースは全部お話ししました。地図の「🧭 おすすめコース」でもう一度見られます。" }[w.L], items: [], more: false };
+  return { say: pick(PLAN_SAY[w.L], n) + p.say, items: p.items, more: left.length > 1, id: p.id };
+}
+
 /** 물음에 답함. n = 몇 번째 물음인지(말투 바꾸기), who = 사람마다 다른 0~1 값. said에는 이미 말한 것의 id가 쌓임 ('다른 데는요?'가 새 것을 말하게) */
 export function answer(topic: TalkTopic, w: TalkWorld, me: P, said: Set<string>, n: number, who: number): TalkAnswer {
   // 물음마다 따로 셈: '꼭 가 볼 곳'으로 말한 홍대 거리도 '거리공연'에서 또 말할 수 있게
   const all = said,
     k = topic + "|";
   said = new Set([...all].filter((x) => x.startsWith(k)).map((x) => x.slice(k.length)));
+  if (topic === "plan") {
+    const { id, ...a } = dayPlan(w, said, n);
+    if (id) all.add(k + id);
+    return a;
+  }
   const a =
     topic === "food"
       ? food(w, me, said, n, who)

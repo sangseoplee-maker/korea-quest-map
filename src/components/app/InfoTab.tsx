@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { loadTourPlaces, newSince, type TourPlace } from "@/components/map/areaData";
 import { getArea } from "@/lib/areas";
+import type { AnyCourse } from "@/lib/courses";
 import { CG_COLOR, cgLevel, fetchCityLive, type CityItem } from "@/lib/cityLive";
 import { eventPlace, eventTitle, isOn, loadEvents, period, todayKST, type CultureEvent } from "@/lib/events";
 import { CAT_ICON, PLACES, type Category } from "@/lib/places";
@@ -14,6 +15,7 @@ import { areaOptsL, pickL, placeNameL, useAppText } from "./appText";
 import { placeFocus, type Focus } from "./shared";
 import type { PlaceRef } from "./links";
 import { distM } from "./route";
+import { DayPlanBox } from "./DayPlanBox";
 import { TalkLinks } from "./TalkLinks";
 import a from "./App.module.css";
 
@@ -32,6 +34,7 @@ export default function InfoTab({
   area,
   setArea,
   goMap,
+  goRoute,
   near,
   setNear,
   postCount,
@@ -40,6 +43,7 @@ export default function InfoTab({
   area: string;
   setArea: (id: string) => void;
   goMap: (f: Focus) => void;
+  goRoute: (c: AnyCourse) => void;
   /** 지도 장소 카드에서 '주변 관광정보' → 이 장소 둘레를 맨 위에 */
   near?: PlaceRef | null;
   setNear?: (r: PlaceRef | null) => void;
@@ -242,6 +246,8 @@ export default function InfoTab({
             <span className={a.muted}>{w.weather === "rain" || w.weather === "snow" ? t.tipIndoor : w.dust >= 2 ? t.tipMask : t.tipWalk}</span>
           </div>
         )}
+
+        <DayPlanBox key={`${area}-${w ? 1 : 0}`} area={area} wet={w?.weather === "rain" || w?.weather === "snow"} onDraw={goRoute} />
 
         <div className={a.grid}>
           {PICKS.map((p) => (

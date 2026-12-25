@@ -67,7 +67,7 @@
 .start {
   position: absolute;
   left: 50%;
-  bottom: calc(70px + env(safe-area-inset-bottom));
+  bottom: calc(90px + env(safe-area-inset-bottom)); /* 실시간 소식 띠(40~82px) 바로 위 */
   transform: translateX(-50%);
   z-index: 40;
   padding: 11px 20px;

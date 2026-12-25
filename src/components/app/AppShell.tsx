@@ -6,6 +6,7 @@
 // 탭 ↔ 지도 잇기(links.ts): 탭 항목 → 지도 핀 카드, 지도 장소 카드 → 이곳 이야기·글쓰기·주변 관광정보,
 // 지도 지역이 바뀌면 관광정보 탭 지역도 따라감.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { AnyCourse } from "@/lib/courses";
 import type { Locale } from "@/lib/i18n";
 import type { PostKind } from "@/lib/protoData";
 import { useProto } from "@/lib/protoStore";
@@ -59,6 +60,12 @@ export default function AppShell({ locale, seg }: { locale: Locale; seg?: string
   const goMap = useCallback((f: Focus) => {
     setTab("map");
     window.setTimeout(() => window.dispatchEvent(new CustomEvent("kqm-focus", { detail: f })), 80);
+  }, []);
+
+  // 관광정보 '하루 추천' → 지도에 순서대로 그리기
+  const goRoute = useCallback((c: AnyCourse) => {
+    setTab("map");
+    window.setTimeout(() => window.dispatchEvent(new CustomEvent("kqm-route", { detail: c })), 80);
   }, []);
 
   // 지도 → 탭
@@ -139,6 +146,7 @@ export default function AppShell({ locale, seg }: { locale: Locale; seg?: string
             postCount={app.postCount}
             openPosts={app.openPosts}
             goMap={goMap}
+            goRoute={goRoute}
           />
         )}
 
