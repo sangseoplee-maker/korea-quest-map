@@ -87,12 +87,12 @@ class Groom:
         return ((x > 0.066) & (y < 0.026 + 0.2 * (z + 0.01)) & (y > -0.050) & (z > -0.036) & (z < 0.014)).any(1)
 
     def off_body(self, P, m):
-        P = P.copy()
+        P, m = P.copy(), np.broadcast_to(np.asarray(m, float), len(P))
         for _ in range(2):
             i = np.where(P[:, 1] < 1.54)[0]
             if not len(i):
                 break
-            d = self.H.torso(P[i]) - m
+            d = self.H.torso(P[i]) - m[i]
             k = i[d < 0]
             if not len(k):
                 break

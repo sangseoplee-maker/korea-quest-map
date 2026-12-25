@@ -39,6 +39,8 @@ interface Own {
   top: number[];
   tip: number[];
   span: number[];
+  /** 옆·뒤 겉면으로 얼마나 일찍 넘어가나 */
+  turn: number;
 }
 
 async function image(f: string, srgb: boolean, aniso: number) {
@@ -55,7 +57,7 @@ async function image(f: string, srgb: boolean, aniso: number) {
   return t;
 }
 
-type Meta = { bones: [string, number, number, number][]; skin: number[]; neck?: number[]; iris: number[]; hats: Record<string, number[]>; top: number[]; tip: number[]; span: number[] };
+type Meta = { turn?: number; bones: [string, number, number, number][]; skin: number[]; neck?: number[]; iris: number[]; hats: Record<string, number[]>; top: number[]; tip: number[]; span: number[] };
 /** 조각 묶음 하나 (몸·머리 모양·옷·소품이 따로) */
 async function pack(name: string) {
   const r = await fetch(url(`me/${name}.pack`));
@@ -132,7 +134,7 @@ const loadFace = (id: string, aniso: number) =>
 const loadOwn = (id: string, aniso: number) =>
   once(owns, id, async () => {
     const [{ geo, meta }, tex] = await Promise.all([pack(`own-${id}`), image(`me/own-${id}.webp`, true, aniso)]);
-    return { cards: geo.get("cards")!, relief: geo.get("relief")!, tex, top: meta.top, tip: meta.tip, span: meta.span };
+    return { cards: geo.get("cards")!, relief: geo.get("relief")!, tex, top: meta.top, tip: meta.tip, span: meta.span, turn: meta.turn ?? 0 };
   });
 const freeOwn = (c: Promise<Own>) =>
   c.then((o) => {
@@ -280,7 +282,7 @@ function eyeMaterial(u: Uni) {
   float fw = fwidth(a) + 0.02;
   // 흰자: 구석으로 갈수록 불그레하고 실핏줄
   float cx = abs(vE.x);
-  vec3 sc = mix(vec3(0.60, 0.55, 0.51), vec3(0.50, 0.30, 0.25), smoothstep(0.45, 0.85, cx) * 0.8);
+  vec3 sc = mix(vec3(0.58, 0.51, 0.455), vec3(0.50, 0.30, 0.25), smoothstep(0.45, 0.85, cx) * 0.8);
   sc *= 1.0 - 0.10 * smoothstep(0.62, 0.72, vn(vec2(th * 7.0, a * 1.7) + 3.0)) * smoothstep(1.2, 2.0, a) * vec3(0.2, 1.0, 1.0);
   // 홍채: 짙은 밤색, 바깥 테, 동공 둘레 밝은 결
   float fib = vn(vec2(th * 14.0, a * 3.0)) * 0.6 + vn(vec2(th * 34.0, a * 6.0)) * 0.4;
@@ -290,10 +292,11 @@ function eyeMaterial(u: Uni) {
   ir = mix(vec3(0.0015), ir, smoothstep(0.34 - fw, 0.34 + fw, a));
   vec3 c = mix(ir, sc, smoothstep(1.0 - fw * 1.3, 1.0 + fw * 1.3, a));
   // 위 눈꺼풀·속눈썹 그늘
+  c *= mix(vec3(1.0), vec3(0.80, 0.56, 0.45), smoothstep(0.08, 0.28, -e.y) * smoothstep(0.98, 1.06, a)); // 아래 눈꺼풀 가까이는 살빛이 돎
   float sh = smoothstep(0.02, 0.30, e.y) * 0.72 + smoothstep(0.12, 0.34, -e.y) * 0.3 + smoothstep(0.55, 0.9, cx) * 0.35;
   c *= 1.0 - clamp(sh, 0.0, 0.85);
   diffuseColor.rgb = c;
-  sRough = 0.07; sSpec = 0.035; sAO = 0.9 - 0.6 * clamp(sh, 0.0, 1.0); sRefl = 0.75 * (1.0 - 0.8 * clamp(sh, 0.0, 1.0)); sF90 = 0.5;` + NIGHT,
+  sRough = 0.07; sSpec = 0.035; sAO = 0.9 - 0.6 * clamp(sh, 0.0, 1.0); sRefl = 0.75 * (1.0 - 0.8 * clamp(sh, 0.0, 1.0)) * mix(1.0, 0.25, smoothstep(0.98, 1.04, a)); sF90 = mix(0.5, 0.12, smoothstep(0.98, 1.04, a)); // 흰자에는 하늘빛이 덜 비치게` + NIGHT,
   });
 }
 
@@ -363,19 +366,26 @@ function reliefMaterial(o: Own, u: Uni, soft: boolean) {
   const m = streetMaterial(
     {
       key: soft ? "me-relief-soft" : "me-relief",
-      uniforms: { tO: { value: o.tex }, ...u },
-      vertHead: HEADV + "attribute vec2 aUv; uniform vec3 uSway; varying vec2 vU; varying float vF;",
-      vert: "vL = position; vX = aAux; vU = aUv;\n  vec3 cm = cameraPosition - modelMatrix[3].xyz - vec3(0.0, 1.65, 0.0); vF = dot(normalize(cm), normalize(modelMatrix[2].xyz));",
+      uniforms: { tO: { value: o.tex }, uTurn: { value: o.turn }, ...u },
+      vertHead: HEADV + "attribute vec2 aUv; uniform vec3 uSway; varying vec2 vU; varying float vF, vS;",
+      vert: "vL = position; vX = aAux; vU = aUv;\n  vec3 cm = cameraPosition - modelMatrix[3].xyz - vec3(0.0, 1.65, 0.0); vF = dot(normalize(cm), normalize(modelMatrix[2].xyz)); vS = dot(cm, modelMatrix[0].xyz);",
       vertSkin: "transformed += uSway * aAux.x * aAux.x * 1.1;",
-      fragHead: "varying float vF; uniform sampler2D tO; uniform vec4 uDye; uniform vec3 uHat; varying vec3 vL; varying vec4 vX; varying vec2 vU;",
+      fragHead: "varying float vF, vS; uniform float uTurn; uniform sampler2D tO; uniform vec4 uDye; uniform vec3 uHat; varying vec3 vL; varying vec4 vX; varying vec2 vU;",
       frag: `
   if (uHat.z > 0.5 && (vX.x < 0.03 || vL.z > -0.128 || uHat.z > 1.5) && vL.y - 1.632 - uHat.x - uHat.y * vL.z > -0.003) discard;
-  if (!gl_FrontFacing && vX.z > 0.75) discard; // 앞 판은 뒤에서 안 보임 (옆·뒤 겉면이 이어받음)
+  bool far = vL.x * vS < 0.0 && vF < 0.62 && vF > 0.40; // 옆에서 볼 때 먼 쪽 어깨 앞으로 늘어진 머리
+  if (!gl_FrontFacing && vX.z > 0.75 && !far) discard; // 앞 판은 뒤에서 안 보임 (옆·뒤 겉면이 이어받음)
   vec4 t = texture2D(tO, vU);
-  if (!gl_FrontFacing) t.rgb *= 0.35; // 겉면 안쪽은 그늘
+  if (!gl_FrontFacing) t.rgb *= vX.z > 0.75 ? 0.95 : 0.35; // 겉면 안쪽은 그늘
   float a = t.a * vX.w;
   // 앞에서는 앞 사진 판, 옆·뒤로 돌아가면 옆·뒤 사진을 입힌 겉면으로 (둘이 겹치는 동안에는 둘 다)
-  if (vX.z > 0.75) a *= max(smoothstep(0.48, 0.62, vF), smoothstep(1.54, 1.46, vL.y) * smoothstep(-0.35, 0.05, vF)); else a *= 1.0 - clamp((0.5 - vX.z) / 0.2, 0.0, 1.0) * smoothstep(0.58, 0.72, vF);
+  if (vX.z > 0.75) {
+    // 유리처럼 비치며 겹치지 않게, 가닥 모양으로 갈라지며 바뀜
+    float q = 0.55 * vn(vec2((vL.x + vL.z * 0.6) * 620.0, vL.y * 26.0)) + 0.45 * vn(vec2((vL.x + vL.z * 0.6) * 190.0 + 7.0, vL.y * 11.0));
+    float front = smoothstep(q - 0.06, q + 0.06, (vF - 0.53 - uTurn) / 0.05 * 1.12 - 0.06);
+    a = mix(a, smoothstep(q * 0.6, q * 0.6 + 0.3, a), smoothstep(0.93, 0.85, vF)); // 비스듬히 보면 흐린 자리도 가닥으로
+    a = max(a * front, far ? smoothstep(0.45, 0.62, a) * smoothstep(1.592, 1.580, vL.y) * step(0.40, vF) : 0.0);
+  } else a *= 1.0 - smoothstep(0.30, 0.42, clamp((0.5 - vX.z) / 0.2, 0.0, 1.0) * smoothstep(0.60 + uTurn, 0.66 + uTurn, vF));
   ${soft ? "if (a < 0.03 || a >= 0.80) discard;" : "if (a < 0.80) discard;"}
   diffuseColor.a = a;
   float lu = dot(t.rgb, vec3(0.2126, 0.7152, 0.0722));

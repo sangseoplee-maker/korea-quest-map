@@ -202,21 +202,43 @@ def build_skin(sex, face_id=None):
         Lf = np.log(np.maximum(c @ [0.2126, 0.7152, 0.0722], 2e-3))
         if (fh > 0.8).any():
             mf = np.quantile(Lf[fh > 0.8], 0.6)
-            lw = gaussian_filter(Lf * fh, 12) / np.maximum(gaussian_filter(fh, 12), 1e-3)
-            c = c * np.exp(np.clip((mf - lw) * 0.7, -0.1, 0.8) * fh)[..., None]
+            up_ = fh * sm(0.034, 0.044, img[..., 1] - face.EYE_Y)  # 눈썹 위로는 얼룩을 거의 다 폄
+            Lc_ = np.log(np.maximum(c, 1e-3))
+            low_ = lambda x, k: gaussian_filter(x * fh, k) / np.maximum(gaussian_filter(fh, k), 1e-3)
+            lw = low_(Lf, 12)
+            c = c * np.exp(np.clip((mf - lw) * (0.7 + 0.25 * up_), -0.1 - 0.35 * up_, 0.8 + 0.4 * up_) * fh)[..., None]
+            q_ = np.median((Lc_ - Lf[..., None])[fh > 0.8], 0)
+            dc = np.stack([q_[j] - low_(Lc_[..., j] - Lf, 9) for j in range(3)], -1)
+            c = c * np.exp(np.clip(dc, -0.6, 0.6) * (up_ * 0.9)[..., None])
+            l1 = np.log(np.maximum(c @ [0.2126, 0.7152, 0.0722], 2e-3))
+            c = c * np.exp((np.clip(l1 - low_(l1, 7), -0.05, 0.08) - (l1 - low_(l1, 7))) * up_)[..., None]
         # 옆얼굴·턱·목에 남은 사진 속 그늘은 반쯤 덜어 내고(앱이 다시 빛을 비춤), 살빛은 사진의 밝은 쪽에 맞춤
         sk = ((hit & (tag < 3)) * (1 - np.clip(d[..., 1] * 2, 0, 1))).astype(float) + 1e-6
         Lf = np.log(np.maximum(c @ [0.2126, 0.7152, 0.0722], 2e-3))
         front_ = hit & (tag == 0) & (img[..., 2] > 0.045) & (d[..., 1] < 0.1)
         mf = np.median(Lf[front_])
         lw = gaussian_filter(Lf * sk, 45) / gaussian_filter(sk, 45)
-        c = c * np.exp(np.clip((mf - lw) * 0.5, -0.12, 0.6) * (tag < 3) * hit * np.clip(sk, 0, 1))[..., None]
+        side_ = np.where(tag == 0, 1 - sm(0.45, 0.88, ff), 1.0) if os.path.exists(os.path.join(photo.DIR, h.spec["photo"] + "s.npz")) else 0.0
+        c = c * np.exp(np.clip((mf - lw) * (0.5 + 0.32 * side_), -0.12 - 0.2 * side_, 0.6 + 0.2 * side_) * (tag < 3) * hit * np.clip(sk, 0, 1))[..., None]
+        # 빛깔 얼룩(옆 사진의 주황빛 햇살, 나무 그늘): 넓은 얼룩만 앞얼굴의 빛깔로
+        sl = sk * (1 - lipm)
+        Lc_, l1 = np.log(np.maximum(c, 1e-3)), np.log(np.maximum(c @ [0.2126, 0.7152, 0.0722], 1e-3))
+        q_ = np.median((Lc_ - l1[..., None])[front_], 0)
+        dc = np.stack([q_[j] - gaussian_filter((Lc_[..., j] - l1) * sl, 26) / gaussian_filter(sl, 26) for j in range(3)], -1)
+        c = c * np.exp(np.clip(dc, -0.7, 0.7) * ((0.35 + 0.5 * side_) * (tag < 3) * hit * np.clip(sl, 0, 1))[..., None])
         nk = hit & (tag == 2)
         ch = lambda x: x / np.maximum(x @ [0.2126, 0.7152, 0.0722], 1e-4)[..., None]
         cn = np.median(ch(c)[nk], 0) * 0.5 + np.median(ch(c)[front_], 0) * 0.5
         ln = c @ [0.2126, 0.7152, 0.0722]
         mn = np.median(ln[nk])
         c = np.where(nk[..., None], (cn * 0.8 + ch(c) * 0.2) * (mn * (np.maximum(ln, 1e-4) / mn) ** 0.45)[..., None], c)
+        if h.spec.get("own") == "fade":  # 짧게 깎은 머리: 옆·뒤 사진 사이에 안 찍힌 띠를 양옆 머리 빛깔로 이음
+            m_ = ((np.maximum(dn, al) > 0.75) & hit & (tag == 0) & (hl > -0.03)).astype(float)
+            f_ = np.stack([gaussian_filter(np.log(np.maximum(c[..., j], 1e-3)) * m_, 30) for j in range(3)], -1) / (gaussian_filter(m_, 30) + 1e-6)[..., None]
+            f_ = np.exp(f_ + (face.vnoise(img[..., :3], 900, 4) - 0.5)[..., None] * 0.5 + (face.vnoise(img[..., :3], 420, 8) - 0.5)[..., None] * 0.35)
+            w_ = (1 - sm(0.35, 0.85, np.maximum(dn, al))) * sm(-0.012, 0.012, hl) * hit * (tag == 0) * sm(0.02, -0.01, img[..., 2]) * (gaussian_filter(m_, 30) > 1e-4)
+            c = c * (1 - w_[..., None]) + f_ * w_[..., None]
+            d[..., 1] = d[..., 1] * (1 - w_)
         want = photo.skin_tone(h.spec["photo"])
         k_ = (want / np.median(c[front_], 0)) ** 0.85
         print("   tone x", k_.round(2))
@@ -917,9 +939,16 @@ def one_face(i):
     h = s["h"]
     parts = {n: M[n] for n in FACE_PARTS}
     if f.get("hoop"):
-        parts["hoop"] = hoops(s["V"][sorted({k for g in h.f_ear for k in h_quads(s, g)})], f["hoop"])
+        E = s["V"][sorted({k for g in h.f_isle for k in h_quads(s, g)})]  # 귓바퀴 (f_ear는 귓속)
+        E = E[(((E[:, 1] - face.EYE_Y + 0.020) / 0.030) ** 2 + ((E[:, 2] - face.EYE_Z + 0.080) / 0.0205) ** 2 < 1) & (np.abs(E[:, 0]) > 0.0665)]
+        parts["hoop"] = hoops(E, f["hoop"])
     pack(f"face-{i}", parts, dict(skin=[round(float(x), 4) for x in s["mean"]], neck=[round(float(x), 4) for x in h.neckc], eye=[*[round(float(x), 5) for x in h.eye_c], round(float(h.eye_r), 5)], iris=f["iris"]))
     print(i, round(time.time() - t0, 1), "s")
+
+
+def over(st, P):
+    """늘어진 머리를 몸통에서 띄울 거리: 긴 머리는 옷깃 위로 넘어가게"""
+    return 0.012 + (0.012 * sm(1.56, 1.51, P[:, 1]) if st in LONG else 0)
 
 
 def wig(r, i, o, skull, G, st, rel, atlas, skin, sw):
@@ -932,8 +961,7 @@ def wig(r, i, o, skull, G, st, rel, atlas, skin, sw):
     c0, d = b.cam(photowig.CC[None], o)
     bottom = max(b.uncam(np.array([c0[0, 0], yy]), d[0], o)[1] - 0.012, 1.10)
     # 앞 사진에서 햇빛에 하얗게 날아간 데는 앞 판을 걷고, 옆 사진을 입힌 겉면이 앞에서도 보이게
-    from scipy.ndimage import gaussian_filter
-    from scipy.ndimage import maximum_filter
+    from scipy.ndimage import gaussian_filter, map_coordinates, maximum_filter
     hz = next(x for x in FACES.values() if x.get("photo") == i).get("haze", 0.17)
     lt = np.log(np.maximum(photohair_lin(r.fg) @ [0.2126, 0.7152, 0.0722], 1e-4))
     wa = r.a ** 2 + 1e-6
@@ -942,15 +970,19 @@ def wig(r, i, o, skull, G, st, rel, atlas, skin, sw):
     print("   lost", float(lost[r.a > 0.9].mean().round(3)))
     w = photowig.Wig(r, s, b, o, skull, bottom, {"side": 0.026, "swept": 0.030, "fade": 0.010}.get(st), step=0.0062 if st in ("coils", "mid") else 0.0085)
     rel["pos"] = w.tuck(rel["pos"], photowig.eye_of(r, o))
+    if st in LONG or st == "coils":  # 턱 밑 목 옆의 머리는 목보다 앞으로 나오지 않게 (앞 사진기 눈길을 따라 뒤로)
+        X = rel["pos"]
+        D = X - photowig.eye_of(r, o)
+        D = D / length(D)[:, None]
+        y = X[:, 1]
+        cap = 0.032 + 0.050 * sm(1.572, 1.632, y) + 0.09 * sm(1.525, 1.485, y)
+        t = np.maximum(X[:, 2] - cap, 0) / np.maximum(-D[:, 2], 0.3) * sm(1.66, 1.62, y)
+        rel["pos"] = X + D * t[:, None]
     P = w.P
-    P2 = G.off_body(P.reshape(-1, 3), 0.012).reshape(P.shape)
+    P2 = G.off_body(P.reshape(-1, 3), over(st, P.reshape(-1, 3))).reshape(P.shape)
     w.P = np.where((P[..., 1] < 1.54)[..., None], P2, P)
     m = r.a > 0.95
-    r.a = r.a * (1 - lost)
-    if atlas.shape[:2] == lost.shape:
-        atlas[..., 3] *= 1 - lost
-    else:
-        print("   !! atlas", atlas.shape, lost.shape)
+    lost = np.clip(lost * 1.4, 0, 1)
     w.lost = lost
     c, a, _ = w.bake(2300, np.median(photohair_lin(r.texture()[m][:, :3]), 0))
     img = np.concatenate([photowig.tosrgb(np.clip(c, 0, 1)), a[..., None]], -1)
@@ -960,6 +992,33 @@ def wig(r, i, o, skull, G, st, rel, atlas, skin, sw):
     ref = np.median(Lg[atlas[..., 3] > 0.95], 0)
     atlas = np.concatenate([photowig.tosrgb(np.clip(np.exp(Lg + (ref - lo_) * np.where(lo_ > ref, 0.55, 0.35)), 0, 1)), atlas[..., 3:]], -1)
     atlas = np.concatenate([photowig.tosrgb(np.clip(photohair_lin(atlas[..., :3]) * np.exp(w.shift), 0, 1)), atlas[..., 3:]], -1)
+    # 반쯤 비치는 가장자리에 묻은 배경·살 빛깔은 안쪽 머리 빛깔로, 흐린 테는 조금 또렷하게
+    # 햇빛에 하얗게 날아간 데는 결만 두고 빛깔은 이웃 머리에서
+    if st in ("coils", "fade"):  # 검은 머리 둘레에 남은 밝은 하늘·건물
+        from scipy.ndimage import distance_transform_edt
+        lm_ = gaussian_filter(photohair_lin(atlas[..., :3]) @ [0.2126, 0.7152, 0.0722], 1.0)
+        md_ = np.median(lm_[atlas[..., 3] > 0.95])
+        dt_ = distance_transform_edt(atlas[..., 3] > 0.5)
+        atlas[..., 3] *= 1 - maximum_filter(sm(md_ * 3.5, md_ * 6, lm_), 5) * sm(90, 60, dt_)
+    if atlas.shape[:2] == lost.shape:  # 뿌옇게 번진 테두리는 또렷하게
+        atlas[..., 3] += (sm(0.50, 0.85, atlas[..., 3]) - atlas[..., 3]) * np.clip(gaussian_filter(lost, 6) * 2, 0, 1)
+    v_ = sm(0.72, 0.97, atlas[..., 3]) * (1 - lost if atlas.shape[:2] == lost.shape else 1)
+    Lg = np.log(np.maximum(photohair_lin(atlas[..., :3]), 1e-4))
+    fine = Lg @ [0.2126, 0.7152, 0.0722]
+    aw = sm(0.5, 0.95, atlas[..., 3]) + 1e-6
+    fine = np.clip((fine - gaussian_filter(fine * aw, 10) / gaussian_filter(aw, 10)) * 2.2, -0.8, 0.7) * sm(0.6, 0.95, atlas[..., 3]) * lost
+    near_ = sum(np.stack([gaussian_filter(Lg[..., j] * v_, k) for j in range(3)] + [gaussian_filter(v_, k)], -1) * g_ for k, g_ in ((5, 1.0), (16, 0.05), (50, 0.002), (140, 1e-4)))
+    near_ = (near_[..., :3] + 1e-6 * np.median(Lg[v_ > 0.9], 0)) / (near_[..., 3:] + 1e-6)
+    fix = near_ + fine[..., None]
+    if atlas.shape[:2] == lost.shape and lost.max() > 0.5:  # 날아간 쪽은 반대쪽 머리를 거울로
+        cx = float(r.cam(np.array([[0, 1.66, 0.09]]), o)[0][0, 0])
+        yy_, xx_ = np.mgrid[: Lg.shape[0], : Lg.shape[1]]
+        at_ = lambda a: map_coordinates(a, [yy_, 2 * cx - xx_], order=1, mode="constant")
+        vf = at_(v_)
+        q_ = sm(0.45, 0.9, gaussian_filter((vf > 0.9).astype(float), 6)) * vf
+        fix = fix + (np.stack([at_(Lg[..., j]) for j in range(3)], -1) - fix) * q_[..., None]
+        print("   mirror", round(cx, 1), Lg.shape, float((q_ * lost * (atlas[..., 3] > 0.5)).sum() / max((lost * (atlas[..., 3] > 0.5)).sum(), 1)))
+    atlas = np.concatenate([photowig.tosrgb(np.clip(np.exp(fix + (Lg - fix) * v_[..., None]), 0, 1)), np.clip((atlas[..., 3:] - 0.22) / 0.66, 0, 1)], -1)
     f = Image.fromarray((atlas * 255 + 0.5).astype(np.uint8))
     f.thumbnail((1024, 1024), Image.LANCZOS)
     f = np.asarray(f, float) / 255
@@ -971,11 +1030,10 @@ def wig(r, i, o, skull, G, st, rel, atlas, skin, sw):
     ny, nx = P.shape[:2]
     u = np.stack(np.meshgrid(np.linspace(0.5, img.shape[1] - 0.5, nx) / Wd, (f.shape[0] + 8 + np.linspace(0.5, img.shape[0] - 0.5, ny)) / H), -1)
     gy, gx = np.meshgrid(np.linspace(0, len(a) - 1, ny), np.linspace(0, a.shape[1] - 1, nx), indexing="ij")
-    amp = {"coils": 0.0065, "sweep": 0.0022, "mid": 0.0042, "swept": 0.0030, "side": 0.0012}.get(st, 0)
-    from scipy.ndimage import map_coordinates
+    amp = {"coils": 0.0065, "sweep": 0.0022, "mid": 0.0036, "swept": 0.0030, "side": 0.0012}.get(st, 0)
     bp = map_coordinates(w.bump, [gy, gx], order=1) * (0.25 + 0.75 * np.minimum(map_coordinates(a, [gy, gx], order=1) * 1.2, 1))
     bp[:, -1] = bp[:, 0]
-    w.P = w.P + w.normals() * (bp * amp * people.sm(0, 6, np.arange(ny))[:, None])[..., None]
+    w.P = w.P + w.normals() * (bp * amp * people.sm(0, 6, np.arange(ny))[:, None] * (0.35 + 0.65 * people.sm(1.755, 1.70, w.P[..., 1])))[..., None]
     lead = map_coordinates(w.lead, [gy, gx], order=1).ravel()
     n = w.normals()
     n = n * 0.75 + np.array([0, 0.22, 0])
@@ -1037,7 +1095,7 @@ def own_hair(i):
     H.torso = people.make({**OUTFITS[f["sex"]]["suit"], "me": True})[1]["torso"]
     G = coif.Coif(H, V, [B.quads[g] for g in h.f_isle])
     G.dist = H.dist_ear
-    P2 = G.off_body(P, 0.012)
+    P2 = G.off_body(P, over(st, P))
     P = np.where((P[:, 1] < 1.54)[:, None], P2, P)
     ax = h.photo.R.T @ np.array([0, 0, 1.0])
     Nn = Nn + ax * 0.6 + np.array([0, 0.2, 0])  # 사진에 이미 빛이 있으니 그늘은 반만
@@ -1064,7 +1122,7 @@ def own_hair(i):
     crd = dict(pos=q, nor=np.tile([0.0, 0, 1], (3, 1)), tan=np.tile([1.0, 0, 0], (3, 1)), uv=np.zeros((3, 2)), idx=np.array([[0, 1, 2]]), **skin(q, 0 * one, [one, one]))
     top, tip = r.colors()
     y = P[:, 1]
-    pack(f"own-{i}", dict(cards=crd, relief=rel), dict(top=[round(float(x), 4) for x in top], tip=[round(float(x), 4) for x in tip], span=[round(float(np.quantile(y, q)), 3) for q in (0.15, 0.65)]))
+    pack(f"own-{i}", dict(cards=crd, relief=rel), dict(turn=0.30 if st == "coils" else 0, top=[round(float(x), 4) for x in top], tip=[round(float(x), 4) for x in tip], span=[round(float(np.quantile(y, q)), 3) for q in (0.15, 0.65)]))
     im = Image.fromarray((np.clip(atlas, 0, 1) * 255 + 0.5).astype(np.uint8))
     im.save(os.path.join(OUT, f"own-{i}.webp"), quality=84, method=6, exact=True)
     print(i, "own", st, im.size, round(time.time() - t0, 1), "s")

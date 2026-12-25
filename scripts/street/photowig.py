@@ -194,6 +194,12 @@ class Wig:
         rsl = cast(np.repeat(A, nth, 0), np.tile(Dl, (len(yl), 1)), self.T).reshape(len(yl), nth)
         r = np.concatenate([ru.reshape(nu, nth), rl])
         rs = np.concatenate([rsu.reshape(nu, nth), rsl])
+        # 귀 구멍처럼 빗맞은 칸은 이웃 값으로 (안 그러면 그 자리만 머리가 불쑥 나옴)
+        v = (rs > 0).astype(float)
+        g = lambda x: ni.gaussian_filter(x, 2.5, mode=("nearest", "wrap"))
+        q = g(v)
+        print("   miss", int((v == 0).sum()), "of", v.size)
+        rs = np.where((v == 0) & (q > 0.15), g(rs * v) / np.maximum(q, 1e-6), rs)
         O = np.concatenate([np.tile(CC, (nu, nth, 1)), np.repeat(A[:, None], nth, 1)])
         D = np.concatenate([Du, np.tile(Dl, (len(yl), 1, 1))])
         # 옆 사진에서 살과 만나는 앞쪽은 머리통에 붙임
@@ -253,6 +259,22 @@ class Wig:
         return N
 
     # ── 사진 입히기
+    def strands(self, hi, W_, P):
+        """사진에 비스듬히 걸려 결이 뭉개진 데에 같은 높이의 또렷한 가닥 결을 옮겨 옴"""
+        L = lum(hi)
+        w = hi.shape[1]
+        g = lambda x, k: ni.gaussian_filter(x, k, mode=("nearest", "wrap"))
+        E = np.sqrt(g((L - g(L, 9)) ** 2, 26))  # 결의 세기
+        full = np.quantile(E[(P[..., 1] < 1.70) & (sum(W_) > 1e-6)], 0.80)
+        need = sm(0.80, 0.42, E / full)
+        out, tot = np.zeros_like(hi), np.full(L.shape, 1e-9)
+        for s in (0.09, -0.09, 0.17, -0.17, 0.26, -0.26, 0.37):
+            k = int(w * s)
+            q = g(np.minimum(np.roll(E, k, 1) / full, 1.0) ** 10, 18)
+            out += np.roll(hi, k, 1) * q[..., None]
+            tot += q
+        return hi + (out / tot[..., None] - hi * 0.3) * (need * sm(1.735, 1.69, P[..., 1]))[..., None]
+
     def bake(self, px, tgt):
         """→ 그림 (선형 rgb, 투명도). px: 1m에 몇 픽셀, tgt: 맞출 머리 빛깔(앞 사진의 가운데값)"""
         ny, nx = self.P.shape[:2]
@@ -327,7 +349,12 @@ class Wig:
         wide = [ni.gaussian_filter(wc ** 0.6, 60, mode=("nearest", "wrap")) + 1e-9 for wc in W_]
         ref = np.log(np.maximum(tgt, 1e-4)) + self.shift
         low = sum((ref + (l + x - ref) * 0.75) * w_[..., None] for l, x, w_ in zip(lp, g, wide)) / sum(wide)[..., None]
+        if self.short and self.short < 0.015:  # 바짝 깎은 머리: 햇빛 얼룩은 줄이고 짧은 곱슬 결을 더함
+            low = ref + (low - ref) * 0.30
         hi = sum(np.clip(np.log(np.maximum(c, 1e-4)) - l, -2, 1.6) * w_[..., None] for c, l, w_ in zip(C_, lp, W_)) / (sum(W_) + 1e-12)[..., None]
+        if not self.short:
+            hi = self.strands(hi, W_, P)
+        self.hi = hi
         col = np.exp(low + hi * (1.55 if self.short else 1.75))
         al = np.where(ws < 3e-6, 0, al)
         hl = hairline(P)
@@ -335,27 +362,76 @@ class Wig:
         if self.short:  # 귀 바로 뒤·아래는 살
             al = al * np.maximum(np.maximum(sm(-0.020, -0.006, hl), sm(np.radians(106), np.radians(122), az)), sm(np.radians(86), np.radians(78), az))
         if self.short and self.short < 0.015:  # 옆·뒤로 갈수록 살이 비치게 깎은 머리: 아래쪽은 살갗 그림이 맡음
-            al = al * sm(0.018, 0.048, hl)
+            rng = np.random.default_rng(5)
+            n_ = lambda k: (lambda x: x / x.std())(ni.gaussian_filter(rng.standard_normal((h, w)), k, mode=("nearest", "wrap")))
+            curl = n_(1.4) * 0.65 + n_(2.8) * 0.75
+            col = col * np.minimum(1, 0.030 / np.maximum(lum(col), 1e-5))[..., None]  # 해에 바랜 데
+            col = col * np.exp(np.clip(curl, -2, 2.2) * 0.34)[..., None] + np.array([0.012, 0.0088, 0.0066]) * sm(0.5, 1.8, curl)[..., None]
+            al = al * sm(0.40, 0.60, sm(0.002, 0.056, hl) + 0.17 * curl * sm(0.075, 0.045, hl))
         al0 = al
         if not self.short:  # 옆·뒤 가운데 뚫린 작은 틈을 메움
             m = (al > 0.5).astype(np.float32)
             m = np.concatenate([m[:, -80:], m, m[:, :80]], 1)
             m = ni.gaussian_filter(ni.minimum_filter(ni.maximum_filter(m, 75), 75), 4)[:, 80:-80]
-            m = m * sm(1.55, 1.85, az) * sm(self.yl[-1] + 0.12, self.yl[-1] + 0.20, P[..., 1])
+            t = np.arctan2(P[..., 0], P[..., 2])
+            yb = self.yl[-1] + 0.150 + 0.030 * np.sin(t * 23) + 0.022 * np.sin(t * 57 + 1) + 0.014 * np.sin(t * 131 + 2)
+            m = m * sm(1.55, 1.85, az) * sm(0.0, 0.014, P[..., 1] - yb)  # 끝은 가닥가닥
             al = np.maximum(al, m)
             # 뒤 사진에 안 보여 거울로 채운 쪽의 머리 끝: 뭉툭하지 않게 가닥가닥
             wm = sm(0.5, 0.95, W_[4] / (sum(W_) + 1e-12))
             t = np.arctan2(P[..., 0], P[..., 2])
             yb = self.yl[-1] + 0.075 + 0.020 * np.sin(t * 23) + 0.016 * np.sin(t * 57 + 1) + 0.010 * np.sin(t * 131 + 2)
             al = al * (1 - wm * (1 - sm(0.0, 0.022, P[..., 1] - yb)))
+            # 비스듬히 스쳐 가로로 번진 얼룩과 떨어져 떠 있는 조각은 지움 (머리 결은 세로)
+            k = lambda x: ni.maximum_filter1d(ni.minimum_filter1d(x, 31, axis=0, mode="nearest"), 31, axis=0, mode="nearest")
+            al = np.where(P[..., 1] < 1.60, np.minimum(al, k(al) + 0.12), al)
+            lab, n_ = ni.label(np.concatenate([al, al], 1) > 0.35)
+            big = np.bincount(lab.ravel())[1:]
+            ok = np.concatenate([[False], big > big.max() * 0.04])[lab]
+            ok = ok[:, :w] | ok[:, w:]
+            al = al * ni.gaussian_filter(ni.maximum_filter(ok.astype(np.float32), 9), 2)
+            # 귀 바로 뒤에서 목 옆까지: 옆 사진과 뒤 사진 사이로 목이 비치던 데
+            azp = np.degrees(np.pi - np.abs(np.interp(gx, np.arange(nx), self.th) - np.pi))
+            hz_ = 3.0 * np.sin(P[..., 1] * 420) + 2.0 * np.sin(P[..., 1] * 1130)
+            al = np.maximum(al, sm(0, 8, azp + hz_ - 74 - 11 * sm(1.575, 1.592, P[..., 1])) * sm(140, 125, azp) * sm(1.505, 1.535, P[..., 1]) * sm(1.66, 1.63, P[..., 1]))
+            # 귀 밑: 양옆이 다 머리면 그 사이 틈도 머리
+            k = lambda x: ni.minimum_filter1d(ni.maximum_filter1d(x, 141, axis=1, mode="wrap"), 141, axis=1, mode="wrap")
+            al = np.maximum(al, ni.gaussian_filter(k((al > 0.5).astype(np.float32)), 3) * sm(62, 70, azp) * sm(1.588, 1.576, P[..., 1]) * sm(0, 0.02, P[..., 1] - max(1.45, self.yl[-1] + 0.05 + 0 * w)))
+            if self.yl[-1] < 1.45:  # 긴 머리: 옆 사진 아래 끝에서 뚝 잘리지 않게 등으로 이어 내림
+                t = np.arctan2(P[..., 0], P[..., 2])
+                y0 = self.yl[-1] + 0.120
+                yb = y0 + (1.485 - y0) * sm(140, 92, azp) + 0.030 * np.sin(t * 19 + 0.6) + 0.024 * np.sin(t * 47 + 1) + 0.018 * np.sin(t * 113 + 2)
+                al = np.maximum(al, sm(-0.004, 0.012, P[..., 1] - yb) * sm(84, 92, azp + hz_))
+            # 앞머리선의 구멍은 메우고, 귀 둘레 부스러기는 매끈하게 정리
+            m = np.concatenate([al, al, al], 1) > 0.5
+            fill = ni.binary_fill_holes(np.concatenate([np.ones((1, m.shape[1]), bool), m]))[1:, w : 2 * w]
+            al = np.maximum(al, ni.gaussian_filter(fill.astype(np.float32), 2) * sm(1.690, 1.700, P[..., 1]))
+            e = sm(1.585, 1.60, P[..., 1]) * sm(1.725, 1.71, P[..., 1]) * sm(112, 104, azp)
+            m = ni.gaussian_filter((al > 0.5).astype(np.float32), 9, mode=("nearest", "wrap"))
+            al = al * (1 - e) + sm(0.42, 0.58, m) * e
+            if self.yl[-1] > 1.45:  # 곱슬 앞머리선에 남은 살 조각
+                m = ni.minimum_filter(ni.maximum_filter((al > 0.5).astype(np.float32), 61), 61)
+                al = np.maximum(al, ni.gaussian_filter(m, 3) * sm(1.700, 1.712, P[..., 1]))
+            # 반쯤 비치는 번짐은 가닥 모양으로 또렷하게
+            al = np.where(P[..., 1] < 1.64, sm(0.40, 0.62, al + np.clip(lum(self.hi), -0.6, 0.6) * 0.45 * sm(1.64, 1.60, P[..., 1])), al)
+            lab, n_ = ni.label(np.concatenate([al, al], 1) > 0.35)
+            big = np.bincount(lab.ravel())[1:]
+            ok = np.concatenate([[False], big > big.max() * 0.02])[lab]
+            ok = ok[:, :w] | ok[:, w:]
+            al = al * ni.gaussian_filter(ni.maximum_filter(ok.astype(np.float32), 5), 1)
         # 투명하던 칸의 빛깔은 배경 대신 이웃 머리 빛깔로 (가장자리에 허연 테가 안 남게)
         fine_ = sm(0.25, 0.7, al0)[..., None]
         v0 = fine_[..., 0] + 1e-5
         Lc = np.log(np.maximum(col, 1e-4))
-        near_ = np.stack([ni.gaussian_filter(Lc[..., j] * v0, 14, mode=("nearest", "wrap")) for j in range(3)], -1) / ni.gaussian_filter(v0, 14, mode=("nearest", "wrap"))[..., None]
+        v0 = np.where(al0 > 0.6, v0, 0)
+        g = lambda x, k: ni.gaussian_filter(x, k, mode=("nearest", "wrap"))
+        near_ = sum(np.stack([g(Lc[..., j] * v0, k) for j in range(3)] + [g(v0, k)], -1) * q_ for k, q_ in ((10, 1.0), (30, 0.02), (90, 0.0004)))
+        near_ = (near_[..., :3] + 1e-7 * np.log(np.maximum(tgt, 1e-4))) / (near_[..., 3:] + 1e-7)
+        near_ = near_ + np.clip(self.hi, -0.7, 0.4)  # 메운 데도 결이 있게
         col = np.exp(Lc * fine_ + near_ * (1 - fine_))
         if not self.short:  # 앞가슴·목 앞으로 늘어진 머리는 앞 판이 맡음
-            al = al * (1 - np.maximum(sm(1.50, 1.20, az) * sm(1.53, 1.49, P[..., 1]), sm(0.70, 0.45, az) * sm(1.62, 1.59, P[..., 1])))
+            cut = 58 + 14 * sm(1.52, 1.47, P[..., 1]) + 2.5 * np.sin(P[..., 1] * 310) + 1.5 * np.sin(P[..., 1] * 870)
+            al = al * (1 - sm(cut, cut - 4, azp) * sm(1.605, 1.595, P[..., 1]))
         # 앞 판이 덮는 데: 앞에서 볼 때는 앞 판이, 옆에서 볼 때는 이 겉면이 맡음 (human.ts가 보는 쪽에 따라 바꿈)
         fv = self.vs[0]
         cov = ni.gaussian_filter(ni.minimum_filter(ni.maximum_filter(fv.a, 9), 21), 6)

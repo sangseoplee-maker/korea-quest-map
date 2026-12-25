@@ -214,7 +214,7 @@ def make(kind):
             d = smin(d, cone(P, (0, 0.99, -0.004), (0, hem - 0.2, -0.004), hipw + th, hipw + th * 0.8, 1.0, 0.76), 0.05)
         d = smin(d, both(lambda Q: cone(Q, (0.045, 1.47, -0.018), SH + [-0.022, -0.012, 0], 0.045, 0.052 + th * 0.5), P), 0.06)
         if necked:  # 목 밑동 (뒷목이 V로 파이지 않게)
-            d = smin(d, smax(neck_in(P) - 0.0105, P[..., 1] - 1.53, 0.004), 0.022)
+            d = smin(d, smax(neck_in(P) - 0.0090, P[..., 1] - 1.53, 0.004), 0.022)
         if fem and t != "puffer":
             d = smin(d, both(lambda Q: ellipsoid(Q, (0.062, 1.285, 0.082), (0.06, 0.06, 0.045 + th)), P), 0.04)
         if hem < 0.85:  # 긴 옷자락
@@ -250,7 +250,7 @@ def make(kind):
         # 목둘레
         if necked:
             out = t in ("cardigan", "overshirt") or (t == "suit")
-            o_ = 0.0 if t == "shirt" else 0.004 if out else 0.006  # 거친 테는 목둘레 골지·깃 밑에 숨김
+            o_ = 0.0 if t == "shirt" else 0.003 if out else 0.0015  # 거친 테는 목둘레 골지·깃 밑에 숨김
             d = smax(d, np.maximum(y - rim(P) + o_, o_ - neck_in(P)), 0.005)
         else:
             d = smax(d, -cone(P, (0, 1.45, 0.012), (0, 1.62, 0.03), 0.062, 0.085), 0.012)
@@ -364,7 +364,9 @@ def my_top(t, torso, sleeve, hem, th, fem, k, SH, EL, WR):
     L = []
     A = lambda f, c, tint, h, w, tag="torso": L.append((f, c, tint, h, w, tag))
     # 목둘레 골지: 너비 w, 두께 a
-    crewband = lambda P, w, a, off=0.0015: smax(np.abs(torso(P) - off) - a, np.maximum(np.maximum(from_rim(P) - w, P[..., 1] - rim(P) - 0.001), 0.0005 - neck_in(P)), 0.004)
+    # 테를 따라 도는 둥근 단 (얇은 판의 모서리는 톱니처럼 거칠어서)
+    bead = lambda P, c, r, dy=0.0: np.hypot(neck_in(P) - c, P[..., 1] - rim(P) - dy) - r
+    crewband = lambda P, w, a, off=0.0015: smin(smax(np.abs(torso(P) - off) - a, np.maximum(np.maximum(from_rim(P) - w, P[..., 1] - rim(P) + 0.002), 0.002 - neck_in(P)), 0.004), bead(P, a + 0.0014, a + 0.0020, -0.0025), 0.007)
     # 몸통 겉에 붙은 얇은 판: 두께 a, 앞면만
     skin_ = lambda P, off, a: np.abs(torso(P) - off) - a
     front = lambda P: 0.01 - P[..., 2]
@@ -419,7 +421,7 @@ def my_top(t, torso, sleeve, hem, th, fem, k, SH, EL, WR):
             y, z, n = P[..., 1], P[..., 2], neck_in(P) - inn
             yt, back = rim(P) + up, 9 * (z < 0)
             ct = cut(P) - np.abs(P[..., 0]) - back
-            stand = smax(np.abs(n - 0.0032) - 0.0030, np.maximum(np.maximum(y - yt, yt - up - 0.018 - y), ct), 0.002)
+            stand = smax(np.abs(n - 0.0056) - 0.0056, np.maximum(np.maximum(y - yt, yt - up - 0.018 - y), ct), 0.002)
             B = smin(n - 0.0100, torso(P) - off, 0.010)
             w = wb + (wf - wb) * sm(-0.02, 0.055, z)
             leaf = smax(np.abs(B) - th, np.maximum(np.maximum(from_rim(P, up) - w, y - yt - 0.001), ct), 0.002)
@@ -447,11 +449,11 @@ def my_top(t, torso, sleeve, hem, th, fem, k, SH, EL, WR):
         if t == "sweater":
             A(collar(0.012, 0.020, 0.058, lambda P: 0.006 + 0.45 * np.maximum(rim(P) + 0.012 - P[..., 1], 0), 0.0055), k.get("inner", "#f1f0ec"), FIX, 0.0030, 2.6)
         if t == "sweat":  # 목 안쪽으로 살짝 보이는 흰 티셔츠
-            A(lambda P: smax(np.abs(neck_in(P) - 0.0012) - 0.0026, np.abs(P[..., 1] - rim(P) - 0.001) - 0.0085, 0.002), k.get("inner", "#f3f2ee"), FIX, 0.0030, 1.7)
+            A(lambda P: smin(smax(np.abs(neck_in(P) - 0.0016) - 0.0030, np.abs(P[..., 1] - rim(P) - 0.001) - 0.0085, 0.002), bead(P, 0.0014, 0.0036, 0.0085), 0.002), k.get("inner", "#f3f2ee"), FIX, 0.0030, 1.9)
     if t in ("cardigan", "overshirt"):  # 앞을 풀어 헤침: 안에 흰 티셔츠
         y0 = hem + 0.032
         A(lambda P: smax(torso(P) + 0.0045, np.maximum(np.maximum(np.abs(P[..., 0]) - ajar(P[..., 1]) - 0.028, -0.02 - P[..., 2]), np.maximum(np.maximum(y0 - P[..., 1], P[..., 1] - rim(P) + 0.004), 0.0005 - neck_in(P))), 0.003), k.get("inner", "#f1f0ed"), FIX, 0.0062, 1.3)
-        A(lambda P: smax(np.abs(neck_in(P) - 0.0042) - 0.0042, np.maximum(P[..., 1] - rim(P) - 0.004, rim(P) - 0.013 - P[..., 1]), 0.002), k.get("inner", "#f1f0ed"), FIX, 0.0032, 1.9)
+        A(lambda P: smin(smax(np.abs(neck_in(P) - 0.0042) - 0.0042, np.maximum(P[..., 1] - rim(P) - 0.001, rim(P) - 0.013 - P[..., 1]), 0.002), bead(P, 0.0036, 0.0046, 0.001), 0.003), k.get("inner", "#f1f0ed"), FIX, 0.0032, 1.9)
         edge = lambda P, w: np.abs(np.abs(P[..., 0]) - ajar(P[..., 1]) - w / 2) - w / 2
         bw = 0.030 if t == "cardigan" else 0.027
 
@@ -495,7 +497,7 @@ def my_top(t, torso, sleeve, hem, th, fem, k, SH, EL, WR):
         col.mat = 6
         A(col, "#fafafa", TOP, 0.0030, 3.0)
         # 앞섶 속살, 앞단, 단추, 걷어 올린 소매
-        A(lambda P: smax(smax(torso(P) + 0.0045 + 0.020 * sm(1.405, 1.462, P[..., 1]), np.abs(P[..., 0]) - vneck(P[..., 1]) - 0.018, 0.002), np.maximum(front(P), np.maximum(VN - 0.03 - P[..., 1], P[..., 1] - 1.462)), 0.003), "#ffffff", SKIN, 0.0055, 0.7)
+        A(lambda P: smax(smax(torso(P) + 0.0045 + 0.055 * sm(1.412, 1.462, P[..., 1]), np.abs(P[..., 0]) - vneck(P[..., 1]) - 0.018, 0.002), np.maximum(front(P), np.maximum(VN - 0.03 - P[..., 1], P[..., 1] - 1.462)), 0.003), "#ffffff", SKIN, 0.0055, 0.7)
 
         def placket(P):
             y = P[..., 1]
@@ -527,7 +529,7 @@ def my_top(t, torso, sleeve, hem, th, fem, k, SH, EL, WR):
         hole = lambda P: neck_in(P) - (0.0005 if crew else -0.004)
         A(lambda P: smax(smax(torso(P) - 0.0035, np.abs(P[..., 0]) - vx(P[..., 1]) - 0.012, 0.002), np.maximum(front(P), np.maximum(V0 - P[..., 1], np.maximum(P[..., 1] - (rim(P) - 0.004 if crew else 1.462), -hole(P)))), 0.003), k.get("inner", "#eeece6"), FIX, 0.0055, 0.9)
         if crew:
-            A(lambda P: smax(np.abs(neck_in(P) - 0.0042) - 0.0042, np.maximum(P[..., 1] - rim(P) - 0.004, rim(P) - 0.013 - P[..., 1]), 0.002), k.get("inner", "#eeece6"), FIX, 0.0036, 1.1)
+            A(lambda P: smin(smax(np.abs(neck_in(P) - 0.0042) - 0.0042, np.maximum(P[..., 1] - rim(P) - 0.001, rim(P) - 0.013 - P[..., 1]), 0.002), bead(P, 0.0036, 0.0046, 0.001), 0.003), k.get("inner", "#eeece6"), FIX, 0.0036, 1.1)
         gap = 0.030 if fem else 0.006
         scol = collar(0.016, 0.022, 0.066, lambda P: gap + 0.50 * np.maximum(rim(P) + 0.016 - P[..., 1], 0), 0.0030)
         if not crew:
