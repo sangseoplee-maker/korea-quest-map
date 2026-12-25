@@ -8,6 +8,9 @@
   gap: 12px;
   pointer-events: none;
 }
+.slim {
+  opacity: 0.5;
+}
 .pad {
   pointer-events: auto;
   width: 128px;
@@ -55,7 +58,8 @@
   left: 0;
   bottom: calc(100% + 8px);
   margin: 0;
-  white-space: nowrap;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 28px));
   font-size: 12px;
   color: #fff;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);

@@ -5,14 +5,14 @@ import s from "./WalkPad.module.css";
 
 type L = "ko" | "en" | "zh" | "ja";
 const T = {
-  hint: { ko: "끌면 둘러보기 · PC: WASD/화살표, Shift 달리기, Esc 끝", en: "Drag to look around · PC: WASD/arrows, Shift run, Esc exit", zh: "拖动环顾 · 电脑: WASD/方向键, Shift 跑步, Esc 结束", ja: "ドラッグで見回す · PC: WASD/矢印, Shiftで走る, Escで終了" },
+  hint: { ko: "끌면 둘러보기 · 화면을 톡 누르면 메뉴 숨기기 · PC: WASD/화살표, Shift 달리기, Esc 끝", en: "Drag to look around · Tap the screen to hide menus · PC: WASD/arrows, Shift run, Esc exit", zh: "拖动环顾 · 点一下画面隐藏菜单 · 电脑: WASD/方向键, Shift 跑步, Esc 结束", ja: "ドラッグで見回す · 画面をタップでメニューを隠す · PC: WASD/矢印, Shiftで走る, Escで終了" },
   load: { ko: "거리 풍경을 불러오는 중이에요", en: "Loading the street view", zh: "正在加载街景", ja: "街の風景を読み込み中です" },
   run: { ko: "달리기", en: "Run", zh: "跑步", ja: "走る" },
   stop: { ko: "걷기 끝", en: "Stop walking", zh: "结束步行", ja: "散歩をやめる" },
 };
 
-/** 골목 걷기 조작판: 왼쪽 아래 조이스틱(손가락으로 밀기) + 달리기 + 끝 */
-export default function WalkPad({ locale, onMove, onStop, loading, hidden }: { locale: L; onMove: (x: number, y: number, run: boolean) => void; onStop: () => void; loading?: boolean; hidden?: boolean }) {
+/** 골목 걷기 조작판: 왼쪽 아래 조이스틱(손가락으로 밀기) + 달리기 + 끝. slim = 메뉴를 숨긴 동안 (조이스틱·달리기만 옅게) */
+export default function WalkPad({ locale, onMove, onStop, loading, hidden, slim }: { locale: L; onMove: (x: number, y: number, run: boolean) => void; onStop: () => void; loading?: boolean; hidden?: boolean; slim?: boolean }) {
   const base = useRef<HTMLDivElement>(null);
   const [knob, setKnob] = useState<[number, number]>([0, 0]);
   const [run, setRun] = useState(false);
@@ -37,7 +37,7 @@ export default function WalkPad({ locale, onMove, onStop, loading, hidden }: { l
   };
 
   return (
-    <div className={s.wrap} style={hidden ? { visibility: "hidden" } : undefined}>
+    <div className={`${s.wrap} ${slim ? s.slim : ""}`} style={hidden ? { visibility: "hidden" } : undefined}>
       <div
         ref={base}
         className={s.pad}
@@ -62,11 +62,13 @@ export default function WalkPad({ locale, onMove, onStop, loading, hidden }: { l
         >
           🏃 {T.run[locale]}
         </button>
-        <button className={s.btn} onClick={onStop}>
-          ✕ {T.stop[locale]}
-        </button>
+        {!slim && (
+          <button className={s.btn} onClick={onStop}>
+            ✕ {T.stop[locale]}
+          </button>
+        )}
       </div>
-      <p className={s.hint} aria-live="polite">{T[loading ? "load" : "hint"][locale]}</p>
+      {(!slim || loading) && <p className={s.hint} aria-live="polite">{T[loading ? "load" : "hint"][locale]}</p>}
     </div>
   );
 }

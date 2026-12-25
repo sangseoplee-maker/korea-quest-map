@@ -840,9 +840,10 @@ export class StreetWorld {
     const b = 0.09 * this.sun.intensity * Math.max(0.12, this.sunDir.y);
     U.uBounce.value.setRGB(b * c.r + 0.05 * day, b * c.g * 0.97 + 0.05 * day, b * c.b * 0.92 + 0.05 * day);
     this.scene.environmentIntensity = 1.32;
-    this.fill.intensity = 0.05 + 0.16 * this.night;
-    this.fill.color.setRGB(0.5, 0.58, 0.8);
-    this.fill.groundColor.setRGB(0.5, 0.42, 0.32);
+    // 밤: 도시 불빛이 사방에서 고르게 비추는 밝은 야경 (화면 밝기가 낮의 절반을 넘게)
+    this.fill.intensity = 0.05 + 2.25 * this.night;
+    this.fill.color.setRGB(0.67, 0.64, 0.67);
+    this.fill.groundColor.setRGB(0.56, 0.46, 0.34);
   }
 
   // ───────── 걷기에 쓰는 셈
@@ -1058,44 +1059,88 @@ export class StreetWorld {
     if (this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.25 || !this.field.open(x, z, 0.3, !this.solid)) return null;
     return [x, z];
   }
-  /** 한 발(12cm쯤) 옮김. 막히면 벽·물가를 따라 비켜 가고, 그래도 안 되면 false */
-  move(p: { x: number; y: number; z: number }, dx: number, dz: number) {
-    const { hw, hd } = this.h;
+  /** 장애물에 파고든 깊이(m). 0 이하면 빈자리, 3이면 얼마나 깊은지 모르는 막힌 곳(물·모형·차) */
+  private pen(x: number, z: number, y: number, solid: Solid | null, loose: boolean) {
+    if (!this.firm) {
+      const deck = this.surface(x, z, y);
+      if (deck.wall) return 3;
+      if (deck.on && deck.y > Y0 + this.H(x, z) + 0.6) return this.life.hit(x, z) ? 3 : -1;
+    }
+    const w = this.field.wall(x, z);
+    if (this.field.building(x, z) >= 0) return 0.5 + w; // 건물 안: 벽 쪽으로 갈수록 얕음
+    let m = 0.25 - w;
+    for (const p of this.propHits) m = Math.max(m, p.r + 0.2 - Math.hypot(p.x - x, p.z - z));
+    if (!this.field.open(x, z, 0.3, !this.solid) || (!this.solid && this.field.over?.blocks(x, z)) || (!this.firm && !loose && this.field.ghost(x, z))) return 3;
+    if ((solid && !solid.free(x, z, y, BODY - 0.08)) || this.life.hit(x, z)) return 3;
+    return m;
+  }
+  /** 한 발(12~25cm) 옮김. 막히면 벽·물가·기둥을 따라 비켜 가고, 그래도 안 되면 false. floor: 명소 모형 바닥까지 아는 높이 셈 (없으면 지도 땅) */
+  move(p: { x: number; y: number; z: number }, dx: number, dz: number, floor?: (x: number, z: number, y: number) => number) {
+    const { hw, hd } = this.h, L2 = dx * dx + dz * dz;
+    if (L2 < 1e-10) return false;
     // 이미 모형에 끼어 있으면(걷기 시작한 자리 등) 빠져나올 때까지 모형 벽은 없는 셈
     const solid = this.solid && this.solid.free(p.x, p.z, p.y, BODY - 0.08) ? this.solid : null;
     const loose = !this.firm && this.field.ghost(p.x, p.z);
+    const land = (x: number, z: number) => {
+      if (Math.abs(x) > hw - 2 && Math.abs(x) >= Math.abs(p.x)) return false;
+      if (Math.abs(z) > hd - 2 && Math.abs(z) >= Math.abs(p.z)) return false;
+      if (!this.solid && this.field.over?.blocks(x, z)) return false;
+      if (!this.firm) {
+        const y = floor ? floor(x, z, p.y) : this.floor(x, z, p.y);
+        if (y - p.y > 1.3) return false; // 1.3m 넘는 턱은 벽
+        p.y = y;
+      } else {
+        const y = this.under(x, z, p.y);
+        if (this.solid && (y === -Infinity || this.footKind === 1 || p.y - y > FALL)) {
+          if (this.under(p.x, p.z, p.y) !== -Infinity) return false; // 지금 자리도 허공이면 그냥 가게 둠
+          p.y = this.floor(x, z);
+        } else p.y = y;
+      }
+      p.x = x;
+      p.z = z;
+      return true;
+    };
     for (const a of [0, 0.6, -0.6, 1.2, -1.2]) {
       const c = Math.cos(a), s = Math.sin(a), k = a ? c : 1;
       const q = this.slide(p.x + (dx * c - dz * s) * k, p.z + (dx * s + dz * c) * k, p.y, solid, loose);
-      if (!q || Math.abs(q[0]) > hw - 2 || Math.abs(q[1]) > hd - 2) continue;
-      // 밀려서 되돌아가면 안 간 것
-      if ((q[0] - p.x) * dx + (q[1] - p.z) * dz < -1e-5) continue;
-      if (!this.solid && this.field.over?.blocks(q[0], q[1])) continue;
-      const y = this.under(q[0], q[1], p.y);
-      if (this.solid && (y === -Infinity || this.footKind === 1 || p.y - y > FALL)) {
-        if (this.under(p.x, p.z, p.y) !== -Infinity) continue; // 지금 자리도 허공이면 그냥 가게 둠
-        p.y = this.floor(q[0], q[1]);
-      } else p.y = y;
-      p.x = q[0];
-      p.z = q[1];
-      return true;
+      // 밀려서 제자리이거나 되돌아가면 안 간 것
+      if (!q || (q[0] - p.x) * dx + (q[1] - p.z) * dz < L2 * (a ? 0.1 : 0.25)) continue;
+      if (land(q[0], q[1])) return true;
+    }
+    // 나무와 벽 사이처럼 양쪽에서 서로 밀어내는 틈: 밀지 않고, 파고드는 깊이가 늘지 않는 쪽으로만 그대로 옮김
+    const m0 = this.pen(p.x, p.z, p.y, solid, loose);
+    for (const a of [0, 0.35, -0.35, 0.8, -0.8, 1.25, -1.25]) {
+      const c = Math.cos(a), s = Math.sin(a), k = Math.max(0.35, c);
+      const x = p.x + (dx * c - dz * s) * k, z = p.z + (dx * s + dz * c) * k, m = this.pen(x, z, p.y, solid, loose);
+      if (m > 0 && !(m < m0 - 1e-5 || (m0 >= 3 && m <= m0))) continue;
+      if (land(x, z)) return true;
     }
     return false;
+  }
+  /** 어느 쪽으로도 못 나가는 자리면 가장 가까운 트인 자리 [x, z] (갇힌 게 아니면 null) */
+  rescue(p: { x: number; y: number; z: number }, floor?: (x: number, z: number, y: number) => number): [number, number] | null {
+    const ways = (x: number, y: number, z: number, need: number) => {
+      let n = 0;
+      for (let k = 0; k < 12; k++) {
+        const q = { x, y, z }, dx = Math.cos(k * 0.5236) * 0.15, dz = Math.sin(k * 0.5236) * 0.15;
+        for (let i = 0; i < 5; i++) if (!this.move(q, dx, dz, floor)) break;
+        if (Math.hypot(q.x - x, q.z - z) > 0.45 && ++n >= need) return true;
+      }
+      return false;
+    };
+    if (ways(p.x, p.y, p.z, 1)) return null;
+    for (let r = 0.4; r < 26; r += r < 4 ? 0.4 : 1.5)
+      for (let k = 0; k < 16; k++) {
+        const x = p.x + Math.cos(k * 0.3927 + r) * r, z = p.z + Math.sin(k * 0.3927 + r) * r;
+        if (Math.abs(x) > this.h.hw - 4 || Math.abs(z) > this.h.hd - 4 || this.blocked(x, z)) continue;
+        if (ways(x, floor ? floor(x, z, p.y) : this.foot(x, z, p.y), z, 6)) return [x, z];
+      }
+    return null;
   }
   /** 사람과 닿았나: 닿은 만큼 물러서고, 아바타는 어깨를 틀거나 휘청임. 돌려주는 값 = 부딪힌 세기와 밀린 쪽·비켜 갈 옆걸음 */
   meet(p: { x: number; y: number; z: number }, face: number, vx: number, vz: number, dt: number) {
     const T = this.life.meet(p.x, p.y, p.z, face, vx, vz, dt);
-    if (T.x || T.z) {
-      if (this.firm) this.move(p, T.x, T.z);
-      else {
-        const q = this.slide(p.x + T.x, p.z + T.z, p.y);
-        if (q) {
-          p.x = q[0];
-          p.z = q[1];
-          p.y = this.floor(p.x, p.z, p.y);
-        }
-      }
-    }
+    if (T.x || T.z) this.move(p, T.x, T.z);
     const g = this.human?.gait;
     if (g) {
       g.brush = this.act ? 0 : T.tw;

@@ -8,7 +8,7 @@
  * 부산엑스더스카이 전망대는 98~100층(약 384~404m).
  */
 import * as THREE from "three";
-import { canvasTex, skyTex } from "./glbModel";
+import { canvasTex, nightSky, skyTex } from "./glbModel";
 
 type P = [number, number];
 /** 랜드마크타워 가운데의 위도·경도 */
@@ -416,11 +416,13 @@ function tex() {
     for (let i = 0; i < CO; i++) x.fillRect(i * c, 0, i % 4 ? 2 : 5, W);
   });
   const lit = canvasTex(W, W, (x) => {
-    x.fillStyle = "#000";
+    x.fillStyle = "#1d3148"; // 불 꺼진 창도 도시 불빛이 비친 푸른 유리로
     x.fillRect(0, 0, W, W);
+    x.fillStyle = "#4a6078"; // 층 띠
+    for (let j = 0; j < FL; j++) x.fillRect(0, j * f, W, f * 0.17);
     for (let j = 0; j < FL; j++)
       for (let i = 0; i < CO; i++)
-        if (r() < 0.24) {
+        if (r() < 0.36) {
           x.fillStyle = r() < 0.75 ? "#ffd9a0" : "#eaf2ff";
           x.globalAlpha = 0.35 + r() * 0.65;
           x.fillRect(i * c + 5, j * f + f * 0.22, c - 8, f * 0.68);
@@ -487,7 +489,7 @@ export function buildLct(night: boolean): THREE.Group {
   g.name = "lct";
   sky ??= [
     skyTex("#5f93cf", "#e6eef3", "#6d7a80"),
-    skyTex("#0a1226", "#26324a", "#0c0f14"),
+    nightSky(),
   ];
   const envMap = sky[night ? 1 : 0];
   const S = (o: THREE.MeshStandardMaterialParameters) =>
@@ -502,11 +504,17 @@ export function buildLct(night: boolean): THREE.Group {
         ? {
             emissive: new THREE.Color("#ffffff"),
             emissiveMap: t.lit,
-            emissiveIntensity: 0.55,
+            emissiveIntensity: 0.9,
           }
         : {}),
     }),
-    balc: S({ map: t.balc, envMap, metalness: 0.15, roughness: 0.45 }),
+    balc: S({
+      map: t.balc,
+      envMap,
+      metalness: 0.15,
+      roughness: 0.45,
+      ...(night ? { emissive: new THREE.Color("#ffe2b8"), emissiveMap: t.balc, emissiveIntensity: 0.22 } : {}),
+    }),
     crown: S({
       map: t.crown,
       envMap,
@@ -531,7 +539,7 @@ export function buildLct(night: boolean): THREE.Group {
         ? {
             emissive: new THREE.Color("#ffdca8"),
             emissiveMap: t.lit,
-            emissiveIntensity: 0.7,
+            emissiveIntensity: 0.95,
           }
         : {}),
     }),

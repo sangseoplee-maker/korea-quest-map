@@ -11,7 +11,7 @@
  * glb는 처음 쓸 때 한 번 받아 둠(받는 동안은 보이지 않는 크기 상자 → 다 받으면 ready).
  */
 import * as THREE from "three";
-import { canvasTex, fillFromGlb, skyTex, type GlbPart } from "./glbModel";
+import { canvasTex, fillFromGlb, nightSky, skyTex, type GlbPart } from "./glbModel";
 
 export const NTOWER_H = 236.7;
 /** 서쪽 송신탑 자리 (타워 기준, OSM 건물 윤곽 가운데) */
@@ -100,7 +100,7 @@ function textures(): Tex {
     drumLit: lit(192, 256, 6, 4, 0.5, 5),
     under,
     skyDay: skyTex("#6f9fd6", "#e4edf4", "#7d8489"),
-    skyNight: skyTex("#0a1226", "#26324a", "#0c0f14"),
+    skyNight: nightSky(),
   };
   return texCache;
 }

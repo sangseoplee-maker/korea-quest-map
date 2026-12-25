@@ -996,7 +996,10 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     import("./map/SceneController").then(({ SceneController }) => {
       if (disposed || !hostRef.current) return;
       const c = new SceneController(hostRef.current);
-      c.onWalk = (on) => setWalking(on);
+      c.onWalk = (on) => {
+        setWalking(on);
+        setHudOn(true); // 걷기를 시작하거나 마치면 메뉴는 보이는 채로
+      };
       c.onStreetLoad = setStreetLoad;
       c.onWalkEdge = (p, cur) => {
         const nb = p ? AREAS.find((a) => a.id !== cur && inBbox(p, a.bbox)) : undefined;
@@ -2531,7 +2534,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   // 지도 톡: 카드·창이 열려 있으면 닫고, 아니면 메뉴 숨기기/보이기
   useEffect(() => {
     tapRef.current = () => {
-      if (walking) return;
+      if (talking || picking) return;
       if (sel || panel !== "none") {
         setSel(null);
         setPanel("none");
@@ -2542,7 +2545,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   });
 
   return (
-    <div className={`${s.root} ${night ? s.night : ""} ${hudOn ? "" : s.hudOff}`}>
+    <div className={`${s.root} ${night ? s.night : ""} ${hudOn ? "" : s.hudOff} ${walking && !hudOn ? s.walkOff : ""}`}>
       <div ref={hostRef} className={s.canvasHost} />
       {!online && <div className={ax.offline}>📴 {t("offNow")}</div>}
       {permAsk && (
@@ -3320,8 +3323,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           }}
         />
       )}
-      {walking && <WalkPad locale={L} onMove={(x, y, run) => ctrlRef.current?.setWalkInput(x, y, run)} onStop={() => ctrlRef.current?.setWalk(false)} loading={streetLoad} hidden={picking || talking || !!sel} />}
-      {walking && !streetLoad && !sel && panel === "none" && (
+      {walking && <WalkPad locale={L} onMove={(x, y, run) => ctrlRef.current?.setWalkInput(x, y, run)} onStop={() => ctrlRef.current?.setWalk(false)} loading={streetLoad} hidden={picking || talking || !!sel} slim={!hudOn} />}
+      {walking && !streetLoad && !sel && panel === "none" && (hudOn || talking) && (
         <WalkTalk
           locale={L}
           near={() => ctrlRef.current?.nearTalk() ?? null}

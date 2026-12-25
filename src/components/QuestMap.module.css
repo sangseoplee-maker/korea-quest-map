@@ -4378,6 +4378,14 @@
 .hudOff .rightCol > :not(.ctlToggle):not(.myLoc) {
   display: none !important;
 }
+/* 걸어보기 중에 숨기면 ☰만 남김 (조이스틱은 WalkPad가 옅게) */
+.walkOff .leftCol,
+.walkOff .sideTools,
+.walkOff .locTools,
+.walkOff .bottomLeft,
+.walkOff .rightCol > :not(.ctlToggle) {
+  display: none !important;
+}
 .hudOff .bottomLeft {
   opacity: 0.55;
 }

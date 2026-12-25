@@ -59,8 +59,8 @@ export interface MapPoint {
 }
 
 /**
- * 지도 장면의 밤빛 줄이기: 밤 불빛은 창문만 약하게 — 모형의 조명(SpotLight 등)은 떼고(휴대폰 GPU uniform 한도),
- * 밤에는 빛줄기·빛무리(덧셈 섞기 면)는 숨기고 발광 재질은 1/3로. 불꽃(점)은 그대로
+ * 지도 장면의 밤빛 줄이기: 모형의 조명(SpotLight 등)은 떼고(휴대폰 GPU uniform 한도),
+ * 밤에는 빛줄기·빛무리(덧셈 섞기 면)는 숨기고 발광 재질은 0.7배로. 불꽃(점)은 그대로
  */
 /** 경복궁 연못 모형(gyeongbokHalls)이 맡는 핀 */
 const GB_PINS = new Set(GB_SPOTS.flatMap((s) => (s.pin ? [s.pin] : [])));
@@ -84,7 +84,7 @@ function dimNightGlow(root: THREE.Object3D, night: boolean) {
       if (seen.has(q)) continue;
       seen.add(q);
       const s = q as THREE.MeshStandardMaterial;
-      if (s.emissive && s.emissive.getHex() !== 0) s.emissiveIntensity *= 0.33;
+      if (s.emissive && s.emissive.getHex() !== 0) s.emissiveIntensity *= 0.7;
     }
   });
   for (const o of lights) o.removeFromParent();
@@ -1782,6 +1782,8 @@ export class SceneController {
     if (!on) {
       const w = this.walk!;
       this.walk = null;
+      this.freed = null;
+      this.jam = 0;
       this.stopStreet();
       if (this.walkEdge) {
         this.walkEdge = false;
@@ -2186,7 +2188,8 @@ export class SceneController {
         ml = Math.hypot(mx, mz) || 1;
       }
     }
-    if (st ? mx || mz : go) {
+    if (st && this.unjam(st, go && !au, dt)) moving = 0;
+    else if (st ? mx || mz : go) {
       const sp = st ? ml * dt : (run ? 9 : 4.2) * mag * dt;
       const nx = w.pos.x + (mx / ml) * sp, nz = w.pos.z + (mz / ml) * sp;
       // 벽에 닿으면 미끄러지듯 (x만·z만). 모형 위에선 1.3m 넘는 턱도 벽
@@ -2197,20 +2200,10 @@ export class SceneController {
         w.pos.set(x, y, z);
         return true;
       };
-      if (st && st.firm) {
-        // 12cm씩 나눠 걸으며 모형 벽·기둥 겉까지 따라 비켜 가고 계단은 딛고 오르내림
-        const n = Math.ceil(sp / 0.12);
-        for (let i = 0; i < n; i++) if (!st.move(w.pos, ((mx / ml) * sp) / n, ((mz / ml) * sp) / n)) break;
-      } else if (st) {
-        // 25cm씩 나눠 걸으며 벽·기둥 겉을 따라 비켜 감
-        const n = Math.ceil(sp / 0.25);
-        for (let i = 0; i < n; i++) {
-          const p = st.slide(w.pos.x + ((mx / ml) * sp) / n, w.pos.z + ((mz / ml) * sp) / n);
-          if (!p || Math.abs(p[0]) > this.extent.hw - 2 || Math.abs(p[1]) > this.extent.hd - 2) break;
-          const y = this.floorAt(p[0], p[1], w.pos.y);
-          if (y - w.pos.y > 1.3) break;
-          w.pos.set(p[0], y, p[1]);
-        }
+      if (st) {
+        // 조금씩 나눠 걸으며 벽·기둥 겉을 따라 비켜 감 (모형 벽·계단이 있는 지역은 12cm씩)
+        const n = Math.ceil(sp / (st.firm ? 0.12 : 0.25));
+        for (let i = 0; i < n; i++) if (!st.move(w.pos, ((mx / ml) * sp) / n, ((mz / ml) * sp) / n, st.firm ? undefined : this.walkFloor)) break;
       } else if (!tryAt(nx, nz) && !tryAt(nx, w.pos.z)) tryAt(w.pos.x, nz);
       const want = st && go && !au ? Math.atan2(mx + fx * iy - fz * ix, mz + fz * iy + fx * ix) : Math.atan2(mx, mz);
       let d = want - w.face;
@@ -2242,6 +2235,7 @@ export class SceneController {
     if (this.street) {
       // 벽에 막혀 제자리면 속도도 줄임 (걸음은 실제로 간 만큼만)
       const sp = dt > 0 ? Math.min(ml, Math.hypot(w.pos.x - x0, w.pos.z - z0) / dt) : 0;
+      this.jam = go && !au && !this.freed && Math.hypot(w.pos.x - x0, w.pos.z - z0) < dt * 0.25 ? this.jam + dt : 0;
       if (ml > 0.5 && sp < ml * 0.5) {
         const k = Math.max(0.3, sp / ml);
         w.vx *= 1 - (1 - k) * Math.min(1, dt * 12);
@@ -2255,6 +2249,31 @@ export class SceneController {
     g.rotation.y = w.face;
     w.model.update(t, w.moving);
     this.updatePeds(t, dt);
+  }
+
+  private walkFloor = (x: number, z: number, y: number) => this.floorAt(x, z, y);
+  /** 걸으려는데 제자리인 시간(초), 갇힌 자리에서 옮겨 가는 곳 */
+  private jam = 0;
+  private freed: { x0: number; z0: number; x: number; z: number; t: number } | null = null;
+  /** 갇힘 풀기: 0.7초 넘게 밀어도 제자리이고 어느 쪽으로도 못 나가면 가장 가까운 트인 자리로 미끄러지듯 옮김 */
+  private unjam(st: StreetWorld, go: boolean, dt: number) {
+    const w = this.walk!, f = this.freed;
+    if (f) {
+      f.t = Math.min(1, f.t + dt / 0.35);
+      const k = f.t * f.t * (3 - 2 * f.t);
+      w.pos.x = f.x0 + (f.x - f.x0) * k;
+      w.pos.z = f.z0 + (f.z - f.z0) * k;
+      w.pos.y += (this.floorAt(f.x, f.z, w.pos.y) - w.pos.y) * k;
+      if (f.t >= 1) this.freed = null;
+      return true;
+    }
+    if (!go || this.jam < 0.7) return false;
+    this.jam = 0;
+    const q = st.rescue(w.pos, st.firm ? undefined : this.walkFloor);
+    if (!q) return false;
+    this.freed = { x0: w.pos.x, z0: w.pos.z, x: q[0], z: q[1], t: 0 };
+    w.vx = w.vz = 0;
+    return true;
   }
 
   private walkRay = new THREE.Raycaster();
@@ -3627,9 +3646,9 @@ export class SceneController {
     }
     this.fog.color.copy(L.horizon);
 
-    // 창문 불빛은 실제 어두운 정도로 (지도 밝기 하한과 따로) — 밤 불빛은 창문만, 약하게
+    // 창문 불빛은 실제 어두운 정도로 (지도 밝기 하한과 따로)
     const dark = Math.max(night, 1 - L.dayF);
-    FACADE.uNight.value = dark * 0.45;
+    FACADE.uNight.value = dark * 1.25;
     FACADE.uSnow.value = snow * 0.85;
     FACADE.uWin.value = P.windows * (0.6 + 0.4 * L.lit);
 
@@ -3655,8 +3674,8 @@ export class SceneController {
       m.roads.color.setScalar(1 - wet * 0.3);
       m.roads.roughness = wet ? 0.28 : 0.92;
       m.roads.metalness = wet ? 0.25 : 0;
-      m.roads.emissive.set(snow ? "#ffffff" : "#ff9a4a");
-      m.roads.emissiveIntensity = snow ? 0.18 : 0;
+      m.roads.emissive.set(snow ? "#ffffff" : "#ffc27a");
+      m.roads.emissiveIntensity = snow ? 0.18 : 0.1 * (1 - L.dayF); // 밤: 가로등에 은은히 물든 길
     }
     if (m.water) m.water.color.copy(C(P.water).multiplyScalar(0.55 + 0.45 * L.lit));
     if (this.treeSnow !== snow) {
@@ -4177,7 +4196,12 @@ export class SceneController {
       if (!this.pointers.has(e.pointerId)) return;
       const was = this.pointers.size;
       this.pointers.delete(e.pointerId);
-      if (this.walk) return;
+      if (this.walk) {
+        // 걷는 중: 빈 화면을 톡 누르면 메뉴 숨기기/보이기 (끌면 둘러보기)
+        const tap = was === 1 && Math.hypot(e.clientX - this.downAt.x, e.clientY - this.downAt.y) < 10 && performance.now() - this.downAt.t < 350;
+        if (tap && e.type === "pointerup" && e.button <= 0 && !(e.target as Element | null)?.closest?.("button, a, input, select, label")) this.onTap?.();
+        return;
+      }
       if (was >= 2) {
         // 두 손가락 → 한 손가락: 남은 손가락으로 이어서 끌기
         this.gesture = null;

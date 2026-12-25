@@ -9,7 +9,7 @@
  * glb는 처음 쓸 때 한 번 받아 둠(받는 동안은 빈 그룹 + 보이지 않는 크기 상자 → 다 받으면 ready).
  */
 import * as THREE from "three";
-import { canvasTex, fillFromGlb, skyTex, type GlbPart } from "./glbModel";
+import { canvasTex, fillFromGlb, nightSky, skyTex, type GlbPart } from "./glbModel";
 
 export const LWT_H = 554.5;
 
@@ -71,7 +71,7 @@ function textures() {
   });
   lattice.colorSpace = THREE.NoColorSpace;
   const skyDay = skyTex("#6f9fd6", "#e4edf4", "#7d8489");
-  const skyNight = skyTex("#0a1226", "#26324a", "#0c0f14");
+  const skyNight = nightSky();
   texCache = { glass, lit, louver, lattice, skyDay, skyNight };
   return texCache;
 }

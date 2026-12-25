@@ -43,7 +43,7 @@ vec2 hallAt(vec3 p){
 `;
 export const AO = `
   vec2 sHl = hallAt(vW); float sHall = sHl.x, sLit = max(uNight * (1.0 - 0.6 * sHall), sHall * mix(0.7, 0.4, uNight));
-  reflectedLight.indirectDiffuse *= sAO * (1.0 - 0.70 * sHall);
+  reflectedLight.indirectDiffuse *= mix(sAO, 1.0, 0.5 * uNight) * (1.0 - 0.70 * sHall); // 밤엔 하늘이 아니라 가게·창문 불빛이 비추니 좁은 골목도 덜 어둡게
   reflectedLight.indirectDiffuse += diffuseColor.rgb * uBounce * (1.0 - 0.55 * sAO) * sBounce;
   reflectedLight.indirectSpecular *= sRefl * mix(1.0, sAO, clamp(roughnessFactor * 1.6, 0.0, 1.0));
   reflectedLight.indirectSpecular *= 1.0 - 0.6 * sHall;

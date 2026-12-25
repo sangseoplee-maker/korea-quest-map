@@ -81,6 +81,8 @@ export function canvasTex(w: number, h: number, draw: (x: CanvasRenderingContext
 }
 
 /** 유리가 비출 하늘 (등장방형: 위 = 하늘 꼭대기, 가운데 = 지평선, 아래 = 땅) — 디오라마 창처럼 주변 반사가 없는 곳에서도 은빛 유리로 */
+/** 밤에 유리·금속 외벽에 비치는 하늘: 도시 불빛에 물든 짙은 파랑 (까만 하늘을 비추면 유리 건물이 통째로 까맣게 보임) */
+export const nightSky = () => skyTex("#26396a", "#7f8fb8", "#565a66");
 export function skyTex(zenith: string, horizon: string, ground: string) {
   const t = canvasTex(64, 128, (x) => {
     const g = x.createLinearGradient(0, 0, 0, 128);

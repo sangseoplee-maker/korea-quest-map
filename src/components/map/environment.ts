@@ -79,8 +79,8 @@ export function envLook(state: EnvState, now = new Date()): EnvLook {
   const { el, dir } = sunPosition(date);
   const dayF = sm(-7, 8, el);
   // 지도 밝기 하한: 해 질 녘·흐린 날에도 핀처럼 또렷하게 (하늘색으로만 시간 분위기를 냄)
-  //   밤은 정말 밤처럼 어둡게(달빛만) — 해가 지고 나면(-4° → -14°) 0.85에서 0.2까지 내려가 창문 불빛이 보임
-  const NIGHT = 0.2;
+  //   밤은 도시 불빛이 환한 야경 — 해가 지고 나면(-4° → -14°) 0.85에서 내려가되, 화면 밝기가 낮의 절반을 넘게 (예전 0.2는 너무 어두워 잘 안 보였음)
+  const NIGHT = 0.33;
   const floor = state.time === "night" ? NIGHT : 0.85 - (0.85 - NIGHT) * (1 - sm(-14, -4, el));
   const lit = Math.max(dayF, floor);
   const skyF = Math.max(dayF, floor * 0.55);
