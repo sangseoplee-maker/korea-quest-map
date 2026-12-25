@@ -1,0 +1,640 @@
+@standardtime|문화사|3|
+Two hundred years ago, every town kept its own time.
+When the sun stood highest over the church, it was noon, and a town a hundred kilometers away was [g:simply|simple|동사를 꾸미는 부사] a few minutes earlier or later.
+Nobody was bothered by this, because no one could travel fast enough to [v:notice|ignore] the difference. || No one minded, because people moved too slowly to [v:notice|ignore] the difference.
+The railroad changed everything.
+A train that crossed twenty towns also crossed twenty different noons, and printing a timetable became nearly [v:impossible|effortless].
+Worse still, two trains [g:using|used|명사를 뒤에서 꾸미는 현재분사] the same track might disagree about what time it was, with deadly results.
+In 1840s Britain, railway companies therefore began to use a single time, [g:which|that|계속적 용법의 관계대명사 which] was sent along the line from London by telegraph.
+Many towns resisted at first, and some public clocks had two minute hands, one for local time and [g:the other|other|둘 가운데 나머지 하나를 가리키는 the other] for railway time.
+Within a few decades, however, the sun had [v:lost|won] the argument. || In the end, however, the sun [v:lost|won] and the timetable won.
+What we now think of as natural, the same hour over a whole country, was in fact [v:invented|discovered] so that trains would not crash.
+T: how railroads gave rise to standard time ;; the invention of the first pocket watch #N ;; why church clocks were often wrong #S ;; advantages of living according to the sun #O ;; dangers of traveling by train at night #N
+H: How Trains Took Time Away from the Sun ;; The Sun: Still the Best Clock We Have #O ;; Two Minute Hands Are Better than One #S ;; Why Trains Are Always Late #N ;; The Telegraph and the End of Letters #N
+G: 오늘날의 표준시는 철도 운행의 필요 때문에 만들어진 것이다. ;; 해의 위치에 따라 시간을 정하는 것이 가장 정확하다. #O ;; 철도의 발달로 지방 도시의 인구가 줄어들었다. #N ;; 교회의 시계는 마을 사람들의 생활을 지배했다. #S ;; 열차 시간표는 자주 바꾸지 않는 것이 좋다. #N
+B: invented so that trains would not crash ;; discovered by watching the sun carefully #O ;; chosen by the people of each town #O ;; designed to make churches more popular #N ;; abandoned as soon as trains became faster #O
+B: use a single time ;; build slower trains #N ;; print a different timetable for each town #O ;; follow the clock of the nearest church #O ;; stop the trains at noon #N
+U: the sun had lost the argument || the sun lost and the timetable won ;; Local time based on the sun gave way to a shared time. ;; People stopped believing that the sun moves. #N ;; Towns finally persuaded the railway companies to use local time. #O ;; Trains could no longer run during the day. #N ;; Clocks became less important than the weather. #N
+O: Early train passengers often complained about the smoke and the hard wooden seats. | 6
+I: 4 | 앞에서는 시간 차이가 문제 되지 않던 때를 말하고, 뒤에서는 철도 때문에 생긴 문제를 말한다.
+I: 7 | therefore는 시간표와 사고라는 두 가지 문제를 받아 해결책을 이끈다.
+R: 4,7,9 | 철도가 모든 것을 바꾸었다고 말한 뒤, therefore로 해결책을, however로 그 결과를 잇는다.
+M: The need to run trains (A) led to a shared national time, replacing the (B) time of each town. ;; safely/local ;; safely/official #O ;; cheaply/local #N ;; slowly/exact #O ;; quietly/railway #O
+K: 마을마다 해를 기준으로 하던 시간이 철도의 안전과 시간표 때문에 하나의 표준시로 바뀌었다고 설명한다.
+
+@placebo|과학|3|
+Give a patient a pill made of nothing but sugar, and tell the person that it is a strong medicine.
+Quite often, the pain really does become [v:weaker|stronger]. || Surprisingly often, the pain actually grows [v:weaker|stronger].
+This effect has been known for a long time, but doctors used to treat it as [v:a nuisance|a treasure], something that had to be removed before the true power of a drug could be measured.
+More recently, researchers have begun to ask [g:what|that|동사 tell의 목적어가 되는 의문사 what] the effect itself can tell us.
+They have found that details [g:matter|matters|복수 주어 details에 맞는 동사] a great deal.
+Two sugar pills work better than one, an injection works better than a pill, and an expensive pill works better than a cheap one.
+None of these things [g:changes|changing|주어 None에 이어지는 동사] what enters the body.
+What they change is what the patient [v:expects|forgets], and the brain responds to that expectation by releasing its own painkillers.
+A doctor who listens carefully and explains with confidence is therefore not just being [v:polite|rude].
+In a sense, the doctor is already part of the [v:treatment|disease]. || In a way, such a doctor has already begun the [v:treatment|disease].
+T: the role of expectation in relieving pain ;; the side effects of cheap painkillers #N ;; how to measure the amount of sugar in pills #S ;; reasons doctors should avoid talking to patients #O ;; the history of the first injection #S
+H: Expectation: A Medicine without Chemicals ;; Why Sugar Is Bad for Patients #N ;; Expensive Pills Are Always Real Medicine #O ;; Doctors Who Talk Too Much #O ;; How Injections Became Painless #S
+G: 환자의 기대는 실제로 통증을 줄이는 힘이 있다. ;; 가짜 약을 처방하는 것은 법으로 막아야 한다. #N ;; 비싼 약일수록 성분이 우수하다. #O ;; 설탕을 많이 먹으면 통증이 심해진다. #N ;; 환자는 의사의 말을 의심해 보아야 한다. #O
+B: what the patient expects ;; what the pill is made of #O ;; how the disease began #N ;; how much the patient eats #N ;; what other doctors think #N
+B: part of the treatment || begun the treatment ;; the cause of the pain #O ;; tired of listening #O ;; as expensive as the drug #S ;; under the influence of the pill #N
+U: the doctor is already part of the treatment || such a doctor has already begun the treatment ;; The way a doctor speaks can itself help the patient get better. ;; Doctors should take the same pills as their patients. #N ;; Doctors are more expensive than medicine. #S ;; A doctor can do nothing without strong drugs. #O ;; Doctors should hide the truth from patients. #N
+O: In many countries, the price of new drugs is decided by the government. | 7
+I: 7 | None of these things가 바로 앞의 알약 개수·주사·값을 받는다.
+I: 9 | therefore는 기대가 뇌를 움직인다는 설명의 결론을 이끈다.
+R: 3,5,8 | This effect로 앞의 사례를 받고, They로 연구자를 받은 뒤, 바뀌는 것은 기대라는 설명으로 끝맺는다.
+M: Even when a pill contains no real medicine, a patient's (A) can (B) pain. ;; expectation/reduce ;; expectation/increase #O ;; income/reduce #N ;; memory/cause #N ;; doubt/remove #O
+K: 약 성분이 없어도 환자의 기대가 뇌에 작용해 통증을 줄이므로, 의사의 태도도 치료의 일부라고 설명한다.
+
+@emptyspace|문화|3|
+A visitor from the West who sees a traditional East Asian landscape painting for the first time may wonder [g:whether|that|‘~인지’를 뜻하는 접속사 whether] it is finished.
+Half of the paper has not been touched.
+Yet the empty part is not a place [g:where|which|뒤에 완전한 절이 오는 관계부사 where] the painter ran out of ideas. || Yet the blank area is not a spot [g:where|which|뒤에 완전한 절이 오는 관계부사 where] the painter became lazy.
+Beside a mountain, it becomes mist; under a small boat, it becomes water.
+The painter has drawn neither the mist [g:nor|or|neither A nor B] the water, but the viewer sees both.
+In this way, the empty space [v:invites|forbids] the viewer to take part in the picture.
+Modern designers have learned the same lesson.
+A page that is crowded with text and pictures makes every element [v:weaker|stronger], because the eye does not know where to rest.
+When most of the page is left blank, a single word can speak very [v:loudly|quietly].
+Emptiness, then, is a [v:powerful|useless] tool, and it takes courage to use it. || Leaving a space empty is thus not doing nothing; it is a [v:deliberate|careless] choice, and it takes courage.
+T: the active role of empty space in art and design ;; difficulties in painting mountains and boats #S ;; the influence of Western art on East Asia #N ;; reasons modern designers prefer pictures to text #O ;; the high price of paper in the past #N
+H: What Is Not Drawn Speaks, Too ;; Fill Every Corner of the Page #O ;; How to Paint Mist with a Brush #S ;; Unfinished Paintings by Famous Artists #N ;; Why Boats Appear in So Many Paintings #S
+G: 비워 둔 공간은 보는 사람의 참여를 이끄는 적극적인 표현 수단이다. ;; 그림은 화면을 가득 채워야 완성도가 높아진다. #O ;; 동양화를 감상하려면 역사적 배경을 알아야 한다. #N ;; 디자인에서는 글자보다 그림이 중요하다. #N ;; 안개와 물은 그리기 어려운 소재이다. #S
+B: invites the viewer to take part in the picture ;; warns the viewer not to come close #O ;; shows that the painter was in a hurry #O ;; makes the mountain look smaller #N ;; saves the cost of paint #N
+B: know where to rest ;; want to leave the page #N ;; see any colors #N ;; need any help #O ;; like empty places #O
+U: a single word can speak very loudly ;; Empty space makes one element stand out strongly. ;; Readers should read the text aloud. #N ;; One wrong word can ruin a design. #N ;; Large letters are necessary in every design. #O ;; Words are always more powerful than pictures. #N
+O: The best paper for such paintings was made from the bark of a certain tree. | 5
+I: 6 | In this way는 그리지 않은 안개와 물을 보는 사람이 떠올린다는 내용을 받는다.
+I: 7 | the same lesson은 동양화의 빈 공간이 주는 교훈을 받아 디자인으로 화제를 넓힌다.
+R: 3,5,7 | 빈 곳이 많다는 말을 Yet으로 뒤집고, neither the mist nor the water로 앞의 예를 받은 뒤, 현대 디자인으로 넓힌다.
+M: In both painting and design, leaving space (A) can make the viewer more (B). ;; empty/involved ;; empty/confused #O ;; colorful/involved #N ;; crowded/relaxed #O ;; hidden/careless #N
+K: 동양화의 여백과 현대 디자인의 빈 공간을 예로 들어, 비움이 보는 이를 끌어들이는 적극적인 도구라고 말한다.
+
+@untranslatable|언어|3|
+People love lists of words that are said to be [v:impossible|easy] to translate.
+Portuguese has “saudade,” a longing for something that may never return, and German has “Schadenfreude,” the joy [g:felt|feeling|명사를 뒤에서 꾸미는 과거분사] at another person's bad luck.
+Such lists seem to suggest that some feelings belong to one nation only.
+But look again at the previous sentences.
+English had no single word for either feeling, and yet you [v:understood|misread] both of them within a few seconds.
+What is missing in a language is usually the word, not the [v:idea|sound]. || A language may lack the word, but its speakers rarely lack the [v:idea|sound].
+Having a short name for a feeling does make a difference, of course.
+It is easier to [v:notice|overlook] something that has a name, and easier to talk about it with others.
+That is why languages keep [g:borrowing|to borrow|keep -ing] such words from one another as soon as they find them useful.
+An untranslatable word is therefore not a wall [g:that|what|선행사 wall을 받는 관계대명사 that] separates two cultures but a small gift that one can offer the other. || So an untranslatable word is less a wall [g:that|what|선행사 wall을 받는 관계대명사 that] divides cultures than a present from one to the other.
+T: what so-called untranslatable words really show ;; the difficulty of learning Portuguese and German #S ;; reasons some nations have no feelings #O ;; the best way to make a list of new words #S ;; how feelings differ from nation to nation #O
+H: No Word for It? You Can Still Feel It ;; Some Feelings Never Cross a Border #O ;; Why Germans Enjoy Bad Luck #S ;; Stop Borrowing Words from Others #O ;; The Longest Words in the World #N
+G: 어떤 언어에 특정한 낱말이 없다고 해서 그 생각까지 없는 것은 아니다. ;; 번역할 수 없는 감정은 그 나라 사람만 느낄 수 있다. #O ;; 외국어를 배우려면 감정 표현부터 익혀야 한다. #N ;; 외래어를 지나치게 쓰면 모국어가 약해진다. #N ;; 낱말의 뜻은 시대에 따라 달라진다. #N
+B: the word, not the idea || lack the word ;; the idea, not the word #O ;; the grammar, not the word #N ;; the speaker, not the listener #N ;; the sound, not the letter #S
+B: a small gift that one can offer the other || a present from one to the other ;; a secret that nobody can explain #O ;; a mistake made by careless translators #N ;; a sign that a language is dying #N ;; a rule that every child must learn #N
+U: not a wall that separates two cultures || less a wall that divides cultures ;; not something that keeps cultures from understanding each other ;; not something that helps people learn a language #O ;; not something that protects an old building #N ;; not something that all cultures already share #N ;; not something that can be written down #N
+O: Portuguese is spoken by more than two hundred million people on several continents. | 4
+I: 4 | But 뒤에서 앞의 통념을 뒤집고, the previous sentences가 앞의 설명을 가리킨다.
+I: 7 | of course로 이름이 있을 때의 이점을 인정한 뒤 다음 문장이 구체적으로 풀어 준다.
+R: 4,7,9 | 통념을 소개한 뒤 But으로 뒤집고, 이름의 이점을 인정한 다음, That is why로 빌려 쓰기를 설명한다.
+M: Words that are called untranslatable show a gap in (A), not in people's ability to (B). ;; vocabulary/understand ;; vocabulary/pronounce #N ;; history/understand #N ;; emotion/feel #O ;; grammar/write #N
+K: 번역할 수 없다는 낱말도 뜻을 풀면 이해되므로, 없는 것은 낱말이지 생각이 아니며 그런 말은 문화 사이의 선물이라고 말한다.
+
+@strangers|심리|1|c
+On a bus or a train, most of us put on our headphones and avoid [g:looking|to look|avoid -ing] at the person next to us.
+We think that a quiet trip will be more [v:pleasant|tiring].
+Researchers in Chicago wanted to know whether this is true.
+They asked one group of passengers to sit in silence and another group [g:to talk|talk|ask A to B] with a stranger.
+Before the trip, people expected the conversation to be [v:awkward|pleasant]. || Most people were sure that talking would be [v:awkward|enjoyable].
+In fact, those who talked with a stranger [g:had|having|주어 those에 이어지는 동사] a better trip than those who sat alone.
+Even shy people felt [v:happier|lonelier] than they had expected.
+Why, then, do we stay silent?
+We believe that other people do not want to talk, and they believe the same thing about us.
+So the next time you take a bus, take off your headphones and say hello. || So on your next trip, put your phone away and start a small conversation.
+One short talk can make the whole day [g:brighter|brightly|목적격 보어로 쓰인 형용사].
+T: the benefits of talking with strangers ;; ways to avoid noise on the bus #S ;; the danger of trusting strangers #O ;; the best headphones for long trips #S ;; reasons people prefer trains to buses #N
+H: Say Hello and Enjoy the Ride ;; Quiet Trips Are Happy Trips #O ;; Never Talk to Strangers #O ;; How to Find a Seat on a Busy Bus #N ;; Music Makes Every Trip Shorter #S
+G: 낯선 사람과 짧은 대화를 나누어 보아야 한다. ;; 대중교통에서는 조용히 해야 한다. #O ;; 낯선 사람을 쉽게 믿어서는 안 된다. #O ;; 이동 시간에는 음악을 들으며 쉬어야 한다. #S ;; 자가용 대신 대중교통을 이용해야 한다. #N
+B: make the whole day brighter ;; make you miss your stop #N ;; make other people angry #O ;; take too much of your time #O ;; keep you from sleeping at night #N
+B: other people do not want to talk ;; the trip will take a long time #N ;; everyone is listening to music #S ;; strangers know many things #N ;; silence is bad for our health #O
+U: take off your headphones ;; be open to the people around you ;; turn the music down to save your ears #S ;; buy a better pair of headphones #N ;; keep your things in your bag #N ;; get off the bus early #N
+O: Buses in big cities are often late in the morning because of heavy traffic. | 6
+I: 6 | In fact는 어색할 것이라는 예상과 다른 결과를 이끈다.
+I: 8 | then은 대화가 더 즐겁다는 결과를 받아, 그런데도 말하지 않는 까닭을 묻는다.
+R: 3,6,8 | this로 통념을 받아 실험을 소개하고, In fact로 결과를, then으로 까닭을 묻는다.
+M: Talking with a stranger on a trip makes people (A) than they (B). ;; happier/expect ;; happier/remember #N ;; sadder/expect #O ;; later/plan #N ;; quieter/want #O
+K: 조용히 가는 것이 더 즐겁다는 생각과 달리, 낯선 사람과 이야기한 사람이 더 즐거웠으므로 먼저 말을 걸어 보자고 한다.
+
+@nearmiss|사회|3|c
+In most workplaces, a mistake that causes no harm is quickly [v:forgotten|punished].
+The worker feels lucky, says nothing, and goes on as before.
+Aviation has taken a different path.
+Pilots who come close to an accident are asked [g:to report|report|be asked to 뒤의 동사원형] it, and in return they are normally not punished. || When pilots have a narrow escape, they are encouraged [g:to report|report|be encouraged to 뒤의 동사원형] it without fear of punishment.
+These reports are collected, studied, and [g:shared|sharing|collected, studied와 나란한 과거분사] with airlines all over the world.
+A confusing light or a badly written instruction can thus be [v:corrected|repeated] before it kills anyone.
+Partly for this reason, flying has become one of the [v:safest|cheapest] ways to travel.
+Hospitals, factories, and even schools could learn from this example.
+As long as people are afraid of [g:being blamed|blaming|전치사 뒤의 수동 동명사], they will hide their mistakes, and hidden mistakes are bound to [v:return|vanish].
+We should therefore thank those who report a mistake instead of asking who is [v:guilty|absent].
+A mistake that nobody talks about is a lesson that has been [v:wasted|learned]. || An error that stays secret is a lesson [v:wasted|learned].
+T: the value of reporting mistakes without fear of punishment ;; the need for stricter punishment of pilots #O ;; common causes of airplane delays #N ;; ways to hide mistakes at work #O ;; the rising cost of air travel #N
+H: Report It, Share It, Fix It: Learning from Near Accidents ;; Punish Mistakes Before They Grow #O ;; Why Pilots Need More Sleep #N ;; Lucky Workers Make Better Workers #S ;; Flying: Fast but Dangerous #O
+G: 실수를 처벌하기보다 두려움 없이 알리고 함께 배우게 해야 한다. ;; 실수를 되풀이하는 사람은 엄하게 처벌해야 한다. #O ;; 항공기 조종사의 근무 시간을 줄여야 한다. #N ;; 작은 실수는 못 본 척 넘어가는 것이 좋다. #O ;; 병원은 최신 장비를 갖추어야 한다. #N
+B: thank those who report a mistake ;; remove workers who make mistakes #O ;; keep mistakes within the company #O ;; pay pilots more than other workers #N ;; test workers more often #N
+B: afraid of being blamed ;; proud of their work #N ;; paid by the hour #N ;; careful about their health #N ;; honest with one another #O
+U: a lesson that has been wasted || a lesson wasted ;; a chance to learn that nobody has used ;; a class that students find boring #N ;; an accident that costs a lot of money #N ;; a rule that everyone already knows #O ;; a story that has been told too often #O
+O: The first passenger flights offered blankets because the cabins were extremely cold. | 7
+I: 3 | a different path는 앞의 대부분의 일터와 대조되는 항공 분야를 이끈다.
+I: 8 | this example은 앞에서 설명한 항공 분야의 보고 제도를 가리킨다.
+R: 3,5,8 | 대부분의 일터와 다른 길을 소개하고, These reports로 보고를 받은 뒤, this example로 다른 분야에 넓힌다.
+M: When people can report mistakes without (A), organizations become (B). ;; fear/safer ;; fear/slower #O ;; training/safer #N ;; evidence/richer #N ;; permission/stricter #O
+K: 처벌하지 않고 실수를 보고하게 한 항공 분야가 안전해진 예를 들어, 다른 분야도 실수를 드러내 배우게 해야 한다고 주장한다.
+
+@freeplay|교육|2|c
+Many parents fill their children's afternoons with lessons, sports, and tutoring.
+They want to give them every [v:advantage|difficulty] in life.
+However, one thing is often [v:missing|added] from the timetable: time to do nothing in particular. || However, something important is often [v:missing|added]: free time without a plan.
+When children play without adults, they must decide [g:what|that|play의 목적어가 되는 의문사 what] to play, who goes first, and what happens when someone breaks the rules.
+There is no coach to settle an argument, so they learn [g:to settle|settle|learn to 부정사] it themselves.
+They also discover how high they dare to climb and how it feels to be [v:bored|busy], which is often the beginning of a new idea.
+None of these skills can be [v:taught|forgotten] in a lesson, because a lesson always has someone in charge.
+A child who is told what to do all day may become very good at [v:following|breaking] instructions but not at making decisions.
+So do not feel guilty about an empty afternoon. || Parents should therefore not feel guilty about an empty afternoon.
+Leave some hours [v:unplanned|scheduled], and let your children complain that they have nothing to do.
+A few minutes later, you will probably hear them [g:laughing|to laugh|지각동사 hear의 목적격 보어] in the yard.
+T: the importance of unplanned play for children ;; the best sports for young children #S ;; how to make a timetable for busy parents #S ;; dangers of letting children play outside #O ;; the rising cost of private lessons #N
+H: Give Children the Gift of an Empty Afternoon ;; More Lessons, Better Children #O ;; Why Every Game Needs a Coach #O ;; How to Stop Children from Arguing #S ;; Bored Children Never Succeed #O
+G: 아이에게 계획 없이 자유롭게 노는 시간을 주어야 한다. ;; 아이의 놀이에는 어른의 지도가 필요하다. #O ;; 어릴 때 다양한 운동을 배우게 해야 한다. #S ;; 아이가 심심해하지 않도록 활동을 준비해야 한다. #O ;; 부모가 아이와 함께 노는 시간을 늘려야 한다. #N
+B: making decisions ;; obeying rules #O ;; remembering facts #N ;; finishing homework #N ;; respecting adults #N
+B: has someone in charge ;; takes place outdoors #N ;; costs a lot of money #N ;; ends too early #N ;; is fun for everyone #N
+U: an empty afternoon ;; a period of time with no planned activities ;; a day when no one is at home #N ;; an afternoon without any food #N ;; a lesson that was canceled by the teacher #S ;; a time when children feel lonely #N
+O: Children should also drink enough water when they exercise in hot weather. | 6
+I: 3 | However는 갖가지 수업으로 채운 시간표와 대조하여 빠진 것을 밝힌다.
+I: 7 | None of these skills가 앞에서 말한 결정하기·다툼 풀기·심심함 견디기를 받는다.
+R: 3,5,7 | However로 빠진 것을 밝히고, 코치 없이 배우는 것을 말한 뒤, these skills로 묶어 정리한다.
+M: Children need time to play (A) because it teaches them to (B) for themselves. ;; freely/decide ;; freely/study #N ;; carefully/decide #N ;; indoors/exercise #N ;; quietly/obey #O
+K: 수업으로 가득한 아이의 하루에 빠진 것은 계획 없는 놀이 시간이며, 그 시간에 스스로 결정하는 힘을 기른다고 주장한다.
+
+@mangrove|환경|2|
+Along many tropical coasts, there are strange forests that stand with their feet in salt water.
+Mangrove trees hold themselves up on a tangle of roots that [g:look|looks|선행사 roots에 맞는 복수 동사] like the legs of a spider.
+For a long time, people saw these muddy places as [v:useless|precious] and cut them down to build shrimp farms and hotels. || For decades, these muddy forests were considered [v:useless|precious] and were cleared for shrimp farms and hotels.
+Then came the storms.
+After a huge wave struck South Asia in 2004, scientists compared villages along the shore.
+Those behind thick mangroves had often suffered [v:less|more] damage than those whose trees had been removed.
+The roots break the force of the water, much as a crowd of people [g:slows|slowly|주어 crowd에 이어지는 동사] down someone who is trying to run through it.
+They also trap mud, so the coast [v:grows|shrinks] instead of being washed away.
+And in calm times, young fish hide among them, [g:which|that|앞 절 전체를 받는 계속적 용법의 which] keeps the fishing boats busy.
+Several countries are now planting mangroves again.
+They have realized that a wall of trees is [v:cheaper|weaker] than a wall of concrete, and that it repairs itself. || They have learned that living trees cost [v:less|more] than concrete and even repair themselves.
+T: how mangrove forests protect coasts and support life ;; the growth of shrimp farms along tropical coasts #S ;; why concrete walls are better than trees #O ;; the causes of huge waves #N ;; how to swim safely near mangrove roots #N
+H: Mangroves: Living Walls along the Coast ;; Clear the Mud, Save the Village #O ;; Shrimp Farms: The Future of Food #S ;; Spiders of the Tropical Forest #S ;; Concrete: The Only Defense against Storms #O
+G: 맹그로브 숲은 해안을 지키고 생물을 길러 주는 소중한 자원이다. ;; 맹그로브 숲을 개발하여 지역 경제를 살려야 한다. #O ;; 해안 마을은 콘크리트 벽을 높이 쌓아야 한다. #O ;; 새우 양식은 물고기의 수를 늘려 준다. #N ;; 큰 파도는 미리 예측하기 어렵다. #N
+B: break the force of the water ;; make the water saltier #N ;; drink most of the seawater #N ;; carry the waves to the village #O ;; warn people of the storm #N
+B: repairs itself || repair themselves ;; needs more care every year #O ;; keeps the fish away #O ;; blocks the view of the hotels #S ;; falls in every storm #O
+U: a wall of trees || living trees ;; a forest that protects the coast ;; a fence that keeps animals inside #N ;; a wooden house by the sea #N ;; a line that divides two countries #N ;; a place where wood is sold #N
+O: Shrimp is one of the most popular kinds of seafood in the world. | 6
+I: 4 | 숲을 베어 냈다는 내용 뒤에 Then으로 폭풍이 닥친 일을 잇고, 뒤에서 2004년의 예를 든다.
+I: 8 | also는 물의 힘을 줄인다는 앞의 기능에 진흙을 붙잡는 기능을 더한다.
+R: 3,5,7 | 숲을 없앤 일을 말한 뒤, 2004년 이후의 비교 결과를 밝히고, 뿌리가 하는 일을 설명한다.
+M: Mangrove forests, once thought to be (A), turned out to (B) the coast. ;; worthless/protect ;; worthless/pollute #O ;; valuable/protect #O ;; dangerous/divide #N ;; endless/feed #N
+K: 쓸모없다고 여겨 베어 낸 맹그로브 숲이 파도를 막고 물고기를 길러 주는 역할을 한다는 점이 밝혀졌다고 설명한다.
+
+@chair|문화사|3|
+Today a chair is one of the most [v:ordinary|valuable] objects in the world.
+For most of history, however, very few people ever sat on one.
+Farmers and craftsmen used stools, benches, chests, or simply the floor.
+A seat with a back and arms was reserved for the person [g:who|whom|동사 ruled의 주어 역할을 하는 관계대명사 who] ruled the house, the church, or the country. || A seat with arms and a back [g:was|being|주어 seat에 이어지는 동사] kept for a lord, a bishop, or a king.
+We still hear the [v:echo|silence] of this in our language: the person who leads a meeting is called the “chair,” and a professor “holds a chair” at a university.
+In other words, the chair was a sign of [v:power|comfort] long before it became a piece of furniture.
+Factories in the nineteenth century made chairs [v:cheap|rare], and soon everyone could sit like a king.
+The result has not been entirely happy.
+The human back was made for walking and squatting, not for [g:sitting|sit|전치사 for 뒤의 동명사] still for ten hours a day.
+What was once a privilege of the few has become a [v:burden|blessing] of the many. || What used to be the privilege of a few is now a [v:burden|blessing] for almost everyone.
+T: the changing meaning of the chair in history ;; how to choose a comfortable chair #N ;; the best materials for making stools #S ;; health benefits of sitting for a long time #O ;; the daily life of kings and bishops #S
+H: From Throne to Backache: The Story of the Chair ;; Sit Longer, Live Longer #O ;; Why Farmers Loved Their Chairs #O ;; Ten Ways to Lead a Meeting #S ;; Stools: The Forgotten Luxury #N
+G: 의자는 권력의 상징에서 누구나 쓰는 물건으로 바뀌며 새로운 문제를 낳았다. ;; 의자는 처음부터 모든 사람이 편히 쉬도록 만들어졌다. #O ;; 회의를 이끄는 사람은 좋은 의자에 앉아야 한다. #S ;; 공장에서 만든 가구는 질이 떨어진다. #N ;; 오래 앉아 있을수록 허리가 튼튼해진다. #O
+B: a sign of power ;; a gift for children #N ;; a tool for farmers #O ;; a kind of artwork #N ;; a source of pain #N
+B: made for walking and squatting ;; strong enough for any chair #O ;; weaker than the arms #N ;; shaped by the food we eat #N ;; designed for sitting still #O
+U: everyone could sit like a king ;; Chairs became available to ordinary people. ;; Ordinary people became as rich as kings. #O ;; Kings no longer wanted to sit on chairs. #N ;; Everyone began to give orders to others. #N ;; People respected their kings more than before. #N
+O: Wood from oak trees is heavier than wood from pine trees. | 5
+I: 2 | however는 오늘날 흔한 물건이라는 말과 대조하여 과거의 모습을 이끈다.
+I: 8 | The result는 누구나 의자에 앉게 된 일을 받아 그 부작용으로 넘어간다.
+R: 2,5,7 | however로 과거를 소개하고, this로 권위의 자리였다는 말을 받은 뒤, 공장 생산과 그 결과로 끝맺는다.
+M: The chair, once a symbol of (A), became common and began to (B) our bodies. ;; authority/harm ;; authority/heal #O ;; poverty/harm #O ;; friendship/shape #N ;; beauty/decorate #N
+K: 의자가 권위의 상징이었다가 흔한 물건이 되었고, 그 결과 오래 앉는 생활이 몸에 짐이 되었다고 설명한다.
+
+@dust|지리|3|
+The Amazon rainforest is so green that we imagine its soil to be extremely [v:rich|poor].
+In reality, the heavy rain washes [v:away|together] many of the minerals that plants need, above all phosphorus.
+If nothing replaced [g:what|that|선행사를 포함한 관계대명사 what] is lost, the forest would slowly starve.
+The help comes from a surprising place: the Sahara, the largest hot desert on Earth.
+In northern Africa there is a dry basin [g:that|where|동사 was의 주어 역할을 하는 관계대명사 that] was once the bottom of a huge lake.
+The remains of tiny water creatures lie there as a fine, light powder, full of phosphorus.
+Every year strong winds [v:lift|bury] this dust and carry it five thousand kilometers across the Atlantic. || Each winter and spring, winds [v:lift|bury] this powder and blow it across the whole Atlantic.
+Satellite data suggest that the amount of phosphorus falling on the Amazon [g:is|are|단수 주어 the amount에 맞는 동사] roughly equal to the amount washed out by the rain.
+One of the driest places on the planet thus [v:feeds|dries] one of the wettest.
+What happens in a desert is not separate from what happens in a forest on the other side of an ocean. || A desert and a forest divided by an ocean turn out to be closely [v:connected|opposed].
+T: how desert dust supports a distant rainforest ;; the dangers of crossing the Sahara #N ;; why the Amazon has the richest soil on Earth #O ;; the history of a lost lake in Africa #S ;; the effects of dust on human health #N
+H: A Desert That Feeds a Rainforest ;; The Amazon Needs No Help from Outside #O ;; Dust Storms: Nature's Worst Enemy #O ;; How Satellites Took Over the Weather Report #S ;; The Wettest Desert in the World #N
+G: 멀리 떨어진 사막과 우림은 먼지를 통해 서로 이어져 있다. ;; 열대 우림의 토양은 본래 양분이 매우 풍부하다. #O ;; 사막이 넓어지는 것을 막기 위해 나무를 심어야 한다. #N ;; 황사는 호흡기 질환의 주요 원인이다. #N ;; 위성 자료는 날씨를 예측하는 데 한계가 있다. #N
+B: the forest would slowly starve ;; the rain would stop falling #N ;; the desert would turn green #N ;; the soil would become richer #O ;; the rivers would dry up #N
+B: feeds one of the wettest ;; warms one of the coldest #N ;; steals water from the forest #O ;; is moving toward the sea #N ;; was once covered with trees #N
+U: the forest would slowly starve ;; the trees would run out of the minerals they need ;; the animals would have to leave the forest #N ;; people would no longer find food there #N ;; the trees would grow much faster #O ;; the rain would become weaker #N
+O: Camels have been used to carry goods across the Sahara for centuries. | 6
+I: 4 | The help는 잃어버린 양분을 채워야 한다는 앞 문장의 필요를 받는다.
+I: 9 | thus는 사막의 먼지가 우림의 양분을 채운다는 설명의 결론을 이끈다.
+R: 2,4,7 | In reality로 통념을 뒤집고, The help로 필요를 받아 사하라를 소개한 뒤, this로 가루를 받아 이동을 설명한다.
+M: Minerals (A) by rain in the Amazon are (B) by dust from a distant desert. ;; lost/replaced ;; lost/destroyed #O ;; produced/replaced #O ;; hidden/colored #N ;; heated/cooled #N
+K: 비에 씻겨 나간 아마존의 인을 사하라의 먼지가 채워 준다는 예로, 먼 자연이 서로 이어져 있다고 설명한다.
+
+@datashadow|기술|4|
+When we think of privacy, we usually think of [v:secrets|money]: a diary, a medical report, a password.
+As long as we do not hand these over, we feel [v:safe|exposed].
+Yet most of what is known about us today was never handed over by anyone.
+It is [v:guessed|hidden] from traces that seem to mean nothing in themselves, such as the time [g:when|which|뒤에 완전한 절이 오는 관계부사 when] we switch on the light, the speed at which we type, or the song we skip.
+Each trace is as [v:harmless|dangerous] as a single dot on paper.
+Joined together, however, thousands of dots [g:form|forms|복수 주어 dots에 맞는 동사] a portrait, and the portrait may show things that we have not told our closest friends, or have not yet noticed ourselves.
+This is why the popular reply, “I have nothing to hide,” [v:misses|proves] the point. || For this reason, saying “I have nothing to hide” [v:misses|proves] the point.
+The question is no longer what we choose to hide but what others are able to [v:infer|forget].
+Nor can the problem [g:be solved|solve|조동사 뒤의 수동태] by each person alone, for my portrait can be completed with dots that came from people like me.
+Privacy in our time is therefore less like a locked drawer than like clean air: we share it, and we can only protect it [v:together|separately].
+T: the changing nature of privacy in an age of collected data ;; ways to choose a password that is hard to guess #S ;; reasons people keep a diary #S ;; why individuals alone are responsible for their privacy #O ;; the art of drawing a portrait with dots #S
+H: Nothing to Hide? What Your Traces Reveal ;; Lock Your Drawer and Feel Safe #O ;; Portraits: The Return of an Old Art #S ;; Your Friends Know You Better than Machines #O ;; How to Skip Songs Faster #N
+G: 사생활은 드러난 흔적의 조합에서 추론되므로 함께 지켜야 할 문제가 되었다. ;; 숨길 것이 없는 사람은 사생활을 걱정할 필요가 없다. #O ;; 비밀번호를 자주 바꾸면 사생활을 지킬 수 있다. #O ;; 친한 친구 사이에도 비밀은 지켜야 한다. #S ;; 기술 발전을 위해 개인 정보를 공개해야 한다. #N
+B: what others are able to infer ;; what our friends have promised #N ;; how much our data costs #N ;; where we keep our diary #S ;; why we want to be famous #N
+B: less like a locked drawer than like clean air ;; more a personal duty than a common good #O ;; as easy to protect as a password #O ;; no longer important to young people #N ;; something that only machines can enjoy #N
+U: thousands of dots form a portrait ;; Many small pieces of data together reveal who a person is. ;; Artists use computers to draw people's faces. #S ;; People like to take many pictures of themselves. #N ;; A single secret can destroy a friendship. #N ;; Data are too scattered to tell us anything. #O
+O: Typing quickly is a useful skill that can save office workers hours of time. | 6
+I: 3 | Yet은 건네주지 않으면 안전하다는 생각을 뒤집어, 알려진 것 대부분이 건네준 적 없는 것이라고 밝힌다.
+I: 6 | however는 점 하나는 해가 없다는 앞 문장과 대비하여 점이 모였을 때를 말한다.
+R: 3,6,8 | Yet으로 통념을 뒤집고, 점이 모이면 초상이 된다고 말한 뒤, 물음이 바뀌었다는 결론으로 간다.
+M: Because personal details can be (A) from small traces, protecting privacy has become a (B) task. ;; inferred/collective ;; inferred/private #O ;; erased/collective #O ;; bought/simple #N ;; drawn/creative #N
+K: 사소한 흔적이 모이면 사람을 알아낼 수 있으므로, 사생활은 숨기는 문제가 아니라 함께 지켜야 할 공공의 문제라고 말한다.
+
+@octopus|과학|2|
+We tend to think that intelligence lives in one place, the brain.
+The octopus shows that there is [v:another|no] way to be smart. || The octopus offers a very [v:different|similar] picture.
+It has about five hundred million nerve cells, roughly as many as a dog, but more than half of them [g:are|is|half of them(복수)에 맞는 동사] found in its eight arms.
+Each arm can taste, touch, and make simple decisions [v:without|by] waiting for orders from the brain.
+While one arm is opening a shell, another can explore a hole that the eyes cannot see.
+The brain does not control every movement; it sends out a general wish, and the arms [v:work out|give up] the details.
+Engineers have become very [v:interested|bored] in this arrangement.
+A robot [g:controlled|controlling|명사를 뒤에서 꾸미는 과거분사] by a single computer can be slow, since every small signal has to travel to the center and back.
+If its hands could “think” a little for themselves, it would react [v:faster|slower] and need less power. || With hands that could decide a little by themselves, it would react [v:faster|slower].
+Sometimes the best way to manage a body, or a team, [g:is|are|단수 주어 the best way에 맞는 동사] to let its parts decide.
+T: the shared intelligence of an octopus's arms ;; the favorite food of the octopus #S ;; similarities between dogs and sea animals #S ;; the need for stronger computers in robots #O ;; how the brain controls every movement #O
+H: Eight Arms That Think for Themselves ;; One Brain Controls It All #O ;; How to Open a Shell in Seconds #S ;; Why Dogs Are Smarter than Octopuses #N ;; Robots Will Replace Sea Animals #N
+G: 문어처럼 각 부분이 스스로 판단하게 하는 방식이 효율적일 수 있다. ;; 지능은 뇌의 크기에 따라 결정된다. #O ;; 로봇은 하나의 컴퓨터로 통제해야 정확하다. #O ;; 문어는 개보다 기억력이 뛰어나다. #N ;; 바다 동물의 서식지를 보호해야 한다. #N
+B: let its parts decide ;; give it more rest #N ;; keep it under strict control #O ;; make it as large as possible #N ;; feed it at regular times #N
+B: without waiting for orders from the brain ;; only when the eyes are open #O ;; after the brain has checked them #O ;; as long as the water is warm #N ;; by copying other animals #N
+U: hands could “think” a little for themselves || hands that could decide a little by themselves ;; if the hands could make small decisions without the main computer ;; if the hands were made by another company #N ;; if people taught the robot how to feel sad #N ;; if the robot had as many arms as an octopus #S ;; if the computer controlled the hands more strictly #O
+O: Octopus is a popular dish in Mediterranean and East Asian countries. | 5
+I: 7 | this arrangement는 뇌가 큰 뜻만 보내고 팔이 세부를 정하는 방식을 가리킨다.
+I: 9 | its hands의 its는 앞 문장의 로봇을 받고, 더 빨리 반응한다는 말이 느리다는 말과 대비된다.
+R: 2,4,7 | 통념 뒤에 문어를 소개하고, 팔의 독립적인 움직임을 설명한 뒤, this arrangement로 받아 로봇 연구로 넓힌다.
+M: The octopus suggests that a system can work well when its parts act (A) instead of being (B) from the center. ;; independently/controlled ;; independently/protected #N ;; slowly/controlled #O ;; together/watched #N ;; secretly/fed #N
+K: 문어의 팔이 뇌의 명령 없이 스스로 판단하는 점을 들어, 부분에 결정을 맡기는 방식이 효율적일 수 있다고 말한다.
+
+@subtitles|교육|1|
+Mina wanted to improve her English, so she watched movies with Korean subtitles every weekend.
+After a year, she had seen many good movies, but her English had hardly [v:improved|worsened].
+Her teacher told her [g:to try|try|tell A to B] something different: English subtitles for an English movie.
+At first it was hard, because she could not read fast enough.
+Soon, however, she began to [v:connect|confuse] the sounds with the words on the screen. || After a few weeks, she could [v:match|confuse] the sounds with the written words.
+Several studies support this method.
+When we read in our own language, our brain takes the [v:easy|long] way and stops listening.
+When the subtitles are in the same language as the voices, our eyes [g:help|helps|복수 주어 eyes에 맞는 동사] our ears.
+We notice where one word ends and the next one [v:begins|disappears], and we learn how the words are really said.
+It does not have to be a whole movie. || You do not have to watch a whole movie.
+Ten minutes a day [g:is|are|하나의 시간 단위로 본 주어에 맞는 단수 동사] enough to make a difference.
+T: a helpful way of using subtitles to learn a language ;; the most popular movies among students #N ;; reasons subtitles should be removed #O ;; how movies are translated into Korean #S ;; the difficulty of reading fast #S
+H: Let Your Eyes Help Your Ears ;; Turn Off the Subtitles Now #O ;; The Best Movies of the Year #N ;; Reading in Your Own Language Works Best #O ;; How to Become a Movie Star #N
+G: 영어 영화를 영어 자막과 함께 보면 영어를 배우는 데 도움이 된다. ;; 외국 영화를 볼 때는 자막을 끄는 것이 좋다. #O ;; 우리말 자막이 있어야 영화의 내용을 이해할 수 있다. #O ;; 영화는 주말에 가족과 함께 보는 것이 좋다. #N ;; 외국어는 어릴 때 배워야 효과가 크다. #N
+B: our eyes help our ears ;; we fall asleep faster #N ;; we stop listening #O ;; the movie becomes shorter #N ;; we forget the story #N
+B: the sounds with the words on the screen || the sounds with the written words ;; the actors with their real names #N ;; the movie with the book #N ;; Korean words with English food #N ;; the music with the pictures #N
+U: our brain takes the easy way ;; we only read our own language and do not listen ;; we choose a movie that is easy to understand #N ;; we walk home on a shorter road #N ;; we learn new words without any effort #O ;; we remember every sound we hear #O
+O: Movie tickets are usually cheaper early in the morning. | 6
+I: 5 | however는 처음에는 어려웠다는 앞 문장과 대비하여 달라진 점을 말한다.
+I: 8 | 자기 나라 말로 읽을 때를 말한 앞 문장과 짝을 이루어, 같은 언어 자막일 때를 말한다.
+R: 3,6,8 | 효과가 없었다는 말 뒤에 선생님의 권유가 나오고, this method로 받은 뒤, 같은 언어 자막의 장점을 설명한다.
+M: Subtitles in the (A) language as the movie help us (B) better. ;; same/listen ;; same/sleep #N ;; easiest/listen #N ;; wrong/read #O ;; oldest/write #N
+K: 우리말 자막 대신 영화와 같은 언어의 자막을 쓰면 소리와 글자가 이어져 듣기에 도움이 된다고 말한다.
+
+@moralcircle|철학|4|
+The history of ethics can be told as the story of a [v:growing|shrinking] circle.
+For our distant ancestors, right and wrong applied to the family and perhaps the village; a stranger could be robbed without shame.
+Step by step, the line was moved [v:outward|inward] to include the tribe, the nation, people of other religions, and people who had been kept as slaves. || Little by little, the line moved [v:outward|inward] to take in the nation, other religions, and those who had been slaves.
+Each step was mocked at first, and each later came to seem [v:obvious|foolish].
+Some philosophers now ask [g:whether|that|‘~인지’를 뜻하는 접속사 whether] the circle should stop at the border of our own species.
+If the ability to suffer is what matters, they argue, then it is hard to explain why the pain of an animal should count for [v:nothing|everything].
+Others look in a different direction and include people who have not yet [g:been born|born|have not yet 뒤의 현재완료 수동], since what we burn and bury today will shape their lives.
+It is not easy to say where the circle ought to end.
+But the past offers a [v:useful|useless] warning. || History, however, gives us a [v:useful|useless] warning.
+Those who drew the line in earlier ages were just as [v:certain|doubtful] as we are, and they were wrong.
+T: the gradual expansion of those who deserve moral concern ;; the reasons ancient tribes went to war #N ;; how to draw a perfect circle #S ;; the need to limit morality to one's own family #O ;; the laws that ended slavery #S
+H: Who Counts? The Widening Circle of Moral Concern ;; Family First, Strangers Never #O ;; Animals Are Smarter than We Think #N ;; Why Our Ancestors Were Always Right #O ;; The Life of a Village Philosopher #N
+G: 도덕의 대상은 점점 넓어져 왔으며, 지금의 경계도 확실하다고 믿을 수 없다. ;; 도덕은 가까운 사람에게만 적용되어야 한다. #O ;; 동물 실험은 의학 발전을 위해 필요하다. #N ;; 조상의 도덕규범을 되살려야 한다. #O ;; 종교는 도덕의 유일한 근거이다. #N
+B: a growing circle ;; a broken promise #N ;; an endless war #N ;; a straight line that never moves #O ;; a small and closing door #O
+B: people who have not yet been born ;; people who live in the past #N ;; machines that can calculate #N ;; only those who can speak #O ;; members of their own family #O
+U: the line was moved outward || the line moved outward ;; More and more beings came to be treated as worthy of concern. ;; People began to travel farther from home. #N ;; Countries fought to make their land larger. #N ;; Moral rules became weaker than before. #N ;; Fewer people were protected by moral rules. #O
+O: Many villages were built near rivers because water was needed every day. | 4
+I: 7 | Others는 동물을 말한 Some philosophers와 짝을 이루어 아직 태어나지 않은 사람으로 넘어간다.
+I: 9 | But은 경계를 말하기 어렵다는 앞 문장 뒤에서 과거가 주는 경고를 이끈다.
+R: 3,5,8 | 좁은 범위에서 시작해 넓어진 과정을 말한 뒤, 오늘날 철학자들의 물음을 소개하고, 경계를 정하는 어려움으로 끝맺는다.
+M: The range of beings we treat as morally important has (A) over time, so we should not be too (B) about its present limits. ;; expanded/confident ;; expanded/curious #O ;; narrowed/confident #O ;; disappeared/angry #N ;; remained/hopeful #N
+K: 도덕적 고려의 범위가 넓어져 온 역사를 들어, 지금 우리가 그은 경계도 틀렸을 수 있다고 말한다.
+
+@thoughtexp|철학|4|
+Not every experiment needs a laboratory.
+Galileo is said [g:to have shown|to show|주절보다 앞선 때를 나타내는 완료부정사] with a simple thought that heavy objects do not fall faster than light ones.
+Suppose they did, he reasoned, and tie a light stone to a heavy one.
+The slow stone ought to [v:hold back|push forward] the fast one, so the pair should fall more slowly than the heavy stone alone.
+But the pair is also heavier than either stone, so it should fall more [v:quickly|slowly].
+Both cannot be [v:true|false]; the idea we started from must be given up.
+No stone had to be dropped. || Not a single stone had to be [v:dropped|imagined].
+Thought experiments of this kind do not add new facts to our knowledge; they show that some of the things we already believe [g:do|does|복수 주어 some of the things에 맞는 조동사] not fit together.
+In this respect they resemble a visitor who asks an innocent question at dinner and makes the whole family [g:realize|to realize|사역동사 make의 목적격 보어] that their stories [v:contradict|support] one another.
+They also have [v:limits|fans]. || Of course, they have their [v:limits|fans], too.
+An imagined world contains only what we have put into it, and nature is under no obligation to be as [v:tidy|complex] as our imagination.
+T: the power and limits of experiments carried out in the mind ;; the invention of the modern laboratory #N ;; how to tie stones together safely #S ;; why imagination has no place in science #O ;; table manners in Galileo's time #S
+H: Testing Ideas without Dropping a Stone ;; Only the Laboratory Tells the Truth #O ;; Heavy Stones Always Fall Faster #O ;; How to Entertain a Dinner Guest #S ;; Galileo: The Man Who Loved Stones #S
+G: 사고 실험은 우리의 믿음 속 모순을 드러내지만 자연을 그대로 알려 주지는 않는다. ;; 과학에서는 실제 실험만이 의미가 있다. #O ;; 무거운 물체는 가벼운 물체보다 빨리 떨어진다. #O ;; 상상력은 과학보다 예술에 더 필요하다. #N ;; 갈릴레이의 실험은 여러 번 실패했다. #N
+B: some of the things we already believe do not fit together ;; the laboratory is too expensive #N ;; nature always follows our wishes #O ;; every belief we hold is true #O ;; light objects cannot be measured #N
+B: contains only what we have put into it ;; is more complex than the real one #O ;; can be visited by anyone #N ;; changes every time we sleep #N ;; tells us facts that nobody knew #O
+U: No stone had to be dropped || Not a single stone had to be dropped ;; The conclusion was reached by reasoning alone. ;; The stones were too heavy to lift. #N ;; Galileo was afraid of breaking the stones. #N ;; The experiment had to be repeated many times. #O ;; People refused to watch the experiment. #N
+O: Galileo also studied music, which his father taught him at home. | 7
+I: 5 | also는 짝지은 돌이 느려져야 한다는 앞 문장과 모순되는 다른 결과를 이끈다.
+I: 10 | also have limits는 사고 실험의 장점을 말한 앞부분에서 한계로 넘어간다.
+R: 3,6,8 | 가정을 세워 두 결과를 이끌고, Both로 두 결과를 받아 모순을 밝힌 뒤, 이런 사고 실험의 성격을 설명한다.
+M: Thought experiments can reveal (A) among our beliefs, but they cannot (B) that nature agrees with us. ;; conflicts/guarantee ;; conflicts/deny #O ;; agreement/guarantee #O ;; secrets/forget #N ;; feelings/describe #N
+K: 갈릴레이의 예로 사고 실험이 믿음 속 모순을 드러낸다고 설명하고, 상상 속 세계의 한계도 함께 밝힌다.
+
+@price9|경제|2|
+A shirt that costs $19.99 and a shirt that costs $20.00 are almost the [v:same|opposite].
+Yet stores all over the world prefer the first price, and they have a good reason.
+We read numbers from left to right, and the first digit makes the [v:strongest|weakest] impression.
+Before we reach the end of the price, our brain has already [v:decided|forgotten] that the shirt costs “nineteen something.” || By the time our eyes reach the last digit, our brain has [v:decided|forgotten] that this is a “nineteen” kind of price.
+In one test, a company sent out catalogs in [g:which|that|전치사 뒤의 관계대명사 which] the same dress had three different prices: 34, 39, and 44 dollars.
+The dress [g:sold|selling|주어 dress에 이어지는 동사] best at 39 dollars, even better than at the lower price.
+Shoppers have learned to take the number nine as a sign of a [v:bargain|loss], whether or not it is one.
+The trick does not work everywhere, though.
+A restaurant that serves an expensive dinner usually writes “80,” not “79.99,” because a round number feels [v:elegant|cheap]. || Expensive restaurants usually write “80” instead of “79.99,” because round numbers look [v:elegant|cheap].
+A price, in short, does more than tell us [g:how much|how many|셀 수 없는 양(값)을 묻는 how much] we have to pay.
+It also tells us a story about [g:what|that|선행사를 포함한 관계대명사 what] we are buying.
+T: how the form of a price influences shoppers ;; the best season to buy a dress #N ;; reasons restaurants are becoming cheaper #O ;; how to write a company catalog #S ;; the history of paper money #N
+H: The Magic of Nine: What Prices Really Say ;; Shoppers Always Choose the Lowest Price #O ;; Round Numbers Sell More Shirts #O ;; How to Sew a Dress for 39 Dollars #S ;; Why Dinner Is Getting Expensive #N
+G: 가격을 적는 방식은 소비자의 판단에 영향을 준다. ;; 소비자는 언제나 가장 싼 물건을 고른다. #O ;; 옷은 할인 기간에 사는 것이 이롭다. #N ;; 식당은 음식의 원가를 공개해야 한다. #N ;; 물건값은 끝자리까지 꼼꼼히 계산해야 한다. #S
+B: tells us a story about what we are buying ;; shows how much the store has earned #N ;; hides the number we need to know #N ;; makes us forget our money at home #N ;; has no effect on our decision #O
+B: a sign of a bargain ;; a sign of bad luck #N ;; a mistake by the store #N ;; proof of high quality #O ;; a warning to be careful #O
+U: a “nineteen” kind of price || nineteen something ;; a price that feels clearly lower than twenty dollars ;; a price that was used nineteen years ago #N ;; a price that nobody can remember #O ;; a price that is higher than twenty dollars #O ;; a price for nineteen shirts #N
+O: Cotton shirts should be washed in cold water to keep their color. | 5
+I: 8 | though는 9로 끝나는 값이 잘 통한다는 앞 내용에 예외가 있음을 밝힌다.
+I: 6 | The dress는 앞 문장에서 세 가지 값을 매긴 그 옷을 받는다.
+R: 3,5,8 | 까닭이 있다는 말 뒤에 숫자를 읽는 방식을 설명하고, 시험 결과를 든 뒤, though로 예외를 밝힌다.
+M: The way a price is (A) can change how shoppers (B) a product. ;; written/see ;; written/make #N ;; hidden/see #N ;; raised/carry #N ;; paid/return #N
+K: 19.99처럼 적은 값이 더 싸게 느껴지고 고급 식당은 딱 떨어지는 수를 쓴다는 예로, 값을 적는 방식이 판단에 영향을 준다고 말한다.
+
+@sunkcost|경제|3|c
+You have paid fifteen dollars for a movie, and after half an hour you know that it is [v:terrible|wonderful].
+Do you stay or leave?
+Most people stay, and their reason is always the same: “I have already paid for it.”
+But the money is gone [g:whether|if only|‘~이든 아니든’을 뜻하는 접속사 whether] you stay or not.
+The only thing you can still save is the next hour and a half. || All that you can still save is the rest of your evening.
+The same mistake appears on a much [v:larger|smaller] scale when a government goes on building an airport that nobody needs, or a company keeps [g:putting|to put|keep -ing] money into a product that nobody buys.
+The more they have spent, the [v:harder|easier] it becomes to stop, because stopping would mean admitting that the money was wasted.
+Yet the past should not be allowed [g:to make|make|be allowed to 뒤의 동사원형] decisions about the future.
+Whenever you hear yourself say, “We have come this far,” you should ask a [v:different|familiar] question instead. || So whenever you think, “We have come this far,” ask yourself a [v:different|familiar] question.
+If you were starting today, with nothing behind you, would you still choose this path?
+If the answer is no, leave the theater.
+T: the need to ignore past costs when making decisions ;; the rising price of movie tickets #S ;; the reasons governments build airports #S ;; the value of finishing what one has started #O ;; how to choose a good movie #N
+H: Leave the Theater: Do Not Let Past Costs Decide ;; Always Finish What You Paid For #O ;; Why Movies Are Getting Longer #N ;; Airports: The Best Investment for a Nation #O ;; We Have Come This Far, So Keep Going #O
+G: 이미 써 버린 비용에 얽매이지 말고 앞날을 기준으로 결정해야 한다. ;; 한번 시작한 일은 끝까지 해내야 한다. #O ;; 영화는 후기를 확인한 뒤에 골라야 한다. #N ;; 정부는 공항 건설에 더 많이 투자해야 한다. #O ;; 돈을 쓰기 전에 예산을 세워야 한다. #N
+B: make decisions about the future ;; be recorded in detail #N ;; be forgotten by the young #N ;; teach us any lessons #N ;; cost us any more money #N
+B: admitting that the money was wasted ;; losing a good opportunity #O ;; paying the workers more #N ;; asking others for advice #N ;; saving a large amount of money #O
+U: leave the theater ;; give up a plan that is no longer worth it ;; go outside to get some fresh air #N ;; ask the owner for your money back #S ;; watch the movie at home later #N ;; finish what you have already begun #O
+O: Popcorn is often more expensive than the movie ticket itself. | 6
+I: 4 | But은 이미 돈을 냈다는 이유를 반박한다.
+I: 7 | they는 앞 문장의 정부와 회사를 받고, 쓴 돈이 많을수록 멈추기 어렵다고 덧붙인다.
+R: 3,6,8 | 남을지 떠날지 묻는 말에 답하고, The same mistake로 큰 규모의 예를 든 뒤, Yet으로 주장을 편다.
+M: Money that has already been (A) should not (B) what we do next. ;; spent/determine ;; spent/follow #N ;; saved/determine #O ;; borrowed/repeat #N ;; earned/celebrate #N
+K: 이미 써 버린 돈 때문에 그만두지 못하는 잘못을 지적하고, 지금 처음 시작한다면 고를 길인지 물어 결정하라고 권한다.
+
+@gossip|사회|2|
+Gossip has a [v:bad|good] name.
+We are told that decent people do not talk about others behind their backs.
+Yet researchers who recorded everyday conversations found that about two thirds of them [g:were|was|two thirds of them(복수)에 맞는 동사] about other people. || Yet when researchers listened to everyday conversations, they found that most of them [g:were|was|most of them(복수)에 맞는 동사] about other people.
+Only a small part of this talk was cruel.
+Most of it was [v:useful|harmful] information: who had moved, who was ill, who had kept a promise and who had not.
+Think of a group of a hundred people.
+You cannot watch all of them yourself, but you can learn from others [g:whom|which|사람을 묻는 의문사 whom] you can trust.
+Someone who cheats knows that the story will [v:spread|end], and this knowledge keeps many people [v:honest|dishonest].
+In this way, gossip works like a [v:cheap|costly] police force that never sleeps.
+That does not make every rumor [v:harmless|dangerous]. || Of course, not every rumor is [v:harmless|dangerous].
+False stories can ruin a life, and it is always worth [g:asking|to ask|be worth -ing] who is speaking and why.
+But a society without any talk about others would not be kinder; it would only be blind.
+T: the social function of gossip ;; ways to stop people from talking #O ;; how the police collect information #S ;; the best topics for a first conversation #N ;; why all gossip is cruel #O
+H: Why Gossip Is Not All Bad ;; Gossip: Always Cruel, Always Wrong #O ;; How to Become a Police Officer #S ;; Keep Your Promises, Lose Your Friends #N ;; Silence Makes a Kinder Society #O
+G: 남에 관한 이야기는 사회가 신뢰를 유지하도록 돕는 구실도 한다. ;; 남의 이야기는 어떤 경우에도 하지 말아야 한다. #O ;; 약속을 지키지 않는 사람은 처벌해야 한다. #S ;; 경찰의 수를 늘려야 범죄가 줄어든다. #N ;; 큰 집단일수록 서로에게 무관심해진다. #N
+B: keeps many people honest ;; makes people talk more loudly #N ;; helps them cheat again #O ;; brings the group together for meals #N ;; makes the story longer #N
+B: whom you can trust ;; how to tell a joke #N ;; when to go to sleep #N ;; where to buy food #N ;; what they had for lunch #N
+U: it would only be blind ;; People would not know whom they could trust. ;; People would lose their eyesight. #N ;; People would treat each other more kindly. #O ;; People would stop meeting one another. #N ;; People would no longer need the police. #O
+O: Police officers in many cities now ride bicycles instead of driving cars. | 6
+I: 3 | Yet은 점잖은 사람은 남의 말을 하지 않는다는 통념을 뒤집는다.
+I: 9 | In this way는 소문이 퍼질 것을 알기에 정직해진다는 앞 문장을 받는다.
+R: 3,6,10 | 통념을 Yet으로 뒤집고, 백 명의 집단을 떠올리게 하여 역할을 설명한 뒤, That으로 받아 한계를 덧붙인다.
+M: Although gossip is often (A), it helps people know whom to (B). ;; criticized/trust ;; criticized/marry #N ;; praised/trust #O ;; recorded/teach #N ;; ignored/punish #N
+K: 나쁘게만 여겨지는 남의 이야기가 누구를 믿을지 알려 주어 사회를 유지하는 구실을 한다고 설명하고, 거짓 소문의 위험도 덧붙인다.
+
+@volcanofarm|지리|2|
+A volcano seems to be the [v:last|first] place where anyone would want to live.
+Yet hundreds of millions of people [g:have|has|복수 주어 people에 맞는 동사] built their homes close to one.
+Are they brave, or simply careless?
+In most cases, neither answer is right.
+Volcanic ash contains many of the minerals that plants need, and over the years it breaks down into dark, [v:fertile|poor] soil.
+On the slopes of Mount Etna in Italy, farmers grow grapes, oranges, and nuts that do not taste the same anywhere else. || Around Mount Etna in Italy, the grapes and oranges are so good that farmers have [v:returned|disappeared] after every eruption.
+Hot springs attract tourists, and in Iceland the heat under the ground [g:warms|warming|주어 heat에 이어지는 동사] nearly every house.
+A large eruption may come once in several hundred years, but the harvest comes [v:every|no] year.
+For a family [g:deciding|decides|명사를 뒤에서 꾸미는 현재분사] where to live, the certain benefit weighs more than the [v:distant|daily] danger.
+Scientists today can often warn people days before an eruption, [g:which|what|앞 절을 받는 계속적 용법의 which] makes the choice a little less risky. || And because scientists can often give a warning days in advance, the choice has become a little less [v:risky|safe].
+Living near a volcano is thus not madness but a kind of bargain with the earth.
+T: reasons people choose to live near volcanoes ;; the process by which volcanoes are formed #N ;; ways to grow oranges in cold countries #S ;; how eruptions have destroyed great cities #O ;; the need to move people away from volcanoes #O
+H: A Bargain with the Earth: Life beside a Volcano ;; Run Away from the Mountain Now #O ;; Volcanoes Never Sleep #N ;; Why Icelanders Hate Winter #S ;; Grapes: The Secret of a Long Life #N
+G: 사람들이 화산 근처에 사는 것은 위험보다 이로움이 크다고 보기 때문이다. ;; 화산 근처에 사는 사람들은 위험을 알지 못한다. #O ;; 화산 폭발을 정확히 예측하는 것은 불가능하다. #O ;; 온천은 관절 건강에 도움이 된다. #N ;; 화산 지역의 관광 개발을 막아야 한다. #N
+B: a kind of bargain with the earth ;; a dream of brave travelers #N ;; a mistake that nobody repeats #O ;; an escape from modern life #N ;; a duty passed down by kings #N
+B: the harvest comes every year ;; nobody remembers the last one #N ;; the farms are never safe #O ;; tourists come only in summer #N ;; the ash never goes away #N
+U: a kind of bargain with the earth ;; accepting some danger in return for clear benefits ;; buying land at a very low price #N ;; selling oranges and grapes to tourists #S ;; refusing to believe what scientists say #O ;; paying the government for protection #N
+O: Italian food is loved by people all over the world. | 5
+I: 4 | neither answer는 앞 문장의 용감한가, 부주의한가 하는 두 답을 받는다.
+I: 11 | thus는 이로움과 줄어든 위험을 견준 앞 내용의 결론을 이끈다.
+R: 2,5,8 | Yet으로 통념을 뒤집어 물음을 던지고, 비옥한 흙과 온천이라는 까닭을 댄 뒤, 위험과 이로움을 견준다.
+M: People live near volcanoes because the (A) benefits seem greater than the (B) danger. ;; regular/rare ;; regular/daily #O ;; hidden/rare #N ;; small/constant #O ;; imagined/real #N
+K: 화산 근처에 사는 까닭을 비옥한 흙·온천·지열이라는 이로움과 드문 폭발의 위험을 견주어 설명한다.
+
+@spongecity|환경|2|
+When it rains in a forest, the ground drinks the water.
+When it rains in a city, the water has nowhere to go.
+Roads, roofs, and parking lots are [v:hard|soft], so the rain runs over them, picks up oil and dirt, and rushes into the pipes.
+If the rain is too heavy, the pipes [v:overflow|dry], and the streets turn into rivers. || In a heavy storm the pipes [v:overflow|dry], and cars float down the street.
+The usual answer has been [g:to build|build|be동사의 보어인 to 부정사] bigger pipes.
+Some cities, however, are trying the [v:opposite|same]: instead of getting rid of the water quickly, they want to slow it down.
+They replace asphalt with stones that let water [g:pass|to pass|사역동사 let의 목적격 보어] through, plant gardens on roofs, and turn empty lots into small ponds.
+The city begins to act like a [v:sponge|mirror].
+It takes in the rain when there is too much and gives it back when the weather is hot and dry.
+Such a city floods less often, and it is also cooler in summer and [v:greener|grayer] all year round. || Such a city is not only [v:safer|weaker] in a storm but also cooler in summer.
+It turns out [g:that|what|완전한 절을 이끄는 접속사 that] rain was never the enemy; the hard ground was.
+T: a new way for cities to deal with rain ;; the need for bigger pipes under the streets #O ;; how to build a house near a forest #N ;; the causes of dry weather in summer #N ;; the best plants for a small garden #S
+H: Let the City Drink the Rain ;; Bigger Pipes, Drier Streets #O ;; Why Forests Hate Rain #O ;; How to Wash Oil off the Road #S ;; Rain: The Greatest Enemy of Cities #O
+G: 도시는 빗물을 빨리 내보내기보다 머금도록 바뀌어야 한다. ;; 도시의 하수관을 더 크게 만들어야 한다. #O ;; 도시에 주차장을 더 많이 지어야 한다. #N ;; 비 오는 날에는 운전을 삼가야 한다. #S ;; 숲을 개발하여 도시를 넓혀야 한다. #N
+B: act like a sponge ;; look like a machine #N ;; grow without any plan #N ;; push the rain away #O ;; need more water from outside #O
+B: slow it down ;; sell it to farmers #N ;; heat it up #N ;; send it away faster #O ;; keep it off the roofs #O
+U: the ground drinks the water ;; Rain sinks into the soil. ;; Animals come to drink from the river. #N ;; The rain washes the soil away. #O ;; The forest becomes a lake. #N ;; Trees keep the rain from falling. #N
+O: Many people like to listen to the sound of rain when they sleep. | 5
+I: 6 | however는 더 큰 관을 짓는 흔한 답과 다른 길을 이끈다.
+I: 9 | It은 앞 문장의 스펀지 같은 도시를 받아, 물을 머금고 내주는 모습을 설명한다.
+R: 3,5,8 | 물이 갈 곳이 없는 까닭과 문제를 말한 뒤, 흔한 답과 새로운 답을 견주고, 스펀지 같은 도시의 효과를 말한다.
+M: Some cities reduce floods by letting the ground (A) rain instead of (B) it quickly. ;; absorb/removing ;; absorb/storing #O ;; block/removing #O ;; heat/drinking #N ;; follow/cleaning #N
+K: 빗물을 빨리 내보내는 대신 땅이 머금게 하는 도시가 홍수를 줄이고 더 시원하다고 설명한다.
+
+@spacing|교육|2|c
+The night before a test, students all over the world do the same thing: they drink coffee and read everything at once.
+It often [v:works|fails], at least until noon the next day. || In the short run it even [v:works|fails].
+Two weeks later, however, almost everything is [v:gone|clear].
+More than a hundred years ago, the psychologist Hermann Ebbinghaus discovered a better way.
+He learned long lists of meaningless syllables and tested [g:himself|him|주어와 목적어가 같을 때의 재귀대명사] again and again.
+What he found was that practice spread over several days lasted much [v:longer|shorter] than the same amount of practice in one sitting.
+The reason seems to be that forgetting a little is [v:useful|harmful].
+When we have to dig for a word that has almost slipped away, the memory comes back [v:stronger|weaker] than before.
+If we repeat it while it is still fresh, there is nothing [g:to dig|digging|명사를 꾸미는 to 부정사] for.
+So divide your two hours into four short sessions, and leave a day or two between them. || You should therefore cut a long session into short ones and leave a day between them.
+It may feel [v:slower|faster], but you will still know the words when summer comes.
+T: the advantage of spreading practice over time ;; the effects of coffee on sleep #S ;; the need to study all night before a test #O ;; how to make a list of new words #S ;; reasons tests should be abolished #N
+H: Study a Little, Wait a Little, Remember a Lot ;; One Long Night Is Enough #O ;; Forgetting Is Always the Enemy #O ;; Coffee: A Student's Best Friend #S ;; Why Tests Are Held in Summer #N
+G: 공부는 한꺼번에 몰아서 하지 말고 나누어 해야 한다. ;; 시험 전날에는 잠을 줄여서라도 공부해야 한다. #O ;; 외운 내용은 잊기 전에 곧바로 되풀이해야 한다. #O ;; 단어는 문장 속에서 익혀야 한다. #N ;; 시험의 횟수를 줄여야 한다. #N
+B: forgetting a little is useful ;; the brain never forgets #O ;; tests make us nervous #N ;; coffee keeps us awake #S ;; long lists are easier to learn #N
+B: leave a day or two between them || leave a day between them ;; finish them all in one night #O ;; drink coffee after each one #S ;; study a new subject every time #N ;; choose only the easy parts #N
+U: dig for a word ;; try hard to remember a word ;; look a word up in a dictionary #S ;; write a word on the ground #N ;; explain a word to another student #N ;; say a word again right away #O
+O: Coffee was first grown in Africa and later spread to other parts of the world. | 5
+I: 3 | however는 다음 날까지는 통한다는 말과 대비하여 2주 뒤의 결과를 말한다.
+I: 9 | 앞 문장에서 잊어 갈 무렵 떠올릴 때를 말한 뒤, 아직 생생할 때 되풀이하는 경우를 견준다.
+R: 3,5,7 | 두 주 뒤의 문제를 말하고, He로 심리학자를 받아 실험을 소개한 뒤, 그 까닭과 권유로 이어진다.
+M: Practice is remembered (A) when it is (B) over several days. ;; longer/divided ;; longer/delayed #N ;; shorter/divided #O ;; better/avoided #O ;; faster/copied #N
+K: 벼락치기는 오래가지 않으며, 조금 잊을 무렵 다시 떠올리도록 나누어 공부하면 기억이 오래간다고 권한다.
+
+@nostalgia|심리|2|
+In the seventeenth century, a Swiss doctor described a strange illness.
+Soldiers who served far from home could not eat or sleep, and some of them became seriously ill.
+He called it nostalgia, and for a long time doctors tried to [v:cure|cause] it.
+Today psychologists see the feeling in a much more [v:positive|negative] light. || Psychologists now have a far more [v:positive|negative] opinion of the feeling.
+In experiments, people [g:asked|asking|명사를 뒤에서 꾸미는 과거분사] to think about a warm memory felt closer to others and more hopeful about the future.
+Some of them even reported that the room felt [v:warmer|colder].
+Memories of this kind usually [v:include|exclude] other people: a grandmother in the kitchen, friends on a beach.
+They remind us [g:that|what|완전한 절을 이끄는 접속사 that] we have been loved and that our lives have a story.
+That is why nostalgia often visits us when we are [v:lonely|cheerful] or when our lives are changing.
+It is not a wish to run [v:back|ahead] into the past but a way of filling a bag before a long trip. || Looking back, it seems, is one way of [g:preparing|prepare|전치사 of 뒤의 동명사] for the road ahead.
+T: the positive role of nostalgia ;; the poor health of soldiers in Switzerland #S ;; the danger of living in the past #O ;; ways to heat a cold room #S ;; how to forget painful memories #N
+H: Looking Back to Move Forward ;; Nostalgia: An Illness without a Cure #O ;; Forget the Past, Be Happy #O ;; A Doctor Who Loved the Army #S ;; How to Cook like Your Grandmother #N
+G: 그리움은 마음을 약하게 하는 병이 아니라 앞날을 살아갈 힘을 준다. ;; 과거에 매달리면 현재를 즐길 수 없다. #O ;; 추억을 남기려면 사진을 많이 찍어야 한다. #N ;; 외로울 때는 새로운 사람을 만나야 한다. #N ;; 군인의 건강을 위해 휴가를 늘려야 한다. #N
+B: we are lonely ;; we are too busy #N ;; we meet new friends #O ;; we feel perfectly safe #O ;; we want to forget #N
+B: more hopeful about the future ;; less able to sleep #O ;; angry with their parents #N ;; tired of old stories #N ;; afraid of being alone #O
+U: filling a bag before a long trip || preparing for the road ahead ;; gaining strength from memories to face the future ;; packing clothes for a real journey #N ;; going back to the place where one was born #O ;; buying gifts for old friends #N ;; writing down a plan for the holidays #N
+O: Switzerland is also famous for its watches and its chocolate. | 4
+I: 4 | Today는 병으로 보던 옛 시각과 대비하여 오늘날의 시각을 이끈다.
+I: 9 | That is why는 추억이 사랑받았음을 일깨운다는 앞 문장을 까닭으로 받는다.
+R: 4,7,9 | 옛 시각 뒤에 오늘날의 실험을 들고, Memories of this kind로 추억의 성격을 말한 뒤, That is why로 결론을 잇는다.
+M: Nostalgia, once regarded as an (A), is now known to give people (B). ;; illness/hope ;; illness/pain #O ;; honor/hope #N ;; art/money #N ;; escape/fear #O
+K: 병으로 여겨지던 그리움이 다른 사람과의 유대를 일깨워 앞날에 대한 희망을 준다고 설명한다.
+
+@smell|과학|2|
+You open an old box, and a certain smell comes out.
+In an instant you are five years old again, standing in your grandfather's workshop.
+Photographs can also bring back the past, but they [v:rarely|always] do it so suddenly.
+Why is smell so [v:powerful|weak]? || What gives smell this special [v:power|weakness]?
+Part of the answer lies in the way the brain is built.
+Signals from the eyes and ears pass through a kind of central station [g:before|before to|절을 이끄는 접속사 before] they reach the areas that deal with feelings and memories.
+Signals from the nose take a [v:shorter|longer] road and arrive there almost directly.
+There is another reason as well.
+We see thousands of similar pictures every day, but many smells are met only a few times in a life, so they stay [g:tied|tying|주어의 상태를 나타내는 과거분사] to a single place or person. || Pictures repeat themselves all day long, while a particular smell may belong to only one place or person in our lives.
+Companies have [v:noticed|denied] this, and some hotels now use the same scent in every lobby.
+They hope that years later one breath will be enough to make a guest [v:remember|forget] the stay.
+T: why smells bring back memories so strongly ;; how to keep a hotel lobby clean #S ;; differences between old and new photographs #S ;; why pictures are better than smells for memory #O ;; ways to remove bad smells from a box #N
+H: One Breath Back to Childhood ;; Your Eyes Remember Best #O ;; How to Clean Grandfather's Workshop #S ;; Hotels without Any Smell #O ;; The Nose: The Slowest Sense #O
+G: 냄새는 뇌의 구조와 드문 경험 때문에 기억을 강하게 불러일으킨다. ;; 사진은 냄새보다 기억을 더 생생하게 되살린다. #O ;; 호텔은 향기보다 친절로 손님을 끌어야 한다. #N ;; 어린 시절의 기억은 대부분 정확하지 않다. #N ;; 오래된 물건은 자주 환기해야 한다. #N
+B: take a shorter road ;; are lost on the way #O ;; must wait for the eyes #O ;; become weaker with age #N ;; travel through the ears #N
+B: make a guest remember the stay ;; make a guest pay more money #N ;; help a guest fall asleep #N ;; clean the air in the lobby #N ;; keep a guest from coming back #O
+U: you are five years old again ;; You feel as if you had returned to your childhood. ;; You begin to act like a child. #N ;; You find a photograph taken when you were five. #S ;; You realize how old you have become. #N ;; You forget everything about your childhood. #O
+O: Good hotels usually change the towels in every room once a day. | 6
+I: 8 | another reason은 신호의 길이 짧다는 첫째 까닭 뒤에 둘째 까닭을 더한다.
+I: 7 | 눈과 귀의 신호가 중앙역을 거친다는 앞 문장과 대비하여 코의 신호를 말한다.
+R: 3,5,8 | 사진과 견주어 물음을 던지고, the answer로 뇌의 구조를 설명한 뒤, another reason으로 둘째 까닭을 댄다.
+M: Smells call up memories (A) because they reach the brain's memory areas more (B). ;; suddenly/directly ;; suddenly/slowly #O ;; rarely/directly #O ;; falsely/loudly #N ;; politely/often #N
+K: 냄새가 기억을 강하게 불러내는 까닭을 뇌로 가는 짧은 길과 드문 경험이라는 두 가지로 설명한다.
+
+@instrument|과학사|4|
+We like to say that scientists first ask questions and then build instruments to answer [g:them|it|복수 명사 questions를 받는 대명사].
+The history of science often runs in the [v:opposite|same] direction.
+Spectacle makers were grinding lenses to help old people read long before anyone thought of [g:pointing|point|전치사 of 뒤의 동명사] one at the sky.
+When the first microscopes appeared, nobody was looking for bacteria, because nobody [v:knew|denied] that there was anything to look for.
+The instrument came first, and the questions [v:followed|disappeared]. || First came the instrument, and only then came the questions.
+Something similar happens today when a machine that reads genes a thousand times faster [g:turns|turn|단수 주어 a machine에 맞는 동사] problems that once seemed silly into ordinary projects.
+An instrument, then, is not simply a servant that [v:obeys|teaches] our curiosity; it quietly tells us what to be curious about.
+This has a [v:darker|brighter] side as well.
+What our instruments cannot measure tends to be treated as if it did not exist.
+A wise scientist therefore asks from time to time not only what the instrument shows but also what it [v:leaves out|points out]. || It is therefore wise to ask now and then what the instrument is unable to show.
+T: how instruments shape the questions science asks ;; the high cost of modern scientific machines #N ;; why curiosity is no longer needed in science #O ;; methods of grinding glass for spectacles #S ;; the discovery of bacteria in drinking water #S
+H: Tools That Tell Us What to Ask ;; Questions Always Come First #O ;; How Old People Learned to Read #S ;; Throw Away the Microscope #N ;; Machines Show Us Everything There Is #O
+G: 도구는 물음에 답할 뿐 아니라 무엇을 물을지도 정하므로 그 한계를 살펴야 한다. ;; 과학자는 먼저 물음을 세운 뒤에 도구를 만들어야 한다. #O ;; 측정할 수 없는 것은 과학의 대상이 될 수 없다. #O ;; 안경의 발명은 독서 인구를 늘렸다. #S ;; 유전자 연구는 윤리적 논의를 거쳐야 한다. #N
+B: tells us what to be curious about ;; waits until we give it an order #O ;; hides our mistakes from others #N ;; makes our curiosity weaker #N ;; costs more than we can pay #N
+B: as if it did not exist ;; as the most important problem #O ;; as a gift from nature #N ;; with great respect #O ;; in the same way as the rest #O
+U: a servant that obeys our curiosity ;; a tool that only answers questions we already have ;; a person who works in a laboratory #N ;; a machine that has no use at all #N ;; a teacher who gives us new questions #O ;; a student who is eager to learn #N
+O: Reading in poor light does not cause lasting damage to the eyes, as many people believe. | 4
+I: 5 | The instrument came first는 안경과 현미경의 예를 묶어 정리한다.
+I: 8 | This has a darker side as well은 도구가 물음을 이끈다는 앞 문장을 받아 부작용으로 넘어간다.
+R: 3,5,7 | 반대 방향이라는 말을 안경과 현미경으로 받치고, 도구가 먼저라고 정리하며 오늘의 예를 든 뒤, then으로 결론을 이끈다.
+M: Scientific instruments do not just answer our questions; they (A) them, and may (B) what they cannot measure. ;; create/conceal ;; create/explain #O ;; ignore/conceal #N ;; delay/repeat #N ;; borrow/praise #N
+K: 물음이 도구를 낳는다는 통념을 뒤집어, 도구가 물음을 만들고 잴 수 없는 것을 가리기도 한다고 설명한다.
+
+@deadline|심리|2|c
+A professor once let his students choose their own deadlines for three papers.
+They could hand in all three on the last day of the course if they wanted.
+The other class was given three fixed dates, [g:spread|spreading|dates를 꾸미는 과거분사] evenly over the term.
+Which class did [v:better|worse]?
+We might expect the students with more [v:freedom|homework] to win, because they had more time to improve their work. || Freedom sounds like an [v:advantage|obstacle], since those students had more time to improve their work.
+In fact, the class with the fixed dates received higher grades.
+Among the free students, those who had set early dates for themselves did nearly as well, while those who had left everything to the end did [v:worst|best].
+The lesson is that knowing our own [v:weakness|strength] is half the solution.
+Most of us put things off, and a date far away in the future [g:makes|making|주어 date에 이어지는 동사] it easy.
+So do not write “finish the report by June” on your calendar.
+Break the work into small pieces, give each piece a date, and tell a friend [g:about|for|tell A about B] it. || Cut the job into small parts, give every part its own date, and let a friend [g:know|to know|사역동사 let의 목적격 보어].
+A long road is walked from one signpost to the next.
+T: the usefulness of setting several small deadlines ;; the best month to finish a report #S ;; reasons students should have complete freedom #O ;; how professors grade papers #S ;; the danger of telling friends about one's plans #O
+H: Small Deadlines, Better Results ;; More Freedom, Higher Grades #O ;; Why Professors Hate June #N ;; How to Walk a Long Road #S ;; Put It Off until the Last Day #O
+G: 큰일은 작게 나누고 저마다 마감일을 정해야 한다. ;; 마감일이 없어야 창의적인 결과가 나온다. #O ;; 학생에게 과제의 주제를 스스로 고르게 해야 한다. #N ;; 과제는 친구와 함께 하는 것이 효과적이다. #N ;; 달력에는 중요한 일만 적어야 한다. #S
+B: give each piece a date || give every part its own date ;; do the hardest one last #N ;; throw away the small ones #N ;; finish them all on the last day #O ;; keep them secret from others #O
+B: put things off ;; work too hard #N ;; like early mornings #N ;; plan everything carefully #O ;; forget our friends #N
+U: A long road is walked from one signpost to the next ;; A big task is finished by reaching one small goal after another. ;; Walking every day is good for your health. #N ;; You should ask the way when you are lost. #N ;; It is better to choose the shortest road. #N ;; The end of a task matters more than the way there. #O
+O: Many universities have started to offer courses on the Internet. | 6
+I: 6 | In fact는 자유로운 쪽이 이길 것이라는 예상과 다른 결과를 이끈다.
+I: 10 | So는 먼 마감일이 미루기를 쉽게 만든다는 앞 문장의 결론을 이끈다.
+R: 3,6,8 | 마음대로 정한 반과 다른 반을 견주어 묻고, In fact로 결과를 밝힌 뒤, The lesson으로 교훈과 권유를 잇는다.
+M: Because people tend to (A) their work, it helps to set several (B) dates. ;; delay/early ;; delay/secret #N ;; enjoy/early #N ;; finish/late #O ;; share/random #N
+K: 스스로 마감을 정한 반보다 고르게 나뉜 마감을 받은 반의 성적이 높았던 실험을 들어, 일을 나누고 마감일을 정하라고 권한다.
+
+@orange|의사소통|2|c
+Two sisters are fighting over the last orange in the kitchen.
+Their mother comes in, cuts it in half, and gives one piece to [g:each|every|단독으로 쓰이는 대명사 each].
+It looks like a [v:fair|cruel] solution.
+Then one girl squeezes the juice and throws the peel away, while the other scrapes the peel for a cake and throws the rest away.
+If someone had asked a single question, both could have had a [v:whole|half] orange. || One simple question would have given each of them a [v:whole|half] orange.
+This little story is often told to people who are learning to negotiate.
+In a conflict we usually hear what the other side [v:demands|gives]: a higher price, a bigger room, an earlier date.
+We rarely ask [g:why|which|완전한 절을 이끄는 의문부사 why] they want it.
+Behind two demands that cannot both be met, there are often two needs [g:that|what|선행사 needs를 받는 관계대명사 that] can. || Two demands may [v:clash|match] even when the needs behind them do not.
+So before you divide anything, ask “Why?” and listen to the answer.
+Splitting the difference is quick, but it can leave both sides [v:hungry|satisfied].
+T: the importance of asking about needs in a conflict ;; the health benefits of oranges #S ;; the best way to cut fruit equally #O ;; how to bake a cake with orange peel #S ;; why sisters fight more than brothers #N
+H: Ask Why Before You Cut the Orange ;; Half and Half: Always the Best Answer #O ;; Cakes That Children Love #S ;; Never Throw the Peel Away #S ;; Demand More, Get More #O
+G: 갈등을 풀 때는 요구 뒤에 있는 까닭을 먼저 물어야 한다. ;; 다툼이 생기면 똑같이 나누는 것이 가장 좋다. #O ;; 부모는 아이들의 다툼에 끼어들지 말아야 한다. #N ;; 협상에서는 처음에 높은 값을 불러야 한다. #O ;; 과일은 껍질까지 먹는 것이 건강에 좋다. #S
+B: why they want it ;; how old they are #N ;; what they had before #N ;; when they will leave #N ;; who told them so #N
+B: leave both sides hungry ;; make both sides happy #O ;; save the whole orange #O ;; take a very long time #O ;; teach children to cook #N
+U: cut it in half || cuts it in half ;; divide it equally without asking what each side needs ;; make the problem twice as big #N ;; use a sharp knife in the kitchen #N ;; keep the bigger part for oneself #O ;; find out what each side really wants #O
+O: Oranges are grown mostly in warm countries such as Brazil and Spain. | 6
+I: 6 | This little story는 앞에서 말한 오렌지 이야기 전체를 받는다.
+I: 10 | So는 요구 뒤의 필요는 함께 채울 수 있다는 앞 문장의 결론을 이끈다.
+R: 4,6,8 | Then으로 나눈 뒤의 일을 말하고, This little story로 받아 협상으로 넓힌 뒤, 까닭을 묻지 않는 문제를 짚는다.
+M: In a conflict, it is better to understand each side's (A) than simply to (B) what they demand. ;; needs/divide ;; needs/hide #N ;; age/divide #N ;; mistakes/repeat #N ;; words/increase #O
+K: 오렌지를 반으로 나눈 이야기로, 요구를 나누기 전에 까닭을 물으면 양쪽을 다 만족시킬 수 있다고 권한다.

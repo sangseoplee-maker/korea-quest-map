@@ -2,6 +2,8 @@
 import re
 from core import *
 
+import eng_more as M_
+
 GEN = []
 NM = [('Kevin', 'M'), ('Brian', 'M'), ('Daniel', 'M'), ('Jason', 'M'), ('Peter', 'M'), ('Tom', 'M'), ('Emily', 'W'), ('Sarah', 'W'), ('Amy', 'W'), ('Grace', 'W'), ('Julia', 'W'), ('Kate', 'W')]
 JF = lambda n: '이' if n in ('Brian', 'Tom', 'Daniel', 'Jason', 'Kevin') else '가'
@@ -52,10 +54,14 @@ ANN = [
 ]
 
 
+ANN += M_.ANN
+
+
 @lg(1, '목적 파악', 1, 1, 'however, so, please 뒤에 말하는 목적이 나오는 일이 많다.')
 def purpose(g):
     a = g.choice(ANN); s = g.choice('MW'); n = g.choice([x for x, y in NM if y == s]); i = g.randrange(5); f = lambda t: t.format(n=n, d1=DAY[i], d2=DAY[i + 1]); scr = [[s, f(' '.join([a[1]] + a[2]))]]
-    b = ko(g, a[3], a[4], f'담화의 중심은 “{f(a[2][1]).split(". ")[0]}.”이다.')
+    core = next(x for x in re.split(r'(?<=[.!?]) ', f(a[2][1])) if x.startswith(f(a[5]) if len(a) > 5 else ''))
+    b = ko(g, a[3], a[4], f'담화의 중심은 “{core}”이다.')
     return dict(v=a[0], q=f'다음을 듣고, {"남자" if s == "M" else "여자"}가 하는 말의 목적으로 가장 적절한 것을 고르시오.', b=b, scr=scr, key='말하는 사람이 듣는 사람에게 바라거나 알리려는 한 가지를 찾는다.', app='인사말은 흘려 듣고, 둘째와 셋째 문장에 집중한다.')
 
 
@@ -84,9 +90,12 @@ OP = [
 ]
 
 
+OP += M_.OP
+
+
 @lg(2, '의견 파악', 2, 1, 'I think, I believe, That is why 뒤에 의견이 나온다. 상대의 말은 의견이 아니다.')
 def opinion(g):
-    o = g.choice(OP); s = g.choice('MW'); q = 'W' if s == 'M' else 'M'; m, w = duo(g); nm = {'M': m, 'W': w}; r = o[4][:]; v = g.randrange(3)
+    o = g.choice(OP); s = g.choice('MW'); q = 'W' if s == 'M' else 'M'; m, w = duo(g); nm = {'M': m, 'W': w}; r = o[4][:]; v = g.choice([1, 2] if o[0] in M_.WORRY else [0, 2])
     if v == 0: L = [(q, f'Hi, {nm[s]}. You know what? {o[2]}'), (s, f'Really, {nm[q]}? I am not sure that is a good idea.'), (q, 'Why do you say that? A lot of people do the same thing.'), (s, f'{o[3]} For one thing, {r[0]}.'), (q, 'Hmm, I have never thought about it that way.'), (s, f'Also, {r[1]}.'), (q, 'That makes sense. Maybe I should change my habit.'), (s, 'You should. I am sure you will feel the difference soon.')]
     elif v == 1: L = [(s, f'{nm[q]}, you look worried. What is the matter?'), (q, o[2]), (s, f'I see. I read an article about {o[1]} last week.'), (q, 'Oh, what did it say?'), (s, f'It said that {r[0]}. I totally agree with that. {o[3]}'), (q, 'Is it really that important?'), (s, f'I think so. Besides, {r[1]}.'), (q, 'Okay, I will keep that in mind. Thank you for your advice.')]
     else: L = [(q, f'Do you have a minute, {nm[s]}? I want to talk about {o[1]}.'), (s, 'Sure. What is on your mind?'), (q, o[2]), (s, f'Well, in my opinion, {o[3][0].lower() if not o[3].startswith("I ") else o[3][0]}{o[3][1:]}'), (q, 'What makes you think so?'), (s, f'It is because {r[0]}. I learned this from my own experience.'), (q, 'I guess you have a point.'), (s, f'And {r[1]}. So please give it some thought.')]
@@ -263,9 +272,10 @@ SH = [
     ('volunteer', "I heard you volunteer at the animal shelter. What do you do there?", "I usually clean the cages and feed the dogs. Do you want to join me this {d}?", 'I would love to. What should I bring?', ['I am allergic to that kind of food.', 'The shelter closed two years ago.', 'You should clean your room first.', 'No, I have never owned a cat.']),
     ('tour', "Excuse me. What time does the next city tour bus leave?", "It leaves at {t}, but there are only two seats left.", 'I will take both of them, please.', ['I left the bus an hour ago.', 'The city is famous for its food.', 'You should have come earlier, driver.', 'It arrived right on time yesterday.']),
 ]
+SH += M_.SH
 VAR = lambda g: dict(c=g.choice(['black', 'blue', 'green', 'red', 'gray']), d=g.choice(DAY), t=g.choice(['five', 'six', 'seven', 'eight']) + g.choice(['', ' thirty']), k=g.choice(['Mark', 'Chris', 'Eric', 'Ben']), l=g.choice(['Smith', 'Lee', 'Brown', 'Kim', 'Wilson']), b=g.choice(['12', '40', '71', '105']), n=g.choice(['two', 'three', 'four']), f=g.choice(['fourth', 'fifth', 'sixth']), r=g.choice(['son', 'daughter', 'neighbor', 'husband']), i=g.choice(['wallet', 'watch', 'belt', 'hat']), m=g.choice([n for n, s in NM if s == 'M']), w=g.choice([n for n, s in NM if s == 'W']))
 WHO = {'M': '남자', 'W': '여자'}
-SEX = {'wifi': 'M', 'baker': 'M', 'late': 'W', 'movie': 'W', 'homework': 'W', 'garden': 'M', 'concert': 'M', 'coat': 'M'}
+SEX = {'zoo': 'W', 'wifi': 'M', 'baker': 'M', 'late': 'W', 'movie': 'W', 'homework': 'W', 'garden': 'M', 'concert': 'M', 'coat': 'M'}
 
 
 STOP = set('about after again also always been before best both came cannot come could does done each else ever every feel first from gave give going gone good great have haven hear here into just know last leave like little look make many maybe more much must need never next okay only other over please really right said same should some soon such sure take than thank thanks that their them then there these they thing think this those three time today told took tomorrow very want wanted well were what when where which will with would yesterday your yours'.split())
@@ -303,9 +313,13 @@ LO = [
 ]
 
 
+LO += M_.LO
+FST = {'schoolgarden': 'M', 'interviewold': 'W'}  # 부르는 말(Ms., Mr.) 때문에 먼저 말하는 사람이 정해진 대화
+
+
 @lg(13, '긴 대화의 응답', 3, 2, '마지막 두 마디에 답이 있다. 말하는 사람의 처지와 제안을 확인한다.', 3)
 def longr(g):
-    x = g.choice(LO); v = VAR(g); fst = g.choice('MW'); m, w = duo(g); o = 'W' if fst == 'M' else 'M'; nm = {'M': m, 'W': w}
+    x = g.choice(LO); v = VAR(g); fst = FST.get(x[0]) or g.choice('MW'); m, w = duo(g); o = 'W' if fst == 'M' else 'M'; nm = {'M': m, 'W': w}
     v.update(a=nm[fst] if x[1][0].startswith('Hi, {b}') or '{b}' in x[1][0] else nm[o], b=nm[o] if '{b}' in x[1][0] else nm[fst]); f = lambda t: t.format(**v); no = g.choice([13, 14]); L = talk(fst, *map(f, x[1])); a = fst
     b = shuffle_choices(g, (f(x[2]), f'상대방의 마지막 말 “{f(x[1][-1]).split(". ")[-1]}”에 대한 알맞은 답이다.'), [(f(y), noans(f(y), ' '.join(map(f, x[1])), f(x[1][-1])), '대화 상황 오해') for y in x[3]])
     return dict(v=x[0], no=no, unit='긴 대화의 응답', q=f'대화를 듣고, {WHO[o]}의 마지막 말에 대한 {WHO[a]}의 응답으로 가장 적절한 것을 고르시오.', b=b, scr=L, key='대화의 문제와 해결책을 정리한 뒤 마지막 말에 답한다.', app='“누가 무엇을 해 줄 수 있는가”를 한 줄로 적는다.')
@@ -328,9 +342,12 @@ SI = [
 ]
 
 
+SI += M_.SI
+
+
 @lg(15, '상황에 적절한 말', 3, 1, '마지막 문장 “So, … wants to …”가 그대로 답이 된다.', 3)
 def situation(g):
-    x = g.choice(SI); v = VAR(g); m, w = duo(g); m2 = g.choice([n for n, s in NM if s == 'M' and n != m]); a, b_ = (m2, m) if x[0] in ('cleanroom', 'parkdog', 'newmember') else (m, w); v.update(a=a, b=b_); f = lambda t: t.format(**v); s = g.choice('MW')
+    x = g.choice(SI); v = VAR(g); m, w = duo(g); m2 = g.choice([n for n, s in NM if s == 'M' and n != m]); w2 = g.choice([n for n, s in NM if s == 'W' and n != w]); a, b_ = (m2, m) if x[0] in ('cleanroom', 'parkdog', 'newmember') else {'MW': (m, w), 'WM': (w, m), 'WW': (w2, w)}[M_.SIG.get(x[0], 'MW')]; v.update(a=a, b=b_); f = lambda t: t.format(**v); s = g.choice('MW')
     lst = f(x[1]).split('So, ')[-1]
     b = shuffle_choices(g, (f(x[2]), f'“{lst}”라고 했으므로 이 말이 알맞다.'), [(f(y), f'{a}{JF(a)} 하려는 말이 아니다. 상황의 마지막 문장은 “{lst}”이다.', '상황 오해') for y in x[3]])
     return dict(v=x[0], q=f'다음 상황 설명을 듣고, {a}{JF(a)} {b_}에게 할 말로 가장 적절한 것을 고르시오.', b=b, scr=[[s, f(x[1]) + f' In this situation, what would {a} most likely say to {b_}?']], key='상황의 끝부분에 나오는 바람(wants to)을 말로 바꾼다.', app='앞부분은 배경이므로 마지막 두 문장에 힘을 준다.')
@@ -351,6 +368,9 @@ ST = [
     ('festival', 'festivals that celebrate nature', '자연을 기념하는 축제', {'flowers': 'flowers are celebrated in spring festivals where whole towns decorate their streets', 'snow': 'snow festivals invite artists to build giant statues out of ice', 'the moon': 'the moon is honored in autumn when families share round cakes', 'rice': 'rice festivals thank the land for a good harvest', 'the sea': 'the sea is remembered in coastal towns with boat parades', 'light': 'light festivals brighten the darkest nights of winter'}),
     ('travel', 'ways to travel in an eco-friendly way', '친환경 여행 방법', {'taking trains': 'taking trains instead of planes greatly cuts the gas you produce', 'packing light': 'packing light helps because heavier vehicles burn more fuel', 'carrying a bottle': 'carrying a bottle means you do not have to buy water in plastic', 'eating local food': 'eating local food supports farmers and shortens the distance food travels', 'reusing towels': 'reusing towels in hotels saves a surprising amount of water', 'staying longer': 'staying longer in one place reduces moving around'}),
 ]
+
+
+ST += M_.ST
 
 
 @lg(16, '담화의 주제', 2, 2, '첫 문장과 마지막 문장에서 주제를, 가운데에서 예를 찾는다.')

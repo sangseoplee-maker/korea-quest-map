@@ -38,7 +38,7 @@ def load(fn='eng_pas.txt'):
     return P
 
 
-PS = load() + load('eng_classic.txt')
+PS = load() + load('eng_pas2.txt') + load('eng_classic.txt')
 GRADE = [0]  # build에서 학년을 넣으면 그 학년 수준의 지문만 고른다
 LVG = {0: (1, 2, 3, 4), 1: (1, 2), 2: (1, 2, 3), 3: (2, 3, 4)}
 

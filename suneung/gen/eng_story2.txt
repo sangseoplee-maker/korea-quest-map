@@ -1,0 +1,207 @@
+@telescope|f
+1: {a} was ten when she first looked through a telescope. It belonged to {b}, a retired teacher who lived at the end of the road. “What do you see?” [b:she] asked. {a} saw a small yellow ball with a ring around it. [a:She] was so surprised that she stepped back and nearly fell. From that night on, {a} visited the old house every clear evening.
+2: The visits went on for two years. Then one autumn {b} told her that [b:she] was moving to another city to live with her son. On their last night, the two of them sat in the garden without looking at the sky. {a} did not know what to say. [a:She] only asked who would take care of the telescope now.
+3: {b} smiled at the question and put a small key in the girl's hand. “There is a wooden box by your front door,” [b:she] said. {a} ran home and opened it. Inside were the telescope and a notebook full of dates and drawings. The last page was empty except for two words at the top: “Your turn.” [a:She] read them again and again.
+4: Fifteen years later, {a} stood on a stage to receive a prize for finding a new comet. When a reporter asked about her first teacher, [a:she] took an old notebook out of her bag. That evening [a:she] called a number she knew by heart. “I finally filled the last page,” she said. {b} laughed and asked her to read it aloud.
+F: {a}는 열 살 때 처음 망원경을 들여다보았다. ;; {a}는 스무 살 때 처음 망원경을 들여다보았다.
+F: {b}는 은퇴한 교사였다. ;; {b}는 은퇴한 천문대 직원이었다.
+F: {b}는 아들과 함께 살기 위해 다른 도시로 떠나기로 했다. ;; {b}는 새 직장을 얻어 다른 도시로 떠나기로 했다.
+F: 나무 상자는 {a}의 집 앞에 놓여 있었다. ;; 나무 상자는 {b}의 정원에 묻혀 있었다.
+F: 공책의 마지막 쪽에는 두 낱말만 적혀 있었다. ;; 공책의 마지막 쪽에는 별 그림이 그려져 있었다.
+F: {a}는 새로운 혜성을 발견하여 상을 받았다. ;; {a}는 망원경을 발명하여 상을 받았다.
+K: 망원경을 처음 본 뒤 두 해가 지나 헤어지게 되고, 마지막 밤에 열쇠를 받은 다음, 열다섯 해 뒤로 이어진다.
+
+@soup|m
+1: {a} had worked in the kitchen of a famous restaurant for a year, and all he had ever done was wash vegetables. The head chef, {b}, was known for his silence. One morning [a:he] could not wait any longer. “When will I be allowed to cook?” {a} asked. [b:He] looked at the young man for a while and said, “Make me an onion soup tomorrow.”
+2: {a} hardly slept that night. The next day he came in early with expensive cheese, French wine, and three kinds of herbs. [a:He] cooked for four hours and carried the bowl to the chef's table with both hands. {b} took one spoonful and put the spoon down. “I can taste everything,” [b:he] said, “except the onion.”
+3: His face burning, {a} threw the soup away and started again. This time he left the herbs and the wine on the shelf. He cut six onions and stood by the pan until they turned slowly from white to gold and from gold to brown. It took almost two hours, and [a:he] did not walk away even once.
+4: {b} came over without being called, because the whole kitchen smelled sweet. [b:He] finished the bowl and wiped it with a piece of bread. “For a year you have held onions every day,” he said, “but today you finally listened to one.” From the following Monday, {a} had a pan of his own. Even now, when new cooks ask [a:him] for advice, he hands them an onion.
+F: {a}는 1년 동안 채소 씻는 일만 했다. ;; {a}는 1년 동안 수프 끓이는 일만 했다.
+F: {b}는 말이 적기로 유명했다. ;; {b}는 농담을 잘하기로 유명했다.
+F: {b}는 첫 번째 수프에서 양파 맛이 나지 않는다고 말했다. ;; {b}는 첫 번째 수프가 너무 짜다고 말했다.
+F: {a}는 두 번째 수프에 와인과 허브를 넣지 않았다. ;; {a}는 두 번째 수프에 와인을 더 많이 넣었다.
+F: {b}는 두 번째 수프를 남김없이 먹었다. ;; {b}는 두 번째 수프를 맛보지 않았다.
+F: {a}는 다음 월요일부터 직접 요리하게 되었다. ;; {a}는 다음 월요일에 식당을 그만두었다.
+K: 수프를 만들어 보라는 말을 들은 뒤, 첫 번째 수프에서 지적을 받고, 두 번째 수프를 끓인 다음, 인정을 받는다.
+
+@swim|f
+1: {a} and {b} had been rivals since middle school. In every race, one of them came first and the other second. {a} knew the other girl's best times better than her own birthday. At the national meet, they stood side by side at the starting blocks. [a:She] did not say hello, and neither did [b:she].
+2: The horn sounded, and they dived in. At the last turn {a} was slightly ahead. Then a terrible pain shot through her leg. [a:She] tried to kick, but the leg would not move. Water filled her mouth, and she began to sink. In the next lane, {b} was only ten meters from the finish. [b:She] saw the empty space beside her and stopped.
+3: Without a second thought, {b} crossed under the rope and lifted the other girl's head above the water. The crowd went quiet as the two of them reached the wall long after everyone else. {a} could not speak. [a:She] only held on to the arm around her shoulders. “You have never been this slow,” {b} whispered, and both of them began to laugh.
+4: Neither of them won a medal that day, but a photo of that moment was on the front page the next morning. {a} cut it out and put it on her wall. A month later [a:she] sent a message: “Do you want to train together?” The answer came in less than a minute. At the next national meet they shook hands before the race, and [a:she] did not even look at the clock when it was over.
+F: 두 사람은 중학교 때부터 경쟁자였다. ;; 두 사람은 전국 대회에서 처음 만났다.
+F: 두 사람은 출발하기 전에 인사를 나누지 않았다. ;; 두 사람은 출발하기 전에 악수를 했다.
+F: {a}는 경기 도중 다리에 통증을 느꼈다. ;; {a}는 경기 도중 팔을 다쳤다.
+F: {b}는 결승점을 앞두고 헤엄을 멈추었다. ;; {b}는 결승점에 가장 먼저 도착했다.
+F: 두 사람의 사진이 신문 1면에 실렸다. ;; 두 사람은 나란히 메달을 받았다.
+F: {a}가 함께 훈련하자고 먼저 제안했다. ;; {b}가 함께 훈련하자고 먼저 제안했다.
+K: 출발대에 나란히 선 뒤 경기 중에 사고가 나고, 물속에서 도움을 받은 다음, 이튿날과 한 달 뒤로 이어진다.
+
+@hands|f
+1: On the first day of the new school year, the teacher introduced {b}. “She cannot hear,” the teacher said, “but she reads faces better than anyone.” [b:She] waved shyly and took the seat next to {a}. {a} wanted to say something kind, but [a:she] did not know how. She just smiled and turned her eyes back to her book.
+2: For a week they wrote short notes to each other. {b} answered each one politely, but [b:she] always ate lunch alone. One day {a} saw her talking with her mother at the school gate. Their hands moved like birds, and {b} was laughing so hard that she had to hold on to the fence. [a:She] had never seen that face in the classroom.
+3: That night {a} searched the Internet for sign language videos. The movements looked easy, but her fingers got tangled again and again. [a:She] practiced in the bathroom, on the bus, and under her desk. After ten days, she could put together three short sentences. On Friday, her heart beating fast, [a:she] stood in front of her classmate at lunch.
+4: “My name is {a}. Your laugh is beautiful. Can I sit here?” she signed. {b} looked at her hands, then at her face. Her eyes filled with tears, and [b:she] pulled out the chair. She corrected one finger, very gently, and they both laughed. By the end of the year, half of the class could sign, and [a:she] was no longer the only one at that table.
+F: {b}는 소리를 듣지 못했다. ;; {b}는 앞을 보지 못했다.
+F: 두 사람은 처음에 짧은 쪽지를 주고받았다. ;; 두 사람은 처음에 전혀 연락하지 않았다.
+F: {b}는 교문에서 어머니와 이야기하며 크게 웃었다. ;; {b}는 교문에서 어머니와 다투었다.
+F: {a}는 인터넷 영상을 보며 수어를 익혔다. ;; {a}는 {b}에게 부탁하여 수어를 배웠다.
+F: {b}는 {a}의 손가락 모양을 고쳐 주었다. ;; {b}는 {a}의 수어를 알아보지 못했다.
+F: 학년이 끝날 무렵 반 학생의 절반이 수어를 할 수 있었다. ;; 학년이 끝날 무렵 {b}는 다른 학교로 옮겼다.
+K: 짝이 된 뒤 쪽지만 주고받다가, 교문에서 웃는 얼굴을 보고 수어를 연습한 다음, 점심시간에 말을 건넨다.
+
+@radio|m
+1: {b} had run a small radio repair shop for forty years, but these days nobody brought him radios. On a rainy afternoon, a young man named {a} came in with an old one wrapped in a towel. “It was my father's,” [a:he] said. “It has been silent since the day he died. Every other shop told me to throw it away.”
+2: {b} put on his glasses and opened the back of the radio. For a long time [b:he] said nothing. Then he pointed at a tiny black part. “They stopped making this thirty years ago,” he said. {a} nodded slowly and reached for the towel. But the old man held up one hand. “I did not say that I could not fix it. Come back in a week.”
+3: Every night that week, the light in the shop stayed on until late. When {a} returned, he noticed at once that the big radio in the window, the one with the gold letters, was gone. He looked at the empty space and then at the old man. “I did not need that one anymore,” {b} said. [b:He] turned the switch, and a warm voice filled the room.
+4: {a} listened with his eyes closed. It was the baseball channel that [a:his] father had never missed. When the game was over, he tried to pay, but {b} would not take the money. So [a:he] came back the next day with a small sign he had painted himself: “We fix what others throw away.” He put it in the empty window. Before the month was over, [a:he] was bringing the old man tea and asking how to hold a screwdriver.
+F: {b}는 40년 동안 라디오 수리점을 운영했다. ;; {b}는 수리점을 연 지 1년이 되지 않았다.
+F: 라디오는 {a}의 아버지가 쓰던 것이었다. ;; 라디오는 {a}가 시장에서 산 것이었다.
+F: {b}는 일주일 뒤에 다시 오라고 말했다. ;; {b}는 라디오를 고칠 수 없다고 말했다.
+F: 진열창에 있던 큰 라디오가 사라졌다. ;; 진열창에 큰 라디오가 새로 들어왔다.
+F: {b}는 수리비를 받지 않았다. ;; {b}는 수리비로 많은 돈을 요구했다.
+F: {a}는 직접 칠한 간판을 가져왔다. ;; {a}는 새 라디오를 선물로 가져왔다.
+K: 라디오를 맡긴 뒤 부품이 없다는 말을 듣고, 일주일 뒤 되찾은 다음, 이튿날부터 가게를 돕게 된다.
+
+@score|m
+1: {a} was a composer whom nobody knew. For three years he had been writing a symphony by hand, and at last it was finished. [a:He] put the pages in a brown bag and took the night train to the capital to show them to a conductor. Tired from the long work, he fell asleep before the train left the city.
+2: When he woke up, the train was already at the last station. [a:He] picked up the brown bag and hurried out. In the hotel he opened it and turned pale. There were only a shirt, a sandwich, and some carpenter's tools. The bag he had carried belonged to someone else, and [a:he] had not made a single copy of the music.
+3: Two hundred kilometers away, a carpenter named {b} was looking at a pile of paper covered with black dots. [b:He] could not read music, but he could see how many times each line had been erased and written again. “Nobody works this hard on something that does not matter,” he thought. There was no address, only a name. [b:He] took a day off and got on the next train to the capital.
+4: He asked at one music school after another until a guard recognized the name. {a} was sitting on the steps with his head in his hands when a stranger held out a brown bag. That winter, the symphony was played for the first time. In the front row sat {b}, wearing his only suit. When the applause began, [a:he] pointed not to himself but to the man in the front row.
+F: {a}는 3년 동안 손으로 교향곡을 썼다. ;; {a}는 석 달 만에 교향곡을 완성했다.
+F: {a}는 밤 기차를 타고 수도로 갔다. ;; {a}는 비행기를 타고 수도로 갔다.
+F: 바뀐 가방에는 목수의 연장이 들어 있었다. ;; 바뀐 가방에는 다른 사람의 악보가 들어 있었다.
+F: {b}는 악보를 읽을 줄 몰랐다. ;; {b}는 악보를 읽고 곡을 연주해 보았다.
+F: {b}는 하루 일을 쉬고 수도로 갔다. ;; {b}는 가방을 우편으로 보냈다.
+F: {b}는 맨 앞줄에서 공연을 보았다. ;; {b}는 공연에 오지 못했다.
+K: 악보를 들고 기차를 탄 뒤 가방이 바뀐 것을 알게 되고, 목수가 악보를 발견해 길을 나선 다음, 가방을 돌려준다.
+
+@election|f
+1: Two students were running for president of the student council. {a} had bright posters on every wall and a speech that made people laugh. {b} had only one small poster, written by hand. It said, “Tell me what you need.” [a:She] saw it on her way to class and thought that the election was already over.
+2: The next day, {a} passed the cafeteria and saw a long line. At the end of it sat {b} with a notebook. Students were telling her about broken lockers, cold classrooms, and a bus that never came on time. [b:She] wrote down every word. [a:She] stood behind a pillar and listened for twenty minutes. She realized that she had never asked anyone a single question.
+3: On the day of the speeches, {a} was called first. She took out the funny speech, looked at it, and put it back in her pocket. “I prepared many jokes for you,” [a:she] began, “but someone else prepared something better. She listened to you.” The hall became silent. Then [a:she] asked everyone to vote for the other candidate and walked off the stage.
+4: {b} won with almost every vote. That afternoon she knocked on her rival's door. “You know how to speak to people, and I only know how to listen,” [b:she] said. “This school needs both.” {a} thought about it for a moment and held out her hand. A week later the lockers were fixed, and [a:she] was the one who had talked the principal into it.
+F: {b}의 포스터는 손으로 쓴 것 한 장뿐이었다. ;; {b}의 포스터는 모든 벽에 붙어 있었다.
+F: {b}는 식당에서 학생들의 말을 받아 적었다. ;; {b}는 식당에서 학생들에게 간식을 나누어 주었다.
+F: {a}는 기둥 뒤에서 이야기를 들었다. ;; {a}는 줄을 서서 불편한 점을 말했다.
+F: {a}는 준비한 우스운 연설을 하지 않았다. ;; {a}는 준비한 우스운 연설로 큰 박수를 받았다.
+F: {b}는 거의 모든 표를 얻어 당선되었다. ;; {b}는 몇 표 차이로 떨어졌다.
+F: {b}가 {a}를 찾아가 함께 일하자고 했다. ;; {a}가 {b}를 찾아가 항의했다.
+K: 포스터를 본 다음 날 식당에서 깨달음을 얻고, 연설 날 상대를 추천한 다음, 당선된 뒤로 이어진다.
+
+@orchard|m
+1: When their father died, the brothers {a} and {b} inherited his apple orchard. They could not agree on anything. {a} wanted to cut down the old trees and plant a new kind that grew fast. {b} wanted to keep everything as it was. In the end [a:he] drew a line through the middle of the land, and each of them took one half.
+2: The first two years proved {a} right. His young trees gave twice as many apples, and trucks came to his gate every week. [a:He] looked over the line at the crooked old trees and shook his head. “You are farming memories,” he told his brother. [b:He] did not answer. He only went on cutting the dead branches, one by one.
+3: Then came the coldest spring in fifty years. In a single night, frost covered the valley. The next morning {a} walked among his trees and found the flowers black and soft. Not one of them had survived. On the other side of the line, however, the old trees, which bloomed two weeks later, had not yet opened a single flower. [a:He] sat down on the ground and covered his face.
+4: He felt a hand on his shoulder. {b} was standing there with a saw and a bundle of thin branches. “Father used to join young branches to old trees,” [b:he] said. “I have been practicing.” They worked side by side until dark. By the following autumn, new apples were hanging from old trees, and [a:he] could no longer find the line that he had drawn.
+F: 두 형제는 아버지에게서 사과 과수원을 물려받았다. ;; 두 형제는 함께 돈을 모아 사과 과수원을 샀다.
+F: {a}가 땅 가운데에 선을 그었다. ;; {b}가 땅 가운데에 선을 그었다.
+F: 처음 두 해 동안 {a}의 나무는 사과가 많이 열렸다. ;; 처음 두 해 동안 {a}의 나무는 사과가 거의 열리지 않았다.
+F: 서리가 내린 밤에 {a}의 꽃은 모두 얼었다. ;; 서리가 내린 밤에 {b}의 꽃은 모두 얼었다.
+F: 오래된 나무는 꽃이 2주 늦게 피었다. ;; 오래된 나무는 꽃이 2주 먼저 피었다.
+F: {b}는 가지를 접붙이는 연습을 해 왔다고 말했다. ;; {b}는 나무를 모두 베어 버리자고 말했다.
+K: 땅을 나눈 뒤 두 해 동안은 새 나무가 앞서지만, 서리로 꽃이 얼고 나서, 형제가 함께 접붙이기를 한다.
+
+@mural|f
+1: The wall behind the station had been gray for as long as anyone could remember. The city hired {a}, a young painter, to cover it with a picture of the sea. On the first morning, an old woman named {b} brought a folding chair and sat down across the street. [b:She] watched all day without saying a word. {a} felt her eyes on her back, and [a:she] did not like it.
+2: On the fifth day {a} could not stand it any longer. She climbed down the ladder and crossed the street. “Is there something wrong with my picture?” [a:she] asked. The old woman shook her head. “Nothing is wrong,” [b:she] said. “It is only that there used to be a flower market here. My mother sold roses right where your ladder is standing.”
+3: {a} went back to the wall, but the blue paint had already dried on her brush. That night she looked for old photographs in the city library. She found one from 1958: a row of tents, buckets full of flowers, and a woman with a little girl on her knee. [a:She] called the city office the next morning and asked for permission to change the plan.
+4: It took her three more weeks. When the cloth came down, there was no sea. People saw a market full of roses, and in the middle, a little girl laughing on her mother's knee. The folding chair across the street was empty, for {b} was standing in front of the wall. [b:She] touched the painted girl with one finger. {a} stood behind her, and this time it was [a:she] who watched without saying a word.
+F: 시에서 {a}에게 바다 그림을 맡겼다. ;; 시에서 {a}에게 꽃 시장 그림을 맡겼다.
+F: {b}는 접이식 의자에 앉아 온종일 지켜보았다. ;; {b}는 사다리를 잡아 주며 일을 도왔다.
+F: {b}의 어머니는 그곳에서 장미를 팔았다. ;; {b}의 어머니는 그곳에서 그림을 팔았다.
+F: {a}는 시립 도서관에서 옛 사진을 찾아냈다. ;; {a}는 {b}의 집에서 옛 사진을 찾아냈다.
+F: {a}는 계획을 바꾸기 위해 시청에 허락을 구했다. ;; {a}는 시청에 알리지 않고 그림을 바꾸었다.
+F: 완성된 그림에는 웃고 있는 여자아이가 있었다. ;; 완성된 그림에는 푸른 바다가 있었다.
+K: 지켜보는 눈길이 불편해 닷새째에 말을 걸고, 그날 밤 옛 사진을 찾은 다음, 3주 뒤 그림을 공개한다.
+
+@kite|m
+1: Every spring the village held a kite contest, and every spring {b} won it. His kites were made of silk and shaped like dragons. {a}, who was twelve, had no money for silk. [a:He] had two bamboo sticks, some flour paste, and a pile of old newspapers. His friends told him not to bother.
+2: {a} did not listen to them. He tested one kite after another on the hill behind his house. The first fell like a stone. The seventh flew for a minute. By the end of the month, he had made nineteen kites, and [a:he] knew exactly how long the tail had to be when the wind came from the sea. The twentieth stayed up until his arms hurt.
+3: On the day of the contest, the wind was much stronger than usual. The silk dragon rose first, and people cheered. But the wind caught its wide wings, and with a loud crack the frame broke. {b} watched it fall into the river. [b:He] stood there with the string in his hand. Above the empty sky, one small kite covered with old news was still climbing.
+4: {a} won the contest, but he did not feel like celebrating. [a:He] walked down to the river, pulled the wet dragon out of the water, and carried it to its owner. {b} looked at the boy's hands, which were covered with paste and small cuts. “How many did you make?” [b:he] asked. When he heard the number, he nodded slowly. The next spring there was only one kite from the two of them. It was a dragon made of newspaper, and [a:he] held the string.
+F: {b}의 연은 비단으로 만든 용 모양이었다. ;; {b}의 연은 신문지로 만든 용 모양이었다.
+F: 친구들은 {a}에게 애쓰지 말라고 말했다. ;; 친구들은 {a}에게 비단을 사 주었다.
+F: {a}가 처음 만든 연은 바로 떨어졌다. ;; {a}가 처음 만든 연은 가장 오래 날았다.
+F: 대회 날은 평소보다 바람이 강했다. ;; 대회 날은 바람이 거의 불지 않았다.
+F: {a}는 강에 빠진 연을 건져 주인에게 가져갔다. ;; {a}는 강에 빠진 연을 보고도 지나쳤다.
+F: 이듬해 봄 두 사람은 연 하나를 함께 만들었다. ;; 이듬해 봄 두 사람은 대회에 나가지 않았다.
+K: 대회를 앞두고 한 달 동안 연을 시험한 뒤, 대회 날 비단 연이 부러지고, 우승한 다음 강에서 연을 건져 준다.
+
+@recipe|f
+1: For her grandmother's eightieth birthday, {a} decided to make the pumpkin pie that the old woman had baked every autumn. Her grandmother's memory was fading, and nobody had written the recipe down. {a} tried it from memory. The pie looked right, but when [a:she] tasted it, something was missing.
+2: She called {b}, who had been her grandmother's best friend for sixty years. “I do not know the recipe,” [b:she] said, “but I know who sold her the spices.” She gave the name of a small shop near the harbor. {a} took the bus there the same afternoon. The owner, however, had passed the shop on to his son, and the son knew nothing about any pie.
+3: [a:She] was about to leave when he added, “There is a box of old order books in the back.” {a} sat on the floor and turned the pages until her fingers were gray with dust. Then she saw it. Every September, for thirty years, next to her grandmother's name, stood the same words: “cinnamon, ginger, and one small bag of black pepper.” [a:She] laughed out loud.
+4: On the birthday, {b} arrived early, and the three of them sat around the table. The old woman took a bite and closed her eyes. For weeks she had not remembered what day it was. “You put in the pepper,” she said softly. “Your grandfather always told me not to.” {b} reached for a napkin and wiped her eyes, for [b:she] had not heard that voice in a long time. [a:She] wrote the recipe down that same night.
+F: {a}는 할머니의 여든 살 생일에 파이를 만들기로 했다. ;; {a}는 자기 생일에 파이를 만들기로 했다.
+F: 할머니의 조리법은 적혀 있지 않았다. ;; 할머니의 조리법은 공책에 적혀 있었다.
+F: {b}는 향신료를 판 가게를 알려 주었다. ;; {b}는 파이 조리법을 알려 주었다.
+F: 가게는 주인의 아들이 물려받은 뒤였다. ;; 가게는 이미 문을 닫은 뒤였다.
+F: 빠진 재료는 후추였다. ;; 빠진 재료는 생강이었다.
+F: 할머니는 파이를 먹고 할아버지 이야기를 했다. ;; 할머니는 파이를 먹지 않았다.
+K: 맛이 빠진 파이를 만든 뒤 친구에게 가게를 소개받고, 주문 장부에서 재료를 찾은 다음, 생일을 맞는다.
+
+@seal|f
+1: {a} was walking her dog along the beach when it stopped and began to bark. A baby seal was lying between the rocks with a piece of fishing net around its neck. [a:She] wanted to run and pull the net off, but she remembered a sign she had seen at the harbor and called the number on it.
+2: Half an hour later a van arrived, and a woman jumped out. “I am {b} from the rescue center,” [b:she] said. “You did the right thing. If you had pulled the net, it could have cut deeper.” Together they covered the seal with a wet towel, and {a} held it still while the woman cut the net. The seal looked up at them with huge black eyes.
+3: It was too weak to go back to the sea that day, so they took it to the center. {a} went there every afternoon after school. At first [a:she] was only allowed to wash the buckets. Later {b} taught her how to cut fish and how to stay quiet so that the animal would not get used to people. “We are not making a pet,” [b:she] said. “We are giving it back.”
+4: On a cold morning in March, they opened the cage on the same beach. The seal moved to the edge of the water, turned its head once, and was gone. {a} was surprised to find that [a:she] was crying and smiling at the same time. On the way home she asked how one could become a rescue worker. {b} pointed at the bucket in her hand and answered that [a:she] had already started.
+F: {a}는 개와 함께 바닷가를 걷고 있었다. ;; {a}는 배를 타고 바다를 구경하고 있었다.
+F: 새끼 물범의 목에는 그물 조각이 감겨 있었다. ;; 새끼 물범의 다리에는 낚싯바늘이 박혀 있었다.
+F: {a}는 그물을 직접 떼어 내지 않고 전화를 걸었다. ;; {a}는 그물을 힘껏 잡아당겨 떼어 냈다.
+F: {a}는 처음에 양동이를 씻는 일만 했다. ;; {a}는 처음부터 물범에게 먹이를 주었다.
+F: {b}는 물범이 사람에게 익숙해지지 않게 하려고 했다. ;; {b}는 물범이 사람을 따르도록 길들이려고 했다.
+F: 물범은 3월의 추운 아침에 바다로 돌아갔다. ;; 물범은 구조 센터에서 계속 지내게 되었다.
+K: 물범을 발견해 전화한 뒤 구조대원이 그물을 자르고, 센터에서 돌본 다음, 봄에 바다로 돌려보낸다.
+
+@translator|m
+1: {a} had translated more than forty novels, but his name was printed in letters so small that hardly anyone noticed it. One day he received a book by {b}, a famous writer who had won many prizes. On page ninety, [a:he] stopped. In the story, a character crossed a bridge at sunset, yet two pages later the same bridge had been destroyed ten years before.
+2: {a} thought about it for a whole evening. A translator was not supposed to correct an author. Still, he wrote a short and polite letter. Weeks passed without an answer, and [a:he] began to regret it. Then, one Saturday morning, the doorbell rang. A tall man with a wet umbrella stood outside. “I am looking for the person who found my bridge,” [b:he] said.
+3: They sat at the kitchen table until midnight. {b} explained that the book had been read by three editors and two hundred critics. “They all told me it was perfect,” he said. “You are the only one who really walked through it.” [b:He] asked his host to read the next book before anyone else. {a} poured another cup of tea, because [a:he] did not trust his voice.
+4: The new novel came out the following year. {a} opened the package and looked, as he always did, for the small letters on the last page. [a:His] name was not there. Then he turned to the cover. Below the title, in letters of the same size, stood two names. [a:He] put the book on the shelf with the others, but he turned it so that the cover faced the room.
+F: {a}는 마흔 권이 넘는 소설을 번역했다. ;; {a}는 이 책을 통해 처음으로 번역을 했다.
+F: {a}는 소설 속 다리에 관한 잘못을 발견했다. ;; {a}는 소설 속 인물 이름의 잘못을 발견했다.
+F: {a}는 작가에게 짧고 정중한 편지를 썼다. ;; {a}는 작가에게 알리지 않고 내용을 고쳤다.
+F: {b}는 토요일 아침에 직접 찾아왔다. ;; {b}는 편지로 답장을 보냈다.
+F: {b}는 다음 책을 먼저 읽어 달라고 부탁했다. ;; {b}는 다음 책의 번역을 다른 사람에게 맡겼다.
+F: 새 소설의 표지에는 두 사람의 이름이 있었다. ;; 새 소설의 표지에는 작가의 이름만 있었다.
+K: 잘못을 발견한 뒤 편지를 쓰고, 찾아온 작가와 밤늦게까지 이야기한 다음, 이듬해 새 책이 나온다.
+
+@snowbus|m
+1: {a} had driven the number 9 bus for only two weeks. It was the last run of the evening, and snow was falling heavily on the mountain road. There was one passenger left, an old farmer named {b}. Halfway up the hill the wheels began to slide. [a:He] stepped on the brake, and the bus turned sideways and stopped with its back end over a ditch.
+2: “Do not touch the brake again,” said a calm voice behind him. {b} had walked to the front without holding on to anything. [b:He] looked at the road, then at the driver's white face. “I drove a milk truck up this hill for thirty winters,” he said. “Are there any sacks on this bus?” [a:He] remembered the bags of sand under the back seats.
+3: They went out into the wind and poured the sand in front of the wheels. Then {b} told him to drop to a low gear and to press the pedal as gently as if there were an egg under his foot. {a} held his breath. The wheels turned once, twice, and then they held. Inch by inch, the bus came back to the middle of the road, and [a:he] heard himself laugh.
+4: When they reached the last stop, the farmer put his coin in the box as usual. “You do not have to pay tonight,” {a} said. “I pay for the ride,” [b:he] answered. “The lesson was free.” All that winter, whenever snow fell, {a} checked the sand before he left the garage. And whenever a new driver joined the company, [a:he] put an egg on the desk and began his story.
+F: {a}는 9번 버스를 운전한 지 2주밖에 되지 않았다. ;; {a}는 9번 버스를 30년 동안 운전했다.
+F: 버스에는 승객이 한 명만 남아 있었다. ;; 버스에는 승객이 가득 타고 있었다.
+F: {b}는 예전에 우유 트럭을 몰았다. ;; {b}는 예전에 버스 회사를 운영했다.
+F: 두 사람은 바퀴 앞에 모래를 뿌렸다. ;; 두 사람은 구조대를 부르고 기다렸다.
+F: {b}는 평소처럼 요금을 냈다. ;; {b}는 요금을 내지 않고 내렸다.
+F: {a}는 새 운전사가 오면 이 이야기를 들려주었다. ;; {a}는 그날의 일을 아무에게도 말하지 않았다.
+K: 버스가 미끄러진 뒤 농부가 나서고, 모래를 뿌려 빠져나온 다음, 종점에 이르러 그 뒤의 일로 이어진다.
+
+@glasses|f
+1: {b} was the quietest child in {a}'s class. She never raised her hand, and her tests came back almost empty. Other teachers said that the girl was lazy. {a} was not so sure. During a lesson on birds, she noticed that [b:she] was the only one who had turned around to listen to a sparrow outside the window.
+2: That afternoon {a} tried something. She wrote a question on the board and asked the girl to answer it. Silence. Then [a:she] whispered the same question. {b} answered at once, and the answer was perfect. “Can you read what is on the board?” {a} asked. [b:She] looked down at her shoes. “I thought the board was gray for everybody,” she said.
+3: The next day {a} visited the girl's home. The father worked at two jobs and had never had time to take his daughter to an eye doctor. [a:She] did not blame him. She simply asked if she could go with the girl on Saturday. When the new glasses were ready, {b} walked out of the shop and stood still on the sidewalk. “Trees have leaves,” she said. “I mean, each one.”
+4: On Monday {b} moved to the front row, though now she did not need to. Her hand went up so often that the others began to groan. Many years later, {a} found a small package on her desk. There was a book about birds, and on the first page it said, “For the teacher who asked twice.” [a:She] took off her own glasses, for [a:she] could not see the words clearly anymore.
+F: 다른 교사들은 {b}가 게으르다고 말했다. ;; 다른 교사들은 {b}가 매우 뛰어나다고 말했다.
+F: {b}는 창밖의 참새 소리를 들었다. ;; {b}는 수업 중에 참새를 그렸다.
+F: {b}는 속삭여 들려준 질문에 바르게 답했다. ;; {b}는 속삭여 들려준 질문에 답하지 못했다.
+F: {b}의 아버지는 두 가지 일을 하고 있었다. ;; {b}의 아버지는 안과 의사였다.
+F: {a}는 토요일에 {b}와 함께 안경을 맞추러 갔다. ;; {a}는 {b}의 아버지에게 안경을 사 주라고 요구했다.
+F: 여러 해 뒤 {a}는 새에 관한 책을 선물로 받았다. ;; 여러 해 뒤 {a}는 새 안경을 선물로 받았다.
+K: 참새 소리에 귀 기울이는 아이를 눈여겨본 날 오후에 질문을 해 보고, 다음 날 집을 찾아가 안경을 맞춘 다음, 월요일과 여러 해 뒤로 이어진다.
+
+@clock|m
+1: The clock on the town hall had never been wrong. For fifty years {b} had climbed its two hundred steps every morning to wind it. Now his knees hurt, and the town had bought an electronic system. “From next week the clock will take care of itself,” said the mayor. {a}, the young engineer who had designed the system, thought that [b:he] would be pleased.
+2: Instead, the old man only asked to climb the tower one last time. {a} went with him out of politeness. On the way up, {b} touched the wall at certain places as if greeting friends. At the top [b:he] put his ear against the metal frame. “She runs fast when it rains,” he said. [a:He] smiled, for he had never heard anyone call a machine “she.”
+3: The new system was switched on the following Monday. For three weeks everything went well. Then the autumn rain began, and the clock started to run ahead: one minute, then four, then nine. Trains were missed, and people shouted at the town hall. {a} checked every wire and every line of code, but [a:he] could find nothing. Late at night, [a:he] remembered what he had heard at the top of the tower.
+4: He knocked on the old man's door before sunrise. {b} was already dressed. “The wooden floor swells when it is wet,” [b:he] explained on the stairs, “and it pushes the frame up by a hair.” They put a thin piece of leather under one leg, and the clock was right again. {a} never removed that piece of leather. In the manual he wrote for the next engineer, [a:he] added a line in capital letters: “Ask the person who listened.”
+F: {b}는 50년 동안 시계의 태엽을 감았다. ;; {b}는 5년 동안 시계의 태엽을 감았다.
+F: {a}는 전자 장치를 설계한 기술자였다. ;; {a}는 새로 뽑힌 시장이었다.
+F: {b}는 비가 오면 시계가 빨라진다고 말했다. ;; {b}는 비가 오면 시계가 멈춘다고 말했다.
+F: 새 장치는 처음 3주 동안 잘 작동했다. ;; 새 장치는 켠 날부터 고장이 났다.
+F: 나무 바닥이 젖으면 부풀어 틀을 밀어 올렸다. ;; 전선이 젖어 시계에 전기가 끊겼다.
+F: 두 사람은 다리 밑에 얇은 가죽 조각을 끼웠다. ;; 두 사람은 나무 바닥을 돌로 바꾸었다.
+K: 전자 장치로 바꾸기로 한 뒤 노인이 마지막으로 탑에 오르고, 장치를 켠 다음 가을비에 문제가 생기자, 노인을 찾아간다.

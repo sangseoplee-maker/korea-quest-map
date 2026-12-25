@@ -1,6 +1,7 @@
 """영어 독해 — 목적(18)·심경(19)·도표(25)·인물(26)·안내문(27·28)·장문(41~45)."""
 import os, re
 from core import *
+import eng_more
 from eng_read import SEC, MK, plain, opts, ANT, tagwhy
 
 GEN = []
@@ -40,6 +41,7 @@ PUR = [
     ('parkidea', 'Dear Mayor {s2},\nI have lived on Maple Street in {pl} for more than twenty years. My grandchildren visit me every weekend, and we often walk to Central Park. The park is lovely, but to get there we must cross a road with four lanes and no traffic light. Last {d1}, a boy on a bicycle was almost hit by a truck. Drivers do not slow down, and the nearest light is six hundred meters away. I strongly ask the city to put a traffic light at the entrance of the park before someone gets hurt.\nSincerely,\n{s}', '공원 앞 신호등 설치를 건의하려고', ['공원 내 자전거 이용 금지를 제안하려고', '도로 확장 공사에 반대하려고', '교통사고 목격자를 찾으려고', '공원 관리에 감사하려고', '트럭 통행 시간을 문의하려고'], 'to put a traffic light at the entrance'),
     ('jobaccept', 'Dear Mr. {s2},\nThank you for offering me the position of junior designer at {pl} Studio. I was impressed by the friendly people I met during the interview and by the creative work on your walls. I have thought about your offer carefully over the last few days. At the same time, I received an offer from a company that makes learning tools for children with disabilities, which is a field I have dreamed of since college. For this reason, I am sorry to say that I cannot accept your offer. I sincerely hope that we will have a chance to work together in the future.\nBest regards,\n{s}', '일자리 제안을 정중히 거절하려고', ['입사 지원 결과를 문의하려고', '면접 일정 변경을 요청하려고', '디자인 작업을 의뢰하려고', '채용 제안을 받아들이려고', '장애 아동을 위한 기부를 부탁하려고'], 'I cannot accept your offer'),
 ]
+PUR += eng_more.PUR
 PLN = ['Greenville', 'Riverside', 'Oakdale', 'Lakewood', 'Brighton', 'Fairview', 'Milltown', 'Westfield']
 
 
@@ -65,6 +67,7 @@ MOOD = [
     ('kitchen', '{n} was humming a song while {s} mixed the flour and sugar. The recipe was simple, and the whole evening was free. {S2} put the cake in the oven, sat on the sofa, and opened a book. The story was so good that {s} forgot about everything else. Suddenly, a sharp smell reached {p} nose. Gray smoke was coming out of the kitchen. {n} dropped the book and ran. {S2} could not see the oven, and the alarm began to scream. {P} hands shook as {s} tried to remember where the fire extinguisher was.', 'relaxed', 'panicked'),
     ('newschool', 'At lunch {n} sat at the end of a long table and pretended to read. It was {p} third day at the new school, and {s} had not talked to anyone. All around {o2}, people shared jokes that {s} did not understand. {S2} pushed {p} food around the plate and counted the minutes. “Is that a book about stars?” a voice asked. A girl with short hair sat down across from {o2}. “We have an astronomy club. We need one more member.” They talked until the bell rang. {n} walked to class with a light step, already looking forward to tomorrow.', 'lonely', 'cheerful'),
 ]
+MOOD += eng_more.MOOD
 MKO = dict(nervous='긴장한', delighted='기쁜', desperate='절박한', relieved='안도한', excited='들뜬', disappointed='실망한', frightened='겁먹은', lonely='외로운', touched='감동한', confident='자신 있는', embarrassed='창피한', sorrowful='슬픈', overjoyed='매우 기쁜', hopeful='기대에 찬', discouraged='낙담한', peaceful='평온한', annoyed='짜증 난', fearful='두려운', proud='뿌듯한', relaxed='느긋한', panicked='공포에 질린', cheerful='밝은', bored='지루한', jealous='질투하는', grateful='고마운', indifferent='무관심한', curious='궁금한', regretful='후회하는', satisfied='만족한', calm='차분한', angry='화난')
 POS = {'delighted', 'relieved', 'excited', 'touched', 'confident', 'overjoyed', 'hopeful', 'peaceful', 'proud', 'relaxed', 'cheerful', 'grateful', 'satisfied', 'calm'}
 
@@ -72,7 +75,7 @@ POS = {'delighted', 'relieved', 'excited', 'touched', 'confident', 'overjoyed', 
 @rd('심경 변화', 1, 1, '앞부분과 끝부분의 행동·말을 한 낱말의 감정으로 바꾸어 본다.')
 def mood(g):
     x = g.choice(MOOD); fem = g.random() < .5 or x[0] in (); n = g.choice(FEM if fem else MAL); D = dict(n=n, s='she' if fem else 'he', S2='She' if fem else 'He', o='her' if fem else 'his', o2='her' if fem else 'him', p='her' if fem else 'his', P='Her' if fem else 'His', S='Her' if fem else 'His'); t = x[1].format(**D); a, b = x[2], x[3]; sg = lambda e: e in POS
-    cand = [(p, q) for p in MKO for q in MKO if p != q and (p, q) != (a, b) and (sg(p) != sg(a) or sg(q) != sg(b))]; W = g.sample(cand, 3) + [(b, a)]
+    cand = [(p, q) for p in MKO for q in MKO if p != q and (p, q) not in ((a, b), (b, a)) and (sg(p) != sg(a) or sg(q) != sg(b))]; W = g.sample(cand, 3) + [(b, a)]
     k = f'처음에는 {MKO[a]} 상태였다가 마지막에는 {MKO[b]} 상태로 바뀌었다.'; f = lambda p: f'{p[0]} → {p[1]}'
     return dict(no=19, v=x[0], q=f'다음 글에 드러난 {n}의 심경 변화로 가장 적절한 것은?', pas=t, b=shuffle_choices(g, (f((a, b)), k), [(f(w), (f'처음과 끝의 감정이 뒤바뀌었다. ' if w == (b, a) else f'{MKO[w[0]]} → {MKO[w[1]]}의 흐름은 글에 드러나지 않는다. ') + k, '변화 순서 혼동' if w == (b, a) else '감정어 뜻 혼동') for w in W]), sol=k, key='글의 처음 두 문장과 마지막 두 문장에 감정의 단서가 있다.', app='긍정·부정의 방향을 먼저 정하면 선택지가 반으로 준다.')
 
@@ -157,9 +160,13 @@ def flyer(g):
 
 
 # ── 41·42 장문 ──
+def blocks(*fs):
+    for fn in fs: yield from re.split(r'(?m)^@', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), fn), encoding='utf-8').read())[1:]
+
+
 def loadlong():
     P = []
-    for blk in re.split(r'(?m)^@', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'eng_long.txt'), encoding='utf-8').read())[1:]:
+    for blk in blocks('eng_long.txt', 'eng_long2.txt'):
         L = [l.strip() for l in blk.split('\n') if l.strip()]; a = L[0].split('|'); d = dict(id=a[0], topic=a[1], S=[], lv=int(a[2]))
         for l in L[1:]:
             if l[:3] == 'H: ': d['H'] = opts(l[3:])
@@ -189,7 +196,7 @@ def long2(g):
 # ── 43~45 이야기 ──
 def loadstory():
     P = []
-    for blk in re.split(r'(?m)^@', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'eng_story.txt'), encoding='utf-8').read())[1:]:
+    for blk in blocks('eng_story.txt', 'eng_story2.txt'):
         L = [l.strip() for l in blk.split('\n') if l.strip()]; a = L[0].split('|'); d = dict(id=a[0], sex=a[1], F=[])
         for l in L[1:]:
             c, v = l[:3], l[3:]
