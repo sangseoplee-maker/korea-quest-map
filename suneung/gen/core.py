@@ -235,8 +235,9 @@ def bars(cats, series, unit='', w=300, h=170, names=None):
             b.append(txt(x + bw / 2 - 1, y - 4, r[i]))
     b.append(txt(4, 10, f'({unit})', 'start') if unit else '')
     if names:
-        for j, nm in enumerate(names):
-            b.append(f'<rect class="b{j + 1}" x="{w - 78 * (k - j)}" y="2" width="9" height="9"/>' + txt(w - 78 * (k - j) + 13, 10, nm, 'start'))
+        x = w - sum(24 + 12 * len(v) for v in names)
+        for j, v in enumerate(names):
+            b.append(f'<rect class="b{j + 1}" x="{x}" y="2" width="9" height="9"/>' + txt(x + 13, 11, v, 'start')); x += 24 + 12 * len(v)
     return svg(w, h, ''.join(b), '막대그래프')
 
 

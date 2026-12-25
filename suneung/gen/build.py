@@ -52,6 +52,7 @@ def make_bank(s, g, n, bank):
     else:
         if s == 'sci':
             for m in ('sci2', 'sci3', 'sci4', 'sci5', 'sci6'): importlib.import_module(m)  # 불러오면 sci.GEN에 더해진다
+        if s == 'soc': importlib.import_module('soc2')
         G = importlib.import_module(s).GEN; c = Counter()
         for _, w, a in G: c[a] += w
         A = {a: (SOC_W if s == 'soc' else SCI_W)[a] for a in c}; q = bench._largest(n, A)

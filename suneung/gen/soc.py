@@ -119,16 +119,26 @@ for n, (title, ga, gb) in enumerate(MIX):
 def S(t, f, why, trap='자료 해석'): return (t, f, why, trap)
 
 
+# 이 함정이 붙은 진술은 값을 계산하거나 기준에 맞추어 봐야 풀린다(나머지는 표를 읽거나 개념만 알면 된다).
+CALC = set('계산 과정/비율·수 혼동/기준 적용/분자·분모 뒤바꿈/비율·금액 혼동/절대·비교 우위 혼동/분모 오류/비용 비교/단리·복리 혼동/항 누락/1인당·전체 혼동/배수·증가율 혼동/양·비율 혼동/포기한 가치 누락/교역 조건 범위/단위 환산/비율의 단순 평균/비율·차이 혼동/여집합 누락/세액·세율 혼동/차·배 혼동/순편익 계산/기준 금액 오류/증가율·증가량 혼동/줄어든 양·남은 양 혼동/사적·사회적 비용 혼동/분모 변화/명목·실질 혼동'.split('/'))
+
+
+def hard(shown, right, sts):
+    """보이는 진술 가운데 계산이 필요한 것의 비율이 그 틀의 평균보다 높으면 한 단계 어렵게, 낮거나 답을 표에서 바로 읽을 수 있으면 쉽게 본다."""
+    f = lambda xs: sum(x.trap in CALC for x in xs) / len(xs); a, m = f(shown), f(sts)
+    return (a > m + .12) - (a < m - .12) - (not any(x.trap in CALC for x in right) and a < .7)
+
+
 def sg(area, unit, name, lv, w=1.0, tip='표의 제목과 단위를 먼저 읽는다.'):
     def deco(fn):
         def run(g):
-            r = fn(g); l = max(1, min(5, r.get('lv', lv) + g.choice([0, 0, 0, 1, -1]))); sts = pool(r['st'])
+            r = fn(g); l = r.get('lv', lv); sts = pool(r['st']); calc = any(s.trap in CALC for s in sts)
             if g.random() < .45 and len(sts) >= 4:
-                four = g.sample(sts, 4); b = bogi4(g, [(s.t, 1, s.why, '') if i < 2 else (s.f, 0, s.why, s.trap) for i, s in enumerate(four)]); k = '+'.join(sorted(s.k for s in four[:2])); q = r['q'] + ' 옳은 것만을 〈보기〉에서 고른 것은?'
+                four = g.sample(sts, 4); b = bogi4(g, [(s.t, 1, s.why, '') if i < 2 else (s.f, 0, s.why, s.trap) for i, s in enumerate(four)]); l += hard(four, four[:2], sts) if calc else g.choice([0, 0, 0, 1, -1]); k = '+'.join(sorted(s.k for s in four[:2])); q = r['q'] + ' 옳은 것만을 〈보기〉에서 고른 것은?'
             elif len(sts) >= 5:
-                b = tf5(g, sts); k = b['key']; q = r['q'] + ' 옳은 것은?'
+                b = tf5(g, sts); k = b['key']; five = [x for x in sts if x.t in b['ch'] or x.f in b['ch']]; l += hard(five, [x for x in five if x.k == k], sts) if calc else g.choice([0, 0, 0, 1, -1]); q = r['q'] + ' 옳은 것은?'
             else: raise Reject
-            return fin(area, unit, name, 's_' + fn.__name__, f's_{fn.__name__}_{r.get("v", 0)}_{k}', l, q, b, r['key'], r['app'], tip, r.get('pas', ''), r.get('fig', ''))
+            return fin(area, unit, name, 's_' + fn.__name__, f's_{fn.__name__}_{r.get("v", 0)}_{k}', max(1, min(5, l)), q, b, r['key'], r['app'], tip, r.get('pas', ''), r.get('fig', ''))
         run.__name__ = fn.__name__; GEN.append((run, w, area)); return run
     return deco
 
