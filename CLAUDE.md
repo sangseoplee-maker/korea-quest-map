@@ -32,6 +32,7 @@
 - 실제 지형(DEM): areas.json의 `dem: true` 지역은 build-areas가 AWS Terrain Tiles(terrarium z14)로 높이 격자 `e = [열, 행, ...미터]`(북→남, 서→동)를 넣음(`scripts/lib/dem.mjs`). 앱은 `map/terrain.ts`로 지형 메시 + 땅 그림(숲·모래·물, 가파른 곳 화강암, 산 위 기본 숲빛), 길·나무는 지형 위로. 울산바위 봉우리 줄·산비탈 바위 무더기는 `map/granite.ts`. 건물이 없어도 `e`가 있으면 실제 지도(샘플 지도로 안 바꿈). 출처 표기 '지형: Mapzen·AWS Terrain Tiles' 타일 경계의 빠진 값(0)은 `dem.mjs` `fillHoles`가 양옆 높이로 메움(북한산이 세로로 꺼져 있던 것).
 - 강원 명소 실물 크기 모형(`map/sights.ts`, DEM 지역만): 청간정·경포대·죽도정(팔작 누각, dioramaKit 지붕·기둥), 의상대·하조대·영금정(육각정), 신흥사 통일대불(청동 좌불)·낙산사 해수관음(입상, 바다 쪽), 흔들바위·비선대 너럭바위, 주전골·천불동 입구 비탈 바위벽, 하조대 바위섬 소나무. 근처 OSM 건물 상자는 지우고(`sightClears`) 핀은 모형 위로. 권금성·공룡능선·울산바위 봉우리는 `map/granite.ts`. 실제 지형 지역은 카메라가 바라보는 점을 땅 높이에 맞춤(`updateCamera`). 시험: `?debug3d`면 `window.__kqmCtrl`(focusAt·viewHGoal)
 - 해수욕장 물가: 모래사장(u 6)이 물과 닿는 곳에 밀려오는 파도 거품 띠·젖은 모래(`map/shore.ts`) — 바다·큰 호수만(궁궐 연못 둘레 모래길에 줄무늬가 생겨서)
+- 관광정보 탭 '전 세계 한국여행 커뮤니티'(`src/lib/communities.ts` 목록, `components/app/TalkLinks.tsx`): 레딧·트립어드바이저·PTT·Dcard·코네스트·한국관광공사 SNS 등 바깥 링크만(글을 긁거나 저장하지 않음, 회원 수는 적지 않음). 말별로 나누고 지금 화면 말이 먼저(한국어 화면은 영어 먼저), 지금 도시 전용 게시판이 앞으로
 - 장소 카드 'AI에게 물어보기'(`AskAI.tsx`): ChatGPT·Claude·Perplexity 링크에 장소 정보·맞춤 일정 질문을 실어 보냄(우리 서버로 AI 호출 없음), 복사 버튼
 - 지역 순서 = areas.json 순서(지역 고르기 목록). 스크립트의 `areaOf`는 첫 번째로 맞는 지역에 넣지만, 앱은 지역끼리 겹친 곳의 장소·카페·공연장·행사를 지도 네모(bbox) 안이면 양쪽 지도에 다 보여 줌(`inBbox`)
 - 생성 데이터(`public/*.json`, `public/areas`, `public/places`)는 GitHub Actions가 만듦 — 손으로 고치지 말 것

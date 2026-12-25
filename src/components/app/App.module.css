@@ -704,6 +704,69 @@
 .box:empty {
   display: none;
 }
+/* 전 세계 한국여행 커뮤니티 */
+.wwJump {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  border: 0;
+  border-radius: 14px;
+  padding: 11px 13px;
+  background: #e2f0f2;
+  color: var(--ink);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.wwJump small {
+  color: #46636a;
+}
+.talkSite {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 13px;
+}
+.talkSite:last-child {
+  border-bottom: 0;
+}
+.talkSite > small {
+  color: var(--mu);
+  line-height: 1.45;
+}
+.talkTop {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.talkTop b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.talkTop small {
+  flex: none;
+}
+.talkTop i {
+  flex: none;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 1px 7px;
+  background: #eef1f6;
+  color: #44506a;
+}
+.talkTop i[data-k="o"] {
+  background: #e3f4ea;
+  color: #1d6b43;
+}
 .liveRow,
 .freshRow {
   display: flex;

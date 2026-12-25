@@ -14,6 +14,7 @@ import { areaOptsL, pickL, placeNameL, useAppText } from "./appText";
 import { placeFocus, type Focus } from "./shared";
 import type { PlaceRef } from "./links";
 import { distM } from "./route";
+import { TalkLinks } from "./TalkLinks";
 import a from "./App.module.css";
 
 const WX_ICO = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️" } as const;
@@ -56,6 +57,7 @@ export default function InfoTab({
   const evRef = useRef<HTMLDivElement>(null);
   const liveRef = useRef<HTMLDivElement>(null);
   const placeRef = useRef<HTMLDivElement>(null);
+  const wwRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     void loadWeather().then(setWx);
@@ -129,7 +131,7 @@ export default function InfoTab({
         : [],
     [tour, area],
   );
-  const scrollTo = (r: React.RefObject<HTMLDivElement | null>) => r.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const scrollTo = (r: React.RefObject<HTMLElement | null>) => r.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return (
     <div className={a.page}>
@@ -262,6 +264,12 @@ export default function InfoTab({
           ))}
         </div>
 
+        <button className={a.wwJump} onClick={() => scrollTo(wwRef)}>
+          <b>{t.wwH}</b>
+          <span className={a.grow} />
+          <small>Reddit · Tripadvisor · PTT · コネスト ›</small>
+        </button>
+
         <section className={a.sec} ref={liveRef}>
           <div className={a.secHead}>
             <h3 className={a.h3}>{t.liveH}</h3>
@@ -358,6 +366,8 @@ export default function InfoTab({
             })}
           </div>
         </section>
+
+        <TalkLinks key={l} area={area} at={wwRef} />
 
         {fresh.length > 0 && (
           <section className={`${a.sec} ${a.box}`}>
