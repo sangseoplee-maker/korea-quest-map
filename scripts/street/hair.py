@@ -12,6 +12,7 @@ class Hair:
         from mathutils.bvhtree import BVHTree
 
         self.Vec = Vector
+        self.full = BVHTree.FromPolygons([Vector(a) for a in V], [list(map(int, q)) for q in quads])  # 귀까지 그대로
         V = V.copy()
         x, y, z = np.abs(V[:, 0]), V[:, 1] - EYE_Y, V[:, 2]
         near = sm(-0.075, -0.05, y) * sm(0.045, 0.03, y) * sm(-0.06, -0.04, z) * sm(0.045, 0.03, z)
@@ -22,11 +23,14 @@ class Hair:
         self.torso = None  # 옷 겉 (긴 머리가 어깨에 박히지 않게)
         self.memo = {}
 
-    def dist(self, P):
+    def dist_ear(self, P):
+        return self.dist(P, self.full)
+
+    def dist(self, P, tree=None):
         S = P.shape[:-1]
         Q = P.reshape(-1, 3)
         out = np.empty(len(Q))
-        f, W = self.t.find_nearest, self.Vec
+        f, W = (tree or self.t).find_nearest, self.Vec
         for i, p in enumerate(Q):
             q = W(p)
             l, n, _, d = f(q)

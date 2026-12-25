@@ -16,6 +16,7 @@ import FoodDex, { dishesFor, foodName, loadFoods, type Food } from "./FoodDex";
 import EventsPanel, { EventRow, type EventLabels, type EventRemind } from "./EventsPanel";
 import { eventPlace, eventTitle, isOn, loadEvents, todayKST, VENUE_ICON, VENUES, type CultureEvent } from "@/lib/events";
 import AvatarEditor from "./AvatarEditor";
+import AvatarStudio from "./AvatarStudio";
 import { cleanDeco } from "@/lib/shopDeco";
 import { BIZ_ICON, publicMerchants, type BizCat, type Coupon, type PublicMerchant } from "@/lib/biz";
 import AccountPanel, { type SignedUp } from "./AccountPanel";
@@ -2420,7 +2421,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
 
   // 아바타 모양 반영 (위치를 켰을 때만 지도에 보임)
   useEffect(() => {
-    ctrlRef.current?.setAvatar(meMode !== "off" ? look : null);
+    ctrlRef.current?.setAvatar(look, meMode !== "off");
     if (meMode !== "off" && gpsRef.current && meMode === "gps") ctrlRef.current?.setMe(gpsRef.current, true);
     else if (meMode === "traveler") ctrlRef.current?.setMe(travelerSpot(area.id), true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 지역이 바뀔 땐 지역 로딩 쪽에서 처리
@@ -3761,6 +3762,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           profile={profile}
           extra={
             <>
+              <AvatarStudio card look={look} locale={L} onChange={changeLook} />
               <TripPlan
                 locale={L}
                 t={t}
@@ -3811,8 +3813,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           share={presenceReady ? settings.share : undefined}
           onShare={toggleShare}
           labels={{
-            title: t("avatar"), name: t("name"), skin: t("skin"), hair: t("hair"), hairColor: t("hairColor"), eyes: t("eyes"),
-            outfit: t("outfit"), outfitColor: t("outfitColor"), hat: t("hat"), acc: t("acc"), pet: t("pet"), random: t("random"),
+            title: t("avatar"), name: t("name"), random: t("random"),
             done: t("done"), myLoc: t("myLoc"), privacy: t("locPrivacy"), close: t("close"), share: t("share"), shareHint: t("shareHint"),
           }}
           onChange={changeLook}

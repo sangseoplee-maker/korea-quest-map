@@ -1,0 +1,199 @@
+/* 아바타 고르기 (AvatarStudio.tsx) — 색·글자 크기는 QuestMap의 변수 */
+.card {
+  margin: 4px 0 10px;
+  padding: 10px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-md);
+}
+.bare {
+  margin: 0 0 8px;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.head h5 {
+  margin: 0;
+  font-size: var(--fs-base);
+}
+.card .fold {
+  border: 0;
+  background: none;
+  color: var(--mu);
+  font-size: var(--fs-sm);
+  padding: 6px 4px;
+}
+.poster {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.poster img {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: 0 0 auto;
+}
+.poster span {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.poster small,
+.sub {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--mu);
+  line-height: 1.45;
+}
+.poster b {
+  font-size: var(--fs-md);
+  color: var(--tx);
+}
+.stage {
+  position: relative;
+}
+.live {
+  position: relative;
+  height: min(300px, 42vh);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: #a9b0bb;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.live canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.25s ease;
+}
+.live img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+.tip {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  right: 92px;
+  font-size: var(--fs-xs);
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+.stage .zoom {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: rgba(20, 24, 40, 0.62);
+  color: #fff;
+  font-size: var(--fs-sm);
+}
+.tabs {
+  display: flex;
+  gap: 2px;
+  margin: 8px 0;
+  border-bottom: 1px solid var(--bd);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs button {
+  flex: 1 0 auto;
+  padding: 8px 6px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--mu);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+.tabs .tabOn {
+  color: var(--tx);
+  font-weight: var(--fw-x);
+  border-bottom-color: var(--ac);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chips button {
+  min-height: 32px;
+  padding: 4px 11px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--tx);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+.chips .on {
+  background: var(--tx);
+  border-color: var(--tx);
+  color: var(--panel-solid);
+}
+.faces {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.faces button {
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: #a9b0bb;
+  aspect-ratio: 1;
+  line-height: 0;
+}
+.faces img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.faces .faceOn {
+  border-color: var(--ac);
+}
+.lab {
+  display: block;
+  margin: 10px 0 5px;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-b);
+  color: var(--mu);
+}
+.sw {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 2px;
+}
+.sw button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(127, 127, 127, 0.45);
+}
+.sw .swOn {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+}

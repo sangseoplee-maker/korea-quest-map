@@ -2,7 +2,7 @@
  *  모형·그림은 scripts/street/human.py (바탕 얼굴은 CC0, 특정 인물 아님). 걷기를 시작할 때 한 사람 치만 받음 */
 import * as THREE from "three";
 import type { AvatarLook } from "@/lib/avatar";
-import { HAIR_COLORS, OUTFIT_COLORS } from "@/lib/avatar";
+import { OUTFIT_COLORS, REAL_HAIR, faceOf, hairFor } from "@/lib/avatar";
 import { url } from "./assets";
 import { BONE, Gait, type GaitIn } from "./gait";
 import { streetMaterial } from "./lit";
@@ -18,12 +18,16 @@ interface Head {
 interface Body {
   geo: Map<string, THREE.BufferGeometry>;
   rest: THREE.Vector3[];
-  skin: number[];
-  eye: number[];
   hats: Record<string, number[]>;
+  hair: THREE.Texture;
+}
+/** 고른 사람의 얼굴: 머리·눈·속눈썹 모형과 피부 그림 */
+interface Face {
+  geo: Map<string, THREE.BufferGeometry>;
+  skin: number[];
+  iris: number[];
   skinC: THREE.Texture;
   skinD: THREE.Texture;
-  hair: THREE.Texture;
 }
 
 async function image(f: string, srgb: boolean, aniso: number) {
@@ -40,7 +44,7 @@ async function image(f: string, srgb: boolean, aniso: number) {
   return t;
 }
 
-type Meta = { bones: [string, number, number, number][]; skin: number[]; eye: number[]; hats: Record<string, number[]> };
+type Meta = { bones: [string, number, number, number][]; skin: number[]; iris: number[]; hats: Record<string, number[]> };
 /** 조각 묶음 하나 (몸·머리 모양·옷·소품이 따로) */
 async function pack(name: string) {
   const r = await fetch(url(`me/${name}.pack`));
@@ -91,44 +95,63 @@ function mirror(src: THREE.BufferGeometry) {
 }
 
 const bodies = new Map<Sex, Promise<Body>>();
+const faces = new Map<string, Promise<Face>>();
 const parts = new Map<string, Promise<THREE.BufferGeometry>>();
-function loadBody(sex: Sex, aniso: number): Promise<Body> {
-  let c = bodies.get(sex);
-  if (c) return c;
-  c = (async () => {
-    const [p, skinC, skinD, hair] = await Promise.all([pack(`${sex}-body`), image(`me/skin-${sex}-c.webp`, true, aniso), image(`me/skin-${sex}-d.webp`, false, aniso), image("me/hair.webp", false, aniso)]);
-    const { geo, meta } = p;
-    for (const nm of ["arm", "hand"]) geo.set(nm + "R", mirror(geo.get(nm)!));
-    return { geo, rest: meta.bones.map((b) => new THREE.Vector3(b[1], b[2], b[3])), skin: meta.skin, eye: meta.eye, hats: meta.hats, skinC, skinD, hair };
-  })();
-  bodies.set(sex, c);
-  c.catch(() => bodies.delete(sex));
+function once<K, V>(m: Map<K, Promise<V>>, k: K, f: () => Promise<V>) {
+  let c = m.get(k);
+  if (!c) {
+    c = f();
+    m.set(k, c);
+    c.catch(() => m.delete(k));
+  }
   return c;
 }
-function loadPart(name: string) {
-  let c = parts.get(name);
-  if (c) return c;
-  c = pack(name).then((p) => [...p.geo.values()][0]);
-  parts.set(name, c);
-  c.catch(() => parts.delete(name));
-  return c;
+const loadBody = (sex: Sex, aniso: number) =>
+  once(bodies, sex, async () => {
+    const [{ geo, meta }, hair] = await Promise.all([pack(`${sex}-body`), image("me/hair.webp", false, aniso)]);
+    for (const nm of ["arm", "hand"]) geo.set(nm + "R", mirror(geo.get(nm)!));
+    return { geo, rest: meta.bones.map((b) => new THREE.Vector3(b[1], b[2], b[3])), hats: meta.hats, hair };
+  });
+const loadFace = (id: string, aniso: number) =>
+  once(faces, id, async () => {
+    const [{ geo, meta }, skinC, skinD] = await Promise.all([pack(`face-${id}`), image(`me/face-${id}-c.webp`, true, aniso), image(`me/face-${id}-d.webp`, false, aniso)]);
+    return { geo, skin: meta.skin, iris: meta.iris, skinC, skinD };
+  });
+const loadPart = (name: string) => once(parts, name, () => pack(name).then((p) => [...p.geo.values()][0]));
+/** 여러 얼굴을 둘러볼 때 지금 얼굴만 남김 */
+export function keepFace(id: string) {
+  for (const [k, c] of faces)
+    if (k !== id) {
+      faces.delete(k);
+      c.then((f) => {
+        f.geo.forEach((g) => g.dispose());
+        f.skinC.dispose();
+        f.skinD.dispose();
+      }).catch(() => 0);
+    }
 }
 /** 그래픽 메모리 비우기 (걸어보기가 끝나고 한참 뒤) */
 export function freeHuman() {
   for (const c of bodies.values())
     c.then((b) => {
       b.geo.forEach((g) => g.dispose());
-      for (const t of [b.skinC, b.skinD, b.hair]) t.dispose();
+      b.hair.dispose();
+    }).catch(() => 0);
+  for (const c of faces.values())
+    c.then((f) => {
+      f.geo.forEach((g) => g.dispose());
+      f.skinC.dispose();
+      f.skinD.dispose();
     }).catch(() => 0);
   for (const c of parts.values()) c.then((g) => g.dispose()).catch(() => 0);
   bodies.clear();
+  faces.clear();
   parts.clear();
 }
 
 const lin = (h: string) => new THREE.Color(h);
 // 꾸미기의 살색·머리색을 실제 사람 빛깔로 (선형 rgb)
 const TONES = [[0.7, 0.45, 0.35], [0.61, 0.375, 0.272], [0.47, 0.268, 0.178], [0.29, 0.15, 0.092], [0.145, 0.073, 0.044]];
-const HAIRS = ["#0f0c0b", "#2a1a12", "#5c3a20", "#a88654"];
 
 const HEADV = `
 attribute vec4 aAux;
@@ -152,7 +175,13 @@ interface Uni {
   [k: string]: THREE.IUniform;
 }
 
-function skinMaterial(b: Body, u: Uni) {
+/** 밤에 내 아바타만 살짝 밝히는 빛(보는 쪽 은은하게 + 푸른 윤곽) — 조명을 더하지 않고 발광으로 */
+const NIGHT = `
+  { float nf = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
+    sEmis += uNight * sAO * (pow(diffuseColor.rgb, vec3(0.86)) * vec3(0.082, 0.080, 0.085) * (0.35 + 0.65 * nf) + vec3(0.010, 0.013, 0.020) * pow(1.0 - nf, 3.0)); }
+`;
+
+function skinMaterial(b: Face, u: Uni) {
   return streetMaterial(
     {
       key: "me-skin",
@@ -167,7 +196,7 @@ void RE_Direct_Skin(${PAR}) {
   float nl = dot(gN, directLight.direction);
   vec3 w = vec3(0.34, 0.13, 0.07);
   vec3 s = clamp((nl + w) / (1.0 + w), 0.0, 1.0); s = s * s * (1.5 - 0.5 * s);
-  reflectedLight.directDiffuse += directLight.color * BRDF_Lambert(material.diffuseColor) * max(vec3(0.0), s - max(nl, 0.0)) * vec3(1.0, 0.72, 0.6);
+  reflectedLight.directDiffuse += directLight.color * BRDF_Lambert(material.diffuseColor) * max(vec3(0.0), s - max(nl, 0.0)) * vec3(1.0, 0.72, 0.6) * smoothstep(0.0, 0.8, material.diffuseColor.g * 2.4); // 짙은 피부는 덜 번짐
 }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Skin`,
@@ -175,13 +204,14 @@ void RE_Direct_Skin(${PAR}) {
   float plain = step(0.999, vU.x);
   vec3 d = mix(texture2D(tD, vU).rgb, vec3(0.5, 0.0, 0.34), plain);
   vec3 c = mix(texture2D(tC, vU).rgb, uMean * (0.92 + 0.10 * vn(vL.xy * 60.0 + vL.z * 47.0) + 0.06 * vn(vL.yz * 210.0)), plain);
-  c = pow(c / uMean, vec3(0.92)) * uMean * uTone;
+  c *= uTone;
   diffuseColor.rgb = mix(c, uHair * 0.55, d.g);
   sRough = mix(0.66, 0.36, d.b); sSpec = 0.028; sAO = 0.25 + 0.75 * vX.x; sBounce = 0.8;
-  sRefl = 0.35 + 0.65 * vX.x;
+  sRough = mix(sRough, 0.85, d.g); sSpec *= 1.0 - 0.7 * d.g; // 머리 밑·눈썹은 번들거리지 않게
+  sRefl = (0.35 + 0.65 * vX.x) * (1.0 - 0.8 * d.g);
   gN = normal;
   float far = length(vViewPosition);
-  if (far < 5.0) normal = bumpN(normal, -vViewPosition, (d.r - 0.5) * 0.0011 * (1.0 - smoothstep(2.0, 5.0, far)));`,
+  if (far < 5.0) normal = bumpN(normal, -vViewPosition, (d.r - 0.5) * 0.0011 * (1.0 - smoothstep(2.0, 5.0, far)));` + NIGHT,
     },
   );
 }
@@ -207,7 +237,7 @@ function eyeMaterial(u: Uni) {
   // 홍채: 짙은 밤색, 바깥 테, 동공 둘레 밝은 결
   float fib = vn(vec2(th * 14.0, a * 3.0)) * 0.6 + vn(vec2(th * 34.0, a * 6.0)) * 0.4;
   vec3 ir = uIris * (0.45 + 1.1 * fib) * (0.7 + 0.8 * smoothstep(0.95, 0.45, a));
-  ir *= 1.0 - 0.75 * smoothstep(0.74, 1.0, a);
+  ir *= 1.0 - 0.80 * smoothstep(0.70, 1.0, a);
   ir += uIris * 0.9 * smoothstep(0.1, -0.6, q.y / 0.3) * smoothstep(1.0, 0.5, a); // 각막에 모인 빛이 아래쪽 홍채를 밝힘
   ir = mix(vec3(0.0015), ir, smoothstep(0.34 - fw, 0.34 + fw, a));
   vec3 c = mix(ir, sc, smoothstep(1.0 - fw * 1.3, 1.0 + fw * 1.3, a));
@@ -215,7 +245,7 @@ function eyeMaterial(u: Uni) {
   float sh = smoothstep(0.02, 0.30, e.y) * 0.72 + smoothstep(0.12, 0.34, -e.y) * 0.3 + smoothstep(0.55, 0.9, cx) * 0.35;
   c *= 1.0 - clamp(sh, 0.0, 0.85);
   diffuseColor.rgb = c;
-  sRough = 0.07; sSpec = 0.035; sAO = 0.9 - 0.6 * clamp(sh, 0.0, 1.0); sRefl = 0.75 * (1.0 - 0.8 * clamp(sh, 0.0, 1.0)); sF90 = 0.5;`,
+  sRough = 0.07; sSpec = 0.035; sAO = 0.9 - 0.6 * clamp(sh, 0.0, 1.0); sRefl = 0.75 * (1.0 - 0.8 * clamp(sh, 0.0, 1.0)); sF90 = 0.5;` + NIGHT,
   });
 }
 
@@ -245,13 +275,13 @@ void RE_Direct_Hair(${PAR}) {
   vec3 t1 = normalize(gT + geometryNormal * (-0.10 + gS * 0.14)), t2 = normalize(gT + geometryNormal * (0.10 + gS * 0.20));
   float a1 = dot(t1, H), a2 = dot(t2, H);
   float s1 = pow(max(0.0, 1.0 - a1 * a1), 75.0), s2 = pow(max(0.0, 1.0 - a2 * a2), 14.0);
-  reflectedLight.directSpecular += directLight.color * smoothstep(-0.1, 0.35, nl) * gA * (vec3(0.024) * s1 + uShine * 0.09 * s2);
+  reflectedLight.directSpecular += directLight.color * smoothstep(-0.1, 0.35, nl) * gA * (vec3(0.050) * s1 + uShine * 0.13 * s2);
 }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Hair`,
       frag: `
   float shell = step(0.0045, vX.w), lash = step(0.002, vX.w) * (1.0 - shell);
-  if (uHat.z > 0.5 && lash < 0.5 && vL.y - 1.632 - uHat.x - uHat.y * vL.z > -0.003) discard;
+  if (uHat.z > 0.5 && lash < 0.5 && (vX.x < 0.03 || vL.z > -0.128 || uHat.z > 1.5) && vL.y - 1.632 - uHat.x - uHat.y * vL.z > -0.003) discard;
   float a = 1.0, tone = 0.5;
   if (shell < 0.5) {
     vec4 t = texture2D(tH, vU);
@@ -259,7 +289,7 @@ void RE_Direct_Hair(${PAR}) {
     float fr = smoothstep(1.0, 5.0, px);
     a = mix(clamp((t.r - 0.42) / max(fwidth(t.r), 0.05) + 0.5, 0.0, 1.0), clamp(t.r * 1.7, 0.0, 1.0), fr);
     if (lash > 0.5) a = clamp(t.r * 1.3, 0.0, 1.0) * mix(1.0, 0.62, smoothstep(0.2, 1.0, vU.y)) * vX.y * step(vU.y, 0.99);
-    else a *= smoothstep(0.0, 0.07, vU.y + (t.g - 0.5) * 0.07); // 뿌리는 올올이 돋아남
+    else a *= smoothstep(0.0, 0.24, vU.y + (t.g - 0.5) * 0.22); // 뿌리는 올올이 돋아남 (겹친 타래의 시작이 비늘처럼 안 보이게)
     if (a < 0.08) discard;
     tone = t.g;
   } else {
@@ -271,10 +301,10 @@ void RE_Direct_Hair(${PAR}) {
   gT = normalize(vT + vec3(0.0, 1e-5, 0.0));
   gS = tone - 0.5 + (vX.z - 0.5) * 0.2;
   gA = mix(0.25, 1.0, vX.y) * (1.0 - 0.25 * shell);
-  float root = lash > 0.5 ? 0.35 : mix(0.55, 1.0, smoothstep(0.0, 0.3, vU.y + shell));
+  float root = lash > 0.5 ? 0.35 : mix(0.82, 1.0, smoothstep(0.0, 0.4, vU.y + shell));
   diffuseColor.rgb = uHair * (0.55 + 0.8 * tone) * (0.9 + 0.2 * vX.z) * root * mix(0.45, 1.0, vX.y);
   if (lash > 0.5) { diffuseColor.rgb = vec3(0.006, 0.004, 0.003); gA = 0.2; }
-  sRough = 0.52; sSpec = 0.03; sF90 = 0.25; sAO = 0.2 + 0.8 * vX.y; sRefl = 0.55 * vX.y; sBounce = 0.6;`,
+  sRough = 0.52; sSpec = 0.03; sF90 = 0.25; sAO = 0.2 + 0.8 * vX.y; sRefl = 0.55 * vX.y; sBounce = 0.6;` + NIGHT,
     },
     { side: THREE.DoubleSide, alphaToCoverage: true },
   );
@@ -332,18 +362,17 @@ function clothMaterial(u: Uni) {
   float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
   if (cloth) c *= 1.0 + 0.7 * fr;
   diffuseColor.rgb = c;
-  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.62, uWet * 0.6 * step(0.5, float(cloth)));`,
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.62, uWet * 0.6 * step(0.5, float(cloth)));` + NIGHT,
     },
     { side: THREE.DoubleSide },
   );
 }
 
-/** 꾸미기 → 남녀 몸·머리·옷 */
-export function pickBody(l: AvatarLook | null): { sex: Sex; hair: string; outfit: string } {
-  if (!l) return { sex: "m", hair: "short", outfit: "hoodie" };
-  const male = (l.hair === "short" || l.hair === "spiky") && l.outfit !== "dress";
-  const outfit = l.outfit === "hanbok" ? (male ? "robe" : "hanbok") : l.outfit;
-  return { sex: male ? "m" : "f", hair: !male && l.hair === "spiky" ? "short" : l.hair, outfit };
+/** 꾸미기 → 얼굴·남녀 몸·머리·옷 */
+export function pickBody(l: AvatarLook | null): { sex: Sex; face: string; skin: number; hair: string; outfit: string } {
+  const f = faceOf(l), male = f.sex === "m", o = l?.outfit ?? "hoodie";
+  const outfit = o === "hanbok" ? (male ? "robe" : "hanbok") : male && o === "dress" ? "tee" : o;
+  return { sex: f.sex, face: f.id, skin: f.skin, hair: hairFor(f, l?.hair), outfit };
 }
 
 export class Human {
@@ -353,6 +382,7 @@ export class Human {
   private legs = Array.from({ length: 6 }, () => new THREE.Vector3());
   private u: Uni;
   private mats: THREE.Material[] = [];
+  private own: THREE.BufferGeometry[] = [];
   private skel: THREE.Skeleton;
 
   static async load(look: AvatarLook | null, aniso: number, bag = false) {
@@ -361,11 +391,11 @@ export class Human {
     if (hat !== "none") names.push("x_" + hat);
     if (acc === "glasses" || acc === "camera" || acc === "backpack") names.push("x_" + acc);
     if (bag && acc !== "backpack") names.push("x_sling"); // 쿠폰을 담는 작은 가방
-    const [b, ...g] = await Promise.all([loadBody(p.sex, aniso), ...names.map((n) => loadPart(`${p.sex}-${n}`))]);
-    return new Human(b, look, p.outfit, names.map((n, i) => [n, g[i]]));
+    const [b, f, ...g] = await Promise.all([loadBody(p.sex, aniso), loadFace(p.face, aniso), ...names.map((n) => loadPart(`${p.sex}-${n}`))]);
+    return new Human(b, f, look, p, names.map((n, i) => [n, g[i]]));
   }
 
-  private constructor(b: Body, look: AvatarLook | null, outfit: string, extra: [string, THREE.BufferGeometry][]) {
+  private constructor(b: Body, f: Face, look: AvatarLook | null, { outfit, skin: own }: { outfit: string; skin: number }, extra: [string, THREE.BufferGeometry][]) {
     this.gait = new Gait(b.rest);
     this.pack = look?.acc === "backpack";
     this.bones = b.rest.map((r) => {
@@ -375,8 +405,9 @@ export class Human {
       return o;
     });
     this.skel = new THREE.Skeleton(this.bones, b.rest.map((r) => new THREE.Matrix4().makeTranslation(-r.x, -r.y, -r.z)));
-    const tone = TONES[look?.skin ?? 1] ?? TONES[1];
-    const hc = lin(HAIRS[look?.hairColor ?? 0] ?? HAIR_COLORS[look?.hairColor ?? 0]);
+    // 피부 그림은 그 얼굴의 원래 살빛으로 그려져 있음 → 살색을 바꿨을 때만 그 비율로
+    const tone = TONES[look?.skin ?? own] ?? TONES[own], from = TONES[own];
+    const hc = lin(REAL_HAIR[look?.hairColor ?? 0] ?? REAL_HAIR[0]);
     const cloth = (i: number, sat: number, light: number) => {
       const c = lin(OUTFIT_COLORS[i] ?? "#2f3542"), h = { h: 0, s: 0, l: 0 };
       c.getHSL(h);
@@ -386,12 +417,12 @@ export class Human {
     const bot = outfit === "suit" ? top.clone().multiplyScalar(0.92) : outfit === "hanbok" ? lin("#34406e") : outfit === "dress" ? top.clone() : outfit === "hoodie" ? lin("#2c3444") : lin("#35425a");
     const hat = look?.hat ?? "none", hp = b.hats[hat];
     this.u = {
-      uTone: { value: new THREE.Vector3(tone[0] / b.skin[0], tone[1] / b.skin[1], tone[2] / b.skin[2]) },
-      uMean: { value: new THREE.Vector3(...b.skin) },
+      uTone: { value: new THREE.Vector3(tone[0] / from[0], tone[1] / from[1], tone[2] / from[2]) },
+      uMean: { value: new THREE.Vector3(...f.skin) },
       uHair: { value: hc },
       uShine: { value: hc.clone().lerp(new THREE.Color(0.35, 0.24, 0.17), 0.45) },
-      uIris: { value: new THREE.Color(0.05, 0.022, 0.0105) },
-      uHat: { value: hp ? new THREE.Vector3(hp[0], hp[1], 1) : new THREE.Vector3() },
+      uIris: { value: new THREE.Color(...(f.iris as [number, number, number])) },
+      uHat: { value: hp ? new THREE.Vector3(hp[0], hp[1], hat === "gat" ? 2 : 1) : new THREE.Vector3() },
       uBlink: { value: 0 },
       uGaze: { value: this.gait.gaze },
       uSway: { value: this.gait.sway },
@@ -401,10 +432,10 @@ export class Human {
       uBot: { value: bot },
       uAcc: { value: hat === "cap" || hat === "beanie" ? cloth((oc + 3) % 8, 0.35, 0.45) : lin("#2b3138") },
     };
-    const skin = skinMaterial(b, this.u), eye = eyeMaterial(this.u), hm = hairMaterial(b, this.u), cm = clothMaterial(this.u);
+    const skin = skinMaterial(f, this.u), eye = eyeMaterial(this.u), hm = hairMaterial(b, this.u), cm = clothMaterial(this.u);
     this.mats = [skin, eye, hm, cm];
     const add = (n: string, m: THREE.Material, shadow = true) => {
-      const g = b.geo.get(n) ?? extra.find((e) => e[0] === n)![1];
+      const g = f.geo.get(n) ?? b.geo.get(n) ?? extra.find((e) => e[0] === n)![1];
       const s = new THREE.SkinnedMesh(g, m);
       s.bind(this.skel, new THREE.Matrix4());
       s.frustumCulled = false;
@@ -420,7 +451,12 @@ export class Human {
     }
     add("eye", eye, false);
     add("lash", hm, false);
-    for (const [n] of extra) add(n, n.startsWith("hair_") ? hm : cm);
+    // 머리 위에 얹는 것(화관·머리띠·왕관)은 풍성한 머리일수록 밖으로 밀어 파묻히지 않게
+    const puff = PUFF[extra[0][0]] ?? 0;
+    for (const e of extra) {
+      if ((puff || e[0] === "x_crown") && ON_TOP.includes(e[0])) this.own.push((e[1] = pushOut(e[1], e[0] === "x_crown" ? 0 : puff, puff)));
+      add(e[0], e[0].startsWith("hair_") ? hm : cm);
+    }
     this.group.name = "me";
   }
 
@@ -433,7 +469,7 @@ export class Human {
       this.bones[i].quaternion.copy(g.rot[i]);
     }
     [B.thighL, B.shinL, B.footL, B.thighR, B.shinR, B.footR].forEach((b, i) => this.legs[i].copy(g.pos[b]));
-    this.u.uBlink.value = g.blink;
+    this.u.uBlink.value = 0.13 + 0.87 * g.blink; // 편하게 뜬 눈: 윗눈꺼풀이 눈동자 위를 살짝 덮음
     (this.u.uSunL.value as THREE.Vector3).copy(sun).applyAxisAngle(UP, -p.face);
     this.group.position.set(p.x, p.y, p.z);
     this.group.rotation.y = p.face;
@@ -449,5 +485,18 @@ export class Human {
     this.group.removeFromParent();
     this.mats.forEach((m) => m.dispose());
     this.skel.dispose();
+    this.own.forEach((g) => g.dispose());
   }
+}
+const ON_TOP = ["x_flower", "x_bunny", "x_crown"];
+/** 머리 모양의 부푼 정도 (m) */
+const PUFF: Record<string, number> = { hair_part: 0.018, hair_short: 0.004, hair_spiky: 0.012, hair_curl: 0.013, hair_curly: 0.030, hair_long: 0.003, hair_wave: 0.004, hair_bob: 0.003 };
+function pushOut(src: THREE.BufferGeometry, side: number, up: number) {
+  const g = src.clone(), p = g.getAttribute("position") as THREE.BufferAttribute, v = new THREE.Vector3(), c = new THREE.Vector3(0, 1.66, -0.012);
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).sub(c);
+    const h = Math.hypot(v.x, v.z), k = side / Math.max(0.05, v.length());
+    p.setXYZ(i, p.getX(i) + v.x * k * (h > 0.03 ? 1 : 0.4), p.getY(i) + (side ? Math.max(0, Math.min(1, v.y / 0.09)) * up : up * 0.8 - 0.014), p.getZ(i) + v.z * k);
+  }
+  return g;
 }

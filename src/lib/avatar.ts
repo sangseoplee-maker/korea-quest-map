@@ -3,6 +3,8 @@ import type { L10n } from "./i18n";
 /** 내 아바타 꾸미기 설정 (이 기기 localStorage에만 저장) */
 export interface AvatarLook {
   name: string;
+  /** 고른 얼굴(FACES의 id). 예전에 저장한 것엔 없음 → faceOf가 어울리는 얼굴로 */
+  face?: string;
   skin: number;
   hair: Hair;
   hairColor: number;
@@ -15,11 +17,24 @@ export interface AvatarLook {
   flag?: string; // 나라 코드 (회원 정보에서) — 이름표에 국기로
 }
 
+/** 걸어보기·프로필의 진짜 사람 얼굴 (scripts/street/faces.py와 같은 id). 특정 인물이 아니라 새로 지은 얼굴.
+ *  hair·hairColor·skin은 그 얼굴을 골랐을 때의 기본 차림 */
+export interface FaceInfo {
+  id: string;
+  sex: "m" | "f";
+  group: "k" | "w" | "b";
+  skin: number;
+  hair: Hair;
+  hairColor: number;
+}
+
 export const SKINS = ["#ffe3cc", "#f6caa5", "#e2a97f", "#bd7d57", "#8a5538"];
 export const HAIR_COLORS = ["#2b1d16", "#6b4226", "#c98a3d", "#f2d16b", "#ff8fb1", "#4d96ff", "#9b6bd6", "#eeeeee"];
+/** 진짜 사람 모습의 머리색 (HAIR_COLORS의 앞 네 색은 자연스러운 검정·갈색·밝은 갈색·금발로) */
+export const REAL_HAIR = ["#1e1815", "#38271d", "#664c36", "#b29a72", ...HAIR_COLORS.slice(4)];
 export const OUTFIT_COLORS = ["#ff5a5f", "#ffb627", "#4d96ff", "#4cc76a", "#a77bf3", "#ff8fab", "#ffffff", "#2f3542"];
 
-export const HAIRS = ["short", "spiky", "bob", "long", "pony", "bun"] as const;
+export const HAIRS = ["short", "spiky", "bob", "long", "pony", "bun", "part", "curl", "buzz", "wave", "curly"] as const;
 export const EYES = ["dot", "sparkle", "happy", "wink"] as const;
 export const OUTFITS = ["tee", "hoodie", "hanbok", "dress", "suit"] as const;
 export const HATS = ["none", "cap", "beanie", "gat", "flower", "bunny", "crown"] as const;
@@ -36,11 +51,16 @@ const l = (ko: string, en: string, zh: string, ja: string): L10n => ({ ko, en, z
 
 export const OPTION_LABEL: Record<string, L10n> = {
   short: l("짧은 머리", "Short", "短发", "ショート"),
-  spiky: l("삐죽 머리", "Spiky", "刺猬头", "ツンツン"),
+  spiky: l("올린 머리", "Swept up", "背头", "アップバング"),
   bob: l("단발", "Bob", "波波头", "ボブ"),
   long: l("긴 머리", "Long", "长发", "ロング"),
   pony: l("포니테일", "Ponytail", "马尾", "ポニーテール"),
   bun: l("똥머리", "Bun", "丸子头", "お団子"),
+  part: l("가르마펌", "Center part", "中分", "センターパート"),
+  curl: l("짧은 곱슬", "Short curls", "短卷发", "ショートカール"),
+  buzz: l("아주 짧은 머리", "Buzz cut", "寸头", "ボウズ"),
+  wave: l("긴 웨이브", "Long waves", "长卷发", "ロングウェーブ"),
+  curly: l("풍성한 곱슬", "Big curls", "蓬松卷发", "ボリュームカール"),
   dot: l("동글", "Round", "圆眼", "まる目"),
   sparkle: l("반짝", "Sparkly", "闪亮", "キラキラ"),
   happy: l("웃음", "Smile", "笑眼", "にっこり"),
@@ -80,16 +100,39 @@ export const DEFAULT_LOOK: AvatarLook = {
   pet: "none",
 };
 
+const F = (id: string, skin: number, hair: Hair, hairColor: number): FaceInfo => ({ id, sex: id[1] as "m" | "f", group: id[0] as "k" | "w" | "b", skin, hair, hairColor });
+export const FACES: FaceInfo[] = [
+  F("km1", 0, "part", 0), F("kf1", 0, "long", 0), F("km2", 1, "short", 0), F("kf2", 0, "bob", 0), F("km3", 0, "part", 1), F("kf3", 1, "pony", 1),
+  F("wm1", 0, "short", 2), F("wf1", 0, "wave", 3), F("wm2", 1, "spiky", 1), F("wf2", 1, "bun", 1),
+  F("bm1", 3, "curl", 0), F("bf1", 3, "curly", 0), F("bm2", 4, "buzz", 0), F("bf2", 4, "bun", 0),
+];
+/** 남녀마다 있는 머리 모양 */
+export const HAIRS_OF: Record<"m" | "f", Hair[]> = { m: ["part", "short", "spiky", "curl", "buzz"], f: ["long", "wave", "bob", "pony", "bun", "short", "curly"] };
+export const faceById = (id?: string) => FACES.find((f) => f.id === id);
+/** 고른 얼굴. 얼굴을 고르기 전에 저장한 꾸미기는 머리 모양·살색으로 어울리는 얼굴을 정함 */
+export function faceOf(l: AvatarLook | null | undefined): FaceInfo {
+  const f = faceById(l?.face);
+  if (f) return f;
+  const male = !l || ((l.hair === "short" || l.hair === "spiky") && l.outfit !== "dress"), dark = (l?.skin ?? 0) >= 3;
+  return faceById((dark ? "b" : "k") + (male ? "m" : "f") + "1")!;
+}
+export const hairFor = (f: FaceInfo, h?: Hair): Hair => (h && HAIRS_OF[f.sex].includes(h) ? h : f.hair);
+
+/** 얼굴을 고르면 그 얼굴의 살색·머리로 (옷·모자·소품은 그대로) */
+export const wearFace = (l: AvatarLook, f: FaceInfo): AvatarLook => ({ ...l, face: f.id, skin: f.skin, hair: f.hair, hairColor: f.hairColor, outfit: f.sex === "m" && l.outfit === "dress" ? "tee" : l.outfit });
+
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
 
 export function randomLook(name = ""): AvatarLook {
+  const f = pick(FACES);
   return {
     name,
-    skin: Math.floor(Math.random() * SKINS.length),
-    hair: pick(HAIRS),
-    hairColor: Math.floor(Math.random() * HAIR_COLORS.length),
+    face: f.id,
+    skin: f.skin,
+    hair: pick(HAIRS_OF[f.sex]),
+    hairColor: Math.random() < 0.7 ? f.hairColor : Math.floor(Math.random() * HAIR_COLORS.length),
     eyes: pick(EYES),
-    outfit: pick(OUTFITS),
+    outfit: pick(OUTFITS.filter((o) => f.sex === "f" || o !== "dress")),
     outfitColor: Math.floor(Math.random() * OUTFIT_COLORS.length),
     hat: pick(HATS),
     acc: pick(ACCS),

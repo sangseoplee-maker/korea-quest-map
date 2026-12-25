@@ -12,7 +12,7 @@ import type { CgStream } from "../cheonggyeStream";
 import type { EnvLook, EnvState } from "../environment";
 import { envDate, sunPosition } from "../environment";
 import type { AvatarLook } from "@/lib/avatar";
-import { HAIR_COLORS, OUTFIT_COLORS } from "@/lib/avatar";
+import { OUTFIT_COLORS, REAL_HAIR } from "@/lib/avatar";
 import { holdAssets, loadAssets, releaseAssets, type Assets } from "./assets";
 import { StreetFall } from "./fall";
 import { fetchRing, type RingData } from "../outerCity";
@@ -697,7 +697,7 @@ export class StreetWorld {
     const hsl = { h: 0, s: 0, l: 0 };
     c.getHSL(hsl);
     c.setHSL(hsl.h, hsl.s * 0.55, Math.min(0.78, hsl.l * 0.72)); // 옷감답게 가라앉힌 색
-    const hair = look && look.hairColor < 4 ? ["#120e0c", "#33231a", "#6b4a2a", "#9a8250"][look.hairColor] : (HAIR_COLORS[look?.hairColor ?? 0] ?? "#120e0c");
+    const hair = REAL_HAIR[look?.hairColor ?? 0] ?? REAL_HAIR[0];
     this.me = this.life.me(kind, "#" + c.getHexString(), hair, hanbok ? "#34406e" : undefined);
     // 정밀한 내 아바타는 따로 받음. 다 받을 때까지(또는 못 받으면) 거리 사람 모형으로
     const gen = ++this.meGen;

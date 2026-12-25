@@ -1,4 +1,4 @@
-"""걸어보기 내 아바타(진짜 사람 비례의 얼굴·손·머리카락·옷, 뼈대 달림) → public/street/human.pack, skin-m/f-c.webp, skin-m/f-d.webp, hair.webp
+"""걸어보기 내 아바타(진짜 사람 비례의 얼굴·손·머리카락·옷, 뼈대 달림) → public/street/me/ (m-·f-*.pack, face-<얼굴>.pack·-c.webp·-d.webp, hair.webp)
   MH_DATA=<anny wheel을 푼 폴더>/anny/data python3 scripts/street/human.py      (1~2분)
 얼굴·손 바탕은 CC0(mhbase.py), 옷은 people.py, 피부·머리카락은 여기서 만듦."""
 import os, sys, time
@@ -10,8 +10,9 @@ OUT = os.path.join(HERE, "..", "..", "public", "street", "me")
 from mhbase import *
 import face
 from face import Human, sm
+from faces import FACES
 
-SIZE = 1024
+SIZE = int(os.environ.get("ME_SIZE", 1536))
 
 
 def masks():
@@ -71,10 +72,32 @@ def pose_hand(h):
     return V, w, fwd, side, palm
 
 
-def build_skin(sex, preview=False):
+def palmar(B, f):
+    """손 그림 칸에 드는 면 (팔뚝은 살빛만)"""
+    u = B.UV[B.quv[f]]
+    return u[:, 1].max() < 0.21 and u[:, 0].min() > 0.56
+
+
+def cached(tag, f, *a):
+    """MH_CACHE 폴더가 있으면 오래 걸리는 셈을 적어 둠"""
+    import hashlib, pickle
+
+    d = os.environ.get("MH_CACHE")
+    if not d:
+        return f(*a)
+    k = os.path.join(d, tag + hashlib.md5(pickle.dumps([np.asarray(x, dtype=object) if isinstance(x, list) else x for x in a])).hexdigest() + ".pkl")
+    if os.path.exists(k):
+        return pickle.load(open(k, "rb"))
+    r = f(*a)
+    pickle.dump(r, open(k, "wb"))
+    return r
+
+
+def build_skin(sex, face_id=None):
+    """face_id가 없으면 머리통 바탕(머리카락·모자·옷을 재는 데 씀, 그림은 안 만듦)"""
     t0 = time.time()
     B = Base()
-    h = Human(B, sex)
+    h = Human(B, sex, FACES[face_id] if face_id else None)
     F = h.head()
     H = h.hand()
     M = masks()
@@ -90,11 +113,14 @@ def build_skin(sex, preview=False):
     eyes = [B.quads[f] for g in ("helper-l-eye", "helper-r-eye") for f in B.groups[g]]
     idx = sorted({a for f in F for a in B.quads[f]})
     A = np.ones(len(V))
-    A[idx] = face.ao(V[idx], N[idx], [B.quads[f] for f in F] + eyes, np.where(N.any(1)[:, None], V, h.V))
+    ao = lambda *a: cached("ao", face.ao, *a)
+    A[idx] = ao(V[idx], N[idx], [B.quads[f] for f in F] + eyes, np.where(N.any(1)[:, None], V, h.V))
     hi = sorted({a for f in H for a in B.quads[f]})
     HA = np.ones(len(V))
-    HA[hi] = face.ao(hv[hi], hn[hi], [B.quads[f] for f in H], np.where(hn.any(1)[:, None], hv, HV), 0.05, 40)
+    HA[hi] = ao(hv[hi], hn[hi], [B.quads[f] for f in H], np.where(hn.any(1)[:, None], hv, HV), 0.05, 40)
     print("ao", round(time.time() - t0, 1), A[idx].min().round(2))
+    if not face_id:
+        return dict(h=h, B=B, F=F, H=H, V=V, N=N, A=A, HV=hv, HV0=HV, HN=hn, HA=HA, frame=(w, fwd, side, palm))
     # 손마디·손톱
     kn = np.array([h.J(f"l-finger-{f}-{k}") for f in (2, 3, 4, 5) for k in (1, 2, 3)] + [h.J("l-finger-1-2"), h.J("l-finger-1-3")])
 
@@ -121,8 +147,8 @@ def build_skin(sex, preview=False):
     add(h.f_isle, "isle", V, N, A, 0, V)
     add(h.f_ear, "ear", V, N, A, 1, V)
     add(h.f_neck, "neck", V, N, A, 2, V)
-    add(H, "hand", hv, hn, HA, 3, h.V)
-    img, hit = face.raster(T, np.array(U), np.array(At), SIZE)
+    add([f for f in H if palmar(B, f)], "hand", hv, hn, HA, 3, h.V)
+    img, hit = cached("ras", face.raster, T, np.array(U), np.array(At), SIZE)
     uv0 = img[..., 7:9]
     tag = np.round(img[..., 9])
     hand = hit & (tag == 3)
@@ -131,13 +157,13 @@ def build_skin(sex, preview=False):
     ear = np.maximum(look(M["ears"], uv0) * (tag == 0), tag == 1) * hit
     h.nailm = look(M["fingernails"], uv0)
     h.back = sm(-0.2, 0.5, -(img[..., 3:6] @ palm))
-    rng = np.random.default_rng(7 if sex == "male" else 11)
+    rng = np.random.default_rng(sum(map(ord, face_id)))
     h.decal = face.brow_decal(h, rng)
     c, d = face.paint(h, img[..., :3], img[..., 3:6], img[..., 6], lipm, lid, ear, hand, rng)
     c, d = face.bleed(c * hit[..., None], hit), face.bleed(d * hit[..., None], hit)
-    mean = c[hit & (tag == 0)].mean(0)
+    mean = c[hit & (tag == 0) & (img[..., 2] > 0.03) & (d[..., 1] < 0.1)].mean(0)
     print("skin mean", mean.round(3), "sRGB", (face.srgb(mean) * 255).round(), round(time.time() - t0, 1))
-    return dict(h=h, B=B, F=F, H=H, V=V, N=N, A=A, HV=hv, HV0=HV, HN=hn, HA=HA, frame=(w, fwd, side, palm), col=c, dat=d, hit=hit)
+    return dict(h=h, B=B, F=F, H=H, V=V, N=N, A=A, HV=hv, HV0=HV, HN=hn, HA=HA, frame=(w, fwd, side, palm), col=c, dat=d, hit=hit, mean=mean)
 
 
 def uvs(s, f):
@@ -151,6 +177,7 @@ import people
 from people import SHO, ELB, WRI, HIP, KNEE, ANK
 from sdf import *
 import hair as hairlib
+import groom
 
 BONES = ["hips", "spine", "chest", "neck", "head", "thighL", "shinL", "footL", "toeL", "thighR", "shinR", "footR", "toeR", "uarmL", "farmL", "handL", "uarmR", "farmR", "handR"]
 BI = {n: i for i, n in enumerate(BONES)}
@@ -410,7 +437,7 @@ def body(s, R, hidden):
         ji, jw = w.top()
         return dict(pos=P, nor=Nq[v], ji=ji, jw=jw, blk=np.zeros((len(v), 3)), aux=np.stack([s["HA"][v], *[np.zeros(len(v))] * 3], 1))
 
-    onhand = lambda f: f in hs and B.UV[B.quv[f]][:, 1].max() < 0.21
+    onhand = lambda f: f in hs and palmar(B, f)
     uvh = lambda f: uvs(s, f) if onhand(f) else np.full((len(B.quads[f]), 2), 0.9995)
     out["hand"] = weld(B, [f for f in Fs if f in hs], uvh, geta)
     low = lambda f: (Q2[B.quads[f]].mean(0) - SH) @ (EL - SH) / ((EL - SH) @ (EL - SH)) > 0.53  # 소매 속은 뺌
@@ -467,30 +494,25 @@ def hairs(s, styles):
     h, B = s["h"], s["B"]
     q = [B.quads[f] for f in h.f_isle + h.f_ear + h.f_neck]
     H = hairlib.Hair(s["V"], s["N"], q)
-    scalp = [B.quads[f] for f in h.f_isle]
     H.torso = people.make({**OUTFITS["female"]["suit"], "me": True})[1]["torso"]
+    G = groom.Groom(H, s["V"], [B.quads[f] for f in h.f_isle])
     out = {}
     for st in styles:
         t0 = time.time()
-        L = []
-        cs = H.cards(st, s["V"], s["N"], scalp)
-        for i, c in enumerate(cs):
-            c["shell"] = np.zeros(len(c["pos"]))
-            c["grp"] = np.full(len(c["pos"]), i)
-            L.append(c)
-        cores = [H.shell(st)] + ([H.tail_core()] if st == "pony" else [H.bun_core()] if st == "bun" else [])
-        for i, (v, n, t, idx) in enumerate(cores):
-            L.append(dict(pos=v, nor=n, tan=t / np.maximum(length(t)[:, None], 1e-6), uv=np.zeros((len(v), 2)), tone=np.full(len(v), 0.5), ao=np.full(len(v), 0.62), idx=idx, shell=np.ones(len(v)), grp=np.full(len(v), i)))
+        L = G.make(st, h.sex)
+        for c in L:
+            c.setdefault("sway", np.zeros(len(c["pos"])))
+            c.pop("v", None)
         m = join(L)
         P = m["pos"]
         w = W(len(P))
         y = P[:, 1]
-        c = sm(1.52, 1.40, y) * 0.85 if st == "long" else sm(1.54, 1.46, y) * 0.25
+        c = sm(1.53, 1.40, y) * 0.88 if st in ("long", "wave") else sm(1.54, 1.46, y) * 0.25
         w.add("head", 1 - c)
         w.add("chest", c)
         ji, jw = w.top()
-        sway = {"long": sm(1.56, 1.25, y), "bob": sm(1.60, 1.48, y) * 0.5, "pony": m["grp"] * np.clip((1.70 - y) / 0.3, 0, 1), "bun": 0 * y}.get(st, 0 * y)
-        out["hair_" + st] = dict(pos=P, nor=m["nor"], tan=m["tan"], uv=m["uv"], ji=ji, jw=jw, idx=m["idx"], aux=np.stack([sway, m["ao"], m["tone"], m["shell"] * 2 / 255], 1), blk=np.zeros((len(P), 3)))
+        sway = {"long": sm(1.56, 1.25, y) * 0.9, "wave": sm(1.56, 1.25, y) * 0.9, "bob": sm(1.60, 1.48, y) * 0.5, "curly": sm(1.60, 1.46, y) * 0.4}.get(st, m["sway"])
+        out["hair_" + st] = dict(pos=P, nor=m["nor"], tan=m["tan"], uv=m["uv"], ji=ji, jw=jw, idx=m["idx"], aux=np.stack([sway, m["ao"], m["tone"], 0 * sway], 1), blk=np.zeros((len(P), 3)))
         print("  hair", st, len(P), len(m["idx"]), round(time.time() - t0, 1))
     return out, H
 
@@ -502,7 +524,12 @@ def extras(s, H):
     """모자·안경·가방·사진기"""
     ex = s["h"].eye[0]
     ez = s["h"].eye_c[2] + s["h"].eye_r
-    d = H.dist
+    def d(P):
+        """머리까지 거리. 귀 모서리 너머 먼 데서 안팎이 뒤집히는 것을 막음"""
+        v = H.dist(P)
+        far = (np.abs(P[..., 0]) / 0.088) ** 2 + ((P[..., 1] - EYE_Y_ - 0.01) / 0.14) ** 2 + ((P[..., 2] + 0.005) / 0.118) ** 2 > 1
+        return np.where(far, np.abs(v), v)
+
     Y = lambda P: P[..., 1] - EYE_Y_
     rim = lambda P, k: Y(P) - HATS[k][0] - HATS[k][1] * P[..., 2]
     K = {}
@@ -530,21 +557,8 @@ def extras(s, H):
         (lambda P: smax(smax(np.abs(d(P) - 0.0035) - 0.0011, np.abs(Y(P) - 0.004 - 0.02 * P[..., 2]) - 0.0024, 0.0006), np.maximum(-0.012 - P[..., 2], np.maximum(P[..., 2] - 0.088, 0.05 - np.abs(P[..., 0]))), 0.0006), "#1d1b1c", 0.0015, 700, "head", 0),
         (lambda P: both_(lambda Q: cone(Q, (ex + 0.0225, EYE_Y_ + 0.004, ez + 0.0145 - 0.10 * (ex + 0.0125)), (0.0755, EYE_Y_ + 0.0055, 0.082), 0.0013, 0.0013), P), "#1d1b1c", 0.0012, 160, "head", 0),
     ]
-    # 꽃핀·토끼 귀 머리띠·작은 왕관
-    def petals(P):
-        c = np.array([0.072, EYE_Y_ + 0.062, 0.030])
-        q = P - c
-        n = np.array([0.80, 0.42, 0.42]) / np.linalg.norm([0.80, 0.42, 0.42])
-        a = np.array([0, 0.707, -0.707])
-        a = a - n * (a @ n)
-        a /= np.linalg.norm(a)
-        b = np.cross(n, a)
-        z, u, v = q @ n - 0.022, q @ a, q @ b
-        r, t = np.hypot(u, v), np.arctan2(v, u)
-        R = 0.021 * (0.62 + 0.38 * np.abs(np.cos(t * 2.5)) ** 0.7)
-        return smax(r - R, np.abs(z - 9 * r**2) - 0.0016, 0.002)
-
-    K["flower"] = [(petals, "#f4d3da", 0.0022, 700, "head", 0), (lambda P: sphere(P, np.array([0.072, EYE_Y_ + 0.062, 0.030]) + np.array([0.80, 0.42, 0.42]) / 1.0 * 0.0235, 0.0055), "#e7b73c", 0.002, 90, "head", 0)]
+    # 꽃 화관·토끼 귀 머리띠·작은 왕관
+    K["flower"] = wreath(d)
     band = lambda P: smax(d(P) - 0.0215, np.maximum(np.abs(P[..., 2] - 0.012) - 0.006, -0.0 - Y(P)), 0.002)
     ear = lambda P: both_(lambda Q: smax(ellipsoid(Q, (0.046, ty + 0.082, 0.004), (0.023, 0.088, 0.012)), -ellipsoid(Q, (0.046, ty + 0.080, 0.016), (0.013, 0.070, 0.009)), 0.004), P)
     K["bunny"] = [(band, "#f3efe9", 0.0035, 500, "head", 0), (ear, "#f6f2ec", 0.0055, 900, "head", 0)]
@@ -602,6 +616,53 @@ def extras(s, H):
 
 
 EYE_Y_ = face.EYE_Y
+
+
+def wreath(d):
+    """꽃 화관: 이마 위에서 뒤통수로 살짝 기운 덩굴 고리에 꽃 열일곱 송이와 잎"""
+    n, rng = 17, np.random.default_rng(4)
+    th = np.arange(n) / n * 2 * np.pi
+    ray = np.stack([np.sin(th), 0 * th, np.cos(th)], 1)
+    o = np.stack([0 * th, EYE_Y_ + 0.052 + 0.020 * np.cos(th), 0 * th - 0.012], 1)
+    r = np.linspace(0.05, 0.16, 90)
+    D = d(o[:, None] + ray[:, None] * r[None, :, None])
+    c = o + ray * r[np.argmax(D > 0.017, 1)][:, None]
+    N = grad(d, c, 0.004)
+    N = N / np.linalg.norm(N, axis=1, keepdims=True) + np.stack([0 * th, 0.35 + 0 * th, 0 * th], 1)
+    N /= np.linalg.norm(N, axis=1, keepdims=True)
+    L = []
+    for i in range(n):
+        c0, c1 = c[i], c[(i + 1) % n]
+        big = 1.0 if i % 2 == 0 else 0.72
+        a = np.cross(N[i], rng.normal(0, 1, 3))
+        a /= np.linalg.norm(a)
+        b = np.cross(N[i], a)
+        k = 5 if i % 3 else 6
+
+        def petals(P, c0=c0, m=N[i], a=a, b=b, big=big, k=k):
+            q = P - c0
+            z, u, v = q @ m - 0.004, q @ a, q @ b
+            rr, t = np.hypot(u, v), np.arctan2(v, u)
+            R = 0.0195 * big * (0.62 + 0.38 * np.abs(np.cos(t * k / 2)) ** 0.7)
+            return smax(rr - R, np.abs(z - 9 * rr**2) - 0.0015, 0.0018)
+
+        col = ["#f3cfd8", "#fbf4ec", "#e79aae", "#f6e3b4", "#d9c6ea"][i % 5]
+        L.append((petals, col, 0.0024, 230 if big == 1 else 150, "head", 0))
+        L.append((lambda P, c0=c0 + N[i] * 0.0065, big=big: sphere(P, c0, 0.0048 * big), "#dfae3a", 0.0022, 40, "head", 0))
+        mid = (c0 + c1) / 2 + N[i] * 0.001
+        t = (c1 - c0) / np.linalg.norm(c1 - c0)
+
+        def leaf(P, mid=mid, t=t, m=N[i], sg=1 if i % 2 else -1):
+            q = P - mid
+            w = np.cross(m, t) * sg
+            e = t * 0.55 + w * 0.83
+            f = np.cross(m, e)
+            x, y, z = q @ e - 0.008, q @ f, q @ m
+            return smax(np.sqrt((x / 0.0165) ** 2 + (y / (0.0068 * (1.15 - 0.5 * np.clip(x / 0.0165, -1, 1)))) ** 2) * 0.007 - 0.007, np.abs(z + 14 * y**2 * -1) - 0.0013, 0.0012)
+
+        L.append((leaf, ["#6f8a4c", "#87a05e"][i % 2], 0.0022, 90, "head", 0))
+        L.append((lambda P, c0=c0, c1=c1: cone(P, c0 - 0.002, c1 - 0.002, 0.0022, 0.0022), "#5c6f3c", 0.0024, 40, "head", 0))
+    return L
 
 
 def H_top(s):
@@ -685,42 +746,60 @@ def pack(name, meshes, meta={}):
     print(os.path.basename(f), os.path.getsize(f), "verts", tv, "tris", tt)
 
 
-STYLES = {"male": ["short", "spiky"], "female": ["bob", "long", "pony", "bun", "short"]}
+STYLES = {"male": ["part", "short", "spiky", "curl", "buzz"], "female": ["long", "wave", "bob", "pony", "bun", "short", "curly"]}
 
 
-def main(sex):
+FACE_PARTS = ("head", "eye", "lash")
+neck = lambda c: c[1] < 1.50 and cone(np.array([c]), (0, 1.40, 0.006), (0, 1.62, 0.028), 0.060, 0.083)[0] > 0.034
+
+
+def one_face(i):
+    """한 사람의 얼굴: 머리·눈·속눈썹 + 피부 그림 (고른 얼굴만 받음)"""
     from PIL import Image
 
     t0 = time.time()
-    s = build_skin(sex)
-    t = sex[0]
-    Image.fromarray((face.srgb(s["col"]) * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, f"skin-{t}-c.webp"), quality=84, method=6)
-    Image.fromarray((s["dat"] * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, f"skin-{t}-d.webp"), quality=80, method=6)
-    R = rest(sex)
-    mean = s["col"][s["hit"]].mean(0)
-    M = {}
-    neck = lambda c: c[1] < 1.50 and cone(np.array([c]), (0, 1.40, 0.006), (0, 1.62, 0.028), 0.060, 0.083)[0] > 0.034
-    M.update(body(s, R, neck))
-    hs, H = hairs(s, STYLES[sex])
-    M.update(hs)
-    print(" hair", round(time.time() - t0, 1))
-    M.update(extras(s, H))
-    print(" extras", round(time.time() - t0, 1))
-    for n, k in OUTFITS[sex].items():
-        M["o_" + n], _ = clothes(k)
+    f = FACES[i]
+    s = build_skin(f["sex"], i)
+    Image.fromarray((face.srgb(s["col"]) * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, f"face-{i}-c.webp"), quality=86, method=6)
+    Image.fromarray((s["dat"] * 255 + 0.5).astype(np.uint8)).resize((min(SIZE, 1024),) * 2, Image.LANCZOS).save(os.path.join(OUT, f"face-{i}-d.webp"), quality=80, method=6)
+    M = body(s, rest(f["sex"]), neck)
     h = s["h"]
-    BODY = ("head", "hand", "arm", "eye", "lash")
+    pack(f"face-{i}", {n: M[n] for n in FACE_PARTS}, dict(skin=[round(float(x), 4) for x in s["mean"]], eye=[*[round(float(x), 5) for x in h.eye_c], round(float(h.eye_r), 5)], iris=f["iris"]))
+    print(i, round(time.time() - t0, 1), "s")
+
+
+def common(sex, what):
+    """얼굴과 상관없는 것: 손·팔, 머리 모양, 모자·소품, 옷"""
+    t0 = time.time()
+    s = build_skin(sex)
+    t, R, M = sex[0], rest(sex), {}
+    if "body" in what:
+        b = body(s, R, neck)
+        pack(f"{t}-body", {n: b[n] for n in ("hand", "arm")}, dict(bones=[[n, *[round(float(x), 4) for x in R[n]]] for n in BONES], hats=HATS))
+    st = [x for x in STYLES[sex] if "hair" in what or "hair_" + x in what]
+    H = None
+    if st or "extras" in what:
+        hs, H = hairs(s, st)
+        M.update(hs)
+        print(" hair", round(time.time() - t0, 1))
+    if "extras" in what:
+        M.update(extras(s, H))
+        print(" extras", round(time.time() - t0, 1))
+    if "clothes" in what:
+        for n, k in OUTFITS[sex].items():
+            M["o_" + n], _ = clothes(k)
     for n in M:
-        if n not in BODY:
-            pack(f"{t}-{n}", {n: M[n]})
-    pack(f"{t}-body", {n: M[n] for n in BODY}, dict(bones=[[n, *[round(float(x), 4) for x in R[n]]] for n in BONES], skin=[round(float(x), 4) for x in mean], eye=[*[round(float(x), 5) for x in h.eye_c], round(float(h.eye_r), 5)], hats=HATS))
+        pack(f"{t}-{n}", {n: M[n]})
     print(sex, round(time.time() - t0, 1), "s")
 
 
 if __name__ == "__main__":
-    a = sys.argv[1:] or ["male", "female"]
-    if "hair" in a or len(sys.argv) < 2:
+    # human.py atlas | face km1 kf1 … | male body hair extras clothes hair_short …
+    a = sys.argv[1:]
+    if a[0] == "atlas":
         hairlib.atlas(os.path.join(OUT, "hair.webp"))
-    for x in a:
-        if x in STYLES:
-            main(x)
+    elif a[0] == "face":
+        for i in a[1:] or FACES:
+            one_face(i)
+    else:
+        common(a[0], a[1:] or ["body", "hair", "extras", "clothes"])

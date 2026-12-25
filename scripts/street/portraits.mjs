@@ -1,0 +1,58 @@
+/** 얼굴 목록에 쓰는 작은 사진 찍기 → public/street/me/p-<얼굴>.webp
+ *    node scripts/street/portraits.mjs [px] [얼굴 id …]   (esbuild·playwright 필요: ESBUILD=<esbuild 실행 파일>)
+ *  앱의 미리보기(src/components/map/street/portrait.ts)와 같은 조명으로 그 얼굴의 기본 머리·옷을 입혀 찍음 */
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", ".."), ME = path.join(ROOT, "public/street/me");
+const { chromium } = createRequire(import.meta.url)("playwright");
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "portrait-"));
+const src = path.join(tmp, "in.ts"), js = path.join(tmp, "out.js");
+fs.writeFileSync(src, `
+import { Portrait } from "@/components/map/street/portrait";
+import { DEFAULT_LOOK, FACES } from "@/lib/avatar";
+const TOP = { km1: ["hoodie", 7], km2: ["suit", 7], km3: ["tee", 6], kf1: ["tee", 6], kf2: ["suit", 7], kf3: ["hoodie", 5], wm1: ["tee", 7], wm2: ["suit", 7], wf1: ["tee", 6], wf2: ["suit", 7], bm1: ["hoodie", 6], bm2: ["tee", 6], bf1: ["tee", 1], bf2: ["suit", 7] };
+const c = document.createElement("canvas"), p = new Portrait(c);
+p.size(400, 400, 1);
+window.ids = FACES.map((f) => f.id);
+window.shoot = async (id, px, yaw) => {
+  const f = FACES.find((x) => x.id === id), [outfit, outfitColor] = TOP[id];
+  await p.wear({ ...DEFAULT_LOOK, ...f, face: id, outfit, outfitColor, acc: "none" });
+  return p.shoot(px, yaw, "image/png");
+};
+`);
+const cfg = path.join(tmp, "tsconfig.json");
+fs.writeFileSync(cfg, JSON.stringify({ compilerOptions: { baseUrl: ROOT, paths: { "@/*": [path.join(ROOT, "src/*")] } } }));
+execFileSync(process.env.ESBUILD ?? path.join(ROOT, "node_modules/.bin/esbuild"), [src, "--bundle", `--tsconfig=${cfg}`, `--outfile=${js}`, "--format=iife", '--define:process.env.NEXT_PUBLIC_BASE_PATH=""', '--define:process.env.NEXT_PUBLIC_BUILD_ID="1"', "--log-level=error"], { env: { ...process.env, NODE_PATH: path.join(ROOT, "node_modules") } });
+const srv = http.createServer((q, a) => {
+  const u = decodeURIComponent(q.url.split("?")[0]), f = u === "/" ? null : u === "/out.js" ? js : path.join(ROOT, "public", path.normalize(u));
+  if (!f) return a.writeHead(200, { "content-type": "text/html" }).end("<body><script src=/out.js></script>");
+  fs.readFile(f, (e, b) => (e ? a.writeHead(404).end() : a.writeHead(200, { "content-type": f.endsWith(".js") ? "text/javascript" : "application/octet-stream" }).end(b)));
+}).listen(0);
+await new Promise((r) => srv.once("listening", r));
+const px = +(process.argv[2] ?? 240), want = process.argv.slice(3), OUT = process.env.OUT ?? ME;
+const b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const page = async (n, k) => {
+  const p = await b.newPage();
+  p.on("pageerror", (e) => console.log(e.message));
+  p.on("console", (m) => m.type() === "error" && !/404/.test(m.text()) && console.log(m.text().slice(0, 600)));
+  await p.goto(`http://localhost:${srv.address().port}/`);
+  const ids = (await p.evaluate(() => window.ids)).filter((i) => !want.length || want.includes(i));
+  for (const [i, id] of ids.entries()) {
+    if (i % k !== n) continue;
+    const u = await p.evaluate(([id, px]) => window.shoot(id, px, id[1] === "m" ? 0.34 : -0.3), [id, px * 2]);
+    const f = path.join(tmp, `${id}.png`);
+    fs.writeFileSync(f, Buffer.from(u.split(",")[1], "base64"));
+    execFileSync("python3", ["-c", "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').resize((int(sys.argv[3]),)*2,Image.LANCZOS).save(sys.argv[2],quality=84,method=6)", f, path.join(OUT, `p-${id}.webp`), String(px)]);
+  }
+  await p.close();
+};
+await Promise.all([0, 1, 2].map((n) => page(n, 3)));
+await b.close();
+srv.close();
+fs.rmSync(tmp, { recursive: true });

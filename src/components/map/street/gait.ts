@@ -172,6 +172,8 @@ export class Gait {
   v = 0;
   blink = 0;
   gaze = new THREE.Vector2();
+  /** 바라볼 쪽 [좌우, 위아래] — 사진관에서 카메라를 볼 때. 없으면 이리저리 둘러봄 */
+  eye: THREE.Vector2 | null = null;
   /** 머리카락·치마가 뒤처지는 쪽 (m) */
   sway = new THREE.Vector3();
   /** 하고 있는 몸짓 (쿠폰 줍기) */
@@ -608,7 +610,8 @@ export class Gait {
       this.lookTo.set((Math.random() - 0.5) * (calm ? (far < 0.35 ? 1.25 : 0.5) : v > 3 ? 0.1 : 0.42), (Math.random() - 0.45) * (calm ? 0.24 : 0.1));
       if (Math.random() < 0.45) this.blinkAt = Math.min(this.blinkAt, t + 0.05);
     }
-    const act = this.act;
+    const act = this.act, eye = this.eye;
+    if (eye) this.lookTo.set(clamp(eye.x * 0.45, -0.5, 0.5), eye.y * 0.5);
     if (act && act.t < 3.7) {
       // 물건 → 손에 든 쿠폰 → 가방을 차례로 봄
       track(EYES, act.t, KEY);
@@ -620,7 +623,8 @@ export class Gait {
     this.look.y += (this.lookTo.y - this.look.y) * k;
     // 눈이 먼저 가고 머리가 따라감 + 잔떨림
     const j = Math.floor(t * 1.7), jx = (Math.sin(j * 12.99) * 43758.5) % 1, jy = (Math.sin(j * 78.2) * 12543.1) % 1;
-    const gx = clamp((this.lookTo.x - this.look.x) * 0.9 + jx * 0.03, -0.42, 0.42), gy = clamp((this.lookTo.y - this.look.y) * 0.9 + jy * 0.02, -0.25, 0.25);
+    const ex = eye ? eye.x - this.look.x : (this.lookTo.x - this.look.x) * 0.9, ey = eye ? eye.y - this.look.y : (this.lookTo.y - this.look.y) * 0.9, je = eye ? 0.4 : 1;
+    const gx = clamp(ex + jx * 0.03 * je, -0.42, 0.42), gy = clamp(ey + jy * 0.02 * je, -0.25, 0.25);
     this.gaze.x += (gx - this.gaze.x) * damp(dt, 0.03);
     this.gaze.y += (gy - this.gaze.y) * damp(dt, 0.03);
     const b = t - this.blinkAt;

@@ -162,7 +162,7 @@ export function buildAvatar(look: AvatarLook): AvatarModel {
   cap.rotation.x = -0.55;
   head.add(cap);
   const fringe = mesh(new THREE.SphereGeometry(R * 1.07, 24, 8, Math.PI * 0.6, Math.PI * 0.8, Math.PI * 0.18, Math.PI * 0.16), hairM);
-  head.add(fringe);
+  if (look.hair !== "buzz" && look.hair !== "part") head.add(fringe);
   const sideHair = (len: number) => {
     const g = new THREE.CylinderGeometry(R * 1.02, R * 1.1, len, 28, 1, true, Math.PI * 0.3, Math.PI * 1.4);
     const m = mesh(g, hairM, 0, -len / 2 + 0.12, -0.02);
@@ -178,8 +178,22 @@ export function buildAvatar(look: AvatarLook): AvatarModel {
     }
   } else if (look.hair === "bob") {
     head.add(sideHair(0.5));
-  } else if (look.hair === "long") {
+  } else if (look.hair === "long" || look.hair === "wave") {
     head.add(sideHair(0.95));
+  } else if (look.hair === "part") {
+    for (const sx of [-1, 1]) {
+      const c = mesh(new THREE.SphereGeometry(0.3, 16, 12), hairM, sx * 0.24, 0.36, 0.2);
+      c.scale.set(1, 0.7, 0.9);
+      head.add(c);
+    }
+  } else if (look.hair === "curl" || look.hair === "curly") {
+    // 뽀글뽀글: 작은 공을 머리 위에 고르게
+    const big = look.hair === "curly", n = big ? 46 : 30;
+    for (let i = 0; i < n; i++) {
+      const y = 1 - ((i + 0.5) / n) * (big ? 1.25 : 0.8), a = i * 2.4, q = Math.sqrt(1 - y * y), z = Math.sin(a) * q;
+      if (z > 0.45 && y < 0.62) continue;
+      head.add(mesh(new THREE.SphereGeometry(big ? 0.17 : 0.12, 8, 6), hairM, Math.cos(a) * q * R * 1.08, y * R * 1.08, z * R * 1.08 - 0.03));
+    }
   } else if (look.hair === "pony") {
     const tail = mesh(new THREE.CapsuleGeometry(0.13, 0.45, 4, 10), hairM, 0, 0.05, -0.68);
     tail.rotation.x = 0.5;

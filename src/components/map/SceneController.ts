@@ -316,6 +316,7 @@ export class SceneController {
   // 내 아바타
   private avatar?: AvatarModel;
   private avatarLook?: AvatarLook;
+  private walkLook?: AvatarLook;
   private avatarRoot = new THREE.Group();
   // 아바타는 건물에 가려지지 않게 따로 그림 (게임처럼 항상 보이게)
   private avScene = new THREE.Scene();
@@ -728,9 +729,12 @@ export class SceneController {
 
   // ───────────────────────── 내 아바타
 
-  /** 아바타 모양 (null이면 숨김) */
-  setAvatar(look: AvatarLook | null) {
-    this.avatarLook = look ?? undefined;
+  /** 아바타 모양. shown이 거짓이면 지도에는 숨김 (걸어보기에서는 위치를 꺼 두어도 고른 모습으로 걸음) */
+  setAvatar(look: AvatarLook | null, shown = true) {
+    const now = !!look && JSON.stringify(look) !== JSON.stringify(this.walkLook);
+    this.walkLook = look ?? undefined;
+    if (now && this.walk) this.street?.setMe(look); // 걷는 중에 바꾸면 바로 갈아입음
+    this.avatarLook = shown ? this.walkLook : undefined;
     this.buildAvatarModel();
   }
 
@@ -1686,7 +1690,7 @@ export class SceneController {
     this.buildWalkGrid();
     const at0 = at ? toLocal(at.lat, at.lon, areaOrigin(this.meta)) : null;
     const start = at0 ? this.nearestRoad(at0[0], at0[1]) : this.nearestRoad(this.target.x, this.target.z);
-    const model = buildAvatar(this.avatarLook ?? DEFAULT_LOOK);
+    const model = buildAvatar(this.walkLook ?? DEFAULT_LOOK);
     model.group.scale.setScalar(1.75 / model.height);
     model.group.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) o.castShadow = true;
@@ -1719,7 +1723,7 @@ export class SceneController {
     const go = (w: StreetWorld) => {
       if (!this.walk) return;
       this.street = w;
-      w.enter(this.walk.pos.x, this.walk.pos.z, this.avatarLook ?? DEFAULT_LOOK);
+      w.enter(this.walk.pos.x, this.walk.pos.z, this.walkLook ?? DEFAULT_LOOK);
       w.setEnv(this.look, this.env);
       this.streetDrops();
       this.dropsRoot.visible = false;
