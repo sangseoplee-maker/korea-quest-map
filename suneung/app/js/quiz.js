@@ -74,7 +74,7 @@ async function show(n) {
     $('.qbody').innerHTML = '<div class="qin"><p>문제 파일을 받지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.</p><button class="btn" data-a="q-go" data-n="' + n + '">다시 받기</button></div>'; return;
   }
   if (Q !== set || Q.cur !== n) return;
-  if (!q) { dropItem(Q, n); toast('문항이 새로 바뀌어 건너뛰었어요.'); if (!Q.items.length) return shut(); return show(Math.min(n, Q.items.length - 1)); }
+  if (!q) { delete me().rev[Q.items[n].join('.')]; dropItem(Q, n); toast('문항이 새로 바뀌어 건너뛰었어요.'); if (!Q.items.length) return shut(); return show(Math.min(n, Q.items.length - 1)); }
   cur = { q, a };
   (me().seen[q.s] ||= {})[q.fam] ||= Date.now(); // 문제를 연 순간 이 문항군은 본 것으로 적는다
   save(); paint();

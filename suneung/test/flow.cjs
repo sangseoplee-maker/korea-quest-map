@@ -59,6 +59,10 @@ const ok = (c, t) => { (c ? done : bad).push(t); };
     await p.fill('#cq', '기회비용'); await p.waitForTimeout(150); ok((await p.$$('.cc')).length >= 1, '카드 검색'); await p.click('.cc summary >> nth=0'); await p.click('.cc [data-a=star] >> nth=0'); await p.click('[data-a=csaved]'); ok((await p.$$('.cc')).length === 1, '카드 저장');
     await p.click('[data-a=review-go]'); await p.waitForSelector('.ch'); await solve(true); await gradeIt(); ok(/다음 복습은/.test(await p.textContent('#exp')), '맞히면 다음 복습 날짜'); await p.click('[data-a=q-next]'); await p.waitForSelector('.ch:not([disabled])'); await solve(false); await gradeIt(); await p.click('[data-a=q-next]'); await p.waitForSelector('.score'); await p.click('.qfoot [data-a=q-leave]');
     s = await st(); ok(Object.values(s.per[1].rev).map((r) => r.st).sort().join() === '0,1', '복습 1일 뒤·다시 처음부터');
+    // 문항을 다시 만들어 사라진 옛 문항은 복습 상자에서도 빠진다(다른 문항은 그대로)
+    await p.evaluate(async () => { const S = await import('/js/store.js'), r = S.me().rev; for (const k in r) r[k].due0 = r[k].due, r[k].due = '2999-01-01'; r['math.zzzzzz'] = { st: 0, due: '2020-01-01', w: '오답', n: 1, u: '', y: '', lv: 3 }; S.save(); });
+    await p.click('#tabs [data-x=today]'); await p.click('#tabs [data-x=review]'); await p.click('[data-a=review-go]'); await p.waitForFunction(() => document.querySelector('#quiz').hidden); s = await st(); ok(!s.per[1].rev['math.zzzzzz'] && Object.keys(s.per[1].rev).length === 2, '사라진 문항은 복습 상자에서 빠짐');
+    await p.evaluate(async () => { const S = await import('/js/store.js'), r = S.me().rev; for (const k in r) r[k].due = r[k].due0, delete r[k].due0; S.save(); });
     // 기록·순위
     await p.click('#tabs [data-x=record]'); await p.click('#view [data-x=soc]'); await over('기록'); await audit('기록'); await snap('record', 1);
     await p.click('[data-a=wipe]'); await audit('초기화 확인'); await p.click('#dlg [value=""]'); ok((await st()).per[1].rec.length === 5, '초기화 취소');
