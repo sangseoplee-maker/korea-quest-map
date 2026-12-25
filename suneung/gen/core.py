@@ -6,11 +6,22 @@ CIRC = '①②③④⑤'
 KO = 'ㄱㄴㄷㄹㅁ'
 
 
+def _unpar(w):
+    """'아데닌(A)'처럼 풀이를 묶은 괄호는 조사를 고를 때 건너뛴다. '(가)'처럼 홀로 선 괄호는 그대로 둔다."""
+    m = re.search(r'^(.*[^\s(])\([^()]*\)[\s\'"’”]*$', w, re.S)
+    return m[1] if m else w
+
+
+# 화학식은 우리말 이름으로 읽는다: Mg(마그네슘)은, H⁺(수소 이온)은
+_CHEM = re.compile(r'(?:^|[^A-Za-z])(?:Zn|Mg|Fe|Ag|Al|Ca|Li|MgO|ZnO|Fe₂O₃|Al₂O₃|NaOH|KOH|NaCl)$|[⁺⁻]$')
+
+
 def has_final(w):
     """마지막 글자 받침 여부(조사 고르기)."""
-    w = re.sub(r'[\s\'"’”)\]$}]+$', '', re.sub(r'<[^>]+>', '', str(w)))
+    w = re.sub(r'[\s\'"’”)\]$}]+$', '', _unpar(re.sub(r'<[^>]+>', '', str(w))))
     if not w:
         return False
+    if _CHEM.search(w): return True
     c = w[-1]
     if '가' <= c <= '힣':
         return (ord(c) - 0xAC00) % 28 != 0
@@ -374,10 +385,12 @@ UNIT = {'m': 0, 'cm': 0, 'mm': 0, 'km': 0, 'kg': 1, 'g': 1, 'mg': 1, 'L': 0, 'mL
 
 def tail(w):
     """마지막 소리의 받침: 0 없음, 1 있음, 2 ㄹ, None 모름"""
-    w = re.sub(r'<[^>]+>', '', w).rstrip(' ’”)]\'"')
+    w = _unpar(re.sub(r'<[^>]+>', '', w)).rstrip(' ’”)]\'"')
     if not w: return None
+    if _CHEM.search(w): return 1
     if w[-1] == '$':
         t = w[:-1]; t = t[t.rfind('$') + 1:].strip()
+        if re.search(r'mathrm\{+[A-Z][^$]*\^\{?\d?[+-]\}*$', t): return 1
         while True:
             n = re.sub(r'(\\,|\\;|\\!|\\ |\\right|\\left)$', '', t).rstrip()
             if n == t: break

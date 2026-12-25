@@ -11,6 +11,7 @@ OUT = os.path.join(HERE, '..', 'app', 'data')
 RAW = os.path.join(HERE, '..', 'build')
 SEED = 20260724
 CHUNK = 420
+SCI_W = {1: 3, 2: 5, 3: 5, 4: 5, 5: 5, 6: 2}  # 모의고사 25문항의 영역별 수와 같은 비율
 SOC_W = {1: 5, 2: 8, 3: 12, 4: 12, 5: 9, 6: 12, 7: 11, 8: 14, 9: 9, 10: 8}
 
 
@@ -49,9 +50,11 @@ def make_bank(s, g, n, bank):
         import kor_read, kor_lit, kor_lang; kor_read.GRADE[0] = kor_lit.GRADE[0] = g; a, b = round(n * 20 / 45), round(n * 15 / 45)
         parts = [('독서', a, [(kor_read.read_set, 1)]), ('문학', b, [(f, w) for f, w, _ in kor_lit.GEN]), ('언어·화법·작문', n - a - b, [(f, w) for f, w, _ in kor_lang.GEN])]
     else:
+        if s == 'sci':
+            for m in ('sci2', 'sci3', 'sci4', 'sci5', 'sci6'): importlib.import_module(m)  # 불러오면 sci.GEN에 더해진다
         G = importlib.import_module(s).GEN; c = Counter()
         for _, w, a in G: c[a] += w
-        A = {a: (SOC_W[a] if s == 'soc' else 1) for a in c}; q = bench._largest(n, A)
+        A = {a: (SOC_W if s == 'soc' else SCI_W)[a] for a in c}; q = bench._largest(n, A)
         parts = [(a, q[a], [(f, w) for f, w, b in G if b == a]) for a in sorted(c)]
     mix = level_mix(s, g); need = {l: p * n for l, p in mix.items()}; got = Counter(); fams = Counter(); pos = Counter(); grps = Counter(); K = {'math': 9, 'kor': 8}.get(s, 5)
     for name, quota, gens in parts:
