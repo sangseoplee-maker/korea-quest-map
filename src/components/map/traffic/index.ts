@@ -630,18 +630,21 @@ export class Traffic {
 
   // ───────── 그리기
   private useKit(k: DioKit) {
-    const cm = crowdMaterial(k.walk), cd = crowdDepth(k.walk), om = objectMaterial();
+    const cm = crowdMaterial(k), cd = crowdDepth(k.walk), om = objectMaterial();
     this.mats.push(cm, cd, om);
+    const made = new Map<THREE.BufferGeometry, Pool>(); // 같은 모형(남·여)을 쓰는 종류는 한 묶음으로
     const add = (name: string, geo: THREE.BufferGeometry, mat: THREE.Material, cap: number, attrs: Record<string, number>, dep?: THREE.Material) => {
-      const p = new Pool(geo, mat, cap, attrs, true, dep);
+      const p = made.get(geo) ?? new Pool(geo, mat, cap, attrs, true, dep);
       this.kitPools.set(name, p);
+      if (made.has(geo)) return;
+      made.set(geo, p);
       this.group.add(p.mesh);
     };
     for (const w of new Set(WHO)) {
       const L = k.kit.get(w);
       if (!L) continue;
-      add(w + 1, L[1].geo, cm, 40, { iA: 4, iG: 4, iT: 3, iB: 3, iH: 3 }, cd);
-      add(w + 2, L[2].geo, cm, 160, { iA: 4, iG: 4, iT: 3, iB: 3, iH: 3 }, cd);
+      add(w + 1, L[1].geo, cm, 130, { iA: 4, iG: 4, iT: 3, iB: 3, iH: 3 }, cd);
+      add(w + 2, L[2].geo, cm, 520, { iA: 4, iG: 4, iT: 3, iB: 3, iH: 3 }, cd);
     }
     for (const w of new Set(Object.values(KIT))) {
       const L = k.kit.get(w);

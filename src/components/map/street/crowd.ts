@@ -7,6 +7,7 @@ import type { Assets } from "./assets";
 import { BODY, brush, choose, type Mover } from "./avoid";
 import { at, hash, type Line, type StreetField } from "./field";
 import { CAR, paint } from "./layout";
+import { sexOf, unlike } from "./folks";
 import { Pool } from "./kitmat";
 import type { Stop } from "./marks";
 import { handAt, holdsPhone, IDLE, KINDS, stepOn, type Step, styleOf, WALK } from "./walkers";
@@ -140,9 +141,15 @@ export class Life {
     private winter: boolean,
     mats: { crowd: THREE.Material; crowdD: THREE.Material; obj: THREE.Material },
   ) {
+    // 같은 모형(남·여)을 쓰는 종류는 한 묶음으로 그림
+    const made = new Map<THREE.BufferGeometry, Pool>();
     KINDS.forEach((k) => {
-      const l = a.kit.get(k)!;
-      this.pools.set(k, l.map((lod, i) => this.pool(lod.geo, mats.crowd, [14, 40, 90][i], { iA: 4, iG: 4, iT: 3, iB: 3, iH: 3 }, i < 2, mats.crowdD)));
+      const l = a.kit.get(k)!, cap = sexOf(k)?.[0] === "h" ? [10, 30, 80] : [32, 90, 240];
+      this.pools.set(k, l.map((lod, i) => {
+        let p = made.get(lod.geo);
+        if (!p) made.set(lod.geo, (p = this.pool(lod.geo, mats.crowd, cap[i], { iA: 4, iG: 4, iT: 3, iB: 3, iH: 3 }, i < 2, mats.crowdD)));
+        return p;
+      }));
     });
     Object.keys(CAR).forEach((k) => {
       const l = a.kit.get(k)!;
@@ -567,6 +574,7 @@ export class Life {
       if (p.sty[0] !== WALK.jog && this.rnd() < 0.36 && P.length < want) {
         const q = { ...p, ...fresh(), mate: i, ph: p.ph + 0.4, still: p.still, x: p.x + Math.cos(p.ry) * (p.still ? 0 : 0.6) + Math.sin(p.ry) * (p.still ? 0.9 : 0), z: p.z - Math.sin(p.ry) * (p.still ? 0 : 0.6) + Math.cos(p.ry) * (p.still ? 0.9 : 0) };
         this.dress(q, p.kind === 5 ? 6 : p.kind === 6 ? 5 : pick(this.winter ? [0, 1, 3, 4] : [2, 4, 7, 8], this.rnd()));
+        if (sexOf(KINDS[q.kind]) === sexOf(KINDS[p.kind])) q.seed = unlike(sexOf(KINDS[p.kind]), p.seed, q.seed);
         q.mate = i;
         q.pal = i;
         p.pal = P.push(q) - 1;

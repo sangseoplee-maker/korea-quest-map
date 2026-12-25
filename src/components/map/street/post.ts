@@ -40,8 +40,11 @@ void main(){
   vec2 c0 = (vec2(i0) + 0.5) * uT;
   vec3 p = pos(i0);
   if (-p.z > 42.0) { gl_FragColor = vec4(1.0); return; }
-  vec3 r = pos(i0 + ivec2(1, 0)) - p, l = p - pos(i0 - ivec2(1, 0)), u = pos(i0 + ivec2(0, 1)) - p, b = p - pos(i0 - ivec2(0, 1));
-  vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(b.z) ? u : b));
+  // 면 방향은 4cm 폭으로 읽음: 한 칸 폭으로 읽으면 가까운 사람 옷에 모형 조각마다 세로 줄무늬가 생김
+  int w = int(clamp(0.04 / (-p.z * 2.0 * uP.y * uT.y), 1.0, 10.0));
+  vec3 r = pos(i0 + ivec2(w, 0)) - p, l = p - pos(i0 - ivec2(w, 0)), u = pos(i0 + ivec2(0, w)) - p, b = p - pos(i0 - ivec2(0, w));
+  vec3 gx = abs(r.z - l.z) < 0.04 ? r + l : abs(r.z) < abs(l.z) ? r : l, gy = abs(u.z - b.z) < 0.04 ? u + b : abs(u.z) < abs(b.z) ? u : b;
+  vec3 n = normalize(cross(gx, gy));
   float R = 0.85, a = bay(gl_FragCoord.xy) * 6.283, o = 0.0;
   float sr = min(R / (-p.z) / uP.y * 0.5, 0.16);
   for (int i = 0; i < 9; i++) {

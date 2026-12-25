@@ -1,6 +1,6 @@
 # 걸어보기 거리 자산 (public/street/)
 
-걷기를 시작할 때만 받는 파일입니다 (합계 약 4.9MB, 강원·제주는 0.6MB 더. 지도만 볼 때는 받지 않음).
+걷기를 시작할 때만 받는 파일입니다 (합계 약 5.9MB, 강원·제주는 0.6MB 더. 지도만 볼 때는 받지 않음).
 
 | 파일 | 내용 | 만든 방법 |
 | --- | --- | --- |
@@ -8,7 +8,8 @@
 | `wall-c/n.webp` | 벽 10가지 (붉은·상아 벽돌, 석재 판, 노출 콘크리트, 사괴석, 전돌, 나무널 등) | 위와 같음 |
 | `win-c/m.webp`, `shop-c/m.webp` | 창 12가지, 가게 앞면 12가지 색 / 유리·불빛 자리 | `scripts/street/windows.py` (PIL로 그림) |
 | `room.webp` | 유리창 안으로 보이는 가게 속 8가지 | `scripts/street/interiors.py` (블렌더로 직접 만든 방을 렌더) |
-| `kit.pack`, `leaf.webp` | 사람·차·나무·거리 물건 모형과 잎 그림 | `scripts/street/kit.py` (people·cars·trees·props.py) |
+| `kit.pack`, `leaf.webp` | 차·나무·거리 물건 모형과 잎 그림 | `scripts/street/kit.py` (cars·trees·props.py) |
+| `folk.pack`, `folk-c.webp` | 거리 행인: 참고 사진 여섯 사람(여 셋·남 셋)의 머리·윗옷·바지 (섞어 입혀 여러 사람으로), 한복·도포 몸 | `scripts/street/folk.py` (folkhead·folkbody.py, 한복 몸은 `robes.pack`) |
 | `walk.pack` | 거리 사람들의 걸음 14가지·선 자세 9가지 표 (아바타 걸음을 미리 셈한 것, 0.14MB) | `node --experimental-strip-types scripts/street/walk.mjs` |
 | `coast.pack`, `leaf-coast.webp` | 강원·제주만: 야자·동백·억새·유채·감귤, 갯바위·테트라포드·고깃배·돌하르방 | `scripts/street/coast.py` |
 | `goods-c1·c2/n1·n2.webp`, `market.pack` | 재래시장이 있는 지역만(약 2.9MB): 쌓인 물건 78종 색 / 요철·높이, 상인·앉은 손님 | `scripts/street/goods.py`, `scripts/street/market_people.py` |
@@ -18,6 +19,7 @@
 ## 출처
 
 - 내 아바타의 얼굴·손 바탕 모양만 MakeHuman/MPFB2의 CC0 1.0 자료(PyPI `anny` 0.6.2에 든 `data/mpfb2`)에서 가져와 비율을 섞은 것입니다. 얼굴 6명의 살결·머리 그림은 앱 주인이 쓰도록 준 참고 사진(앞·옆·뒤)에서 옮겼고, 눈·옷·동작은 직접 만들었습니다.
+- 거리 행인 여섯 사람의 얼굴·머리·옷 그림은 앱 주인이 쓰도록 준 참고 사진(앞·옆·뒤)에서 옮겼습니다. 손 모양은 위의 CC0 자료, 몸·옷 모양은 직접 만들었습니다.
 - 그 밖에는 모두 이 저장소의 스크립트로 직접 만든 것입니다. 사진, 스캔, 내려받은 모형, 거리뷰 이미지는 쓰지 않았습니다.
 - 재래시장의 물건·간판·문 모양은 한국관광공사·위키미디어 공용의 시장 사진을 눈으로 보고 새로 지은 것입니다 (사진을 무늬로 쓰지 않음).
 - 간판 이름은 지어낸 것이고 실제 상호·상표·로고를 쓰지 않았습니다 (`src/components/map/street/signs.ts`, `market/board.ts`).
@@ -26,5 +28,7 @@
 
 다시 만들기: `python3 scripts/street/textures.py && python3 scripts/street/windows.py && python3 scripts/street/interiors.py && python3 scripts/street/kit.py && python3 scripts/street/coast.py && python3 scripts/street/goods.py && python3 scripts/street/market_people.py`
 (numpy·Pillow·bpy 필요)
+
+거리 행인: `FOLK=<사진 맞춘 값 폴더> MH_DATA=<anny/data> python3 scripts/street/folk.py` (참고 사진과 맞춘 값은 저장소에 넣지 않음, 1분 안쪽)
 
 내 아바타: `pip download anny==0.6.2 --no-deps`로 받은 묶음을 풀고 `MH_DATA=<푼 곳>/anny/data`를 주고 `python3 scripts/street/human.py face km4 kf4 …`(얼굴), `… human.py male`·`… human.py female`(몸·머리·소품·옷, 뒤에 `hair_long`처럼 하나만도 됨), `… human.py atlas`(머리카락 그림). 얼굴이나 머리를 고치면 `node scripts/street/portraits.mjs`로 사진도 다시 찍기

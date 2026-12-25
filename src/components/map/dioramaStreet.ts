@@ -135,7 +135,7 @@ export function buildStreet(q: {
     sign: signMaterial(signAtlas(8, meta.id)),
     awn: awningMaterial(),
     obj: objectMaterial(),
-    crowd: crowdMaterial(a.walk),
+    crowd: crowdMaterial(a),
     crowdD: crowdDepth(a.walk),
   };
   setSeason(mats.ground, 0);

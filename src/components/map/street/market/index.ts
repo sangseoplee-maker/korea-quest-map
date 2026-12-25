@@ -6,6 +6,7 @@ import * as THREE from "three";
 import type { Lod } from "../assets";
 import type { StreetField } from "../field";
 import { Pool } from "../kitmat";
+import { styleOf, KINDS } from "../walkers";
 import { U } from "../lit";
 import { Bits, bitsMaterial } from "./bits";
 import { boardAtlas, boardMaterial, gateTexture } from "./board";
@@ -44,8 +45,8 @@ const HAIR = ["#0d0b0a", "#15100d", "#1c1410", "#2a1c14", "#4a4642", "#7a7672"].
 const pick = <T,>(a: T[], h: number) => a[Math.min(a.length - 1, Math.floor(h * a.length))];
 /** 상인·손님 한 사람의 옷·머리 빛깔 */
 export const folkLook = (p: Folk) => {
-  const h = (i: number) => (p.seed * (37.7 + i * 11.3)) % 1, v = p.k.startsWith("p_v");
-  return { iA: [0, 0, p.seed, 1], iG: [-1, 0, 0, 0], iT: v ? pick(TOP, h(1)) : pick(COAT, h(1)), iB: pick(PANTS, h(2)), iH: pick(HAIR, p.k.endsWith("aunt") || p.k.endsWith("granny") || p.k.endsWith("_o") ? 0.3 + h(3) * 0.7 : h(3) * 0.7) };
+  const h = (i: number) => (p.seed * (37.7 + i * 11.3)) % 1, v = p.k.startsWith("p_v"), K = KINDS.indexOf(p.k);
+  return { iA: [0, 0, p.seed, 1], iG: K < 0 ? [-1, 0, 0, 0] : [...styleOf(K, p.seed), 0, 0], iT: v ? pick(TOP, h(1)) : pick(COAT, h(1)), iB: pick(PANTS, h(2)), iH: pick(HAIR, p.k.endsWith("aunt") || p.k.endsWith("granny") || p.k.endsWith("_o") ? 0.3 + h(3) * 0.7 : h(3) * 0.7) };
 };
 /** 지붕 꼭대기 높이 */
 const topOf = (l: Lane) => springOf(l) + (l.roof === "vault" ? l.half * 0.52 + 0.7 : l.roof === "clere" ? 2.1 : l.roof === "shed" ? l.half * 0.32 + 0.2 : 0.15);
@@ -249,13 +250,16 @@ export class MarketWorld {
       }
     }
     const C = { iA: 4, iG: 4, iT: 3, iB: 3, iH: 3 };
+    const made = new Map<THREE.BufferGeometry, Pool>(); // 같은 모형을 쓰는 손님은 한 묶음으로
     const add = (k: string, lods: Lod[], caps: number[]) => this.pools.set(k, lods.map((q, i) => {
-      const p = new Pool(q.geo, crowd.crowd, caps[i], C, i < 2, crowd.crowdD);
+      let p = made.get(q.geo);
+      if (p) return p;
+      made.set(q.geo, (p = new Pool(q.geo, crowd.crowd, caps[i], C, i < 2, crowd.crowdD)));
       this.group.add(p.mesh);
       return p;
     }));
     for (const [k, l] of a.kit) add(k, l, k.startsWith("p_c") ? [10, 26, 60] : [8, 22, 60]);
-    for (const k of ["p_puffer_m", "p_coat_f", "p_puffer_f", "p_hoodie_m", "p_tourist_m", "p_dress_f"]) add(k, street.get(k)!, [5, 14, 36]);
+    for (const k of ["p_puffer_m", "p_coat_f", "p_puffer_f", "p_hoodie_m", "p_tourist_m", "p_dress_f"]) add(k, street.get(k)!, [12, 36, 100]);
     this.puffs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), this.mats.puff, 90);
     this.puffs.frustumCulled = false;
     this.puffs.renderOrder = 6;

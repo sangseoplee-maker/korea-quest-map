@@ -1,13 +1,68 @@
 /** 모형(kit.pack) 재질: 사람(걷는 몸짓)·차·소품(바퀴·등·신호)·나무(잎 판) + 그림자용 깊이 재질 */
 import * as THREE from "three";
 import type { Assets } from "./assets";
+import { folkGLSL, type FolkSex, lookOf } from "./folks";
 import { streetMaterial, U } from "./lit";
 import { walkGLSL, type WalkTable } from "./walkers";
 
 // ───────── 사람
-/** 몸짓은 걸음 표에서 (walkers.ts) */
-export function crowdMaterial(walk: WalkTable) {
+const CLEAR = `
+  // 카메라 바로 앞을 막는 행인은 점점이 비켜 줌
+  if (length(vViewPosition) < 1.9 && fract(52.9829 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711, 0.00584)))) > smoothstep(1.0, 1.9, length(vViewPosition))) discard;`;
+/** 사진 여섯 사람 (folks.ts): 그림 옅기 0.4~1 = 머리 칸은 머리털 정도, 옷 칸은 0 그대로·0.25~1 물들일 옷감의 밝기 결 */
+function folkMaterial({ walk, folk }: Pick<Assets, "walk" | "folk">) {
   return streetMaterial({
+    key: "folk",
+    vertHead: "uniform float uTimeV;\n" + walkGLSL(walk) + folkGLSL + "attribute vec3 iT; attribute vec3 iB; varying vec2 vU; flat varying vec2 vK; flat varying vec3 vT; flat varying vec3 vS; varying float vAO; varying vec3 vL;",
+    vertN: "vec3 sP = position; bool on = mine(); if (on) { if (aCol.x > 5.5 && aCol.z < 0.5) sP -= objectNormal * 0.016 * smoothstep(0.80, 0.90, sP.y); /* 바지허리가 윗옷 밖으로 비치지 않게 */ pose(sP, objectNormal); } else sP = vec3(0.0, 1.0, 0.0);",
+    vert: "transformed = sP;",
+    vertEnd: `
+  vU = aUv; vAO = aCol.y / 255.0; vL = position;
+  float base = aCol.w > 2.5 ? 3.0 : 0.0, r = fract(iA.z * 87.13);
+  vK = vec2(aCol.z, aCol.z > 0.5 && aCol.z < 1.5 ? base + iH.x : aCol.w);
+  // 살결은 조금씩, 머리는 열에 셋쯤 갈색·잿빛 염색
+  vS = aCol.z > 2.5 ? (r < 0.72 ? vec3(0.85 + 0.4 * r) : r < 0.9 ? vec3(2.3, 1.55, 1.15) : vec3(1.7, 1.6, 1.6)) : vec3(1.0);
+  vT = aCol.x > 5.5 ? iB : iT;
+  if (aCol.z > 4.5) { // 한복: 정점 빛깔
+    vec2 q = floor(aUv * 65535.0 + 0.5), hi = floor(q / 256.0); vec3 c = vec3(q.x - hi.x * 256.0, hi.x, q.y - hi.y * 256.0) / 255.0;
+    vT = pow(c, vec3(hi.y < 0.5 ? 2.2 : 1.3)) * (hi.y < 0.5 ? vec3(1.0) : hi.y < 1.5 ? iT : iB); vS.x = hi.y;
+  }`,
+    fragHead: "uniform sampler2DArray tFolk; varying vec2 vU; flat varying vec2 vK; flat varying vec3 vT; flat varying vec3 vS; varying vec3 vL; varying float vAO;",
+    frag: `${CLEAR}
+  float d = length(vW - uEye), cl = 0.0;
+  if (vK.x > 4.5) {
+    cl = step(0.5, vS.x); diffuseColor.rgb = vT * (1.0 + (vn(vL.xy * 9.0) - 0.5) * 0.12); sRough = 0.8;
+  } else {
+    vec4 t = texture(tFolk, vec3(vU, vK.y));
+    float a = clamp((t.a - 0.4) / 0.6, 0.0, 1.0);
+    vec3 c = t.rgb;
+    if (vK.x < 0.5) {
+      cl = 1.0; sRough = 0.86;
+      if (vT.x > -0.5) c = mix(c, vT * clamp((a - 0.25) / 0.75, 0.0, 1.0) * 2.5, smoothstep(0.08, 0.2, a));
+      c *= 1.0 + (vn(vL.xy * 260.0 + vL.z * 90.0) - 0.5) * 0.14 * (1.0 - smoothstep(0.9, 2.2, d));
+    } else if (vK.x < 1.5) { sRough = 0.55; }
+    else if (vK.x < 2.5) { sRough = 0.45; }
+    else { float hr = vK.x > 3.5 ? 1.0 : a; c *= mix(vec3(1.0), vS, hr); sRough = mix(0.5, 0.46, hr); sSpec = mix(0.028, 0.05, hr); }
+    diffuseColor.rgb = c;
+  }
+  sAO = clamp(vAO, 0.0, 1.0) * (0.6 + 0.4 * smoothstep(0.0, 0.8, vL.y));
+  diffuseColor.rgb *= mix(0.45, 1.0, smoothstep(0.002, 0.018, vL.y));
+  float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
+  diffuseColor.rgb *= 1.0 + 0.4 * fr * cl;`,
+    uniforms: { uTimeV: U.uTime, tWalk: { value: walk.tex }, tFolk: { value: folk } },
+  });
+}
+/** 짝 재질: Pool이 행인 모형이면 이것을 씀 (같이 버림) */
+const pair = <M extends THREE.Material>(m: M, folk: THREE.Material) => {
+  m.userData.folk = folk;
+  m.addEventListener("dispose", () => folk.dispose());
+  return m;
+};
+
+/** 몸짓은 걸음 표에서 (walkers.ts). 시장 사람 등 정점 빛깔 모형용 + 짝으로 사진 행인 재질 */
+export function crowdMaterial(a: Pick<Assets, "walk" | "folk">) {
+  const { walk } = a;
+  return pair(streetMaterial({
     key: "crowd",
     vertHead: "uniform float uTimeV;\n" + walkGLSL(walk) + "attribute vec3 iT; attribute vec3 iB; attribute vec3 iH; varying vec3 vC; flat varying float vM; varying float vAO; varying vec3 vL;",
     vertN: "vec3 sP = position; if (aCol.a > 1.5 && aCol.a < 2.5) sP -= objectNormal * 0.02 * smoothstep(0.80, 0.90, sP.y); /* 바지허리가 윗옷 밖으로 비치지 않게 */ pose(sP, objectNormal);",
@@ -23,8 +78,7 @@ export function crowdMaterial(walk: WalkTable) {
   diffuseColor.rgb = vC;
   float cl = step(0.5, vM) * step(vM, 2.5);
   float d = length(vW - uEye);
-  // 카메라 바로 앞을 막는 행인은 점점이 비켜 줌
-  if (length(vViewPosition) < 1.9 && fract(52.9829 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711, 0.00584)))) > smoothstep(1.0, 1.9, length(vViewPosition))) discard;
+  ${CLEAR}
   diffuseColor.rgb *= 1.0 + cl * (vn(vL.xy * 260.0 + vL.z * 90.0) - 0.5) * 0.22 * (1.0 - smoothstep(2.0, 9.0, d)) + (vn(vL.xy * 9.0) - 0.5) * 0.1;
   sRough = vM > 3.5 ? 0.52 : vM > 2.5 ? 0.42 : 0.88;
   sSpec = vM > 2.5 && vM < 3.5 ? 0.06 : 0.035;
@@ -34,7 +88,7 @@ export function crowdMaterial(walk: WalkTable) {
   float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
   diffuseColor.rgb *= 1.0 + 0.5 * fr * cl;`,
     uniforms: { uTimeV: U.uTime, tWalk: { value: walk.tex } },
-  });
+  }), folkMaterial(a));
 }
 
 function depthMaterial(key: string, head: string, body: string, uniforms: Record<string, THREE.IUniform> = {}, frag?: { head: string; body: string }) {
@@ -47,7 +101,13 @@ function depthMaterial(key: string, head: string, body: string, uniforms: Record
   m.customProgramCacheKey = () => "kqm-street-d-" + key;
   return m;
 }
-export const crowdDepth = (walk: WalkTable) => depthMaterial("crowd", "uniform float uTimeV;\n" + walkGLSL(walk), "vec3 q = vec3(0.0, 1.0, 0.0); pose(transformed, q);", { uTimeV: U.uTime, tWalk: { value: walk.tex } });
+export const crowdDepth = (walk: WalkTable) => {
+  const head = "uniform float uTimeV;\n" + walkGLSL(walk), u = () => ({ uTimeV: U.uTime, tWalk: { value: walk.tex } });
+  return pair(
+    depthMaterial("crowd", head, "vec3 q = normal; pose(transformed, q); transformed -= q * 0.012;", u()), // 제 몸에 지는 그림자가 줄무늬로 얼룩지지 않게 조금 안쪽으로
+    depthMaterial("folk", head + folkGLSL, "vec3 q = normal; if (mine()) { pose(transformed, q); transformed -= q * 0.016; } else transformed = vec3(0.0, 1.0, 0.0);", u()),
+  );
+};
 
 // ───────── 차·소품
 const WHEEL = `
@@ -209,9 +269,30 @@ export function billboardMaterial(atlas: THREE.Texture, cols = 4) {
 export class Pool {
   readonly mesh: THREE.InstancedMesh;
   private at: Record<string, THREE.InstancedBufferAttribute> = {};
+  /** 행인: 머리·윗옷·바지를 벌마다 따로 그림 (가까운 모형) */
+  private parts: Pool[] = [];
+  private folk?: FolkSex;
   n = 0;
   constructor(geo: THREE.BufferGeometry, mat: THREE.Material, readonly cap: number, attrs: Record<string, number>, shadow = true, depth?: THREE.Material) {
-    const g = new THREE.BufferGeometry();
+    const g = new THREE.BufferGeometry(), P = geo.userData.parts as THREE.BufferGeometry[] | undefined;
+    if ((this.folk = geo.userData.folk)) {
+      mat = mat.userData.folk ?? mat;
+      depth = depth?.userData.folk ?? depth;
+    }
+    if (P) {
+      for (const q of P) {
+        const e = new THREE.BufferGeometry(); // 정점은 나눠 쓰고 번호만 따로
+        e.setIndex(q.index);
+        for (const [k, v] of Object.entries(q.attributes)) e.setAttribute(k, v);
+        this.parts[q.userData.id] = new Pool(e, mat, cap, attrs, shadow, depth);
+      }
+      this.mesh = new THREE.InstancedMesh(g, mat, 1);
+      this.mesh.count = 0;
+      this.mesh.castShadow = shadow;
+      this.mesh.frustumCulled = false;
+      this.parts.forEach((q) => this.mesh.add(q.mesh));
+      return;
+    }
     g.setIndex(geo.index);
     for (const [k, v] of Object.entries(geo.attributes)) g.setAttribute(k, v);
     for (const [k, s] of Object.entries(attrs)) {
@@ -230,10 +311,16 @@ export class Pool {
   }
   reset() {
     this.n = 0;
+    this.parts.forEach((p) => p.reset());
   }
   add(x: number, y: number, z: number, ry: number, s: number, a: Record<string, ArrayLike<number>>, sy = s) {
     if (this.n >= this.cap) return -1;
     const i = this.n++;
+    if (this.folk) a = lookOf(this.folk, a.iA[2], a);
+    if (this.parts.length) {
+      for (let p = 0; p < 3; p++) this.parts[p * 3 + a.iH[p]]?.add(x, y, z, ry, s, a, sy);
+      return i;
+    }
     const m = this.mesh.instanceMatrix.array as Float32Array, o = i * 16, c = Math.cos(ry), q = Math.sin(ry);
     m[o] = c * s;
     m[o + 1] = 0;
@@ -259,6 +346,14 @@ export class Pool {
   }
   flush() {
     const M = this.mesh;
+    if (this.parts.length) {
+      M.visible = this.n > 0;
+      this.parts.forEach((p) => {
+        p.mesh.castShadow = M.castShadow;
+        p.flush();
+      });
+      return;
+    }
     M.count = this.n;
     M.visible = this.n > 0;
     if (!this.n) return;
@@ -272,6 +367,7 @@ export class Pool {
     }
   }
   dispose() {
+    this.parts.forEach((p) => p.dispose());
     this.mesh.geometry.dispose();
     this.mesh.dispose();
   }

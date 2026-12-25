@@ -3,6 +3,7 @@
  * 모두 scripts/street/*.py 로 직접 만든 것 (public/street/, 출처는 public/street/README.md). 걷기를 처음 시작할 때만 받음.
  */
 import * as THREE from "three";
+import { folkInto } from "./folks";
 import { loadWalks, type WalkTable } from "./walkers";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -36,6 +37,8 @@ export interface Assets {
   kit: Map<string, Lod[]>;
   /** 군중 걸음 표 */
   walk: WalkTable;
+  /** 행인 그림 (여섯 사람, folks.ts) */
+  folk: THREE.DataArrayTexture;
   bytes: number;
 }
 
@@ -140,8 +143,8 @@ export function loadAssets(aniso: number, coast = false): Promise<Assets> {
 }
 /** 받아서 풀기만 (나눠 쓰지 않음): 디오라마 창처럼 그리개가 따로인 곳. to = 칸 크기를 줄여 받음 */
 export async function pullAssets(aniso: number, coast: boolean, to?: number): Promise<Assets> {
-  const t = { n: 0 };
-  const [groundC, groundN, wallC, wallN, winC, winM, shopC, shopM, room, leaf, k, walk, more] = await Promise.all([
+  const t = { n: 0 }, kp = kit("kit.pack", t);
+  const [groundC, groundN, wallC, wallN, winC, winM, shopC, shopM, room, leaf, k, walk, folk, more] = await Promise.all([
     strip("ground-c.webp", true, t, aniso, false, to),
     strip("ground-n.webp", false, t, aniso, false, to),
     strip("wall-c.webp", true, t, aniso, false, to),
@@ -152,12 +155,13 @@ export async function pullAssets(aniso: number, coast: boolean, to?: number): Pr
     strip("shop-m.webp", false, t, Math.min(4, aniso), true, to),
     strip("room.webp", true, t, 1, true, to),
     strip(coast ? ["leaf.webp", "leaf-coast.webp"] : "leaf.webp", true, t, Math.min(4, aniso), true),
-    kit("kit.pack", t),
+    kp,
     loadWalks(t),
+    folkInto(kp, t, Math.min(4, aniso)),
     coast ? kit("coast.pack", t) : null,
   ]);
   more?.forEach((v, n) => k.set(n, v));
-  return { groundC, groundN, wallC, wallN, winC, winM, shopC, shopM, room, leaf, kit: k, walk, bytes: t.n };
+  return { groundC, groundN, wallC, wallN, winC, winM, shopC, shopM, room, leaf, kit: k, walk, folk, bytes: t.n };
 }
 export function freeAssets(a: Assets) {
   for (const v of Object.values(a)) if (v instanceof THREE.Texture) v.dispose();
@@ -165,17 +169,17 @@ export function freeAssets(a: Assets) {
   for (const l of a.kit.values()) for (const o of l) o.geo.dispose();
 }
 
-/** 디오라마 창에서 쓰는 것만: 나무 잎 그림 + 모형 묶음 (약 1.7MB, 제주는 바닷가 것도) */
-export type DioKit = Pick<Assets, "leaf" | "kit" | "walk">;
+/** 디오라마 창에서 쓰는 것만: 나무 잎 그림 + 모형 묶음 (약 3MB, 제주는 바닷가 것도) */
+export type DioKit = Pick<Assets, "leaf" | "kit" | "walk" | "folk">;
 const dioCache = new Map<boolean, Promise<DioKit>>();
 export function loadDioKit(coast: boolean): Promise<DioKit> {
   let p = dioCache.get(coast);
   if (!p) {
     p = (async () => {
-      const t = { n: 0 };
-      const [leaf, k, walk, more] = await Promise.all([strip(coast ? ["leaf.webp", "leaf-coast.webp"] : "leaf.webp", true, t, 4, true, undefined, true), kit("kit.pack", t), loadWalks(), coast ? kit("coast.pack", t) : null]);
+      const t = { n: 0 }, kp = kit("kit.pack", t);
+      const [leaf, k, walk, folk, more] = await Promise.all([strip(coast ? ["leaf.webp", "leaf-coast.webp"] : "leaf.webp", true, t, 4, true, undefined, true), kp, loadWalks(), folkInto(kp, t, 4, true), coast ? kit("coast.pack", t) : null]);
       more?.forEach((v, n) => k.set(n, v));
-      return { leaf, kit: k, walk };
+      return { leaf, kit: k, walk, folk };
     })();
     p.catch(() => dioCache.delete(coast));
     dioCache.set(coast, p);

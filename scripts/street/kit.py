@@ -80,12 +80,7 @@ def some(names):
 
 def main():
     t0 = time.time()
-    items = {}
-    from multiprocessing import Pool
-
-    with Pool(4) as p:
-        for n, l in zip(people.KINDS, p.map(_person, list(people.KINDS), chunksize=1)):
-            items["p_" + n] = l
+    items = {}  # 거리 사람은 따로 (folk.py → folk.pack)
     for n in cars.ALL:
         items["c_" + n] = cars.build(n)
     for n, sd in (("ginkgo", (3, 8)), ("zelkova", (3,)), ("pine", (3, 6))):

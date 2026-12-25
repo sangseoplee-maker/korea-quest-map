@@ -466,7 +466,7 @@ export function buildScene(placeId: string, night: boolean, name: string, sub: s
   const pools: Pool[] = [];
   const mats: THREE.Material[] = [];
   if (kit) {
-    const cm = crowdMaterial(kit.walk), cd = crowdDepth(kit.walk);
+    const cm = crowdMaterial(kit), cd = crowdDepth(kit.walk);
     mats.push(cm, cd);
     const by = new Map<number, { p: Pool; L: typeof walkers }>();
     walkers.forEach((w) => {

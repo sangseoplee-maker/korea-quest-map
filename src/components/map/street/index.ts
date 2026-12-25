@@ -194,7 +194,7 @@ export class StreetWorld {
       sign: signMaterial(signAtlas(Math.min(8, this.h.renderer.capabilities.getMaxAnisotropy()), this.h.area.id)),
       awn: awningMaterial(),
       pond: pondMaterial(),
-      crowd: crowdMaterial(a.walk),
+      crowd: crowdMaterial(a),
       crowdD: crowdDepth(a.walk),
       obj: objectMaterial(),
       tree: treeMaterial(a),
