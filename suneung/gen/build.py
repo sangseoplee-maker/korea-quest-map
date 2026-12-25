@@ -39,7 +39,7 @@ def make_bank(s, g, n, bank):
     rng = random.Random(f'{SEED}{s}{g}')
     parts = []  # (몫, 문항 수, [(함수, 비중)])
     if s == 'math':
-        import mathlib; T = [t for m in ('math1', 'math2', 'math3', 'math4', 'math5', 'math6', 'math7', 'math8', 'math9', 'math10') for t in importlib.import_module(m).T]; seen = set(); T = [t for t in T if str(g) in str(t['gr']) and not (t['id'] in seen or seen.add(t['id']))]
+        import mathlib; T = [t for m in ('math1', 'math2', 'math3', 'math4', 'math5', 'math6', 'math7', 'math8', 'math9', 'math10', 'math11', 'math12', 'math13', 'math14') for t in importlib.import_module(m).T]; seen = set(); T = [t for t in T if str(g) in str(t['gr']) and not (t['id'] in seen or seen.add(t['id']))]
         aw = Counter(t['area'] for t in T); nsa = round(n * 9 / 30); W = {t['id']: t['w'] / math.sqrt(aw[t['area']]) for t in T}; fit_levels(T, W, level_mix(s, g), rng); w = lambda t: W[t['id']]
         f = lambda t, k: (lambda r: mathlib.make(t, r, k))
         parts = [('단답형', nsa, [(f(t, 'sa'), w(t)) for t in T if t['sa']]), ('객관식', n - nsa, [(f(t, 'mc'), w(t)) for t in T])]

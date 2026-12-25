@@ -270,9 +270,11 @@ def check(it):
         if not it.get('wr'): return '단답 대표 오답 누락'
         if any(int(w[0]) == it['ans'] for w in it['wr']): return '단답 오답이 정답과 같음'
     if not 1 <= it['lv'] <= 5: return '난도 범위'
+    if it['unit'] == it['type']: return '유형과 단원이 같음'
     blob = ' '.join(str(it.get(k, '')) for k in ('q', 'pas', 'box', 'ch', 'sol', 'why', 'key', 'app', 'tip')).replace('\\\\$', '').replace('\\$', '')
     if re.search(r'\bNone\b(?! of)|\bnan\b|\{[a-z_]+\}(?!\))|undefined|Fraction\(', re.sub(r'\$[^$]*\$', '', blob)): return '깨진 글'
     if blob.count('$') % 2: return '수식 짝 안 맞음'
+    if it.get('s') == 'math' and re.search(r'@[A-Za-z{!+*&]', blob + str(it.get('fig', '')) + str(it.get('wr', ''))): return '안 채워진 값'
     return ''
 
 
@@ -469,8 +471,23 @@ def split_tex(t):
     return '$'.join(p)
 
 
+# 영어는 유형 이름이 곧 단원 이름이었다. 유형을 묶는 단원을 따로 두어 두 칸이 같은 말이 되지 않게 한다.
+_ENG = {'듣기 중심 내용 파악': '목적 파악,의견 파악,요지 파악,담화의 주제', '듣기 세부 정보 파악': '그림 내용 일치,할 일 파악,지불할 금액,이유 파악,언급 유무,내용 불일치,도표 정보 파악,세부 언급 파악', '듣기 알맞은 응답': '짧은 대화의 응답,긴 대화의 응답,상황에 적절한 말',
+        '중심 내용 파악': '필자의 주장,글의 요지,글의 주제,글의 제목', '맥락 파악': '글의 목적,심경 변화,함축 의미 추론', '세부 내용 파악': '도표 이해,인물 내용 일치,안내문 내용 일치,안내문 내용 불일치', '어휘와 어법': '어법,어휘', '논리적 관계 파악': '빈칸 추론',
+        '간접 쓰기': '무관한 문장,글의 순서,문장 삽입,요약문 완성', '장문 이해': '장문 제목,장문 어휘,이야기 순서,지칭 추론,이야기 내용 일치'}
+ENG_UNIT = {t: u for u, ts in _ENG.items() for t in ts.split(',')}
+KOR_TYPE = {'문장의 짜임': '문장 구조의 분석', '한글 맞춤법': '맞춤법에 맞는 문장', '띄어쓰기': '띄어쓰기의 판단', '표준 발음': '발음의 판단', '높임 표현': '높임의 대상'}
+
+
+def label(it):
+    """모든 문항에 난도·유형·단원을 따로 표시하도록, 유형과 단원이 같은 말인 것을 바로잡는다."""
+    if it.get('s') == 'eng': it['unit'] = ENG_UNIT[it['type']]
+    elif it.get('s') == 'kor' and it['type'] == it['unit']: it['type'] = KOR_TYPE[it['type']]
+    return it
+
+
 def polish(it):
     f = lambda v: fixjosa(split_tex(v) if it.get('s') == 'math' else v) if isinstance(v, str) else [f(x) for x in v] if isinstance(v, list) else v
     for k in ('q', 'pas', 'box', 'ch', 'why', 'sol', 'key', 'app', 'tip', 'wr'):
         if it.get(k) and (k != 'pas' or it.get('s') in ('soc', 'sci', 'math')): it[k] = f(it[k])
-    return it
+    return label(it)

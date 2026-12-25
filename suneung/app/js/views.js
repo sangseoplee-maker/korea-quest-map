@@ -3,7 +3,7 @@ import { SUBJECTS, SUBJECT_KEYS as KEYS, LEVELS, freshCount, summary, responses,
 import { meta, question, cards } from './data.js';
 import { state, me, save, reset, where } from './store.js';
 import { esc, rich, dur, num, icon, plain1 } from './render.js';
-import { $, $$, ask, toast, can, lvDots, lvText, dot } from './ui.js';
+import { $, $$, ask, toast, can, lvDots, lvText, dot, tags } from './ui.js';
 import * as quiz from './quiz.js';
 
 export const TABS = [['today', '오늘'], ['test', '테스트'], ['review', '복습'], ['record', '기록'], ['rank', '순위']];
@@ -144,7 +144,7 @@ function bankView() {
     <label class="f">유형<select data-c="bank.type">${opts(typesOf(u.s, u.area, u.unit), u.type, '전체')}</select></label><label class="f">풀이 상태<select data-c="bank.st">${opts(['새 문제', '맞힌 문제', '틀린 문제'], u.st, '전체')}</select></label></div>
     <fieldset><legend>난도</legend><div class="omr" role="radiogroup" aria-label="난도">${[0, 1, 2, 3, 4, 5].map((l) => `<button role="radio" aria-checked="${u.lv === l}" data-a="set" data-v="bank" data-k="lv" data-x="${l}" aria-label="${l ? lvText(l) : '모든 난도'}">${l || '모두'}</button>`).join('')}</div></fieldset>
     ${typesOf(u.s, '', '').includes(CROSS) ? `<button class="btn s sm" data-a="cross" aria-pressed="${u.type === CROSS}">${u.type === CROSS ? '모든 유형 보기' : '융합 문항만 모아 보기'}</button>` : ''}
-    <p><b>${num(hit.length)}문항</b>이 있습니다.</p></section><div class="bank">${rows.map((i) => { const d = last.get(m.c_i[i]); return `<button data-a="one" data-i="${i}"><span class="st">${d === 1 ? '○' : d === 0 ? '／' : ''}</span><span><span class="pv" data-pv="${i}">${esc(m.type[m.c_t[i]])}</span><small>${lvDots(m.c_l[i])} 난도 ${m.c_l[i]}, ${esc(m.area[m.c_a[i]])} ${esc(m.unit[m.c_u[i]])}, ${esc(m.type[m.c_t[i]])}, ${m.c_p[i] / 2}점</small></span></button>`; }).join('')}</div>
+    <p><b>${num(hit.length)}문항</b>이 있습니다.</p></section><div class="bank">${rows.map((i) => { const d = last.get(m.c_i[i]); return `<button data-a="one" data-i="${i}"><span class="st">${d === 1 ? '○' : d === 0 ? '／' : ''}</span><span><span class="pv" data-pv="${i}">${esc(m.type[m.c_t[i]])}</span>${tags(m.c_l[i], m.type[m.c_t[i]], m.unit[m.c_u[i]])}<small>${esc(m.area[m.c_a[i]])}, ${m.c_p[i] / 2}점</small></span></button>`; }).join('')}</div>
     ${rows.length < hit.length ? '<div style="padding:16px 0"><button class="btn s w" data-a="more">20문항 더 보기</button></div>' : ''}`;
   rows.forEach((i) => question(u.s, state().grade, i).then((q) => { const e = run === bankRun && $(`[data-pv="${i}"]`); if (e) e.innerHTML = q.pas && u.s !== 'math' ? `<b>${rich(plain1(q.q))}</b> ${rich(plain1(q.pas))}` : rich(q.q); }).catch(() => {}));
 }
@@ -153,7 +153,7 @@ function bankView() {
 let CARDS = null;
 export function review() {
   const P = me(), due = dueList(), all = Object.entries(P.rev), next = all.filter(([, r]) => r.due > dayKey()).sort((a, b) => a[1].due.localeCompare(b[1].due));
-  const line = ([k, r]) => `<li><div><strong>${dot(k.split('.')[0])}${esc(r.u || '')}</strong><small>${esc(r.y || '')}, 난도 ${r.lv}, ${r.w}${r.st ? `, 복습 ${r.st}번 맞힘` : ''}</small></div><small>${r.due > dayKey() ? `${Number(r.due.slice(5, 7))}월 ${Number(r.due.slice(8))}일` : '오늘'}</small></li>`;
+  const line = ([k, r]) => { const [s, id] = k.split('.'), m = ready() ? M[s] : null, i = m?.at.get(id) ?? -1, lv = i < 0 ? r.lv : m.c_l[i], ty = i < 0 ? r.y : m.type[m.c_t[i]], un = i < 0 ? r.u : m.unit[m.c_u[i]]; return `<li><div>${tags(lv, ty || '기록 없음', un || '기록 없음')}<small>${dot(s)}${SUBJECTS[s].name}, ${r.w}${r.st ? `, 복습 ${r.st}번 맞힘` : ''}</small></div><small>${r.due > dayKey() ? `${Number(r.due.slice(5, 7))}월 ${Number(r.due.slice(8))}일` : '오늘'}</small></li>`; };
   view().innerHTML = `${head('복습')}<div class="two"><section><h2>오늘 다시 풀 문제 ${due.length}개</h2><p style="margin:8px 0 14px">맞히면 1일, 3일, 7일 뒤에 다시 나오고, 세 번 모두 맞히면 상자에서 빠집니다.</p><button class="btn r w" data-a="review-go" ${due.length ? '' : 'disabled'}>${due.length ? `${Math.min(10, due.length)}문항 복습 시작` : '오늘 복습할 문제 없음'}</button>
     ${curSets().some((c) => c.k === 'r') ? `<div class="sec">${resumeList()}</div>` : ''}<ul class="list">${[...due, ...next].slice(0, 12).map(line).join('')}</ul>${all.length > 12 ? `<p class="note">모두 ${all.length}문항이 상자에 있습니다.</p>` : ''}${P.grad ? `<p class="note">지금까지 ${P.grad}문항을 끝까지 복습했습니다.</p>` : ''}</section>
     <section class="sec" style="padding-top:26px"><h2>개념 카드</h2><div style="display:grid;gap:12px"><div class="srch">${icon('search')}<label class="sr" for="cq">개념 검색</label><input type="search" id="cq" placeholder="단원이나 개념을 찾으세요" value="${esc(ui.card.q)}"></div>
@@ -204,7 +204,7 @@ export const actions = {
   vend: (d, b) => vend(b),
   mode: (d) => { ui.test.mode = d.x; repaint(); },
   drill: () => { const u = ui.test; drill({ s: u.s, area: u.area, unit: u.unit, lv: u.lv, n: u.n, variant: u.variant }); },
-  unit: (d) => { const p = summary(me().rec, d.s).weak; drill({ s: d.s, unit: d.u && M[d.s].unit.includes(d.u) ? d.u : '', area: d.u && !M[d.s].unit.includes(d.u) ? d.ar || '' : '', lv: 0, n: 5 }); return p; },
+  unit: (d) => { const m = M[d.s], un = m.unit.includes(d.u), ty = !un && m.type.includes(d.u); drill({ s: d.s, unit: un ? d.u : '', type: ty ? d.u : '', area: !un && !ty ? d.ar || '' : '', title: ty ? `${SUBJECTS[d.s].name} ${d.u}` : '', lv: 0, n: 5 }); }, // 예전 기록에는 영어 유형 이름이 단원 자리에 있다
   mock: (d) => mock(d.s),
   one: (d) => begin('b', () => { const u = ui.bank, m = M[u.s], i = Number(d.i); quiz.start({ k: 'b', title: `${SUBJECTS[u.s].name} 문제은행`, items: [[u.s, m.c_i[i]]] }); }),
   cross: () => { const u = ui.bank; Object.assign(u, u.type === CROSS ? { type: '' } : { type: CROSS, area: '', unit: '', lv: 0, st: '' }); u.page = 1; repaint(); },

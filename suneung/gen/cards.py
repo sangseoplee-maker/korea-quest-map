@@ -16,8 +16,8 @@ def extra():
 def build():
     E, C, used = extra(), [], set()
     for s in ('kor', 'math', 'eng', 'soc', 'sci'):
-        X = json.load(open(os.path.join(RAW, f'{s}.json'), encoding='utf8')); U = OrderedDict()
-        for x in sorted(X, key=lambda x: (str(x['area']), x['unit'])): U.setdefault((x['area'], '지문 읽는 법' if x['area'] == '독서' else x['unit']), []).append(x)
+        X = json.load(open(os.path.join(RAW, f'{s}.json'), encoding='utf8')); W = 'type' if s == 'eng' else 'unit'; U = OrderedDict()
+        for x in sorted(X, key=lambda x: (str(x['area']), x[W])): U.setdefault((x['area'], '지문 읽는 법' if x['area'] == '독서' else x[W]), []).append(x)
         for (area, unit), xs in U.items():
             if ' · ' in unit: continue
             pts = [list(p) for p in E.get((s, unit), [])]; used.add((s, unit)); K = Counter()

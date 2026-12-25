@@ -96,3 +96,8 @@ test('강의 대본: 5단계이고 길이가 알맞으며 기호가 남지 않�
   }
   console.log(`   강의 ${n}개 가운데 450~650자 안팎 ${(mid / n * 100).toFixed(1)}%`); assert(mid / n > 0.93); assert.deepEqual(bad.slice(0, 5), []);
 });
+test('표시: 모든 문항에 난도·유형·단원이 있고 유형과 단원이 같은 말이 아니다', () => {
+  let n = 0; const bad = [];
+  for (const [k, m] of Object.entries(metas)) for (let i = 0; i < m.n; i++) { n++; const u = m.unit[m.c_u[i]], t = m.type[m.c_t[i]], l = m.c_l[i]; if (!u?.trim() || !t?.trim() || u === t || ![1, 2, 3, 4, 5].includes(l)) bad.push([k, m.c_i[i], l, t, u]); }
+  assert.equal(n, 20000); assert.deepEqual(bad.slice(0, 5), []);
+});

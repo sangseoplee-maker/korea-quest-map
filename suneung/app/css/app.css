@@ -100,8 +100,10 @@ fieldset{border:0;margin:0;padding:0}legend{font-size:14px;font-weight:500;color
 .prog{height:4px;background:var(--rose-d);grid-column:1/-1;margin:4px -10px -6px}.prog i{display:block;height:100%;background:#fff}
 .qbody{overflow:auto;overscroll-behavior:contain;outline:0}
 .qin{max-width:760px;margin:0 auto;padding:16px 16px 40px;display:grid;gap:16px}
-.qmeta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--sub);align-items:center}
-.qmeta b{color:var(--ink);font-weight:700}
+.qmeta{display:grid;gap:6px;font-size:14px;color:var(--sub);padding-bottom:12px;border-bottom:1.5px solid var(--line)}
+.tags{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:14px;line-height:1.45;color:var(--sub);align-items:baseline}
+.tags>span{display:inline-flex;gap:5px;align-items:baseline;min-width:0}.tags i{font-style:normal;flex:none}.tags b{color:var(--ink);font-weight:700}.tags .lv{align-self:center}
+.bank .tags{margin-top:6px}.list .tags{margin-bottom:3px}
 .stem{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;font:500 calc(var(--q) + 1px)/1.65 var(--paper)}
 .stem .no{font:400 27px/1.15 var(--sign);position:relative}
 .stem .pt{font-size:.88em;white-space:nowrap}

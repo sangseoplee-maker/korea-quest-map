@@ -466,7 +466,7 @@ def figcount(g):
         return O(locals(), v=1, lv=2, fig=svg(W_, H, ''.join(b), f'세로줄 {m}개와 가로줄 {n}개'), q=r'그림과 같이 서로 평행한 가로줄 $@n$개와 이에 수직인 세로줄 $@m$개가 일정한 간격으로 놓여 있다. 이 직선들로 만들어지는 직사각형의 개수는?', val=V, lo=1, w=[((m - 1) * (n - 1), '가장 작은 칸만 세었다.', '경우 누락'), (comb(m, 2) + comb(n, 2), '곱해야 할 것을 더했다.', '곱의 법칙'), (comb(m + n, 4), '방향을 구별하지 않고 네 직선을 골랐다.', '조건 누락'), (V - sum((m - k) * (n - k) for k in range(1, min(m, n))), '정사각형을 직사각형에서 빼고 세었다.', '개념 혼동')], sol=r'가로줄 2개와 세로줄 2개를 고르면 직사각형이 하나 정해진다. $@A\times@B=@V$이다.'.replace('@A', str(comb(n, 2))).replace('@B', str(comb(m, 2))), key='직사각형은 가로줄 두 개와 세로줄 두 개로 정해진다.', app='도형을 만드는 데 필요한 직선이나 점의 수를 먼저 센다.')
     if f == 2:
         a, b_ = g.randint(3, 6), g.randint(3, 6); W_ = 230; V = comb(a, 2) * b_ + comb(b_, 2) * a; r = [line(10, 26, W_ - 10, 26, 'c1'), line(10, 94, W_ - 10, 94, 'c1')]
-        for k, y in ((a, 26), (b_, 94)): r += [f'<circle cx="{(W_ / (k + 1) * (i + 1)):.1f}" cy="{y}" r="4" class="dot"/>' for i in range(k)]
+        for k, y in ((a, 26), (b_, 94)): r += [f'<circle cx="{(W_ / (k + 1) * (i + 1)):.1f}" cy="{y}" r="4" class="pd"/>' for i in range(k)]
         return O(locals(), v=2, fig=svg(W_, 120, ''.join(r), f'평행한 두 직선 위의 점 {a}개와 {b_}개'), q=r'그림과 같이 평행한 두 직선 위에 각각 $@a$개, $@c$개의 점이 있다. 이 점들 중에서 세 점을 꼭짓점으로 하는 삼각형의 개수는?'.replace('@c', str(b_)), val=V, lo=1, w=[(comb(a + b_, 3), '한 직선 위의 세 점을 고른 경우를 빼지 않았다.', '조건 누락'), (comb(a, 2) * b_, '위쪽 직선에서 두 점을 고른 경우만 세었다.', '경우 누락'), (comb(b_, 2) * a, '아래쪽 직선에서 두 점을 고른 경우만 세었다.', '경우 누락'), (comb(a, 2) * comb(b_, 2), '사각형의 개수를 세었다.', DR)], sol=r'한 직선에서 두 점, 다른 직선에서 한 점을 고른다. $@A+@B=@V$이다.'.replace('@A', str(comb(a, 2) * b_)).replace('@B', str(comb(b_, 2) * a)), key='한 직선 위의 세 점으로는 삼각형을 만들 수 없다.', app='전체에서 한 직선 위의 세 점을 빼도 된다.')
     n = g.randint(6, 10)
     if f == 3:
@@ -493,10 +493,10 @@ def digitorder(g):
 
 @tpl('1', A3, '순열', 4, '자기 것을 받지 않는 방법의 수', sa=True, w=.7)
 def derange(g):
-    n = g.choice([4, 5, 5, 6]); k = g.choice([0, 1, 2, 3]); V = sum(1 for p in permutations(range(n)) if sum(p[i] == i for i in range(n)) == k); it = g.choice(['우산', '가방', '실내화', '이름표', '공책', '편지']); d = {2: 1, 3: 2, 4: 9, 5: 44, 6: 265}
+    n = g.choice([4, 5, 5, 6]); k = g.choice([0, 1, 2, 3]); V = sum(1 for p in permutations(range(n)) if sum(p[i] == i for i in range(n)) == k); it = g.choice(['우산', '가방', '실내화', '이름표', '공책', '편지']); d = {2: 1, 3: 2, 4: 9, 5: 44, 6: 265}; io = it + ('를' if it[-1] in '화표지' else '을')
     if V > 300 or n - k < 2: raise Reject
     m = n - k; T_ = '모두 다른 사람의 것을 받는' if k == 0 else f'{k}명만 자기 것을 받는'; C = comb(n, k)
-    return O(locals(), v=1 if k == 0 else 2, lv=3 if n < 5 else 4, q=r'$@n$명이 각자 가져온 @{it}을 한곳에 섞어 놓고 한 사람이 하나씩 가져갈 때, @{T_} 경우의 수는?', val=V, lo=1, w=[(C * factorial(m) if k else factorial(n), '나머지 사람이 자기 것을 받는 경우를 빼지 않았다.' if k else '자기 것을 받는 경우를 빼지 않았다.', '조건 누락'), (d[m] if k else factorial(n - 1), '자기 것을 받을 사람을 고르는 방법을 곱하지 않았다.' if k else '한 사람만 자기 것을 받지 않게 했다.', '곱의 법칙'), (C if k else n * (n - 1), '사람을 고르는 방법만 세었다.' if k else '두 사람만 정하고 멈추었다.', '경우 누락')], sol=(r'자기 것을 받을 $@k$명을 고르는 방법은 $@C$가지이다. 남은 $@m$명이 모두 다른 사람의 것을 받는 방법을 나뭇가지 모양으로 그려 세면 $@A$가지이다. 모두 $@V$가지이다.' if k else r'첫 사람이 받을 수 있는 것은 $@B$가지이다. 각 경우를 나뭇가지 모양으로 그려 세면 모두 $@V$가지이다.').replace('@A', str(d[m])).replace('@B', str(n - 1)), key='모두 어긋나게 받는 경우는 공식보다 나뭇가지 그림으로 빠짐없이 센다.', app='3명이면 2가지, 4명이면 9가지임을 확인해 두면 빠르다.')
+    return O(locals(), v=1 if k == 0 else 2, lv=3 if n < 5 else 4, q=r'$@n$명이 각자 가져온 @{io} 한곳에 섞어 놓고 한 사람이 하나씩 가져갈 때, @{T_} 경우의 수는?', val=V, lo=1, w=[(C * factorial(m) if k else factorial(n), '나머지 사람이 자기 것을 받는 경우를 빼지 않았다.' if k else '자기 것을 받는 경우를 빼지 않았다.', '조건 누락'), (d[m] if k else factorial(n - 1), '자기 것을 받을 사람을 고르는 방법을 곱하지 않았다.' if k else '한 사람만 자기 것을 받지 않게 했다.', '곱의 법칙'), (C if k else n * (n - 1), '사람을 고르는 방법만 세었다.' if k else '두 사람만 정하고 멈추었다.', '경우 누락')], sol=(r'자기 것을 받을 $@k$명을 고르는 방법은 $@C$가지이다. 남은 $@m$명이 모두 다른 사람의 것을 받는 방법을 나뭇가지 모양으로 그려 세면 $@A$가지이다. 모두 $@V$가지이다.' if k else r'첫 사람이 받을 수 있는 것은 $@B$가지이다. 각 경우를 나뭇가지 모양으로 그려 세면 모두 $@V$가지이다.').replace('@A', str(d[m])).replace('@B', str(n - 1)), key='모두 어긋나게 받는 경우는 공식보다 나뭇가지 그림으로 빠짐없이 센다.', app='3명이면 2가지, 4명이면 9가지임을 확인해 두면 빠르다.')
 
 
 @tpl('1', A3, '순열', 3, '사전식으로 배열한 문자열', sa=True)

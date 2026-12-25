@@ -1,7 +1,7 @@
 import random, sys, importlib, time
-from core import check, Reject
+from core import check, polish, Reject
 from collections import Counter
-m=importlib.import_module(sys.argv[1]); N=int(sys.argv[2]); s=sys.argv[1]
+m=importlib.import_module(sys.argv[1]); N=int(sys.argv[2]); s=sys.argv[1][:3]
 show=sys.argv[3].split(',') if len(sys.argv)>3 else []
 for fn,w,*_ in m.GEN:
     g=random.Random(3); ok=0; err=Counter(); fam=set(); last=None
@@ -9,7 +9,7 @@ for fn,w,*_ in m.GEN:
         try:
             r=fn(g)
             for it in (r if isinstance(r,list) else [r]):
-                it.update(s=s,g=1); e=check(it)
+                it=polish(dict(it,s=s,g=1)); e=check(it)
                 if e: err[e]+=1
                 else: ok+=1; fam.add(it['fam']); last=it
         except Reject: err['rej']+=1

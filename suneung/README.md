@@ -6,8 +6,9 @@
 - `app/` 번들 없는 모바일 웹앱. `python3 -m http.server 8770 -d suneung/app`으로 열어 봅니다.
 - `test/` 계산 시험(`node --test suneung/test/core.test.mjs`), 화면 흐름 시험(`node suneung/test/flow.cjs light A`, `light B`, `dark A`, `dark B`), 새 모의고사 세트 수(`node suneung/test/sets.mjs`).
 - `test/sync.cjs`는 계정 저장과 음성을 흉내 내어 두 기기의 기록 합치기를 시험합니다.
-- 수학 틀은 `gen/math1.py`~`math10.py`에 있습니다(369틀, 문항군 950가지). `cd suneung/gen && python3 mtest.py math10 150`은 틀마다 150번 뽑아 오류와 재계산 불일치를 찾습니다. 새 틀은 정답을 다른 방법으로 한 번 더 셈해 `must(...)`로 견줍니다. 수학의 난도 비율은 `build.py`의 `fit_levels`가 틀의 비중을 고쳐 맞춥니다.
+- 수학 틀은 `gen/math1.py`~`math14.py`에 있습니다(501틀, 문항군 1,321가지). `cd suneung/gen && python3 mtest.py math14 150`은 틀마다 150번 뽑아 오류와 재계산 불일치를 찾습니다. 새 틀은 정답을 다른 방법으로 한 번 더 셈해 `must(...)`로 견줍니다. 수학의 난도 비율은 `build.py`의 `fit_levels`가 틀의 비중을 고쳐 맞춥니다.
 - 통합사회 틀은 `gen/soc.py`(개념·자료)와 `gen/soc2.py`(자료 해석 39틀)에 있습니다. 진술은 `S(참, 거짓, 근거, 함정)` 짝으로 적고, 난도는 보이는 진술 가운데 계산이 필요한 것(`CALC`)의 비율로 정합니다. 새 틀은 `python3 gtest.py soc2 300`처럼 먼저 여러 번 뽑아 봅니다.
+- 모든 문항에는 난도·유형·단원이 있고, 화면에는 `app/js/ui.js`의 `tags`로 이름표와 함께 표시합니다(풀이·해설·모의고사·문제은행·복습). 유형과 단원이 같은 말이면 자동 검사(`core.check`)에서 걸립니다. 영어의 단원은 `core.ENG_UNIT`이 유형에서 정합니다.
 - `REPORT.md` 전 문항 자동 검사 결과. `python3 suneung/gen/audit.py`로 다시 만듭니다.
 
 `app/data/`와 `build/`는 커밋하지 않습니다. 정답과 해설(`a-*.json`)은 문항(`q-*.json`)과 파일이 나뉘어 있어, 채점할 때만 받습니다.

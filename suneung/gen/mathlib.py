@@ -108,6 +108,31 @@ TIPS = {1: '쉬운 문항일수록 부호와 계산을 한 번 더 확인하고 
         5: '최고난도 문항이다. 다른 문항을 모두 확인한 뒤 남은 시간에 조건 하나하나가 무엇을 막는지 따져 보자.'}
 
 
+_IT, _SQ, _PI, _ASK = re.compile(r'^-?\d+$'), re.compile(r'^(\d*)\\sqrt\{(\d+)\}$'), re.compile(r'^(\d*)\\pi$'), re.compile(r'(은|는)( 몇 (cm|km|m)인가)?\?')
+
+
+_POS = re.compile(r'(넓이|길이|거리|높이|부피|겉넓이|둘레)(는|의 최[댓솟]값은)?( 몇 [a-z]+인가)?\?$')  # 언제나 양수인 양을 물으면 0 이하의 수로 보기를 채우지 않는다
+
+
+def sa_tex(r):
+    """단답형인데 답이 k√n이나 kπ 꼴이면 자연수 k를 묻는 문항으로 바꾼다(근호·π가 붙은 답은 칸에 적을 수 없다)"""
+    tx = r['tex']; s = tx(r['val'])
+    if not isinstance(s, str): raise Reject
+    used = set(re.sub(r'\\[A-Za-z]+', '', r['q'] + r['sol'])); L = next(c for c in 'kpqmnstrabcd' if c not in used)  # 문제와 해설에 나오지 않는 글자
+    a, b, c = _IT.match(s), _SQ.match(s), _PI.match(s)
+    if a: V, ask, cv = int(s), '', lambda u: int(u) if _IT.match(u) else None
+    elif b and b[1]: V, ask, cv = int(b[1]), f'${L}\\sqrt{{{b[2]}}}$', lambda u: (lambda m: int(m[1] or 1) if m and m[2] == b[2] else None)(_SQ.match(u))
+    elif b: V, ask, cv = int(b[2]), f'$\\sqrt{{{L}}}$', lambda u: (lambda m: int(m[1] or 1)**2 * int(m[2]) if m else int(u)**2 if _IT.match(u) else None)(_SQ.match(u))
+    elif c: V, ask, cv = int(c[1] or 1), f'${L}\\pi$', lambda u: (lambda m: int(m[1] or 1) if m else None)(_PI.match(u))
+    else: raise Reject
+    if ask:
+        m = list(_ASK.finditer(r['q']))
+        if not m: raise Reject
+        m = m[-1]; r['q'] = r['q'][:m.start()] + f'{m[1]} {ask}{" " + m[3] if m[3] else ""}이다. 자연수 ${L}$의 값은?' + r['q'][m.end():]; r['sol'] += f' 따라서 ${L}={V}$이다.'
+    r['wrong'] = [(cv(tx(w[0])), *w[1:]) for w in r['wrong'] if isinstance(w[0], (int, Fr))]; r['wrong'] = [w for w in r['wrong'] if w[0] is not None]; r['val'] = V
+    return r
+
+
 def make(t, rng, kind):
     """틀 t로 객관식(mc) 또는 단답형(sa) 문항을 만든다."""
     r = t['f'](rng)
@@ -116,6 +141,7 @@ def make(t, rng, kind):
         b = bogi(rng, r['bogi']); lv = max(1, min(5, r.get('lv', t['lv'])))
         return dict(tpl='m_' + t['id'], fam=f"m_{t['id']}_{r.get('v', 0)}", area=t['area'], unit=t['unit'], type=t['name'], lv=lv, q=r['q'], key=r['key'], app=r['app'], tip=t['tip'] or TIPS[lv],
                     fig=r.get('fig', ''), pas=r.get('pas', ''), form='객관식', pt=3 if lv <= 2 or (lv == 3 and rng.random() < .35) else 4, sec=SEC[lv], **b)
+    if kind == 'sa' and r.get('tex'): r = sa_tex(r)
     val = r['val']; r['wrong'] = [(w[0], FILL, '계산 실수') if VAGUE.search(w[1]) else w for w in r['wrong']]
     lv = max(1, min(5, r.get('lv', t['lv'])))
     it = dict(tpl='m_' + t['id'], fam=f"m_{t['id']}_{r.get('v', 0)}", area=t['area'], unit=t['unit'], type=t['name'],
@@ -142,7 +168,7 @@ def make(t, rng, kind):
     if num:
         step = r.get('step') or (Fr(1, Fr(val).denominator) if Fr(val).denominator > 1 else (1 if abs(val) < 30 else 2 if abs(val) < 80 else 5 if abs(val) < 300 else 10))
         ks = [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6]; rng.shuffle(ks); ks.sort(key=abs)
-        fill = [(v, FILL, '계산 실수') for v in (v for v in (val + k * step for k in ks) if fmt(v) not in seen and not (val >= 0 and v < r.get('lo', 0)) and v <= r.get('hi', 10**12))]
+        fill = [(v, FILL, '계산 실수') for v in (v for v in (val + k * step for k in ks) if fmt(v) not in seen and not (val >= 0 and v < r.get('lo', 0)) and v <= r.get('hi', 10**12) and not (v <= 0 < val and _POS.search(r['q'])))]
     if srt:  # 정답 번호가 가운데로 몰리지 않게 작은 오답과 큰 오답의 수를 고른다
         lo, hi = [c for c in cand if c[0] < val], [c for c in cand if c[0] > val]; fl, fh = [c for c in fill if c[0] < val], [c for c in fill if c[0] > val]; opt = []
         for t in range(5):

@@ -3,7 +3,7 @@ import { SUBJECTS, LEVELS, dayKey, weekKey, xpFor, nextReview, recLevel, respons
 import { meta, question, answer } from './data.js';
 import { state, me, save } from './store.js';
 import { esc, rich, passage, box, mmss, dur, icon, CIRC, num } from './render.js';
-import { $, $$, ask, toast, lvDots, lvText, dot } from './ui.js';
+import { $, $$, ask, toast, dot, tags } from './ui.js';
 import { Player, stopAll, available } from './voice.js';
 
 let Q = null, cur = null, tick = 0, player = null, done = () => {};
@@ -99,7 +99,7 @@ function paint() {
   else if (q.s === 'eng' && pas && q.grp) { left = pas; right = st + fg + bx; }
   else right = st + listen + (q.s === 'eng' ? (sum ? fg + pas + bx : bx + fg + pas) : pas + fg + bx);
   const L = LEVELS[q.lv];
-  const metaRow = `<div class="qmeta"><span>${dot(q.s)}<b>${esc(q.area)}</b> ${esc(q.unit)}</span>${q.type === q.unit ? (q.topic ? `<span>${esc(q.topic)}</span>` : '') : `<span>${esc(q.type)}</span>`}<span>${lvDots(q.lv)} <b>${lvText(q.lv)}</b> 예상 정답률 ${L.band} (잠정)</span>${q.cross ? '<span>영역 융합</span>' : ''}<span>자체 출제</span></div>`;
+  const metaRow = `<div class="qmeta">${tags(q.lv, q.type, q.unit)}<span class="more">${dot(q.s)}${esc(q.area)}${q.s === 'eng' && q.topic ? `, ${esc(q.topic)}` : ''}${q.cross && q.type !== '영역 융합' ? ', 영역 융합' : ''}, 예상 정답률 ${L.band} (잠정), 자체 출제</span></div>`;
   const body = $('.qbody');
   body.className = `qbody ${q.s}`;
   body.innerHTML = `<div class="qin ${left ? 'split' : ''}">${metaRow}${left ? `<div class="l">${left}</div>` : ''}<div class="r">${right}${choices(q, a, res)}<div id="exp"></div></div></div>`;

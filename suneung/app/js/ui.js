@@ -21,3 +21,5 @@ export function can(s) {
 export const lvDots = (n) => `<span class="lv" aria-hidden="true">${[1, 2, 3, 4, 5].map((i) => `<i${i <= n ? ' class="on"' : ''}></i>`).join('')}</span>`;
 export const lvText = (n) => `난도 ${n} ${LEVELS[n].name}`;
 export const dot = (s) => `<i class="dot" style="background:${SUBJECTS[s].color}"></i>`;
+/** 모든 문항에 붙는 표시: 난도·유형·단원. 문제 화면, 문제은행, 복습 목록이 함께 쓴다. */
+export const tags = (lv, type, unit) => `<span class="tags"><span><i>난도</i> ${lvDots(lv)} <b>${lv} ${LEVELS[lv].name}</b></span> <span><i>유형</i> <b>${esc(type)}</b></span> <span><i>단원</i> <b>${esc(unit)}</b></span></span>`;
