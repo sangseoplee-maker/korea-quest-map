@@ -87,6 +87,8 @@ interface Car {
   seed: number;
   on: boolean;
   y: number;
+  /** 사람과 닿아 서 있을 남은 시간(초) */
+  hold: number;
 }
 /** 신호: 남북·동서가 번갈아 (44초) */
 export function phase(t: number) {
@@ -500,6 +502,7 @@ export class Life {
         p.vz += (bz * 0.9 - nz * 0.5) * Math.min(1, dt * 5);
       }
     }
+    this.meetCar(x, z, vx, vz, dt);
     this.press = on && v > 0.2 ? this.press + dt : Math.max(0, this.press - dt * 1.5);
     return T;
   }
@@ -792,6 +795,7 @@ export class Life {
       c.ry = Math.atan2(p.dx * n.dir, p.dz * n.dir);
       c.vmax = l.cls === 3 ? 11 + this.rnd() * 3 : l.cls === 2 ? 8 + this.rnd() * 2 : 4.5;
       c.v = c.vmax * 0.7;
+      c.hold = 0;
       c.seed = this.rnd();
       c.on = true;
       return true;
@@ -805,7 +809,7 @@ export class Life {
     const first = this.n === 0;
     let add = first ? want : 1;
     while (this.cars.length < want && add-- > 0) {
-      const c = { roll: 0, brake: 0, on: false } as Car;
+      const c = { roll: 0, brake: 0, hold: 0, on: false } as Car;
       this.spawnCar(c, x, z, first, fx, fz);
       this.cars.push(c);
     }
@@ -831,6 +835,10 @@ export class Life {
         if (a > 0 && a < 22 && Math.abs(ex * hz - ez * hx) < 1.5) gap = Math.min(gap, a - L - 1.6);
       };
       seeP(x, z);
+      if (c.hold > 0) {
+        c.hold -= dt;
+        gap = 0;
+      }
       if (l.cls === 1) for (const p of this.peds) seeP(p.x, p.z);
       for (const s of this.stopsOf.get(c.line) ?? []) {
         const d = (s.s - c.s) * c.dir;
@@ -898,14 +906,78 @@ export class Life {
     }
   }
 
-  /** 주인공이 부딪히는가 */
-  hit(x: number, z: number) {
+  /** 차와 겹쳐 있은 시간(초) */
+  private wedge = 0;
+  /** 차 둘레 네모에 얼마나 들어갔나: [앞뒤 자리, 옆 자리, 앞뒤 여유, 옆 여유] (둘 다 0보다 크면 안) */
+  private inCar(c: Car, x: number, z: number): [number, number, number, number] {
+    const hx = Math.sin(c.ry), hz = Math.cos(c.ry), ex = x - c.x, ez = z - c.z;
+    const a = ex * hx + ez * hz, b = ex * hz - ez * hx;
+    return [a, b, CAR[c.kind].L + 0.2 - Math.abs(a), 1.15 - Math.abs(b)];
+  }
+  /** 차에 막히는 자리면 그 차 (이미 겹친 차는 뺌 — 차가 나를 덮쳤을 때 빠져나올 수 있게) */
+  private carAt(x: number, z: number) {
+    if (this.wedge > 0.5) return null; // 차 사이에 끼면 빠져나올 때까지 차는 안 막음
     for (const c of this.cars) {
       if (!c.on || Math.abs(c.x - x) > 7 || Math.abs(c.z - z) > 7) continue;
-      const hx = Math.sin(c.ry), hz = Math.cos(c.ry), ex = x - c.x, ez = z - c.z;
-      if (Math.abs(ex * hx + ez * hz) < CAR[c.kind].L + 0.2 && Math.abs(ex * hz - ez * hx) < 1.15) return true;
+      const q = this.inCar(c, x, z);
+      if (q[2] <= 0 || q[3] <= 0) continue;
+      const h = this.inCar(c, this.hero.x, this.hero.z);
+      if (h[2] <= 0 || h[3] <= 0) return c;
     }
-    return false;
+    return null;
+  }
+  /** 주인공이 부딪히는가 */
+  hit(x: number, z: number) {
+    return !!this.carAt(x, z);
+  }
+  /** 차 옆면을 따라 비켜 간 자리 (막는 차가 없으면 그대로, 못 비키면 null) */
+  aside(x: number, z: number): [number, number] | null {
+    const c = this.carAt(x, z);
+    if (!c) return [x, z];
+    const [a, b, da, db] = this.inCar(c, x, z), hx = Math.sin(c.ry), hz = Math.cos(c.ry);
+    const k = da < db ? (da + 0.01) * (a < 0 ? -1 : 1) : 0, j = da < db ? 0 : (db + 0.01) * (b < 0 ? -1 : 1);
+    const p: [number, number] = [x + hx * k + hz * j, z + hz * k - hx * j];
+    return this.carAt(p[0], p[1]) ? null : p;
+  }
+  /** 차와 닿음: 차는 멈칫 서고, 나는 가까운 옆으로 밀려남 */
+  private meetCar(x: number, z: number, vx: number, vz: number, dt: number) {
+    const T = this.touch;
+    let over = false;
+    for (const c of this.cars) {
+      if (!c.on || Math.abs(c.x - x) > 7 || Math.abs(c.z - z) > 7) continue;
+      const [a, b, da, db] = this.inCar(c, x, z);
+      if (da < -0.06 || db < -0.06) continue;
+      const hx = Math.sin(c.ry), hz = Math.cos(c.ry);
+      // 나갈 쪽: 옆·앞뒤 가운데 가까운 쪽. 달려오는 차 앞이면 옆으로. 벽이 있으면 다음 쪽
+      const sb = b < 0 ? -1 : 1, sa = a < 0 ? -1 : 1;
+      const outs = [
+        { x: hz * sb, z: -hx * sb, d: db, w: db },
+        { x: hx * sa, z: hz * sa, d: da, w: da + (sa > 0 && c.v > 0.5 ? 2.5 : 0) },
+        { x: -hz * sb, z: hx * sb, d: 2.3 - db, w: 2.3 - db + 0.6 },
+      ].sort((p, q) => p.w - q.w);
+      const free = (o: { x: number; z: number; d: number }) => {
+        const qx = x + o.x * (o.d + 0.05), qz = z + o.z * (o.d + 0.05);
+        return this.f.building(qx, qz) < 0 && this.f.wall(qx, qz) > 0.3 && this.f.open(qx, qz, 0.3) && !this.carAt(qx, qz);
+      };
+      const o = outs.find(free) ?? outs[0];
+      const close = (hx * c.v - vx) * o.x + (hz * c.v - vz) * o.z; // 부딪힌 세기
+      const front = sa > 0 && db > 0 && a > CAR[c.kind].L - 1.2 ? c.v : 0;
+      const hit = Math.max(close, front);
+      if (hit > T.hit) {
+        T.hit = hit;
+        T.nx = o.x;
+        T.nz = o.z;
+      }
+      if (da > 0 && db > 0) {
+        over = true;
+        const s = Math.min(o.d + 0.02, (2.2 + c.v * 0.6) * dt); // 순간이동하지 않고 떠밀리듯
+        T.x += o.x * s;
+        T.z += o.z * s;
+        c.v = Math.max(0, c.v - 26 * dt);
+        c.hold = 1.4;
+      }
+    }
+    this.wedge = over ? this.wedge + dt : 0;
   }
 
   update(t: number, dt: number, x: number, z: number, yaw: number, me: Ped | null, eye: THREE.Vector3, more?: () => void) {

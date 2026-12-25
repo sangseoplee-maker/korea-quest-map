@@ -986,7 +986,7 @@ export class StreetWorld {
       const deck = this.surface(x, z);
       if (deck.wall || (deck.on && deck.y > Y0 + this.H(x, z) + 0.6)) {
         if (deck.wall) return this.nudge(x, z, (a, b) => this.surface(a, b).wall);
-        return this.life.hit(x, z) ? null : [x, z];
+        return this.life.aside(x, z);
       }
     }
     for (let k = 0; k < 2; k++) {
@@ -1024,7 +1024,10 @@ export class StreetWorld {
       if (!b) return null;
       [x, z] = b;
     }
-    if (this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.25 || !this.field.open(x, z, 0.3, !this.solid) || this.life.hit(x, z)) return null;
+    const c = this.life.aside(x, z); // 세워 둔 듯한 차는 옆면을 따라 비켜 감
+    if (!c) return null;
+    [x, z] = c;
+    if (this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.25 || !this.field.open(x, z, 0.3, !this.solid)) return null;
     return [x, z];
   }
   /** 한 발(12cm쯤) 옮김. 막히면 벽·물가를 따라 비켜 가고, 그래도 안 되면 false */
