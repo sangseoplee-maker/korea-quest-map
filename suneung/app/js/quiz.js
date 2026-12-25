@@ -1,15 +1,21 @@
 // 풀이 화면: 연습·모의고사·복습·대결을 한 틀로 다룬다.
-import { SUBJECTS, LEVELS, dayKey, weekKey, xpFor, nextReview, recLevel, responses, mockGrade, lecture, sentences, plain, rivalPlay, RIVALS, rng, iga, dropItem } from './core.js';
+import { SUBJECTS, LEVELS, dayKey, weekKey, xpFor, nextReview, recLevel, responses, mockGrade, lecture, sentences, plain, rivalPlay, RIVALS, rng, iga, dropItem, irtNext, irtItem, irtResult, scopeOk } from './core.js';
 import { meta, question, answer } from './data.js';
 import { state, me, save } from './store.js';
 import { esc, rich, passage, box, mmss, dur, icon, CIRC, num } from './render.js';
-import { $, $$, ask, toast, dot, tags } from './ui.js';
+import { $, $$, ask, toast, dot, tags, lvDots, pathChart } from './ui.js';
 import { Player, stopAll, available } from './voice.js';
 
 let Q = null, cur = null, tick = 0, player = null, done = () => {};
 export const onClose = (f) => { done = f; };
 const root = () => $('#quiz');
 export const live = () => Q;
+/** 문항의 학년 기록. 다른 학년 문제를 뽑아 풀면 풀이·복습은 그 학년에, 경험치와 풀던 세트는 지금 학년에 남긴다. */
+const own = () => state().per[Q.g] || me();
+/** 다 풀고 한꺼번에 채점하는 세트(모의고사, '다 풀고 채점'을 고른 미니테스트) */
+const late = (q = Q) => q.k === 'm' || !!q.hold;
+/** 실력 맞춤 테스트는 문항이 하나씩 늘어나므로 목표 수(goal)로 센다 */
+const total = (q = Q) => q.goal || q.items.length;
 /** 다른 기기의 기록이 합쳐져 상태가 새로 만들어졌을 때, 풀고 있던 세트를 새 상태에 다시 잇는다. */
 export function rebind() { if (Q) { me().cur[Q.k] = Q; state().open = Q.k; } }
 
@@ -46,15 +52,15 @@ function shut() {
 export async function leave() {
   stopAll();
   if (!Q || Q.end) return shut();
-  const left = Q.items.length - Object.keys(Q.k === 'm' ? Q.ans : Q.res).length;
+  const left = total() - Object.keys(late() ? Q.ans : Q.res).length;
   if (Q.k === 'd') { const { v } = await ask('대결을 그만둘까요?', '<p>지금 나가면 이 대결은 진 것으로 기록합니다.</p>', [['go', '그만두기', 'r'], ['', '계속 풀기', 's']]); if (v !== 'go') return; me().duel.l++; Q.end = 1; return shut(); }
-  if (Q.k !== 'm' && !left) delete me().cur[Q.k];
-  else if (Object.keys(Q.ans).length || Q.k === 'm') toast(`${left}문항을 남기고 세트를 보관했어요. 이어서 풀 수 있어요.`);
+  if (!late() && !left) delete me().cur[Q.k];
+  else if (Object.keys(Q.ans).length || Q.k === 'm') toast(left ? `${left}문항을 남기고 세트를 보관했어요. 이어서 풀 수 있어요.` : '아직 제출하지 않은 세트를 보관했어요.');
   else delete me().cur[Q.k];
   shut();
 }
 
-const instant = () => Q.k !== 'm';
+const instant = () => !late();
 const lecInfo = (q) => ({ unit: q.unit, type: q.type, lv: q.lv, sec: q.sec });
 async function load(n) {
   const [s, id] = Q.items[n], m = await meta(s, Q.g), i = m.at.get(id);
@@ -74,13 +80,13 @@ async function show(n) {
     $('.qbody').innerHTML = '<div class="qin"><p>문제 파일을 받지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.</p><button class="btn" data-a="q-go" data-n="' + n + '">다시 받기</button></div>'; return;
   }
   if (Q !== set || Q.cur !== n) return;
-  if (!q) { delete me().rev[Q.items[n].join('.')]; dropItem(Q, n); toast('문항이 새로 바뀌어 건너뛰었어요.'); if (!Q.items.length) return shut(); return show(Math.min(n, Q.items.length - 1)); }
+  if (!q) { delete own().rev[Q.items[n].join('.')]; dropItem(Q, n); toast('문항이 새로 바뀌어 건너뛰었어요.'); if (!Q.items.length) return shut(); return show(Math.min(n, Q.items.length - 1)); }
   cur = { q, a };
-  (me().seen[q.s] ||= {})[q.fam] ||= Date.now(); // 문제를 연 순간 이 문항군은 본 것으로 적는다
+  (own().seen[q.s] ||= {})[q.fam] ||= Date.now(); // 문제를 연 순간 이 문항군은 본 것으로 적는다
   save(); paint();
   if (n + 1 < Q.items.length) load(n + 1).catch(() => {});
 }
-const top = () => `<header class="qtop"><button data-a="q-leave" aria-label="풀이 나가기">${icon('back')}</button><div class="ttl">${esc(Q.title)}<small>${Q.cur + 1} / ${Q.items.length}</small></div><time id="clock" aria-label="${Q.limit ? '남은 시간' : '이 문제에 쓴 시간'}">${clock()}</time><button data-a="q-sheet" aria-label="답안지">${icon('sheet')}</button><div class="prog"><i style="width:${(Object.keys(instant() ? Q.res : Q.ans).length / Q.items.length) * 100}%"></i></div></header>`;
+const top = () => `<header class="qtop"><button data-a="q-leave" aria-label="풀이 나가기">${icon('back')}</button><div class="ttl">${esc(Q.title)}<small>${Q.cur + 1} / ${total()}</small></div><time id="clock" aria-label="${Q.limit ? '남은 시간' : '이 문제에 쓴 시간'}">${clock()}</time><button data-a="q-sheet" aria-label="답안지">${icon('sheet')}</button><div class="prog"><i style="width:${(Object.keys(instant() ? Q.res : Q.ans).length / total()) * 100}%"></i></div></header>`;
 
 const stem = (q, res) => `<div class="stem"><span class="no">${Q.cur + 1}${res ? markSvg(res.ok) : ''}</span><div>${rich(q.q)} <span class="pt">[${q.pt}점]</span></div></div>`;
 const markSvg = (ok) => `<svg class="mark" viewBox="0 0 50 50" preserveAspectRatio="none" aria-hidden="true"><path d="${ok ? 'M31 5C15 1 4 13 5 27c1 13 13 20 25 17 12-3 18-15 14-27C41 9 33 4 22 6' : 'M44 3C34 17 20 34 6 47'}"/></svg>`;
@@ -120,22 +126,31 @@ function foot() {
   const n = Q.cur, last = n === Q.items.length - 1, res = Q.res[n], has = Q.ans[n] != null && Q.ans[n] !== '';
   $('.qfoot').innerHTML = instant()
     ? res
-      ? `<button class="btn s sm conf" data-a="q-report">${icon('flag')}신고</button><button class="btn r" data-a="q-next">${Object.keys(Q.res).length >= Q.items.length ? '결과 보기' : '다음 문제'}</button>`
+      ? `<button class="btn s sm conf" data-a="q-report">${icon('flag')}신고</button><button class="btn r" data-a="q-next">${Object.keys(Q.res).length >= total() ? '결과 보기' : '다음 문제'}</button>`
       : `<button class="btn s sm conf" data-a="q-conf" aria-pressed="${!!Q.conf[n]}">헷갈려요</button><button class="btn" data-a="q-grade" ${has ? '' : 'disabled'}>채점하기</button>`
     : `<button class="btn s sm conf" data-a="q-conf" aria-pressed="${!!Q.conf[n]}">헷갈려요</button><button class="btn s" data-a="q-go" data-n="${n - 1}" ${n ? '' : 'disabled'}>이전</button>${last ? '<button class="btn r" data-a="q-submit">제출하기</button>' : `<button class="btn" data-a="q-go" data-n="${n + 1}">다음</button>`}`;
 }
 
 // ── 채점 ─────────────────────────────
 function record(n, q, a) {
-  const P = me(), my = Q.ans[n], blank = my == null || my === '', ok = !blank && Number(my) === a.ans ? 1 : 0, conf = !!Q.conf[n], sec = Math.max(1, Q.sec[n] || 0), key = `${q.s}.${q.id}`;
+  const P = own(), W = me(), my = Q.ans[n], blank = my == null || my === '', ok = !blank && Number(my) === a.ans ? 1 : 0, conf = !!Q.conf[n], sec = Math.max(1, Q.sec[n] || 0), key = `${q.s}.${q.id}`;
   const trap = ok || blank ? '' : q.sa ? '계산 과정' : a.trap[my] || '';
-  const r = (Q.res[n] = { ok, my: blank ? null : my, sec, ans: a.ans });
+  const r = (Q.res[n] = { ok, my: blank ? null : my, sec, ans: a.ans, lv: q.lv, u: q.unit });
   P.rec.push([Date.now() + n, q.id, q.s, q.lv, ok, Math.min(sec, 3600), trap, q.unit]);
-  P.xp[weekKey()] = (P.xp[weekKey()] || 0) + (r.xp = xpFor(q.lv, ok));
+  W.xp[weekKey()] = (W.xp[weekKey()] || 0) + (r.xp = xpFor(q.lv, ok));
   if (P.rev[key]) { const nx = nextReview(P.rev[key], ok && !conf); if (nx) P.rev[key] = nx; else { delete P.rev[key]; P.grad++; r.grad = 1; } r.due = nx?.due; }
   else if (!ok || conf) { P.rev[key] = { st: 0, due: dayKey(), w: ok ? '헷갈림' : '오답', n: 1, u: q.unit, y: q.type, lv: q.lv }; r.due = dayKey(); }
   return r;
 }
+/** 실력 맞춤 테스트: 지금까지의 답을 보고 다음 문제를 하나 정해 붙인다. 낼 문제가 없으면 거기서 끝낸다. */
+async function extend() {
+  if (Q.k !== 'i' || Q.items.length >= Q.goal || Object.keys(Q.res).length < Q.items.length) return;
+  const set = Q, s = Q.items[0][0], m = await meta(s, Q.g);
+  if (Q !== set) return;
+  const lv = irtNext(steps(), Q.from), G = own(), i = irtItem(m, lv, { seen: G.seen[s] || {}, used: new Set(G.rec.filter((r) => r[2] === s).map((r) => r[1])), ok: scopeOk(m, Q.sc), done: Q.items.map(([, id]) => m.at.get(id)).filter((x) => x != null) });
+  if (i == null) Q.goal = Q.items.length; else { Q.res[Q.items.length - 1].nx = m.c_l[i]; Q.items.push([s, m.c_i[i]]); }
+}
+const steps = () => Object.values(Q.res).map((r) => [r.lv, r.ok]);
 export async function grade() {
   const n = Q.cur, q = cur.q, btn = $('[data-a=q-grade]');
   if (Q.res[n] || Q.ans[n] == null || Q.ans[n] === '') return;
@@ -145,6 +160,8 @@ export async function grade() {
   if (!Q || Q.cur !== n) return;
   cur.a = a; record(n, q, a);
   if (Q.k === 'd') { const rv = RIVALS.find((x) => x.id === Q.rival); (Q.riv ||= {})[n] = rivalPlay(rv, q.lv, q.sec, rng(Q.made + n * 77)); }
+  await extend();
+  if (!Q || Q.cur !== n) return;
   save();
   const y = $('.qbody').scrollTop;
   paint();
@@ -164,11 +181,15 @@ function expHtml(q, a, res) {
   h += `<dl class="tips"><div><dt>핵심 포인트</dt><dd>${rich(a.key)}</dd></div><div><dt>접근법</dt><dd>${rich(a.app)}</dd></div><div><dt>시험장 팁</dt><dd>${rich(a.tip)}</dd></div></dl>`;
   return h;
 }
-const revNote = (res) => (res.grad ? '<p class="note">1일, 3일, 7일 복습을 모두 맞혀 복습 상자에서 뺐어요.</p>' : res.due ? `<p class="note">${res.due === dayKey() ? '복습 상자에 넣었어요. 오늘 복습에서 다시 풀 수 있어요.' : `다음 복습은 ${Number(res.due.slice(5, 7))}월 ${Number(res.due.slice(8))}일이에요.`}</p>` : '');
+const boxAt = () => (Q.g === state().grade ? '복습 상자' : `고${Q.g} 복습 상자`);
+const revNote = (res) => (res.grad ? '<p class="note">1일, 3일, 7일 복습을 모두 맞혀 복습 상자에서 뺐어요.</p>' : res.due ? `<p class="note">${res.due === dayKey() ? `${boxAt()}에 넣었어요. 오늘 복습에서 다시 풀 수 있어요.` : `다음 복습은 ${Number(res.due.slice(5, 7))}월 ${Number(res.due.slice(8))}일이에요.`}</p>` : '');
+/** 실력 맞춤 테스트에서 다음 난도가 어떻게 되는지 알린다 */
+const stepNote = (res) => (Q.k === 'i' && res.nx ? `<p class="step">${lvDots(res.nx)} ${res.ok ? '맞혔습니다' : '틀렸습니다'}. 다음 문제는 ${res.nx > res.lv ? `난도를 올려 <b>${lvName(res.nx)}</b>` : res.nx < res.lv ? `난도를 낮춰 <b>${lvName(res.nx)}</b>` : `같은 난도 <b>${lvName(res.nx)}</b>`}입니다.</p>` : '');
+const lvName = (l) => `${l}단계 ${LEVELS[l].name}`;
 function explain(q, a, res) {
   const rv = Q.riv?.[Q.cur];
   $('#exp').className = 'exp';
-  $('#exp').innerHTML = `${rv ? `<p><b>${RIVALS.find((x) => x.id === Q.rival).name}</b>도 풀었습니다. ${rv.ok ? '맞혔고' : '틀렸고'} ${dur(rv.sec)} 걸렸습니다. (가상 상대)</p>` : ''}${expHtml(q, a, res)}<div id="lec"></div><p class="note">${res.sec ? `이 문제에 ${dur(res.sec)} 썼습니다. 권장 시간은 ${dur(q.sec)}입니다. ` : ''}자체 출제 문항이며 기출문제가 아닙니다. 자동 검사를 통과했고 교과 교사 검수는 받기 전입니다.</p>${revNote(res)}`;
+  $('#exp').innerHTML = `${rv ? `<p><b>${RIVALS.find((x) => x.id === Q.rival).name}</b>도 풀었습니다. ${rv.ok ? '맞혔고' : '틀렸고'} ${dur(rv.sec)} 걸렸습니다. (가상 상대)</p>` : ''}${stepNote(res)}${expHtml(q, a, res)}<div id="lec"></div><p class="note">${res.sec ? `이 문제에 ${dur(res.sec)} 썼습니다. 권장 시간은 ${dur(q.sec)}입니다. ` : ''}자체 출제 문항이며 기출문제가 아닙니다. 자동 검사를 통과했고 교과 교사 검수는 받기 전입니다.</p>${revNote(res)}`;
   lecturer(q, a, res.my);
 }
 
@@ -209,7 +230,7 @@ async function submit() {
   const { v } = await ask('답안지를 제출할까요?', `<p>${left ? `아직 ${left}문항을 칠하지 않았어요. ` : '모든 문항을 칠했어요. '}제출하면 답을 고칠 수 없고 바로 채점합니다.</p>`, [['go', '제출하기', 'r'], ['', '계속 풀기', 's']]);
   if (v === 'go') finish(false);
 }
-async function finish(late) {
+async function finish(timeUp) {
   if (Q.busy) return;
   Q.busy = 1; stopAll();
   $('.qbody').innerHTML = '<p class="boot">채점하는 중입니다.</p>';
@@ -217,12 +238,14 @@ async function finish(late) {
     const got = await Promise.all(Q.items.map(async (_, n) => { const q = await load(n); return q && [q, await answer(q.s, q.g, q.i)]; }));
     let score = 0;
     const list = [];
-    got.forEach((x, n) => { if (!x) return; const r = record(n, x[0], x[1]); (me().seen[x[0].s] ||= {})[x[0].fam] ||= Date.now(); r.pt = x[0].pt; if (r.ok) score += x[0].pt; list.push([x[0].lv, r.ok]); });
-    const s = Q.items[0][0];
-    Q.sum = { score, full: Q.pts.reduce((a, b) => a + b, 0), grade: Q.short ? 0 : mockGrade(s, score, list), late };
-    me().mocks.push({ t: Date.now(), s, score, full: Q.sum.full, n: Q.items.length, ok: list.filter((x) => x[1]).length, sec: Q.t, grade: Q.sum.grade, short: !!Q.short });
+    got.forEach((x, n) => { if (!x) return; const r = record(n, x[0], x[1]); (own().seen[x[0].s] ||= {})[x[0].fam] ||= Date.now(); r.pt = x[0].pt; if (r.ok) score += x[0].pt; list.push([x[0].lv, r.ok]); });
+    if (Q.k === 'm') {
+      const s = Q.items[0][0];
+      Q.sum = { score, full: Q.pts.reduce((a, b) => a + b, 0), grade: Q.short ? 0 : mockGrade(s, score, list), late: timeUp };
+      me().mocks.push({ t: Date.now(), s, score, full: Q.sum.full, n: Q.items.length, ok: list.filter((x) => x[1]).length, sec: Q.t, grade: Q.sum.grade, short: !!Q.short });
+    }
     Q.end = 1; delete Q.busy; save();
-    if (late) toast('시간이 다 되어 자동으로 제출했어요.');
+    if (timeUp) toast('시간이 다 되어 자동으로 제출했어요.');
     result();
   } catch { delete Q.busy; toast('해설 파일을 받지 못했어요. 답은 그대로 있으니 다시 제출해 주세요.'); show(Q.cur); }
 }
@@ -240,19 +263,33 @@ function result() {
     const rv = RIVALS.find((x) => x.id === Q.rival), V = Object.values(Q.riv || {}), ro = V.filter((r) => r.ok).length, rs = V.reduce((a, r) => a + r.sec, 0), win = ok !== ro ? ok > ro : sec < rs;
     if (!Q.sum) { Q.sum = { win }; me().duel[win ? 'w' : 'l']++; }
     head = `<h2 style="font-size:40px">${win ? '이겼습니다' : '졌습니다'}</h2><p>나 ${ok}문항, ${dur(sec)}<br>${rv.name} ${ro}문항, ${dur(rs)}</p><p class="note">맞힌 수가 같으면 빨리 푼 쪽이 이깁니다. 상대는 가상입니다.</p>`;
+  } else if (Q.k === 'i') {
+    const x = irtResult(steps()), f = (v) => v.toFixed(1), same = f(x.lo) === f(x.hi);
+    if (!Q.sum) { const past = own().irt.filter((y) => y.s === Q.items[0][0]).pop(); Q.sum = { past: past?.pos }; own().irt.push({ t: Date.now(), s: Q.items[0][0], pos: x.pos, lo: x.lo, hi: x.hi, next: x.next, ok: x.ok, n: x.n, sc: Q.name || '' }); }
+    const d = Q.sum.past == null ? 0 : x.pos - Q.sum.past;
+    head = `<div class="irt"><h2>지금 실력은 난도 ${f(x.pos)}단계</h2><p>난도 ${f(x.pos)}단계쯤의 문제를 절반 정도 맞히는 실력입니다. ${same ? '' : `문항 수를 생각하면 ${f(x.lo)}~${f(x.hi)}단계 사이로 봅니다. `}${n}문항 중 ${ok}문항을 맞혔습니다.${Q.sum.past == null ? '' : Math.abs(d) < 0.05 ? ' 지난번과 같습니다.' : ` 지난번 ${f(Q.sum.past)}단계보다 ${f(Math.abs(d))}단계 ${d > 0 ? '올랐습니다' : '내려갔습니다'}.`}</p>${pathChart(steps(), x)}
+      <div class="tip"><p>다음에는 셋 중 둘쯤 맞힐 수 있는 <b>${lvName(x.next)}</b> 문제로 연습하면 좋습니다.</p><button class="btn r" data-a="irt-more" data-lv="${x.next}">${x.next}단계 10문항 뽑기</button></div><p class="note">난도가 잠정이라 결과도 참고용입니다. 실제 등급이나 표준점수와는 다릅니다.</p></div>`;
   } else head = `<p class="score">${ok}<small>/ ${n}문항</small></p><h2>${ok === n ? '모두 맞혔습니다' : ok / n >= 0.6 ? '틀린 문제만 다시 보면 됩니다' : '해설을 읽고 한 번 더 풀어 보세요'}</h2>`;
   delete me().cur[Q.k]; save();
-  root().innerHTML = `<header class="qtop"><button data-a="q-leave" aria-label="닫기">${icon('close')}</button><div class="ttl">${esc(Q.title)} 결과</div></header><div class="qbody" tabindex="-1"><div class="qin"><div>${head}</div><dl class="stats"><div><dt>걸린 시간</dt><dd>${dur(Q.k === 'm' ? Q.t : sec)}</dd></div><div><dt>문항당</dt><dd>${dur((Q.k === 'm' ? Q.t : sec) / n)}</dd></div><div><dt>경험치</dt><dd>+${num(xp)}</dd></div></dl><div><h3 style="margin-bottom:8px">답안지</h3><p class="note" style="margin-bottom:8px">번호를 누르면 문제와 해설을 봅니다. 파란 테두리가 정답입니다.</p>${sheet(true)}</div></div></div><div class="qfoot"><button class="btn" data-a="q-leave">닫기</button></div>`;
+  root().innerHTML = `<header class="qtop"><button data-a="q-leave" aria-label="닫기">${icon('close')}</button><div class="ttl">${esc(Q.title)} 결과</div></header><div class="qbody" tabindex="-1"><div class="qin"><div>${head}</div><dl class="stats"><div><dt>걸린 시간</dt><dd>${dur(late() ? Q.t : sec)}</dd></div><div><dt>문항당</dt><dd>${dur((late() ? Q.t : sec) / n)}</dd></div><div><dt>경험치</dt><dd>+${num(xp)}</dd></div></dl><div><h3 style="margin-bottom:8px">답안지</h3><p class="note" style="margin-bottom:8px">번호를 누르면 문제와 해설을 봅니다. 파란 테두리가 정답입니다.</p>${sheet(true)}</div>${split()}</div></div><div class="qfoot">${Q.mini || Q.k === 'i' ? `<button class="btn s" data-a="${Q.k === 'i' ? 'irt-go' : 'mini-go'}" data-again="1">한 번 더</button>` : ''}<button class="btn" data-a="q-leave">닫기</button></div>`;
   $('.qbody').focus();
+}
+/** 미니테스트 결과를 과목별(한 과목이면 단원별)로 나누어 보여 준다 */
+function split() {
+  if (Q.k !== 'p') return '';
+  const many = new Set(Q.items.map((x) => x[0])).size > 1, G = new Map();
+  Object.entries(Q.res).forEach(([n, r]) => { const k = many ? Q.items[n][0] : r.u; if (!k) return; const v = G.get(k) || [0, 0]; v[0] += r.ok; v[1]++; G.set(k, v); });
+  if (G.size < 2) return '';
+  return `<div><h3 style="margin-bottom:8px">${many ? '과목별' : '단원별'} 정답</h3><ul class="bars">${[...G].map(([k, [o, t]]) => `<li><span>${many ? `${dot(k)}${SUBJECTS[k].name}` : esc(k)}</span><span class="tr"><i style="width:${(o / t) * 100}%"></i></span><span>${o} / ${t}</span></li>`).join('')}</ul></div>`;
 }
 async function see(n) {
   Q.cur = n;
   const q = await load(n), a = await answer(q.s, q.g, q.i);
   cur = { q, a };
-  const k = Q.k; Q.k = Q.k === 'm' ? 'p' : Q.k; // 해설 화면은 연습 모양을 쓴다
+  const k = Q.k, h = Q.hold; Q.k = Q.k === 'm' ? 'p' : Q.k; Q.hold = false; // 해설 화면은 연습 모양을 쓴다
   root().innerHTML = top() + '<div class="qbody" tabindex="-1"></div><div class="qfoot"></div>';
   paint();
-  Q.k = k;
+  Q.k = k; Q.hold = h;
   $('.qfoot').innerHTML = `<button class="btn s sm conf" data-a="q-report">${icon('flag')}신고</button><button class="btn" data-a="q-result">답안지로</button>`;
   $('.qbody').scrollTop = 0;
 }
@@ -271,12 +308,12 @@ export const actions = {
   'q-pick': (d) => { if (Q.res[Q.cur] && instant()) return; const i = Number(d.i); Q.ans[Q.cur] = Q.ans[Q.cur] === i ? null : i; $$('.ch', root()).forEach((b, k) => b.setAttribute('aria-checked', Q.ans[Q.cur] === k)); if (Q.ans[Q.cur] == null) delete Q.ans[Q.cur]; foot(); save(); },
   'q-conf': (d, b) => { const n = Q.cur; Q.conf[n] = !Q.conf[n]; b.setAttribute('aria-pressed', !!Q.conf[n]); if (Q.conf[n]) toast('맞혀도 복습 상자에 넣을게요.'); save(); },
   'q-grade': grade,
-  'q-next': () => { const N = Q.items.length; if (Object.keys(Q.res).length >= N) return result(); for (let k = 1; k <= N; k++) { const n = (Q.cur + k) % N; if (!Q.res[n]) return show(n); } },
+  'q-next': async () => { await extend(); const N = Q.items.length; if (Object.keys(Q.res).length >= N) return result(); for (let k = 1; k <= N; k++) { const n = (Q.cur + k) % N; if (!Q.res[n]) return show(n); } },
   'q-go': (d) => { if ($('#dlg').open) $('#dlg').close(''); show(Math.max(0, Math.min(Q.items.length - 1, Number(d.n)))); },
   'q-see': (d) => see(Number(d.n)),
   'q-result': () => result(),
   'q-submit': submit,
-  'q-sheet': async () => { if (Q.end) return result(); const { v } = await ask('답안지', sheet(false), Q.k === 'm' ? [['', '계속 풀기', 's'], ['sub', '제출하기', 'r']] : [['', '계속 풀기']], 'wide'); if (v === 'sub') submit(); },
+  'q-sheet': async () => { if (Q.end) return result(); const { v } = await ask('답안지', sheet(false), late() ? [['', '계속 풀기', 's'], ['sub', '제출하기', 'r']] : [['', '계속 풀기']], 'wide'); if (v === 'sub') submit(); },
   'q-report': report,
   'v-toggle': (d, b) => b.closest('.player').parentNode.P.toggle(),
   'v-skip': (d, b) => b.closest('.player').parentNode.P.skip(Number(d.d)),

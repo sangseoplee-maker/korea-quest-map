@@ -40,7 +40,7 @@ export const addDays = (n, d = new Date()) => dayKey(new Date(d.getFullYear(), d
 export const weekKey = (d = new Date()) => addDays(-((d.getDay() + 6) % 7), d);
 
 // ── 상태 ─────────────────────────────
-export const blankGrade = () => ({ rec: [], seen: {}, rev: {}, lvl: {}, cur: {}, mocks: [], xp: {}, duel: { w: 0, l: 0, d: 0 }, grad: 0, last: 'kor' });
+export const blankGrade = () => ({ rec: [], seen: {}, rev: {}, lvl: {}, cur: {}, mocks: [], irt: [], xp: {}, duel: { w: 0, l: 0, d: 0 }, grad: 0, last: 'kor' });
 export function blankState() {
   return { v: 1, grade: 0, per: { 1: blankGrade(), 2: blankGrade(), 3: blankGrade() }, none: [], saved: [], reports: [], opt: { rate: 1, big: false }, at: 0 };
 }
@@ -64,7 +64,7 @@ export function migrate(raw) {
 function afterWipe(p, w) {
   const old = p.rec.some((r) => r[0] <= w) || p.mocks.some((x) => x.t <= w);
   p.rec = p.rec.filter((r) => r[0] > w);
-  p.mocks = p.mocks.filter((x) => x.t > w);
+  p.mocks = p.mocks.filter((x) => x.t > w); p.irt = p.irt.filter((x) => x.t > w);
   for (const s in p.seen) p.seen[s] = Object.fromEntries(Object.entries(p.seen[s]).filter(([, t]) => t > w));
   for (const k in p.rev) if (!p.rec.some((r) => `${r[2]}.${r[1]}` === k)) delete p.rev[k];
   for (const k in p.cur) if ((p.cur[k]?.made || 0) <= w) delete p.cur[k];
@@ -88,7 +88,7 @@ export function mergeState(a, b) {
     const p = out.per[g], q = o.per[g], w = Math.max(wiped.all || 0, wiped[g] || 0), m = new Map();
     if (w) { afterWipe(p, w); afterWipe(q, w); }
     // 새 쪽에 없는 세트: 거기서 이미 풀어 끝낸 것이 아니면 살린다
-    for (const k in q.cur) if (!p.cur[k] && !p.rec.some((r) => r[0] >= q.cur[k].made && q.cur[k].items.some(([s, id]) => s === r[2] && id === r[1]))) p.cur[k] = q.cur[k];
+    for (const k in q.cur) if (!p.cur[k] && !(out.per[q.cur[k].g] || p).rec.some((r) => r[0] >= q.cur[k].made && q.cur[k].items.some(([s, id]) => s === r[2] && id === r[1]))) p.cur[k] = q.cur[k];
     for (const k in q.rev) if (!p.rev[k] && !p.rec.some((r) => `${r[2]}.${r[1]}` === k && r[0] > (o.at || 0))) p.rev[k] = q.rev[k];
     for (const r of [...q.rec, ...p.rec]) m.set(r[0] + r[1], r);
     p.rec = [...m.values()].sort((x, y) => x[0] - y[0]);
@@ -96,6 +96,7 @@ export function mergeState(a, b) {
     for (const k in q.xp) p.xp[k] = Math.max(p.xp[k] || 0, q.xp[k]);
     const mk = new Map([...q.mocks, ...p.mocks].map((x) => [x.t, x]));
     p.mocks = [...mk.values()].sort((x, y) => x.t - y.t);
+    p.irt = [...new Map([...q.irt, ...p.irt].map((x) => [x.t, x])).values()].sort((x, y) => x.t - y.t);
     p.lvl = { ...q.lvl, ...p.lvl };
     p.grad = Math.max(p.grad, q.grad);
     if (q.duel.w + q.duel.l + q.duel.d > p.duel.w + p.duel.l + p.duel.d) p.duel = q.duel;
@@ -135,6 +136,47 @@ export function recLevel(rs) {
   }
   return best;
 }
+// ── 실력 맞춤 테스트(IRT, 1모수 모형) ─────────────────
+/** 능력값을 난도 눈금으로 옮긴다. 3.4라면 3단계와 4단계 사이의 문제를 절반쯤 맞히는 실력이다. */
+export function levelPos(t) {
+  if (t <= DIFF[1]) return 1;
+  for (let l = 1; l < 5; l++) if (t <= DIFF[l + 1]) return l + (t - DIFF[l]) / (DIFF[l + 1] - DIFF[l]);
+  return 5;
+}
+/** 난도 lv 문제를 맞힐 확률 */
+export const chance = (t, lv) => 1 / (1 + Math.exp(DIFF[lv] - t));
+/**
+ * 지금까지의 응답([난도, 맞음])을 보고 다음 문제의 난도를 정한다. 능력값에 가장 가까운 난도를 고르되 한 번에 한 단계만 움직인다.
+ * 맞히면 내려가지 않고 틀리면 올라가지 않으며, 같은 난도에서 두 번 이어 맞히면(틀리면) 반드시 한 단계 올린다(내린다).
+ */
+export function irtNext(rs, start = 1) {
+  if (!rs.length) return start;
+  const { t } = ability(rs), [lv, ok] = rs[rs.length - 1], prev = rs[rs.length - 2], twice = prev && prev[0] === lv && !!prev[1] === !!ok;
+  let best = 1;
+  for (let l = 2; l <= 5; l++) if (Math.abs(DIFF[l] - t) < Math.abs(DIFF[best] - t)) best = l;
+  return ok ? Math.min(5, twice ? lv + 1 : Math.max(lv, Math.min(best, lv + 1))) : Math.max(1, twice ? lv - 1 : Math.min(lv, Math.max(best, lv - 1)));
+}
+/** 난도 lv에 맞는 문항 하나. done: 이 테스트에서 이미 낸 문항 차례. 같은 지문은 세 문항까지 이어 내고, 단원은 고루 섞는다. */
+export function irtItem(meta, lv, { seen = {}, used = new Set(), ok = () => true, done = [], r = Math.random } = {}) {
+  const fam = new Set(done.map((i) => meta.c_f[i])), had = new Set(done), U = {}, last = done[done.length - 1], grp = last == null ? 0 : meta.c_r[last];
+  for (const i of done) U[meta.c_u[i]] = (U[meta.c_u[i]] || 0) + 1;
+  const pool = []; for (let i = 0; i < meta.n; i++) if (ok(i) && !had.has(i) && !used.has(meta.c_i[i]) && !fam.has(meta.c_f[i])) pool.push(i);
+  if (grp && done.filter((i) => meta.c_r[i] === grp).length < 3) { const same = pool.filter((i) => meta.c_r[i] === grp && meta.c_l[i] === lv); if (same.length) return same[0]; }
+  for (const d of [0, 1, 2, 3, 4]) for (const fresh of [true, false]) {
+    const L = pool.filter((i) => Math.abs(meta.c_l[i] - lv) === d && (!fresh || !seen[meta.fam[meta.c_f[i]]]));
+    if (!L.length) continue;
+    const least = Math.min(...L.map((i) => U[meta.c_u[i]] || 0)), names = [...new Set(L.filter((i) => (U[meta.c_u[i]] || 0) === least).map((i) => meta.c_u[i]))], u = names[Math.floor(r() * names.length)], C = L.filter((i) => meta.c_u[i] === u);
+    return C[Math.floor(r() * C.length)];
+  }
+  return null;
+}
+/** 실력 맞춤 테스트의 결과: 실력(난도 눈금)과 그 범위, 다음에 풀면 좋은 난도 */
+export function irtResult(rs) {
+  const { t, se } = ability(rs);
+  let next = 1; for (let l = 2; l <= 5; l++) if (Math.abs(chance(t, l) - 0.65) < Math.abs(chance(t, next) - 0.65)) next = l;
+  return { t, se, pos: levelPos(t), lo: levelPos(t - se), hi: levelPos(t + se), next, ok: rs.filter((x) => x[1]).length, n: rs.length };
+}
+
 export const normCdf = (z) => {
   const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp((-z * z) / 2);
   const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
@@ -184,6 +226,49 @@ export function pick(meta, n, { seen = {}, used = new Set(), ok = () => true, lv
     if (out.length >= n) break;
   }
   return out;
+}
+
+const share = (n, k) => Array.from({ length: k }, (_, i) => Math.floor(n / k) + (i < n % k ? 1 : 0));
+/** 단원·유형 조건을 문항을 거르는 함수로 바꾼다. 비어 있으면 모두 */
+export function scopeOk(meta, { u = [], y = [], lv = [] } = {}) {
+  const U = u.length && new Set(u), Y = y.length && new Set(y), L = lv.length && new Set(lv);
+  return (i) => (!U || U.has(meta.unit[meta.c_u[i]])) && (!Y || Y.has(meta.type[meta.c_t[i]])) && (!L || L.has(meta.c_l[i]));
+}
+/**
+ * 미니테스트. parts: 과목마다 { s, meta, sc:{u,y}, seen, used, level(추천 난도), weak }, lv: 고른 난도들(비면 추천 난도 둘레).
+ * 과목 → 난도 → 단원·유형 차례로 고르게 나누고, 한 과목이 모자라면 다른 과목에서 채운다. 돌려주는 값: [[과목, 문항 차례], …]
+ */
+export function composeMini(parts, n, { lv = [], variant = false, r = Math.random } = {}) {
+  const got = parts.map(() => []), dry = parts.map(() => false);
+  const fill = (p, k, out) => {
+    const m = p.meta, ok = scopeOk(m, { ...p.sc, lv }), fam = new Set(out.map((i) => m.c_f[i])), had = new Set(out), U = {}, T = {}, total = out.length + k, left = [0, 0, 0, 0, 0, 0];
+    if (lv.length) { const q = share(total, lv.length), o = shuffle(lv, r); o.forEach((l, i) => (left[l] = q[i])); }
+    else { const c = p.level || 3, side = [c - 1, c + 1].filter((l) => l > 0 && l < 6); side.forEach((l) => (left[l] = Math.floor(total * 0.25))); left[c] = total - left.reduce((a, b) => a + b, 0); }
+    for (const i of out) { left[m.c_l[i]]--; U[m.c_u[i]] = (U[m.c_u[i]] || 0) + 1; T[m.c_t[i]] = (T[m.c_t[i]] || 0) + 1; }
+    const free = (i) => !had.has(i) && !p.used.has(m.c_i[i]) && (variant || (!p.seen[m.fam[m.c_f[i]]] && !fam.has(m.c_f[i])));
+    const cap = Math.min(4, Math.max(1, Math.ceil(total / Math.max(1, p.sc?.u?.length || p.sc?.y?.length || 1))));
+    let pool = units(m, (i) => ok(i) && free(i)), c = 0;
+    // 한 묶음에서 아직 모자란 난도의 문항만 꺼낸다. 모자란 난도가 없는 묶음은 하나만 꺼내고 뒤로 미룬다.
+    const cut = (u) => { const F = new Set(), q = [...left], L = u.filter(free).filter((i) => variant || (!F.has(m.c_f[i]) && F.add(m.c_f[i]))).sort((a, b) => left[m.c_l[b]] - left[m.c_l[a]]), out = L.filter((i) => q[m.c_l[i]]-- > 0); return (out.length ? out : L.slice(0, 1)).slice(0, Math.min(cap, k - c)); };
+    while (c < k && pool.length) {
+      let best = null, bs = -1e9;
+      for (const u of pool) {
+        const x = cut(u); if (!x.length) continue;
+        let v = 0; for (const i of x) v += (left[m.c_l[i]] > 0 ? 1 + left[m.c_l[i]] / total : -1.5) - 0.8 * (U[m.c_u[i]] || 0) - 0.4 * (T[m.c_t[i]] || 0) + (p.weak?.[m.unit[m.c_u[i]]] || 0);
+        v = v / x.length + r() * 0.5; if (v > bs) { bs = v; best = [u, x]; }
+      }
+      if (!best) break;
+      for (const i of best[1].sort((a, b) => a - b)) { out.push(i); had.add(i); fam.add(m.c_f[i]); left[m.c_l[i]]--; U[m.c_u[i]] = (U[m.c_u[i]] || 0) + 1; T[m.c_t[i]] = (T[m.c_t[i]] || 0) + 1; c++; }
+      pool = pool.filter((u) => u !== best[0]);
+    }
+    return c;
+  };
+  for (let need = n; need > 0 && dry.includes(false);) {
+    const live = parts.map((_, i) => i).filter((i) => !dry[i]), q = share(need, live.length);
+    live.forEach((i, j) => { if (!q[j]) return; const c = fill(parts[i], q[j], got[i]); need -= c; if (c < q[j]) dry[i] = true; });
+  }
+  // 과목 안에서는 쉬운 것부터. 같은 지문의 문항은 붙여 둔다.
+  return parts.flatMap((p, k) => { const m = p.meta, g = new Map(); for (const i of got[k]) { const x = m.c_r[i] ? 'g' + m.c_r[i] : 'i' + i; if (!g.has(x)) g.set(x, []); g.get(x).push(i); } const avg = (u) => u.reduce((a, i) => a + m.c_l[i], 0) / u.length; return [...g.values()].sort((a, b) => avg(a) - avg(b)).flat().map((i) => [p.s, i]); });
 }
 
 export const MOCK = {

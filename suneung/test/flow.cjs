@@ -1,4 +1,4 @@
-// 화면 흐름 시험(390×844, 밝은·어두운 모드). 사용: node test/flow.cjs <light|dark> <A|B> — app/을 http://localhost:8770 에 띄운 뒤
+// 화면 흐름 시험(390×844, 밝은·어두운 모드). 사용: node test/flow.cjs <light|dark> <A|B|C> — app/을 http://localhost:8770 에 띄운 뒤
 const { chromium } = require('playwright');
 const [, , scheme = 'light', part = 'A', shots = ''] = process.argv, BASE = 'http://localhost:8770/', done = [], bad = [];
 const ok = (c, t) => { (c ? done : bad).push(t); };
@@ -36,7 +36,40 @@ const ok = (c, t) => { (c ? done : bad).push(t); };
 
   await p.goto(BASE); await p.waitForSelector('.first'); await over('첫 화면'); await audit('첫 화면');
   await p.click('.first [data-g="1"]'); await ready(); await over('오늘'); await audit('오늘'); await snap('today', 1);
-  if (part === 'A') {
+  if (part === 'C') {
+    // 미니테스트: 다른 학년·두 과목·단원·난도·문항 수·한꺼번에 채점
+    const live = () => p.evaluate(async () => { const q = (await import('/js/quiz.js')).live(), D = await import('/js/data.js'); return q && { ...JSON.parse(JSON.stringify(q)), info: await Promise.all(q.items.map(async ([s, id]) => { const m = await D.meta(s, q.g), i = m.at.get(id); return { s, lv: m.c_l[i], u: m.unit[m.c_u[i]], y: m.type[m.c_t[i]] }; })) }; });
+    const pressed = (a) => p.$$eval(`[data-a=${a}][aria-pressed=true],[data-a=${a}][aria-checked=true]`, (L) => L.map((e) => e.dataset.x).join());
+    await p.click('.grades [data-g="2"]'); await p.waitForFunction(() => document.querySelector('.grades [data-g="2"]').getAttribute('aria-checked') === 'true'); await p.waitForFunction(() => /새 문제/.test(document.querySelector('.glass')?.textContent)); await p.click('#tabs [data-x=test]'); await p.waitForSelector('[data-a=mini-go]'); await over('미니테스트'); await audit('미니테스트'); await snap('mini', 1);
+    ok(/국어만 공부할 때는/.test(await p.textContent('.tip')), '한 과목이면 실력 맞춤 테스트 안내');
+    await p.click('[data-a=pk-g][data-x="1"]'); await p.waitForFunction(() => /고1에 남습니다/.test(document.querySelector('#tbody').textContent)); await p.click('[data-a=pk-s][data-x=soc]'); ok(!(await p.$('.tip')), '두 과목이면 안내 없음');
+    await p.click('[data-a=pk-u][data-s=soc]'); await p.waitForSelector('.ck label'); await over('단원 고르기'); await audit('단원 고르기'); await snap('units'); await p.click('.ck .all >> nth=2'); const chosen = await p.$$eval('.ck input:checked', (L) => L.map((e) => e.value)); await p.click('#dlg [value=ok]'); ok(chosen.length > 1, `단원 묶음 고르기 ${chosen.length}개`);
+    await p.click('[data-a=pk-y][data-s=kor]'); await p.waitForSelector('.ck label'); await audit('유형 고르기'); await p.click('#dlg [value=""]');
+    await p.click('[data-a=pk-lv][data-x="2"]'); await p.click('[data-a=pk-lv][data-x="3"]'); await p.fill('[data-c="pick.n"]', '6'); await p.press('[data-c="pick.n"]', 'Tab'); await p.click('[data-a=pk-way][data-x=all]'); await over('미니테스트 조건'); await audit('미니테스트 조건'); got.length = 0; await p.click('[data-a=mini-go]'); await p.waitForSelector('.qmeta');
+    let q = await live(); ok(q.items.length === 6 && q.g === 1 && q.info.filter((x) => x.s === 'soc').length === 3, '6문항, 고1, 두 과목 반씩'); ok(q.info.every((x) => [2, 3].includes(x.lv) && (x.s !== 'soc' || chosen.includes(x.u))), '난도·단원 조건을 지킴'); await tag('미니테스트', '.qmeta');
+    for (let k = 0; k < 3; k++) { await p.waitForSelector(`.ttl small:text-is("${k + 1} / 6")`); await p.waitForSelector('.ch'); await p.click('.ch >> nth=2'); await p.click('.qfoot [data-a=q-go]:last-child'); }
+    ok(!got.some((x) => x.startsWith('a-')), '한꺼번에 채점: 제출 전에는 정답 파일을 받지 않음'); await p.click('[data-a=q-leave]'); ok(/6문항 중 3문항 풂/.test(await p.textContent('#tbody')), '나가면 보관'); await p.click('[data-a=resume]'); await p.waitForSelector('.ttl small:text-is("4 / 6")'); await p.waitForSelector('.ch');
+    await p.click('[data-a=q-sheet]'); await p.click('#dlg [value=sub]'); await p.waitForTimeout(150); await p.click('#dlg [value=go]'); await p.waitForSelector('.score'); await over('미니테스트 결과'); await audit('미니테스트 결과'); await snap('minires'); ok(/과목별 정답/.test(await p.textContent('#quiz')), '과목별 정답');
+    let s = await st(); ok(s.per[1].rec.length === 6 && !s.per[2].rec.length && Object.values(s.per[2].xp)[0] > 0 && !s.per[2].mocks.length, '풀이는 고1에, 경험치는 지금 학년에'); await p.click('.qfoot [data-a=mini-go]'); await p.waitForSelector('.qmeta'); ok((await live()).items.length === 6, '한 번 더'); await p.click('[data-a=q-leave]');
+    // 조건 기억하기
+    await p.reload(); await p.waitForSelector('[data-a=mini-go]'); ok((await pressed('pk-s')) === 'kor,soc' && (await pressed('pk-lv')) === '2,3' && (await pressed('pk-way')) === 'all' && (await pressed('pk-g')) === '2', '지난 조건을 기억함');
+    // 한 과목 → 실력 맞춤 테스트
+    await p.click('[data-a=pk-s][data-x=soc]'); await p.click('[data-a=pk-s][data-x=math]'); await p.click('[data-a=pk-s][data-x=kor]'); await p.click('[data-a=irt-open]'); await p.waitForSelector('[data-a=irt-go]'); ok((await pressed('pk-one')) === 'math', '같은 과목으로 이어짐'); await over('실력 맞춤'); await audit('실력 맞춤'); await snap('irt', 1);
+    await p.click('[data-a=pk-n][data-x="10"]'); await p.click('[data-a=irt-go]'); const lv = [];
+    for (let k = 0; k < 10; k++) {
+      await p.waitForSelector(`.ttl small:text-is("${k + 1} / 10")`); await p.waitForSelector('.ch:not([disabled]),#sa:not([disabled])'); q = await live(); lv.push(q.info[k].lv); await solve(k < 5 || k % 2); await gradeIt();
+      if (k === 2) { ok(/난도를 올려/.test(await p.textContent('.step')), '다음 난도를 알림'); await over('실력 맞춤 해설'); await audit('실력 맞춤 해설'); await snap('irtexp'); }
+      if (k === 4) { await p.click('[data-a=q-leave]'); await p.reload(); await p.waitForSelector('[data-a=mini-go]'); await p.click('[data-a=resume][data-k=i]'); await p.waitForSelector('#exp h3'); }
+      await p.click('[data-a=q-next]');
+    }
+    ok(lv.slice(0, 4).join() === '1,2,3,4' && lv.every((l, i) => !i || Math.abs(l - lv[i - 1]) <= 1), `난도가 차례로 오름 ${lv.join('')}`);
+    await p.waitForSelector('.path'); await over('실력 결과'); await audit('실력 결과'); await snap('irtres'); ok(/내 실력 범위/.test(await p.textContent('.path')) && (await p.$eval('.path figcaption span:last-child', (e) => e.getBoundingClientRect().right)) < 390, '그래프와 범례'); s = await st(); ok(s.per[2].irt.length === 1 && s.per[2].irt[0].n === 10 && !s.per[2].cur.i, '결과 저장');
+    await p.click('[data-a=irt-more]'); await p.waitForSelector('.qmeta'); q = await live(); ok(q.k === 'p' && q.info.every((x) => x.s === 'math' && x.lv === s.per[2].irt[0].next), '권하는 난도로 이어 뽑기'); await p.click('[data-a=q-leave]');
+    await p.click('[data-a=mode][data-x=irt]'); ok(/지난 수학 결과/.test(await p.textContent('#tbody')), '지난 결과 목록'); await p.click('#tabs [data-x=record]'); await p.click('#view [data-x=math]'); ok(/실력 맞춤 테스트/.test(await p.textContent('#view')), '기록 탭에도 표시'); await over('기록(실력 맞춤)'); await audit('기록(실력 맞춤)');
+    // 조건이 너무 좁을 때
+    await p.click('#tabs [data-x=test]'); await p.click('[data-a=mode][data-x=mini]'); await p.click('[data-a=pk-y]'); await p.waitForSelector('#ckq'); await p.click('.ck label >> nth=0'); await p.click('#dlg [value=ok]'); await p.click('[data-a=pk-lv][data-x="0"]'); await p.click('[data-a=pk-n][data-x="30"]'); await p.click('[data-a=mini-go]'); await p.waitForSelector('#dlg[open]'); ok(/문제가 \d+문항입니다|새 문제가 없습니다/.test(await p.textContent('#dlg')), '문제가 모자라면 알림'); await audit('모자람 안내'); await snap('minifew');
+    await p.click('#dlg [value=""]'); await p.click('[data-a=irt-open]'); ok(/문항에서 끝납니다/.test(await p.textContent('#tbody')), '실력 맞춤도 모자람 안내'); await p.click('#tabs [data-x=today]'); await over('오늘(안내)'); await audit('오늘(안내)'); await p.click('[data-a=irt-today]'); ok(!!(await p.$('[data-a=irt-go]')), '오늘 탭에서 바로 가기');
+  } else if (part === 'A') {
     // 연습: 뽑기 → 오답 → 해설 순서 → 강의 → 새로고침 이어풀기 → 결과
     await p.click('.slot[data-s=soc]'); await p.click('[data-k=n][data-x="3"]'); await p.click('.go'); await p.waitForSelector('.ch'); await over('풀이'); await audit('풀이'); await tag('풀이', '.qmeta');
     ok(!got.some((x) => x.startsWith('a-')), '채점 전에는 정답 파일을 받지 않음');
@@ -92,4 +125,4 @@ const ok = (c, t) => { (c ? done : bad).push(t); };
   }
   await b.close();
   console.log(`[${scheme} ${part}] 통과 ${done.length}, 실패 ${bad.length}, 화면 오류 ${err.length}`); [...bad, ...err].forEach((x) => console.log('   ✕', x)); process.exit(bad.length + err.length ? 1 : 0);
-})().catch((e) => { console.log(`[${scheme} ${part}] 중단`, e.message.split('\n').slice(0, 4).join(' / '), bad); process.exit(1); });
+})().catch((e) => { console.log(`[${scheme} ${part}] 중단`, e.message.split('\n').slice(0, 4).join(' / '), '마지막 통과:', done.at(-1), bad); process.exit(1); });

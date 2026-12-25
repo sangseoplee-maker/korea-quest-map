@@ -23,3 +23,10 @@ export const lvText = (n) => `난도 ${n} ${LEVELS[n].name}`;
 export const dot = (s) => `<i class="dot" style="background:${SUBJECTS[s].color}"></i>`;
 /** 모든 문항에 붙는 표시: 난도·유형·단원. 문제 화면, 문제은행, 복습 목록이 함께 쓴다. */
 export const tags = (lv, type, unit) => `<span class="tags"><span><i>난도</i> ${lvDots(lv)} <b>${lv} ${LEVELS[lv].name}</b></span> <span><i>유형</i> <b>${esc(type)}</b></span> <span><i>단원</i> <b>${esc(unit)}</b></span></span>`;
+/** 실력 맞춤 테스트의 난도 이동 그래프. rs: [[난도, 맞음], …], r: irtResult(있으면 실력 범위를 띠로 그린다) */
+export function pathChart(rs, r) {
+  const n = rs.length, W = 340, H = 168, L = 60, R = 10, x = (i) => (n > 1 ? L + 10 + (i * (W - L - R - 20)) / (n - 1) : (W + L) / 2), y = (l) => 14 + (5 - l) * 32, q = n > 20 ? 4 : 6;
+  const grid = [1, 2, 3, 4, 5].map((l) => `<line x1="${L}" x2="${W - R}" y1="${y(l)}" y2="${y(l)}" class="g"/><text x="${L - 8}" y="${y(l) + 4}" text-anchor="end">${LEVELS[l].name}</text>`).join('');
+  const band = r ? `<rect class="rng" x="${L}" width="${W - L - R}" y="${y(r.hi)}" height="${Math.max(3, y(r.lo) - y(r.hi))}"/><line class="pos" x1="${L}" x2="${W - R}" y1="${y(r.pos)}" y2="${y(r.pos)}"/>` : '';
+  return `<figure class="path"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${rs.map(([l, ok], i) => `${i + 1}번 ${l}단계 ${ok ? '맞음' : '틀림'}`).join(', ')}">${band}${grid}<polyline class="ln" points="${rs.map(([l], i) => `${x(i).toFixed(1)},${y(l)}`).join(' ')}"/>${rs.map(([l, ok], i) => (ok ? `<circle class="ok" cx="${x(i).toFixed(1)}" cy="${y(l)}" r="${q}"/>` : `<circle class="no" cx="${x(i).toFixed(1)}" cy="${y(l)}" r="${q}"/>`)).join('')}</svg><figcaption><span><i class="ok"></i>맞음</span><span><i class="no"></i>틀림</span>${r ? '<span><i class="rng"></i>내 실력 범위</span>' : ''}</figcaption></figure>`;
+}

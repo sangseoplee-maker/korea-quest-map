@@ -96,6 +96,40 @@ test('강의 대본: 5단계이고 길이가 알맞으며 기호가 남지 않�
   }
   console.log(`   강의 ${n}개 가운데 450~650자 안팎 ${(mid / n * 100).toFixed(1)}%`); assert(mid / n > 0.93); assert.deepEqual(bad.slice(0, 5), []);
 });
+// ── 미니테스트·실력 맞춤 테스트 ─────────
+const part = (s, g, sc = {}, seen = {}) => ({ s, meta: metas[s + g], sc, seen, used: new Set(), level: 3 });
+test('미니테스트: 과목·단원·유형·난도 조건을 지키고 고르게 나눈다', () => {
+  for (let k = 0; k < 20; k++) {
+    const r = C.rng(k + 1), S = ['kor', 'math', 'eng'].slice(0, 1 + (k % 3)), n = [5, 7, 10, 30][k % 4], lv = [[], [3], [2, 4], [1, 2, 3, 4, 5]][k % 4], L = C.composeMini(S.map((s) => part(s, 1 + (k % 3))), n, { lv, r });
+    assert.equal(L.length, n); assert.equal(new Set(L.map(String)).size, n);
+    const by = S.map((s) => L.filter((x) => x[0] === s).length); assert(Math.max(...by) - Math.min(...by) <= 1, String(by));
+    if (lv.length) { const c = lv.map((l) => L.filter(([s, i]) => metas[s + (1 + (k % 3))].c_l[i] === l).length); assert.equal(c.reduce((a, b) => a + b, 0), n); if (S.length === 1) assert(Math.max(...c) - Math.min(...c) <= 2, `난도 ${c}`); }
+  }
+  const m = metas.math3, u = ['지수와 로그', '삼각함수', '수열'].filter((x) => m.unit.includes(x)); assert(u.length > 1);
+  for (let k = 0; k < 10; k++) { const L = C.composeMini([part('math', 3, { u, y: [] })], 9, { r: C.rng(k) }), c = u.map((x) => L.filter(([, i]) => m.unit[m.c_u[i]] === x).length); assert.equal(c.reduce((a, b) => a + b, 0), 9); assert(Math.min(...c) >= 2, `단원 ${c}`); }
+  const y = m.type[m.c_t[0]], T = C.composeMini([part('math', 3, { u: [], y: [y] })], 50, { variant: true, r: C.rng(1) }); assert(T.length && T.every(([, i]) => m.type[m.c_t[i]] === y));
+});
+test('미니테스트: 한 과목이 모자라면 다른 과목으로 채우고, 이미 본 문항군은 빼며, 변형을 허락하면 넣는다', () => {
+  const m = metas.math1, seen = Object.fromEntries(m.fam.map((f) => [f, 1]));
+  const L = C.composeMini([part('math', 1, {}, seen), part('soc', 1)], 10, { r: C.rng(2) }); assert.equal(L.length, 10); assert(L.every(([s]) => s === 'soc'));
+  assert.equal(C.composeMini([part('math', 1, {}, seen)], 10, { r: C.rng(2) }).length, 0); assert.equal(C.composeMini([part('math', 1, {}, seen)], 10, { variant: true, r: C.rng(2) }).length, 10);
+});
+test('실력 맞춤: 맞히면 오르고 틀리면 내리되 한 번에 한 단계, 실력을 되찾는다', () => {
+  assert.equal(C.irtNext([], 2), 2); let rs = []; const up = []; for (let k = 0; k < 9; k++) { const l = C.irtNext(rs, 1); up.push(l); rs.push([l, 1]); } assert.deepEqual(up.slice(0, 4), [1, 2, 3, 4]); assert.equal(up.at(-1), 5); assert(up.every((l, i) => !i || l >= up[i - 1]));
+  rs = []; const dn = []; for (let k = 0; k < 9; k++) { const l = C.irtNext(rs, 4); dn.push(l); rs.push([l, 0]); } assert.equal(dn.at(-1), 1); assert(dn.every((l, i) => !i || (l <= dn[i - 1] && dn[i - 1] - l <= 1)));
+  for (const s of C.SUBJECT_KEYS) {
+    const m = metas[s + 3], got = [];
+    for (const t of [-1.5, 0, 1.5]) { let a = 0; for (let k = 0; k < 40; k++) { const r = C.rng(k * 7 + t * 10 + 50), R = [], done = []; for (let j = 0; j < 20; j++) { const want = C.irtNext(R, 1), i = C.irtItem(m, want, { done, r }); assert(i != null && !done.includes(i)); assert.equal(m.c_l[i], want, `${s} 난도`); assert(!done.some((d) => m.c_f[d] === m.c_f[i])); done.push(i); R.push([m.c_l[i], r() < C.chance(t, m.c_l[i]) ? 1 : 0]); } const x = C.irtResult(R); a += x.t / 40; assert(x.lo <= x.pos && x.pos <= x.hi && x.pos >= 1 && x.pos <= 5 && x.next >= 1 && x.next <= 5); } got.push(a); }
+    assert(got[0] < -0.8 && Math.abs(got[1]) < 0.35 && got[2] > 0.8, `${s} ${got}`);
+  }
+  const m = metas.sci1, few = m.unit[0], ok = C.scopeOk(m, { u: [few] }), done = []; for (;;) { const i = C.irtItem(m, 5, { ok, done, r: C.rng(3) }); if (i == null) break; assert(ok(i)); done.push(i); assert(done.length < 500); }
+});
+test('실력 맞춤 결과는 기기를 합쳐도 겹치지 않고, 다른 학년 세트는 끝난 뒤 되살아나지 않는다', () => {
+  const a = C.blankState(), b = C.blankState(); a.at = 10; b.at = 5; a.per[1].irt = [{ t: 1, s: 'kor' }, { t: 3, s: 'kor' }]; b.per[1].irt = [{ t: 1, s: 'kor' }, { t: 2, s: 'kor' }];
+  b.per[3].cur.p = { k: 'p', g: 1, made: 100, items: [['kor', 'zz']] }; a.per[1].rec = [[150, 'zz', 'kor', 3, 1, 5, '', '']];
+  const c = C.mergeState(a, b); assert.deepEqual(c.per[1].irt.map((x) => x.t), [1, 2, 3]); assert(!c.per[3].cur.p);
+  const old = C.blankState(); delete old.per[2].irt; assert.deepEqual(C.migrate(old).per[2].irt, []);
+});
 test('표시: 모든 문항에 난도·유형·단원이 있고 유형과 단원이 같은 말이 아니다', () => {
   let n = 0; const bad = [];
   for (const [k, m] of Object.entries(metas)) for (let i = 0; i < m.n; i++) { n++; const u = m.unit[m.c_u[i]], t = m.type[m.c_t[i]], l = m.c_l[i]; if (!u?.trim() || !t?.trim() || u === t || ![1, 2, 3, 4, 5].includes(l)) bad.push([k, m.c_i[i], l, t, u]); }

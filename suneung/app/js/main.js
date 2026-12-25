@@ -8,7 +8,7 @@ const names = views.TABS.map(([k]) => k);
 let tab = 'today';
 function route() {
   const h = location.hash.slice(1), [a, b] = h.split('-');
-  if (names.includes(a)) { tab = a; if (a === 'test' && ['drill', 'mock', 'bank'].includes(b)) views.setMode(b); }
+  if (names.includes(a)) { tab = a; if (a === 'test' && ['mini', 'irt', 'mock', 'bank'].includes(b)) views.setMode(b); }
 }
 function paint() {
   const first = !state().grade;
@@ -26,7 +26,7 @@ addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!
 addEventListener('change', (e) => { const el = e.target; if (el.dataset?.c) views.change(el); if (el.dataset?.aIn) quiz.inputs[el.dataset.aIn]?.(el); });
 addEventListener('input', (e) => { if (e.target.id === 'cq') views.setCardQuery(e.target.value); quiz.typing(e.target); });
 addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && e.target.id === 'sa') { e.preventDefault(); if (quiz.live()?.k !== 'm') quiz.grade(); }
+  if (e.key === 'Enter' && e.target.id === 'sa') { e.preventDefault(); if (quiz.live()?.k !== 'm' && !quiz.live()?.hold) quiz.grade(); }
   if (/^Arrow/.test(e.key) && e.target.getAttribute?.('role') === 'radio') { const g = [...e.target.closest('[role=radiogroup]').querySelectorAll('[role=radio]')], i = g.indexOf(e.target) + (/Right|Down/.test(e.key) ? 1 : -1); e.preventDefault(); g[(i + g.length) % g.length].focus(); }
   if (e.key === 'Escape' && quiz.live() && !$('#dlg').open) quiz.leave();
 });
@@ -35,6 +35,7 @@ $('#dlg').addEventListener('click', (e) => { if (e.target.id === 'dlg') e.target
 
 boot();
 views.applyOpt();
+views.recall();
 route();
 const load = () => views.loadMetas().then(() => { if (state().open && !quiz.live()) quiz.resume(state().open); else if (!quiz.live()) paint(); }).catch(() => toast('문항 목록을 받지 못했어요. 연결을 확인하고 새로 고쳐 주세요.'));
 // 계정에 있던 기록이 뒤늦게 도착했을 때(새 기기라면 이때 학년을 처음 안다)
