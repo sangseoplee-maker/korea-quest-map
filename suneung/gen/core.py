@@ -126,7 +126,7 @@ def table(head, rows, cap=''):
 
 # ── 벡터 도식 ────────────────────────────────────────────
 def svg(w, h, body, label=''):
-    return (f'<svg class="fig" viewBox="0 0 {w} {h}" role="img" aria-label="{label}">' + body + '</svg>')
+    return (f'<svg class="fig" viewBox="0 0 {w} {h}" role="img" aria-label="{label}">' + (body if isinstance(body, str) else ''.join(body)) + '</svg>')
 
 
 def line(x1, y1, x2, y2, c='ax'):
@@ -273,7 +273,7 @@ class Bank:
         if e:
             self.rej[(it.get('tpl'), e)] += 1
             return False
-        h = self.key(it)
+        h = self.same(it)
         if h in self.sig:
             self.rej[(it['tpl'], '같은 문항')] += 1
             return False
@@ -281,7 +281,17 @@ class Bank:
         self.items.append(it)
         return True
 
-    def fresh(self, it): return self.key(it) not in self.sig
+    def fresh(self, it): return self.same(it) not in self.sig
+
+    @staticmethod
+    def same(it):
+        """같은 문제인지 가리는 값: 지문·발문·보기·그림과 정답 글을 견준다(오답 숫자나 선택지 순서만 다르면 같은 문제로 본다)."""
+        box, ch = it.get('box', ''), it.get('ch') or []
+        ans = plain(ch[it['ans']]) if ch else ''
+        if isinstance(box, list) and box and all(re.match(r'[ㄱ-ㅎ]\. ', b) for b in box): box = sorted(b[3:] for b in box); ans = ''  # 〈보기〉 진술의 순서만 바꾼 것
+        if it.get('s') == 'math' and not re.search('[가-힣]', ans): ans = ''  # 수학은 묻는 것이 같으면 답도 하나이다
+        body = plain(it.get('dk') or it.get('pas', '')) + plain(it['q']) + plain(box) + plain(it.get('fig', '')) + '|' + ans + plain(it.get('scr', ''))
+        return hashlib.md5(body.encode()).hexdigest()
 
     @staticmethod
     def key(it):
@@ -378,6 +388,8 @@ def tail(w):
         if re.search(r'\^\{?2\}?$', t): return 1
         if re.search(r'\^\{?\\circ\}?$|\\circ$|\\%$', t): return 0
         if re.search(r'\\(pi|theta|alpha|beta|infty|sigma)$', t): return 0
+        if re.search(r'\\right[)\]|.]$', t): return tail('$' + re.sub(r'\\right[)\]|.]$', '', t) + '$')
+        if t[-1:] in (')', ']') and len(t) > 1: return tail('$' + t[:-1] + '$')
         t = re.sub(r'[})\]|]+$', '', t)
         if not t: return None
         if t[-1].isdigit(): return tail(re.search(r'[0-9.,]+$', t)[0])
@@ -394,16 +406,22 @@ def tail(w):
     m = re.search(r'(^|[\s0-9/·(])([A-Za-z]+)$', w)
     if m:
         a = m[2]
-        if a in UNIT and re.search(r'[0-9/·]\s?' + a + '$', w): return UNIT[a]
+        if a in UNIT and re.search(r'[0-9/·$]\s?' + a + '$', w): return UNIT[a]
         if len(a) == 1 or a.isupper(): return 1 if a[-1] in 'MNmn' else 2 if a[-1] in 'Ll' else 0
     return None
 
 
-_JX = re.compile(r'(?<=[0-9A-Za-z$%℃°㉠-㉻①-⑨ⓐ-ⓩㄱ-ㅣ’”)\]>])(을|를|은|는|이|가|과|와|으로|로)(?=[ ,.?!…\n]|$)')
+_JX = re.compile(r'(?<=[0-9A-Za-z$%℃°㉠-㉻①-⑨ⓐ-ⓩㄱ-ㅣ’”)\]>])(을|를|은|는|이|가|과|와|으로|로)(?=[ ,.?!…\n]|$|의 )')
+
+_JL = re.compile(r'(?<=[0-9A-Za-z$%])(이라|라)(고)?(?= )')
 
 
 def fixjosa(t):
     if '<svg' in t: return t
+    def q(m):
+        k = tail(t[:m.start()] if t[m.start() - 1] == '$' else t[max(0, m.start() - 90):m.start()])
+        return m[0] if k is None else ('이라' if k else '라') + (m[2] or '')
+    t = _JL.sub(q, t)
     def r(m):
         k = tail(t[max(0, m.start() - 90):m.start()] if '$' not in t[m.start() - 1:m.start()] else t[:m.start()])
         if k is None: return m[1]
@@ -412,8 +430,33 @@ def fixjosa(t):
     return _JX.sub(r, t)
 
 
+_REL = re.compile(r'[=<>]|\\\\(?:le|ge|ne|in|subset)(?![a-z])')
+
+
+def split_tex(t):
+    """식 여러 개를 쉼표로 이어 쓴 수식을 나눈다($a=1, b=2$ → $a=1$, $b=2$). 휴대폰에서 등호 뒤가 아니라 쉼표 뒤에서 줄이 바뀌게 한다."""
+    if ',' not in t or '<svg' in t: return t
+    p = t.split('$')
+    if len(p) % 2 == 0 or '\\$' in t: return t
+    for i in range(1, len(p), 2):
+        u, d, cut, k = p[i], 0, [], 0
+        if '\\begin' in u or '\\left' in u or ',' not in u: continue
+        while k < len(u):
+            c = u[k]
+            if c in '{([': d += 1
+            elif c in '})]': d -= 1
+            elif c == ',' and d == 0 and u[k - 1:k] != '\\':
+                m = re.match(r',(?:\\[;,]| )*', u[k:]); cut.append((k, k + m.end())); k += m.end(); continue
+            k += 1
+        if not cut or d: continue
+        q = [u[a:b] for a, b in zip([0] + [c[1] for c in cut], [c[0] for c in cut] + [len(u)])]
+        ds = '\\displaystyle' if u.startswith('\\displaystyle') else ''
+        if all(_REL.search(x) for x in q): p[i] = '$, $'.join(x if x.startswith('\\displaystyle') else ds + x for x in q)
+    return '$'.join(p)
+
+
 def polish(it):
-    f = lambda v: fixjosa(v) if isinstance(v, str) else [f(x) for x in v] if isinstance(v, list) else v
+    f = lambda v: fixjosa(split_tex(v) if it.get('s') == 'math' else v) if isinstance(v, str) else [f(x) for x in v] if isinstance(v, list) else v
     for k in ('q', 'pas', 'box', 'ch', 'why', 'sol', 'key', 'app', 'tip', 'wr'):
         if it.get(k) and (k != 'pas' or it.get('s') in ('soc', 'sci', 'math')): it[k] = f(it[k])
     return it

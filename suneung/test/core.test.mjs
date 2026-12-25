@@ -81,6 +81,7 @@ test('바뀐 문항을 세트에서 빼도 나머지 답이 제자리에 남는�
 });
 test('수식 읽기', () => {
   assert.equal(C.readTex('\\dfrac{2}{3}'), '3 분의 2'); assert.match(C.readTex('x^2+3x=0'), /x 제곱 더하기 3x 은 0/); assert.match(C.readTex('\\sqrt{3}'), /루트 3/);
+  assert.equal(C.readTex('\\dfrac12'), '2 분의 1'); assert.equal(C.readTex('\\sqrt2'), '루트 2'); assert.equal(C.readTex('{}_{10}\\mathrm{C}_8'), '10 씨 8'); assert.match(C.readTex('\\lim_{x\\to1+}f(x)'), /x 가 1 의 오른쪽에서/); assert.ok(!/cases|&/.test(C.readTex('\\begin{cases}x&(x<1)\\\\2&(x\\ge1)\\end{cases}')));
   assert(!/[\\{}$^_]/.test(C.plain('값은 $\\int_0^2 (x^2-1)\\,dx=\\dfrac{2}{3}$이고 \\$25이다.')));
 });
 test('강의 대본: 5단계이고 길이가 알맞으며 기호가 남지 않는다', () => {

@@ -48,7 +48,7 @@ if __name__ == '__main__':
     rows = []
     for s in bench.EXAM:
         X = json.load(open(os.path.join(RAW, f'{s}.json'), encoding='utf8')); tot += len(X)
-        err = Counter(e for e in (check(x) for x in X) if e); keys = [Bank.key(dict(x, dk=x['src_id']) if s == 'kor' and x.get('grp') else x) for x in X]; dup = len(keys) - len(set(keys))
+        err = Counter(e for e in (check(x) for x in X) if e); keys = [Bank.same(dict(x, dk=x['src_id']) if s == 'kor' and x.get('grp') else x) for x in X]; dup = len(keys) - len(set(keys))
         lv = Counter(x['lv'] for x in X); pos = Counter(x['ans'] for x in X if 'ch' in x); n = len(X); mc = sum(pos.values())
         rows.append((s, n, len({x['fam'] for x in X}), len({x['tpl'] for x in X}), dict(sorted(lv.items())), [round(pos[i] / mc * 100, 1) for i in range(5)], dup, sum(err.values()), Counter(x['part'] for x in X), len({x['src_id'] for x in X if x.get('src_id')}), err, X))
         for x in X: allT.update(t for t in texts(x) if re.search('[가-힣]', t))

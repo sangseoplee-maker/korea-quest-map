@@ -18,13 +18,28 @@ def level_mix(s, g):
     k = {1: -.35, 2: 0, 3: .27}[g]; w = {i + 1: p * math.exp(k * (i - 2)) for i, p in enumerate(bench.LEVEL_MIX[s])}; t = sum(w.values()); return {a: b / t for a, b in w.items()}
 
 
+def fit_levels(T, W, mix, rng, n=14):
+    """수학 틀마다 난도가 어떻게 나오는지 조금 뽑아 보고, 전체 난도 비율이 목표에 가까워지게 틀의 비중을 고친다(원래 비중의 0.3~3배 안에서)."""
+    import mathlib; pr = {}; base = dict(W)
+    for t in T:
+        c = Counter()
+        for _ in range(n * 6):
+            try: c[mathlib.make(t, rng, 'mc')['lv']] += 1
+            except Reject: continue
+            if sum(c.values()) >= n: break
+        k = sum(c.values()) or 1; pr[t['id']] = {l: v / k for l, v in c.items()} or {t['lv']: 1}
+    for _ in range(60):
+        tot = sum(W.values()); have = {l: sum(W[i] * p.get(l, 0) for i, p in pr.items()) / tot for l in mix}; r = {l: (mix[l] / have[l]) ** .5 if have[l] else 1 for l in mix}
+        for i, p in pr.items(): W[i] = min(max(W[i] * math.exp(sum(v * math.log(r[l]) for l, v in p.items())), base[i] * .3), base[i] * 3)
+
+
 def make_bank(s, g, n, bank):
     """한 과목·한 학년을 n문항 채운다. 꾸러미 = [(함수, 비중, 몫 이름)]"""
     rng = random.Random(f'{SEED}{s}{g}')
     parts = []  # (몫, 문항 수, [(함수, 비중)])
     if s == 'math':
-        import mathlib; T = [t for m in ('math1', 'math2', 'math3', 'math4') for t in importlib.import_module(m).T]; seen = set(); T = [t for t in T if str(g) in str(t['gr']) and not (t['id'] in seen or seen.add(t['id']))]
-        aw = Counter(t['area'] for t in T); nsa = round(n * 9 / 30); w = lambda t: t['w'] / math.sqrt(aw[t['area']])
+        import mathlib; T = [t for m in ('math1', 'math2', 'math3', 'math4', 'math5', 'math6', 'math7', 'math8', 'math9', 'math10') for t in importlib.import_module(m).T]; seen = set(); T = [t for t in T if str(g) in str(t['gr']) and not (t['id'] in seen or seen.add(t['id']))]
+        aw = Counter(t['area'] for t in T); nsa = round(n * 9 / 30); W = {t['id']: t['w'] / math.sqrt(aw[t['area']]) for t in T}; fit_levels(T, W, level_mix(s, g), rng); w = lambda t: W[t['id']]
         f = lambda t, k: (lambda r: mathlib.make(t, r, k))
         parts = [('단답형', nsa, [(f(t, 'sa'), w(t)) for t in T if t['sa']]), ('객관식', n - nsa, [(f(t, 'mc'), w(t)) for t in T])]
     elif s == 'eng':
@@ -38,19 +53,19 @@ def make_bank(s, g, n, bank):
         for _, w, a in G: c[a] += w
         A = {a: (SOC_W[a] if s == 'soc' else 1) for a in c}; q = bench._largest(n, A)
         parts = [(a, q[a], [(f, w) for f, w, b in G if b == a]) for a in sorted(c)]
-    mix = level_mix(s, g); need = {l: p * n for l, p in mix.items()}; got = Counter(); fams = Counter(); pos = Counter(); grps = Counter(); K = 9 if s == 'math' else 5
+    mix = level_mix(s, g); need = {l: p * n for l, p in mix.items()}; got = Counter(); fams = Counter(); pos = Counter(); grps = Counter(); K = {'math': 9, 'kor': 8}.get(s, 5)
     for name, quota, gens in parts:
         tot = sum(w for _, w in gens); want = [quota * w / tot for _, w in gens]; have = [0] * len(gens); dead = Counter(); made = 0
         while made < quota:
             live = [i for i in range(len(gens)) if dead[i] < 6]
             if not live: raise SystemExit(f'문항 부족: {s}{g} {name} {made}/{quota}')
             i = max(live, key=lambda i: (want[i] - have[i]) / max(want[i], .1) + rng.random() * .05); C = []
-            for _ in range(70):
+            for t in range(70):
                 try: r = gens[i][0](rng)
                 except Reject: continue
-                rs = [polish(dict(x, s=s, g=g)) for x in (r if isinstance(r, list) else [r])]; rs = [x for x in rs if bank.fresh(x)]
-                if not rs: continue
-                C.append((sum((need[x['lv']] - got[x['lv']]) / need[x['lv']] - .22 * fams[x['fam']] - (4 * (pos[x['ans']] / max(1, pos['n']) - .2) if 'ch' in x else 0) for x in rs) / len(rs), rng.random(), rs))
+                rs = [polish(dict(x, s=s, g=g)) for x in (r if isinstance(r, list) else [r])]; full = len(rs); rs = [x for x in rs if bank.fresh(x)]
+                if not rs or full > 2 and len(rs) < 3 and t < 45: continue  # 한 지문에 딸린 문항이 거의 다 나온 묶음은 되도록 피한다
+                C.append((sum((need[x['lv']] - got[x['lv']]) / need[x['lv']] - .22 * fams[x['fam']] - (4 * (pos[x['ans']] / max(1, pos['n']) - .2) if 'ch' in x else 0) for x in rs) / len(rs) - 1.5 * (1 - len(rs) / full), rng.random(), rs))
                 if len(C) >= K: break
             if not C: dead[i] += 1; continue
             rs = max(C, key=lambda c: c[:2])[2][:quota - made]; k = 0; gid = rs[0].get('grp')
@@ -72,8 +87,10 @@ def one(arg):
     s, scale = arg; t = time.time(); bank = Bank(); info = {}
     for g in (1, 2, 3): info[g] = dict(make_bank(s, g, round(bench.GRADE_Q[s][g] * scale), bank))
     os.makedirs(RAW, exist_ok=True)
-    with open(os.path.join(RAW, f'{s}.json'), 'w', encoding='utf8') as f:
+    p = os.path.join(RAW, f'{s}.json')
+    with open(p + '.tmp', 'w', encoding='utf8') as f:
         json.dump([{k: x[k] for k in ORDER if x.get(k) not in (None, '', [])} for x in bank.items], f, ensure_ascii=False)
+    os.replace(p + '.tmp', p)  # 과목을 나란히 만들 때 쓰다 만 파일을 읽지 않게
     return s, len(bank.items), info, round(time.time() - t, 1)
 
 

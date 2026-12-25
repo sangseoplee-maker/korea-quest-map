@@ -45,10 +45,10 @@ def repcomb(g):
     if f == 0: h = lambda t: min(t) >= 1; c = f'방정식 ${eq}$를 만족시키는 자연수 ${", ".join(V)}$의 모든 순서쌍의 개수는?'; s = f'각 문자에 1을 먼저 주면 남은 합은 {n-k}이다. ${HH(k, n-k)}={C_(n-1, n-k)}$'
     elif f == 1: m = g.randint(2, 3); h = lambda t: t[0] >= m; c = f'방정식 ${eq}$를 만족시키는 음이 아닌 정수 ${", ".join(V)}$의 순서쌍 중 $x\\ge{m}$인 것의 개수는?'; s = f'$x$에 {m}을 먼저 주면 남은 합은 {n-m}이다. ${HH(k, n-m)}={C_(n-m+k-1, n-m)}$'
     elif f == 2: h = lambda t: all(x % 2 == 1 for x in t); c = f'방정식 ${eq}$를 만족시키는 홀수인 자연수 ${", ".join(V)}$의 모든 순서쌍의 개수는?'; s = f'각 문자를 $2a+1$ 꼴로 놓으면 $a$들의 합은 {(n-k)//2}이다. 음이 아닌 정수해를 센다. ${HH(k, max((n-k)//2, 0))}$'
-    else: m = g.randint(2, 4); h = lambda t: t[0] != m; c = f'방정식 ${eq}$를 만족시키는 음이 아닌 정수 ${", ".join(V)}$의 순서쌍 중 $x\\ne{m}$인 것의 개수는?'; s = f'전체 ${HH(k, n)}={len(A)}$에서 $x={m}$인 ${HH(k-1, n-m)}={comb(n-m+k-2, k-2)}$을 뺀다. $'[:-1]
+    else: m = g.randint(2, 4); h = lambda t: t[0] != m; c = f'방정식 ${eq}$를 만족시키는 음이 아닌 정수 ${", ".join(V)}$의 순서쌍 중 $x\\ne{m}$인 것의 개수는?'; s = f'전체 ${HH(k, n)}={len(A)}$에서 $x={m}$인 ${HH(k-1, n-m)}={comb(n-m+k-2, k-2)}$을 뺀다.'
     v = sum(map(h, A)); 
     if v < 3 or v > 999: raise Reject
-    return dict(v=f, lv=2 + (f > 0) + (f == 2), q=c, val=v, wrong=[(len(A), '조건을 쓰지 않은 음이 아닌 정수해의 개수이다.', '조건 누락'), (comb(n, k - 1), '$n-1$ 대신 $n$으로 계산했다.', '공식 혼동'), (len(A) - v, '여사건의 개수이다.', '발문 오독')], sol=s + f' 답은 ${v}$이다.', key='$x_1+\\cdots+x_k=n$의 음이 아닌 정수해는 ${}_k\\mathrm{H}_n$개이다.', app='최솟값 조건은 미리 나누어 주고 남은 합으로 센다.')
+    return dict(v=f, lv=2 + (f > 0) + (f == 2), q=c, val=v, wrong=[(len(A), '조건을 쓰지 않은 음이 아닌 정수해의 개수이다.', '조건 누락'), (comb(n, k - 1), '$n-1$ 대신 $n$으로 계산했다.', '공식 혼동'), (len(A) - v, '여사건의 개수이다.', '발문 오독')], sol=s + ('' if s.endswith('.') else '이다.') + f' 답은 ${v}$이다.', key='$x_1+\\cdots+x_k=n$의 음이 아닌 정수해는 ${}_k\\mathrm{H}_n$개이다.', app='최솟값 조건은 미리 나누어 주고 남은 합으로 센다.')
 
 
 @tpl(G, A1, '중복조합과 이항정리', 2, '이항정리와 계수', sa=True, w=1.2)
@@ -65,7 +65,7 @@ def binom(g):
     if not 0 < r < n: raise Reject
     v = comb(n, r) * a**(n - r); nm = '상수항' if tgt == 0 else f'$x{"" if tgt == 1 else "^{%d}" % tgt}$의 계수'
     if v > 5000 or tgt < 0: raise Reject
-    return dict(v=1, lv=3, q=f'$\\left({"x" if m == 1 else "x^2"}+\\dfrac{{{a}}}{{x}}\\right)^{n}$의 전개식에서 {nm}는?'.replace('상수항는', '상수항은'), val=v, wrong=[(comb(n, r), f'${a}$의 거듭제곱을 빠뜨렸다.', '항 누락') if a > 1 else (comb(n, r) + n, '다른 항의 계수를 더했다.', '항 번호 실수'), (comb(n, r - 1) * a**(n - r + 1), '차수를 맞추는 $r$를 하나 어긋나게 잡았다.', '항 번호 실수'), (comb(n, r) * a**r, f'${a}$의 지수를 잘못 붙였다.', '지수 실수')], sol=f'일반항 ${C_(n, "r")}({"x" if m == 1 else "x^2"})^r\\left(\\dfrac{{{a}}}{{x}}\\right)^{{{n}-r}}$의 차수는 ${m+1}r-{n}$이다. 이것이 ${tgt}$이려면 $r={r}$이므로 답은 ${v}$이다.', key='일반항의 차수를 $r$로 나타내 원하는 차수와 같게 놓는다.', app='분모의 $x$는 지수를 빼는 것임을 잊지 않는다.')
+    return dict(v=1, lv=3, q=f'$\\left({"x" if m == 1 else "x^2"}+\\dfrac{{{a}}}{{x}}\\right)^{n}$의 전개식에서 {nm}는?'.replace('상수항는', '상수항은'), val=v, wrong=[(comb(n, r), f'${a}$의 거듭제곱을 빠뜨렸다.', '항 누락') if a > 1 else (comb(n, r) + n, '다른 항의 계수를 더했다.', '항 번호 실수'), (comb(n, r - 1) * a**(n - r + 1), '차수를 맞추는 $r$를 하나 어긋나게 잡았다.', '항 번호 실수'), (comb(n, r) * a**r, f'${a}$의 지수를 잘못 붙였다.', '지수 실수')], sol=f'일반항 ${C_(n, "r")}{"x" if m == 1 else "(x^2)"}^r\\left(\\dfrac{{{a}}}{{x}}\\right)^{{{n}-r}}$의 차수는 ${m+1}r-{n}$이다. 이것이 ${tgt}$이려면 $r={r}$이므로 답은 ${v}$이다.', key='일반항의 차수를 $r$로 나타내 원하는 차수와 같게 놓는다.', app='분모의 $x$는 지수를 빼는 것임을 잊지 않는다.')
 
 
 @tpl(G, A1, '중복조합과 이항정리', 5, '조건이 있는 함수의 개수', sa=True, w=1.3)
@@ -140,7 +140,7 @@ def bernoulli(g):
         return dict(v=f, lv=2 + f, q=t, val=v, wrong=w, sol=s, key='독립시행의 확률은 ${}_n\\mathrm{C}_rp^r(1-p)^{n-r}$이다.', app='한 번의 확률과 횟수를 먼저 적는다.')
     a, b = g.choice([(2, -1), (3, -1), (1, -1), (2, 1), (3, 1)]); r = g.randint(1, n - 1); x = a * r + b * (n - r); v = Fr(comb(n, r), 2**n)
     bs = f'${b}$만큼' 
-    return dict(v=2, lv=4, q=f'수직선의 원점에 점 $\\mathrm{{P}}$가 있다. 한 개의 동전을 던져 앞면이 나오면 점 $\\mathrm{{P}}$를 양의 방향으로 ${a}$만큼, 뒷면이 나오면 {"양" if b > 0 else "음"}의 방향으로 ${abs(b)}$만큼 이동시키는 시행을 {n}번 반복할 때, 점 $\\mathrm{{P}}$의 좌표가 ${x}$일 확률은?', val=v, wrong=[(Fr(1, 2**n), '앞면과 뒷면이 나오는 순서를 하나로만 보았다.', '항 누락'), (Fr(1, n + 1), '가능한 위치가 모두 같은 확률이라고 보았다.', '성급한 일반화'), (Fr(comb(n, r - 1) if comb(n, r - 1) != comb(n, r) else 1, 2**n), '앞면이 나온 횟수를 하나 어긋나게 구했다.', '식 해석'), (Fr(r, n), '앞면의 비율로 답했다.', '개념 혼동'), (1 - v, '여사건의 확률을 답했다.', '발문 오독')], sol=f'앞면이 $r$번 나오면 좌표는 ${a}r{co(b, "")if abs(b)>1 else "+" if b>0 else "-"}({n}-r)={x}$이므로 $r={r}$이다. 확률은 ${C_(n, r)}\\left(\\frac12\\right)^{n}={F(v)}$이다.'.replace(f'{co(b, "")if abs(b)>1 else "+" if b>0 else "-"}(', ('+' if b > 0 else '-') + '('), key='위치에서 앞면이 나온 횟수를 거꾸로 구한다.', app='앞면의 횟수를 $r$로 놓고 위치의 식을 세운다.')
+    return dict(v=2, lv=4, q=f'수직선의 원점에 점 $\\mathrm{{P}}$가 있다. 한 개의 동전을 던져 앞면이 나오면 점 $\\mathrm{{P}}$를 양의 방향으로 ${a}$만큼, 뒷면이 나오면 {"양" if b > 0 else "음"}의 방향으로 ${abs(b)}$만큼 이동시키는 시행을 {n}번 반복할 때, 점 $\\mathrm{{P}}$의 좌표가 ${x}$일 확률은?', val=v, wrong=[(Fr(1, 2**n), '앞면과 뒷면이 나오는 순서를 하나로만 보았다.', '항 누락'), (Fr(1, n + 1), '가능한 위치가 모두 같은 확률이라고 보았다.', '성급한 일반화'), (Fr(comb(n, r - 1) if comb(n, r - 1) != comb(n, r) else 1, 2**n), '앞면이 나온 횟수를 하나 어긋나게 구했다.', '식 해석'), (Fr(r, n), '앞면의 비율로 답했다.', '개념 혼동'), (1 - v, '여사건의 확률을 답했다.', '발문 오독')], sol=f'앞면이 $r$번 나오면 좌표는 ${co(a, "r", True)}{co(b, "")if abs(b)>1 else "+" if b>0 else "-"}({n}-r)={x}$이므로 $r={r}$이다. 확률은 ${C_(n, r)}\\left(\\frac12\\right)^{n}={F(v)}$이다.'.replace(f'{co(b, "")if abs(b)>1 else "+" if b>0 else "-"}(', ('+' if b > 0 else '-') + '('), key='위치에서 앞면이 나온 횟수를 거꾸로 구한다.', app='앞면의 횟수를 $r$로 놓고 위치의 식을 세운다.')
 
 
 @tpl(G, A3, '확률분포', 3, '이산확률변수의 평균과 분산', sa=True, w=1.3)

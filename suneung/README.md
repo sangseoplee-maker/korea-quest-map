@@ -6,8 +6,11 @@
 - `app/` 번들 없는 모바일 웹앱. `python3 -m http.server 8770 -d suneung/app`으로 열어 봅니다.
 - `test/` 계산 시험(`node --test suneung/test/core.test.mjs`), 화면 흐름 시험(`node suneung/test/flow.cjs light A`, `light B`, `dark A`, `dark B`), 새 모의고사 세트 수(`node suneung/test/sets.mjs`).
 - `test/sync.cjs`는 계정 저장과 음성을 흉내 내어 두 기기의 기록 합치기를 시험합니다.
+- 수학 틀은 `gen/math1.py`~`math10.py`에 있습니다(369틀, 문항군 950가지). `cd suneung/gen && python3 mtest.py math10 150`은 틀마다 150번 뽑아 오류와 재계산 불일치를 찾습니다. 새 틀은 정답을 다른 방법으로 한 번 더 셈해 `must(...)`로 견줍니다. 수학의 난도 비율은 `build.py`의 `fit_levels`가 틀의 비중을 고쳐 맞춥니다.
 - `REPORT.md` 전 문항 자동 검사 결과. `python3 suneung/gen/audit.py`로 다시 만듭니다.
 
 `app/data/`와 `build/`는 커밋하지 않습니다. 정답과 해설(`a-*.json`)은 문항(`q-*.json`)과 파일이 나뉘어 있어, 채점할 때만 받습니다.
+
+같은 문항인지는 지문·발문·그림과 정답이 같은지로 가립니다(오답 숫자나 〈보기〉 진술 순서만 바뀐 것은 같은 문항으로 보고 버립니다).
 
 문항은 모두 자체 출제이고 기출문제가 아닙니다. 지문 가운데 출처가 적힌 것은 저작권 보호 기간이 끝난 작품을 발췌해 다듬은 글입니다. 난도는 잠정이며 교과 교사의 검수는 거치지 않았습니다. 근대 소설·수필(`gen/kor_public.txt`)은 위키문헌 수록 원문에서 구간을 그대로 잘라 왔고, 근대 시(`gen/kor_verse.txt`)는 맞춤법만 요즘 식으로 옮겼습니다.
