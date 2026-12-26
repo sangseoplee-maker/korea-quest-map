@@ -32,11 +32,11 @@ def off(g, v, *alt):
     a = [x for x in alt if x != v and x > 0]; need(a); return a[0]
 
 
-def item(t, r, rng, gr):
+def item(t, r, rng, gr, A=AREA, C=ACH, s='sci'):
     b = bogi_from(rng, pool(r['P'])); ok = b['ch'][b['ans']]; done = [f'{x[0]}. {x[3:]} → <b>{"옳다" if x[0] in ok else "옳지 않다"}</b>. {w}' for x, w in zip(b['box'], (re.split(r'(?:^| )[ㄱㄴㄷ]: ', b['why'][b['ans']])[1:]))]
     st = [list(x) for x in r['st']] + [['〈보기〉 하나씩 판정하기', cases(done)]]
-    return dict(tpl='k_' + t['id'], fam=f"k_{t['id']}_{r.get('v', 0)}_{b['key']}", area=AREA[t['area']], unit=t['unit'], ach=ACH[t['area']], type=t['name'], g=gr, lv=5, kl=1, pt=2.5, sec=240, form='객관식', q=r.get('q', QQ), pas=r.get('pas', ''), fig=r.get('fig', ''),
-                box=b['box'], ch=b['ch'], ans=b['ans'], why=b['why'], trap=b['trap'], sol=r.get('sol') or b['sol'], key=r['key'], app=r['app'], hd=r['hd'], st=st, tip=r.get('tip', '〈보기〉를 읽기 전에 자료의 빈칸부터 모두 채워 두면 판정은 금방 끝난다.'), s='sci')
+    return dict(tpl='k_' + t['id'], fam=f"k_{t['id']}_{r.get('v', 0)}_{b['key']}", area=A[t['area']], unit=t['unit'], ach=C[t['area']], type=t['name'], g=gr, lv=5, kl=1, pt=2.5, sec=240, form='객관식', q=r.get('q', QQ), pas=r.get('pas', ''), fig=r.get('fig', ''),
+                box=b['box'], ch=b['ch'], ans=b['ans'], why=b['why'], trap=b['trap'], sol=r.get('sol') or b['sol'], key=r['key'], app=r['app'], hd=r['hd'], st=st, tip=r.get('tip', '〈보기〉를 읽기 전에 자료의 빈칸부터 모두 채워 두면 판정은 금방 끝난다.'), s=s)
 
 
 @ks(4, '산과 염기의 중화 반응', '자료 해석')
@@ -544,7 +544,7 @@ def lines_(g):
         key='선이 모두 나타나면 “가능”, 그 원소만 만들 수 있는 선이 나타나면 “반드시 있음”', app='별의 흡수선마다 만들 수 있는 원소를 모두 적고, 하나뿐인 줄에 표시한다.')
 
 
-def bank(rng):
+def bank(rng, KS=KS, item=item):
     out, seen = [], set(); G = [1] * 44 + [2] * 44 + [3] * 59; rng.shuffle(G)
     for t in KS:
         got = tries = 0; fam = collections.Counter(); ak = collections.Counter()
