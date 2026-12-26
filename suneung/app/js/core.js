@@ -41,8 +41,29 @@ export const weekKey = (d = new Date()) => addDays(-((d.getDay() + 6) % 7), d);
 
 // ── 상태 ─────────────────────────────
 export const blankGrade = () => ({ rec: [], seen: {}, rev: {}, lvl: {}, cur: {}, mocks: [], irt: [], xp: {}, duel: { w: 0, l: 0, d: 0 }, grad: 0, last: 'kor' });
+/* 목표 정보(가입할 때 넣는 학교·성적·지망)는 학년이 바뀌어도 이어진다 */
+/** 빈 목표 정보. week: 월~일에 스스로 공부하는 분 */
+export const blankProf = () => ({ at: 0, ts: {}, school: '', univ: '', major: '', cut: null, want: {}, gpaSys: 5, gpa: null, gpaWant: null, exams: [], week: [90, 90, 90, 90, 90, 150, 150], plan: null });
+export const PROF_KEYS = ['school', 'univ', 'major', 'cut', 'want', 'gpaSys', 'gpa', 'gpaWant', 'week', 'plan'];
+export const cleanProf = (p) => {
+  const b = blankProf(), o = p && typeof p === 'object' ? { ...b, ...p } : b;
+  if (!Array.isArray(o.week) || o.week.length !== 7) o.week = b.week;
+  if (!Array.isArray(o.exams)) o.exams = [];
+  o.want = o.want && typeof o.want === 'object' ? o.want : {}; o.ts = o.ts && typeof o.ts === 'object' ? o.ts : {};
+  return o;
+};
+/** 두 기기의 목표 정보: 칸마다 나중에 고친 쪽을 쓰고(ts), 모의고사 성적과 끝낸 계획은 합친다 */
+export function mergeProf(a, b) {
+  const [n, o] = (a?.at || 0) >= (b?.at || 0) ? [cleanProf(a), cleanProf(b)] : [cleanProf(b), cleanProf(a)], gone = new Set([...(n.gone || []), ...(o.gone || [])]);
+  const ex = new Map([...o.exams, ...n.exams].filter((x) => !gone.has(x.id)).map((x) => [x.id, x]));
+  const out = { ...n, exams: [...ex.values()].sort((x, y) => (x.t < y.t ? -1 : 1)) };
+  if (gone.size) out.gone = [...gone];
+  for (const k of PROF_KEYS) if ((o.ts[k] || 0) > (n.ts[k] || 0)) { out[k] = o[k]; out.ts = { ...out.ts, [k]: o.ts[k] }; }
+  if (n.plan && o.plan && n.plan.made === o.plan.made) { const [x, y] = out.plan === o.plan ? [n.plan, o.plan] : [o.plan, n.plan]; out.plan = { ...y, done: { ...x.done, ...y.done } }; }
+  return out;
+}
 export function blankState() {
-  return { v: 1, grade: 0, per: { 1: blankGrade(), 2: blankGrade(), 3: blankGrade() }, none: [], saved: [], reports: [], opt: { rate: 1, big: false }, at: 0 };
+  return { v: 1, prof: blankProf(), grade: 0, per: { 1: blankGrade(), 2: blankGrade(), 3: blankGrade() }, none: [], saved: [], reports: [], opt: { rate: 1, big: false }, at: 0 };
 }
 /** 옛 기록이나 빠진 칸이 있는 기록을 지금 모양으로 맞춘다. 학년을 알 수 없는 기록은 none(학년 미지정)으로 보낸다. */
 export function migrate(raw) {
@@ -50,6 +71,7 @@ export function migrate(raw) {
   if (!raw || typeof raw !== 'object') return s;
   for (const k of ['grade', 'saved', 'reports', 'at', 'open', 'wiped']) if (raw[k] != null) s[k] = raw[k];
   s.opt = { ...s.opt, ...(raw.opt || {}) };
+  s.prof = cleanProf(raw.prof);
   s.none = Array.isArray(raw.none) ? [...raw.none] : [];
   for (const g of [1, 2, 3]) if (raw.per?.[g]) s.per[g] = { ...blankGrade(), ...raw.per[g] };
   for (const r of raw.rec || raw.records || []) {
@@ -102,6 +124,7 @@ export function mergeState(a, b) {
     if (q.duel.w + q.duel.l + q.duel.d > p.duel.w + p.duel.l + p.duel.d) p.duel = q.duel;
   }
   out.grade ||= o.grade;
+  out.prof = mergeProf(n.prof, o.prof);
   out.saved = [...new Set([...n.saved, ...o.saved])];
   out.none = union(o.none, n.none);
   out.reports = union(o.reports, n.reports);

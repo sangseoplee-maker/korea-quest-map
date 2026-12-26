@@ -5,9 +5,11 @@ import { state, me, save, reset, where } from './store.js';
 import { esc, rich, dur, num, icon, plain1 } from './render.js';
 import { $, $$, ask, toast, can, lvDots, lvText, dot, tags, pathChart } from './ui.js';
 import * as quiz from './quiz.js';
+import * as goal from './goal.js';
+import { deep } from './plan.js';
 
 export const TABS = [['today', '오늘'], ['test', '테스트'], ['review', '복습'], ['record', '기록'], ['rank', '순위']];
-const ui = { today: { s: 'kor', area: '', lv: 0, n: 5 }, test: { mode: 'mini' }, pick: { g: 0, s: ['kor'], one: 'kor', sc: {}, lv: [], n: 10, way: 'one', variant: false, irtN: 15, from: 1 }, bank: { s: 'kor', area: '', unit: '', type: '', lv: 0, st: '', page: 1 }, card: { q: '', s: '', saved: false, n: 24 }, rec: { s: 'kor' }, duel: { s: 'mix' } };
+const ui = { today: { s: 'kor', area: '', lv: 0, n: 5 }, test: { mode: 'mini' }, pick: { g: 0, s: ['kor'], one: 'kor', sc: {}, lv: [], n: 10, way: 'one', variant: false, irtN: 15, from: 1 }, bank: { s: 'kor', area: '', unit: '', type: '', lv: 0, st: '', page: 1 }, card: { q: '', s: '', saved: false, n: 24 }, rec: { s: 'kor', mode: 'deep' }, duel: { s: 'mix' } };
 const view = () => $('#view');
 const M = {};
 export async function loadMetas() { const g = state().grade; const L = await Promise.all(KEYS.map((s) => meta(s, g))); KEYS.forEach((s, i) => (M[s] = L[i])); M.g = g; }
@@ -36,7 +38,7 @@ export function today() {
   const cnt = (s) => (ok ? `새 문제 ${num(freshCount(M[s], seenOf(s)))}` : '여는 중');
   const slot = (s, t) => `<button class="slot" role="radio" aria-checked="${u.s === s}" data-a="can" data-s="${s}" aria-label="${s === 'mix' ? '골고루, 다섯 과목에서 한 문항씩' : `${SUBJECTS[s].name}, ${t}`}">${can(s)}<b>${t}</b></button>`;
   const weak = KEYS.flatMap((s) => summary(P.rec, s).weak.slice(0, 2).map(([n, v]) => ({ s, n, v }))).sort((a, b) => a.v[0] / a.v[1] - b.v[0] / b.v[1]).slice(0, 4);
-  view().innerHTML = `<div class="today"><section class="machine" aria-label="문제 뽑기">
+  view().innerHTML = `<div class="today"><div class="plan-top">${goal.strip()}</div><section class="machine" aria-label="문제 뽑기">
     <div class="sign"><h1>수능자판기</h1><div class="grades" role="radiogroup" aria-label="학년">${[1, 2, 3].map((x) => `<button role="radio" aria-checked="${g === x}" data-a="grade-set" data-g="${x}">고${x}</button>`).join('')}</div></div>
     <div class="glass" role="radiogroup" aria-label="과목"><div class="shelf">${['kor', 'math', 'eng'].map((s) => slot(s, cnt(s))).join('')}</div><div class="shelf">${['soc', 'sci'].map((s) => slot(s, cnt(s))).join('')}${slot('mix', '과목마다 1개')}</div></div>
     <div class="panel">${mix ? '<p class="note">다섯 과목에서 한 문항씩, 약한 단원을 먼저 골라 뽑습니다.</p>' : `<label class="f">세부 영역<select id="t-area" data-c="today.area">${opts(ok ? areas(u.s) : [], u.area, '전체 영역')}</select></label>${lvPick('today', u.lv)}<fieldset><legend>문항 수</legend><div class="seg" role="radiogroup" aria-label="문항 수">${[1, 3, 5].map((n) => `<button role="radio" aria-checked="${u.n === n}" data-a="set" data-v="today" data-k="n" data-x="${n}">${n}문항</button>`).join('')}</div></fieldset>`}
@@ -78,8 +80,8 @@ async function mixSet(n = 5, k = 'p', title = '골고루 5문항', extra = {}) {
     quiz.start({ k, title, items, ...extra });
   });
 }
-async function reviewGo() {
-  await begin('r', () => { const d = dueList().slice(0, 10); if (!d.length) return toast('오늘 다시 풀 문제가 없어요.'); quiz.start({ k: 'r', title: '오늘 복습', items: d.map(([k]) => k.split('.')) }); });
+async function reviewGo(plan) {
+  await begin('r', () => { const d = dueList().slice(0, 10); if (!d.length) return toast('오늘 다시 풀 문제가 없어요.'); quiz.start({ k: 'r', title: '오늘 복습', items: d.map(([k]) => k.split('.')), ...(plan ? { plan } : {}) }); });
 }
 async function vend(btn) {
   const u = ui.today, mac = btn.closest('.machine'), from = $(`.slot[data-s=${u.s}] svg`, mac), to = $('.outlet', mac), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -204,17 +206,42 @@ function irtView() {
     ${past ? `<section class="sec"><h2>지난 ${SUBJECTS[s].name} 결과</h2>${past}</section>` : ''}
     <section class="sec"><details class="what"><summary>IRT는 무엇인가요?</summary><p>문항반응이론(Item Response Theory)을 줄인 말입니다. 몇 개를 맞혔는지가 아니라 <b>얼마나 어려운 문제를 맞히고 틀렸는지</b>로 실력을 셈합니다. 그래서 사람마다 다른 문제를 풀어도 같은 눈금으로 견줄 수 있습니다.</p><p>이 앱은 문항마다 난도 하나만 쓰는 1모수 모형으로 계산합니다. 난도가 실제 응시 자료로 정한 값이 아니라 잠정이므로 결과는 참고용입니다.</p></details></section>`;
 }
-async function irtGo() {
+async function irtGo(o) {
   if (quiz.live()) await quiz.leave();
-  const u = ui.pick, g = pg(), s = u.one;
+  if (o) { ui.pick.one = o.s; ui.pick.g = 0; }
+  const u = o ? { from: 0, irtN: o.n } : ui.pick, g = pg(), s = ui.pick.one;
   if (!X[g]) await loadG(g);
   await begin('i', async () => {
-    const [p] = parts(g, [s]), from = u.from || p.level, i = irtItem(p.meta, from, { seen: p.seen, used: p.used, ok: scopeOk(p.meta, p.sc) });
+    const [p] = parts(g, [s]); if (o) p.sc = SC0;
+    const from = u.from || p.level, i = irtItem(p.meta, from, { seen: p.seen, used: p.used, ok: scopeOk(p.meta, p.sc) });
     if (i == null) return toast('조건에 맞는 문항이 없어요. 단원이나 유형을 넓혀 보세요.');
-    keepPick();
+    if (!o) keepPick();
     const name = [p.sc.u, p.sc.y].filter((x) => x.length).map((x) => some(x, '')).join(', ');
-    quiz.start({ k: 'i', g, goal: Math.min(u.irtN, famLeft(p, scopeOk(p.meta, p.sc))), from, sc: p.sc, name, title: `${g !== state().grade ? `고${g} ` : ''}${SUBJECTS[s].name} 실력 맞춤`, items: [[s, p.meta.c_i[i]]] });
+    quiz.start({ k: 'i', g, goal: Math.min(u.irtN, famLeft(p, scopeOk(p.meta, p.sc))), from, sc: p.sc, name, ...(o ? { plan: o.plan } : {}), title: `${g !== state().grade ? `고${g} ` : ''}${SUBJECTS[s].name} 실력 맞춤`, items: [[s, p.meta.c_i[i]]] });
   });
+}
+// ── 공부계획의 할 일 열기 ──────────────────────
+async function planGo(id) {
+  if (quiz.live()) await quiz.leave();
+  const b = goal.blockOf(id), g = state().grade; if (!b) return toast('계획이 바뀌었어요. 다시 골라 주세요.');
+  const old = Object.values(me().cur).find((c) => c && !c.end && c.plan === id); if (old) return quiz.resume(old.k);
+  if (b.k === 'rev') { if (dueList().length) return reviewGo(id); goal.finishBlock(id); toast('오늘 복습할 문제가 없어 끝낸 것으로 적었어요.'); return repaint(); }
+  if (b.k === 'mock') return mock(b.s, id);
+  if (b.k === 'irt') return irtGo({ s: b.s, n: b.n, plan: id });
+  if (!X[g]) await loadG(g);
+  await begin('p', () => { const [p] = parts(g, [b.s]), L = widen(p, b.u, b.n, b.lv); if (!L.length) return toast('이 단원에서 낼 문제를 모두 풀었어요. 다른 할 일을 골라 주세요.'); quiz.start({ k: 'p', g, plan: id, title: `${SUBJECTS[b.s].name} ${b.u[0] || '유형 다지기'}`, items: L.map(([s, i]) => [s, X[g][s].c_i[i]]) }); });
+}
+/** 정한 단원·난도의 새 문제가 모자라면 난도를 풀고, 그래도 모자라면 변형을 넣는다 */
+function widen(p, u, n, lv) {
+  let best = [];
+  for (const o of [{ lv }, {}, { lv, variant: true }, { variant: true }]) { const L = composeMini([{ ...p, sc: { u, y: [] } }], n, o); if (L.length > best.length) best = L; if (best.length >= n) break; }
+  return best;
+}
+/** 리포트가 나올 만큼(10문항) 한 과목을 골고루 푼다 */
+async function diag(s) {
+  const g = state().grade; if (!X[g]) await loadG(g);
+  const n = Math.max(3, 10 - me().rec.filter((r) => r[2] === s).length);
+  await begin('p', () => quiz.start({ k: 'p', g, title: `${SUBJECTS[s].name} 진단`, items: widen(parts(g, [s])[0], [], n, [2, 3, 4]).map(([, i]) => [s, X[g][s].c_i[i]]) }));
 }
 const COMP = { kor: '독서 20, 문학 15, 언어 6, 화법·작문 4', math: '객관식 21, 단답형 9', eng: '듣기 17, 독해 28', soc: '10개 영역 골고루', sci: '6개 영역 골고루' };
 function mockView() {
@@ -222,7 +249,7 @@ function mockView() {
   $('#tbody').innerHTML = `${curSets().some((c) => c.k === 'm') ? `<section class="sec"><h2>이어 풀기</h2>${resumeList()}</section>` : ''}<section class="sec"><p>시간을 재며 한 번에 풀고, 제출한 뒤에 채점합니다. 2028학년도 수능의 통합형 구성을 따랐습니다.</p><ul class="mocks">${KEYS.map((s) => { const c = SUBJECTS[s]; return `<li><span class="can-s">${can(s)}</span><div><strong>${c.name}</strong><small>${c.items}문항, ${c.min}분, ${c.full}점 만점</small><small>${COMP[s]}</small></div><button class="btn r sm" data-a="mock" data-s="${s}">시작</button></li>`; }).join('')}</ul></section>
     <section class="sec"><h2>지난 모의고사</h2>${P.mocks.length ? `<ul class="list">${[...P.mocks].reverse().slice(0, 20).map((x) => `<li><div><strong>${dot(x.s)}${SUBJECTS[x.s].name} ${x.score}점${x.short ? ' (축소)' : ''}</strong><small>${new Date(x.t).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}, ${x.n}문항 중 ${x.ok}문항, ${dur(x.sec)}</small></div><b>${x.grade ? `예상 ${x.grade}등급` : ''}</b></li>`).join('')}</ul>` : '<p>아직 본 모의고사가 없습니다.</p>'}</section>`;
 }
-async function mock(s) {
+async function mock(s, plan) {
   await begin('m', async () => {
     const m = M[s], C = SUBJECTS[s], a = { seen: seenOf(s), used: doneIds(s) };
     let x = composeMock(s, m, a), short = false;
@@ -235,7 +262,7 @@ async function mock(s) {
     const min = Math.max(5, Math.round((C.min * x.idx.length) / x.need));
     const { v } = await ask(`${C.name} ${short ? '축소 연습' : '모의고사'}`, `<p>${x.idx.length}문항을 ${min}분 동안 풉니다. 시간이 다 되면 저절로 제출됩니다. 나가면 남은 시간과 함께 보관해서 이어 풀 수 있습니다.</p>${s === 'eng' ? '<p style="margin-top:8px">1번부터 17번까지는 듣기입니다. 소리를 켜 주세요.</p>' : ''}`, [['go', '시험 시작', 'r'], ['', '나중에', 's']]);
     if (v !== 'go') return;
-    quiz.start({ k: 'm', title: `${C.name} ${short ? '축소 연습' : '모의고사'}`, items: x.idx.map((i) => [s, m.c_i[i]]), pts: x.pts, limit: min * 60, short });
+    quiz.start({ k: 'm', title: `${C.name} ${short ? '축소 연습' : '모의고사'}`, items: x.idx.map((i) => [s, m.c_i[i]]), pts: x.pts, limit: min * 60, short, ...(plan ? { plan } : {}) });
   });
 }
 const CROSS = '영역 융합';
@@ -280,17 +307,26 @@ export function drawCards() {
 }
 
 // ── 기록 ─────────────────────────────
+const RMODE = [['deep', '리포트'], ['goal', '목표'], ['plan', '계획'], ['subj', '과목별']];
+goal.link({ rep: () => deep(me(), ready() ? M : {}), due: () => dueList().length, repaint: () => repaint(), subject: (s) => { ui.rec.s = s; repaint(); }, start: (id) => planGo(id), go: (m) => { ui.rec.mode = m; goTab('record'); } });
 export function record() {
-  const P = me(), u = ui.rec, r = summary(P.rec, u.s), S = state(), goal = r.n && ready() ? (() => { const m = M[u.s]; let t = 0, k = 0; for (const x of P.rec) if (x[2] === u.s) { const i = m.at.get(x[1]); if (i != null) { t += m.c_s[i]; k++; } } return k ? t / k : 0; })() : 0;
+  const u = ui.rec, m = u.mode;
+  view().innerHTML = `${head('기록')}<div class="seg four" role="radiogroup" aria-label="기록 종류">${RMODE.map(([v, t]) => `<button role="radio" aria-checked="${m === v}" data-a="rec-mode" data-x="${v}">${t}</button>`).join('')}</div>${m === 'subj' ? subj() : m !== 'deep' ? `<div class="nar">${goal[m]()}</div>` : ready() ? goal.report(u.s) + settings() : '<p class="boot">문항 목록을 받는 중입니다.</p>'}`;
+}
+function subj() {
+  const P = me(), u = ui.rec, r = summary(P.rec, u.s), goal = r.n && ready() ? (() => { const m = M[u.s]; let t = 0, k = 0; for (const x of P.rec) if (x[2] === u.s) { const i = m.at.get(x[1]); if (i != null) { t += m.c_s[i]; k++; } } return k ? t / k : 0; })() : 0;
   const bar = (name, a, b, txt) => `<li><span>${name}</span><span class="tr"><i style="width:${b ? Math.max(3, (a / b) * 100) : 0}%"></i></span><span>${txt ?? (b ? `${a} / ${b}` : '없음')}</span></li>`;
-  view().innerHTML = `${head('기록')}<div class="seg" role="radiogroup" aria-label="과목">${KEYS.map((s) => `<button role="radio" aria-checked="${u.s === s}" data-a="set" data-v="rec" data-k="s" data-x="${s}">${SUBJECTS[s].name}</button>`).join('')}</div>
+  return `<div class="seg" style="margin-top:14px" role="radiogroup" aria-label="과목">${KEYS.map((s) => `<button role="radio" aria-checked="${u.s === s}" data-a="set" data-v="rec" data-k="s" data-x="${s}">${SUBJECTS[s].name}</button>`).join('')}</div>
     ${r.n ? `<section class="sec"><p class="score">${Math.round(r.rate * 100)}<small>% 맞힘</small></p><dl class="stats" style="margin-top:14px"><div><dt>푼 문항</dt><dd>${num(r.n)}</dd></div><div><dt>평균 시간</dt><dd>${dur(r.sec)}</dd></div><div><dt>권장 시간</dt><dd>${goal ? dur(goal) : '없음'}</dd></div></dl></section>
     <div class="two"><section class="sec"><h2>난도별 정답</h2><ul class="bars">${[1, 2, 3, 4, 5].map((l) => bar(`${l} ${LEVELS[l].name}`, ...r.level[l])).join('')}</ul></section>
     <section class="sec"><h2>약한 단원</h2>${r.weak.length ? `<ul class="list">${r.weak.slice(0, 5).map(([n, v]) => `<li><div><strong>${esc(n)}</strong><small>${v[1]}문항 중 ${v[0]}문항 맞힘</small></div><button class="btn s sm" data-a="unit" data-s="${u.s}" data-u="${esc(n)}">5문항</button></li>`).join('')}</ul>` : '<p>정답률이 70%보다 낮은 단원이 없습니다. 단원마다 두 문항 넘게 풀어야 셉니다.</p>'}</section>
     <section class="sec"><h2>자주 빠지는 함정</h2>${r.traps.length ? `<ul class="bars">${r.traps.slice(0, 6).map(([t, c]) => bar(esc(t), c, r.traps[0][1], `${c}번`)).join('')}</ul>` : '<p>오답을 고른 적이 없습니다.</p>'}</section>
-    ${irtList(u.s, S.grade, 4) ? `<section class="sec"><h2>실력 맞춤 테스트</h2>${irtList(u.s, S.grade, 4)}</section>` : ''}
-    <section class="sec"><h2>추천 난도</h2><p>${lvDots(recLevel(responses(P.rec, u.s)))} 다음에는 <b>${lvText(recLevel(responses(P.rec, u.s)))}</b> 문제가 알맞습니다.${r.n < 5 ? ' 5문항을 풀 때까지는 2단계를 권합니다.' : ''}</p></section></div>` : `<section class="sec"><h2>아직 푼 ${SUBJECTS[u.s].name} 문제가 없습니다</h2><p style="margin:8px 0 14px">5문항만 풀어도 정답률과 추천 난도가 나옵니다.</p><button class="btn r" data-a="unit" data-s="${u.s}" data-u="">${SUBJECTS[u.s].name} 5문항 풀기</button></section>`}
-    <section class="sec"><h2>설정과 보관</h2><ul class="list"><li><div><strong>지문 글씨</strong><small>${S.opt.big ? '크게 보고 있습니다' : '보통 크기입니다'}</small></div><button class="btn s sm" data-a="big">${S.opt.big ? '보통으로' : '크게'}</button></li>
+    ${irtList(u.s, state().grade, 4) ? `<section class="sec"><h2>실력 맞춤 테스트</h2>${irtList(u.s, state().grade, 4)}</section>` : ''}
+    <section class="sec"><h2>추천 난도</h2><p>${lvDots(recLevel(responses(P.rec, u.s)))} 다음에는 <b>${lvText(recLevel(responses(P.rec, u.s)))}</b> 문제가 알맞습니다.${r.n < 5 ? ' 5문항을 풀 때까지는 2단계를 권합니다.' : ''}</p></section></div>` : `<section class="sec"><h2>아직 푼 ${SUBJECTS[u.s].name} 문제가 없습니다</h2><p style="margin:8px 0 14px">5문항만 풀어도 정답률과 추천 난도가 나옵니다.</p><button class="btn r" data-a="unit" data-s="${u.s}" data-u="">${SUBJECTS[u.s].name} 5문항 풀기</button></section>`}${settings()}`;
+}
+function settings() {
+  const S = state();
+  return `<section class="sec"><h2>설정과 보관</h2><ul class="list"><li><div><strong>지문 글씨</strong><small>${S.opt.big ? '크게 보고 있습니다' : '보통 크기입니다'}</small></div><button class="btn s sm" data-a="big">${S.opt.big ? '보통으로' : '크게'}</button></li>
     <li><div><strong>신고한 문항 ${S.reports.length}개</strong><small>복사해서 만든 사람에게 보내 주세요</small></div><button class="btn s sm" data-a="copy-rep" ${S.reports.length ? '' : 'disabled'}>복사</button></li>
     ${S.none.length ? `<li><div><strong>학년 미지정 기록 ${S.none.length}개</strong><small>학년을 알 수 없는 옛 기록이라 성적 계산에서 뺐습니다</small></div></li>` : ''}
     <li><div><strong>기록 초기화</strong><small>고${S.grade} 기록은 ${where}에 있습니다. 학년을 바꿔도 지워지지 않습니다</small></div><button class="btn s sm" data-a="wipe">초기화</button></li></ul>${honest}</section>`;
@@ -306,6 +342,8 @@ export function rank() {
 }
 
 // ── 누르기 ────────────────────────────
+let goTab = () => {};
+export const onTab = (f) => { goTab = f; };
 export let repaint = () => {};
 export const onRepaint = (f) => { repaint = f; };
 const vals = { lv: Number, n: Number };
@@ -314,6 +352,11 @@ export const actions = {
   can: (d) => { ui.today.s = d.s; ui.today.area = ''; repaint(); },
   vend: (d, b) => vend(b),
   mode: (d) => { ui.test.mode = d.x; repaint(); },
+  'rec-mode': (d) => { ui.rec.mode = d.x; repaint(); },
+  'rec-go': (d) => { ui.rec.mode = d.x; goTab('record'); },
+  'pl-go': (d) => planGo(d.id),
+  'pl-next': async () => { await quiz.leave(); const b = goal.nextBlock(); if (b) return planGo(b.id); toast('오늘 계획을 모두 끝냈어요.'); },
+  diag: (d) => diag(d.s),
   'pk-g': (d) => { ui.pick.g = Number(d.x); repaint(); },
   'pk-s': (d) => { const u = ui.pick, k = u.s.indexOf(d.x); if (k < 0) u.s = KEYS.filter((s) => s === d.x || u.s.includes(s)); else if (u.s.length > 1) u.s = u.s.filter((s) => s !== d.x); else toast('과목은 하나 넘게 골라야 해요.'); repaint(); },
   'pk-one': (d) => { ui.pick.one = d.x; repaint(); },
@@ -324,7 +367,7 @@ export const actions = {
   'pk-n': (d) => { ui.pick[d.k] = Number(d.x); repaint(); },
   'pk-way': (d) => { ui.pick.way = d.x; repaint(); },
   'mini-go': miniGo,
-  'irt-go': irtGo,
+  'irt-go': () => irtGo(),
   'irt-today': (d) => { ui.pick.one = d.s; ui.pick.g = 0; ui.test.mode = 'irt'; $('#tabs [data-x=test]').click(); },
   'irt-open': (d) => { ui.pick.one = d.s; ui.test.mode = 'irt'; repaint(); scrollTo(0, 0); },
   'irt-more': async (d) => { await quiz.leave(); Object.assign(ui.pick, { s: [ui.pick.one], lv: [Number(d.lv)], n: 10 }); ui.test.mode = 'mini'; await miniGo(); },
@@ -334,7 +377,7 @@ export const actions = {
   cross: () => { const u = ui.bank; Object.assign(u, u.type === CROSS ? { type: '' } : { type: CROSS, area: '', unit: '', lv: 0, st: '' }); u.page = 1; repaint(); },
   more: () => { ui.bank.page++; const y = scrollY; repaint(); scrollTo(0, y); },
   resume: (d) => quiz.resume(d.k),
-  'review-go': reviewGo,
+  'review-go': () => reviewGo(),
   cs: (d) => { ui.card.s = d.x; ui.card.n = 24; $$('[data-a=cs]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.x === d.x)); drawCards(); },
   csaved: (d, b) => { ui.card.saved = !ui.card.saved; b.setAttribute('aria-pressed', ui.card.saved); drawCards(); },
   cmore: () => { ui.card.n += 40; drawCards(); },
@@ -342,9 +385,9 @@ export const actions = {
   duel: (d) => mixSet(5, 'd', `${RIVALS.find((r) => r.id === d.r).name}와 대결`, { rival: d.r }),
   big: () => { state().opt.big = !state().opt.big; save(); applyOpt(); repaint(); },
   'copy-rep': async () => { const t = state().reports.map((r) => `고${r.g} ${SUBJECTS[r.s].name} ${r.u} ${r.y} [${r.s}${r.g}.${r.id}] ${r.why}${r.memo ? ` / ${r.memo}` : ''}`).join('\n'); try { await navigator.clipboard.writeText(t); toast('신고 목록을 복사했어요.'); } catch { ask('신고 목록', `<textarea rows="10" readonly>${esc(t)}</textarea><p class="note">글을 길게 눌러 복사하세요.</p>`); } },
-  wipe: async () => { const g = state().grade, { v } = await ask(`고${g} 기록을 지울까요?`, `<p>고${g}의 풀이 기록 ${num(me().rec.length)}개, 복습 상자, 모의고사 성적, 경험치가 사라지고 되돌릴 수 없습니다. 다른 학년 기록과 저장한 카드는 그대로 둡니다.</p>`, [['go', `고${g} 기록 지우기`, 'r'], ['', '그대로 두기', 's']]); if (v === 'go') { reset(g); toast(`고${g} 기록을 지웠어요.`); repaint(); } },
+  wipe: async () => { const g = state().grade, { v } = await ask(`고${g} 기록을 지울까요?`, `<p>고${g}의 풀이 기록 ${num(me().rec.length)}개, 복습 상자, 모의고사 성적, 경험치가 사라지고 되돌릴 수 없습니다. 다른 학년 기록과 저장한 카드, 목표 정보는 그대로 둡니다.</p>`, [['go', `고${g} 기록 지우기`, 'r'], ['', '그대로 두기', 's']]); if (v === 'go') { reset(g); toast(`고${g} 기록을 지웠어요.`); repaint(); } },
   grade: async () => { const { v } = await ask('학년 바꾸기', '<p>지금 학년의 기록과 풀던 세트는 그대로 보관합니다.</p>', [1, 2, 3].map((g) => [String(g), `고${g}`, g === state().grade ? '' : 's'])); if (v) actions['grade-set']({ g: v }); },
-  'grade-set': async (d) => { const g = Number(d.g); if (g === state().grade) return; const had = curSets().length, first = !state().grade; state().grade = g; save(); ui.pick.g = 0; ui.today.area = ui.bank.area = ui.bank.unit = ui.bank.type = ''; ui.bank.page = 1; repaint(); if (!first) toast(had ? `고${g}로 바꿨어요. 풀던 세트는 보관했어요.` : `고${g}로 바꿨어요.`); try { await loadMetas(); } catch { return toast('문항 목록을 받지 못했어요. 연결을 확인하고 다시 눌러 주세요.'); } repaint(); },
+  'grade-set': async (d) => { const g = Number(d.g); if (g === state().grade) return; const had = curSets().length, first = !state().grade; state().grade = g; save(); if (first && !goal.any()) goal.openJoin(1); ui.pick.g = 0; ui.today.area = ui.bank.area = ui.bank.unit = ui.bank.type = ''; ui.bank.page = 1; repaint(); if (!first) toast(had ? `고${g}로 바꿨어요. 풀던 세트는 보관했어요.` : `고${g}로 바꿨어요.`); try { await loadMetas(); } catch { return toast('문항 목록을 받지 못했어요. 연결을 확인하고 다시 눌러 주세요.'); } if (!goal.joining()) repaint(); },
 };
 export function change(el) {
   const [v, k] = el.dataset.c.split('.'), o = ui[v];
@@ -356,6 +399,7 @@ export function change(el) {
 }
 export const setCardQuery = (q) => { ui.card.q = q; ui.card.n = 24; drawCards(); };
 export const setMode = (m) => { ui.test.mode = m; };
+export const setRec = (m) => { if (RMODE.some(([k]) => k === m)) ui.rec.mode = m; };
 /** 지난번에 뽑은 조건을 그대로 이어 쓴다 */
 export function recall() {
   const o = state().opt.pick, u = ui.pick; if (!o) return;

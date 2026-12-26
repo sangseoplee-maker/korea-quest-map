@@ -1,5 +1,5 @@
 // 기록 저장: 이 브라우저(localStorage)에 바로, 로그인한 사람은 자기만 볼 수 있는 저장소(db)에도 사본을 둔다.
-import { blankState, migrate, mergeState } from './core.js';
+import { blankState, migrate, mergeState, PROF_KEYS } from './core.js';
 
 const KEY = 'suneung-machine-v1', OLD = ['suneung-bank', 'suneung-records'];
 let S = blankState(), saveT = 0, syncT = 0, remote = null, syncing = false;
@@ -26,7 +26,7 @@ export function save() {
   clearTimeout(saveT); saveT = setTimeout(write, 250);
   clearTimeout(syncT); syncT = setTimeout(push, 20000);
 }
-export function reset(g) { const b = blankState(); if (g) S.per[g] = b.per[g]; else S = { ...b, grade: S.grade }; S.wiped = { ...(S.wiped || {}), [g || 'all']: Date.now() }; save(); write(); push(true); }
+export function reset(g) { const b = blankState(); if (g) S.per[g] = b.per[g]; else S = { ...b, grade: S.grade, prof: { ...b.prof, at: Date.now(), ts: Object.fromEntries(PROF_KEYS.map((k) => [k, Date.now()])), gone: [...(S.prof.gone || []), ...S.prof.exams.map((x) => x.id)] } }; S.wiped = { ...(S.wiped || {}), [g || 'all']: Date.now() }; save(); write(); push(true); }
 
 /** 저장소 문서는 크기 제한이 있어 학년별로 나누고, 풀이 기록은 1,500개씩 자른다. */
 async function connect() {

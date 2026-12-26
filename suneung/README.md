@@ -4,7 +4,7 @@
 
 - `gen/` 파이썬 출제 엔진. `python3 suneung/gen/build.py`를 돌리면 `app/data/`에 2만 문항과 개념 카드가 만들어집니다(같은 시드라 언제나 같은 문항).
 - `app/` 번들 없는 모바일 웹앱. `python3 -m http.server 8770 -d suneung/app`으로 열어 봅니다.
-- `test/` 계산 시험(`node --test suneung/test/core.test.mjs`), 화면 흐름 시험(`node suneung/test/flow.cjs light A`, `light B`, `light C`, `dark A`, `dark B`, `dark C`), 새 모의고사 세트 수(`node suneung/test/sets.mjs`).
+- `test/` 계산 시험(`node --test suneung/test/core.test.mjs suneung/test/plan.test.mjs`), 화면 흐름 시험(`node suneung/test/flow.cjs light A`, `light B`, `light C`, `light D`와 `dark A`~`dark D`), 새 모의고사 세트 수(`node suneung/test/sets.mjs`).
 - `test/sync.cjs`는 계정 저장과 음성을 흉내 내어 두 기기의 기록 합치기를 시험합니다.
 - 수학 틀은 `gen/math1.py`~`math14.py`에 있습니다(501틀, 문항군 1,321가지). `cd suneung/gen && python3 mtest.py math14 150`은 틀마다 150번 뽑아 오류와 재계산 불일치를 찾습니다. 새 틀은 정답을 다른 방법으로 한 번 더 셈해 `must(...)`로 견줍니다. 수학의 난도 비율은 `build.py`의 `fit_levels`가 틀의 비중을 고쳐 맞춥니다.
 - 통합사회 틀은 `gen/soc.py`(개념·자료)와 `gen/soc2.py`(자료 해석 39틀)에 있습니다. 진술은 `S(참, 거짓, 근거, 함정)` 짝으로 적고, 난도는 보이는 진술 가운데 계산이 필요한 것(`CALC`)의 비율로 정합니다. 새 틀은 `python3 gtest.py soc2 300`처럼 먼저 여러 번 뽑아 봅니다.
@@ -18,3 +18,5 @@
 같은 문항인지는 지문·발문·그림과 정답이 같은지로 가립니다(오답 숫자나 〈보기〉 진술 순서만 바뀐 것은 같은 문항으로 보고 버립니다).
 
 문항은 모두 자체 출제이고 기출문제가 아닙니다. 지문 가운데 출처가 적힌 것은 저작권 보호 기간이 끝난 작품을 발췌해 다듬은 글입니다. 난도는 잠정이며 교과 교사의 검수는 거치지 않았습니다. 근대 소설·수필(`gen/kor_public.txt`)은 위키문헌 수록 원문에서 구간을 그대로 잘라 왔고, 근대 시(`gen/kor_verse.txt`)는 맞춤법만 요즘 식으로 옮겼습니다.
+- 가입 정보·목표·심층 리포트·공부계획: 계산은 `app/js/plan.js`(목표 가능성 `outlook`, 다음 시험 목표 `milestone`, 심층 분석 `deep`·`findings`, 7일 계획 `makePlan`, 내신 경로 `gpaPath`), 화면은 `app/js/goal.js`입니다. 학교·성적·지망은 모두 선택 입력이고 본인 기록(`prof`)에만 저장하며, 기기끼리는 칸마다 나중에 고친 쪽을 씁니다(`core.js`의 `mergeProf`).
+- 목표 가능성은 공부 시간만큼 점수가 오르는 정도를 가정한 어림값이라 언제나 범위와 '참고용'으로 보여 줍니다. 대학별 합격선은 앱에 넣지 않고 사용자가 공식 발표 값을 적습니다. 수능 날짜와 시험 달력은 `plan.js` 맨 위에 있으니 해마다 확인해 고칩니다.

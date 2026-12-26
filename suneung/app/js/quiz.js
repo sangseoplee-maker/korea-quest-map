@@ -8,6 +8,9 @@ import { Player, stopAll, available } from './voice.js';
 
 let Q = null, cur = null, tick = 0, player = null, done = () => {};
 export const onClose = (f) => { done = f; };
+/** 공부계획에서 연 세트가 끝나면 부른다. 결과 화면에 보일 글을 돌려받는다. */
+let planned = () => '';
+export const onPlanned = (f) => { planned = f; };
 const root = () => $('#quiz');
 export const live = () => Q;
 /** 문항의 학년 기록. 다른 학년 문제를 뽑아 풀면 풀이·복습은 그 학년에, 경험치와 풀던 세트는 지금 학년에 남긴다. */
@@ -270,8 +273,9 @@ function result() {
     head = `<div class="irt"><h2>지금 실력은 난도 ${f(x.pos)}단계</h2><p>난도 ${f(x.pos)}단계쯤의 문제를 절반 정도 맞히는 실력입니다. ${same ? '' : `문항 수를 생각하면 ${f(x.lo)}~${f(x.hi)}단계 사이로 봅니다. `}${n}문항 중 ${ok}문항을 맞혔습니다.${Q.sum.past == null ? '' : Math.abs(d) < 0.05 ? ' 지난번과 같습니다.' : ` 지난번 ${f(Q.sum.past)}단계보다 ${f(Math.abs(d))}단계 ${d > 0 ? '올랐습니다' : '내려갔습니다'}.`}</p>${pathChart(steps(), x)}
       <div class="tip"><p>다음에는 셋 중 둘쯤 맞힐 수 있는 <b>${lvName(x.next)}</b> 문제로 연습하면 좋습니다.</p><button class="btn r" data-a="irt-more" data-lv="${x.next}">${x.next}단계 10문항 뽑기</button></div><p class="note">난도가 잠정이라 결과도 참고용입니다. 실제 등급이나 표준점수와는 다릅니다.</p></div>`;
   } else head = `<p class="score">${ok}<small>/ ${n}문항</small></p><h2>${ok === n ? '모두 맞혔습니다' : ok / n >= 0.6 ? '틀린 문제만 다시 보면 됩니다' : '해설을 읽고 한 번 더 풀어 보세요'}</h2>`;
+  if (Q.plan) { Q.said ??= planned(Q.plan); if (Q.said) head += `<p class="step" style="margin-top:14px">${Q.said}</p>`; }
   delete me().cur[Q.k]; save();
-  root().innerHTML = `<header class="qtop"><button data-a="q-leave" aria-label="닫기">${icon('close')}</button><div class="ttl">${esc(Q.title)} 결과</div></header><div class="qbody" tabindex="-1"><div class="qin"><div>${head}</div><dl class="stats"><div><dt>걸린 시간</dt><dd>${dur(late() ? Q.t : sec)}</dd></div><div><dt>문항당</dt><dd>${dur((late() ? Q.t : sec) / n)}</dd></div><div><dt>경험치</dt><dd>+${num(xp)}</dd></div></dl><div><h3 style="margin-bottom:8px">답안지</h3><p class="note" style="margin-bottom:8px">번호를 누르면 문제와 해설을 봅니다. 파란 테두리가 정답입니다.</p>${sheet(true)}</div>${split()}</div></div><div class="qfoot">${Q.mini || Q.k === 'i' ? `<button class="btn s" data-a="${Q.k === 'i' ? 'irt-go' : 'mini-go'}" data-again="1">한 번 더</button>` : ''}<button class="btn" data-a="q-leave">닫기</button></div>`;
+  root().innerHTML = `<header class="qtop"><button data-a="q-leave" aria-label="닫기">${icon('close')}</button><div class="ttl">${esc(Q.title)} 결과</div></header><div class="qbody" tabindex="-1"><div class="qin"><div>${head}</div><dl class="stats"><div><dt>걸린 시간</dt><dd>${dur(late() ? Q.t : sec)}</dd></div><div><dt>문항당</dt><dd>${dur((late() ? Q.t : sec) / n)}</dd></div><div><dt>경험치</dt><dd>+${num(xp)}</dd></div></dl><div><h3 style="margin-bottom:8px">답안지</h3><p class="note" style="margin-bottom:8px">번호를 누르면 문제와 해설을 봅니다. 파란 테두리가 정답입니다.</p>${sheet(true)}</div>${split()}</div></div><div class="qfoot">${Q.plan ? '<button class="btn s" data-a="pl-next">다음 할 일</button>' : Q.mini || Q.k === 'i' ? `<button class="btn s" data-a="${Q.k === 'i' ? 'irt-go' : 'mini-go'}" data-again="1">한 번 더</button>` : ''}<button class="btn" data-a="q-leave">닫기</button></div>`;
   $('.qbody').focus();
 }
 /** 미니테스트 결과를 과목별(한 과목이면 단원별)로 나누어 보여 준다 */

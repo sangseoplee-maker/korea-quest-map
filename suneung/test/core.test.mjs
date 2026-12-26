@@ -135,3 +135,9 @@ test('표시: 모든 문항에 난도·유형·단원이 있고 유형과 단원
   for (const [k, m] of Object.entries(metas)) for (let i = 0; i < m.n; i++) { n++; const u = m.unit[m.c_u[i]], t = m.type[m.c_t[i]], l = m.c_l[i]; if (!u?.trim() || !t?.trim() || u === t || ![1, 2, 3, 4, 5].includes(l)) bad.push([k, m.c_i[i], l, t, u]); }
   assert.equal(n, 20000); assert.deepEqual(bad.slice(0, 5), []);
 });
+test('목표 정보: 옛 기록에도 빈 칸이 생기고, 모두 지우면 되살아나지 않는다', () => {
+  assert.equal(C.migrate({ grade: 2 }).prof.exams.length, 0);
+  const a = C.blankState(), b = C.blankState(); a.at = 1; a.prof = { ...a.prof, at: 1, univ: '가', ts: { univ: 1 }, exams: [{ id: 'e', t: '2026-10', s: {} }] };
+  b.at = 9; b.prof = { ...b.prof, at: 9, gone: ['e'], ts: Object.fromEntries(C.PROF_KEYS.map((k) => [k, 9])) };
+  for (const m of [C.mergeState(a, b), C.mergeState(b, a)]) { assert.equal(m.prof.univ, ''); assert.equal(m.prof.exams.length, 0); }
+});
