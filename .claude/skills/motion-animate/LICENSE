@@ -1,0 +1,2 @@
+출처: https://github.com/motiondivision/ai-kit (skills/animate), MIT License (package.json "license": "MIT")
+바꾼 것: 다른 animate 스킬과 겹치지 않게 이름을 motion-animate로, 쓰지 않는 Vue·Base UI 안내는 뺌
