@@ -55,10 +55,20 @@ export function marksMaterial() {
   );
 }
 
-/** 표시 만들기 → 200m 묶음 메시 + 정지선 자리(신호등·차 멈춤에 씀) */
+/** 신호 있는 큰길의 횡단보도: 가운데 자리와 길 방향 */
+export interface Zebra {
+  x: number;
+  z: number;
+  dx: number;
+  dz: number;
+  line: number;
+  s: number;
+  ns: boolean;
+}
+/** 표시 만들기 → 200m 묶음 메시 + 정지선 자리(신호등·차 멈춤에 씀) + 횡단보도 */
 export function buildMarks(f: StreetField, heightAt: (x: number, z: number) => number, y0: number, mat: THREE.Material) {
   const tiles = new Map<string, { p: number[]; k: number[] }>();
-  const stops: Stop[] = [];
+  const stops: Stop[] = [], zebras: Zebra[] = [];
   const quad = (x: number, z: number, dx: number, dz: number, len: number, wid: number, kind: number) => {
     // 가운데 (x, z), 길이 방향 (dx, dz)
     if ((f.over?.step(x, z) ?? 0) < -0.5) return; // 물길 위 허공
@@ -168,6 +178,7 @@ export function buildMarks(f: StreetField, heightAt: (x: number, z: number) => n
             any++;
           }
           if (any > 3) {
+            zebras.push({ x: q.x, z: q.z, dx: q.dx, dz: q.dz, line: li, s: cs, ns: Math.abs(q.dz) > Math.abs(q.dx) });
             const ss = cs - e * 4.4;
             if (ss > 0.5 && ss < l.len - 0.5) {
               const t = at(l, ss);
@@ -245,5 +256,5 @@ export function buildMarks(f: StreetField, heightAt: (x: number, z: number) => n
     m.matrixAutoUpdate = false;
     group.add(m);
   }
-  return { group, stops };
+  return { group, stops, zebras };
 }

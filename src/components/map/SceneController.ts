@@ -2863,14 +2863,15 @@ export class SceneController {
     const col: number[] = [];
     const cMin = new THREE.Color(P.road);
     const cMaj = new THREE.Color(P.roadMajor);
+    const cWalk = this.env.style === "real" ? cMin.clone().lerp(new THREE.Color("#c9c3b6"), 0.78) : cMin; // 사람만 다니는 길은 보도 색 (찻길과 헷갈리지 않게)
     const { hw, hd } = this.extent;
     for (const l0 of lines) {
       // 실제 지형에선 길을 10m 마디로 잘게 나눠 땅을 따라 오르내리게
       const l = this.dem || this.hills.length ? densify(l0, 10) : l0; // 실제 지형·언덕에선 땅을 따라가게 잘게
       const w = l[0];
       const major = w >= 12;
-      const c = major ? cMaj : cMin;
-      const y = (major ? 0.62 : 0.55) + (this.dem ? 0.9 : 0);
+      const c = major ? cMaj : w < 5 ? cWalk : cMin;
+      const y = (major ? 0.62 : w < 5 ? 0.53 : 0.55) + (this.dem ? 0.9 : 0);
       for (let i = 1; i + 3 < l.length; i += 2) {
         let x1 = l[i], z1 = l[i + 1], x2 = l[i + 2], z2 = l[i + 3];
         const dx = x2 - x1, dz = z2 - z1;

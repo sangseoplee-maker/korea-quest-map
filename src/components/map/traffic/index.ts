@@ -3,7 +3,8 @@
  * - 보고 있는 자리 둘레에만 둠: 확대하면 그 둘레로 모이고, 축소하면 넓게 퍼짐 (한 번에 그리는 수는 비슷)
  * - 멀리선 가벼운 모형(models.ts)을 조금 키워서, 가까이선 걸어보기의 차·사람 모형을 실제 크기로 (street/kit.pack, 처음 가까이 갔을 때 받음)
  * - 차: 오른쪽 통행, 차로·앞차 간격·신호 지킴. 갈림길에서 다음 길로 이어 달리고 지도 끝에서 사라짐
- * - 사람: 보도·골목·산책로·광장·모래사장. 거리 성격(zones)과 토지 용도로 많고 적음
+ * - 사람: 보도·길가·산책로·광장·모래사장으로만 (찻길 위로는 다니지 않음). 찻길은 횡단보도에서만, 신호를 기다려 건넘 (paths.ts)
+ *   많고 적음은 거리 성격(zones)과 토지 용도로
  */
 import * as THREE from "three";
 import { loadDioKit, type DioKit } from "../street/assets";
@@ -13,6 +14,7 @@ import { U } from "../street/lit";
 import { KINDS, stepOn, strideOf, styleOf } from "../street/walkers";
 import { along, allowed, buildNet, inPoly, lanesOf, roadTop, type Net, type NetOpt } from "./graph";
 import { buildMarks } from "./marks";
+import { buildPaths, kerbed, offAt, type Paths, type Run, type Zebra } from "./paths";
 import { beamGeometry, beamMaterial, carGeometry, carMaterial, KIND_L, manGeometry, manMaterial, type Kind } from "./models";
 
 export interface TrafficOpt extends NetOpt {
@@ -68,15 +70,26 @@ interface Car {
   fresh: boolean;
 }
 interface Man {
-  e: number; // 길 번호×2 + 방향, 광장이면 -1-번호
-  side: number;
+  /** 걷는 구간 번호 (paths.ts runs), 광장이면 -1-번호 */
+  e: number;
+  /** 구간에서 걷는 쪽 */
+  d: 1 | -1;
   off: number;
   s: number;
-  n: number;
-  /** 갈림길을 건너는 곧은 길: x0,z0,x1,z1 */
-  q: Float64Array;
+  /** 갈림길·횡단보도를 지나는 길: 점들 x, z … (없으면 구간 위) */
+  q: number[] | null;
   hop: number;
+  /** q를 다 지나면 이어질 구간 */
+  to: { r: number; s: number; d: 1 | -1 };
+  /** 지금 건너는 (또는 신호를 기다리는) 횡단보도 */
+  zeb: Zebra[] | null;
+  /** 신호를 기다렸다 건널 쪽 (0·1, -1 없음) */
+  way: number;
+  /** 방금 건넌 횡단보도 (바로 되건너지 않게) */
+  was: Zebra | null;
   v: number;
+  /** 건널 때의 빠르기 */
+  rush: number;
   wait: number;
   a: number;
   stale: boolean;
@@ -98,7 +111,7 @@ class Spots {
   x: number[] = [];
   z: number[] = [];
   w: number[] = [];
-  /** 길 번호×2 (광장은 -1-번호), 그 위의 자리 */
+  /** 차: 길 번호×2, 사람: 구간 번호 (광장은 -1-번호), 그 위의 자리 */
   e: number[] = [];
   s: number[] = [];
   private pick: number[] = [];
@@ -152,6 +165,9 @@ const turnTo = (a: number, b: number, k: number) => {
 export class Traffic {
   readonly group = new THREE.Group();
   readonly net: Net;
+  readonly paths: Paths;
+  /** 길에 놓인 횡단보도 (길 번호 → [처음, 끝, 횡단보도]) */
+  private zebAt = new Map<number, [number, number, Zebra][]>();
   private cars: Car[] = [];
   private men: Man[] = [];
   private carSpots = new Spots();
@@ -174,8 +190,6 @@ export class Traffic {
   private nMan = 0;
   private t = 0;
   private frame = 0;
-  /** 길마다 양쪽 보도 자리 (6m 마다 길 가운데에서의 거리) */
-  private offs = new Map<number, Float32Array>();
   private lists = new Map<number, Car[]>();
   private dead = false;
   /** 지형·언덕 지역의 길 윗면 높이 */
@@ -186,7 +200,14 @@ export class Traffic {
     const night = this.uNight;
     const up = o.dem ? 0.9 : 0, ground = (x: number, z: number) => o.heightAt(x, z) + up;
     if (o.rough) this.top = roadTop(ground);
-    this.group.add(buildMarks(net, ground, this.top, (x, z) => o.taken(x, z), this.uView));
+    const paths = (this.paths = buildPaths(net, o.hw, o.hd, o.taken));
+    for (const z of paths.zebras)
+      for (const a of z.at) {
+        const l = this.zebAt.get(a.e);
+        if (l) l.push([a.s0, a.s1, z]);
+        else this.zebAt.set(a.e, [[a.s0, a.s1, z]]);
+      }
+    this.group.add(buildMarks(net, ground, this.top, (x, z) => o.taken(x, z), this.uView, paths));
     const cm = carMaterial(night), mm = manMaterial(), bm = beamMaterial(night);
     this.mats.push(cm, mm, bm);
     const cap = o.low ? 220 : 440;
@@ -203,11 +224,15 @@ export class Traffic {
           along(e, 0, s, 0, P);
           this.carSpots.add(P[0], P[1], e.w >= 18 ? 1.5 : e.w >= 14 ? 1.1 : e.w >= 11 ? 0.8 : e.w >= 8 ? 0.35 : 0.16, i * 2, s);
         }
-      if (e.walk)
-        for (let s = 4; s < e.len; s += 9) {
-          along(e, 0, s, 0, P);
-          if (!o.taken(P[0], P[1])) this.manSpots.add(P[0], P[1], e.busy, i * 2, s);
-        }
+    });
+    paths.runs.forEach((r, i) => {
+      if (!r.busy) return;
+      const L = r.s1 - r.s0, n = Math.max(1, Math.round(L / 9)), e = net.edges[r.e], w = r.busy * 0.5 * (kerbed(e) && e.w >= 11 ? 1.6 : 1) * Math.min(1, (L + 1) / 6);
+      for (let k = 0; k < n; k++) {
+        const s = r.s0 + (L * (k + 0.5)) / n;
+        along(e, 0, s, r.side * offAt(r, s), P);
+        this.manSpots.add(P[0], P[1], w, i, s);
+      }
     });
     net.polys.forEach((p, i) => {
       for (let k = 0; k < p.pts.length; k += 2) this.manSpots.add(p.pts[k], p.pts[k + 1], p.busy, -1 - i, k);
@@ -282,6 +307,27 @@ export class Traffic {
     return main ? u < m : u > m + 3 && u < T - 3;
   }
 
+  /** 가는 앞 횡단보도에 사람이 있으면 거기까지 남은 거리 */
+  private yields(c: Car, body: number, len: number) {
+    const { edges } = this.net;
+    let g = 1e9;
+    for (const next of [false, true]) {
+      const key = next ? c.n : c.e;
+      if (key < 0) break;
+      const Z = this.zebAt.get(key >> 1);
+      if (!Z) continue;
+      const e = edges[key >> 1], d = key & 1, base = next ? body + c.q[8] - e.cut[d ? 1 : 0] : 0, off = lanesOf(e)[Math.min(next ? c.nl : c.lane, 9)] ?? 1.5;
+      for (const [s0, s1, z] of Z) {
+        const lo = base + (d ? e.len - s1 : s0) - c.s - len / 2;
+        if (lo < -0.6 || lo > 22 || lo > g || !z.on.length) continue;
+        along(e, d, d ? e.len - (s0 + s1) / 2 : (s0 + s1) / 2, off, Q);
+        if (!z.on.some((m) => Math.hypot(m.x - Q[0], m.z - Q[1]) < 4.4)) continue;
+        g = Math.max(0, lo - 0.4);
+        if (z.sig < 0 && c.v < 0.2 && z.hold < this.t && this.rnd() < 0.004) z.hold = this.t + 5;
+      }
+    }
+    return g;
+  }
   private stepCars(dt: number, scale: number, pace: number) {
     const { edges, knots } = this.net;
     this.lists.clear();
@@ -324,6 +370,12 @@ export class Traffic {
             gap = g;
             lead = 0;
           }
+        }
+        // 횡단보도를 건너는 사람 앞에서 멈춤
+        const g = this.yields(c, body, len);
+        if (g < gap) {
+          gap = g;
+          lead = 0;
         }
         // 꺾을 때 늦춤
         if (c.n >= 0) {
@@ -378,41 +430,17 @@ export class Traffic {
   }
 
   // ───────── 사람
-  /** 길 옆 걷는 자리: 건물에 막히지 않는 만큼 바깥으로 (side = 길 방향에서 본 쪽) */
-  private walkOff(ei: number, side: number, u: number) {
-    const key = ei * 2 + (side > 0 ? 1 : 0);
-    let t = this.offs.get(key);
-    const e = this.net.edges[ei];
-    if (!t) {
-      const n = Math.max(2, Math.ceil(e.len / 6) + 1), h = e.w / 2;
-      t = new Float32Array(n);
-      const inner = e.dual && side === (e.dual > 0 ? -1 : 1);
-      const cand = e.w <= 3 ? [0.55, 0.1] : e.w >= 11 ? (inner ? [h - 1] : [h + 1.9, h + 0.9, h - 0.3]) : e.w === 5 ? [h - 0.7, h - 1.5] : [h - 0.5, h - 1.3];
-      for (let i = 0; i < n; i++) {
-        t[i] = cand[cand.length - 1];
-        for (const c of cand) {
-          along(e, 0, (e.len * i) / (n - 1), side * c, Q);
-          if (!this.net.solid(Q[0], Q[1]) && !this.net.solid(Q[0] + Q[3] * side * -0.5, Q[1] + Q[2] * side * 0.5)) {
-            t[i] = c;
-            break;
-          }
-        }
-      }
-      this.offs.set(key, t);
-    }
-    const f = Math.max(0, Math.min(t.length - 1.001, (u / e.len) * (t.length - 1))), i = Math.floor(f);
-    return t[i] + (t[i + 1] - t[i]) * (f - i);
-  }
-  private manAt(m: Man, key: number, s: number, side: number, o: Float64Array) {
-    const e = this.net.edges[key >> 1], d = key & 1, phys = d ? -side : side;
-    return along(e, d, s, side * (this.walkOff(key >> 1, phys, d ? e.len - s : s) + m.off * (e.w <= 3 ? 0.4 : 1)), o);
+  /** 구간 위의 자리 (보도에선 조금씩 바깥으로 흩어짐) */
+  private manAt(m: Man, i: number, s: number, o: Float64Array) {
+    const r = this.paths.runs[i], e = this.net.edges[r.e];
+    return along(e, 0, s, r.side * (offAt(r, s) + (kerbed(e) ? Math.abs(m.off) * (e.w >= 11 ? 0.8 : 0.3) : m.off * (e.w <= 3 ? 0.4 : 1))), o);
   }
 
   private spawnMan(m: Man | null, quick: boolean): Man | null {
     const i = this.manSpots.draw(this.rnd());
     if (i < 0) return null;
-    const n = m ?? ({ q: new Float64Array(4), ph: 0 } as Man), ref = this.manSpots.e[i], r = this.rnd();
-    Object.assign(n, { side: this.rnd() < 0.5 ? 1 : -1, off: (this.rnd() - 0.4) * 1.1, v: 0.95 + this.rnd() * 0.5, wait: 0, a: quick ? 1 : 0, stale: false, n1: r < 0.52 ? 1 : r < 0.92 ? 2 : 3, seed: this.rnd(), am: 0.8, id: 0, lean: 0, hop: 0, n: -1 });
+    const n = m ?? ({ ph: 0 } as Man), ref = this.manSpots.e[i], r = this.rnd();
+    Object.assign(n, { d: this.rnd() < 0.5 ? 1 : -1, q: null, zeb: null, way: -1, was: null, rush: 0, off: (this.rnd() - 0.4) * 1.1, v: 0.95 + this.rnd() * 0.5, wait: 0, a: quick ? 1 : 0, stale: false, n1: r < 0.52 ? 1 : r < 0.92 ? 2 : 3, seed: this.rnd(), am: 0.8, id: 0, lean: 0, hop: 0 });
     n.ph = this.rnd() * 6;
     if (ref < 0) {
       n.e = ref;
@@ -423,14 +451,12 @@ export class Traffic {
       this.stroll(n);
       if (this.rnd() < 0.35) n.wait = 3 + this.rnd() * 16;
     } else {
-      const e = this.net.edges[ref >> 1], d = this.rnd() < 0.5 ? 0 : 1;
-      if (e.dual) n.side = (d ? -1 : 1) * (e.dual > 0 ? 1 : -1); // 가운데 쪽 말고 바깥 보도로
-      n.e = (ref >> 1) * 2 + d;
-      n.s = d ? e.len - this.manSpots.s[i] : this.manSpots.s[i];
-      this.manAt(n, n.e, n.s, n.side, P);
+      n.e = ref;
+      n.s = this.manSpots.s[i];
+      this.manAt(n, ref, n.s, P);
       n.x = P[0];
       n.z = P[1];
-      n.ry = Math.atan2(P[2], P[3]);
+      n.ry = Math.atan2(P[2] * n.d, P[3] * n.d);
       if (this.rnd() < 0.1) n.wait = 3 + this.rnd() * 14;
     }
     n.y = this.footY(n);
@@ -443,101 +469,171 @@ export class Traffic {
       const i = Math.floor(this.rnd() * n) * 2, x = p.pts[i], z = p.pts[i + 1], D = Math.hypot(x - m.x, z - m.z);
       if (D < 6 || D > 60) continue;
       let ok = true;
-      for (const u of [0.25, 0.5, 0.75]) {
-        const a = m.x + (x - m.x) * u, b = m.z + (z - m.z) * u;
-        if (!inPoly(a, b, p.p) || this.net.solid(a, b)) ok = false;
+      for (let u = 1.2; u < D && ok; u += 1.2) {
+        const a = m.x + ((x - m.x) * u) / D, b = m.z + ((z - m.z) * u) / D;
+        if (this.paths.road(a, b) || !inPoly(a, b, p.p) || this.net.solid(a, b)) ok = false;
       }
       if (!ok) continue;
-      m.q.set([m.x, m.z, x, z]);
+      m.q = [m.x, m.z, x, z];
       m.hop = D;
       m.s = 0;
       return;
     }
-    m.q.set([m.x, m.z, m.x, m.z]);
+    m.q = [m.x, m.z, m.x, m.z];
     m.hop = 0.01;
     m.s = 0;
     m.wait = 4 + this.rnd() * 8;
   }
-  /** 갈림길에서 다음 길 고르기 + 건너갈 곧은 길 */
-  private next(m: Man) {
-    const { edges, knots } = this.net, ei = m.e >> 1, d = m.e & 1, e = edges[ei], K = knots[d ? e.a : e.b], cut = e.cut[d ? 0 : 1];
-    along(e, d, e.len, 0, P);
-    let best = m.e ^ 1, sum = 0, side = -m.side;
-    for (const k of K.out) {
-      const f = edges[k >> 1];
-      if (k >> 1 === ei || !f.walk) continue;
-      along(f, k & 1, 0, 0, Q);
-      const cos = P[2] * Q[2] + P[3] * Q[3], w = (cos > 0.6 ? 4 : cos > -0.3 ? 1.6 : 0.3) * f.busy;
-      sum += w;
-      if (this.rnd() * sum < w) {
-        best = k;
-        side = f.dual ? ((k & 1 ? -1 : 1) * (f.dual > 0 ? 1 : -1)) : m.side;
-      }
+  /** 갈림길·횡단보도 지나기 시작: 지금 선 자리에서 path를 따라 to 구간까지 */
+  private hopTo(m: Man, path: number[], to: Man["to"], back: boolean) {
+    const q: number[] = [];
+    for (let i = 0; i < path.length; i += 2) {
+      const k = back ? path.length - 2 - i : i;
+      q.push(path[k], path[k + 1]);
     }
-    const f = edges[best >> 1];
-    this.manAt(m, m.e, e.len - cut, m.side, P);
-    const x = P[0], z = P[1];
-    this.manAt(m, best, best === (m.e ^ 1) ? cut : f.cut[best & 1 ? 1 : 0], side, Q);
-    m.q.set([x, z, Q[0], Q[1]]);
-    m.hop = Math.max(0.01, Math.hypot(Q[0] - x, Q[1] - z));
-    m.n = best;
-    return side;
+    this.manAt(m, to.r, to.s, P);
+    q[0] = m.x;
+    q[1] = m.z;
+    q[q.length - 2] = P[0];
+    q[q.length - 1] = P[1];
+    let L = 0;
+    for (let i = 2; i < q.length; i += 2) L += Math.hypot(q[i] - q[i - 2], q[i + 1] - q[i - 1]);
+    m.q = q;
+    m.hop = Math.max(0.01, L);
+    m.to = to;
+    m.s = 0;
+  }
+  /** 구간 끝: 이어진 구간 가운데 하나로 (없으면 돌아섬) */
+  private next(m: Man) {
+    const r = this.paths.runs[m.e], L = r.link[m.d > 0 ? 1 : 0], { edges } = this.net;
+    along(edges[r.e], 0, m.s, 0, P);
+    const dx = P[2] * m.d, dz = P[3] * m.d;
+    let best = null as Run["link"][0][0] | null, sum = 0;
+    for (const l of L) {
+      const f = this.paths.runs[l.r];
+      along(edges[f.e], 0, l.s, 0, Q);
+      const cos = (dx * Q[2] + dz * Q[3]) * l.d, w = (cos > 0.6 ? 4 : cos > -0.3 ? 1.6 : 0.3) * (f.busy + 0.02) * (f.s1 - f.s0 < 6 && !f.link[l.d > 0 ? 1 : 0].length ? 0.02 : 1);
+      sum += w;
+      if (this.rnd() * sum < w) best = l;
+    }
+    if (!best) {
+      m.d = -m.d as 1 | -1;
+      return;
+    }
+    if (best.z?.some((z) => z.hold > this.t)) {
+      m.wait = 0.8 + this.rnd(); // 기다린 차를 먼저 보냄
+      return;
+    }
+    m.zeb = best.z;
+    m.rush = 0;
+    this.hopTo(m, best.path, best, false);
+    if (this.rnd() < 0.05 && !best.z) m.wait = 3 + this.rnd() * 9;
+  }
+  /** 건너는 찻길(방향 ang)이 빨간불인 동안: [남은 기다림, 그 뒤 건널 수 있는 시간] (초) */
+  private red(z: Zebra, need: number): [number, number] {
+    const S = this.net.sigs[z.sig], main = Math.abs(Math.cos(z.ang - S.ang)) > 0.7, T = 44, u = (this.t + S.off) % T, m = S.share * (T - 6);
+    const from = main ? m + 1.5 : T - 1.5, len = main ? T - m - 2.5 : m + 3.5, in_ = (u - from + T) % T;
+    return in_ < len - need ? [0, len - in_] : [T - in_, len];
+  }
+  /** 횡단보도 앞을 지날 때 건널지 */
+  private meet(m: Man, z: Zebra, way: 0 | 1) {
+    if (z === m.was || this.rnd() > (z.sig < 0 ? 0.3 : 0.42)) return;
+    const need = z.len / 2.1;
+    if (z.sig < 0) {
+      if (z.hold > this.t) return;
+      m.wait = 0.01;
+    } else {
+      const [w, room] = this.red(z, need);
+      if (room < need) return;
+      m.wait = w + this.rnd() * 1.2 + 0.01;
+    }
+    m.zeb = [z];
+    m.way = way;
+  }
+  private cross(m: Man) {
+    const z = m.zeb![0], back = m.way === 1, to = back ? z.a : z.b, need = z.len / 2.1;
+    if (z.sig >= 0) {
+      const [w, room] = this.red(z, need);
+      if (w > 0) {
+        m.wait = w + this.rnd();
+        return;
+      }
+      m.rush = z.len / Math.max(1, room - 1);
+    } else m.rush = 0;
+    m.way = -1;
+    m.was = z;
+    this.hopTo(m, z.path, { ...to, d: this.rnd() < 0.5 ? 1 : -1 }, back);
   }
   private footY(m: Man) {
-    const f = this.o.floor(m.x, m.z);
+    const f = this.o.floor(m.x, m.z), up = this.o.dem ? 0.9 : 0;
     if (f !== null) return f;
-    const lift = m.e < 0 ? 0.36 : 0.57;
-    return this.o.heightAt(m.x, m.z) + lift + (this.o.dem ? 0.9 : 0) * (m.e < 0 ? 0 : 1);
+    let lift = 0.36;
+    if (m.e >= 0) {
+      const e = this.net.edges[this.paths.runs[m.e].e];
+      if (this.paths.road(m.x, m.z) || e.foot) lift = 0.6 + up;
+      else if (e.w >= 11) lift = 0.52 + up; // 보도 띠
+    }
+    return this.o.heightAt(m.x, m.z) + lift;
   }
-  private nextSide = 1;
   private stepMen(dt: number, scale: number, pace: number) {
-    const T = this.kit?.walk, { edges } = this.net, slow = this.frame & 1;
+    const T = this.kit?.walk, { runs, zebras } = this.paths, slow = this.frame & 1;
+    for (const z of zebras) z.on.length = 0;
     for (let i = 0; i < this.men.length; i++) {
       const m = this.men[i];
-      let v = m.v * pace;
+      let v = Math.max(m.v * pace, m.q && m.e >= 0 ? m.rush : 0);
       if (m.wait > 0) {
         m.wait -= dt;
         v = 0;
+        if (m.wait <= 0 && m.way >= 0) this.cross(m);
       }
       const x0 = m.x, z0 = m.z, go = v * dt;
       if (go > 0) {
-        m.s += go;
-        if (m.e < 0) {
-          const u = Math.min(1, m.s / m.hop);
-          m.x = m.q[0] + (m.q[2] - m.q[0]) * u;
-          m.z = m.q[1] + (m.q[3] - m.q[1]) * u;
-          if (u >= 1) {
-            if (this.rnd() < 0.45) m.wait = 3 + this.rnd() * 14;
-            this.stroll(m);
+        if (m.q) {
+          m.s += go;
+          // 꺾인 길 위의 자리
+          let u = Math.min(m.s, m.hop), k = 0;
+          const q = m.q;
+          for (; k + 4 < q.length; k += 2) {
+            const l = Math.hypot(q[k + 2] - q[k], q[k + 3] - q[k + 1]);
+            if (u <= l) break;
+            u -= l;
           }
-        } else {
-          const e = edges[m.e >> 1], d = m.e & 1, body = e.len - e.cut[d ? 0 : 1];
-          if (m.s <= body) {
-            this.manAt(m, m.e, m.s, m.side, P);
-            m.x = P[0];
-            m.z = P[1];
-          } else {
-            if (m.n < 0) this.nextSide = this.next(m);
-            const u = (m.s - body) / m.hop;
-            if (u >= 1) {
-              const back = m.n === (m.e ^ 1), side = back ? -m.side : edges[m.n >> 1].dual ? (m.n & 1 ? -1 : 1) * (edges[m.n >> 1].dual > 0 ? 1 : -1) : m.side;
-              const f = edges[m.n >> 1];
-              m.s = (back ? e.cut[d ? 0 : 1] : f.cut[m.n & 1 ? 1 : 0]) + (m.s - body - m.hop);
-              m.e = m.n;
-              m.side = side;
-              m.n = -1;
-              if (this.rnd() < 0.05) m.wait = 3 + this.rnd() * 9;
-              this.manAt(m, m.e, m.s, m.side, P);
-              m.x = P[0];
-              m.z = P[1];
+          const l = Math.hypot(q[k + 2] - q[k], q[k + 3] - q[k + 1]) || 1, f = Math.min(1, u / l);
+          m.x = q[k] + (q[k + 2] - q[k]) * f;
+          m.z = q[k + 1] + (q[k + 3] - q[k + 1]) * f;
+          if (m.zeb) for (const z of m.zeb) z.on.push(m);
+          if (m.s >= m.hop) {
+            if (m.e < 0) {
+              if (this.rnd() < 0.45) m.wait = 3 + this.rnd() * 14;
+              this.stroll(m);
             } else {
-              m.x = m.q[0] + (m.q[2] - m.q[0]) * u;
-              m.z = m.q[1] + (m.q[3] - m.q[1]) * u;
+              m.e = m.to.r;
+              m.s = m.to.s;
+              m.d = m.to.d;
+              m.q = m.zeb = null;
+              m.rush = 0;
             }
           }
+        } else {
+          const r = runs[m.e], s = m.s;
+          m.s += go * m.d;
+          for (const z of r.zeb)
+            if ((z.s - s) * m.d > 0 && (z.s - m.s) * m.d <= 0) {
+              this.meet(m, z.z, z.way);
+              if (m.way >= 0) {
+                m.s = z.s;
+                break;
+              }
+            }
+          const end = m.d > 0 ? m.s >= r.s1 : m.s <= r.s0;
+          if (end) m.s = m.d > 0 ? r.s1 : r.s0;
+          this.manAt(m, m.e, m.s, P);
+          m.x = P[0];
+          m.z = P[1];
+          if (end && m.way < 0) this.next(m);
         }
       }
-      const dx = m.x - x0, dz = m.z - z0, D = Math.hypot(dx, dz);
+      const dx = m.x - x0, dz = m.z - z0, D = Math.sqrt(dx * dx + dz * dz);
       if (D > 1e-4 && D < 4) m.ry = turnTo(m.ry, Math.atan2(dx, dz), Math.min(1, dt * 5));
       if ((i & 1) === slow || D > 1) m.y = this.footY(m);
       if (T) stepOn(T, m, 0, D / scale, dt, 1);
@@ -695,9 +791,11 @@ export class Traffic {
     }
     for (const m of this.men) {
       const fx = Math.sin(m.ry), fz = Math.cos(m.ry), close = nM && d2(m.x, m.y, m.z);
+      // 보도에선 찻길 반대쪽으로 나란히, 좁은 길가에선 앞뒤로
+      const run = m.e >= 0 ? this.paths.runs[m.e] : null, kerb = run && kerbed(this.net.edges[run.e]), file = !!kerb, wide = kerb ? (this.net.edges[run!.e].w >= 11 && !m.q ? 0.55 * run!.side * m.d : 0) : 0.62;
       for (let j = 0; j < m.n1; j++) {
         // 같이 걷는 사람은 옆으로 나란히
-        const o = j ? (j === 1 ? 0.62 : -0.62) * ms : 0, b = j === 2 ? -0.35 * ms : 0, sd = (m.seed * (1 + j * 7.13) + j * 0.31) % 1;
+        const o = j ? (j === 1 ? wide : file ? 0 : -wide) * ms : 0, b = j ? (file ? -0.75 * j : j === 2 ? -0.35 : 0) * ms : 0, sd = (m.seed * (1 + j * 7.13) + j * 0.31) % 1;
         const x = m.x - fz * o + fx * b, z = m.z + fx * o + fz * b, ry = m.id > 0.5 && m.n1 > 1 ? m.ry + (j ? -1.1 : 0.9) : m.ry;
         const T = TOPS[Math.floor(sd * 7919) % TOPS.length], B = LEGS[Math.floor(sd * 6131) % LEGS.length], hat = (sd * 53) % 1 < 0.28, H = HAIR[Math.floor(sd * 997) % HAIR.length];
         const s = ms * (0.94 + sd * 0.1) * Math.max(0.01, m.a);
@@ -728,6 +826,10 @@ export class Traffic {
     a[o + 10] = c * cp;
   }
 
+  /** 시험용: 횡단보도 위인지 */
+  onZebra(x: number, z: number) {
+    return this.men.some((m) => m.q && m.zeb && m.x === x && m.z === z);
+  }
   stats() {
     const stop = this.cars.filter((c) => c.v < 0.3).length;
     return { edges: this.net.edges.length, sigs: this.net.sigs.length, polys: this.net.polys.length, trees: this.net.trees.length / 2, R: Math.round(this.R), cars: this.cars.length, stop, men: this.men.length, far: this.farMan.n, kit: [...this.kitPools].filter(([, p]) => p.n).map(([k, p]) => k + ":" + p.n).join(" ") };

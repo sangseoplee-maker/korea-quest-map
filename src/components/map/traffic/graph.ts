@@ -18,6 +18,8 @@ export interface Edge {
   /** 나란한 반대 차로까지 거리: + 왼쪽 − 오른쪽, 0 = 양방향 한 선 */
   dual: number;
   car: boolean;
+  /** 사람이 길 위로 걷는 거리 (차 없는 거리·궁궐·산책로) */
+  foot: boolean;
   walk: boolean;
   /** 사람 많기 */
   busy: number;
@@ -121,7 +123,7 @@ export function along(e: Edge, d: number, s: number, off: number, o: Float64Arra
   }
   const f = Math.max(0, Math.min(1, (u - c[lo]) / (c[hi] - c[lo] || 1))), i = lo * 2, j = hi * 2;
   let dx = T[i] + (T[j] - T[i]) * f, dz = T[i + 1] + (T[j + 1] - T[i + 1]) * f;
-  const l = Math.hypot(dx, dz) || 1, g = d ? -1 / l : 1 / l;
+  const l = Math.sqrt(dx * dx + dz * dz) || 1, g = d ? -1 / l : 1 / l;
   dx *= g;
   dz *= g;
   o[0] = p[i] + (p[j] - p[i]) * f - dz * off;
@@ -309,7 +311,7 @@ export function buildNet(o: NetOpt): Net {
     if (pal) busy = w === 2 ? 0.5 : 1.3;
     else if (Z.nocar && w >= 5) busy *= 1.5;
     const a = knot(p[0], p[1]), b = knot(p[n * 2 - 2], p[n * 2 - 1]), i = edges.length;
-    edges.push({ pts, cum, tan, len, w, a, b, dual, car, walk, busy, cut: [0, 0] });
+    edges.push({ pts, cum, tan, len, w, a, b, dual, car, foot: w < 5 || pal || (Z.nocar && w < 14), walk, busy, cut: [0, 0] });
     knots[a].out.push(i * 2);
     knots[b].out.push(i * 2 + 1);
   };

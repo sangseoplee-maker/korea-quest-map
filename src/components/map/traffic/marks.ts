@@ -1,13 +1,14 @@
 /** 큰길의 보도(밝은 띠)와 차선·횡단보도·정지선 — 멀리서도 가늘게 부서지지 않게 선 너비를 화면에 맞춰 넓히고 옅게 함 */
 import * as THREE from "three";
 import { along, lanesOf, type Edge, type Net } from "./graph";
+import type { Paths } from "./paths";
 
 const WALK_W = 3.4;
 /** 길 띠(0.55·0.62)보다 조금 위 / 보도는 길 밑 */
 const LINE_Y = 0.67, SIDE_Y = 0.5;
 
 /** y = 땅 높이, top = 길 윗면 높이 (지형·언덕 지역만) */
-export function buildMarks(net: Net, y: (x: number, z: number) => number, top: ((e: Edge, s: number, o: number) => number) | null, skip: (x: number, z: number) => boolean, uView: THREE.IUniform<number>) {
+export function buildMarks(net: Net, y: (x: number, z: number) => number, top: ((e: Edge, s: number, o: number) => number) | null, skip: (x: number, z: number) => boolean, uView: THREE.IUniform<number>, paths: Paths) {
   const P = new Float64Array(4), Q = new Float64Array(4);
   const root = new THREE.Group();
   // ── 보도
@@ -118,6 +119,30 @@ export function buildMarks(net: Net, y: (x: number, z: number) => number, top: (
       } else line(e, s0, s1, 0, 0.15, yellow);
       for (let i = 0; i + 1 < L.length; i++) for (const k of [-1, 1]) dash(e, s0, s1, (k * (L[i] + L[i + 1])) / 2);
     }
+  }
+  // ── 골목 어귀 횡단보도 (큰길 보도를 따라)
+  for (const z of paths.zebras) {
+    if (z.sig >= 0) continue;
+    for (const { e: i, s0, s1 } of z.at) {
+      const e = net.edges[i], h = e.w / 2;
+      along(e, 0, (s0 + s1) / 2, 0, Q);
+      if (skip(Q[0], Q[1])) continue;
+      for (let o = -h + 0.6; o < h - 0.2; o += 1.05) line(e, s0, s1, o, 0.5, white);
+    }
+  }
+  // ── 차 없는 거리: 찻길 색 대신 보도 돌을 깖
+  for (const e of net.edges) {
+    if (!e.foot || e.w < 5) continue;
+    along(e, 0, e.len / 2, 0, Q);
+    if (skip(Q[0], Q[1])) continue;
+    const trim = [e.a, e.b].map((k) => {
+      const F = net.knots[k].out.map((q) => net.edges[q >> 1]), car = F.filter((f) => !f.foot && f.w >= 5);
+      return car.length ? Math.max(...car.map((f) => f.w / 2)) : 0;
+    });
+    if (e.len - trim[0] - trim[1] < 0.5) continue;
+    strip(sp, e, trim[0], e.len - trim[1], -e.w / 2, e.w / 2, e.w >= 12 ? 0.66 : 0.6, (n) => {
+      for (let i = 0; i < n; i++) sc.push(paver.r, paver.g, paver.b);
+    });
   }
   if (sp.length) {
     const g = new THREE.BufferGeometry();

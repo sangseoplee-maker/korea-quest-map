@@ -263,7 +263,7 @@ export class StreetWorld {
     if (this.look) placeCoast(f, this.look, this.H, Y0, this.placed);
     const wires = buildWires(this.placed.wires);
     if (wires) this.scene.add(wires);
-    this.life = new Life(f, a, this.stops, this.H, Y0, h.season === "winter", this.mats);
+    this.life = new Life(f, a, this.stops, mk.zebras, this.H, Y0, h.season === "winter", this.mats);
     if (lanes && goods) {
       this.market = new MarketWorld(f, lanes, goods, a.kit, (x, z) => Y0 + this.H(x, z) + f.step(x, z), this.mats, Math.min(8, r.capabilities.getMaxAnisotropy()));
       this.scene.add(this.market.group);

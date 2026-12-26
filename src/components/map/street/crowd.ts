@@ -10,7 +10,7 @@ import { CAR, paint } from "./layout";
 import { apart, type Seen, sexOf, twins } from "./folks";
 import { HOSTS } from "./giver";
 import { Pool } from "./kitmat";
-import type { Stop } from "./marks";
+import type { Stop, Zebra } from "./marks";
 import { giveAt, handAt, holdsPhone, IDLE, KINDS, stepOn, type Step, styleOf, TAU, WALK } from "./walkers";
 
 type C3 = [number, number, number];
@@ -69,10 +69,25 @@ export interface Ped extends Step {
   tuck: number; // 짝: 0 나란히 ~ 1 뒤로 한 줄
   bow: number; // 부딪힌 뒤 고개 숙여 미안해하는 시간
   cool: number; // 다시 놀라기까지
+  /** 횡단보도를 건너거나 모퉁이를 도는 중: 지날 점들, 지금 향하는 점, 신호를 기다리는지, 빠르기, 그 뒤 걸을 자리 (len 0 = 모퉁이) */
+  via?: { pts: number[]; i: number; hold: boolean; v: number; len: number; ns: boolean; to: { line: number; side: number; s: number; dir: number } };
   /** 쿠폰 나눠 주는 사람(giver.ts): 선 자리와 보는 쪽 */
   job?: { on: boolean; x: number; z: number; ry: number; done: boolean; busy: boolean; id: number; n: number; miss: number; /** 쿠폰을 건네는 중 */ give: boolean };
 }
 const fresh = () => ({ gx: 0, gz: 0, think: 0, nb: [] as number[], risk: 0, stall: 0, jam: 0, tw: 0, tuck: 0, bow: 0, cool: 0 });
+/** 보도 한쪽에서 횡단보도로 건너가는 길 */
+interface Cross {
+  s: number;
+  side: number;
+  /** 연석 앞 ~ 맞은편 연석 */
+  pts: number[];
+  len: number;
+  ns: boolean;
+  /** 횡단보도에서 옆으로 벌릴 방향 (길 방향) */
+  dx: number;
+  dz: number;
+  to: { line: number; side: number; s: number };
+}
 interface Car {
   kind: string;
   line: number;
@@ -139,6 +154,7 @@ export class Life {
     private f: StreetField,
     private a: Assets,
     stops: Stop[],
+    zebras: Zebra[],
     private heightAt: (x: number, z: number) => number,
     private y0: number,
     private winter: boolean,
@@ -181,6 +197,80 @@ export class Life {
       if (e) e.push(s);
       else this.stopsOf.set(s.line, [s]);
     }
+    this.pave(zebras);
+  }
+  // ───────── 찻길은 횡단보도로만
+  private crossOf = new Map<number, Cross[]>();
+  /** 큰길 횡단보도를 보도끼리 이음 (방향마다 선이 따로인 길은 맞은편 선의 횡단보도까지 한 번에) */
+  private pave(Z: Zebra[]) {
+    const L = this.f.lines, EDGE = 1.35;
+    const add = (z: Zebra, side: number, w: Zebra, wside: number) => {
+      const p = (q: Zebra, sd: number) => [q.x + q.dz * sd * (L[q.line].hw + EDGE), q.z - q.dx * sd * (L[q.line].hw + EDGE)];
+      const pts = [...p(z, side), ...(w === z ? [] : [z.x, z.z, w.x, w.z]), ...p(w, wside)];
+      let len = 0;
+      for (let i = 2; i < pts.length; i += 2) len += Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]);
+      const c: Cross = { s: z.s, side, pts, len, ns: z.ns, dx: z.dx, dz: z.dz, to: { line: w.line, side: wside, s: w.s } };
+      const e = this.crossOf.get(z.line);
+      if (e) e.push(c);
+      else this.crossOf.set(z.line, [c]);
+    };
+    for (const z of Z) {
+      const l = L[z.line];
+      if (!l.dual) {
+        add(z, 1, z, -1);
+        add(z, -1, z, 1);
+        continue;
+      }
+      let best: Zebra | null = null, bd = 32;
+      for (const w of Z) {
+        if (w.line === z.line || !L[w.line].dual || w.ns !== z.ns) continue;
+        const ex = w.x - z.x, ez = w.z - z.z, d = Math.hypot(ex, ez);
+        if (d < bd && d > 3 && Math.abs((ex * z.dx + ez * z.dz) / d) < 0.4 && Math.abs(w.dx * z.dx + w.dz * z.dz) > 0.85) [best, bd] = [w, d];
+      }
+      if (best) add(z, l.dual > 0 ? -1 : 1, best, L[best.line].dual > 0 ? -1 : 1);
+    }
+  }
+  /** 건너는 찻길이 빨간불인 동안: [남은 기다림, 그때부터 건널 수 있는 시간] (초) — phase와 짝 */
+  private red(ns: boolean, t: number, need: number): [number, number] {
+    const u = (((t - (ns ? 20.5 : 42.5)) % 44) + 44) % 44, len = 22.5;
+    return u < len - need ? [0, len - u] : [44 - u, len];
+  }
+  private driven = new Map<number, boolean>();
+  /** 차가 다니는 길인지 (사람은 길 밖 가장자리로만). 옆에 걸을 자리가 없는 좁은 골목엔 차를 두지 않음 */
+  drives(li: number): boolean {
+    let v = this.driven.get(li);
+    if (v !== undefined) return v;
+    const l = this.f.lines[li];
+    v = l.cls >= 1 && !l.free && ![0.05, 0.3, 0.5, 0.7, 0.95].some((k) => {
+      // 인사동길·익선동·북촌 골목엔 차를 다니게 하지 않음
+      const p = at(l, l.len * k), zn = this.f.zone(p.x, p.z);
+      return zn.craft || (l.cls === 1 && zn.hanok > 0.3) || (l.cls < 2 && zn.nocar);
+    });
+    if (v && l.cls === 1) {
+      let n = 0, ok = 0;
+      for (let s = Math.min(3, l.len / 2); s <= l.len; s += 5) {
+        n++;
+        const p = at(l, s);
+        if ([1, -1].some((d) => [0.4, 0.9].every((o) => this.verge(p.x + p.dz * d * (l.hw + o), p.z - p.dx * d * (l.hw + o))))) ok++;
+      }
+      v = ok >= n * 0.55;
+    }
+    this.driven.set(li, v);
+    return v;
+  }
+  /** 길가에 설 수 있는 자리 */
+  private verge(x: number, z: number) {
+    const f = this.f;
+    return f.carriage(x, z) > 0.4 && f.wall(x, z) > 0.5 && f.building(x, z) < 0 && f.open(x, z, 0.5) && !f.pond(x, z);
+  }
+  /** 여기서 거기까지 큰길 차도를 밟지 않고 곧장 갈 수 있는지 */
+  private reach1(x0: number, z0: number, x1: number, z1: number) {
+    const f = this.f, D = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(D / 0.7);
+    for (let i = 1; i <= n; i++) {
+      const x = x0 + ((x1 - x0) * i) / n, z = z0 + ((z1 - z0) * i) / n;
+      if (f.carriage(x, z) < 0.05 || f.building(x, z) >= 0 || f.pond(x, z)) return false;
+    }
+    return true;
   }
   private pool(g: THREE.BufferGeometry, m: THREE.Material, cap: number, at_: Record<string, number>, shadow: boolean, d?: THREE.Material) {
     const p = new Pool(g, m, cap, at_, shadow, d);
@@ -217,7 +307,8 @@ export class Life {
         b[i * 2] = b[i * 2 + 1] = 0; // 청계천 물가 산책로: 길 가운데로 (옆은 물이나 풀밭)
         continue;
       }
-      const o0 = l.cls >= 2 ? l.hw - 1 : 0.35, o1 = l.cls >= 2 ? l.hw + 9 : l.cls < 0 ? 1.6 : l.hw + 0.8;
+      const car = l.cls === 1 && this.drives(li); // 차 다니는 이면도로: 길 밖 가장자리로만
+      const o0 = l.cls >= 2 ? l.hw - 1 : car ? l.hw + 0.25 : 0.35, o1 = l.cls >= 2 ? l.hw + 9 : car ? l.hw + 1.9 : l.cls < 0 ? 1.6 : l.hw + 0.8;
       for (let o = o0; o <= o1; o += 0.35) {
         const x = p.x + nx * o, z = p.z + nz * o;
         const ok = f.carriage(x, z) > (l.cls >= 2 ? 1.25 : 0.4) && f.wall(x, z) > 0.55 && f.building(x, z) < 0 && f.open(x, z, 0.6) && !f.pond(x, z);
@@ -245,7 +336,7 @@ export class Life {
     if (o < 0) return false;
     out.x = q.x + q.dz * p.side * o;
     out.z = q.z - q.dx * p.side * o;
-    return true;
+    return !!l.free || l.cls === 0 || (g0 >= 0 && g1 >= 0) || this.f.carriage(out.x, out.z) > 0.1; // 끊긴 띠 끝에서 차도로 나가지 않게
   }
 
   private relist(x: number, z: number) {
@@ -263,11 +354,7 @@ export class Life {
         for (let q = 0; q < w; q++) this.near.push(i);
       }
       if (d < 240 && l.cls >= 1 && l.len > 24) {
-        // 인사동길·익선동·북촌 골목엔 차를 다니게 하지 않음
-        if ([0.05, 0.3, 0.5, 0.7, 0.95].some((k) => {
-          const p = at(l, l.len * k), zn = this.f.zone(p.x, p.z);
-          return zn.craft || (l.cls === 1 && zn.hanok > 0.3) || (l.cls < 2 && zn.nocar);
-        })) return;
+        if (!this.drives(i)) return;
         const dirs = l.dual ? [l.dual > 0 ? 1 : -1] : [1, -1];
         const w = l.cls === 3 ? 3 : l.cls === 2 ? 2 : 1;
         const lanes = l.cls === 3 ? 4 : 1;
@@ -361,6 +448,7 @@ export class Life {
       p.pal = -1;
       p.still = this.rnd() < (zn.craft || palace ? 0.16 : 0.07) ? 20 + this.rnd() * 60 : 0;
       Object.assign(p, fresh());
+      p.via = undefined;
       p.think = this.rnd() * 0.12;
       if (p.still) p.ry += (this.rnd() - 0.5) * 5;
       else if (l.stroll && (kind === 4 || kind === 8 || kind === 0) && this.rnd() < 0.4) {
@@ -384,7 +472,19 @@ export class Life {
   private soft: number[] = [];
   private out = { x: 0, z: 0 };
   /** 발 디딜 만한 곳인가 (비켜 갈 쪽 고르기) */
-  private free = (x: number, z: number) => this.f.wall(x, z) > 0.36 && this.f.building(x, z) < 0 && this.f.open(x, z, 0.4) && !this.f.pond(x, z) && !this.solid.some((c) => Math.abs(c.x - x) < c.r + 0.2 && Math.abs(c.z - z) < c.r + 0.2);
+  private free = (x: number, z: number) => this.kept(x, z) && this.f.wall(x, z) > 0.36 && this.f.building(x, z) < 0 && this.f.open(x, z, 0.4) && !this.f.pond(x, z) && !this.solid.some((c) => Math.abs(c.x - x) < c.r + 0.2 && Math.abs(c.z - z) < c.r + 0.2);
+  /** 지금 비켜 갈 쪽을 고르는 사람 (찻길로 내려서지 않게) */
+  private who: Ped | null = null;
+  private kept(x: number, z: number) {
+    const p = this.who;
+    if (!p || p.via?.len || p.line === undefined) return true;
+    const l = this.f.lines[p.line];
+    if (!l || l.free) return true;
+    if (l.cls !== 1 || p.via) return this.f.carriage(x, z) > 0.25;
+    if (!this.drives(p.line)) return true;
+    const q = at(l, Math.max(0, Math.min(l.len, p.s)));
+    return Math.abs((x - q.x) * q.dz - (z - q.z) * q.dx) > l.hw + 0.05;
+  }
   /** 가까운 사람 여덟 (앞쪽은 6m, 뒤쪽은 1.6m) */
   private around(p: Ped, i: number) {
     const P = this.peds, L: [number, number][] = [], v = Math.hypot(p.vx, p.vz) || 1, ux = p.vx / v, uz = p.vz / v;
@@ -402,6 +502,7 @@ export class Life {
   }
   /** 가고 싶은 빠르기 (wx, wz)를 사람들 사이로 갈 수 있는 걸음으로 (0.12초마다 새로 고름) */
   private weave(p: Ped, i: number, wx: number, wz: number, dt: number) {
+    this.who = p.mate >= 0 ? this.peds[p.mate] : p;
     p.think -= dt;
     if (p.think <= 0) {
       p.think = 0.1 + this.rnd() * 0.05;
@@ -715,7 +816,8 @@ export class Life {
         // 짝: 옆 0.62m 자리를 따라감 (서 있으면 마주 봄). 마주 오는 사람이 있거나 길이 좁으면 뒤로 들어가 한 줄로
         const c = Math.cos(m.ry), n = Math.sin(m.ry), u = p.tuck * p.tuck * (3 - 2 * p.tuck);
         let sx = m.x + c * 0.62 * (1 - u) - n * 0.88 * u, sz = m.z - n * 0.62 * (1 - u) - c * 0.88 * u;
-        const tight = d < 50 && m.still <= 0 && (p.risk > 0.22 || !this.free(m.x + c * 0.62, m.z - n * 0.62));
+        this.who = m;
+        const tight = d < 50 && m.still <= 0 && (!!m.via || p.risk > 0.22 || !this.free(m.x + c * 0.62, m.z - n * 0.62));
         p.tuck = Math.max(0, Math.min(1, p.tuck + dt * (tight ? 1.7 : -0.6)));
         const here = talk?.lead === m; // 이야기 중: 선 자리 그대로 (너무 멀면 몇 걸음 다가옴)
         if (here && Math.hypot(m.x - p.x, m.z - p.z) < 1.5) {
@@ -800,7 +902,7 @@ export class Life {
         continue;
       }
       const l = f.lines[p.line];
-      if (d < 60 && p.pal < 0 && p.sty[0] !== WALK.jog && this.rnd() < dt * (l.free ? 0.03 : 0.008)) {
+      if (d < 60 && p.pal < 0 && !p.via && p.sty[0] !== WALK.jog && this.rnd() < dt * (l.free ? 0.03 : 0.008)) {
         // 가끔 멈춰 가게를 들여다보거나 휴대폰을 봄 (시장에서는 좌판 앞에)
         const q = at(l, Math.max(0, Math.min(l.len, p.s))), shop = this.rnd() < (l.free ? 0.9 : 0.6);
         p.still = 4 + this.rnd() * 11;
@@ -808,16 +910,25 @@ export class Life {
         continue;
       }
       // 가려는 자리는 사람이 따라온 만큼만 앞서 감 (비켜 가느라 늦어지면 기다려 줌)
-      const lag = this.spot(p, p.s + p.dir * 1.6, o) ? Math.hypot(o.x - p.x, o.z - p.z) : 0;
-      p.s += p.dir * p.v * dt * (d < 60 && p.stall < 1 ? Math.max(0, Math.min(1, (3.2 - lag) / 1.2)) || (lag > 9 ? 1 : 0) : 1);
+      const s0 = p.s;
+      const lag = p.via ? 9 : this.spot(p, p.s + p.dir * 1.6, o) ? Math.hypot(o.x - p.x, o.z - p.z) : 0;
+      if (!p.via) p.s += p.dir * p.v * dt * (d < 60 && p.stall < 1 ? Math.max(0, Math.min(1, (3.2 - lag) / 1.2)) || (lag > 9 ? 1 : 0) : 1);
       if (p.stall > 5) {
         // 오래 걸려 있으면 돌아서서 온 길로
         p.stall = 0;
         p.dir = -p.dir;
       }
-      if (p.s < 0 || p.s > l.len) this.turn(p);
+      if (!p.via && lag < 3) this.zebra(p, s0);
+      if (p.via && !this.crossing(p, t)) continue;
+      if (!p.via && (p.s < 0 || p.s > l.len) && !this.turn(p)) {
+        p.dir = -p.dir;
+        p.s = Math.max(0, Math.min(l.len, p.s));
+      }
       const l2 = f.lines[p.line];
-      const ok = this.spot(p, p.s + p.dir * 1.6, o);
+      let ok = !!p.via || this.spot(p, p.s + p.dir * 1.6, o);
+      // 보도가 끝나면 모퉁이를 돌아 이어진 보도로
+      if (!ok && (p.dir > 0 ? l2.len - p.s : p.s) < 26) ok = this.turn(p);
+      if (p.via) [o.x, o.z] = [p.via.pts[p.via.i], p.via.pts[p.via.i + 1]];
       let tx = ok ? o.x - p.x : p.vx, tz = ok ? o.z - p.z : p.vz;
       const tl = Math.hypot(tx, tz) || 1;
       if (tl > 14 || !ok) {
@@ -831,7 +942,7 @@ export class Life {
       tx /= tl;
       tz /= tl;
       // 비켜 가기 (avoid.ts)
-      const sp = p.v * Math.min(1.25, 0.6 + tl / 3), wx = tx * sp, wz = tz * sp;
+      const sp = p.via ? p.via.v : p.v * Math.min(1.25, 0.6 + tl / 3), wx = tx * sp, wz = tz * sp;
       const g = d < 50 ? this.weave(p, i, wx, wz, dt) : this.out2(wx, wz);
       const j = Math.min(1, dt * (p.risk > 0.8 ? 7 : 4));
       p.vx += (g.x - p.vx) * j;
@@ -909,34 +1020,81 @@ export class Life {
     const y = this.under(p.x, p.z), d = y - p.y;
     p.y = Math.abs(d) < 0.5 ? y : p.y + Math.sign(d) * Math.min(Math.abs(d), dt * 1.4);
   }
-  /** 길 끝: 이어진 다른 길로 */
-  private turn(p: Ped) {
+  /** 길 끝: 이어진 다른 길의 보도로 (없으면 false) */
+  private turn(p: Ped): boolean {
     const l = this.f.lines[p.line];
-    const e = p.s < 0 ? 0 : l.pts.length - 2;
+    const e = p.dir < 0 ? 0 : l.pts.length - 2;
     const c = (this.node.get(Math.round(l.pts[e]) + "," + Math.round(l.pts[e + 1])) ?? []).filter((q) => q.l !== p.line && this.f.lines[q.l].len > 8);
-    if (!c.length) {
-      p.dir = -p.dir;
-      p.s = Math.max(0, Math.min(l.len, p.s));
+    const keep = { line: p.line, s: p.s, dir: p.dir, side: p.side }, o = { x: 0, z: 0 }, hx = Math.sin(p.ry), hz = Math.cos(p.ry);
+    let best: { x: number; z: number; to: NonNullable<Ped["via"]>["to"] } | null = null, sum = 0;
+    for (const q of c) {
+      const n = this.f.lines[q.l];
+      for (const dir of q.s < 1 ? [1] : q.s > n.len - 1 ? [-1] : [1, -1])
+        for (const sd of n.dual ? [n.dual > 0 ? -1 : 1] : [1, -1]) {
+          p.line = q.l;
+          p.dir = dir;
+          p.side = sd;
+          // 갈림길을 벗어나 보도가 시작되는 자리까지, 큰길 차도를 밟지 않고 닿는 쪽만
+          for (const a of [2, 5, 8, 11, 15, 19]) {
+            const s = q.s + dir * a;
+            if (s < 0 || s > n.len) break;
+            if (!this.spot(p, s, o)) continue;
+            const D = Math.hypot(o.x - p.x, o.z - p.z);
+            if (D < 32 && this.reach1(p.x, p.z, o.x, o.z)) {
+              const cos = D > 0.5 ? ((o.x - p.x) * hx + (o.z - p.z) * hz) / D : 1, w = (cos > 0.6 ? 4 : cos > -0.2 ? 1.6 : 0.2) / (1 + D * 0.05);
+              sum += w;
+              if (this.rnd() * sum < w) best = { x: o.x, z: o.z, to: { line: q.l, s, dir, side: sd } };
+            }
+            break;
+          }
+        }
+    }
+    Object.assign(p, keep);
+    if (best) p.via = { pts: [best.x, best.z], i: 0, hold: false, v: p.v, len: 0, ns: false, to: best.to };
+    return !!best;
+  }
+  /** 횡단보도 앞을 지나면 가끔 건너기로 함 */
+  private zebra(p: Ped, s0: number) {
+    const Z = this.crossOf.get(p.line);
+    if (!Z || p.sty[0] === WALK.jog) return;
+    for (const c of Z) {
+      if (c.side !== p.side || (c.s - s0) * p.dir <= 0 || (c.s - p.s) * p.dir > 0 || this.rnd() > 0.45) continue;
+      const o = { x: 0, z: 0 }, q = { ...p, line: c.to.line, side: c.to.side };
+      let e = NaN;
+      for (const d of [0, 2, -2, 4, -4, 7, -7]) if (this.spot(q, c.to.s + d, o)) {
+        e = c.to.s + d;
+        break;
+      }
+      if (e !== e || Math.hypot(c.pts[0] - p.x, c.pts[1] - p.z) > 12) continue;
+      const k = (p.k - 0.5) * 2.8, pts = c.pts.map((v, i) => v + (i % 2 ? c.dz : c.dx) * k);
+      p.via = { pts: [...pts, o.x, o.z], i: 0, hold: true, v: p.v, len: c.len, ns: c.ns, to: { ...c.to, s: e, dir: this.rnd() < 0.5 ? 1 : -1 } };
       return;
     }
-    const q = c[Math.floor(this.rnd() * c.length)], n = this.f.lines[q.l];
-    p.line = q.l;
-    p.s = q.s;
-    p.dir = q.s < 1 ? 1 : q.s > n.len - 1 ? -1 : this.rnd() < 0.5 ? 1 : -1;
-    // 지금 서 있는 쪽에 가까운 보도
-    let best = 1e9;
-    const o = { x: 0, z: 0 };
-    let side = p.side;
-    for (const sd of n.dual ? [n.dual > 0 ? -1 : 1] : [1, -1]) {
-      p.side = sd;
-      if (!this.spot(p, p.s + p.dir * 3, o)) continue;
-      const d = Math.hypot(o.x - p.x, o.z - p.z);
-      if (d < best) {
-        best = d;
-        side = sd;
+  }
+  /** 건너는 걸음: 연석 앞에서 신호를 기다렸다가 맞은편까지. false면 지금은 서 있음 */
+  private crossing(p: Ped, t: number) {
+    const w = p.via!;
+    if (Math.hypot(w.pts[w.i] - p.x, w.pts[w.i + 1] - p.z) > 0.75) return true;
+    if (w.hold) {
+      const need = w.len / 2.2, [wait, room] = this.red(w.ns, t, need);
+      if (room < need) {
+        p.via = undefined; // 너무 넓어 한 번에 못 건너는 길
+        return true;
       }
+      if (wait > 0) {
+        p.still = wait + this.rnd() * 1.3;
+        p.to = Math.atan2(w.pts[2] - w.pts[0], w.pts[3] - w.pts[1]) + (this.rnd() - 0.5) * 0.3;
+        return false;
+      }
+      w.hold = false;
+      w.v = Math.min(2.4, Math.max(p.v, w.len / Math.max(1, room - 1.5)));
     }
-    p.side = side;
+    w.i += 2;
+    if (w.i >= w.pts.length) {
+      Object.assign(p, w.to);
+      p.via = undefined;
+    }
+    return true;
   }
 
   // ───────── 차
@@ -1023,7 +1181,7 @@ export class Life {
         c.hold -= dt;
         gap = 0;
       }
-      if (l.cls === 1) for (const p of this.peds) seeP(p.x, p.z);
+      for (const p of this.peds) if (l.cls === 1 || (p.via?.len && !p.via.hold) || (p.mate >= 0 && this.peds[p.mate]?.via?.len)) seeP(p.x, p.z);
       for (const s of this.stopsOf.get(c.line) ?? []) {
         const d = (s.s - c.s) * c.dir;
         if (d < -1 || d > 60) continue;
@@ -1052,6 +1210,7 @@ export class Life {
               return cs_ > -0.2 ? [{ l: q.l, s: q.s, dir, w: cs_ > 0.8 ? 4 : 1 }] : [];
             });
           });
+        if (cs.some((q) => this.drives(q.l))) for (let i = cs.length - 1; i >= 0; i--) if (!this.drives(cs[i].l)) cs.splice(i, 1); // 차 없는 골목으로는 들어가지 않음
         const tot = cs.reduce((a, q) => a + q.w, 0);
         if (!tot) {
           // 이어진 길이 없으면(지도 끝) 다른 곳에 새로
