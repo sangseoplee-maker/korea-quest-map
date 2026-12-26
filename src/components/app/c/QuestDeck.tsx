@@ -14,11 +14,11 @@ import { isScrapped, proto, useProto } from "@/lib/protoStore";
 import QuestMap from "../../QuestMap";
 import { DirectionsChip } from "../../Directions";
 import { Ico } from "../../Ico";
-import MyTab, { VariantSwitch, type MySeg } from "../MyTab";
+import MyTab, { VariantSwitch, type MySeg } from "../old/MyTab";
 import { distM, hoursText, isNotice, orderNearest, routeStats, showRoute, snapPlace } from "../route";
-import type { Focus } from "../shared";
+import type { Focus } from "../old/shared";
 import { useLive } from "../useLive";
-import a from "../App.module.css";
+import a from "../old/App.module.css";
 import d from "./Deck.module.css";
 
 type Kind = "place" | "event" | "live" | "coupon" | "tip";

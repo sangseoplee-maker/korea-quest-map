@@ -15,12 +15,12 @@ import { currentWeather } from "@/lib/weather";
 import QuestMap from "../../QuestMap";
 import { DirectionsChip } from "../../Directions";
 import { Ico } from "../../Ico";
-import CommunityTab from "../CommunityTab";
-import MyTab, { VariantSwitch, type MySeg } from "../MyTab";
+import CommunityTab from "../old/CommunityTab";
+import MyTab, { VariantSwitch, type MySeg } from "../old/MyTab";
 import { distM, hoursText, isNotice, routeStats, showRoute, snapPlace, walkMin } from "../route";
-import type { Focus } from "../shared";
+import type { Focus } from "../old/shared";
 import { useLive } from "../useLive";
-import a from "../App.module.css";
+import a from "../old/App.module.css";
 import e from "./Easy.module.css";
 
 type BTab = "home" | "map" | "news" | "trip";
