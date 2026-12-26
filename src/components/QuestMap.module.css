@@ -5381,3 +5381,26 @@
     height: 38px;
   }
 }
+
+/* 탭 화면 '내 정보' 안에 넣을 때: 떠 있는 창이 아니라 그 화면의 내용으로 */
+.hud.flat {
+  position: static;
+  width: auto;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  overflow: visible;
+  font-size: var(--fs-base);
+}
+/* 새 탭 화면의 바탕(왼쪽 맞춤)이 이 안의 단추에 스며들지 않게 */
+.flat :where(button) {
+  text-align: center;
+}
+.flat .stampLog li button {
+  text-align: left;
+}

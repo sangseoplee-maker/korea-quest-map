@@ -17,7 +17,7 @@ export type SignedUp = { location: boolean; share: boolean; nickname: string; co
 
 /** 계정: 로그아웃 상태면 아이디 로그인·가입, 로그인 상태면 내 정보 + 아바타 연결 */
 export default function AccountPanel({
-  locale, t, email, profile, recoverySent, onSave, onSuggest, onEditAvatar, onSignedUp, onClose, extra, helper,
+  locale, t, email, profile, recoverySent, onSave, onSuggest, onEditAvatar, onSignedUp, onClose, extra, helper, bare,
 }: {
   locale: Locale;
   t: (k: DictKey) => string;
@@ -31,6 +31,7 @@ export default function AccountPanel({
   onClose: () => void;
   extra?: ReactNode; // 내 스탬프 기록 등
   helper?: boolean; // 관광정보의 '동네 정보 쓰기'로 들어옴 → 그 상자로 바로
+  bare?: boolean; // 내 정보 탭 안에 넣을 때 (창 틀·제목·✕ 없이)
 }) {
   const A = AUTH_TX[locale];
   const [mode, setMode] = useState<"login" | "signup">("login");
@@ -57,11 +58,15 @@ export default function AccountPanel({
   const info: Info = { nickname: nick.trim().slice(0, 20), country, interests: likes, resident };
 
   return (
-    <section className={`${s.hud} ${s.avatarPanel}`}>
-      <button className={s.x} onClick={onClose} aria-label={t("close")}>
-        ✕
-      </button>
-      <h4>👤 {t("account")}</h4>
+    <section className={`${s.hud} ${s.avatarPanel} ${bare ? s.flat : ""}`}>
+      {!bare && (
+        <>
+          <button className={s.x} onClick={onClose} aria-label={t("close")}>
+            ✕
+          </button>
+          <h4>👤 {t("account")}</h4>
+        </>
+      )}
       {extra}
 
       {!email ? (

@@ -4,13 +4,13 @@ import { useEffect, useState } from "react";
 import { getArea } from "@/lib/areas";
 import { areaTips, tipsReady, type LocalTip } from "@/lib/localTips";
 import { LG_TX, TipList } from "../LocalGuide";
-import g from "../LocalGuide.module.css";
-import { useAppText } from "./appText";
 import type { Focus } from "./shared";
-import a from "./App.module.css";
+import { areaHead, useUi } from "./uiText";
+import u from "./ui.module.css";
+import s from "./Info.module.css";
 
 export function LocalTipsBox({ area, goMap, onWrite }: { area: string; goMap: (f: Focus) => void; onWrite?: () => void }) {
-  const { l } = useAppText();
+  const { l, v } = useUi();
   const T = LG_TX[l];
   const [got, setGot] = useState<{ area: string; list: LocalTip[] } | null>(null);
   useEffect(() => {
@@ -24,22 +24,18 @@ export function LocalTipsBox({ area, goMap, onWrite }: { area: string; goMap: (f
   }, [area]);
   if (!got || got.area !== area) return null;
   return (
-    <section className={a.sec}>
-      <div className={a.secHead}>
-        <h3 className={a.h3}>🏡 {T.listH}</h3>
-      </div>
-      <div className={a.planBox}>
-        {got.list.length > 0 ? (
-          <TipList key={area} locale={l} tips={got.list} onMap={(t) => t.lat != null && t.lon != null && goMap({ id: t.place_id ?? `tip-${t.id}`, area: t.area, lat: t.lat, lon: t.lon, name: t.place ?? t.title })} />
-        ) : (
-          <p>{T.empty(getArea(area).name[l].split(/\s*[·・]\s*/)[0])}</p>
-        )}
-        {onWrite && (
-          <button className={g.go} onClick={onWrite}>
-            ＋ {T.write}
-          </button>
-        )}
-      </div>
+    <section className={s.tips}>
+      <h2>{v.tipsH}</h2>
+      {got.list.length > 0 ? (
+        <TipList key={area} locale={l} tips={got.list} onMap={(t) => t.lat != null && t.lon != null && goMap({ id: t.place_id ?? `tip-${t.id}`, area: t.area, lat: t.lat, lon: t.lon, name: t.place ?? t.title })} />
+      ) : (
+        <p>{T.empty(areaHead(getArea(area).name[l]))}</p>
+      )}
+      {onWrite && (
+        <button type="button" className={`${u.cta} ${u.dark}`} onClick={onWrite}>
+          {T.write}
+        </button>
+      )}
     </section>
   );
 }

@@ -78,7 +78,7 @@ const dowName = (d: string, l: Locale) => {
 };
 
 export default function TripPlan({
-  locale, t, events, yts, defaultLikes, onPlace, onEvent, onYt, onDay, calendarSlot,
+  locale, t, events, yts, defaultLikes, onPlace, onEvent, onYt, onDay, calendarSlot, bare,
 }: {
   locale: Locale;
   t: (k: DictKey) => string;
@@ -91,8 +91,10 @@ export default function TripPlan({
   onDay: (d: TripDay, title: string) => void;
   /** 나중에: 여행 일정을 내 캘린더에 넣는 버튼 (.ics) */
   calendarSlot?: (trip: Trip) => ReactNode;
+  /** 새 내 정보 탭: 제목·테두리는 바깥 창이 그림 */
+  bare?: boolean;
 }) {
-  const T = TX[locale];
+  const T = TX[locale], box = bare ? `${tp.box} ${tp.bare}` : tp.box;
   const [today] = useState(todayKST);
   const [trip, setTrip] = useState<Trip | null>(() => (typeof window === "undefined" ? null : loadTrip()));
   const [form, setForm] = useState<Trip | null>(null);
@@ -112,8 +114,8 @@ export default function TripPlan({
     const stays = AREAS.filter((a) => form.cities.includes(cityOf(a)));
     const set = (p: Partial<Trip>) => setForm({ ...form, ...p });
     return (
-      <div className={tp.box}>
-        <h5>🧳 {T.h}</h5>
+      <div className={box}>
+        {!bare && <h5>🧳 {T.h}</h5>}
         <div className={tp.field}>
           <span>{T.city}</span>
           <div className={s.avChips} style={{ flexWrap: "wrap" }}>
@@ -204,8 +206,8 @@ export default function TripPlan({
 
   if (!trip || !plan) {
     return (
-      <div className={tp.box}>
-        <h5>🧳 {T.h}</h5>
+      <div className={box}>
+        {!bare && <h5>🧳 {T.h}</h5>}
         <button className={tp.addBtn} onClick={startForm}>
           {T.add}
         </button>
@@ -221,9 +223,10 @@ export default function TripPlan({
   const shown = open ?? auto;
 
   return (
-    <div className={tp.box}>
+    <div className={box}>
       <h5>
-        🧳 {T.h} <small className={tp.badge}>{status}</small>
+        {!bare && `🧳 ${T.h} `}
+        <small className={tp.badge}>{status}</small>
       </h5>
       <p className={tp.sum}>
         <b>{trip.cities.map(cityName).join(" → ")}</b> · {md(trip.start, locale)} – {md(trip.end, locale)} · {T.nights(nights)}

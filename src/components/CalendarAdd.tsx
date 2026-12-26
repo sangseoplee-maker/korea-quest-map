@@ -40,8 +40,8 @@ export function courseSchedule(stops: CourseStop[], date: string, start: string)
 }
 
 type Props =
-  | { kind: "course"; locale: Locale; name: string; emoji?: string; tip?: string; stops: CourseStop[]; id: string; className?: string }
-  | { kind: "event"; locale: Locale; e: CultureEvent; className?: string };
+  | { kind: "course"; locale: Locale; name: string; emoji?: string; tip?: string; stops: CourseStop[]; id: string; className?: string; label?: string }
+  | { kind: "event"; locale: Locale; e: CultureEvent; className?: string; label?: string };
 
 export default function CalendarAdd(props: Props) {
   const { locale } = props;
@@ -59,7 +59,7 @@ export default function CalendarAdd(props: Props) {
           setOpen(true);
         }}
       >
-        📅 {t.btn}
+        {props.label ?? `📅 ${t.btn}`}
       </button>
       {open && <CalendarSheet {...props} onClose={() => setOpen(false)} />}
     </>

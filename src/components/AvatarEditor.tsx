@@ -12,8 +12,9 @@ export interface AvatarLabels {
 
 /** 아바타 꾸미기: 큰 미리보기로 고르기(AvatarStudio) + 이름·내 위치·위치 공유 */
 export default function AvatarEditor({
-  look, locale, labels, onChange, onClose, onLocate, share, onShare,
+  look, locale, labels, onChange, onClose, onLocate, share, onShare, bare,
 }: {
+  bare?: boolean; // 내 정보 탭 안에 넣을 때 (창 틀·제목·✕ 없이)
   share?: boolean; // undefined면 공유 기능 없음
   onShare: (on: boolean) => void;
   look: AvatarLook;
@@ -24,11 +25,15 @@ export default function AvatarEditor({
   onLocate: () => void;
 }) {
   return (
-    <section className={`${s.hud} ${s.avatarPanel}`}>
-      <button className={s.x} onClick={onClose} aria-label={labels.close}>
-        ✕
-      </button>
-      <h4>🧑‍🎨 {labels.title}</h4>
+    <section className={`${s.hud} ${s.avatarPanel} ${bare ? s.flat : ""}`}>
+      {!bare && (
+        <>
+          <button className={s.x} onClick={onClose} aria-label={labels.close}>
+            ✕
+          </button>
+          <h4>🧑‍🎨 {labels.title}</h4>
+        </>
+      )}
       <AvatarStudio look={look} locale={locale} onChange={onChange} />
       <div className={s.avSide}>
         <label className={s.col}>

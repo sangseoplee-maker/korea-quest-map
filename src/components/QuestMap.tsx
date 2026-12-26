@@ -3,6 +3,7 @@
 import { FX_DEFAULT, FX_KEYS, type FxOpts } from "./map/fx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AREAS, DEFAULT_AREA, getArea, areaOrigin, areaExtent, toLocal, fromLocal } from "@/lib/areas";
 import { DICT, LOCALES, LOCALE_LABEL, type DictKey, type Locale } from "@/lib/i18n";
@@ -22,12 +23,14 @@ import { BIZ_ICON, publicMerchants, type BizCat, type Coupon, type PublicMerchan
 import AccountPanel, { type SignedUp } from "./AccountPanel";
 import { applyPush, couponSeen, loadPrefs, pushSupport, recentNotices, updatePushArea, updatePushCell, type Notice, type PushPrefs } from "@/lib/push";
 import { flag, loadProfile, saveProfile, suggestLook, watchSession, type Profile } from "@/lib/account";
-import { loadLook, randomLook, saveLook, type AvatarLook } from "@/lib/avatar";
+import { DEFAULT_LOOK, loadLook, randomLook, saveLook, type AvatarLook } from "@/lib/avatar";
 import { leavePresence, presenceReady, publishPresence, snapToCell, type Neighbor } from "@/lib/presence";
 import { BAG_TX } from "@/lib/bagText";
 import { NOTE, SIGN } from "@/lib/giftTalk";
 import { claimDrop, loadKept, saveKept, type KeptDrop, dropPos, myCoupons, PICK_RANGE, redeem, type DropItem, type MyCoupon } from "@/lib/drops";
 import CouponWallet from "./CouponWallet";
+import MeScreen from "./app/MeScreen";
+import { introBusy } from "@/lib/introState";
 import SearchPanel from "./SearchPanel";
 import { Ico } from "./Ico";
 import TripPlan from "./TripPlan";
@@ -335,6 +338,11 @@ const APP_LINK: Record<Locale, { talk: (n: number) => string; write: string; inf
 export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLinks }) {
   const t = useCallback((k: DictKey) => DICT[locale][k], [locale]);
   const router = useRouter();
+  const me = app?.me; // 새 탭 화면: 내 정보를 지도 안 창 대신 그 탭에 그림
+  const meRef = useRef(me);
+  useEffect(() => {
+    meRef.current = me;
+  }, [me]);
   const appSeg = app ? (app.seg ?? "app/") : ""; // 언어를 바꿔도 탭 화면은 탭 화면으로
   const hostRef = useRef<HTMLDivElement>(null);
   const ctrlRef = useRef<SceneController | null>(null);
@@ -390,6 +398,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const [dio, setDio] = useState<{ id: string; name: string; nameKo: string; night: boolean } | null>(null); // 카드의 '디오라마로 보기' 창
   const [stampLog, setStampLog] = useState<StampLogMap>({}); // 스탬프 찍은 때·곳 (내 정보에서 보기)
   const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account" | "wallet" | "community" | "report" | "search" | "hot" | "fest" | "plan">("none");
+  /** 회원·아바타 화면 열기: 탭 화면에선 내 정보 탭, 예전 화면·탭 없는 지도에선 지도 위 창 */
+  const showMe = (what: "account" | "avatar") => (meRef.current ? meRef.current.open(what === "avatar" ? "look" : "account") : setPanel(what));
   // 도시 대형 축제 (예: 서울윈터페스티벌): 기간 중에만 칩·패널·지도 연출
   const [festToday] = useState(todayKST);
   const fest = useMemo(() => festivalNow(festToday), [festToday]);
@@ -906,7 +916,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     try {
       if (localStorage.getItem("kqm-citylive") === "0") setCityOn(false);
       if (localStorage.getItem("kqm-ctl") === "0") setCtlOpen(false);
-      if (!localStorage.getItem("kqm-guide-v1")) setGuide("how");
+      if (!localStorage.getItem("kqm-guide-v1") && !introBusy()) setGuide("how");
     } catch {}
     const prog = load<{ ids: string[]; foods: string[] }>("kqm-progress", { ids: [], foods: [] });
     setStamps(prog.ids);
@@ -981,7 +991,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       if (typeof prof.prefs.share === "boolean") lp.share = prof.prefs.share;
       if (Object.keys(lp).length) setSettings((st) => ({ ...st, ...lp }));
       // 처음 가입했으면 내 정보부터
-      if (!prof.nickname) setPanel("account");
+      if (!prof.nickname) showMe("account");
     })
       .then((u) => {
         if (dead) u();
@@ -1753,7 +1763,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
 
   /** 골목 걷기 시작: 내 실제 위치가 지도 안이면 거기서(다른 지역이면 그 지역으로 옮겨서), 아니면 화면 가운데서 */
   // 장소 카드 '걸어보기': 그 장소 앞 길에서 장소를 바라보며 골목 걷기 시작 (디오라마 보기가 아니면 디오라마로 바꾼 뒤)
-  const walkAtPlace = (p: { lat: number; lon: number; name: string }) => {
+  const walkAtPlace = (p: { lat: number; lon: number; name: string; id?: string }) => {
     setSel(null);
     setPanel("none");
     const go = () => {
@@ -1761,7 +1771,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       if (!c) return;
       if (walking) c.setWalk(false);
       c.setWalk(true, { lat: p.lat, lon: p.lon, look: true, market: MARKET_NAME.test(p.name) });
-      flash(`🚶 ${p.name}`, 2400);
+      flash(`🚶 ${PLACES.find((x) => x.id === p.id)?.name[L] ?? p.name}`, 2400);
     };
     // 지금 지역 지도 밖 장소면 그 지역을 열고 그 자리에서 시작
     if (!inBbox(p, area.bbox)) {
@@ -1871,8 +1881,13 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     changeLook(l);
     // 복구 이메일을 적었으면 계정 화면에 남아서 인증 코드를 넣게
     setRecoverySent(r.recovery === "sent");
-    setPanel(r.recovery ? "account" : "none");
-    flash(`🎉 ${t("welcomeAboard")}`, 3500);
+    if (me) {
+      me.open(r.recovery ? "account" : null);
+      me.toast(t("welcomeAboard"));
+    } else {
+      setPanel(r.recovery ? "account" : "none");
+      flash(`🎉 ${t("welcomeAboard")}`, 3500);
+    }
     if (r.location && meModeRef.current === "off") window.setTimeout(locate, 600);
   };
 
@@ -1880,7 +1895,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   useEffect(() => {
     if (!ready || loading) return;
     try {
-      if (localStorage.getItem("kqm-tip-gesture") || !window.matchMedia("(pointer: coarse)").matches) return;
+      if (introBusy() || localStorage.getItem("kqm-tip-gesture") || !window.matchMedia("(pointer: coarse)").matches) return;
       localStorage.setItem("kqm-tip-gesture", "1");
     } catch {
       return;
@@ -1893,6 +1908,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   // ───────── 검색: 고르면 그 지역으로 가서 핀을 열어 줌
   useEffect(() => {
     pickRef.current = onSearchPick;
+    walkRef.current = walkAtPlace;
   });
   const applyPick = (h: SearchHit) => {
     const pin =
@@ -1935,10 +1951,12 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   };
   // 앱 셸(/app)의 다른 탭에서 "지도에서 보기" → 이 장소로 이동
   const pickRef = useRef<(h: SearchHit) => void>(() => {});
+  const walkRef = useRef<(p: { id: string; lat: number; lon: number; name: string }) => void>(() => {}); // 관광정보 탭의 '걸어보기'
   useEffect(() => {
     const on = (e: Event) => {
-      const d = (e as CustomEvent<{ id: string; area: string; lat: number; lon: number; name?: string; kind?: "area" | "place" }>).detail;
+      const d = (e as CustomEvent<{ id: string; area: string; lat: number; lon: number; name?: string; kind?: "area" | "place"; walk?: boolean }>).detail;
       if (!d) return;
+      if (d.walk) return walkRef.current({ id: d.id, lat: d.lat, lon: d.lon, name: d.name ?? "" });
       pickRef.current({ key: `ext-${d.id}`, kind: d.kind === "area" ? "area" : "place", id: d.id, area: d.area, lat: d.lat, lon: d.lon, names: { ko: d.name ?? "" }, icon: "", norm: "", cho: "", boost: 0 } as SearchHit);
     };
     window.addEventListener("kqm-focus", on);
@@ -2046,7 +2064,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     if (!sel || !likeable) return;
     if (!uid) {
       flash(`🔒 ${t("likeLogin")}`, 2200);
-      setPanel("account");
+      showMe("account");
       return;
     }
     const cur0 = like && like.id === sel.id ? like : { id: sel.id, n: 0, mine: false };
@@ -2625,6 +2643,115 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     };
   });
 
+  // ── 지도 위 창과 내 정보 탭이 같이 쓰는 것
+  const canClaim = (k: KeptDrop) => meMode === "gps" && !!gpsRef.current && nearM(k, gpsRef.current) <= PICK_RANGE;
+  const claimKept = (k: KeptDrop) => {
+    setPanel("none");
+    void grab(k);
+  };
+  const whereKept = (k: KeptDrop) => {
+    setPanel("none");
+    ctrlRef.current?.setWalk(false);
+    if (k.area !== area.id) setAreaId(k.area);
+    else window.setTimeout(() => ctrlRef.current?.focus(k.id), 60);
+  };
+  const redeemCoupon = async (c: MyCoupon) => {
+    const e = demo ? null : await redeem(c.id);
+    if (e) return t("dropErr");
+    setWallet((w) => w.map((x) => (x.id === c.id ? { ...x, used_at: new Date().toISOString() } : x)));
+    return null;
+  };
+  const shopOf = (c: MyCoupon) => {
+    setPanel("none");
+    if (c.area && c.area !== area.id) setAreaId(c.area);
+    const pin = pins.find((p) => p.biz && Math.abs(p.lat - c.lat) < 1e-6 && Math.abs(p.lon - c.lon) < 1e-6);
+    if (pin) pick(pin);
+  };
+  const walletLabels = {
+    wallet: t("wallet"), walletEmpty: t("walletEmpty"), useAtShop: t("useAtShop"), usedMark: t("usedMark"), showStaff: t("showStaff"),
+    markUsed: t("markUsed"), confirmUse: t("confirmUse"), until: t("until"), goShop: t("goShop"), close: t("close"),
+  };
+  /** 여행 일정. via: 지도로 가는 일을 하는 법 (내 정보 탭에서는 지도 탭으로 옮긴 다음) */
+  const tripPlan = (via: (f: () => void) => void, bare = false) => (
+    <TripPlan
+      bare={bare}
+      locale={L}
+      t={t}
+      events={events}
+      yts={yts.items}
+      defaultLikes={profile?.interests}
+      onPlace={(p) => via(() => goTripPlace(p))}
+      onEvent={(e) => via(() => goTripEvent(e))}
+      onYt={(y) => via(() => goYt(y))}
+      onDay={(d, n) => via(() => goTripDay(d, n))}
+    />
+  );
+  const accountPanel = (bare: boolean) => (
+    <AccountPanel
+      key={`${email ?? ""}-${profile ? 1 : 0}`}
+      locale={L}
+      t={t}
+      email={email}
+      profile={profile}
+      helper={bare ? me?.sheet === "helper" : acctHelp}
+      bare={bare}
+      extra={bare ? undefined : (
+        <>
+          <AvatarStudio card look={look} locale={L} onChange={changeLook} />
+          {tripPlan((f) => f())}
+          <StampLog rows={stampRows()} locale={L} onOpen={openStamp} />
+        </>
+      )}
+      onSave={async (info) => {
+        const uid = uidRef.current;
+        if (!uid) return null;
+        const e = await saveProfile(uid, info);
+        if (!e) {
+          setProfile((p) => (p ? { ...p, ...info } : p));
+          if (look) changeLook({ ...look, name: info.nickname || look.name, flag: info.country || undefined });
+        }
+        return e;
+      }}
+      onSuggest={(info) => {
+        const uid = uidRef.current;
+        if (uid) {
+          void saveProfile(uid, info);
+          setProfile((p) => (p ? { ...p, ...info } : p));
+        }
+        changeLook(suggestLook(look ?? loadLook() ?? randomLook(""), info));
+        showMe("avatar");
+      }}
+      onSignedUp={onSignedUp}
+      recoverySent={recoverySent}
+      onEditAvatar={() => {
+        ensureLook();
+        showMe("avatar");
+      }}
+      onClose={() => (me ? me.open(null) : setPanel("none"))}
+    />
+  );
+  const avatarPanel = (bare: boolean) => (
+    <AvatarEditor
+      bare={bare}
+      look={look ?? DEFAULT_LOOK}
+      locale={L}
+      share={presenceReady ? settings.share : undefined}
+      onShare={toggleShare}
+      labels={{
+        title: t("avatar"), name: t("name"), random: t("random"),
+        done: t("done"), myLoc: t("myLoc"), privacy: t("locPrivacy"), close: t("close"), share: t("share"), shareHint: t("shareHint"),
+      }}
+      onChange={changeLook}
+      onClose={() => (me ? me.open(null) : setPanel("none"))}
+      onLocate={() => {
+        const go = () => (meMode === "off" ? locate() : ctrlRef.current?.focusMe());
+        setPanel("none");
+        if (me) me.toMap(go);
+        else go();
+      }}
+    />
+  );
+
   return (
     <div className={`${s.root} ${night ? s.night : ""} ${hudOn ? "" : s.hudOff} ${walking && !hudOn ? s.walkOff : ""}`}>
       <div ref={hostRef} className={s.canvasHost} />
@@ -2849,7 +2976,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
             </select>
           </label>
         </header>
-        <div className={`${s.hud} ${s.xpPill}`} role="button" tabIndex={0} title={t("account")} onClick={() => setPanel(panel === "account" || panel === "avatar" ? "none" : "account")}>
+        <div className={`${s.hud} ${s.xpPill}`} role="button" tabIndex={0} title={t("account")} onClick={() => (me ? me.open() : setPanel(panel === "account" || panel === "avatar" ? "none" : "account"))}>
           <span className={s.xpAv}>{email ? flag(profile?.country ?? "") || "👤" : "🧑‍🎨"}</span>
           <span className={s.xpTxt}>
             <b>
@@ -3854,7 +3981,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           nickname={profile?.nickname ?? ""}
           open={commOpen}
           center={() => ctrlRef.current?.centerLatLon() ?? null}
-          onLogin={() => setPanel("account")}
+          onLogin={() => showMe("account")}
           onFocus={(lat, lon) => {
             ctrlRef.current?.focusAt(lat, lon);
             if (window.innerWidth < 700) setPanel("none");
@@ -3869,35 +3996,14 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         <CouponWallet
           list={wallet}
           kept={kept}
-          canClaim={(k) => meMode === "gps" && !!gpsRef.current && nearM(k, gpsRef.current) <= PICK_RANGE}
-          onClaim={(k) => {
-            setPanel("none");
-            void grab(k);
-          }}
-          onKeptWhere={(k) => {
-            setPanel("none");
-            ctrlRef.current?.setWalk(false);
-            if (k.area !== area.id) setAreaId(k.area);
-            else window.setTimeout(() => ctrlRef.current?.focus(k.id), 60);
-          }}
+          canClaim={canClaim}
+          onClaim={claimKept}
+          onKeptWhere={whereKept}
           onDiscard={(k) => keep((l) => l.filter((x) => x.id !== k.id))}
           locale={L}
-          labels={{
-            wallet: t("wallet"), walletEmpty: t("walletEmpty"), useAtShop: t("useAtShop"), usedMark: t("usedMark"), showStaff: t("showStaff"),
-            markUsed: t("markUsed"), confirmUse: t("confirmUse"), until: t("until"), goShop: t("goShop"), close: t("close"),
-          }}
-          onUse={async (c) => {
-            const e = demo ? null : await redeem(c.id);
-            if (e) return t("dropErr");
-            setWallet((w) => w.map((x) => (x.id === c.id ? { ...x, used_at: new Date().toISOString() } : x)));
-            return null;
-          }}
-          onShop={(c) => {
-            setPanel("none");
-            if (c.area && c.area !== area.id) setAreaId(c.area);
-            const pin = pins.find((p) => p.biz && Math.abs(p.lat - c.lat) < 1e-6 && Math.abs(p.lon - c.lon) < 1e-6);
-            if (pin) pick(pin);
-          }}
+          labels={walletLabels}
+          onUse={redeemCoupon}
+          onShop={shopOf}
           onClose={() => setPanel("none")}
         />
       )}
@@ -3919,79 +4025,44 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         </div>
       )}
 
-      {panel === "account" && (
-        <AccountPanel
-          key={`${email ?? ""}-${profile ? 1 : 0}`}
-          locale={L}
-          t={t}
-          email={email}
-          profile={profile}
-          helper={acctHelp}
-          extra={
-            <>
-              <AvatarStudio card look={look} locale={L} onChange={changeLook} />
-              <TripPlan
-                locale={L}
-                t={t}
-                events={events}
-                yts={yts.items}
-                defaultLikes={profile?.interests}
-                onPlace={goTripPlace}
-                onEvent={goTripEvent}
-                onYt={goYt}
-                onDay={goTripDay}
-              />
-              <StampLog rows={stampRows()} locale={L} onOpen={openStamp} />
-            </>
-          }
-          onSave={async (info) => {
-            const uid = uidRef.current;
-            if (!uid) return null;
-            const e = await saveProfile(uid, info);
-            if (!e) {
-              setProfile((p) => (p ? { ...p, ...info } : p));
-              if (look) changeLook({ ...look, name: info.nickname || look.name, flag: info.country || undefined });
-            }
-            return e;
-          }}
-          onSuggest={(info) => {
-            const uid = uidRef.current;
-            if (uid) {
-              void saveProfile(uid, info);
-              setProfile((p) => (p ? { ...p, ...info } : p));
-            }
-            changeLook(suggestLook(look ?? loadLook() ?? randomLook(""), info));
-            setPanel("avatar");
-          }}
-          onSignedUp={onSignedUp}
-          recoverySent={recoverySent}
-          onEditAvatar={() => {
-            ensureLook();
-            setPanel("avatar");
-          }}
-          onClose={() => setPanel("none")}
-        />
-      )}
-
-      {panel === "avatar" && look && (
-        <AvatarEditor
-          look={look}
-          locale={L}
-          share={presenceReady ? settings.share : undefined}
-          onShare={toggleShare}
-          labels={{
-            title: t("avatar"), name: t("name"), random: t("random"),
-            done: t("done"), myLoc: t("myLoc"), privacy: t("locPrivacy"), close: t("close"), share: t("share"), shareHint: t("shareHint"),
-          }}
-          onChange={changeLook}
-          onClose={() => setPanel("none")}
-          onLocate={() => {
-            setPanel("none");
-            if (meMode === "off") locate();
-            else ctrlRef.current?.focusMe();
-          }}
-        />
-      )}
+      {panel === "account" && accountPanel(false)}
+      {panel === "avatar" && look && avatarPanel(false)}
+      {me?.el &&
+        createPortal(
+          <MeScreen
+            me={me}
+            name={profile?.nickname || look?.name || ""}
+            level={level}
+            signedIn={!!email}
+            look={look}
+            onLook={changeLook}
+            baseLook={() => loadLook() ?? randomLook("")}
+            stamps={stampRows()}
+            onStamp={(r) => me.toMap(() => openStamp(r))}
+            onGoal={(id) => {
+              const p = PLACES.find((x) => x.id === id);
+              if (p) me.toMap(() => goTripPlace(p));
+            }}
+            wallet={wallet}
+            kept={kept}
+            canClaim={canClaim}
+            onClaim={(k) => me.toMap(() => claimKept(k))}
+            onWhere={(k) => me.toMap(() => whereKept(k))}
+            onDiscard={(k) => keep((l) => l.filter((x) => x.id !== k.id))}
+            onUse={redeemCoupon}
+            onShop={(c) => me.toMap(() => shopOf(c))}
+            walletLabels={walletLabels}
+            sheets={{
+              account: () => accountPanel(true),
+              helper: () => accountPanel(true),
+              look: () => avatarPanel(true),
+              trip: () => <div className={`${s.hud} ${s.flat}`}>{tripPlan((f) => me.toMap(f), true)}</div>,
+            }}
+            onSettings={() => me.toMap(() => setPanel("settings"))}
+            langHref={(x) => `/${x}/${appSeg}?area=${area.id}`}
+          />,
+          me.el,
+        )}
 
       {toast && <div className={`${s.hud} ${s.toast}`}>{toast}</div>}
       {fly && <AreaFlyIn key={fly.n} areaId={fly.id} locale={L} onDone={() => setFly(null)} />}

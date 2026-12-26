@@ -67,6 +67,7 @@ function seed(store: Storage, locale: Locale) {
   const put = (k: string, v: unknown) => store.setItem(k, typeof v === "string" ? v : JSON.stringify(v));
   put("kqm-auth", demoSession());
   put("kqm-guide-v1", "1"); // 첫 방문 사용법 창은 건너뜀
+  put("kqm-intro-v1", "1"); // 인트로도 건너뜀 (내 정보에서 다시 볼 수 있음)
   const today = todayKST();
   const trip: Trip = { cities: ["seoul", "busan"], start: addDays(today, 3), end: addDays(today, 7), stay: "gyeongbok", likes: ["culture", "food"] };
   put("kqm-trip", trip);

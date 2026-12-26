@@ -1,195 +1,249 @@
 "use client";
-// 앱 프로토타입: 하단 탭 (지도 · 커뮤니티 · 관광정보 · 내 정보)
-// 출시 전 정리: 커뮤니티 탭은 아직 예시 글(더미)이라 COMMUNITY_ON으로 켜고 끔. 끄면 지도 카드의 '이곳 이야기·글쓰기'도 숨김.
-// 내 정보는 지도 안의 진짜 계정 패널(로그인·스탬프·탈퇴)을 연다(예시 쿠폰·가짜 스크랩이 든 MyTab은 안 씀).
-// 지도 탭은 지금까지 만든 지도 앱(QuestMap)을 그대로 넣고, 다른 탭에 가도 계속 살아 있게 둔다.
-// 탭 ↔ 지도 잇기(links.ts): 탭 항목 → 지도 핀 카드, 지도 장소 카드 → 이곳 이야기·글쓰기·주변 관광정보,
-// 지도 지역이 바뀌면 관광정보 탭 지역도 따라감.
+// 출시 화면 틀: 지도 · 커뮤니티 · 관광정보 · 내 정보 (휴대폰은 아래 막대, 넓은 화면은 왼쪽 기둥) + 첫 방문 인트로
+// - 지도 탭은 지도 앱(QuestMap)을 그대로 넣고, 다른 탭에 가도 살아 있게 둠(그리기만 멈춤)
+// - 다른 탭은 처음 눌렀을 때 만들고 그 뒤로는 두어 스크롤·고른 것이 남음
+// - 내 정보는 지도가 가진 자료(로그인·도장·쿠폰)로 그리므로 자리(me.el)만 만들어 지도에 넘김
+// - 탭 ↔ 지도 잇기는 links.ts. 예전 화면은 ./old/ (주소 /app-old/)
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AnyCourse } from "@/lib/courses";
 import type { Locale } from "@/lib/i18n";
-import type { PostKind } from "@/lib/protoData";
+import { introDone, introReplay, useIntro } from "@/lib/introState";
 import { useProto } from "@/lib/protoStore";
 import QuestMap from "../QuestMap";
-import CommunityTab, { usePosts } from "./CommunityTab";
+import CommunityTab, { type WriteReq } from "./CommunityTab";
+import { DetailHost, useDetail } from "./Detail";
+import { NameGate } from "./Gate";
 import InfoTab from "./InfoTab";
+import Intro from "./Intro";
 import { APP_TEXT, AppLocale } from "./appText";
-import { postIndex, postsAbout, type AppLinks, type PlaceRef } from "./links";
+import { postIndex, postsAbout, type AppLinks, type MeSheet, type PlaceRef } from "./links";
+import { usePosts } from "./posts";
 import type { Focus, Tab } from "./shared";
-import a from "./App.module.css";
+import { useUi } from "./uiText";
+import u from "./ui.module.css";
 
-const ICONS: Record<Tab, React.ReactNode> = {
-  map: <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14" />,
-  community: <path d="M4 5h16v11H9l-5 4z" />,
-  info: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 11v6M12 7.5v.5" />
-    </>
-  ),
-  me: (
-    <>
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 21c1-4 4-6 8-6s7 2 8 6" />
-    </>
-  ),
+const ICONS: Record<Tab, string> = {
+  map: "M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14",
+  community: "M4 5h16v11H9l-5 4z",
+  info: "M6 3h12v18l-6-4-6 4z",
+  me: "M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4 21c1-4 4-6 8-6s7 2 8 6",
 };
 /** 커뮤니티 탭 보이기 (2026-12-22 사용자 결정: 출시 앱에 남김) */
 const COMMUNITY_ON = true;
 const TABS: Tab[] = COMMUNITY_ON ? ["map", "community", "info", "me"] : ["map", "info", "me"];
 
-export default function AppShell({ locale, seg }: { locale: Locale; seg?: string }) {
-  const st = useProto();
+const HEAD = "family=Hahmlet:wght@700;800";
+const FONT: Record<Locale, string> = {
+  ko: `${HEAD}&family=IBM+Plex+Sans+KR:wght@400;500;600;700`,
+  en: `${HEAD}&family=IBM+Plex+Sans+KR:wght@400;500;600;700`,
+  zh: `family=Noto+Serif+SC:wght@700;800`,
+  ja: `family=Shippori+Mincho:wght@700;800&family=IBM+Plex+Sans+JP:wght@400;500;600;700`,
+};
+
+const scroller = (k: Tab) => document.querySelector(`[data-tab="${k}"] > [data-scroll]`);
+
+export default function AppShell({ locale, seg = "app/" }: { locale: Locale; seg?: string }) {
+  return (
+    <AppLocale.Provider value={locale}>
+      <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?${FONT[locale]}&display=swap`} precedence="default" />
+      <div className={u.shell} lang={locale}>
+        <NameGate>
+          <DetailHost>
+            <Shell locale={locale} seg={seg} />
+          </DetailHost>
+        </NameGate>
+      </div>
+    </AppLocale.Provider>
+  );
+}
+
+function Shell({ locale, seg }: { locale: Locale; seg: string }) {
+  const { v } = useUi();
   const T = APP_TEXT[locale] ?? APP_TEXT.ko;
   const LABEL: Record<Tab, string> = { map: T.tabMap, community: T.tabCommunity, info: T.tabInfo, me: T.tabMe };
-  const [tab, setTab] = useState<Tab>("map");
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [compose, setCompose] = useState<PostKind | null>(null);
+  const intro = useIntro();
+  const detail = useDetail();
+  const st = useProto(), posts = usePosts(st);
+  const [tab, setTabRaw] = useState<Tab>("map");
+  const [seen, setSeen] = useState<Tab[]>([]); // 한 번이라도 연 탭
+  const [write, setWrite] = useState<WriteReq | null>(null);
   const [infoArea, setInfoArea] = useState("gyeongbok");
   const [about, setAbout] = useState<PlaceRef | null>(null); // 커뮤니티: 이 장소 글만
-  const [composePlace, setComposePlace] = useState<PlaceRef | null>(null); // 글쓰기: 지도에서 고른 장소
-  const [near, setNear] = useState<PlaceRef | null>(null); // 관광정보: 이 장소 주변
-  const [toastMsg, setToastMsg] = useState("");
+  const [near, setNear] = useState<PlaceRef | null>(null); // 관광정보: 이 장소 둘레
+  const [meEl, setMeEl] = useState<HTMLElement | null>(null);
+  const [sheet, setSheet] = useState<MeSheet | null>(null);
+  const [toastMsg, setToastMsg] = useState<{ m: string; n: number } | null>(null);
+  const [land, setLand] = useState(false); // 인트로가 끝나고 지도가 자리를 잡는 움직임
+  // 지도는 무거우니 인트로 끝 그림이 뜬 다음부터 만듦 (내려가는 동안 끊기지 않게)
+  const [ready, setReady] = useState(false);
+  const [bye, setBye] = useState(false); // 인트로가 흐려지는 동안만 남겨 둠
   const toastT = useRef(0);
+  const mapOn = intro === "off" || ready;
+  if (intro === "off" && !ready) setReady(true); // 인트로를 다시 봐도 만들어 둔 지도는 그대로
 
   const toast = useCallback((m: string) => {
-    setToastMsg(m);
+    setToastMsg({ m, n: Date.now() });
     window.clearTimeout(toastT.current);
-    toastT.current = window.setTimeout(() => setToastMsg(""), 2200);
+    toastT.current = window.setTimeout(() => setToastMsg(null), 2600);
   }, []);
-  const goMap = useCallback((f: Focus) => {
-    setTab("map");
-    window.setTimeout(() => window.dispatchEvent(new CustomEvent("kqm-focus", { detail: f })), 80);
-  }, []);
-
-  // 관광정보 '하루 추천' → 지도에 순서대로 그리기
-  const goRoute = useCallback((c: AnyCourse) => {
-    setTab("map");
-    window.setTimeout(() => window.dispatchEvent(new CustomEvent("kqm-route", { detail: c })), 80);
-  }, []);
-
-  // 내 정보(지도 안의 계정 패널). "helper"면 동네 정보 쓰기 상자로 바로
-  const openAccount = useCallback((what?: "helper") => {
-    setTab("map");
-    window.setTimeout(() => window.dispatchEvent(new CustomEvent("kqm-open-account", { detail: what ?? null })), 80);
-  }, []);
+  const setTab = useCallback(
+    (k: Tab) => {
+      detail.drop();
+      setTabRaw(k);
+      if (k !== "map") setSeen((s) => (s.includes(k) ? s : [...s, k]));
+    },
+    [detail],
+  );
+  const toMap = useCallback(
+    (then?: () => void) => {
+      setTab("map");
+      if (then) window.setTimeout(then, 80);
+    },
+    [setTab],
+  );
+  const goMap = (f: Focus) => toMap(() => void window.dispatchEvent(new CustomEvent("kqm-focus", { detail: f })));
+  const goRoute = (c: AnyCourse) => toMap(() => void window.dispatchEvent(new CustomEvent("kqm-route", { detail: c })));
+  const openMe = useCallback(
+    (s?: MeSheet | null) => {
+      setSheet(s ?? null);
+      setTab("me");
+    },
+    [setTab],
+  );
 
   // 지도 → 탭
-  const posts = usePosts(st);
   const idx = useMemo(() => postIndex(posts), [posts]);
   const postCount = useCallback((r: PlaceRef) => postsAbout(idx, r).size, [idx]);
+  const openPosts = useCallback(
+    (r: PlaceRef) => {
+      setAbout(r);
+      setTab("community");
+    },
+    [setTab],
+  );
+  const openInfo = useCallback(
+    (r: PlaceRef) => {
+      setInfoArea(r.area);
+      setNear(r);
+      setTab("info");
+      scroller("info")?.scrollTo({ top: 0 });
+    },
+    [setTab],
+  );
+  const replay = useCallback(() => toMap(introReplay), [toMap]);
   const app = useMemo<AppLinks>(
     () => ({
       seg,
       ...(COMMUNITY_ON
         ? {
             postCount,
-            openPosts: (r: PlaceRef) => {
-              setAbout(r);
-              setOpenId(null);
-              setTab("community");
-            },
+            openPosts,
             write: (r: PlaceRef) => {
-              setOpenId(null);
-              setComposePlace(r);
-              setCompose("review");
+              setWrite({ kind: "review", place: r });
               setTab("community");
             },
           }
         : {}),
-      openInfo: (r) => {
-        setInfoArea(r.area);
-        setNear(r);
-        setTab("info");
-      },
+      openInfo,
       onArea: (id) => {
         setInfoArea(id);
         setNear((n) => (n && n.area !== id ? null : n));
       },
+      me: { el: meEl, on: tab === "me", sheet, open: openMe, toMap, toast, replay },
     }),
-    [postCount, seg],
+    [seg, postCount, openPosts, openInfo, setTab, meEl, tab, sheet, openMe, toMap, toast, replay],
   );
+  const away = tab !== "map" || intro !== "off";
   useEffect(() => {
-    (window as Window & { __kqmPaused?: boolean }).__kqmPaused = tab !== "map";
-    window.dispatchEvent(new CustomEvent("kqm-pause", { detail: tab !== "map" }));
-  }, [tab]);
+    (window as Window & { __kqmPaused?: boolean }).__kqmPaused = away;
+    window.dispatchEvent(new CustomEvent("kqm-pause", { detail: away }));
+  }, [away]);
+
+  const leave = (to: "map" | "login") => {
+    setBye(true);
+    setLand(true);
+    introDone();
+    window.setTimeout(() => setBye(false), 420);
+    if (to === "login") openMe("account");
+    else {
+      setTab("map");
+      window.setTimeout(() => toast(v.welcomeMap), 700);
+    }
+  };
+  const tap = (k: Tab) => {
+    if (k !== tab) {
+      if (k === "me") setSheet(null);
+      return setTab(k);
+    }
+    // 보고 있는 탭을 다시 누르면 맨 위로
+    detail.close();
+    if (k === "me") setSheet(null);
+    if (k === "community") setAbout(null);
+    scroller(k)?.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+  const view = (k: Tab) => ({
+    className: `${u.view} ${u.ui} ${tab === k ? u.on : ""}`,
+    inert: tab !== k,
+    "aria-label": LABEL[k],
+    "data-tab": k,
+  });
+  const cover = intro === "on" || intro === "ask" || bye;
 
   return (
-    <AppLocale.Provider value={locale}>
-      <div className={a.shell}>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gothic+A1:wght@400;600;800&display=swap" precedence="default" />
-        {/* 지도: 항상 그려 두고, 다른 탭일 땐 위에 덮기만 함 (지도 상태·카메라 유지) */}
-        <div className={a.mapWrap} inert={tab !== "map"} aria-hidden={tab !== "map"}>
-          <QuestMap locale={locale} app={app} />
+    <>
+      <div style={{ display: "contents" }} inert={cover && !bye}>
+        {/* 지도: 다른 탭일 땐 위에 덮기만 함 (지도 상태·카메라 유지) */}
+        <div className={`${u.map} ${land && intro === "off" ? u.land : ""}`} inert={tab !== "map"} aria-hidden={tab !== "map"}>
+          {mapOn && <QuestMap locale={locale} app={app} />}
         </div>
-
-        {COMMUNITY_ON && tab === "community" && (
-          <CommunityTab
-            openId={openId}
-            setOpenId={setOpenId}
-            goMap={goMap}
-            toast={toast}
-            compose={compose}
-            setCompose={(k) => {
-              setCompose(k);
-              if (!k) setComposePlace(null);
-            }}
-            composePlace={composePlace}
-            about={about}
-            setAbout={setAbout}
-            openInfo={app.openInfo}
-          />
+        {COMMUNITY_ON && seen.includes("community") && (
+          <section {...view("community")}>
+            <CommunityTab goMap={goMap} toast={toast} write={write} setWrite={setWrite} about={about} setAbout={setAbout} openInfo={openInfo} />
+          </section>
         )}
-        {tab === "info" && (
-          <InfoTab
-            area={infoArea}
-            setArea={(id) => {
-              setInfoArea(id);
-              setNear(null);
-            }}
-            near={near}
-            setNear={setNear}
-            postCount={app.postCount}
-            openPosts={app.openPosts}
-            goMap={goMap}
-            goRoute={goRoute}
-            onWriteTip={() => openAccount("helper")}
-          />
-        )}
-
-        {toastMsg && (
-          <div className={a.toast} role="status">
-            {toastMsg}
-          </div>
-        )}
-
-        <nav className={a.tabbar} aria-label={T.menu}>
-          {TABS.map((k) => (
-            <button
-              key={k}
-              className={k === tab ? a.tabOn : ""}
-              aria-current={k === tab ? "page" : undefined}
-              onClick={() => {
-                if (k === "me") {
-                  // 진짜 계정 패널은 지도 안에 있음 → 지도로 가서 연다
-                  openAccount();
-                  return;
-                }
-                if (k === "community" && tab === "community") {
-                  setOpenId(null);
-                  setAbout(null);
-                }
-                setTab(k);
+        {seen.includes("info") && (
+          <section {...view("info")}>
+            <InfoTab
+              area={infoArea}
+              setArea={(id) => {
+                setInfoArea(id);
+                setNear(null);
               }}
-            >
-              <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                {ICONS[k]}
+              near={near}
+              setNear={setNear}
+              postCount={app.postCount}
+              openPosts={app.openPosts}
+              goMap={goMap}
+              goRoute={goRoute}
+              onWriteTip={() => openMe("helper")}
+            />
+          </section>
+        )}
+        {seen.includes("me") && (
+          <section {...view("me")} ref={setMeEl} />
+        )}
+        <nav className={`${u.tabs} ${u.ui}`} aria-label={T.menu} style={{ "--n": TABS.length, "--i": TABS.indexOf(tab) } as React.CSSProperties}>
+          <i aria-hidden />
+          {TABS.map((k) => (
+            <button type="button" key={k} aria-current={k === tab ? "page" : undefined} onClick={() => tap(k)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d={ICONS[k]} />
               </svg>
               {LABEL[k]}
             </button>
           ))}
         </nav>
       </div>
-    </AppLocale.Provider>
+      {cover && (
+        <div className={u.ui} style={{ display: "contents" }}>
+          <Intro locale={locale} ask={intro === "ask"} base={seg} onEnd={() => window.setTimeout(() => setReady(true), 620)} onLeave={leave} />
+        </div>
+      )}
+      {toastMsg && (
+        <div key={toastMsg.n} className={`${u.toast} ${u.ui}`} role="status">
+          {toastMsg.m}
+        </div>
+      )}
+    </>
   );
 }

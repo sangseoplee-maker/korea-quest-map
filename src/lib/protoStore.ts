@@ -97,6 +97,8 @@ function demo(): ProtoState {
 const EMPTY: ProtoState = { v: 2, user: null, posts: [], likes: [], scraps: [], comments: {}, joined: [], coupons: [], plan: [] };
 let state: ProtoState = EMPTY;
 let loaded = false;
+/** 시안·구경용·예전 화면에서만 예시 회원으로 시작. 출시 화면은 이름도 글도 빈 채로 */
+const start = () => (/\/(app-b|app-c|app-old|demo)\/?$/.test(location.pathname) ? demo() : EMPTY);
 const subs = new Set<() => void>();
 
 function ensure() {
@@ -104,9 +106,9 @@ function ensure() {
   loaded = true;
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || "null");
-    state = s?.v === 2 ? { ...EMPTY, ...s } : demo();
+    state = s?.v === 2 ? { ...EMPTY, ...s } : start();
   } catch {
-    state = demo();
+    state = start();
   }
 }
 const subscribe = (f: () => void) => {

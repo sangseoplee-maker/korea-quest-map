@@ -1,512 +1,486 @@
 "use client";
-// 커뮤니티 탭: 리뷰·팁·같이 가요·질문 피드, 상세·댓글, 글쓰기 (더미데이터 + 내 글)
-import { AuthorFace } from "./StoryAvatar";
-import { useMemo, useState } from "react";
-import { KIND_COLOR, SEED_POSTS, type PostKind, type ProtoPost } from "@/lib/protoData";
-import { isScrapped, proto, useProto, type ProtoState } from "@/lib/protoStore";
+// 커뮤니티 탭: 사진이 먼저 보이는 여행자 글. 질문은 옥색 판, 같이 가요는 쪽빛 판(빈자리는 동그라미).
+// 지역을 고르면 남는 카드가 제자리로 옮겨 가고, 카드를 누르면 그 그림이 커져 상세 화면이 됨
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PLACES } from "@/lib/places";
-import { agoL, areaNameL, areaOptsL, pickL, placeNameL, useAppText } from "./appText";
-import { areaName, findPlace, LoginSheet, postFocus, Stars, useLoginGate, type Focus } from "./shared";
-import { postIndex, postsAbout, type PlaceRef } from "./links";
+import type { PostKind, ProtoPost } from "@/lib/protoData";
+import { isScrapped, proto, useProto } from "@/lib/protoStore";
 import { DirectionsChip } from "../Directions";
-import a from "./App.module.css";
+import { agoL, areaNameL, areaOptsL, pickL, placeNameL } from "./appText";
+import { calm, ms, useDetail } from "./Detail";
+import { useName } from "./Gate";
+import { postIndex, postsAbout, type PlaceRef } from "./links";
+import { Photo } from "./Photo";
+import { isSample, postPhotos, postRef, usePosts } from "./posts";
+import { Roll, Seg, X } from "./Seg";
+import { findPlace, postFocus, type Focus } from "./shared";
+import { areaHead, useUi } from "./uiText";
+import u from "./ui.module.css";
+import s from "./Community.module.css";
 
-const KINDS: PostKind[] = ["review", "tip", "meetup", "question"];
+const KINDS: PostKind[] = ["review", "tip", "question", "meetup"];
+const RATIO = [0.8, 1.05, 0.92, 1.25, 0.86];
+const idx = (id: string) => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 5);
+const OUT = "cubic-bezier(.23,1,.32,1)", IO = "cubic-bezier(.77,0,.175,1)", SHEET = "cubic-bezier(.32,.72,0,1)";
 
-/** 더미 글 + 내 글 + 내 좋아요·댓글을 합친 목록 */
-export function usePosts(st: ProtoState): ProtoPost[] {
-  return useMemo(
-    () =>
-      [...st.posts, ...SEED_POSTS].map((p) => ({
-        ...p,
-        likes: p.likes + (st.likes.includes(p.id) ? 1 : 0),
-        joined: p.joined != null ? p.joined + (st.joined.includes(p.id) ? 1 : 0) : undefined,
-        comments: [...p.comments, ...(st.comments[p.id] ?? [])],
-      })),
-    [st],
-  );
+export interface WriteReq {
+  kind: PostKind;
+  place?: PlaceRef | null;
 }
 
-export function KindBadge({ k }: { k: PostKind }) {
-  const { t } = useAppText();
-  const [fg, bg] = KIND_COLOR[k];
+function Seats({ n, cap, me }: { n: number; cap: number; me: boolean }) {
   return (
-    <span className={a.kind} style={{ color: fg, background: bg }}>
-      {t.kind[k]}
+    <span className={s.seats} aria-hidden="true">
+      {Array.from({ length: cap }, (_, i) => (
+        <i key={i} data-s={i >= n ? "" : me && i === n - 1 ? "me" : "on"} />
+      ))}
     </span>
   );
 }
 
-/** 글이 가리키는 장소 (지도·관광정보로 넘길 때) */
-export function postRef(p: ProtoPost): PlaceRef {
-  const f = postFocus(p);
-  return f.kind === "area" ? { name: p.placeName ?? areaName(p.area), area: p.area } : { id: f.id, name: f.name ?? p.placeName ?? "", area: f.area, lat: f.lat, lon: f.lon };
-}
+export default function CommunityTab({
+  goMap,
+  toast,
+  write,
+  setWrite,
+  about,
+  setAbout,
+  openInfo,
+}: {
+  goMap: (f: Focus) => void;
+  toast: (s: string) => void;
+  write: WriteReq | null;
+  setWrite: (w: WriteReq | null) => void;
+  /** 지도 장소 카드에서 '이곳 이야기' → 이 장소 글만 */
+  about: PlaceRef | null;
+  setAbout: (r: PlaceRef | null) => void;
+  /** 글 → 관광정보 탭(그 장소 주변) */
+  openInfo?: (r: PlaceRef) => void;
+}) {
+  const { l, t, v } = useUi();
+  const st = useProto(), posts = usePosts(st), need = useName(), detail = useDetail();
+  const [area, setArea] = useState("all");
+  const [kind, setKind] = useState<PostKind | "all">("all");
+  const [sort, setSort] = useState<"new" | "hot">("new");
+  const fab = useRef<HTMLButtonElement>(null);
 
-export function PostCard({ p, st, onOpen, goMap }: { p: ProtoPost; st: ProtoState; onOpen: () => void; goMap?: (f: Focus) => void }) {
-  const { l, t } = useAppText();
-  const pn = placeNameL(p.placeName, l, p.area, p.placeId);
+  const areas = useMemo(() => {
+    const n = new Map<string, number>();
+    posts.forEach((p) => n.set(p.area, (n.get(p.area) ?? 0) + 1));
+    return [...n].sort((a, b) => b[1] - a[1]).map(([k]) => k);
+  }, [posts]);
+  const aboutIds = useMemo(() => (about ? postsAbout(postIndex(posts), about) : null), [about, posts]);
+  const list = useMemo(() => {
+    const x = posts.filter((p) => (aboutIds ? aboutIds.has(p.id) : (kind === "all" || p.kind === kind) && (area === "all" || p.area === area)));
+    return x.sort((a, b) => (sort === "hot" ? b.likes + b.comments.length * 2 - (a.likes + a.comments.length * 2) : Date.parse(b.at) - Date.parse(a.at)));
+  }, [posts, kind, area, sort, aboutIds]);
+  const pics = useMemo(() => postPhotos(posts), [posts]);
+  const where = (p: ProtoPost) => placeNameL(p.placeName, l, p.area, p.placeId) || areaHead(areaNameL(p.area, l));
+  const aboutName = about ? placeNameL(about.name, l, about.area, about.id) : "";
+
+  const open = (p: ProtoPost, el: HTMLElement) => {
+    const img = pics.get(p.id);
+    detail.open({
+      src: el.querySelector<HTMLElement>("[data-pic]"),
+      label: p.title,
+      img,
+      tone: p.kind === "question" ? "ask" : p.kind === "meetup" ? "meet" : "plain",
+      body: <PostBody id={p.id} photo={!!img} goMap={goMap} toast={toast} openInfo={openInfo} setAbout={about ? undefined : setAbout} />,
+    });
+  };
+
   return (
-    <article className={a.card} onClick={onOpen} role="button" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && onOpen()}>
-      <div className={a.row}>
-        <KindBadge k={p.kind} />
-        <span className={a.muted}>
-          {areaNameL(p.area, l)}
-          {pn && ` · ${pn}`}
-        </span>
-        {goMap && (
-          <>
-            <span className={a.grow} />
-            <button
-              className={a.mapChip}
-              onClick={(e) => {
-                e.stopPropagation(); // 글을 열지 않고 지도로
-                goMap(postFocus(p));
-              }}
-              aria-label={t.seeOnMap(pn || areaNameL(p.area, l))}
-            >
-              {t.mapChip}
-            </button>
-          </>
-        )}
-      </div>
-      <h4 className={a.title}>{p.title}</h4>
-      {p.rating && <Stars n={p.rating} />}
-      <p className={a.clamp}>{p.body}</p>
-      {p.kind === "meetup" && p.cap && (
-        <div className={a.meet}>
-          <i style={{ width: `${Math.min(100, ((p.joined ?? 0) / p.cap) * 100)}%` }} />
-          <span>
-            {t.people(p.joined ?? 0, p.cap)} {st.joined.includes(p.id) && t.joinedTag}
-          </span>
+    <>
+      <div className={u.scroll} data-scroll inert={!!write}>
+      <div className={u.top}>
+        <h1 className={u.h1}>{v.talkTitle}</h1>
+        <div className={s.sel}>
+          <select value={kind} onChange={(e) => setKind(e.target.value as PostKind)} aria-label={v.kindSel}>
+            <option value="all">{v.allKinds}</option>
+            {KINDS.map((k) => (
+              <option key={k} value={k}>
+                {t.kind[k]}
+              </option>
+            ))}
+          </select>
+          <select value={sort} onChange={(e) => setSort(e.target.value as "new" | "hot")} aria-label={v.sortSel}>
+            <option value="new">{v.sortNew}</option>
+            <option value="hot">{v.sortHot}</option>
+          </select>
         </div>
-      )}
-      <div className={`${a.row} ${a.foot}`}>
-        <span>
-          <AuthorFace name={p.author} mine={p.mine} />
-          {p.flag} {p.author}
-        </span>
-        <span className={a.muted}>{agoL(p.at, l)}</span>
-        <span className={a.grow} />
-        <span className={st.likes.includes(p.id) ? a.liked : ""}>♥ {p.likes}</span>
-        <span>💬 {p.comments.length}</span>
-        {isScrapped(st, "post", p.id) && <span>🔖</span>}
       </div>
-    </article>
+      {about ? (
+        <div className={s.about}>
+          <p>
+            <b>{aboutName}</b> {v.talks(list.length)}
+          </p>
+          <button type="button" className={u.text} onClick={() => setAbout(null)}>
+            {v.allKinds}
+          </button>
+        </div>
+      ) : (
+        <Seg line className={s.areas} label={t.area} value={area} onPick={setArea} items={[{ k: "all", n: v.everywhere }, ...areas.map((k) => ({ k, n: areaHead(areaNameL(k, l)) }))]} />
+      )}
+
+      <Wall ids={list.map((p) => p.id)}>
+        {list.map((p) => {
+          const im = pics.get(p.id), w = where(p);
+          return (
+            <button type="button" key={p.id} data-card={p.id} className={`${s.card} ${u.press}`} onClick={(e) => open(p, e.currentTarget)}>
+              {im ? (
+                <>
+                  <span className={s.im} data-pic style={{ aspectRatio: RATIO[idx(p.id) % RATIO.length] }}>
+                    <Photo src={im} name={w} />
+                  </span>
+                  <b>{p.title}</b>
+                  <span className={s.sub}>
+                    {t.kind[p.kind]}, {w}
+                  </span>
+                </>
+              ) : (
+                <span className={`${s.block} ${p.kind === "question" ? u.tone_ask : p.kind === "meetup" ? s.meet : u.tone_plain}`} data-pic>
+                  <b>{p.title}</b>
+                  <span>
+                    {p.kind === "meetup" && p.cap ? (
+                      <>
+                        <Seats n={p.joined ?? 0} cap={p.cap} me={st.joined.includes(p.id)} />
+                        {v.seats(p.joined ?? 0, p.cap)}, {w}
+                      </>
+                    ) : (
+                      `${p.kind === "question" ? v.answers(p.comments.length) : t.kind[p.kind]}, ${w}`
+                    )}
+                  </span>
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </Wall>
+      {list.length === 0 && <p className={`${u.pad} ${s.empty}`}>{about ? t.emptyAbout(aboutName) : t.empty}</p>}
+      <p className={`${u.fine} ${u.pad} ${s.sample}`}>
+        {v.sample} {v.photoBy}
+      </p>
+      </div>
+
+      <button ref={fab} type="button" className={`${s.fab} ${u.press}`} aria-label={t.write} onClick={() => need(() => setWrite({ kind: kind === "all" ? "review" : kind, place: about }))}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+      {write && <WriteSheet req={write} area={about?.area ?? (area === "all" ? "gyeongbok" : area)} from={fab} onClose={() => setWrite(null)} toast={toast} />}
+    </>
   );
 }
 
-function PostDetail({
-  p,
-  st,
-  onBack,
-  goMap,
-  toast,
-  openInfo,
-  openAbout,
-}: {
-  p: ProtoPost;
-  st: ProtoState;
-  onBack: () => void;
-  goMap: (f: Focus) => void;
-  toast: (s: string) => void;
-  openInfo?: (r: PlaceRef) => void;
-  openAbout?: (r: PlaceRef) => void;
-}) {
-  const { l, t } = useAppText();
-  const pn = placeNameL(p.placeName, l, p.area, p.placeId);
-  const gate = useLoginGate(!!st.user);
-  const [text, setText] = useState("");
-  const liked = st.likes.includes(p.id);
-  const scr = isScrapped(st, "post", p.id);
-  const joined = st.joined.includes(p.id);
+/** 높이가 다른 카드를 짧은 줄부터 채움. 걸러 내면 남은 카드가 제자리로 미끄러져 감 */
+function Wall({ ids, children }: { ids: string[]; children: React.ReactNode }) {
+  const host = useRef<HTMLDivElement>(null), was = useRef(new Set<string>()), cols = useRef(0);
+  const key = ids.join();
+  useLayoutEffect(() => {
+    const el = host.current!;
+    const put = (move: boolean) => {
+      const W = el.clientWidth;
+      if (!W) return;
+      const cs = getComputedStyle(el), n = Number(cs.getPropertyValue("--cols")) || 2, gx = parseFloat(cs.getPropertyValue("--gx")) || 12, gy = parseFloat(cs.getPropertyValue("--gy")) || 22;
+      const w = (W - gx * (n - 1)) / n, H = Array<number>(n).fill(0), cards = [...el.querySelectorAll<HTMLElement>("[data-card]")];
+      cards.forEach((c) => (c.style.width = `${w}px`));
+      const hs = cards.map((c) => c.offsetHeight), slide = move && cols.current === n && !calm();
+      cards.forEach((c, i) => {
+        const k = H.indexOf(Math.min(...H)), id = c.dataset.card!, old = was.current.has(id);
+        c.style.transition = slide && old ? `translate .42s ${IO}, transform .14s ${OUT}` : "";
+        c.style.translate = `${k * (w + gx)}px ${H[k]}px`;
+        if (slide && !old && was.current.size) c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, delay: 120 + i * 30, easing: OUT, fill: "backwards" });
+        H[k] += hs[i] + gy;
+      });
+      el.style.height = `${Math.max(0, ...H)}px`;
+      was.current = new Set(cards.map((c) => c.dataset.card!));
+      cols.current = n;
+    };
+    put(true);
+    let first = true;
+    const ro = new ResizeObserver(() => {
+      if (first) first = false;
+      else put(false);
+    });
+    ro.observe(el);
+    el.querySelectorAll("[data-card]").forEach((c) => ro.observe(c)); // 글꼴이 늦게 와 높이가 바뀔 때
+    return () => ro.disconnect();
+  }, [key]);
   return (
-    <div className={a.page}>
-      <header className={a.bar}>
-        <button className={a.back} onClick={onBack} aria-label={t.back}>
-          ‹
+    <div className={s.wallBox}>
+      <div ref={host} className={s.wall}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** 상세 화면 글 (댓글·참여가 바로 반영되게 스스로 다시 읽음) */
+function PostBody({ id, photo, goMap, toast, openInfo, setAbout }: { id: string; photo: boolean; goMap: (f: Focus) => void; toast: (s: string) => void; openInfo?: (r: PlaceRef) => void; setAbout?: (r: PlaceRef) => void }) {
+  const { l, t, v } = useUi();
+  const st = useProto(), posts = usePosts(st), need = useName(), detail = useDetail();
+  const [text, setText] = useState("");
+  const p = posts.find((x) => x.id === id);
+  if (!p) return null;
+  const f = postFocus(p), pn = placeNameL(p.placeName, l, p.area, p.placeId), place = pn || areaHead(areaNameL(p.area, l));
+  const joined = st.joined.includes(p.id), full = !joined && (p.joined ?? 0) >= (p.cap ?? 0), liked = st.likes.includes(p.id), kept = isScrapped(st, "post", p.id);
+  return (
+    <>
+      {photo && <h2>{p.title}</h2>}
+      <p className={s.by}>
+        {p.flag} <b>{p.author}</b>, {isSample(p.id) ? v.sampleTag : agoL(p.at, l)}
+        <br />
+        {t.kind[p.kind]}, {place}
+        {p.rating ? (
+          <span className={s.stars} aria-label={t.stars(p.rating)}>
+            {" "}
+            {"★★★★★".slice(0, p.rating)}
+            <i>{"★★★★★".slice(p.rating)}</i>
+          </span>
+        ) : null}
+      </p>
+      <p className={s.body}>{p.body}</p>
+      {p.kind === "meetup" && p.cap ? (
+        <div className={s.join}>
+          <button
+            type="button"
+            className={`${u.cta} ${joined ? u.line2 : ""}`}
+            disabled={full}
+            onClick={() =>
+              need(() => {
+                proto.join(p.id);
+                toast(joined ? t.joinOff : t.joinOn);
+              })
+            }
+          >
+            {joined ? v.joinOut : full ? t.full : v.joinIn}
+          </button>
+          <span className={s.joinN}>
+            <Seats n={p.joined ?? 0} cap={p.cap} me={joined} />
+            <Roll v={v.seats(p.joined ?? 0, p.cap)} />
+          </span>
+        </div>
+      ) : null}
+      <div className={u.acts}>
+        <button type="button" className={`${u.cta} ${u.line2}`} onClick={() => goMap(f)}>
+          {v.seeMap}
         </button>
-        <KindBadge k={p.kind} />
-        <span className={a.grow} />
+        {openInfo && (
+          <button type="button" className={`${u.cta} ${u.line2}`} onClick={() => openInfo(postRef(p))}>
+            {v.nearInfo}
+          </button>
+        )}
+      </div>
+      <div className={s.small}>
+        <button type="button" aria-pressed={liked} onClick={() => need(() => proto.like(p.id))}>
+          {t.like} {p.likes}
+        </button>
+        <button
+          type="button"
+          aria-pressed={kept}
+          onClick={() =>
+            need(() => {
+              proto.scrap({ type: "post", id: p.id, title: p.title, sub: `${t.kind[p.kind]}, ${areaNameL(p.area, l)}`, area: p.area });
+              toast(kept ? t.scrapOff : t.scrapOn);
+            })
+          }
+        >
+          {kept ? t.scrapped : t.scrap}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            void navigator.clipboard?.writeText(`${location.origin}${location.pathname}#post-${p.id}`).catch(() => {});
+            toast(t.copied);
+          }}
+        >
+          {t.share}
+        </button>
+        {f.kind !== "area" && <DirectionsChip name={f.name ?? p.placeName ?? ""} lat={f.lat} lon={f.lon} locale={l} plain />}
+        {setAbout && p.placeName && (
+          <button
+            type="button"
+            onClick={() => {
+              detail.close();
+              setAbout(postRef(p));
+            }}
+          >
+            {v.moreTalk(pn)}
+          </button>
+        )}
         {p.mine && (
           <button
-            className={a.ghost}
+            type="button"
             onClick={() => {
+              detail.drop();
               proto.removePost(p.id);
               toast(t.deleted);
-              onBack();
             }}
           >
             {t.del}
           </button>
         )}
-      </header>
-      <div className={a.scroll}>
-        <div className={a.detail}>
-          <h2 className={a.h2}>{p.title}</h2>
-          <div className={a.row}>
-            <span>
-              <AuthorFace name={p.author} mine={p.mine} size={28} />
-              {p.flag} <b>{p.author}</b>
-            </span>
-            <span className={a.muted}>· {agoL(p.at, l)}</span>
-          </div>
-          {p.rating && <Stars n={p.rating} size={18} />}
-          <p className={a.body}>{p.body}</p>
-          <div className={a.placeRow}>
-            <button className={a.placeChip} onClick={() => goMap(postFocus(p))}>
-              📍 {pn || areaNameL(p.area, l)} <b>{t.mapArrow}</b>
-            </button>
-            {(() => {
-              const f = postFocus(p);
-              return f.kind === "area" ? null : <DirectionsChip name={f.name ?? p.placeName ?? ""} lat={f.lat} lon={f.lon} locale={l} />;
-            })()}
-          </div>
-          {(openInfo || (openAbout && p.placeName)) && (
-            <div className={a.placeRow}>
-              {openAbout && p.placeName && (
-                <button className={a.linkChip} onClick={() => openAbout(postRef(p))}>
-                  {t.moreTalk(pn)}
-                </button>
-              )}
-              {openInfo && (
-                <button className={a.linkChip} onClick={() => openInfo(postRef(p))}>
-                  {t.nearInfo}
-                </button>
-              )}
-            </div>
-          )}
-          {p.kind === "meetup" && p.cap && (
-            <button
-              className={joined ? a.secondary : a.primary}
-              disabled={!joined && (p.joined ?? 0) >= p.cap}
-              onClick={() =>
-                gate.need(t.needJoin, () => {
-                  proto.join(p.id);
-                  toast(joined ? t.joinOff : t.joinOn);
-                })
-              }
-            >
-              {joined ? t.joinCancel(p.joined ?? 0, p.cap) : (p.joined ?? 0) >= p.cap ? t.full : t.join(p.joined ?? 0, p.cap)}
-            </button>
-          )}
-          <div className={a.actions}>
-            <button className={liked ? a.on : ""} onClick={() => gate.need(t.needLike, () => proto.like(p.id))}>
-              ♥ {t.like} {p.likes}
-            </button>
-            <button
-              className={scr ? a.on : ""}
-              onClick={() =>
-                gate.need(t.needScrap, () => {
-                  proto.scrap({ type: "post", id: p.id, title: p.title, sub: `${t.kind[p.kind]} · ${areaNameL(p.area, l)}`, area: p.area });
-                  toast(scr ? t.scrapOff : t.scrapOn);
-                })
-              }
-            >
-              🔖 {scr ? t.scrapped : t.scrap}
-            </button>
-            <button
-              onClick={() => {
-                void navigator.clipboard?.writeText(`${location.origin}${location.pathname}#post-${p.id}`).catch(() => {});
-                toast(t.copied);
-              }}
-            >
-              🔗 {t.share}
-            </button>
-          </div>
-        </div>
-        <section className={a.comments}>
-          <h5>
-            {t.comments} {p.comments.length}
-          </h5>
-          {p.comments.length === 0 && <p className={a.muted}>{t.firstComment}</p>}
-          {p.comments.map((c) => (
-            <div key={c.id} className={a.cmt}>
-              <b>
-                <AuthorFace name={c.author} mine={c.mine} size={20} />
-                {c.flag} {c.author}
-                {c.mine && <em> {t.me}</em>}
-              </b>
-              <p>{c.body}</p>
-              <small>{agoL(c.at, l)}</small>
-            </div>
-          ))}
-        </section>
       </div>
-      <form
-        className={a.cmtBox}
-        onSubmit={(e) => {
-          e.preventDefault();
-          const body = text.trim();
-          if (!body) return;
-          gate.need(t.needComment, () => {
-            proto.comment(p.id, body.slice(0, 300));
-            setText("");
-          });
-        }}
-      >
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={st.user ? t.cmtPh : t.cmtPhOut} maxLength={300} />
-        <button disabled={!text.trim()}>{t.send}</button>
-      </form>
-      {gate.sheet}
-    </div>
-  );
-}
-
-export function Compose({
-  initKind = "review",
-  initArea,
-  initPlace,
-  onClose,
-  toast,
-}: {
-  initKind?: PostKind;
-  initArea: string;
-  initPlace?: PlaceRef | null;
-  onClose: () => void;
-  toast: (s: string) => void;
-}) {
-  const { l, t } = useAppText();
-  const [kind, setKind] = useState<PostKind>(initKind);
-  const [area, setArea] = useState(initPlace?.area ?? initArea);
-  const [place, setPlace] = useState(initPlace ? placeNameL(initPlace.name, l, initPlace.area, initPlace.id) : "");
-  // 장소 이름 고르기: 이 지역 큐레이션 장소, 이 언어 이름 (적은 이름이 맞으면 장소 id도 같이 저장 → 지도 핀과 정확히 이어짐)
-  const areaPlaces = useMemo(() => PLACES.filter((x) => x.area === area).map((x) => pickL(x.name, l)), [area, l]);
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [rating, setRating] = useState(5);
-  const [cap, setCap] = useState(4);
-  const ok = title.trim().length >= 4 && body.trim().length >= 10;
-  return (
-    <div className={a.backdrop} onClick={onClose}>
-      <form
-        className={`${a.sheet} ${a.tall}`}
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!ok) return;
-          const typed = place.trim();
-          // 다른 언어 이름으로 고른 큐레이션 장소는 한국어 이름으로 저장 (지도·관광정보 링크가 한국어 이름으로 짝지음)
-          const sq = (s: string) => s.replace(/\s/g, "").toLowerCase();
-          const byL = l !== "ko" && typed ? PLACES.find((x) => x.area === area && sq(pickL(x.name, l)) === sq(typed)) : undefined;
-          const pn = byL ? byL.name.ko : typed;
-          const from = initPlace && (pn === initPlace.name || typed === placeNameL(initPlace.name, l, initPlace.area, initPlace.id)) && initPlace.area === area ? initPlace : null;
-          const pl = pn ? findPlace(pn, area) : undefined;
-          // 지도에서 고른 큐레이션 장소면 그 id, 아니면 이름이 꼭 맞는 장소의 id
-          const placeId = from?.id && PLACES.some((x) => x.id === from.id) ? from.id : pl && pl.name.ko.replace(/\s/g, "") === pn.replace(/\s/g, "") ? pl.id : undefined;
-          proto.post({
-            kind,
-            area,
-            placeId,
-            placeName: (from ? from.name : pn) || undefined,
-            title: title.trim(),
-            body: body.trim(),
-            rating: kind === "review" ? rating : undefined,
-            cap: kind === "meetup" ? cap : undefined,
-          });
-          toast(t.posted);
-          onClose();
-        }}
-      >
-        <div className={a.grab} />
-        <button type="button" className={a.sheetX} onClick={onClose} aria-label={t.close}>
-          ✕
-        </button>
-        <h3 className={a.h3}>{t.write}</h3>
-        <div className={a.seg}>
-          {KINDS.map((k) => (
-            <button type="button" key={k} className={k === kind ? a.on : ""} onClick={() => setKind(k)}>
-              {t.kind[k]}
-            </button>
-          ))}
-        </div>
-        <div className={a.two}>
-          <label className={a.field}>
-            <span>{t.area}</span>
-            <select value={area} onChange={(e) => setArea(e.target.value)}>
-              {areaOptsL(l).map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={a.field}>
-            <span>{t.placeOpt}</span>
-            <input value={place} onChange={(e) => setPlace(e.target.value)} placeholder={t.placePh} maxLength={30} list="kqm-compose-places" />
-            <datalist id="kqm-compose-places">
-              {areaPlaces.map((n) => (
-                <option key={n} value={n} />
-              ))}
-            </datalist>
-          </label>
-        </div>
-        {kind === "review" && (
-          <div className={a.field}>
-            <span>{t.rating}</span>
-            <div className={a.rate}>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <button type="button" key={n} onClick={() => setRating(n)} className={n <= rating ? a.on : ""} aria-label={t.points(n)}>
-                  ★
-                </button>
-              ))}
-            </div>
+      <section className={s.cms}>
+        <h3>{p.comments.length ? `${t.comments} ${p.comments.length}` : t.firstComment}</h3>
+        {p.comments.map((c) => (
+          <div key={c.id}>
+            <b>
+              {c.flag} {c.author}
+            </b>
+            <p>{c.body}</p>
           </div>
-        )}
-        {kind === "meetup" && (
-          <label className={a.field}>
-            <span>{t.cap(cap)}</span>
-            <input type="range" min={2} max={10} value={cap} onChange={(e) => setCap(Number(e.target.value))} />
-          </label>
-        )}
-        <label className={a.field}>
-          <span>{t.title}</span>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t.titlePh} maxLength={60} />
-        </label>
-        <label className={a.field}>
-          <span>{t.body}</span>
-          <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={5} placeholder={t.bodyPh} maxLength={1000} />
-        </label>
-        <button className={a.primary} disabled={!ok}>
-          {t.submit}
-        </button>
-      </form>
-    </div>
+        ))}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const body = text.trim();
+            if (body)
+              need(() => {
+                proto.comment(p.id, body.slice(0, 300));
+                setText("");
+              });
+          }}
+        >
+          <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t.cmtPh} aria-label={t.cmtPh} maxLength={300} />
+          <button className={`${u.cta} ${u.dark}`} disabled={!text.trim()}>
+            {t.send}
+          </button>
+        </form>
+      </section>
+    </>
   );
 }
 
-export default function CommunityTab({
-  openId,
-  setOpenId,
-  goMap,
-  toast,
-  compose,
-  setCompose,
-  composePlace,
-  about,
-  setAbout,
-  openInfo,
-}: {
-  openId: string | null;
-  setOpenId: (id: string | null) => void;
-  goMap: (f: Focus) => void;
-  toast: (s: string) => void;
-  compose: PostKind | null;
-  setCompose: (k: PostKind | null) => void;
-  /** 지도 장소 카드에서 '글쓰기' → 그 장소를 미리 채움 */
-  composePlace?: PlaceRef | null;
-  /** 지도 장소 카드에서 '이곳 이야기' → 이 장소 글만 */
-  about?: PlaceRef | null;
-  setAbout?: (r: PlaceRef | null) => void;
-  /** 글 → 관광정보 탭(그 장소 주변) */
-  openInfo?: (r: PlaceRef) => void;
-}) {
-  const { l, t } = useAppText();
-  const st = useProto();
-  const posts = usePosts(st);
-  const gate = useLoginGate(!!st.user);
-  const aboutName = about ? placeNameL(about.name, l, about.area, about.id) : "";
-  const [kind, setKind] = useState<PostKind | "all">("all");
-  const [area, setArea] = useState("all");
-  const [sort, setSort] = useState<"new" | "hot">("new");
-  const aboutIds = useMemo(() => (about ? postsAbout(postIndex(posts), about) : null), [about, posts]);
-  const list = useMemo(() => {
-    const l = posts.filter((p) => (aboutIds ? aboutIds.has(p.id) : (kind === "all" || p.kind === kind) && (area === "all" || p.area === area)));
-    return sort === "hot" ? [...l].sort((x, y) => y.likes + y.comments.length * 2 - (x.likes + x.comments.length * 2)) : [...l].sort((x, y) => Date.parse(y.at) - Date.parse(x.at));
-  }, [posts, kind, area, sort, aboutIds]);
-  const hot = useMemo(() => [...posts].sort((x, y) => y.likes - x.likes).slice(0, 3), [posts]);
-  const open = openId ? posts.find((p) => p.id === openId) : undefined;
-  if (open)
-    return (
-      <PostDetail
-        p={open}
-        st={st}
-        onBack={() => setOpenId(null)}
-        goMap={goMap}
-        toast={toast}
-        openInfo={openInfo}
-        openAbout={
-          setAbout && !about
-            ? (r) => {
-                setAbout(r);
-                setOpenId(null);
-              }
-            : undefined
-        }
-      />
-    );
+/** 글쓰기: 누른 ＋ 단추 자리에서 붉은 원이 퍼지며 열림 */
+function WriteSheet({ req, area: area0, from, onClose, toast }: { req: WriteReq; area: string; from: React.RefObject<HTMLButtonElement | null>; onClose: () => void; toast: (s: string) => void }) {
+  const { l, t, v } = useUi();
+  const init = req.place;
+  const [kind, setKind] = useState<PostKind>(req.kind);
+  const [area, setArea] = useState(init?.area ?? area0);
+  const [place, setPlace] = useState(init ? placeNameL(init.name, l, init.area, init.id) : "");
+  // 장소 이름 고르기: 이 지역 큐레이션 장소, 이 언어 이름 (맞으면 장소 id도 같이 저장 → 지도 핀과 정확히 이어짐)
+  const areaPlaces = useMemo(() => PLACES.filter((x) => x.area === area).map((x) => pickL(x.name, l)), [area, l]);
+  const [title, setTitle] = useState(""), [body, setBody] = useState(""), [rating, setRating] = useState(5), [cap, setCap] = useState(4);
+  const form = useRef<HTMLFormElement>(null), titleIn = useRef<HTMLInputElement>(null), bodyIn = useRef<HTMLTextAreaElement>(null), busy = useRef(false);
 
+  const clip = (open: boolean) => {
+    const el = form.current!, w = el.getBoundingClientRect(), b = from.current?.getBoundingClientRect() ?? new DOMRect(w.right - 60, w.bottom - 60, 58, 58);
+    const x = b.x + b.width / 2 - w.x, y = b.y + b.height / 2 - w.y, r = Math.hypot(Math.max(x, w.width - x), Math.max(y, w.height - y)) + 4;
+    return el.animate([{ clipPath: `circle(${b.width / 2}px at ${x}px ${y}px)` }, { clipPath: `circle(${r}px at ${x}px ${y}px)` }], { duration: ms(open ? 460 : 320), easing: open ? SHEET : IO, direction: open ? "normal" : "reverse", fill: "both" });
+  };
+  useLayoutEffect(() => {
+    const a = clip(true);
+    a.onfinish = () => {
+      a.cancel();
+      if (matchMedia("(pointer: fine)").matches) titleIn.current?.focus({ preventScroll: true });
+    };
+    [...form.current!.children].forEach((c, i) => c.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: ms(300), delay: ms(110 + i * 40), easing: OUT, fill: "backwards" }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 열릴 때 한 번
+  }, []);
+  const shut = () => {
+    if (busy.current) return;
+    busy.current = true;
+    clip(false).onfinish = () => {
+      onClose();
+      from.current?.focus({ preventScroll: true });
+    };
+  };
+  const shutRef = useRef(shut);
+  useEffect(() => {
+    shutRef.current = shut;
+  });
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === "Escape" && shutRef.current();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, []);
+
+  const send = () => {
+    if (title.trim().length < 4) {
+      titleIn.current?.focus();
+      return toast(v.needTitle);
+    }
+    if (body.trim().length < 10) {
+      bodyIn.current?.focus();
+      return toast(v.needBody);
+    }
+    const typed = place.trim(), sq = (x: string) => x.replace(/\s/g, "").toLowerCase();
+    // 다른 언어 이름으로 고른 장소는 한국어 이름으로 저장 (지도·관광정보 링크가 한국어 이름으로 짝지음)
+    const byL = l !== "ko" && typed ? PLACES.find((x) => x.area === area && sq(pickL(x.name, l)) === sq(typed)) : undefined;
+    const pn = byL ? byL.name.ko : typed;
+    const src = init && (pn === init.name || typed === placeNameL(init.name, l, init.area, init.id)) && init.area === area ? init : null;
+    const pl = pn ? findPlace(pn, area) : undefined;
+    const placeId = src?.id && PLACES.some((x) => x.id === src.id) ? src.id : pl && sq(pl.name.ko) === sq(pn) ? pl.id : undefined;
+    proto.post({ kind, area, placeId, placeName: (src ? src.name : pn) || undefined, title: title.trim(), body: body.trim(), rating: kind === "review" ? rating : undefined, cap: kind === "meetup" ? cap : undefined });
+    toast(t.posted);
+    shut();
+  };
   return (
-    <div className={a.page}>
-      <div className={a.scroll}>
-        <header className={a.head}>
-          <h1 className={a.h1}>{t.community}</h1>
-          <span className={a.grow} />
-          <select className={a.areaSel} value={area} onChange={(e) => setArea(e.target.value)} aria-label={t.area}>
-            <option value="all">{t.allAreas}</option>
+    <form
+      ref={form}
+      className={s.write}
+      role="dialog"
+      aria-label={t.write}
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        send();
+      }}
+    >
+      <div className={u.row}>
+        <h2>{v.writeH}</h2>
+        <button type="button" className={`${u.close} ${u.press}`} onClick={shut} aria-label={t.close}>
+          <X />
+        </button>
+      </div>
+      <Seg label={v.kindSel} className={s.writeSeg} value={kind} onPick={setKind} items={KINDS.map((k) => ({ k, n: t.kind[k] }))} />
+      <label>
+        {t.title}
+        <input ref={titleIn} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t.titlePh} maxLength={60} />
+      </label>
+      <label>
+        {t.body}
+        <textarea ref={bodyIn} value={body} onChange={(e) => setBody(e.target.value)} rows={5} placeholder={t.bodyPh} maxLength={1000} />
+      </label>
+      <div className={s.two}>
+        <label>
+          {t.area}
+          <select value={area} onChange={(e) => setArea(e.target.value)}>
             {areaOptsL(l).map((o) => (
               <option key={o.id} value={o.id}>
                 {o.name}
               </option>
             ))}
           </select>
-        </header>
-        {about && (
-          <div className={a.aboutBar}>
-            <b>📍 {aboutName}</b>
-            <span>{t.talkN(list.length)}</span>
-            <span className={a.grow} />
-            {about.lat != null && about.lon != null && (
-              <button className={a.mini} onClick={() => goMap({ id: about.id ?? `ref-${about.name}`, area: about.area, lat: about.lat!, lon: about.lon!, name: about.name })}>
-                {t.mapBtn}
-              </button>
-            )}
-            <button className={a.mini} onClick={() => setAbout?.(null)} aria-label={t.clearAbout}>
-              {t.allPosts}
-            </button>
-          </div>
-        )}
-        {!about && (
-        <div className={a.hot}>
-          <b>{t.hot}</b>
-          {hot.map((p, i) => (
-            <button key={p.id} onClick={() => setOpenId(p.id)}>
-              <em>{i + 1}</em> {p.title}
-            </button>
-          ))}
-        </div>
-        )}
-        {!about && (
-        <div className={a.chips}>
-          {(["all", ...KINDS] as const).map((k) => (
-            <button key={k} className={k === kind ? a.on : ""} onClick={() => setKind(k)}>
-              {k === "all" ? t.all : t.kind[k]}
-            </button>
-          ))}
-          <span className={a.grow} />
-          <button className={a.sortBtn} onClick={() => setSort(sort === "new" ? "hot" : "new")}>
-            {sort === "new" ? t.newest : t.popular} ⇅
-          </button>
-        </div>
-        )}
-        <div className={a.list}>
-          {list.length === 0 && <p className={a.empty}>{about ? t.emptyAbout(aboutName) : t.empty}</p>}
-          {list.map((p) => (
-            <PostCard key={p.id} p={p} st={st} onOpen={() => setOpenId(p.id)} goMap={goMap} />
-          ))}
-        </div>
+        </label>
+        <label>
+          {t.placeOpt}
+          <input value={place} onChange={(e) => setPlace(e.target.value)} placeholder={t.placePh} maxLength={30} list="kqm-write-places" />
+          <datalist id="kqm-write-places">
+            {areaPlaces.map((n) => (
+              <option key={n} value={n} />
+            ))}
+          </datalist>
+        </label>
       </div>
-      <button className={a.fab} onClick={() => gate.need(t.needWrite, () => setCompose(kind === "all" ? "review" : kind))}>
-        ✏️ {about ? t.writeHere : t.write}
-      </button>
-      {compose &&
-        (st.user ? (
-          <Compose initKind={compose} initArea={about?.area ?? (area === "all" ? "gyeongbok" : area)} initPlace={composePlace ?? about} onClose={() => setCompose(null)} toast={toast} />
-        ) : (
-          // 지도에서 바로 '글쓰기'를 눌렀는데 로그인 전이면 먼저 로그인 (닫으면 글쓰기도 취소)
-          <LoginSheet why={t.needWrite} onClose={() => !proto.loggedIn() && setCompose(null)} />
-        ))}
-      {gate.sheet}
-    </div>
+      {kind === "review" && (
+        <div className={s.rate} role="group" aria-label={t.rating}>
+          <span>{t.rating}</span>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button type="button" key={n} onClick={() => setRating(n)} aria-pressed={n <= rating} aria-label={t.points(n)}>
+              ★
+            </button>
+          ))}
+        </div>
+      )}
+      {kind === "meetup" && (
+        <label>
+          {t.cap(cap)}
+          <input type="range" min={2} max={10} value={cap} onChange={(e) => setCap(Number(e.target.value))} />
+        </label>
+      )}
+      <button className={`${u.cta} ${u.dark}`}>{t.submit}</button>
+    </form>
   );
 }

@@ -1,0 +1,603 @@
+/* 새 탭 화면(인트로·관광정보·커뮤니티·내 정보) 공용 모양.
+   쪽빛·인주·옥색·먹빛 네 색, 제목은 Hahmlet, 본문은 IBM Plex Sans KR (언어마다 짝 글꼴). 지도 화면 모양은 QuestMap.module.css */
+.shell {
+  --jjok: #1b3f86;
+  --jjok2: #14306a;
+  --inju: #cf2f2a;
+  --ok: #cbe6e1;
+  --ink: #16213a;
+  --mu: #56617a;
+  --line: #dfe4ec;
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  --io: cubic-bezier(0.77, 0, 0.175, 1);
+  --sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --head: "Hahmlet", "Nanum Myeongjo", serif;
+  --body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --safe: env(safe-area-inset-top, 0px);
+  --tabh: calc(62px + env(safe-area-inset-bottom, 0px));
+  --side: 20px;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: size;
+  background: #fff;
+  color: var(--ink);
+  color-scheme: light;
+}
+.shell:lang(zh) {
+  --head: "Noto Serif SC", "Songti SC", serif;
+  --body: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+}
+.shell:lang(ja) {
+  --head: "Shippori Mincho", "Hiragino Mincho ProN", serif;
+  --body: "IBM Plex Sans JP", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+}
+/* 새 화면 안쪽만 (지도에는 닿지 않게 .ui 아래에서만) */
+.ui {
+  font: 16px/1.55 var(--body);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.ui:lang(zh),
+.ui:lang(ja) {
+  word-break: normal;
+}
+:where(.ui) :where(*, *::before, *::after) {
+  box-sizing: border-box;
+  min-width: 0;
+}
+:where(.ui) :where(h1, h2, h3, p, ul, li, dl, dd) {
+  margin: 0;
+  padding: 0;
+}
+:where(.ui) :where(ul) {
+  list-style: none;
+}
+:where(.ui) :where(button, input, textarea, select) {
+  font: inherit;
+  color: inherit;
+}
+:where(.ui) :where(button) {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: inherit;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+:where(.ui) :where(a) {
+  color: inherit;
+}
+:where(.ui) :where(img) {
+  display: block;
+  max-width: 100%;
+}
+:where(.ui) :where(:focus-visible) {
+  outline: 3px solid #7fb0ff;
+  outline-offset: 2px;
+}
+
+/* ── 지도·탭 화면·메뉴 막대 ── */
+.map {
+  position: absolute;
+  inset: 0 0 var(--tabh) 0;
+  overflow: hidden;
+  background: #bfe4f7;
+  transform: translateZ(0); /* 지도 화면의 position:fixed를 이 상자 안으로 가둠 */
+}
+.land {
+  animation: land 0.7s var(--out);
+}
+@keyframes land {
+  from {
+    transform: scale(1.14);
+  }
+}
+.view {
+  position: absolute;
+  inset: 0 0 var(--tabh) 0;
+  overflow: hidden;
+  background: #fff;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.13s linear,
+    visibility 0s 0.13s;
+}
+/* 탭마다 스크롤은 이 안에서 (글쓰기 단추·올라오는 화면은 .view에 붙어 움직이지 않게) */
+.scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.scroll::-webkit-scrollbar {
+  display: none;
+}
+.on {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.2s linear;
+}
+.tabs {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: var(--tabh);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: #fff;
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  z-index: 4;
+}
+.tabs > i {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: calc(100% / var(--n, 4));
+  height: 3px;
+  transform: translateX(calc(var(--i, 0) * 100%));
+  transition: transform 0.3s var(--out);
+}
+.tabs > i::before {
+  content: "";
+  display: block;
+  width: 32px;
+  height: 3px;
+  margin: auto;
+  background: var(--inju);
+}
+.tabs button {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--mu);
+  transition:
+    transform 0.12s var(--out),
+    color 0.15s;
+}
+.tabs button:active {
+  transform: scale(0.95);
+}
+.tabs button[aria-current="page"] {
+  color: var(--inju);
+}
+.tabs svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── 단추·구간 고르기 ── */
+.press {
+  transition: transform 0.14s var(--out);
+}
+.press:active,
+.cta:active {
+  transform: scale(0.97);
+}
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+  min-height: 50px;
+  padding: 0 20px;
+  border-radius: 12px;
+  background: var(--inju);
+  color: #fff;
+  font-weight: 700;
+  transition: transform 0.12s var(--out);
+}
+.cta:disabled {
+  opacity: 0.45;
+}
+.dark {
+  background: var(--ink);
+}
+.line2 {
+  background: none;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.text {
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.seg {
+  position: relative;
+  display: flex;
+  max-width: 100%;
+  width: max-content;
+  padding: 4px;
+  border-radius: 999px;
+  background: #eceff5;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.seg > i {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  transition:
+    transform 0.26s var(--out),
+    width 0.26s var(--out);
+}
+.seg button {
+  position: relative;
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--mu);
+  transition: color 0.2s;
+  white-space: nowrap;
+}
+.seg button[aria-pressed="true"] {
+  color: #fff;
+}
+.line {
+  position: relative;
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.line::-webkit-scrollbar,
+.seg::-webkit-scrollbar {
+  display: none;
+}
+.line > i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--inju);
+  transition:
+    transform 0.28s var(--out),
+    width 0.28s var(--out);
+}
+.line button {
+  flex: none;
+  min-height: 48px;
+  padding: 0 10px;
+  font-weight: 600;
+  color: var(--mu);
+  white-space: nowrap;
+  transition: color 0.2s;
+}
+.line button[aria-pressed="true"] {
+  color: var(--ink);
+}
+.num {
+  display: inline-grid;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.numIn {
+  animation: num 0.28s var(--out);
+}
+@keyframes num {
+  from {
+    opacity: 0;
+    transform: translateY(80%);
+  }
+}
+
+/* ── 글 ── */
+.top {
+  padding: calc(22px + var(--safe)) var(--side) 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 14px;
+}
+.h1 {
+  font: 700 29px/1.18 var(--head);
+}
+.sec {
+  font: 700 22px/1.25 var(--head);
+  padding: 34px var(--side) 14px;
+}
+.secRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding-right: var(--side);
+}
+.fine {
+  font-size: 13px;
+  color: var(--mu);
+}
+.pad {
+  padding-inline: var(--side);
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.acts {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.acts .cta {
+  flex: 1 1 auto;
+}
+.rail {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  padding-inline: var(--side);
+  scroll-padding-inline: var(--side);
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+.plate {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 100%;
+  padding: 14px;
+  background: var(--jjok);
+  color: #fff;
+  font: 700 20px/1.3 var(--head);
+  overflow: hidden;
+}
+/* 이름이 길면 작게, 넘치면 끝을 줄임 (위가 잘려 나가지 않게) */
+.plate > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+}
+.plate[data-long] {
+  font-size: 16px;
+}
+.close {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: var(--ink);
+  flex: none;
+}
+.close svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.stampTxt {
+  font-family: "Hahmlet", serif;
+}
+.shell:lang(zh) .stampTxt,
+.shell:lang(ja) .stampTxt {
+  font-family: var(--head);
+}
+
+/* ── 자세히 ── */
+.fly {
+  position: absolute;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+.fly img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  max-width: none;
+}
+.detail {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+.detailBg {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+}
+.dt {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  transform-origin: 50% 0;
+}
+.dt::-webkit-scrollbar {
+  display: none;
+}
+.hero {
+  height: 52cqh;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  display: flex;
+}
+.hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+.heroFit {
+  background: var(--ink);
+}
+.heroFit img {
+  object-fit: contain;
+}
+.hero .plate {
+  padding: 26px 22px;
+  font-size: 34px;
+  line-height: 1.25;
+}
+.tone_ask {
+  background: var(--ok);
+  color: var(--ink);
+}
+.tone_plain {
+  background: #e8ecf3;
+  color: var(--ink);
+}
+.tone_meet,
+.tone_event {
+  background: var(--jjok);
+}
+.dtx {
+  padding: 22px var(--side) calc(34px + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  gap: 14px;
+}
+.dtx h2 {
+  font: 700 27px/1.28 var(--head);
+}
+.detailX {
+  position: absolute;
+  right: 14px;
+  top: calc(14px + var(--safe));
+  z-index: 2;
+}
+
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--tabh) + 18px);
+  z-index: 40;
+  background: var(--ink);
+  color: #fff;
+  padding: 12px 18px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  translate: -50% 0;
+  pointer-events: none;
+  animation: toast 0.3s var(--out);
+}
+@keyframes toast {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* ── 넓은 화면: 메뉴 막대가 왼쪽 기둥으로 ── */
+@media (pointer: fine) {
+  .rail {
+    scrollbar-width: thin;
+    scrollbar-color: #c4ccd9 transparent;
+    padding-bottom: 8px;
+  }
+  .rail::-webkit-scrollbar {
+    display: block;
+    height: 8px;
+  }
+}
+@container (min-width: 760px) {
+  .ui {
+    --side: 40px;
+  }
+  .map,
+  .view {
+    inset: 0 0 0 96px;
+  }
+  .tabs {
+    inset: 0 auto 0 0;
+    width: 96px;
+    height: auto;
+    padding: 0;
+    border: 0;
+    border-right: 1px solid var(--line);
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-auto-rows: 84px;
+    align-content: center;
+  }
+  .tabs > i {
+    width: 3px;
+    height: 84px;
+    top: calc(50% - 42px * var(--n, 4));
+    left: auto;
+    right: -1px;
+    transform: translateY(calc(var(--i, 0) * 100%));
+  }
+  .tabs > i::before {
+    width: 3px;
+    height: 40px;
+    margin: 22px 0;
+  }
+  .top {
+    padding: 34px var(--side) 20px;
+  }
+  .h1 {
+    font-size: 40px;
+  }
+  .sec {
+    padding: 44px var(--side) 16px;
+    font-size: 26px;
+  }
+  .acts .cta {
+    flex: none;
+  }
+  .hero {
+    height: 100%;
+    width: 54%;
+    flex: none;
+  }
+  .dt {
+    display: flex;
+    overflow: hidden;
+  }
+  .dtx {
+    width: 46%;
+    padding: 84px 48px 40px;
+    align-content: start;
+    overflow-y: auto;
+  }
+  .toast {
+    bottom: 32px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell .ui *,
+  .shell .ui *::before,
+  .shell .ui *::after,
+  .land {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0s !important;
+  }
+}

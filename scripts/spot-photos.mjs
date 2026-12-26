@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8"), json = (f) => JSON.parse(read(f));
-const HOST = "https://tong.visitkorea.or.kr/cms/resource/";
+const HOST = "https://tong.visitkorea.or.kr/cms/"; // 아래 resource/ 와 resource_photo/ 두 묶음
 /** 이름이 달라 저절로 못 찾는 곳: 우리 id → 관광공사 id (null = 맞는 사진 없음) */
 const SAME = json("src/data/spotPhotoSame.json");
 

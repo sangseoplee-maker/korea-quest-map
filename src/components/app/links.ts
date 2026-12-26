@@ -15,7 +15,25 @@ export interface PlaceRef {
   lon?: number;
 }
 
+/** 내 정보 탭 안에서 위로 열리는 화면 */
+export type MeSheet = "account" | "helper" | "look" | "trip";
+/** 새 탭 화면(AppShell)이 지도에 넘김: 내 정보는 지도가 가진 자료(로그인·도장·쿠폰)로 그 탭 자리(el)에 그림 */
+export interface MeLink {
+  el: HTMLElement | null;
+  /** 내 정보 탭을 보는 중 */
+  on: boolean;
+  sheet: MeSheet | null;
+  open: (s?: MeSheet | null) => void;
+  /** 지도 탭으로 간 다음 할 일 */
+  toMap: (then?: () => void) => void;
+  toast: (m: string) => void;
+  /** 인트로 다시 보기 */
+  replay: () => void;
+}
+
 export interface AppLinks {
+  /** 없으면(예전 화면·탭 없는 지도) 내 정보·아바타는 지도 안 창으로 */
+  me?: MeLink;
   /** 이 장소 이야기(커뮤니티 글) 수 */
   postCount?: (p: PlaceRef) => number;
   /** 커뮤니티 탭을 이 장소 글만 걸러서 열기 */

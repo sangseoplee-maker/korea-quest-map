@@ -118,7 +118,8 @@ export default function CouponWallet({
   );
 }
 
-function CodeScreen({
+/** 가게에서 보여 주는 큰 코드 화면 (내 정보 탭에서도 씀) */
+export function CodeScreen({
   c,
   locale,
   labels,

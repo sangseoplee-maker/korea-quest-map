@@ -147,7 +147,7 @@ export function Directions({ name, lat, lon, locale = "ko", compact = false, dar
 }
 
 /** 장소 이름 바로 옆에 두는 '🧭 길찾기' 버튼 → 누르면 화면 아래에서 고르는 창이 올라옴 */
-export function DirectionsChip({ name, lat, lon, locale = "ko", className }: { name: string; lat: number; lon: number; locale?: Locale; className?: string }) {
+export function DirectionsChip({ name, lat, lon, locale = "ko", className, plain }: { name: string; lat: number; lon: number; locale?: Locale; className?: string; /** 새 탭 화면: 초록 칩 대신 className 모양 그대로 */ plain?: boolean }) {
   const [open, setOpen] = useState(false);
   const t = T[locale] ?? T.ko;
   useEffect(() => {
@@ -161,7 +161,7 @@ export function DirectionsChip({ name, lat, lon, locale = "ko", className }: { n
     <>
       <button
         type="button"
-        className={`${d.chip} ${className ?? ""}`}
+        className={plain ? className : `${d.chip} ${className ?? ""}`}
         aria-haspopup="dialog"
         aria-expanded={open}
         onPointerDown={stop}
@@ -170,7 +170,8 @@ export function DirectionsChip({ name, lat, lon, locale = "ko", className }: { n
           setOpen(true);
         }}
       >
-        🧭 {t.chip}
+        {plain ? "" : "🧭 "}
+        {t.chip}
       </button>
       {open &&
         createPortal(

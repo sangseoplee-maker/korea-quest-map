@@ -1,0 +1,539 @@
+/* 관광정보 탭 */
+.where {
+  position: relative;
+  word-break: keep-all;
+}
+:global([lang="en"]) .where {
+  font-size: 26px;
+}
+.last {
+  white-space: nowrap;
+}
+.where svg {
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  margin-left: 0.3em;
+  fill: none;
+  stroke: var(--inju);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.where select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.where:focus-within {
+  outline: 3px solid #7fb0ff;
+  outline-offset: 4px;
+}
+.wx {
+  flex: none;
+  text-align: right;
+  font-size: 14px;
+  color: var(--mu);
+}
+
+/* 하루 노선 */
+.wait {
+  height: 520px;
+}
+.planH {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 6px var(--side) 16px;
+}
+.planH h2 {
+  font: 700 22px/1.25 var(--head);
+}
+.planH p {
+  flex: none;
+  text-align: right;
+}
+.track {
+  position: relative;
+  display: flex;
+  gap: 12px;
+}
+.route::after {
+  content: "";
+  flex: none;
+  width: 1px;
+}
+.stop {
+  position: relative;
+  flex: none;
+  width: min(74cqw, 300px);
+  padding-top: 42px;
+  scroll-snap-align: start;
+}
+.im {
+  display: block;
+  aspect-ratio: 4 / 4.6;
+  overflow: hidden;
+  border-radius: 4px 4px 30px 4px;
+}
+.im img {
+  width: 122%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  will-change: transform;
+}
+.im :global([data-plate]) {
+  font-size: 27px;
+}
+.stop > b {
+  display: block;
+  font: 700 23px/1.25 var(--head);
+  margin-top: 12px;
+}
+.does {
+  color: var(--mu);
+}
+.stop time {
+  position: absolute;
+  top: 0;
+  left: 22px;
+  padding: 0 8px 0 6px;
+  background: #fff;
+  font-weight: 700;
+  font-size: 15px;
+}
+.dot {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 4px #b9c3d3;
+  z-index: 2;
+  transition:
+    box-shadow 0.2s,
+    transform 0.3s var(--out);
+}
+.stop[data-on] .dot {
+  box-shadow: inset 0 0 0 5px var(--inju);
+  transform: scale(1.22);
+}
+.bar {
+  position: absolute;
+  top: 9px;
+  left: 8px;
+  height: 5px;
+  background: #d5dce7;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--inju);
+  transform-origin: 0 0;
+  transform: scaleX(0);
+}
+.planActs {
+  padding-top: 18px;
+}
+.planNote {
+  padding-top: 12px;
+}
+.planNote b {
+  color: var(--ink);
+}
+
+/* 둘레 정보 */
+.near {
+  background: var(--jjok);
+  color: #fff;
+  padding: 20px var(--side) 22px;
+  margin-bottom: 28px;
+  display: grid;
+  gap: 14px;
+}
+.near h2 {
+  font: 700 22px/1.3 var(--head);
+}
+.nearRail {
+  gap: 12px;
+  margin-inline: calc(var(--side) * -1);
+}
+.nearRail button {
+  flex: none;
+  width: 142px;
+  scroll-snap-align: start;
+}
+.nearIm {
+  display: block;
+  height: 106px;
+  overflow: hidden;
+  border-radius: 3px;
+}
+.nearIm img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.nearIm :global([data-plate]) {
+  font-size: 15px;
+  padding: 10px;
+}
+.nearRail b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.35;
+  margin-top: 8px;
+}
+.nearRail button > span:last-child {
+  font-size: 14px;
+  color: #dbe6ff;
+}
+.white {
+  background: #fff;
+  color: var(--ink);
+}
+
+/* 행사 */
+.none {
+  color: var(--mu);
+}
+.ev {
+  align-items: flex-start;
+  gap: 14px;
+}
+.ev button {
+  flex: none;
+  width: 164px;
+  scroll-snap-align: start;
+}
+.poster {
+  display: block;
+  height: 226px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #e8ecf2;
+}
+.poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ev b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.35;
+  margin-top: 10px;
+}
+.ev button > span:last-child {
+  font-size: 14px;
+  color: var(--mu);
+}
+.ev button > .soon {
+  color: var(--inju);
+  font-weight: 700;
+}
+
+/* 붐비는 곳 */
+.live {
+  padding-inline: var(--side);
+}
+.live button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto minmax(5.2em, auto);
+  gap: 14px;
+  align-items: center;
+  min-height: 48px;
+}
+.live button > span:last-child {
+  font-size: 15px;
+  color: var(--mu);
+}
+.lv {
+  display: flex;
+  gap: 4px;
+}
+.lv i {
+  width: 20px;
+  height: 8px;
+  border-radius: 2px;
+  background: #dbe1ea;
+}
+.lv[data-lv="0"] i:nth-child(-n + 1),
+.lv[data-lv="1"] i:nth-child(-n + 2) {
+  background: var(--jjok);
+}
+.lv[data-lv="2"] i:nth-child(-n + 3),
+.lv[data-lv="3"] i {
+  background: var(--inju);
+}
+
+/* 가 볼 곳 */
+.places {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px 12px;
+  padding: 18px var(--side) 0;
+}
+.places button {
+  align-self: start;
+}
+.shot {
+  display: block;
+  aspect-ratio: 1.12;
+  overflow: hidden;
+  border-radius: 3px;
+}
+.shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.shot :global([data-plate]) {
+  font-size: 19px;
+}
+.places b {
+  display: block;
+  line-height: 1.38;
+  margin-top: 9px;
+}
+.places button > span:last-child {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 14px;
+  color: var(--mu);
+  margin-top: 2px;
+}
+.moreB {
+  margin: 14px var(--side) 0;
+}
+
+/* 이름난 식당 */
+.old {
+  margin-inline: var(--side);
+}
+.old li {
+  border-top: 1px solid var(--line);
+}
+.old li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.old button {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  padding: 12px 0;
+  min-height: 78px;
+}
+.old em {
+  font: 800 35px/1 var(--head);
+  color: var(--jjok);
+}
+.old b {
+  display: block;
+  font-size: 18px;
+  line-height: 1.35;
+}
+.old small {
+  display: block;
+  font-size: 14px;
+  color: var(--mu);
+}
+.named button {
+  grid-template-columns: 1fr;
+  min-height: 68px;
+}
+.named button:has(em) {
+  grid-template-columns: 96px 1fr;
+}
+.named em {
+  font-size: 19px;
+  line-height: 1.25;
+}
+
+/* 세계 게시판 */
+.world {
+  background: var(--jjok);
+  color: #fff;
+  margin-top: 38px;
+  padding: 30px var(--side) 28px;
+}
+.world h2 {
+  font: 700 22px/1.3 var(--head);
+  margin-bottom: 16px;
+}
+.worldSeg {
+  background: var(--jjok2);
+  margin-left: -4px;
+}
+.worldSeg > i {
+  background: #fff;
+}
+.worldSeg button {
+  color: #dbe6ff;
+}
+.worldSeg button[aria-pressed="true"] {
+  color: var(--ink);
+}
+.sites {
+  margin-top: 6px;
+}
+.sites a {
+  display: block;
+  text-decoration: none;
+  padding: 14px 0;
+  border-bottom: 1px solid #ffffff38;
+  animation: rise 0.28s var(--out) backwards;
+}
+.sites a:nth-child(2) {
+  animation-delay: 0.04s;
+}
+.sites a:nth-child(3) {
+  animation-delay: 0.08s;
+}
+.sites a:nth-child(n + 4) {
+  animation-delay: 0.12s;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.sites b {
+  font-size: 17px;
+}
+.sites span {
+  display: block;
+  font-size: 14px;
+  color: #dbe6ff;
+}
+.note {
+  font-size: 13px;
+  color: #c3d2f2;
+  margin-top: 10px;
+}
+
+/* 동네 사람 */
+.tips {
+  background: var(--ok);
+  padding: 28px var(--side) 26px;
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.tips h2 {
+  font: 700 22px/1.3 var(--head);
+}
+.tips > div {
+  width: 100%;
+}
+
+/* 새로 생긴 곳 */
+.fresh {
+  margin-inline: var(--side);
+}
+.fresh button {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.fresh span {
+  flex: none;
+  font-size: 14px;
+  color: var(--mu);
+}
+.credit {
+  padding-block: 34px 40px;
+}
+
+/* 자세히 화면 안 */
+.also {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+}
+.out {
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+
+@container (min-width: 760px) {
+  :global([lang="en"]) .where {
+    font-size: 40px;
+  }
+  .route .track {
+    gap: 18px;
+  }
+  .stop {
+    width: 290px;
+  }
+  .im {
+    aspect-ratio: 1 / 1.06;
+  }
+  .planActs {
+    padding-top: 20px;
+  }
+  .ev {
+    gap: 20px;
+  }
+  .ev button {
+    width: 198px;
+  }
+  .poster {
+    height: 272px;
+  }
+  .live {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 56px;
+  }
+  .places {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 30px 20px;
+  }
+  .duo {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+    margin-top: 44px;
+  }
+  .duo .world {
+    margin: 0;
+  }
+  .duo > section:first-child > h2 {
+    padding-top: 0;
+  }
+  .fresh {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 56px;
+  }
+}
+@container (min-width: 1250px) {
+  .places {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
