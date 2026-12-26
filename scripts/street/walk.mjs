@@ -134,12 +134,19 @@ const talk = (c, sg) => {
   const beat = up * 0.035 * s1(t * 11);
   return { ik: V(mix(-0.235, -0.2 + 0.05 * s1(t * 5) * up, up), mix(0.87, 1.14, up) + beat, mix(0.06, 0.27, up)), pole: V(-0.6, -0.8, -0.5) };
 };
+// 팻말을 든 채 왼손으로 쿠폰 건네기 (한 번에 2초: 내밂 → 기다림 → 거둠, 나머지는 그냥 서 있음. 자리는 앱이 직접 넘김)
+const GIVE = [0.035, 0.1, 0.16];
+const give = (c, sg) => {
+  if (sg < 0) return umb();
+  const k = sm(0, GIVE[0], c.u) * (1 - sm(GIVE[1], GIVE[2], c.u));
+  return { ik: V(mix(0.235, 0.06, k), mix(0.87, 1.13, k) + 0.05 * Math.sin(Math.PI * k), mix(0.06, 0.42, k)), pole: V(0.6, -0.8, -0.5) };
+};
 /** head: 고개 숙임, stoop: 등 굽힘 */
 const WALKS = [
   ["m", "m", M], ["f", "f", F], ["pocket", "m", pocket], ["tote", "f", (c, sg) => tote(c, sg) ?? F(c, sg)], ["strap", "m", strap], ["clasp", "f", clasp], ["umb", "m", pair(M, umb)], ["jog", "j", jog],
   ["phone", "m", pair(swing(0.7), phone), { head: 0.42, stoop: 0.05 }], ["pocketF", "f", pocket], ["phoneF", "f", pair(swing(0.6, { elb: 0.07 }), phone), { head: 0.42, stoop: 0.05 }], ["umbF", "f", pair(F, umb)], ["back", "m", back, { head: -0.02, stoop: -0.03 }], ["toteM", "m", (c, sg) => tote(c, sg) ?? M(c, sg)],
 ];
-const IDLES = [["m", 0, M], ["f", 1, F], ["phone", 0, pair(swing(1), phone), { head: 0.45, stoop: 0.05 }], ["talk", 1, talk, { nod: 1 }], ["front", 1, front], ["umb", 0, pair(M, umb)], ["tote", 1, (c, sg) => tote(c, sg) ?? F(c, sg)], ["pocket", 0, pocket], ["back", 0, back, { stoop: -0.03 }]];
+const IDLES = [["m", 0, M], ["f", 1, F], ["phone", 0, pair(swing(1), phone), { head: 0.45, stoop: 0.05 }], ["talk", 1, talk, { nod: 1 }], ["front", 1, front], ["umb", 0, pair(M, umb)], ["tote", 1, (c, sg) => tote(c, sg) ?? F(c, sg)], ["pocket", 0, pocket], ["back", 0, back, { stoop: -0.03 }], ["give", 0, give]];
 
 const uL = SHO.distanceTo(ELB), fL = ELB.distanceTo(WRI);
 /** 바탕 + 유형 → 표에 넣을 뼈마다 [방향, 자리] */
@@ -157,7 +164,7 @@ function pose(c, arm, o = {}) {
   q[B.neck].copy(q[B.chest]).slerp(q[B.head], 0.5);
   chain(B.neck, B.chest);
   chain(B.head, B.neck);
-  let hand = null;
+  let hand = null, left = null;
   for (const sg of [1, -1]) {
     const s = sg > 0 ? "L" : "R", ua = B["uarm" + s], fa = B["farm" + s];
     const S = SHO.clone().setX(SHO.x * sg), E = ELB.clone().setX(ELB.x * sg), Wr = WRI.clone().setX(WRI.x * sg);
@@ -181,11 +188,12 @@ function pose(c, arm, o = {}) {
       q[fa].copy(q[ua]).multiply(Q(X, -a.elb));
     }
     P[fa].copy(E).sub(S).applyQuaternion(q[ua]).add(P[ua]);
-    if (sg < 0) hand = HAND.clone().setX(-HAND.x).sub(E).applyQuaternion(q[fa]).add(P[fa]);
+    if (sg > 0) left = HAND.clone().sub(E).applyQuaternion(q[fa]).add(P[fa]);
+    else hand = HAND.clone().setX(-HAND.x).sub(E).applyQuaternion(q[fa]).add(P[fa]);
   }
   // 모형은 팔을 벌린 채 지어 둠 (people.py) → 그만큼 되돌림
   for (const n of ["uarm", "farm"]) for (const sg of [1, -1]) q[B[n + (sg > 0 ? "L" : "R")]].multiply(Q(Z, -sg * ARM));
-  return { b: BONES.map((n) => [q[B[n]], P[B[n]]]), hand };
+  return { b: BONES.map((n) => [q[B[n]], P[B[n]]]), hand, left };
 }
 
 // ───────── 줄 모으기 (같은 줄은 한 번만)
@@ -218,7 +226,8 @@ for (const [n, mod, arm, o] of WALKS) {
 for (const [n, fem, arm, o] of IDLES) {
   const S = idle[fem].f.map((c) => pose(c, arm, o));
   head.idles.push(n);
-  if (n === "umb" || n === "phone") head.hands["i" + (head.idles.length - 1)] = [0, 8, 16, 24, 32, 40, 48, 56].map((i) => r3(S[i].hand));
+  if (n === "give") head.hands.give = S.slice(0, 13).map((f) => r3(f.left)); // 건네는 손: u 0 ~ 12/64
+  if (n === "umb" || n === "phone" || n === "give") head.hands["i" + (head.idles.length - 1)] = [0, 8, 16, 24, 32, 40, 48, 56].map((i) => r3(S[i].hand));
   for (let b = 0; b < BONES.length; b++) for (const k of [0, 1]) row(S.map((f) => (k ? pv : qv)(f.b[b][k])));
 }
 head.n = order.length;

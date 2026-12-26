@@ -25,6 +25,7 @@ import { flag, loadProfile, saveProfile, suggestLook, watchSession, type Profile
 import { loadLook, randomLook, saveLook, type AvatarLook } from "@/lib/avatar";
 import { leavePresence, presenceReady, publishPresence, snapToCell, type Neighbor } from "@/lib/presence";
 import { BAG_TX } from "@/lib/bagText";
+import { NOTE, SIGN } from "@/lib/giftTalk";
 import { claimDrop, loadKept, saveKept, type KeptDrop, dropPos, myCoupons, PICK_RANGE, redeem, type DropItem, type MyCoupon } from "@/lib/drops";
 import CouponWallet from "./CouponWallet";
 import SearchPanel from "./SearchPanel";
@@ -2384,19 +2385,21 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       setPicking(false);
     }
   };
-  const grab = async (d: DropItem) => {
+  /** 줍거나, gift면 쿠폰 나눠 주는 사람에게서 손으로 받음. 돌려주는 값 = 받았나 */
+  const grab = async (d: DropItem, gift = false): Promise<boolean> => {
+    const scene = () => (gift ? (ctrlRef.current?.giftDrop({ coupon: d.coupon, title: pickName(d.title, L), shop: pickName(d.shop, L) }) ?? Promise.resolve(null)) : pickScene(d));
     let code: string | null = null;
     const c3 = ctrlRef.current, street = !!c3?.inStreet;
-    if (street && c3!.pickingDrop) return;
+    if (street && c3!.pickingDrop) return false;
     const gps = meModeRef.current === "gps" ? gpsRef.current : null;
     if (!demo && street && (!gps || nearM(d, gps) > PICK_RANGE)) {
       // 화면 속에서만 걷는 중: 주워서 가방에 담아 두고, 실제로 근처에 가면 받음
-      const from = await pickScene(d);
-      if (!from) return;
+      const from = await scene();
+      if (!from) return false;
       flyToWallet(from);
       keep((l) => [{ ...d, area: area.id }, ...l.filter((x) => x.coupon !== d.coupon)]);
       flash(`🎒 ${BAG_TX.kept[L]}`, 4200);
-      return;
+      return true;
     }
     if (demo) code = Math.random().toString(16).slice(2, 8).toUpperCase();
     else {
@@ -2404,24 +2407,24 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       if (meModeRef.current !== "gps" || !g) {
         ctrlRef.current?.focus(d.id);
         flash(`🎁 ${pickName(d.title, L)} — ${t("dropNeedLoc")}`, 4000);
-        return;
+        return false;
       }
       const m = nearM(d, g);
       if (m > PICK_RANGE) {
         ctrlRef.current?.focus(d.id);
         flash(`🎁 ${t("dropFar")} (≈${Math.round(m)}m)`, 3000);
-        return;
+        return false;
       }
       const r = await claimDrop(d, g.lat, g.lon);
       if (!r.code) {
         const e = r.error ?? "";
         if (/taken|soldout|gone/.test(e)) setDrops((list) => list.filter((x) => (e === "taken" ? x.id !== d.id : x.coupon !== d.coupon)));
         flash(/already/.test(e) ? t("dropAlready") : /taken|soldout|gone/.test(e) ? `😮 ${t("dropTaken")}` : /far/.test(e) ? t("dropFar") : t("dropErr"), 3000);
-        return;
+        return false;
       }
       code = r.code;
     }
-    const walked = street ? await pickScene(d) : null;
+    const walked = street ? await scene() : null;
     const from = ctrlRef.current?.collectDrop(d.id) ?? null;
     flyToWallet(walked ?? from);
     keep((l) => (l.some((x) => x.coupon === d.coupon) ? l.filter((x) => x.coupon !== d.coupon) : l));
@@ -2437,7 +2440,21 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       if (demo) setWallet((w) => [mine, ...w]);
       else void myCoupons().then(setWallet);
     }, 50);
+    return true;
   };
+  /** 쿠폰 나눠 주는 사람이 줄 수 있는 쿠폰 (가방에 담아 둔 것 빼고) */
+  const giftable = shownDrops.filter((d) => !kept.some((k) => k.coupon === d.coupon));
+  const giftPrize = giftable.length ? ("coupon" as const) : ("luck" as const);
+  /** 가위바위보를 이겼을 때: 가까운 가게의 쿠폰을 받고, 줄 쿠폰이 없으면 행운 쪽지 */
+  const takeGift = async () => {
+    const at = (meModeRef.current === "gps" && gpsRef.current) || ctrlRef.current?.walkGeo(), d = at && [...giftable].sort((a, b) => nearM(a, at) - nearM(b, at))[0];
+    if (d && (await grab(d, true))) return "coupon" as const;
+    await ctrlRef.current?.giftDrop({ coupon: -1 - LOCALES.indexOf(L), title: NOTE.title[L], shop: NOTE.from[L] });
+    return "luck" as const;
+  };
+  useEffect(() => {
+    if (ready) ctrlRef.current?.setGiverSign(SIGN[giftPrize][L], SIGN.game[L]);
+  }, [ready, giftPrize, L]);
 
   /** 걸어보기 미니맵: 지금 지역 지도와 이름난 곳 */
   const walkInfo = () => {
@@ -3441,6 +3458,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           onOpen={setTalking}
           onCard={talkCard}
           onGo={(i) => setWalkGoal({ area: area.id, name: i.name, lat: i.lat, lon: i.lon })}
+          prize={giftPrize}
+          gift={takeGift}
         />
       )}
       {walking && !streetLoad && !talking && walkGoal?.area === area.id && <WalkGoal key={`${walkGoal.lat},${walkGoal.lon}`} goal={walkGoal} geo={() => ctrlRef.current?.walkGeo() ?? null} locale={L} onClose={() => setWalkGoal(null)} />}

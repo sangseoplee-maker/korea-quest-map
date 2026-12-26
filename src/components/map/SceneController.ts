@@ -966,6 +966,22 @@ export class SceneController {
     this.streetDrops();
   }
   private dropSling = false;
+  /** 쿠폰 나눠 주는 사람의 팻말 글씨 두 줄 */
+  private giverSign: [string, string] = ["", ""];
+  setGiverSign(a: string, b: string) {
+    this.giverSign = [a, b];
+    this.street?.givers.text(a, b);
+  }
+  /** 이야기하던 쿠폰 나눠 주는 사람에게서 손으로 받아 가방에 넣음. 끝나면 가방의 화면 자리 (이야기가 끝났으면 null) */
+  giftDrop(c: { coupon: number; title: string; shop: string }): Promise<{ x: number; y: number } | null> {
+    const q = this.talk?.who.ped, st = this.street, w = this.walk;
+    if (!q?.job || !st || !w || this.pick) return Promise.resolve(null);
+    this.wake();
+    return new Promise((done) => {
+      this.pick = { id: "", act: true, gift: true, t: 0, side: 0, k: 0, done };
+      if (!st.startGive(c, q)) this.endPick(true);
+    });
+  }
   private streetDrops() {
     if (!this.street || !this.walk || !this.meta) return;
     const o = areaOrigin(this.meta);
@@ -976,10 +992,11 @@ export class SceneController {
         return { id: d.id, x, z, coupon: d.coupon ?? 0, title: d.title ?? "", shop: d.shop ?? "" };
       });
     this.street.setCoupons(list, this.dropSling || list.length > 0);
+    this.street.givers.text(...this.giverSign);
   }
 
   /** 거리에서 쿠폰 줍기: 다가가서 → 쪼그려 집어 → 보고 → 가방에 넣음. 끝나면 가방의 화면 자리를 돌려줌 (못 주우면 null) */
-  private pick: null | { id: string; act: boolean; t: number; side: number; k: number; done: (p: { x: number; y: number } | null) => void } = null;
+  private pick: null | { id: string; act: boolean; gift?: boolean; t: number; side: number; k: number; done: (p: { x: number; y: number } | null) => void } = null;
   pickDrop(id: string): Promise<{ x: number; y: number } | null> {
     const st = this.street, w = this.walk;
     if (!st || !w || this.pick) return Promise.resolve(null);
@@ -1014,9 +1031,9 @@ export class SceneController {
     return this.data && this.meta ? { id: this.meta.id, data: this.data, ...this.extent } : null;
   }
   /** 걷는 자리와 보는 쪽 (미니맵) */
-  walkSpot(): { x: number; z: number; face: number; cam: number; drops: number[][] } | null {
+  walkSpot(): { x: number; z: number; face: number; cam: number; drops: number[][]; gifts: number[][] } | null {
     const w = this.walk;
-    return w && { x: w.pos.x, z: w.pos.z, face: w.face, cam: w.camYaw, drops: this.street?.coupons.spots() ?? [] };
+    return w && { x: w.pos.x, z: w.pos.z, face: w.face, cam: w.camYaw, drops: this.street?.coupons.spots() ?? [], gifts: this.street?.givers.spots() ?? [] };
   }
   /** 걷는 자리의 위도·경도와 카메라가 보는 쪽(북쪽에서 시계 방향 라디안) */
   walkGeo(): { lat: number; lon: number; cam: number } | null {
@@ -1074,11 +1091,11 @@ export class SceneController {
   private talk: null | { who: Talker; t: number } = null;
   private talkEye: Talker | null = null;
   /** 말을 걸 만한 가까운 사람 (없거나 달리는 중이면 null) */
-  nearTalk(): { kind: string; seed: number; seller: boolean } | null {
+  nearTalk(): { kind: string; seed: number; seller: boolean; gift?: boolean; done?: boolean } | null {
     const w = this.walk, st = this.street;
     const q = w && st && !this.pick && !this.talk && Math.hypot(w.vx, w.vz) < 3.2 ? st.nearTalker(w.pos.x, w.pos.y, w.pos.z, w.face) : null;
     this.talkEye = q;
-    return q && { kind: q.kind, seed: q.seed, seller: !!q.folk };
+    return q && { kind: q.kind, seed: q.seed, seller: !!q.folk, gift: q.gift, done: q.done };
   }
   /** 그 사람(이야기 중이면 상대) 머리 위의 화면 자리 */
   talkHead(): { x: number; y: number } | null {
@@ -1117,7 +1134,7 @@ export class SceneController {
     }
     let turn = Math.atan2(dx, dz) - w.face;
     turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-    const stop = q.who.folk ? 1.7 : 1.25;
+    const stop = q.who.folk ? 1.7 : q.who.gift ? 1.16 : 1.25; // 쿠폰은 손에서 손으로 건넬 만큼 가까이
     if (d > stop + 0.12 && q.t < 3) return { x: dx / d, z: dz / d, v: Math.min(1.7, 0.35 + (d - stop) * 2) };
     w.face += turn * Math.min(1, dt * 6);
     if (d < 0.85 && q.t < 3 && !st.blocked(w.pos.x - (dx / d) * 0.3, w.pos.z - (dz / d) * 0.3)) return { x: -dx / d, z: -dz / d, v: 0.6 };
@@ -2416,7 +2433,7 @@ export class SceneController {
   private pickCamera(ex: number, ey: number, ez: number) {
     const w = this.walk!, st = this.street!, A = this.camAct, now = performance.now(), dt = Math.min(0.1, (now - this.camActAt) / 1000);
     this.camActAt = now;
-    const t = this.pick?.act ? st.picking : -1;
+    const t = this.pick?.act && !this.pick.gift ? st.picking : -1;
     const up = this.pointers.size ? false : t >= 0 && t < 3.55;
     const D = 2.55, H = 1.32;
     if (up && !A.on) {

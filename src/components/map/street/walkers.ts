@@ -9,7 +9,9 @@ export const KINDS = ["p_puffer_m", "p_coat_f", "p_suit_m", "p_puffer_f", "p_hoo
 /** 걸음 유형 (표의 순서) */
 export const WALK = { m: 0, f: 1, pocket: 2, tote: 3, strap: 4, clasp: 5, umb: 6, jog: 7, phone: 8, pocketF: 9, phoneF: 10, umbF: 11, back: 12, toteM: 13 } as const;
 /** 서 있는 유형 */
-export const IDLE = { m: 0, f: 1, phone: 2, talk: 3, front: 4, umb: 5, tote: 6, pocket: 7, back: 8 } as const;
+export const IDLE = { m: 0, f: 1, phone: 2, talk: 3, front: 4, umb: 5, tote: 6, pocket: 7, back: 8, give: 9 } as const;
+/** 팻말 든 사람의 자세(IDLE.give)는 걸음 자리(ph)가 곧 표의 자리: 0~0.16 왼손으로 건넴, 그 밖엔 그냥 서 있음 */
+const CALM = 0.94;
 
 export interface WalkTable {
   tex: THREE.DataTexture;
@@ -21,7 +23,7 @@ export interface WalkTable {
 }
 let once: Promise<WalkTable> | null = null;
 /** 세로 줄 수 등은 셰이더에 숫자로 박음 */
-const NW = 14, NI = 9, NB = 16, S = 4, V0 = 0.45, DV = 0.45, J0 = 2.2, DJ = 0.4;
+const NW = 14, NI = 10, NB = 16, S = 4, V0 = 0.45, DV = 0.45, J0 = 2.2, DJ = 0.4;
 export function loadWalks(tally?: { n: number }) {
   return (once ??= (async () => {
     const r = await fetch(url("walk.pack"));
@@ -85,7 +87,7 @@ export interface Step {
   /** 몸 기울기 (빨라질 때 앞으로) */
   lean: number;
 }
-const TAU = 6.283185;
+export const TAU = 6.283185;
 /** 옮겨 간 거리만큼 걸음을 나아가게 */
 export function stepOn(T: WalkTable, p: Step, style: number, dist: number, dt: number, tall: number) {
   const v = Math.min(style === WALK.jog ? 3.4 : 2, dist / Math.max(dt, 1e-3)), g0 = p.am * 1.25, go = v > (p.id > 0.5 ? 0.2 : 0.12);
@@ -115,8 +117,15 @@ export function handAt(T: WalkTable, walk: number, idle: number, p: Step, seed: 
     return (l[i % 8][k] + (l[(i + 1) % 8][k] - l[i % 8][k]) * (f - i)) * w;
   };
   const w = T.hands["w" + walk], i = T.hands["i" + idle], e = p.id * p.id * (3 - 2 * p.id), a = w ? (i ? e : 0) : 1;
-  for (let k = 0; k < 3; k++) HT[k] = at(w, p.ph / TAU, k, 1 - a) + at(i, time / 12 + seed * 7.3, k, a);
+  for (let k = 0; k < 3; k++) HT[k] = at(w, p.ph / TAU, k, 1 - a) + at(i, idle === IDLE.give ? (p.id > 0.98 ? p.ph / TAU : CALM) : time / 12 + seed * 7.3, k, a);
   return HT;
+}
+
+/** 건네는 왼손 자리 (몸 기준). 아직 안 내밀었거나 거두었으면 null */
+export function giveAt(T: WalkTable, ph: number) {
+  const l = T.hands.give, f = (ph / TAU) * 64, i = Math.floor(f);
+  if (!l || i < 1 || i > l.length - 2) return null;
+  return l[i].map((a, k) => a + (l[i + 1][k] - a) * (f - i));
 }
 
 /** 사람 종류(0~8, KINDS)와 씨앗 → [걸음 유형, 서 있는 유형] */
@@ -182,7 +191,7 @@ void pose(inout vec3 p, inout vec3 n) {
     return;
   }
   float jog = step(6.5, iG.x) * step(iG.x, 7.5), v = iA.y * 1.25;
-  gI = vec3(iA.w * iA.w * (3.0 - 2.0 * iA.w), clamp(jog > 0.5 ? (v - ${f1(J0)}) / ${f1(DJ)} : (v - ${f1(V0)}) / ${f1(DV)}, 0.0, ${f1(S - 1)}), uTimeV / 12.0 + iA.z * 7.3);
+  gI = vec3(iA.w * iA.w * (3.0 - 2.0 * iA.w), clamp(jog > 0.5 ? (v - ${f1(J0)}) / ${f1(DJ)} : (v - ${f1(V0)}) / ${f1(DV)}, 0.0, ${f1(S - 1)}), iG.y > ${f1(IDLE.give - 0.4)} ? (iA.w > 0.98 ? iA.x * 0.1591549 : ${f1(CALM)}) : uTimeV / 12.0 + iA.z * 7.3);
   int A = 0, B = 0;
   float k = 0.0; // 두 뼈와 섞는 정도
   bool cloth = false;

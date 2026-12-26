@@ -2,6 +2,9 @@
 /** 걸어보기: 가까운 사람에게 말 걸기 (머리 위 말풍선·단추 → 대화 창)와 고른 곳까지의 길잡이 */
 import { useEffect, useRef, useState } from "react";
 import { answer, ASK, bearing, bye, far, hello, meters, TOPIC_ICON, TOPICS, walkMin, WHO, whoOf, type TalkAnswer, type TalkItem, type TalkTopic, type TalkWorld, type Who } from "@/lib/streetTalk";
+import { GIVER } from "@/lib/giftTalk";
+import { Say, useSpeech } from "./Speech";
+import { WalkGift } from "./WalkGift";
 import s from "./WalkTalk.module.css";
 
 type L = "ko" | "en" | "zh" | "ja";
@@ -25,7 +28,7 @@ export interface Geo {
 }
 interface Props {
   locale: L;
-  near: () => { kind: string; seed: number } | null;
+  near: () => { kind: string; seed: number; gift?: boolean; done?: boolean } | null;
   head: () => { x: number; y: number } | null;
   start: () => boolean;
   end: () => void;
@@ -38,6 +41,9 @@ interface Props {
   onOpen: (on: boolean) => void;
   onCard: (i: TalkItem) => void;
   onGo: (i: TalkItem) => void;
+  /** 쿠폰 나눠 주는 사람: 줄 쿠폰이 남았나, 손에서 받기 */
+  prize: "coupon" | "luck";
+  gift: () => Promise<"coupon" | "luck">;
 }
 interface Line {
   say: string;
@@ -49,10 +55,9 @@ interface Line {
 
 export function WalkTalk(p: Props) {
   const { locale: l } = p;
-  const [who, setWho] = useState<{ who: Who; seed: number } | null>(null);
+  const [who, setWho] = useState<{ who: Who; seed: number; gift?: boolean; done?: boolean } | null>(null);
   const [open, setOpen] = useState(false);
   const [line, setLine] = useState<Line | null>(null);
-  const [n, setN] = useState(0); // 보여 준 글자 수
   const [used, setUsed] = useState<TalkTopic[]>([]);
   const fn = useRef(p);
   const mark = useRef<HTMLButtonElement>(null);
@@ -75,7 +80,7 @@ export function WalkTalk(p: Props) {
         return;
       }
       const q = fn.current.busy() ? null : fn.current.near();
-      setWho((o) => (q ? (o && o.seed === q.seed ? o : { who: whoOf(q.kind), seed: q.seed }) : null));
+      setWho((o) => (q ? (o && o.seed === q.seed && o.done === q.done ? o : { who: whoOf(q.kind), seed: q.seed, gift: q.gift, done: q.done }) : null));
     }, 150);
     let raf = 0;
     const move = () => {
@@ -104,11 +109,11 @@ export function WalkTalk(p: Props) {
     setWho(null);
     fn.current.onOpen(false);
   }
+  const say = useSpeech(line?.say, l, p.speak);
+  const done = say.done;
   const speak = (x: Line) => {
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setN(calm ? x.say.length : 0);
+    say.start(x.say);
     setLine(x);
-    fn.current.speak(true);
   };
   const begin = () => {
     const w = talk.current.who;
@@ -118,6 +123,7 @@ export function WalkTalk(p: Props) {
     said.current.clear();
     setOpen(true);
     p.onOpen(true);
+    if (w.gift) return;
     speak({ say: hello(p.world(), w.who, Math.floor(w.seed * 97) + count.current++, again), items: [], more: null });
   };
   const ask = (t: TalkTopic, more = false) => {
@@ -136,26 +142,6 @@ export function WalkTalk(p: Props) {
     leave.current = window.setTimeout(finish, 1500);
   };
 
-  // 한 글자씩 말하기 (화면이 느려도 말은 제 속도로: 지난 시간만큼 한꺼번에)
-  const len = line?.say.length ?? 0;
-  const done = n >= len;
-  useEffect(() => {
-    if (!open || !line) return;
-    if (done) {
-      fn.current.speak(false);
-      return;
-    }
-    const from = performance.now(),
-      step = l === "en" ? 19 : 34;
-    const h = window.setInterval(() => {
-      let left = performance.now() - from,
-        i = 0;
-      while (i < line.say.length && left > 0) left -= /[.!?。！？,、]/.test(line.say[i++]) ? 150 : step;
-      setN((x) => Math.max(x, i));
-    }, 34);
-    return () => window.clearInterval(h);
-  }, [open, line, done, l]);
-
   // 자판: F 말 걸기, 1~7 물어보기, 0·Enter 고마워요
   const key = useRef<(e: KeyboardEvent) => void>(() => {});
   useEffect(() => {
@@ -166,6 +152,7 @@ export function WalkTalk(p: Props) {
         if (e.code === "KeyF" && who) begin();
         return;
       }
+      if (who?.gift) return; // WalkGift가 받음
       const t = TOPICS[Number(e.key) - 1];
       if (t) ask(t);
       else if (e.key === "0") thanks();
@@ -181,15 +168,34 @@ export function WalkTalk(p: Props) {
     return who ? (
       <>
         <button ref={mark} className={s.mark} onClick={begin} tabIndex={-1} aria-hidden>
-          💬
+          {who.gift && !who.done ? "🎁" : "💬"}
         </button>
         <button className={s.start} onClick={begin}>
-          <span className={s.startWho}>{WHO[who.who][l]}</span>
-          <em>{T.talk[l]}</em>
+          <span className={s.startWho}>{who.gift ? GIVER.who[l] : WHO[who.who][l]}</span>
+          <em>{who.gift && !who.done ? GIVER.game[l] : T.talk[l]}</em>
           <kbd aria-hidden>F</kbd>
         </button>
       </>
     ) : null;
+  if (who?.gift)
+    return (
+      <WalkGift
+        locale={l}
+        again={!!who.done}
+        prize={p.prize}
+        speak={p.speak}
+        gift={p.gift}
+        lucky={() => {
+          const g = p.geo(),
+            a = g && answer("see", p.world(), g, new Set(), count.current++, who.seed).items;
+          return a?.length ? a[Math.floor(Math.random() * a.length)] : null;
+        }}
+        geo={p.geo}
+        close={T.close[l]}
+        onClose={finish}
+        onGo={(i) => (finish(), p.onGo(i))}
+      />
+    );
   if (!who || !line) return null;
   const g = done && line.items.length ? p.geo() : null;
   return (
@@ -206,15 +212,7 @@ export function WalkTalk(p: Props) {
           {line.ask}
         </p>
       )}
-      <p className={s.say} onClick={() => setN(len)}>
-        <span aria-hidden>
-          {line.say.slice(0, n)}
-          <i>{line.say.slice(n)}</i>
-        </span>
-        <span className={s.hide} aria-live="polite">
-          {line.say}
-        </span>
-      </p>
+      <Say say={line.say} n={say.n} onSkip={say.all} />
       {g && (
         <ul className={s.items}>
           {line.items.map((i) => {

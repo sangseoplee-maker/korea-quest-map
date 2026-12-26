@@ -28,6 +28,7 @@ import { hash, inPoly, StreetField, type Over } from "./field";
 import { buildHanok, hanokMaterial } from "./hanok";
 import { Coupons, type CouponSpot } from "./coupon";
 import { PICK } from "./gait";
+import { Givers } from "./giver";
 import { freeHuman, Human } from "./human";
 import { buildChunk, CH, chunkSteps, FAR, groundMaterial, setSeason } from "./ground";
 import { KINDS, stepOn, WALK } from "./walkers";
@@ -58,6 +59,10 @@ export interface Talker {
   kind: string;
   seed: number;
   tall: number;
+  /** 쿠폰 나눠 주는 사람인가 (seed 대신 id로 구분) */
+  gift?: boolean;
+  /** 이미 쿠폰을 준 사람 */
+  done?: boolean;
 }
 export interface StreetHost {
   renderer: THREE.WebGLRenderer;
@@ -94,7 +99,7 @@ const farCell = (k: string) => (k === "t_ever1" ? 7 : Math.max(0, FAR_TREES.inde
 /** 강원·제주 나무·풀의 잎 그림 번호 (leaf-coast.webp는 4번부터) */
 const LEAVES: Record<string, number> = { t_palm0: 4, t_palm1: 4, t_citrus0: 5, t_ever0: 5, t_ever1: 5, t_reed0: 6, t_canola0: 7, t_tuft0: 8 };
 const HERBS = new Set(["t_reed0", "t_canola0", "t_tuft0"]);
-const tmpV = new THREE.Vector3();
+const tmpV = new THREE.Vector3(), tmpE = new THREE.Euler();
 const tmpB = new THREE.Box3();
 
 const NAMES: Record<string, SolidKind> = {
@@ -269,7 +274,8 @@ export class StreetWorld {
         const h = this.solid ? this.solid.floor(x, z, y + 0.9, y) : y;
         return this.solid?.floorKind ? y : h;
       };
-    this.scene.add(this.life.group, this.coupons.group);
+    this.givers = new Givers(this.life, (x, z) => this.roomy(x, z));
+    this.scene.add(this.life.group, this.coupons.group, this.givers.group);
     if (f.shore) this.extra(buildWater(f.shore, cityOf(h.area) !== "seoul", this.look?.sea));
     const br = buildBridges(f, Y0, this.mats.roof);
     if (br) this.extra(br);
@@ -732,19 +738,23 @@ export class StreetWorld {
   // ───────── 거리에 뿌려진 쿠폰 (coupon.ts)
   private bag = false; // 쿠폰 담는 작은 가방을 멨나
   readonly coupons = new Coupons(
-    (x, z) => {
-      const f = this.field;
-      if (Math.abs(x) > this.h.hw - 6 || Math.abs(z) > this.h.hd - 6 || this.blocked(x, z) || f.carriage(x, z) < 0.7 || f.wall(x, z) < 0.9) return false;
-      // 둘레 한 걸음도 비어 있고 평평해야 쪼그려 앉아 집을 수 있음
-      const y = this.floor(x, z);
-      for (let a = 0; a < 6; a++) {
-        const u = x + Math.cos(a * 1.05) * 0.8, v = z + Math.sin(a * 1.05) * 0.8;
-        if (this.blocked(u, v) || Math.abs(this.floor(u, v) - y) > 0.22) return false;
-      }
-      return true;
-    },
+    (x, z) => this.roomy(x, z),
     (x, z) => this.floor(x, z),
   );
+  readonly givers: Givers;
+  private roomy(x: number, z: number) {
+    const f = this.field;
+    if (Math.abs(x) > this.h.hw - 6 || Math.abs(z) > this.h.hd - 6 || this.blocked(x, z) || f.carriage(x, z) < 0.7 || f.wall(x, z) < 0.9) return false;
+    // 둘레 한 걸음도 비어 있고 평평해야 쪼그려 앉아 집을 수 있음
+    const y = this.floor(x, z);
+    for (let a = 0; a < 6; a++) {
+      const u = x + Math.cos(a * 1.05) * 0.8, v = z + Math.sin(a * 1.05) * 0.8;
+      if (this.blocked(u, v) || Math.abs(this.floor(u, v) - y) > 0.22) return false;
+    }
+    let ok = true;
+    this.placed.props.near(x, z, 1.3, () => (ok = false));
+    return ok;
+  }
   setCoupons(list: CouponSpot[], bag: boolean) {
     this.coupons.set(list);
     if (bag && !this.bag) {
@@ -752,24 +762,45 @@ export class StreetWorld {
       this.setMe(this.worn);
     }
   }
-  private act: { id: string; got: boolean; put: boolean } | null = null;
-  /** 줍기 몸짓 시작: 아바타는 쿠폰을 보고 서 있어야 함. 정밀 아바타가 아직이면 false */
+  private act: { id: string; got: boolean; put: boolean; by?: Ped } | null = null;
   /** 말을 걸 만한 가까운 사람: 길 가는 사람이나 시장 상인 */
   nearTalker(x: number, y: number, z: number, face: number): Talker | null {
     const p = this.life.nearby(x, y, z, face), m = this.market?.seller(x, z, face);
     const near = (q: { x: number; z: number }) => Math.hypot(q.x - x, q.z - z) - 1.1 * Math.cos(Math.atan2(q.x - x, q.z - z) - face);
     if (m && (!p || near(m) < near(p))) return { ped: null, folk: m, kind: m.k, seed: m.seed, tall: m.s * (/granny|_sit_/.test(m.k) ? 0.8 : 0.96) };
-    return p && { ped: p, folk: null, kind: KINDS[p.kind], seed: p.seed, tall: p.tall };
+    return p && { ped: p, folk: null, kind: KINDS[p.kind], seed: p.job ? p.job.id : p.seed, tall: p.tall, gift: !!p.job, done: p.job?.done };
   }
   startTalk(t: Talker) {
     if (t.ped) this.life.startChat(t.ped);
+    if (t.ped?.job) {
+      t.ped.job.busy = true;
+      if (!this.bag) {
+        // 받은 것을 넣을 작은 가방
+        this.bag = true;
+        this.setMe(this.worn);
+      }
+    }
   }
   endTalk() {
+    for (const p of this.life.hosts) p.job!.busy = false;
     this.life.endChat();
   }
   speak(on: boolean) {
     this.life.speak(on);
   }
+  /** 쿠폰 나눠 주는 사람에게서 손으로 받기 */
+  startGive(c: { coupon: number; title: string; shop: string }, by: Ped) {
+    const h = this.human;
+    by.job!.done = by.job!.give = true;
+    this.givers.cheer(by);
+    this.coupons.burst(by.x, by.y + 1.75, by.z, 60, 1.5, true);
+    if (!h) return false;
+    h.gait.act = { t: 0, z: 0.56, y: 1.1, pack: h.pack, hand: true };
+    h.group.add(this.coupons.hold(c));
+    this.act = { id: "", got: true, put: false, by };
+    return true;
+  }
+  /** 줍기 몸짓 시작: 아바타는 쿠폰을 보고 서 있어야 함. 정밀 아바타가 아직이면 false */
   startPick(id: string, x: number, y: number, z: number) {
     const c = this.coupons.at(id), h = this.human;
     if (!c || !h) return false;
@@ -801,6 +832,18 @@ export class StreetWorld {
       o.position.copy(g.ticket.p);
       o.quaternion.copy(g.ticket.q);
       o.scale.setScalar(Math.max(0.01, g.ticket.k));
+      if (a.by && t < PICK.grab + 0.1) {
+        // 내민 손에 들려 있다가 내 손끝으로 (아바타 기준 자리로 바꿈)
+        const q = this.life.offer(a.by), u = THREE.MathUtils.smoothstep(t, PICK.grab - 0.12, PICK.grab + 0.08);
+        o.visible = !!q;
+        if (q) {
+          const x = q[0] - p.x, z = q[2] - p.z, c = Math.cos(p.face), s = Math.sin(p.face);
+          tmpV.set(x * c - z * s, q[1] - p.y + 0.02, x * s + z * c - 0.05);
+          o.position.lerpVectors(tmpV, g.ticket.p, u);
+          o.quaternion.setFromEuler(tmpE.set(-0.55, Math.PI, 0)).slerp(g.ticket.q, u);
+          o.scale.setScalar(1);
+        }
+      }
     }
     if (!a.put && t >= PICK.stow + 0.1) {
       a.put = true;
@@ -1226,6 +1269,7 @@ export class StreetWorld {
     this.market?.update(p.x, p.z, cam.position, p.camYaw, this.q);
     this.pickStep(p);
     this.coupons.update(t, dt, p.x, p.z, this.act?.id);
+    this.givers.update(t, dt, p.x, p.z, p.camYaw);
     this.life.update(t, dt, p.x, p.z, p.camYaw, p.hide || me ? null : m, cam.position, () => {
       for (const i of this.parked) this.life.parked(i.k, i.x, i.y, i.z, i.ry, i.a, i.t, Math.hypot(i.x - p.x, i.z - p.z));
     });
@@ -1328,6 +1372,7 @@ export class StreetWorld {
     this.exit();
     this.meGen++;
     this.coupons.dispose();
+    this.givers.dispose();
     this.human?.dispose();
     this.human = null;
     freeHuman();

@@ -295,6 +295,13 @@ export class Coupons {
     this.hand.castShadow = true;
     this.burst(i.px, i.y + 0.2, i.pz, 70, 1.7, true);
   }
+  /** 사람 손에서 받는 쿠폰 한 장 */
+  hold(c: Pick<CouponSpot, "coupon" | "title" | "shop">) {
+    this.drop();
+    this.hand = new THREE.Mesh(this.tGeo, this.kind(c as CouponSpot).mat);
+    this.hand.castShadow = true;
+    return this.hand;
+  }
   /** 손에 든 쿠폰 (아바타 묶음에 붙임) */
   get held() {
     return this.hand;

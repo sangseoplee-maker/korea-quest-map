@@ -17,6 +17,8 @@ export interface Spot {
   face: number;
   cam: number;
   drops: number[][];
+  /** 쿠폰 나눠 주는 사람 */
+  gifts?: number[][];
   /** 길잡이가 가리키는 곳 */
   goal?: number[];
 }
@@ -128,6 +130,23 @@ export function WalkMap({ info, spot, locale, night }: { info: () => MapInfo | n
           g.strokeStyle = "#fff";
           g.stroke();
         }
+      }
+      // 쿠폰 나눠 주는 사람: 풍선
+      for (const [x, z] of p.gifts ?? []) {
+        const [u, v] = at(x, z), q = (big ? 5.2 : 3.6) * dpr;
+        g.beginPath();
+        g.moveTo(u, v);
+        g.lineTo(u, v - q * 1.5);
+        g.lineWidth = dpr;
+        g.strokeStyle = night ? "#f1f3f5" : "#495057";
+        g.stroke();
+        g.beginPath();
+        g.ellipse(u, v - q * 2.4, q * 0.88, q, 0, 0, 7);
+        g.fillStyle = "#e03131";
+        g.fill();
+        g.lineWidth = 1.2 * dpr;
+        g.strokeStyle = "#fff";
+        g.stroke();
       }
       if (big) {
         // 이름난 곳: 겹치지 않는 것만

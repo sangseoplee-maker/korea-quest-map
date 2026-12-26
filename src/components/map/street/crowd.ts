@@ -8,9 +8,10 @@ import { BODY, brush, choose, type Mover } from "./avoid";
 import { at, hash, type Line, type StreetField } from "./field";
 import { CAR, paint } from "./layout";
 import { apart, type Seen, sexOf, twins } from "./folks";
+import { HOSTS } from "./giver";
 import { Pool } from "./kitmat";
 import type { Stop } from "./marks";
-import { handAt, holdsPhone, IDLE, KINDS, stepOn, type Step, styleOf, WALK } from "./walkers";
+import { giveAt, handAt, holdsPhone, IDLE, KINDS, stepOn, type Step, styleOf, TAU, WALK } from "./walkers";
 
 type C3 = [number, number, number];
 const lin = (h: string): C3 => {
@@ -68,6 +69,8 @@ export interface Ped extends Step {
   tuck: number; // 짝: 0 나란히 ~ 1 뒤로 한 줄
   bow: number; // 부딪힌 뒤 고개 숙여 미안해하는 시간
   cool: number; // 다시 놀라기까지
+  /** 쿠폰 나눠 주는 사람(giver.ts): 선 자리와 보는 쪽 */
+  job?: { on: boolean; x: number; z: number; ry: number; done: boolean; busy: boolean; id: number; n: number; miss: number; /** 쿠폰을 건네는 중 */ give: boolean };
 }
 const fresh = () => ({ gx: 0, gz: 0, think: 0, nb: [] as number[], risk: 0, stall: 0, jam: 0, tw: 0, tuck: 0, bow: 0, cool: 0 });
 interface Car {
@@ -164,6 +167,12 @@ export class Life {
       if (e) e.push({ l, s });
       else this.node.set(k, [{ l, s }]);
     };
+    // 쿠폰 나눠 주는 사람은 늘 맨 앞 번호 (자리를 찾기 전엔 아주 먼 곳에)
+    for (let i = 0; i < HOSTS; i++) {
+      const p = { ...fresh(), line: 0, s: 0, dir: 1, side: 1, k: 0, x: 1e7, y: 0, z: 1e7 + i * 99, vx: 0, vz: 0, v: 0, ry: 0, ph: 0, am: 0, id: 1, still: 9, mate: -1, pal: -1, to: 0, job: { on: false, x: 1e7, z: 1e7, ry: 0, done: false, busy: false, id: 0, n: 0, miss: 0, give: false } } as unknown as Ped;
+      this.dress(p, i ? 4 : 3);
+      this.peds.push(p);
+    }
     f.lines.forEach((l, i) => {
       for (let k = 0; k * 2 + 1 < l.pts.length; k++) add(i, l.cum[k], l.pts[k * 2], l.pts[k * 2 + 1]);
     });
@@ -288,7 +297,7 @@ export class Life {
       for (let j = i + 1; j < N.length; j++) {
         const a = N[i], b = N[j], s = sexOf(KINDS[a.kind]);
         if (s !== sexOf(KINDS[b.kind]) || Math.hypot(a.x - b.x, a.z - b.z) > 18 || !twins(s, a.seed, b.seed)) continue;
-        const p = [a, b].find((q) => this.chat?.p !== q && this.chat?.lead !== q && Math.hypot(q.x - x, q.z - z) > 5 && (q.x - x) * fx + (q.z - z) * fz < -2);
+        const p = [a, b].find((q) => !q.job && this.chat?.p !== q && this.chat?.lead !== q && Math.hypot(q.x - x, q.z - z) > 5 && (q.x - x) * fx + (q.z - z) * fz < -2);
         if (p) p.seed = this.unlike(p, this.rnd());
       }
   }
@@ -552,8 +561,8 @@ export class Life {
     for (const p of this.peds) {
       if (p.kind === undefined || p.sty[0] === WALK.jog || Math.abs(p.y - y) > 1.1) continue;
       const ex = p.x - x, ez = p.z - z, d = Math.hypot(ex, ez), a = d > 1e-3 ? (ex * s + ez * c) / d : 1;
-      if (d > (p === this.eyed ? 3.4 : 3) || (d > 1 && a < 0.2) || this.f.building((p.x + x) / 2, (p.z + z) / 2) >= 0) continue;
-      const k = d - a * 1.1 - (p === this.eyed ? 0.6 : 0);
+      if (d > (p.job ? 4.2 : p === this.eyed ? 3.4 : 3) || (d > 1 && a < 0.2) || this.f.building((p.x + x) / 2, (p.z + z) / 2) >= 0) continue;
+      const k = d - a * 1.1 - (p === this.eyed ? 0.6 : 0) - (p.job ? 2 : 0);
       if (k < b) [b, best] = [k, p];
     }
     return (this.eyed = best);
@@ -566,7 +575,7 @@ export class Life {
   /** 말하는 동안은 손짓, 듣는 동안은 가만히 */
   speak(on: boolean) {
     const c = this.chat;
-    if (c) c.p.sty = [c.p.sty[0], on ? IDLE.talk : holdsPhone(0, c.idle, 1) || c.idle === IDLE.talk ? IDLE.front : c.idle];
+    if (c && !c.p.job) c.p.sty = [c.p.sty[0], on ? IDLE.talk : holdsPhone(0, c.idle, 1) || c.idle === IDLE.talk ? IDLE.front : c.idle];
   }
   /** 이야기를 마침: 고개를 숙여 인사하고 가던 길을 감 */
   endChat() {
@@ -578,6 +587,88 @@ export class Life {
     c.p.lookAt = 0;
     c.lead.still = c.still > 0 ? Math.max(4, c.still) : 1.2;
     if (c.still > 0) c.lead.to = c.to;
+  }
+
+  // ───────── 쿠폰 나눠 주는 사람 (giver.ts)
+  get hosts() {
+    return this.peds.slice(0, HOSTS);
+  }
+  /** 보도 위 빈자리: 찻길 쪽을 보는 방향까지 */
+  curb(x: number, z: number, r0: number, r1: number, ok: (x: number, z: number) => boolean): { x: number; z: number; ry: number } | null {
+    this.relist(x, z);
+    const o = { x: 0, z: 0 }, p = { line: 0, side: 1, k: 0 } as Ped;
+    for (let k = 0; k < (r1 < 50 ? 260 : 40) && this.near.length; k++) {
+      p.line = this.near[Math.floor(this.rnd() * this.near.length)];
+      const l = this.f.lines[p.line];
+      if (l.free) continue;
+      const s = this.rnd() * l.len;
+      p.side = l.dual ? (l.dual > 0 ? -1 : 1) : this.rnd() < 0.5 ? 1 : -1;
+      p.k = 0.75 + this.rnd() * 0.25; // 벽 쪽으로 붙어 길을 막지 않게
+      if (!this.spot(p, s, o)) continue;
+      const d = Math.hypot(o.x - x, o.z - z);
+      if (d < r0 || d > r1 || (this.f.rural && this.f.rural.town(o.x, o.z) < 0.3) || !ok(o.x, o.z)) continue;
+      const q = at(l, s);
+      return { x: o.x, z: o.z, ry: Math.atan2(q.x - o.x, q.z - o.z) };
+    }
+    return null;
+  }
+  /** 새 자리에 새 얼굴로 세움 */
+  station(p: Ped, x: number, z: number, ry: number) {
+    const j = p.job!;
+    Object.assign(j, { on: true, x, z, ry, done: false, id: Math.floor(this.rnd() * 1e9) });
+    p.x = x;
+    p.z = z;
+    p.y = this.under(x, z);
+    this.dress(p, j.n++ || p !== this.peds[0] ? pick([0, 1, 3, 4, 8], this.rnd()) : 3);
+    p.sty = [styleOf(p.kind, 0, true)[0], IDLE.give];
+    p.ph = 0.94 * TAU;
+    p.id = 1;
+    p.ry = p.to = ry;
+  }
+  /** 서서 손님 맞이: 가까이 오면 돌아보고, 떠밀리면 제자리로 */
+  private serve(p: Ped, i: number, t: number, dt: number, d: number, x: number, z: number) {
+    const j = p.job!;
+    if (!j.on || d > 170) return;
+    const ox = p.x, oz = p.z, k = Math.min(1, dt * 1.8);
+    p.vx = p.vz = 0;
+    p.x += (j.x - p.x) * k;
+    p.z += (j.z - p.z) * k;
+    if (d < 50) {
+      p.think -= dt;
+      if (p.think <= 0) {
+        p.think = 0.15;
+        this.around(p, i);
+      }
+      this.bodies(p, i, dt);
+    }
+    const go = Math.hypot(p.x - ox, p.z - oz);
+    if (p.id > 0.98 && go < dt * 0.12) {
+      // 서 있을 때: 숨 쉬듯 조금 오가다가, 건넬 땐 표를 처음부터 한 번 (walkers.ts IDLE.give)
+      const u = p.ph / TAU;
+      p.am = 0;
+      p.lean *= 1 - Math.min(1, dt * 6);
+      if (j.give) {
+        p.ph += (u > 0.8 ? 0.32 : 1 / 12) * dt * TAU;
+        if (p.ph >= TAU) p.ph -= TAU;
+        else if (u > 0.2 && u < 0.8) j.give = false;
+      } else p.ph += u < 0.88 ? (dt / 12) * TAU : (0.94 + 0.05 * Math.sin(t * 1.1 + i) - u) * TAU * Math.min(1, dt * 3);
+    } else stepOn(this.a.walk, p, p.sty[0], go < dt * 0.12 ? 0 : go, dt, p.tall);
+    p.ry += wrap((d < 9 || j.busy ? Math.atan2(x - p.x, z - p.z) : j.ry) - p.ry) * Math.min(1, dt * 3);
+    this.gazes(p, t, dt, d, x, z);
+    this.foot(p, dt);
+  }
+  /** 막대를 쥔 손 자리 */
+  grip(p: Ped, t: number) {
+    return this.palm(p, handAt(this.a.walk, p.sty[0], p.sty[1], p, p.seed, t));
+  }
+  /** 쿠폰을 내민 손 자리 (안 내밀었으면 null) */
+  offer(p: Ped) {
+    const h = giveAt(this.a.walk, p.ph);
+    return h && this.palm(p, h);
+  }
+  private palm(p: Ped, h: number[]): [number, number, number] {
+    const c = Math.cos(p.ry), s = Math.sin(p.ry), ct = Math.cos(p.tw), st = Math.sin(p.tw), hx = (h[0] * ct + h[2] * st) * p.tall, hz = (h[2] * ct - h[0] * st) * p.tall;
+    return [p.x + c * hx + s * hz, p.y + h[1] * p.tall, p.z - s * hx + c * hz];
   }
 
   private stepPeds(t: number, dt: number, x: number, z: number, fx: number, fz: number) {
@@ -610,11 +701,15 @@ export class Life {
         }
       }
     }
-    if (P.length > want + 6) P.length = want;
+    if (P.length > want + 6) P.length = Math.max(want, HOSTS);
     const o = { x: 0, z: 0 };
     for (let i = 0; i < P.length; i++) {
       const p = P[i];
       const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz);
+      if (p.job) {
+        this.serve(p, i, t, dt, d, x, z);
+        continue;
+      }
       const m = p.mate >= 0 ? P[p.mate] : undefined;
       if (m && m !== p) {
         // 짝: 옆 0.62m 자리를 따라감 (서 있으면 마주 봄). 마주 오는 사람이 있거나 길이 좁으면 뒤로 들어가 한 줄로
@@ -781,7 +876,7 @@ export class Life {
   }
   /** 지금 걸음 유형 (비 오면 다섯에 넷은 우산) */
   private sty(p: Ped, all = false) {
-    return this.umbrella && p.sty[0] !== WALK.jog && (all || p.seed < 0.82) ? styleOf(p.kind, p.seed, true) : p.sty;
+    return this.umbrella && !p.job && p.sty[0] !== WALK.jog && (all || p.seed < 0.82) ? styleOf(p.kind, p.seed, true) : p.sty;
   }
   /** 고개: 짝을 보며 이야기하고, 가까이 오는 나를 힐끗 보고, 이따금 둘러봄 */
   private gazes(p: Ped, t: number, dt: number, d: number, x: number, z: number) {

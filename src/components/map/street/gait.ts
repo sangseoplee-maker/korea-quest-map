@@ -82,6 +82,8 @@ const foot = (): Foot => ({ on: false, lx: 0, lz: 0, lyaw: 0, ex: 0, ez: 0, eyaw
 
 const KEY: number[] = [];
 const EYES = [[0, 0, -0.3], [0.5, -0.05, -0.85], [1.05, -0.05, -0.95], [1.75, 0.03, -0.48], [2.45, 0.05, -0.44], [2.85, 0.16, -0.62], [3.35, 0.16, -0.6], [3.7, 0, 0.06]];
+// 받을 때: 앞사람 얼굴 → 건네는 손 → 쿠폰
+const EYES_HAND = [[0, 0, 0.02], [0.3, 0, -0.05], [0.8, -0.03, -0.42], [1.05, -0.03, -0.45], ...EYES.slice(3)];
 const hv1 = new THREE.Vector3(), hv2 = new THREE.Vector3(), hv3 = new THREE.Vector3(), hv4 = new THREE.Vector3(), hv5 = new THREE.Vector3();
 const hv6 = new THREE.Vector3(), hv7 = new THREE.Vector3(), hv8 = new THREE.Vector3(), hv9 = new THREE.Vector3(), hv10 = new THREE.Vector3();
 const hq = new THREE.Quaternion(), hq2 = new THREE.Quaternion();
@@ -108,6 +110,8 @@ export interface Act {
   y: number;
   /** 등에 멘 배낭에 어깨 너머로 넣기 (아니면 앞에 멘 작은 가방) */
   pack: boolean;
+  /** 바닥이 아니라 앞사람 손에서 받기 (쪼그리지 않음) */
+  hand?: boolean;
 }
 /** 때에 따라 옮겨 가는 값들: [때, 값…]을 부드럽게 이음 */
 function track(k: number[][], t: number, out: number[]) {
@@ -118,11 +122,19 @@ function track(k: number[][], t: number, out: number[]) {
   return out;
 }
 // 오른손: 손끝 자리 3, 손가락 쪽 3, 엄지 쪽 3
-const HAND_R = (y: number, z: number, pack: boolean): number[][] => [
-  [0.15, -0.16, 0.72, 0.26, 0, -0.9, 0.3, 0.6, 0, 0.6],
-  [0.85, -0.02, y + 0.03, z, 0.12, -0.8, 0.45, 1, 0.1, 0.1],
-  [1.02, -0.02, y, z, 0.12, -0.8, 0.45, 1, 0.1, 0.1],
-  [1.35, -0.06, 0.78, 0.44, 0.35, -0.3, 0.6, 0.8, 0.6, 0],
+const HAND_R = (y: number, z: number, pack: boolean, hand?: boolean): number[][] => [
+  ...(hand
+    ? [
+        [0.15, -0.16, 0.8, 0.24, 0.05, -0.5, 0.7, 0.2, 0.8, 0.4],
+        [0.8, -0.03, y, z, 0.12, 0.05, 1, -0.1, 1, 0],
+        [1.05, -0.03, y, z, 0.12, 0.05, 1, -0.1, 1, 0],
+      ]
+    : [
+        [0.15, -0.16, 0.72, 0.26, 0, -0.9, 0.3, 0.6, 0, 0.6],
+        [0.85, -0.02, y + 0.03, z, 0.12, -0.8, 0.45, 1, 0.1, 0.1],
+        [1.02, -0.02, y, z, 0.12, -0.8, 0.45, 1, 0.1, 0.1],
+        [1.35, -0.06, 0.78, 0.44, 0.35, -0.3, 0.6, 0.8, 0.6, 0],
+      ]),
   [PICK.show, 0.0, 1.255, 0.33, 0.8, 0.22, 0.42, -0.2, 1, 0],
   [2.45, 0.0, 1.265, 0.32, 0.8, 0.22, 0.42, -0.2, 1, 0],
   ...(pack
@@ -294,7 +306,7 @@ export class Gait {
     const go = v > 0.22;
     const act = this.act;
     if (act) act.t += dt;
-    const C = (this.bend = act ? sm(0.1, 0.88, act.t) * (1 - sm(1.04, 1.8, act.t)) : this.bend * Math.exp(-dt / 0.12)); // 쪼그려 앉은 정도
+    const C = (this.bend = act && !act.hand ? sm(0.1, 0.88, act.t) * (1 - sm(1.04, 1.8, act.t)) : this.bend * Math.exp(-dt / 0.12)); // 쪼그려 앉은 정도
     if (go && this.m < 0.05) this.start();
     this.m += ((go ? 1 : 0) - this.m) * damp(dt, go ? 0.09 : 0.13);
     this.r += (sm(2.15, 3.3, v) - this.r) * damp(dt, 0.12);
@@ -560,15 +572,15 @@ export class Gait {
     const t = act.t, P = this.pos, Q = this.rot, B = BONE, sg = i ? -1 : 1, k = KEY;
     let w: number;
     if (i) {
-      track(HAND_R(act.y, act.z, act.pack), t, k);
+      track(HAND_R(act.y, act.z, act.pack, act.hand), t, k);
       w = sm(0.15, 0.6, t) * (1 - sm(3.6, PICK.end, t));
     } else {
       // 쪼그린 동안은 왼 무릎을 짚고, 일어서며 두 손으로 받쳐 듦
-      const u = sm(1.15, PICK.show, t), kn = P[B.shinL];
+      const u = act.hand ? 1 : sm(1.15, PICK.show, t), kn = P[B.shinL];
       track(HAND_L, Math.max(t, PICK.show), k);
       const g = [kn.x - 0.03, kn.y + 0.075, kn.z + 0.05, -0.25, -0.55, 0.8, -1, 0.1, 0];
       for (let j = 0; j < 9; j++) k[j] = mix(g[j], k[j], u);
-      w = sm(0.35, 0.85, t) * (1 - sm(3.45, PICK.end - 0.1, t));
+      w = (act.hand ? sm(1.1, PICK.show, t) : sm(0.35, 0.85, t)) * (1 - sm(3.45, PICK.end - 0.1, t));
       if (act.pack) w *= 1 - sm(2.35, 2.75, t);
     }
     if (w <= 0) return;
@@ -608,7 +620,7 @@ export class Gait {
 
   /** 서 있을 때 두 발 자리 */
   private stand(p: GaitIn, sg: number) {
-    const st = this.act ? sm(0, 0.02, this.act.t) * (1 - sm(1.35, 1.4, this.act.t)) : 0; // 줍는 동안 왼발은 반걸음 앞
+    const st = this.act && !this.act.hand ? sm(0, 0.02, this.act.t) * (1 - sm(1.35, 1.4, this.act.t)) : 0; // 줍는 동안 왼발은 반걸음 앞
     const x = sg * 0.103, z = sg * 0.022 + (sg > 0 ? 0.3 : -0.05) * st, c = Math.cos(p.face), s = Math.sin(p.face);
     return { x: p.x + x * c + z * s, z: p.z - x * s + z * c, yaw: p.face + sg * 0.13 };
   }
@@ -635,7 +647,7 @@ export class Gait {
     if (eye) this.lookTo.set(clamp(eye.x * 0.45, -0.5, 0.5), eye.y * 0.5);
     if (act && act.t < 3.7) {
       // 물건 → 손에 든 쿠폰 → 가방을 차례로 봄
-      track(EYES, act.t, KEY);
+      track(act.hand ? EYES_HAND : EYES, act.t, KEY);
       this.lookTo.set(KEY[0], KEY[1]);
       this.lookAt = t + 0.6;
     }
