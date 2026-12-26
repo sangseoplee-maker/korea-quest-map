@@ -1,0 +1,243 @@
+@evolution|생물·진화
+s: We often speak of evolution as an engineer, always improving its designs until they are perfect. || 우리는 흔히 진화를 설계가 완벽해질 때까지 늘 고쳐 나가는 기술자처럼 말한다.
+s: An engineer, however, can clear the table and start again, while evolution must keep the machine [running|broken|진화는 살아 있는 생물을 고쳐야 하므로 멈출 수 없다] during every repair. || 그러나 기술자는 책상을 치우고 다시 시작할 수 있지만, 진화는 고치는 동안에도 내내 기계를 돌아가게 해야 한다.
+s: Each small change has to be useful at once, or at least harmless, to an animal that is [alive|extinct|지금 살아가는 동물에게 도움이 되어야 한다] today. || 작은 변화 하나하나는 오늘 살아 있는 동물에게 곧바로 쓸모 있거나 적어도 해롭지 않아야 한다.
+s: This is why bodies are full of arrangements that {1:make sense only as the leftovers of a longer journey}. || 그래서 몸에는 더 긴 여정의 남은 자취로 보아야만 이해되는 배치가 가득하다.
+s: In our own eyes, the nerve fibers run in [front|harmony|신경이 빛을 가리는 이상한 배치라는 흐름이다] of the cells that catch the light, and where they leave the eye together they create a spot that sees nothing. || 우리 눈에서는 신경 섬유가 빛을 받는 세포의 앞쪽을 지나가고, 그 섬유들이 함께 눈을 빠져나가는 곳에는 아무것도 보지 못하는 점이 생긴다.
+s: The eye of an octopus, which developed along a [separate|similar|다른 길을 걸었기 때문에 같은 문제가 없다는 뜻이다] path, has no such spot. || 따로 떨어진 길을 따라 발달한 문어의 눈에는 그런 점이 없다.
+s: Nobody would design the human version on purpose, yet it works so well that most people never [notice|repair|잘 작동해서 흠을 모른다는 흐름이다] the flaw. || 아무도 일부러 사람의 눈처럼 설계하지는 않겠지만, 그 눈은 아주 잘 작동해서 대부분의 사람은 그 흠을 결코 알아채지 못한다.
+s: Evolution, then, does not ask whether a solution is the best one imaginable; it asks only whether it is {2:better than the one next door}. || 그렇다면 진화는 어떤 해결책이 생각할 수 있는 가장 좋은 것인지를 묻지 않는다. 옆집의 것보다 나은지만 묻는다.
+s: What looks like a masterpiece from a distance turns out, on closer inspection, to be {u:an old house with many patient repairs}. || 멀리서 걸작처럼 보이는 것이 가까이 들여다보면 참을성 있게 여러 번 고친 오래된 집으로 드러난다.
+W: harmless=해롭지 않은; arrangement=배치; make sense=이해되다; leftover=남은 것; nerve fiber=신경 섬유; octopus=문어; on purpose=일부러; flaw=흠; masterpiece=걸작; inspection=살펴보기
+K: 진화는 처음부터 완벽하게 설계하지 못하고 있는 것을 조금씩 고칠 뿐이므로, 몸에는 지나온 역사의 흔적이 남아 있다.
+F: 통념(1) → 기술자와 진화의 차이(2~3) → 결과(4) → 사람의 눈과 문어의 눈(5~7) → 결론과 비유(8~9)
+D: 눈이 “잘 작동한다”는 말과 “아무도 그렇게 설계하지 않을 것”이라는 말이 함께 나와 평가가 헷갈린다. 완벽하지는 않지만 남보다 나으면 충분하다는 기준이 두 말을 잇는다.
+B1: 더 긴 여정의 남은 자취로 보아야만 이해되는 | 2,3,5 | 다시 시작할 수 없고(2) 그때그때 쓸모 있어야 하니(3) 지난 단계의 흔적이 남는다. 신경이 빛을 가리는 눈(5)이 그 예이다.
+- show how quickly an animal can adapt || 동물이 얼마나 빨리 적응하는지 보여 주는 || 빠르기는 다루지 않았다.
+- no engineer has ever been able to explain || 어떤 기술자도 설명하지 못한 || 설명할 수 없다는 것이 아니라 역사로 설명된다는 글이다.
+- were planned long before they were needed || 필요해지기 훨씬 전에 계획된 || 변화는 곧바로 쓸모 있어야 한다고 했다. 계획은 없다.
+- disappear as soon as they stop being useful || 쓸모가 없어지면 곧바로 사라지는 || 남은 자취가 가득하다는 흐름과 반대이다.
+B2: 옆집의 것보다 나은 | 3,7 | 가장 좋은 것인지는 묻지 않는다고 했고, 흠이 있는 눈도 잘 작동해서 살아남았다(7). 기준은 완벽함이 아니라 경쟁 상대보다 나은 정도이다.
+- as old as the animal that first used it || 그것을 처음 쓴 동물만큼 오래된 || 오래된 정도는 기준이 아니다.
+- simple enough for an engineer to copy || 기술자가 베낄 만큼 단순한 || 기술자는 진화와 견주려고 나왔을 뿐이다.
+- beautiful when it is seen from a distance || 멀리서 볼 때 아름다운 || 다음 문장의 표현을 빌린 오답이다. 아름다움은 기준이 아니다.
+- likely to remain useful in the far future || 먼 미래에도 쓸모 있을 || 오늘 살아 있는 동물에게 쓸모 있어야 한다고 했다. 앞날은 따지지 않는다.
+U: something shaped by countless small changes rather than by a single plan || 한 번의 계획이 아니라 수없이 많은 작은 변화로 모양이 잡힌 것 || 오래된 집을 고쳐 가며 사는 것처럼, 진화도 새로 짓지 않고 있는 것을 조금씩 고친다.
+- something so old that it can no longer be used || 너무 오래되어 더는 쓸 수 없는 것 || 아주 잘 작동한다고 했다.
+- something whose original beauty has been destroyed || 원래의 아름다움이 망가진 것 || 처음에 완벽했다가 망가졌다는 말이 아니다.
+- something that engineers have improved over the years || 기술자들이 여러 해에 걸쳐 나아지게 한 것 || 사람이 고친 것이 아니다.
+- something designed to look better than it really is || 실제보다 좋아 보이도록 설계된 것 || 설계한 이가 없다는 글이다.
+H: Good Enough to Survive: Evolution Is No Perfect Designer || 살아남기에 충분한: 진화는 완벽한 설계자가 아니다 || 완벽함이 아니라 남보다 나은 정도가 기준이라는 결론을 담는다.
+- The Perfect Eye: Nature's Greatest Invention || 완벽한 눈: 자연의 가장 위대한 발명 || 눈에는 보지 못하는 점이 있다고 했다.
+- What Engineers Can Learn from the Octopus || 기술자가 문어에게 배울 수 있는 것 || 문어는 견줄 예일 뿐이다.
+- How to Protect Your Eyes from Strong Light || 강한 빛에서 눈을 보호하는 법 || 눈 건강은 글과 관계없다.
+- Starting Over: How Evolution Corrects Its Mistakes || 다시 시작하기: 진화가 실수를 바로잡는 법 || 진화는 다시 시작할 수 없다고 했다. 반대이다.
+M: Because evolution can only (A) what already exists, living bodies carry flaws that no designer would (B). || 진화는 이미 있는 것을 (A)할 수 있을 뿐이므로, 살아 있는 몸에는 어떤 설계자도 (B)하지 않을 흠이 있다. || modify/choose || 처음부터 다시 만들지 못하고 고치기만 하므로, 일부러 고르지 않을 배치가 남는다.
+- modify/fear || (B)가 어긋난다. 설계자가 두려워한다는 말이 아니다.
+- replace/choose || (A)가 반대이다. 통째로 바꾸지 못하는 것이 핵심이다.
+- describe/notice || 진화가 설명한다는 말은 없다. 알아채지 못하는 쪽은 설계자가 아니라 보통 사람이다.
+- destroy/punish || 파괴와 처벌은 나오지 않는다.
+R: 1,4,7 | however가 “기술자 같은 진화”라는 통념을 뒤집는다. | “남은 자취로 이해되는 배치”의 예로 사람의 눈을 든다. | then이 눈의 예를 근거로 진화의 기준을 정리한다.
+I: 4 | This는 다시 시작하지 못하고 곧바로 쓸모 있어야 한다는 앞의 제약을 받고, 뒤의 눈이 그 예이다.
+I: 6 | no such spot이 앞 문장의 “아무것도 보지 못하는 점”을 받는다.
+X: 6 | Octopuses are also known for their ability to open jars and solve simple puzzles. || 문어는 병을 열고 간단한 퍼즐을 푸는 능력으로도 알려져 있다. || 눈의 구조를 견주는 자리에 문어의 지능 이야기가 끼어들었다.
+
+@sonnet|창작·제약
+s: A poet who sits down to write a sonnet accepts fourteen lines, a fixed rhythm, and a pattern of rhymes before a single thought has been set down. || 소네트를 쓰려고 앉은 시인은 생각 하나 적기도 전에 열네 줄과 정해진 가락과 운의 틀을 받아들인다.
+s: It would seem that so many rules must leave very little [room|doubt|규칙이 많으면 자유로울 자리가 적다는 상식이다] for invention. || 규칙이 그렇게 많으면 새로 지어낼 자리가 거의 남지 않을 것 같다.
+s: Yet poets who are offered complete freedom frequently report that they do not know where to [begin|stop|아무 틀이 없으면 첫발을 떼기 어렵다는 흐름이다]. || 그러나 완전한 자유를 얻은 시인들은 어디서 시작해야 할지 모르겠다고 자주 말한다.
+s: An empty page permits everything and therefore {1:suggests nothing}. || 빈 종이는 모든 것을 허락하고, 그래서 아무것도 일러 주지 않는다.
+s: The need to find a rhyme, by contrast, sends the mind into corners it would never have [visited|avoided|규칙 덕분에 뜻밖의 생각에 이른다는 뜻이다] on its own. || 이와 달리 운을 찾아야 한다는 필요는 혼자서는 결코 가지 않았을 구석으로 마음을 보낸다.
+s: The word that arrives is not the one the poet was looking for, and it is often [better|worse|규칙이 뜻밖의 좋은 말을 데려온다는 흐름이다]. || 찾아온 낱말은 시인이 찾던 것이 아니며, 흔히 더 낫다.
+s: A rule, in this way, does the work of a [stranger|servant|익숙하지 않은 물음을 던지는 이는 낯선 사람이다] who asks an unexpected question and forces us to answer in new words. || 규칙은 이렇게 뜻밖의 물음을 던져 새로운 말로 답하게 하는 낯선 사람의 구실을 한다.
+s: Of course, the rules must be hard enough to resist us but not so hard that they {2:make every answer the same}. || 물론 규칙은 우리에게 맞설 만큼 어려워야 하지만, 모든 답을 똑같게 만들 만큼 어려워서는 안 된다.
+s: Between those limits, {u:the walls of the room are what make the dancer visible}. || 그 두 한계 사이에서는 방의 벽이야말로 춤추는 사람을 보이게 하는 것이다.
+W: sonnet=소네트(열네 줄 시); fixed=정해진; set down=적다; invention=지어냄, 발명; permit=허락하다; by contrast=이와 달리; on its own=혼자서; unexpected=뜻밖의; resist=맞서다; limit=한계
+K: 알맞은 제약은 창작을 막는 것이 아니라, 혼자서는 떠올리지 못했을 생각으로 이끌어 창작을 돕는다.
+F: 소네트의 규칙(1) → 상식적인 짐작(2) → 반박(3~4) → 규칙이 하는 일(5~7) → 조건(8) → 비유(9)
+D: 8번에서 규칙이 너무 어려우면 안 된다고 조건을 붙이므로 규칙에 반대하는 글로 읽기 쉽다. Of course는 잠깐의 양보이고 마지막 비유가 다시 규칙의 편을 든다.
+B1: 아무것도 일러 주지 않는다 | 3,5 | 자유로운 시인은 어디서 시작할지 모르고(3), by contrast 뒤에서는 운을 찾을 필요가 마음을 새 구석으로 보낸다(5). 빈 종이는 그 반대이므로 아무 방향도 주지 않는다.
+- teaches patience || 참을성을 가르친다 || 참을성은 나오지 않는다.
+- never disappoints || 결코 실망시키지 않는다 || 시인들은 어디서 시작할지 모르겠다고 한다. 좋은 평가가 아니다.
+- inspires everyone || 모든 사람에게 영감을 준다 || 정반대이다.
+- costs nothing || 아무 비용도 들지 않는다 || 비용은 글과 관계없다.
+B2: 모든 답을 똑같게 만들 | 7 | 규칙의 좋은 점은 새로운 말로 답하게 하는 것이다(7). 지나치게 어려워서 가능한 답이 하나뿐이면 그 장점이 사라진다.
+- help us to answer more quickly || 더 빨리 답하게 도와줄 || 너무 어려운 규칙이 답을 빠르게 하지는 않는다.
+- become popular with other poets || 다른 시인들에게 인기를 얻을 || 인기는 다루지 않았다.
+- allow more freedom than we need || 필요한 것보다 더 많은 자유를 줄 || 어려운 규칙은 자유를 줄인다. 앞뒤가 맞지 않는다.
+- remind us of our earlier works || 우리의 이전 작품을 떠올리게 할 || 이전 작품은 나오지 않는다.
+U: Constraints give creative work its shape instead of spoiling it. || 제약은 창작을 망치지 않고 오히려 모양을 만들어 준다. || 벽은 움직임을 막지만, 벽이 있어야 춤의 모양이 드러난다. 규칙도 창작을 막는 것 같지만 그 덕분에 창작이 돋보인다.
+- Artists need a quiet place where no one can see them. || 예술가에게는 아무도 볼 수 없는 조용한 곳이 필요하다. || 방과 벽을 실제 작업실로 읽었다. visible과도 반대이다.
+- An audience judges a performance by the size of the stage. || 관객은 무대의 크기로 공연을 평가한다. || 관객의 평가는 나오지 않는다.
+- Real art begins only when every rule has been broken. || 진짜 예술은 모든 규칙을 깨뜨릴 때 비로소 시작된다. || 글의 주장과 반대이다.
+- Poetry and dance follow exactly the same set of rules. || 시와 춤은 똑같은 규칙을 따른다. || 춤은 비유일 뿐이다.
+H: How Limits Set the Imagination Free || 한계는 어떻게 상상력을 자유롭게 하는가 || 규칙이 새로운 생각을 낳는다는 역설을 담는다.
+- Break the Rules: The Birth of Modern Poetry || 규칙을 깨라: 현대 시의 탄생 || 규칙을 깨자는 글이 아니다.
+- Fourteen Lines: A Short Guide for Beginners || 열네 줄: 초보자를 위한 짧은 안내 || 소네트 쓰는 법을 가르치는 글이 아니다.
+- An Empty Page: The Poet's Best Friend || 빈 종이: 시인의 가장 좋은 친구 || 빈 종이는 아무것도 일러 주지 않는다고 했다.
+- Why Poets Make the Best Dancers || 시인은 왜 가장 훌륭한 무용수인가 || 춤은 비유로만 나온다.
+M: Rules of moderate (A) help creation by leading the mind to ideas it would not have found when completely (B). || 알맞은 (A)의 규칙은 마음이 완전히 (B)할 때는 찾지 못했을 생각으로 이끌어 창작을 돕는다. || difficulty/free || 맞설 만큼 어렵되 지나치지 않은 규칙이, 자유로울 때는 못 갔을 구석으로 마음을 보낸다.
+- difficulty/focused || (B)가 어긋난다. 규칙이 없을 때는 집중된 상태가 아니라 자유로운 상태이다.
+- beauty/free || (A)가 어긋난다. 아름다움의 정도가 아니라 어려움의 정도를 말했다.
+- age/tired || 오래된 정도나 피로는 나오지 않는다.
+- length/alone || 길이가 알맞아야 한다거나 혼자 있을 때를 말한 것이 아니다.
+R: 2,4,7 | Yet가 “규칙이 많으면 자리가 없다”는 짐작을 뒤집는다. | by contrast가 아무것도 일러 주지 않는 빈 종이와 운을 찾을 필요를 견준다. | Of course가 규칙을 옹호한 뒤 조건을 하나 붙인다.
+I: 4 | An empty page는 앞 문장의 완전한 자유를 가리키고, 뒤의 by contrast가 이 문장과 견준다.
+I: 6 | The word that arrives는 앞 문장에서 운을 찾다가 이른 구석에서 만난 낱말이다.
+X: 5 | Paper was so expensive in those days that many poets wrote on both sides of it. || 그 시절에는 종이가 아주 비싸서 많은 시인이 양면에 글을 썼다. || 운을 찾는 일이 뜻밖의 낱말로 이끈다는 흐름에 종이값 이야기가 끼어들었다.
+
+@fine|경제·심리
+s: A nursery was troubled by parents who came [late|early|늦은 부모 때문에 벌금을 매기는 이야기이다] to collect their children, so it introduced a small fine. || 어느 어린이집은 아이를 데리러 늦게 오는 부모 때문에 골치를 앓다가 적은 벌금을 매기기 시작했다.
+s: To everyone's surprise, the number of late parents did not fall; it [rose|halved|모두가 놀랐다는 말과 맞아야 한다]. || 모두가 놀랍게도 늦는 부모의 수는 줄지 않고 오히려 늘었다.
+s: Before the fine, a parent who arrived late owed the teachers something that could not be paid: an apology, a red face, a favor to be returned. || 벌금이 있기 전에 늦게 온 부모는 교사에게 돈으로 갚을 수 없는 무언가를 빚졌다. 사과, 붉어진 얼굴, 돌려주어야 할 호의가 그것이다.
+s: The fine turned this [debt|profit|앞 문장의 owed를 받는 말이다] into a purchase. || 벌금은 이 빚을 구매로 바꾸어 놓았다.
+s: Parents now felt that they were buying twenty extra minutes, and at that price the minutes were [cheap|expensive|값이 싸게 느껴져서 더 늦었다는 흐름이다]. || 부모들은 이제 스무 분을 더 사는 것이라고 느꼈고, 그 값이면 그 시간은 쌌다.
+s: What the nursery had meant as a warning was {1:read as an offer}. || 어린이집이 경고로 뜻한 것이 제안으로 읽힌 것이다.
+s: Most striking of all, when the fine was later removed, the parents continued to come as late as [before|agreed|벌금이 없어져도 달라지지 않았다는 말이다]. || 무엇보다 놀라운 것은, 나중에 벌금을 없앴을 때도 부모들이 계속 그만큼 늦게 왔다는 것이다.
+s: The price had gone, but the feeling of obligation that it replaced did not [return|disappear|한번 사라진 의무감은 저절로 살아나지 않는다]. || 값은 사라졌지만 그 값이 대신했던 의무감은 돌아오지 않았다.
+s: Money is a powerful language, but those who start speaking it should remember that {u:it is not easy to change the subject}. || 돈은 힘센 언어이지만, 그 말을 쓰기 시작하는 사람은 화제를 바꾸기가 쉽지 않다는 것을 기억해야 한다.
+W: nursery=어린이집; collect=데리러 가다; fine=벌금; owe=빚지다; favor=호의; purchase=구매; striking=놀라운; remove=없애다; obligation=의무; replace=대신하다
+K: 의무로 여기던 일에 값을 매기면 의무감이 사라지고, 값을 없애도 그 의무감은 쉽게 돌아오지 않는다.
+F: 벌금의 도입과 뜻밖의 결과(1~2) → 전과 뒤의 차이(3~5) → 간추림(6) → 벌금을 없앤 뒤(7~8) → 교훈(9)
+D: “벌금을 매기면 줄어든다”는 상식과 반대인 결과를 ‘빚이 구매로 바뀌었다’는 추상적인 말로 설명한다. 마지막 비유에서 language와 subject를 돈과 관계의 이야기로 다시 옮겨 읽어야 한다.
+B1: 제안으로 읽혔다 | 4,5 | 빚이 구매로 바뀌고(4) 부모는 시간을 사는 것이라고 느꼈다(5). 하지 말라는 경고가 “돈을 내면 해도 된다”는 제안이 된 것이다.
+- ignored by the teachers || 교사들에게 무시당한 || 달라진 것은 부모의 생각이다.
+- felt to be too severe || 너무 가혹하다고 느껴진 || 값이 쌌다고 했으므로 반대이다.
+- repeated once too often || 지나치게 자주 되풀이된 || 되풀이했다는 말은 없다.
+- understood as an apology || 사과로 이해된 || 사과는 벌금이 있기 전에 부모가 하던 것이다.
+U: Once a relationship is treated as a trade, it is hard to restore what it used to be. || 관계를 한번 거래로 다루면 예전으로 되돌리기 어렵다. || 돈이라는 언어로 말하기 시작하면 다른 이야기, 곧 의무와 호의의 이야기로 돌아가기 어렵다. 벌금을 없애도 부모가 그대로였던 일이 근거이다.
+- People who talk about money too often lose their friends. || 돈 이야기를 너무 자주 하는 사람은 친구를 잃는다. || 언어와 화제를 글자 그대로 읽었다.
+- A higher fine would have solved the problem in the end. || 벌금이 더 많았다면 끝내 문제가 풀렸을 것이다. || 벌금의 많고 적음을 따지는 글이 아니다.
+- Parents and teachers rarely speak the same language. || 부모와 교사는 좀처럼 같은 언어를 쓰지 않는다. || 실제 언어의 문제가 아니다.
+- It is difficult to explain money to young children. || 어린아이에게 돈을 설명하기는 어렵다. || 아이에게 돈을 가르치는 이야기는 없다.
+H: When a Fine Becomes a Price || 벌금이 값이 될 때 || 벌금이 구매로 바뀌어 역효과를 낸 핵심을 담는다.
+- Late Again: Why Parents Are Always in a Hurry || 또 늦었다: 부모는 왜 늘 바쁜가 || 부모가 바쁜 까닭은 다루지 않았다.
+- Small Fines, Great Results: A Story of Success || 적은 벌금, 큰 결과: 성공 이야기 || 결과는 실패였다.
+- How to Teach Children the Value of Money || 아이에게 돈의 가치를 가르치는 법 || 돈 교육은 나오지 않는다.
+- Teachers Deserve Higher Pay for Extra Hours || 교사는 추가 시간에 더 많은 보수를 받아야 한다 || 보수의 문제는 다루지 않았다.
+M: Putting a price on lateness removed the sense of (A) that had limited it, and removing the price did not (B) that feeling. || 늦는 일에 값을 매기자 그것을 막던 (A)감이 사라졌고, 값을 없애도 그 느낌은 (B)되지 않았다. || duty/restore || 벌금이 의무감을 대신했고, 벌금을 없앤 뒤에도 의무감은 돌아오지 않았다.
+- duty/weaken || (B)가 반대이다. 이미 사라진 느낌이 되살아나지 않은 것이다.
+- fear/restore || (A)가 어긋난다. 막던 것은 두려움이 아니라 미안함과 의무감이다.
+- humor/express || 우스개는 나오지 않는다.
+- time/measure || 시간 감각을 재는 이야기가 아니다.
+R: 2,5,6 | 늦는 부모가 늘었다는 놀라운 결과를 설명하려고 벌금이 있기 전의 상태로 돌아간다. | 시간을 산다고 느꼈다는 말을 “경고가 제안으로 읽혔다”로 간추린다. | Most striking of all이 더 놀라운 뒷이야기를 덧붙인다.
+I: 4 | this debt가 앞 문장의 owed(사과·붉은 얼굴·호의)를 받고, purchase가 뒤의 buying으로 이어진다.
+I: 8 | The price had gone은 벌금을 없앴다는 앞 문장을 받아 부모가 달라지지 않은 까닭을 말한다.
+X: 5 | Some nurseries also offer music lessons and hot meals in the afternoon. || 어떤 어린이집은 오후에 음악 수업과 따뜻한 식사도 제공한다. || 벌금이 구매로 바뀐 과정을 말하는 흐름에 어린이집의 다른 서비스가 끼어들었다.
+
+@dissent|정치·토론
+s: A committee that reaches agreement in ten minutes is usually proud of itself, and it is usually [wrong|right|빠른 합의를 비판하는 글이다] to be. || 십 분 만에 뜻을 모은 위원회는 대개 자랑스러워하는데, 대개는 그럴 일이 아니다.
+s: Quick agreement may mean that the answer is obvious, but it may also mean that {1:those with doubts have kept them to themselves}. || 빠른 합의는 답이 뻔하다는 뜻일 수도 있지만, 의심이 있는 사람들이 속에만 담아 두었다는 뜻일 수도 있다.
+s: No one likes to be the person who makes the meeting [longer|shorter|혼자 반대하면 회의가 길어지기 때문이다]. || 회의를 길어지게 하는 사람이 되기를 좋아하는 이는 없다.
+s: Each silent member looks around the table, sees calm faces, and [concludes|denies|남들의 침묵을 동의로 잘못 읽는다는 흐름이다] that he alone is uneasy. || 말없는 구성원은 저마다 탁자를 둘러보고 차분한 얼굴들을 보고는 불안한 사람은 자기뿐이라고 결론짓는다.
+s: The calm faces, of course, are drawing the same conclusion about [him|themselves|서로가 서로의 침묵을 보고 같은 오해를 한다]. || 물론 그 차분한 얼굴들도 그를 보고 똑같은 결론을 내리고 있다.
+s: To break this circle, some organizations appoint one member whose duty is to [object|agree|맡은 일이 반대하기이므로 부끄러워하지 않아도 된다], whatever he happens to believe. || 이 고리를 끊으려고 어떤 조직은 실제로 무엇을 믿든 반대하는 일을 맡을 사람을 한 명 정한다.
+s: His arguments are often weak, but that hardly matters, because their real effect is to show the others that disagreement is [permitted|punished|반대해도 괜찮다는 것을 보여 주는 것이 진짜 효과이다]. || 그의 논증은 흔히 약하지만 별로 중요하지 않다. 그 진짜 효과는 다른 이들에게 반대해도 괜찮다는 것을 보여 주는 데 있기 때문이다.
+s: Once a single stone has been thrown, the surface is no longer smooth, and real doubts begin to rise. || 돌 하나가 던져지고 나면 수면은 더는 매끄럽지 않고, 진짜 의심들이 떠오르기 시작한다.
+s: Such a critic is useful not because he is right but because {u:he makes it cheaper for the others to be honest}. || 그런 비판자가 쓸모 있는 것은 그가 옳아서가 아니라 다른 사람들이 정직해지는 값을 낮추어 주기 때문이다.
+W: committee=위원회; obvious=뻔한; keep to oneself=속에 담아 두다; uneasy=불안한; draw a conclusion=결론을 내리다; appoint=임명하다; object=반대하다; permit=허락하다; surface=표면
+K: 침묵은 동의가 아닐 수 있으므로, 반대하는 역할을 맡은 사람은 옳아서가 아니라 다른 사람이 의심을 말할 수 있게 해서 쓸모 있다.
+F: 빠른 합의에 대한 의심(1~2) → 침묵이 생기는 까닭(3~5) → 해결책(6~7) → 효과(8~9)
+D: 반대 역할을 맡은 사람의 논증이 “약하다”고 하면서도 쓸모 있다고 말한다. 쓸모가 논증의 내용이 아니라 분위기를 바꾸는 데 있다는 점을 놓치면 밑줄과 요약문을 틀린다.
+B1: 의심이 있는 사람들이 속에만 담아 두었다 | 3,4,5 | 회의를 길게 하기 싫어서 말하지 않고(3), 서로의 침묵을 보고 자기만 불안하다고 여긴다(4~5). 합의가 빠른 것은 의심이 없어서가 아니라 말하지 않아서일 수 있다.
+- the members have already discussed it at home || 구성원들이 이미 집에서 의논했다 || 미리 의논했다는 말은 없다.
+- the committee is too small to disagree || 위원회가 너무 작아서 뜻이 갈리지 않는다 || 크기는 다루지 않았다.
+- the wrong question has been asked || 잘못된 물음을 던졌다 || 그럴듯하지만 뒤 문장들은 물음이 아니라 침묵을 설명한다.
+- the leader has little time to spare || 이끄는 사람에게 시간이 거의 없다 || 이끄는 사람은 나오지 않는다.
+U: He lowers the social risk of admitting that one disagrees. || 반대한다고 털어놓는 데 따르는 사회적 위험을 낮추어 준다. || 값은 돈이 아니라 혼자 반대할 때 치르는 부담이다. 누군가 먼저 반대하면 그 부담이 작아진다.
+- He saves the organization the expense of long meetings. || 조직이 긴 회의에 쓰는 비용을 아껴 준다. || cheaper를 돈으로 읽었다. 반대가 나오면 회의는 오히려 길어진다.
+- He teaches the others how to build stronger arguments. || 다른 이들에게 더 강한 논증을 세우는 법을 가르친다. || 그의 논증은 흔히 약하다고 했다.
+- He finds the members who have been telling lies. || 거짓말한 구성원을 찾아낸다. || honest에서 거짓말 찾기를 떠올렸다. 침묵과 거짓말은 다르다.
+- He persuades the others to accept his own beliefs. || 다른 이들이 자기 믿음을 받아들이도록 설득한다. || 실제 믿음과 상관없이 반대하는 역할이라고 했다.
+H: The Value of Someone Whose Job Is to Disagree || 반대하는 것이 일인 사람의 가치 || 반대 역할을 맡은 사람이 왜 쓸모 있는지 밝히는 글이다.
+- Ten Minutes Is Enough: The Art of Short Meetings || 십 분이면 충분하다: 짧은 회의의 기술 || 빠른 합의를 의심하는 글이다.
+- Calm Faces: How to Hide Your Feelings at Work || 차분한 얼굴: 일터에서 감정을 감추는 법 || 감추는 것이 문제라고 했다.
+- Strong Arguments Win: Rules of Good Debate || 강한 논증이 이긴다: 좋은 토론의 규칙 || 논증이 약해도 괜찮다고 했다.
+- Why Committees Can Never Agree on Anything || 위원회는 왜 아무것도 합의하지 못하는가 || 너무 쉽게 합의하는 것이 문제이다.
+M: Silence in a group is often mistaken for (A), and even a weak objection helps because it makes hidden doubts easier to (B). || 집단의 침묵은 흔히 (A)로 오해되며, 약한 반대라도 숨은 의심을 (B)하기 쉽게 하므로 도움이 된다. || agreement/express || 차분한 얼굴을 보고 자기만 불안하다고 여기지만, 누가 반대하면 진짜 의심이 떠오른다.
+- agreement/forget || (B)가 반대이다. 의심을 잊게 하는 것이 아니라 드러내게 한다.
+- anger/express || (A)가 어긋난다. 침묵은 분노가 아니라 동의로 읽힌다.
+- wisdom/buy || 지혜로 오해한다거나 의심을 산다는 말은 없다.
+- weakness/count || 약함으로 오해한다거나 의심을 센다는 말은 없다.
+R: 2,5,7 | 의심을 담아 두었을 수 있다고 한 뒤, 왜 말하지 않는지 설명한다. | this circle이 서로의 침묵을 보고 똑같이 오해하는 앞의 상황을 받는다. | “반대해도 괜찮다”는 효과를 돌이 수면을 깨는 비유로 이어 간다.
+I: 5 | The calm faces가 앞 문장의 차분한 얼굴을, the same conclusion이 “불안한 사람은 나뿐”이라는 결론을 받는다.
+I: 7 | His는 반대하는 일을 맡은 사람이고, disagreement is permitted가 뒤의 돌 비유로 이어진다.
+X: 5 | A round table also takes up more space than a square one of the same width. || 둥근 탁자는 너비가 같은 네모난 탁자보다 자리도 더 차지한다. || 침묵의 고리를 끊는 방법으로 넘어가는 자리에 탁자 모양 이야기가 끼어들었다.
+
+@identity|철학·정체성
+s: A wooden ship is repaired over many years, one plank at a time, until not a single original board remains. || 나무배 한 척을 여러 해에 걸쳐 널빤지 하나씩 고치다 보니 처음의 널판은 하나도 남지 않는다.
+s: Ask whether it is still the same ship, and people quickly divide into two camps, each [certain|uncertain|두 편으로 갈려 서로 맞선다는 흐름이다] that the other has missed the point. || 그것이 여전히 같은 배인지 물으면 사람들은 금세 두 편으로 갈리고, 저마다 상대가 핵심을 놓쳤다고 확신한다.
+s: One camp looks at the wood; the other looks at the voyages, the name, and the [unbroken|interrupted|둘째 편은 끊임없이 이어진 쓰임을 근거로 든다] use. || 한 편은 나무를 보고, 다른 편은 항해와 이름과 끊임없는 쓰임을 본다.
+s: The dispute seems to be about the ship, but nothing about the ship is [hidden|known|배에 대한 사실은 모두 드러나 있다는 뜻이다] from either side. || 다툼은 배에 대한 것처럼 보이지만, 배에 관해 어느 쪽에도 감추어진 것은 없다.
+s: They could agree on every plank and every date and {1:continue to disagree about the answer}. || 그들은 널빤지 하나하나와 날짜 하나하나에 모두 동의하고도 답에 대해서는 계속 뜻이 갈릴 수 있다.
+s: What divides them, then, is not a fact but a purpose. || 그렇다면 그들을 가르는 것은 사실이 아니라 목적이다.
+s: A museum that wants to touch the past will care about the [wood|name|과거의 손길이 닿은 재료를 원하는 쪽이다]; an insurance company will care about the name on the contract. || 과거를 만져 보고 싶은 박물관은 나무에 마음을 쓰고, 보험 회사는 계약서의 이름에 마음을 쓸 것이다.
+s: We make the same choice about ourselves, whose cells are [replaced|preserved|배의 널빤지처럼 우리 몸의 세포도 바뀐다] while our promises remain. || 우리는 우리 자신에 대해서도 같은 선택을 한다. 세포는 바뀌지만 약속은 남는다.
+s: “The same” is not a label that things wear; it is {u:an answer that waits for its question}. || ‘같은’은 사물이 달고 있는 이름표가 아니라, 물음을 기다리는 답이다.
+W: plank=널빤지; board=널판; camp=편, 진영; miss the point=핵심을 놓치다; voyage=항해; dispute=다툼; purpose=목적; insurance=보험; contract=계약서; cell=세포; label=이름표
+K: 어떤 것이 ‘같은가’ 하는 물음의 답은 사물에 대한 사실이 아니라 우리가 묻는 목적에 달려 있다.
+F: 배의 예(1) → 두 편(2~3) → 사실의 다툼이 아님(4~5) → 목적의 차이(6~7) → 우리 자신(8) → 결론(9)
+D: 어느 편이 옳은지 찾으려 하면 길을 잃는다. 글쓴이는 한쪽 손을 들어 주지 않고 “무엇을 위해 묻느냐”로 물음 자체를 바꾼다.
+B1: 답에 대해서는 계속 뜻이 갈릴 | 4,6 | 배에 관해 감추어진 것이 없고(4) 그들을 가르는 것은 사실이 아니다(6). 그러니 사실을 모두 맞추어도 답은 갈린다.
+- finally admit that both of them were wrong || 마침내 둘 다 틀렸다고 인정할 || 둘 다 틀렸다는 결론은 나오지 않는다.
+- find out who had built the original ship || 처음 배를 누가 지었는지 알아낼 || 지은 사람은 글과 관계없다.
+- begin to lose their interest in the voyages || 항해에 흥미를 잃기 시작할 || 흥미가 아니라 다툼이 이어지는 까닭을 말한다.
+- prove to everyone that the ship is new || 배가 새것임을 모두에게 증명할 || 사실로 결판이 나지 않는다는 흐름과 반대이다.
+U: a judgment that depends on why we are asking || 우리가 왜 묻는지에 따라 달라지는 판단 || 박물관과 보험 회사는 목적이 달라 답도 다르다. 물음의 목적이 정해져야 ‘같다’는 답도 정해진다.
+- a truth that will be discovered in the near future || 가까운 미래에 발견될 진실 || waits에서 앞날을 떠올렸다. 모르는 사실이 남아 있는 것이 아니다.
+- a fact that can be read directly from the object || 사물에서 곧바로 읽어 낼 수 있는 사실 || 이름표가 아니라고 한 것과 반대이다.
+- a mystery that philosophers have refused to discuss || 철학자들이 다루기를 거부한 수수께끼 || 철학자가 거부했다는 말은 없다.
+- a mistake that we make when we speak too quickly || 너무 빨리 말할 때 하는 실수 || ‘같다’는 말이 실수라는 글이 아니다.
+H: Same or Different? It Depends on Why You Ask || 같은가 다른가? 왜 묻느냐에 달려 있다 || 목적에 따라 답이 달라진다는 결론을 담는다.
+- How to Keep an Old Ship Sailing Forever || 낡은 배를 영원히 항해하게 하는 법 || 배를 고치는 방법이 아니다.
+- Museums against Companies: Who Owns the Past? || 박물관과 회사의 대결: 과거는 누구의 것인가 || 소유권의 다툼이 아니다.
+- New Cells, New Person: The Science of Aging || 새 세포, 새 사람: 노화의 과학 || 세포는 비유의 예일 뿐이다.
+- The Original Is Always Better Than the Copy || 원본은 언제나 사본보다 낫다 || 원본과 사본의 우열은 다루지 않았다.
+M: The question of whether something is the same cannot be settled by (A) alone, because the answer depends on the (B) behind the question. || 어떤 것이 같은지 하는 물음은 (A)만으로 매듭지을 수 없는데, 답이 물음 뒤의 (B)에 달려 있기 때문이다. || facts/purpose || 모든 사실에 동의해도 뜻이 갈리는 것은 목적이 다르기 때문이라고 했다.
+- facts/anger || (B) ‘분노’는 나오지 않는다.
+- wishes/purpose || (A)가 어긋난다. 바람이 아니라 사실로도 매듭짓지 못한다는 글이다.
+- money/writer || 돈으로 풀 문제도, 글쓴이의 문제도 아니다.
+- museums/price || 박물관은 예일 뿐이고 값은 다루지 않았다.
+R: 2,5,7 | 두 편으로 갈린다고 한 뒤 저마다 무엇을 보는지 설명한다. | then이 “사실에 모두 동의해도 갈린다”를 근거로 받는다. | the same choice가 나무와 이름 사이의 선택을 받아 우리 자신으로 넓힌다.
+I: 5 | They는 두 편이고, 감추어진 것이 없다는 앞 문장을 널빤지와 날짜로 풀어 준다. 뒤의 then이 이 문장을 받는다.
+I: 6 | What divides them, then이 앞의 내용에서 결론을 끌어내고, 뒤의 박물관과 보험 회사가 목적의 예이다.
+X: 3 | Wooden ships were gradually replaced by iron ones during the nineteenth century. || 나무배는 19세기 동안 차츰 쇠배로 바뀌었다. || 두 편의 다툼을 분석하는 흐름에 배 재료의 역사가 끼어들었다.
+
+@attention|정보·사회
+s: In a village with one newspaper, information was scarce and everyone knew what was in it. || 신문이 하나뿐인 마을에서는 정보가 드물었고, 모두가 그 안에 무엇이 있는지 알았다.
+s: Today the situation has turned around: there is so much to read that what has become scarce is {1:the time and care needed to read it}. || 오늘날에는 상황이 뒤집혔다. 읽을 것이 너무 많아서 드물어진 것은 그것을 읽는 데 필요한 시간과 정성이다.
+s: Whatever is scarce becomes the object of [competition|neglect|드문 것을 두고 다투게 마련이다], and so the sellers of information now fight over our eyes. || 드문 것은 무엇이든 다툼의 대상이 되고, 그래서 정보를 파는 이들은 이제 우리의 눈을 두고 싸운다.
+s: In such a fight, the careful sentence is at a [disadvantage|profit|조심스러운 문장은 눈길을 끌지 못한다]. || 그런 싸움에서 조심스러운 문장은 불리하다.
+s: “It depends” has never stopped anyone on the street, whereas “It is a scandal” [stops|bores|자극적인 말이 눈길을 끈다는 흐름이다] everyone. || ‘경우에 따라 다르다’는 말은 길 가는 사람을 멈추게 한 적이 없지만, ‘이것은 추문이다’라는 말은 모두를 멈추게 한다.
+s: No one needs to intend this result; it is enough that what is loud is [copied|forgotten|눈길을 끈 것이 되풀이되어 퍼진다] and what is quiet is not. || 누구도 이런 결과를 일부러 바랄 필요가 없다. 시끄러운 것은 베껴지고 조용한 것은 그렇지 않은 것만으로 충분하다.
+s: The reader, meanwhile, believes that he has been choosing freely all day. || 한편 독자는 자기가 온종일 자유롭게 골랐다고 믿는다.
+s: He has indeed chosen, but only among things that had already won a [contest|prize|눈길을 끄는 다툼에서 이긴 것들만 눈앞에 온다] he never saw. || 그는 정말로 골랐지만, 자기가 보지도 못한 시합에서 이미 이긴 것들 가운데서만 골랐다.
+s: To protect his freedom, he must do something that no company will help him with: {u:walk past the open door and knock on a closed one}. || 자유를 지키려면 그는 어떤 회사도 도와주지 않을 일을 해야 한다. 열린 문을 지나쳐 닫힌 문을 두드리는 것이다.
+W: scarce=드문; turn around=뒤집히다; object=대상; at a disadvantage=불리한; whereas=반면에; scandal=추문; intend=의도하다; meanwhile=한편; contest=시합; knock on=~을 두드리다
+K: 정보가 넘칠수록 주의가 드물어져 시끄러운 것만 살아남으므로, 독자는 눈앞에 오지 않는 것을 일부러 찾아야 자유롭다.
+F: 옛 마을(1) → 오늘의 뒤집힘(2~3) → 조심스러운 말의 불리함(4~6) → 자유롭다는 착각(7~8) → 할 일(9)
+D: “정보가 많으니 선택도 자유롭다”는 생각을 뒤집는다. 독자가 스스로 골랐다는 말을 인정하면서 only로 한계를 붙이는 8번 문장이 고비이다.
+B1: 그것을 읽는 데 필요한 시간과 정성 | 1,3 | 옛날에는 정보가 드물었는데 상황이 뒤집혔고, 드문 것을 두고 “우리의 눈”을 놓고 싸운다(3). 드물어진 것은 읽는 이의 주의이다.
+- the money to pay for all of it || 그 모두에 낼 돈 || 돈이 아니라 눈을 두고 싸운다고 했다.
+- the freedom to say what we think || 우리 생각을 말할 자유 || 말하는 자유가 아니라 읽는 쪽의 이야기이다.
+- the number of newspapers in a village || 마을의 신문 수 || 신문은 늘었다. 반대이다.
+- the information hidden behind the news || 뉴스 뒤에 숨은 정보 || 정보는 넘친다고 했다.
+U: look for what is not being pushed in front of us || 눈앞에 밀어 놓지 않은 것을 찾는다 || 열린 문은 다툼에서 이겨 저절로 눈앞에 온 정보이고, 닫힌 문은 애써 찾아야 만나는 조용한 정보이다.
+- stay at home instead of reading in the street || 길에서 읽지 않고 집에 머문다 || 문을 글자 그대로 읽었다.
+- ask companies to share the secrets they keep || 회사에 감추어 둔 비밀을 나누어 달라고 한다 || 회사는 도와주지 않는다고 했고, 비밀 이야기도 없다.
+- choose the most popular item without hesitation || 가장 인기 있는 것을 망설임 없이 고른다 || 정반대이다.
+- give up reading because there is too much to read || 읽을 것이 너무 많으니 읽기를 그만둔다 || 그만두라는 것이 아니라 다르게 찾으라는 말이다.
+H: Free to Choose, but from What? || 자유롭게 고른다, 그런데 무엇 가운데서? || 고르는 자유와 이미 걸러진 선택지의 문제를 담는다.
+- The Golden Age of the Village Newspaper || 마을 신문의 황금기 || 옛 마을은 견주려고 꺼낸 예이다.
+- More Information, Better Decisions || 정보가 많을수록 더 나은 결정 || 글의 주장과 반대이다.
+- How to Write a Headline That Stops Everyone || 모두를 멈추게 하는 제목을 쓰는 법 || 시끄러운 말의 요령을 가르치는 글이 아니다.
+- Scandals That Changed the News Business || 뉴스 산업을 바꾼 추문들 || scandal은 예로 든 말일 뿐이다.
+M: When information is plentiful, attention becomes the thing that is (A), and what reaches us has already been selected for being (B). || 정보가 넘치면 주의가 (A)한 것이 되고, 우리에게 닿는 것은 (B)하다는 까닭으로 이미 골라진 것이다. || rare/loud || 드물어진 눈을 두고 다투는 싸움에서 시끄러운 것이 이긴다.
+- rare/careful || (B)가 반대이다. 조심스러운 문장은 불리하다고 했다.
+- free/loud || (A)가 어긋난다. 주의는 공짜가 아니라 드문 것이 되었다.
+- useless/new || 주의가 쓸모없어졌다는 말은 없다.
+- public/foreign || 공적인 것이나 외국 것이라는 내용은 나오지 않는다.
+R: 1,3,6 | Today the situation has turned around가 신문 하나뿐인 마을과 견준다. | such a fight가 “우리의 눈을 두고 싸운다”를 받는다. | meanwhile이 시끄러운 것만 퍼지는 동안 독자는 어떻게 느끼는지로 옮겨 간다.
+I: 4 | such a fight는 눈을 두고 벌이는 싸움이고, 뒤의 두 말(It depends / It is a scandal)이 불리함의 예이다.
+I: 8 | He는 앞 문장의 독자이고, indeed가 “자유롭게 골랐다”는 믿음을 일단 인정한 뒤 한계를 붙인다.
+X: 5 | Newspapers are often recycled to make boxes and other kinds of packaging. || 신문은 흔히 상자와 다른 포장재로 재활용된다. || 시끄러운 말이 이기는 까닭을 말하는 흐름에 신문지 재활용이 끼어들었다.

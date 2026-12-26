@@ -1,0 +1,238 @@
+@average|통계·인간
+s: In the late 1940s the American air force could not understand why its pilots kept losing control of their planes. || 1940년대 말 미국 공군은 조종사들이 왜 자꾸 비행기를 다루지 못하게 되는지 알 수 없었다.
+s: The cockpits had been built for the average pilot, whose height, arm length, and chest size had been [measured|imagined|평균은 실제로 재어 얻은 값이다] with great care. || 조종석은 키와 팔 길이와 가슴둘레를 아주 꼼꼼히 잰 평균적인 조종사에 맞추어 만들어져 있었다.
+s: A young researcher then asked a question no one had [thought|refused|아무도 떠올리지 못한 물음이라는 흐름이다] of: how many real pilots were close to that average on all ten measurements? || 그때 한 젊은 연구자가 아무도 생각하지 못한 물음을 던졌다. 열 가지 치수 모두에서 그 평균에 가까운 진짜 조종사는 몇 명인가?
+s: Out of more than four thousand men, the answer was [none|most|맞춘 사람이 아무도 없었다는 뜻이 뒤 문장과 이어진다]. || 사천 명이 넘는 사람 가운데 답은 ‘한 명도 없다’였다.
+s: A man with an average height might have long arms; a man with average arms might have a [narrow|average|한 치수가 평균이어도 다른 치수는 아니라는 예이다] chest. || 키가 평균인 사람은 팔이 길 수 있고, 팔이 평균인 사람은 가슴이 좁을 수 있다.
+s: The seat designed to fit everyone had been designed to fit {1:a person who did not exist}. || 모두에게 맞게 설계한 좌석은 존재하지 않는 사람에게 맞게 설계한 것이었다.
+s: The solution was not a better average but a seat, a belt, and pedals that could be [adjusted|fixed|사람마다 다르니 조절할 수 있어야 한다]. || 해결책은 더 나은 평균이 아니라 조절할 수 있는 좌석과 벨트와 페달이었다.
+s: An average tells us something true about a crowd, and we go wrong only when we {u:invite it to sit down among us}. || 평균은 무리에 대해 참인 무언가를 알려 준다. 우리가 잘못되는 것은 그것을 우리 사이에 와서 앉으라고 부를 때뿐이다.
+s: Schools that teach at the average speed and medicines given in the average dose may be repeating the old [mistake|success|평균에 맞춘 설계의 실패를 되풀이한다는 뜻이다]. || 평균 속도로 가르치는 학교와 평균 용량으로 주는 약은 그 옛 실수를 되풀이하고 있는지도 모른다.
+W: cockpit=조종석; measurement=치수; researcher=연구자; design=설계하다; adjust=조절하다; crowd=무리; go wrong=잘못되다; dose=(약의) 용량; repeat=되풀이하다
+K: 평균은 무리를 설명할 때만 참이며, 평균에 꼭 맞는 사람은 없으므로 평균에 맞춘 설계는 누구에게도 맞지 않는다.
+F: 원인 모를 사고(1) → 평균에 맞춘 조종석(2) → 연구자의 물음과 답(3~5) → 뜻풀이와 해결책(6~7) → 일반화(8~9)
+D: 평균이 틀렸다는 글이 아니다. 평균은 무리에 대해서는 참이지만 한 사람에게 대면 거짓이 된다는 구별을 잡아야 한다.
+B1: 존재하지 않는 사람 | 4,5 | 열 가지 치수가 모두 평균인 조종사는 한 명도 없었다(4). 평균에 맞춘 좌석은 세상에 없는 사람의 자리였던 셈이다.
+- only the tallest of the pilots || 가장 키가 큰 조종사들뿐 || 큰 사람에게 맞춘 것이 아니라 평균에 맞추었다.
+- the researcher who had measured them || 치수를 잰 연구자 || 연구자의 몸은 글과 관계없다.
+- those who were willing to change || 기꺼이 달라지려는 사람들 || 사람이 바뀌는 것이 아니라 좌석이 바뀌어야 한다는 글이다.
+- the planes of an earlier war || 이전 전쟁의 비행기들 || 옛 비행기에 맞추었다는 말은 없다.
+U: treat a figure about a group as if it described an actual individual || 집단에 대한 수치를 실제 한 사람을 그려 낸 것처럼 다룬다 || 평균을 우리 사이에 앉힌다는 것은 숫자를 진짜 사람처럼 대한다는 뜻이다. 조종석의 실패가 바로 그 일이다.
+- ask a crowd to express its opinion on a difficult matter || 무리에게 어려운 문제에 대한 의견을 말해 달라고 한다 || 의견을 묻는 이야기는 없다.
+- allow new members to join a group without any training || 훈련 없이 새 구성원을 무리에 들인다 || invite를 글자 그대로 읽은 오답이다.
+- forget to provide enough seats for all of the pilots || 모든 조종사에게 충분한 좌석을 마련하기를 잊는다 || 좌석 수의 문제가 아니다.
+- calculate an average without measuring people carefully || 사람을 꼼꼼히 재지 않고 평균을 낸다 || 아주 꼼꼼히 쟀다고 했다. 계산이 틀린 것이 아니다.
+H: Built for Everyone, Fit for No One || 모두를 위해 만들었지만 아무에게도 맞지 않는 || 평균에 맞춘 설계의 역설을 담는다.
+- Measure Again: How to Find the True Average || 다시 재라: 진짜 평균을 찾는 법 || 해결책은 더 나은 평균이 아니라고 했다.
+- The Bravest Pilots of the 1940s || 1940년대의 가장 용감한 조종사들 || 조종사의 용기는 나오지 않는다.
+- Why Long Arms Make a Better Pilot || 팔이 길면 왜 더 좋은 조종사가 되는가 || 긴 팔은 치수가 저마다 다르다는 예일 뿐이다.
+- Average Speed: The Best Way to Teach a Class || 평균 속도: 수업하는 가장 좋은 방법 || 옛 실수의 되풀이라고 했다. 반대이다.
+M: Although an average describes a group (A), a design based on it may suit no single person, so it is better to allow for (B). || 평균은 집단을 (A)하게 설명하지만 그것에 바탕을 둔 설계는 아무에게도 맞지 않을 수 있으므로, (B)를 받아들이는 편이 낫다. || correctly/differences || 평균은 무리에 대해 참이고, 해결책은 사람마다 조절할 수 있게 하는 것이었다.
+- correctly/silence || (B) ‘침묵’은 글과 관계없다.
+- falsely/differences || (A)가 반대이다. 무리에 대해서는 참인 것을 알려 준다고 했다.
+- cheaply/mistakes || 비용은 다루지 않았고, 실수를 받아들이자는 말도 아니다.
+- rarely/averages || 평균에 맞추는 것이 문제라고 했으므로 (B)가 반대이다.
+R: 2,5,7 | A young researcher의 물음이 말하는 that average는 조종석을 맞춘 평균이다. | The seat designed to fit everyone이 평균에 맞는 사람이 없다는 결과의 뜻을 풀어 준다. | 해결책까지 끝난 뒤 평균이 언제 참이고 언제 잘못되는지 일반화한다.
+I: 5 | “한 명도 없다”는 답이 어떻게 가능한지를 키·팔·가슴의 예로 풀어 준다.
+I: 7 | The solution은 존재하지 않는 사람에게 맞춘 좌석이라는 문제를 받고, better average가 뒤 문장의 평균 이야기로 이어진다.
+X: 5 | The first military aircraft were made mostly of wood and cloth and flew rather slowly. || 첫 군용 비행기는 거의 나무와 천으로 만들었고 꽤 느리게 날았다. || 평균에 맞는 사람이 없다는 설명 한가운데에 비행기 재료 이야기가 끼어들었다.
+
+@path|공간·설계
+s: On the lawns of many universities, thin brown lines cut across the grass from one door to another. || 많은 대학의 잔디밭에는 가느다란 갈색 줄이 이 문에서 저 문으로 풀밭을 가로지른다.
+s: No architect drew them; they were made by thousands of feet that found the official path too [long|short|더 짧은 길을 스스로 냈다는 흐름이다]. || 어떤 건축가도 그것을 그리지 않았다. 정식 길이 너무 멀다고 여긴 수천 개의 발이 만든 것이다.
+s: A gardener may see in them nothing but [damage|beauty|정원사에게는 잔디가 망가진 것으로 보인다] and put up a fence. || 정원사는 그 줄에서 망가진 잔디밖에 보지 못하고 울타리를 칠 수 있다.
+s: A wiser planner sees {1:a drawing made by the people who actually walk}. || 더 지혜로운 계획가는 실제로 걷는 사람들이 그린 그림을 본다.
+s: Some campuses have even [delayed|hurried|사람들이 다니는 길을 보고 나서 포장했다는 흐름이다] the paving of their walks until the grass had shown them where to pour the concrete. || 어떤 대학은 잔디가 어디에 콘크리트를 부어야 할지 알려 줄 때까지 길 포장을 미루기까지 했다.
+s: This is not the same as asking people what they want. || 이것은 사람들에게 무엇을 원하는지 묻는 것과 같지 않다.
+s: In answer to a questionnaire, we describe the person we would like to be, who strolls [slowly|quickly|되고 싶은 여유로운 모습과 서두르는 실제 모습을 견준다] beneath the trees; our shoes, being late for class, are more honest. || 설문에 답할 때 우리는 나무 아래를 천천히 거니는, 되고 싶은 사람을 그린다. 수업에 늦은 우리 신발은 더 정직하다.
+s: Yet the feet should not have the final [word|step|발자국만 따르면 안 된다는 양보와 조건이 이어진다] either, for they know only the shortest way and nothing of the wheelchair, the pond, or the view. || 그러나 발에게 마지막 결정을 맡겨서도 안 된다. 발은 가장 짧은 길만 알고 휠체어나 연못이나 경치는 전혀 모르기 때문이다.
+s: Good design begins when someone reads the brown lines [carefully|blindly|읽되 그대로 따르기만 하지는 않는다는 결론이다] and then {u:answers them}. || 좋은 설계는 누군가 그 갈색 줄을 꼼꼼히 읽고 나서 그것에 답할 때 시작된다.
+W: lawn=잔디밭; cut across=가로지르다; official=정식의; put up a fence=울타리를 치다; planner=계획가; pave=(길을) 포장하다; questionnaire=설문지; stroll=거닐다; have the final word=마지막 결정권을 갖다
+K: 사람들이 스스로 낸 길은 말보다 정직한 정보이므로, 설계자는 그것을 꼼꼼히 읽되 그대로 따르지만 말고 판단을 더해야 한다.
+F: 잔디밭의 갈색 줄(1~2) → 두 가지 눈(3~4) → 길 포장을 미룬 대학(5) → 설문과 견줌(6~7) → 한계(8) → 결론(9)
+D: 글의 앞부분만 보면 “발자국대로 길을 내라”는 주장 같지만, 8번의 Yet이 한계를 붙이고 마지막에 “읽고 나서 답한다”로 정리한다. 두 단계를 모두 담은 선택지를 골라야 한다.
+B1: 실제로 걷는 사람들이 그린 그림 | 2,5 | 수천 개의 발이 만든 줄이고(2), 어떤 대학은 그 줄을 보고 콘크리트를 부을 곳을 정했다(5). 망가진 자국이 아니라 이용자가 그려 준 설계도로 본다는 뜻이다.
+- a sign that the grass needs more water || 잔디에 물이 더 필요하다는 표시 || 잔디를 돌보는 이야기가 아니다.
+- the work of an architect with little skill || 솜씨가 모자란 건축가의 작품 || 어떤 건축가도 그리지 않았다고 했다.
+- a good reason to close the university gate || 대학 문을 닫을 좋은 까닭 || 막으려는 쪽은 정원사이다. 지혜로운 계획가는 다르게 본다.
+- proof that students have no respect for rules || 학생들이 규칙을 존중하지 않는다는 증거 || 학생을 나무라는 글이 아니다.
+U: adds judgment about needs that the lines cannot show || 그 줄이 보여 주지 못하는 필요에 대한 판단을 더한다 || 발자국은 가장 짧은 길만 알려 준다. ‘답한다’는 것은 휠체어·연못·경치까지 생각해 설계자의 판단을 더한다는 뜻이다.
+- repeats them exactly as the walkers have drawn them || 걷는 사람들이 그린 그대로 되풀이한다 || 발에게 마지막 결정을 맡기지 말라고 했다. 답하는 것은 베끼는 것이 아니다.
+- writes back to the students who filled in the form || 설문을 쓴 학생들에게 답장을 보낸다 || answers를 편지로 읽은 오답이다.
+- explains to the gardener why a fence is necessary || 정원사에게 왜 울타리가 필요한지 설명한다 || 울타리는 줄을 망가진 자국으로만 보는 태도이다.
+- removes them so that the lawn will look perfect || 잔디밭이 완벽해 보이도록 그 줄을 없앤다 || 읽고 살리는 태도와 반대이다.
+H: Listening to Footprints without Simply Obeying Them || 발자국에 귀 기울이되 그대로 따르지만은 않기 || 꼼꼼히 읽는 일과 판단을 더하는 일을 모두 담는다.
+- Keep Off the Grass: How to Protect a Campus || 잔디에 들어가지 마시오: 대학을 지키는 법 || 정원사의 생각이다.
+- Ask First: Why Questionnaires Never Lie || 먼저 물어보라: 설문은 왜 거짓말하지 않는가 || 설문보다 신발이 정직하다고 했다. 반대이다.
+- The Shortest Way Is Always the Best Way || 가장 짧은 길이 언제나 가장 좋은 길이다 || 발은 가장 짧은 길만 안다는 것이 한계라고 했다.
+- Walking under the Trees: The Secret of Good Health || 나무 아래 걷기: 건강의 비결 || 건강은 글과 관계없다.
+M: The paths people make reveal their needs more (A) than their words do, but a designer must also consider what those paths (B). || 사람들이 낸 길은 그들의 말보다 필요를 더 (A)하게 드러내지만, 설계자는 그 길이 (B)하는 것도 살펴야 한다. || honestly/ignore || 신발이 설문보다 정직하지만, 휠체어나 연못은 알지 못한다고 했다.
+- honestly/display || (B)가 어긋난다. ‘그러나’ 뒤에는 길이 보여 주지 못하는 것이 와야 한다.
+- politely/ignore || (A) ‘공손함’은 글에 없다.
+- slowly/follow || 느리게 드러낸다거나 길이 무엇을 따른다는 말은 없다.
+- vaguely/destroy || (A)가 반대이다. 발자국은 말보다 더 분명한 정보이다.
+R: 2,5,7 | them이 수천 개의 발이 만든 갈색 줄을 받아 정원사와 계획가의 눈을 견준다. | This가 잔디에 난 길을 보고 포장할 곳을 정한 일을 받는다. | Yet이 신발이 정직하다는 말에 한계를 붙인다. the feet은 앞의 our shoes를 받는다.
+I: 5 | 지혜로운 계획가의 생각을 실제로 따른 대학의 예이고, 뒤의 This가 이 일을 받는다.
+I: 6 | This는 잔디를 보고 길을 정한 일이고, 뒤의 설문지가 “사람들에게 묻는 것”을 받는다.
+X: 4 | Concrete is made by mixing cement with water, sand, and small stones. || 콘크리트는 시멘트에 물과 모래와 작은 돌을 섞어 만든다. || 발자국을 읽는 계획가의 이야기에 콘크리트 만드는 법이 끼어들었다.
+
+@forecast|예측·사회
+s: A weather forecast has no effect on the weather. || 일기 예보는 날씨에 아무 영향을 주지 않는다.
+s: The clouds do not listen, and the rain falls or does not fall exactly as it would have if no one had [spoken|rained|예보가 있든 없든 같다는 뜻이다]. || 구름은 듣지 않으며, 비는 아무도 말하지 않았을 때와 똑같이 내리거나 내리지 않는다.
+s: Predictions about people are [different|similar|날씨와 사람을 견주는 글의 전환점이다], because the people can hear them. || 사람에 대한 예측은 다르다. 사람은 그 예측을 들을 수 있기 때문이다.
+s: Announce that a certain road will be crowded on Friday evening, and drivers will choose another; the road stays [empty|crowded|운전자들이 다른 길을 골라 예측이 빗나간다], and the prophet looks foolish. || 금요일 저녁에 어떤 길이 막힐 것이라고 발표하면 운전자들은 다른 길을 고른다. 그 길은 비어 있고, 예언자는 어리석어 보인다.
+s: Announce that a healthy shop is about to run out of flour, and customers will rush to buy it; by evening the shelves are [bare|full|몰려든 손님 때문에 예측이 맞게 된다], and the prophet looks wise. || 멀쩡한 가게에 밀가루가 곧 떨어질 것이라고 발표하면 손님들이 사러 몰려온다. 저녁이면 선반은 텅 비고, 예언자는 현명해 보인다.
+s: In neither case does the result tell us {1:whether the prediction was well founded when it was made}. || 어느 경우에도 결과는 그 예측이 나올 때 근거가 충분했는지를 알려 주지 않는다.
+s: The first may have been [excellent|careless|근거가 충분했어도 빗나갈 수 있다는 뜻이다] and defeated itself; the second may have been nonsense and made itself true. || 첫째 예측은 훌륭했는데도 스스로를 무너뜨렸을 수 있고, 둘째 예측은 터무니없었는데도 스스로를 참으로 만들었을 수 있다.
+s: Those who study society must therefore ask of every forecast not only whether it came true but also {u:what it did after it left the speaker's mouth}. || 그러므로 사회를 연구하는 사람은 모든 예측에 대해 그것이 맞았는지뿐 아니라 말한 사람의 입을 떠난 뒤 무슨 일을 했는지도 물어야 한다.
+s: In human affairs, to describe the future is already to [touch|avoid|미래를 말하는 것만으로 미래가 달라진다는 결론이다] it. || 사람의 일에서는 미래를 그리는 것이 이미 미래를 건드리는 것이다.
+W: forecast=예보, 예측; exactly as=~와 똑같이; announce=발표하다; prophet=예언자; run out of=~이 떨어지다; bare=텅 빈; well founded=근거가 충분한; defeat=무너뜨리다; nonsense=터무니없는 말; affairs=일
+K: 사람에 대한 예측은 사람들의 행동을 바꾸므로, 맞았는지 틀렸는지만으로 좋은 예측이었는지를 판단할 수 없다.
+F: 날씨 예보(1~2) → 사람에 대한 예측은 다름(3) → 스스로 무너지는 예측(4) → 스스로 이루어지는 예측(5) → 뜻풀이(6~7) → 결론(8~9)
+D: “맞으면 좋은 예측, 틀리면 나쁜 예측”이라는 상식이 두 예에서 모두 뒤집힌다. 결과와 근거를 나누어 생각해야 빈칸이 풀린다.
+B1: 그 예측이 나올 때 근거가 충분했는지 | 7 | 바로 뒤에서 첫째는 훌륭했는데도 빗나갔을 수 있고 둘째는 터무니없었는데도 맞았을 수 있다고 했다. 결과만 보고는 근거가 좋았는지 알 수 없다는 뜻이다.
+- how many people were listening to the news || 얼마나 많은 사람이 소식을 듣고 있었는지 || 듣는 사람의 수를 따지는 글이 아니다.
+- why the drivers and the customers were angry || 운전자와 손님이 왜 화가 났는지 || 화가 났다는 말은 없다.
+- when the next prediction ought to be announced || 다음 예측을 언제 발표해야 하는지 || 발표할 때는 다루지 않았다.
+- if the speaker wished to be thought foolish || 말한 사람이 어리석게 보이기를 바랐는지 || 말한 사람의 바람은 나오지 않는다.
+U: how people changed their behavior because they heard it || 사람들이 그것을 듣고 행동을 어떻게 바꾸었는지 || 예측이 입을 떠나 한 일이란 사람들의 귀에 들어가 길을 바꾸게 하거나 가게로 몰려가게 한 것이다.
+- whether the speaker remembered what he had said || 말한 사람이 자기 말을 기억했는지 || 말한 사람의 기억은 나오지 않는다.
+- how far the sound of a human voice can travel || 사람의 목소리가 얼마나 멀리 가는지 || 말이 입을 떠난다는 것을 소리로만 읽었다.
+- whether other experts repeated the same words || 다른 전문가들도 같은 말을 되풀이했는지 || 다른 전문가 이야기는 없다.
+- how the speaker's mistakes were finally corrected || 말한 사람의 실수가 마침내 어떻게 바로잡혔는지 || 실수를 바로잡는 이야기가 아니다.
+H: Predictions That Change What They Predict || 예측하는 대상을 바꾸는 예측 || 사람에 대한 예측이 결과에 영향을 준다는 핵심을 담는다.
+- Why Weather Forecasts Are So Often Wrong || 일기 예보는 왜 그토록 자주 틀리는가 || 날씨는 견주려고 꺼낸 예이다.
+- Avoiding Traffic: Smart Choices for Friday Evening || 교통 체증 피하기: 금요일 저녁의 현명한 선택 || 길은 예일 뿐이다.
+- Wise Prophets of the Ancient World || 고대 세계의 현명한 예언자들 || 역사 속 예언자는 나오지 않는다.
+- If It Came True, It Must Have Been Right || 맞았다면 옳은 예측이었음이 틀림없다 || 글이 뒤집으려는 생각이다. 반대이다.
+M: Because people (A) to predictions about themselves, the outcome alone cannot show whether a prediction was (B). || 사람은 자신에 대한 예측에 (A)하므로, 결과만으로는 예측이 (B)했는지 알 수 없다. || react/sound || 듣고 행동을 바꾸기 때문에 좋은 예측이 빗나가고 터무니없는 예측이 맞기도 한다.
+- react/loud || (B)가 어긋난다. 목소리의 크기를 따지는 글이 아니다.
+- object/popular || (A) 반대하는 것이 아니라 행동을 바꾸는 것이고, 인기도 나오지 않는다.
+- belong/recent || 속한다거나 최근의 것이라는 말은 없다.
+- return/sound || (A)가 어긋난다. 예측으로 돌아온다는 말은 뜻이 통하지 않는다.
+R: 2,5,7 | different가 날씨 예보와 사람에 대한 예측을 견주는 전환점이다. | neither case가 길과 가게의 두 경우를 받으므로 두 예가 모두 나온 뒤여야 한다. | therefore가 결과만으로는 알 수 없다는 말을 근거로 물어야 할 것을 말한다.
+I: 3 | 날씨는 예보를 듣지 않는다는 말과 견주어 사람은 듣는다고 전환하고, 뒤의 두 예를 이끈다.
+I: 7 | The first와 the second가 길의 예측과 가게의 예측을 차례로 받아, 결과만으로 알 수 없는 까닭을 풀어 준다.
+X: 5 | Flour keeps for several months if it is stored in a cool and dry place. || 밀가루는 서늘하고 마른 곳에 두면 몇 달 동안 간다. || 두 예에서 결론으로 넘어가는 자리에 밀가루 보관법이 끼어들었다.
+
+@luck|윤리·판단
+s: Two drivers look down at their phones at the same moment on two different streets. || 두 운전자가 서로 다른 두 길에서 같은 순간에 휴대 전화를 내려다본다.
+s: Nothing crosses the first street; a child runs into the [second|first|아이가 뛰어든 쪽 운전자가 비난받는 상황이 이어진다]. || 첫째 길에는 아무것도 지나가지 않고, 둘째 길에는 아이가 뛰어든다.
+s: We send one driver home and the other to court, and we feel that this is [right|strange|우리의 자연스러운 느낌을 말한 뒤 아래에서 문제 삼는다]. || 우리는 한 운전자는 집으로, 다른 운전자는 법정으로 보내고, 그것이 옳다고 느낀다.
+s: Yet we also believe that people should be judged only for what they can [control|imagine|스스로 어찌할 수 있는 것만 책임진다는 원칙이다], and neither driver controlled the child. || 그러나 우리는 사람이 스스로 어찌할 수 있는 것에 대해서만 평가받아야 한다고도 믿는데, 어느 운전자도 아이를 어찌할 수 없었다.
+s: What they controlled was the glance at the phone, and the two glances were [identical|different|두 운전자가 한 행동 자체는 똑같았다는 말이다]. || 그들이 어찌할 수 있었던 것은 휴대 전화를 본 눈길이고, 두 눈길은 똑같았다.
+s: One way out is to declare the drivers equally guilty and to call the difference {1:a matter of luck, not of character}. || 한 가지 해결책은 두 운전자가 똑같이 잘못했다고 하고, 그 차이를 인품이 아니라 운의 문제라고 부르는 것이다.
+s: Few of us can hold this view for long, especially if we {2:have met the parents of the child}. || 특히 아이의 부모를 만나 보았다면, 이 생각을 오래 지닐 수 있는 사람은 거의 없다.
+s: Perhaps the honest conclusion is that we use one word, blame, for two [jobs|people|비난이라는 말이 두 가지 구실을 한다는 설명이 이어진다]: to measure how careless someone was, and to answer the harm that has been done. || 아마 정직한 결론은 우리가 비난이라는 한 낱말을 두 가지 일에 쓴다는 것이다. 누가 얼마나 부주의했는지 재는 일과 이미 생긴 피해에 응답하는 일이다.
+s: The first driver should remember this when he arrives home, for {u:his innocence was handed to him by an empty street}. || 첫째 운전자는 집에 도착했을 때 이것을 기억해야 한다. 그의 결백은 텅 빈 길이 건네준 것이기 때문이다.
+W: court=법정; judge=평가하다, 판단하다; glance=흘끗 봄; identical=똑같은; declare=분명히 말하다; guilty=잘못이 있는; character=인품; blame=비난; careless=부주의한; harm=피해; innocence=결백
+K: 똑같이 부주의했어도 결과에 따라 비난이 달라지는 것은, 비난이 부주의의 정도를 재는 일과 생긴 피해에 응답하는 일을 함께 맡고 있기 때문이다.
+F: 두 운전자(1~2) → 우리의 느낌(3) → 부딪히는 믿음(4~5) → 한 가지 해결책과 그 어려움(6~7) → 글쓴이의 결론(8) → 되새김(9)
+D: 글쓴이가 어느 한쪽 답을 고르지 않는다. 두 믿음이 부딪힌다는 것을 보인 뒤 ‘비난’이라는 말이 두 일을 한다고 풀기 때문에, 한쪽 주장만 담은 선택지가 모두 함정이다.
+B1: 인품이 아니라 운의 문제 | 4,5 | 아이가 뛰어든 것은 아무도 어찌할 수 없었고(4) 두 눈길은 똑같았다(5). 두 사람이 똑같이 잘못했다면 남는 차이는 운뿐이다.
+- proof that one of them was lying || 둘 가운데 하나가 거짓말했다는 증거 || 거짓말은 나오지 않는다.
+- the result of better training || 더 나은 교육의 결과 || 운전 솜씨나 교육의 차이는 없다. 행동이 똑같았다고 했다.
+- a reason to punish neither of them || 둘 다 벌하지 않을 까닭 || 똑같이 잘못했다는 해결책이므로 벌하지 말자는 말이 아니다.
+- the fault of the child and the parents || 아이와 부모의 잘못 || 아이나 부모를 탓하는 내용은 없다.
+B2: 아이의 부모를 만나 보았다 | 6,8 | “차이는 운일 뿐”이라는 생각을 지니기 어렵게 만드는 상황이 와야 한다. 피해를 입은 사람을 마주하면 피해에 응답해야 한다는 느낌(8의 둘째 일)이 살아난다.
+- drive an old car without a phone || 휴대 전화 없이 낡은 차를 몬다 || 이 생각을 지니기 어려운 까닭과 관계없다.
+- believe that luck does not exist || 운이 없다고 믿는다 || 운을 믿느냐가 아니라 피해의 무게를 느끼느냐가 초점이다.
+- were taught to obey traffic laws || 교통 법규를 지키라고 배웠다 || 법규를 배운 일은 두 운전자를 다르게 볼 까닭이 되지 않는다.
+- arrived home safely the same day || 같은 날 무사히 집에 도착했다 || 첫째 운전자의 처지일 뿐, 생각을 흔드는 상황이 아니다.
+U: He avoided blame only because nothing happened to be in his way. || 그가 비난을 피한 것은 마침 앞에 아무것도 없었기 때문일 뿐이다. || 결백은 스스로 조심해서 얻은 것이 아니라 텅 빈 길이라는 운이 준 것이라는 뜻이다.
+- He proved in court that he had not been using his phone. || 그는 휴대 전화를 쓰지 않았음을 법정에서 증명했다. || 그는 법정에 가지 않았고, 휴대 전화를 본 것도 사실이다.
+- He chose an empty street because he was a careful driver. || 그는 조심스러운 운전자라서 빈 길을 골랐다. || 정반대이다. 조심한 것이 아니라 운이 좋았다.
+- He deserves praise for having kept the child from danger. || 그는 아이를 위험에서 지켰으므로 칭찬받을 만하다. || 첫째 길에는 아이가 없었다.
+- He will never understand what the other driver has done. || 그는 다른 운전자가 한 일을 결코 이해하지 못할 것이다. || 두 사람의 행동은 똑같았다고 했다.
+H: Same Mistake, Different Blame || 같은 잘못, 다른 비난 || 똑같은 부주의가 결과에 따라 다르게 비난받는 문제를 담는다.
+- Phones and Cars: A Deadly Combination || 휴대 전화와 자동차: 치명적인 만남 || 안전 운전을 알리는 글이 아니다.
+- How Courts Discover Who Is Telling the Truth || 법정은 누가 진실을 말하는지 어떻게 알아내는가 || 진실을 밝히는 과정은 나오지 않는다.
+- Good Character Always Brings Good Luck || 좋은 인품은 언제나 행운을 부른다 || 인품과 운은 따로라고 했다.
+- Never Judge a Person by a Single Mistake || 한 번의 실수로 사람을 판단하지 마라 || 교훈처럼 들리지만 글은 비난이라는 말의 두 구실을 따진다.
+M: We blame equal carelessness (A) because blame not only measures a person's fault but also (B) to the harm that results. || 우리는 똑같은 부주의를 (A)하게 비난하는데, 비난은 잘못을 잴 뿐 아니라 생겨난 피해에 (B)하기도 하기 때문이다. || unequally/responds || 결과에 따라 한 사람은 집으로, 한 사람은 법정으로 간다. 비난은 피해에 응답하는 일도 맡는다.
+- unequally/adds || (B)가 어긋난다. 비난이 피해를 더한다는 말이 아니다.
+- equally/responds || (A)가 반대이다. 실제로는 다르게 비난한다.
+- secretly/listens || 몰래 비난한다거나 비난이 듣는다는 말은 없다.
+- cheerfully/leads || 기쁘게 비난한다거나 비난이 피해로 이어진다는 내용이 아니다.
+R: 2,5,7 | 두 길에서 다른 일이 벌어졌다는 말에 이어 두 운전자를 어떻게 대하는지 말한다. | the difference가 똑같은 눈길인데도 결과가 달라진 앞의 문제를 받아 해결책을 낸다. | Perhaps the honest conclusion이 앞의 해결책을 지니기 어렵다는 말 뒤에 다른 결론을 내놓는다.
+I: 5 | What they controlled가 앞 문장의 “아이를 어찌할 수 없었다”와 짝을 이루고, they는 두 운전자이다.
+I: 7 | this view는 “두 사람은 똑같이 잘못했고 차이는 운이다”라는 앞 문장의 생각이다.
+X: 4 | Modern phones are equipped with cameras that take excellent pictures at night. || 요즘 휴대 전화에는 밤에도 훌륭한 사진을 찍는 카메라가 달려 있다. || 책임의 문제를 따지는 흐름에 휴대 전화의 카메라 이야기가 끼어들었다.
+
+@timesaver|생활·기술
+s: The washing machine was sold to our grandmothers as a gift of time. || 세탁기는 우리 할머니들에게 시간의 선물로 팔렸다.
+s: It did shorten the washing of a single shirt; no one who has scrubbed clothes in a cold river would [deny|claim|시간이 줄어든 것은 분명한 사실이라는 양보이다] it. || 세탁기는 셔츠 한 장을 빠는 시간을 정말로 줄였다. 차가운 강에서 옷을 문질러 본 사람이라면 아무도 그것을 부정하지 않을 것이다.
+s: But when historians added up the hours that women spent on housework, they found that the total had hardly [fallen|counted|시간을 아껴 준다는데 전체는 줄지 않았다는 역설이다] at all. || 그러나 역사가들이 여자들이 집안일에 쓴 시간을 더해 보니 전체 시간은 거의 줄지 않았다.
+s: Shirts that had once been worn for a week were now washed every [day|month|더 자주 빨게 되었다는 흐름이다]. || 한때 일주일 동안 입던 셔츠를 이제는 날마다 빨았다.
+s: The machine had lowered the cost of cleanliness, and {1:the standard of cleanliness rose to meet it}. || 기계가 깨끗함의 비용을 낮추자, 깨끗함의 기준이 그에 맞추어 올라갔다.
+s: Electronic mail has [repeated|reversed|세탁기와 같은 일이 되풀이되었다는 뜻이다] the story: a message takes seconds to send, and so we send fifty. || 전자 우편은 그 이야기를 되풀이했다. 메시지 하나를 보내는 데 몇 초밖에 걸리지 않으니 우리는 쉰 통을 보낸다.
+s: A tool can save time only if we have already decided what is [enough|cheap|얼마면 충분한지 정하지 않으면 일이 늘어난다는 뜻이다], and that is a decision no tool can make for us. || 도구는 얼마면 충분한지를 우리가 이미 정했을 때만 시간을 아껴 줄 수 있는데, 그것은 어떤 도구도 우리 대신 해 줄 수 없는 결정이다.
+s: Without it, each saved minute is like {u:a cup of water poured into the sand}. || 그 결정이 없으면 아낀 일 분 일 분은 모래에 부은 물 한 잔과 같다.
+s: This is no argument for returning to the [river|office|옛날로 돌아가자는 뜻은 아니라는 말이다]; it is a reason to ask, before buying the next machine, what we would do with an empty afternoon. || 이것은 강가로 돌아가자는 주장이 아니다. 다음 기계를 사기 전에 텅 빈 오후가 생기면 무엇을 할지 물어보아야 할 까닭이다.
+W: shorten=줄이다; scrub=문지르다; deny=부정하다; add up=더하다; housework=집안일; hardly=거의 ~않다; cleanliness=깨끗함; standard=기준; pour=붓다; argument=주장
+K: 시간을 아껴 주는 도구는 기대 수준도 함께 높이므로, 얼마면 충분한지 먼저 정하지 않으면 시간은 남지 않는다.
+F: 시간의 선물(1~2) → 뜻밖의 결과(3) → 까닭(4~5) → 전자 우편의 예(6) → 조건(7~8) → 오해 막기와 물음(9)
+D: 기계가 시간을 줄였다는 사실과 전체 시간이 줄지 않았다는 사실이 함께 참이다. 둘을 잇는 고리인 ‘기준이 올라갔다’를 찾는 것이 핵심이다.
+B1: 깨끗함의 기준이 그에 맞추어 올라갔다 | 3,4 | 한 장을 빠는 시간은 줄었는데 전체 시간은 그대로이고(3), 일주일 입던 셔츠를 날마다 빨게 되었다(4). 쉬워진 만큼 기대 수준이 높아진 것이다.
+- people soon lost interest in being clean || 사람들은 곧 깨끗함에 흥미를 잃었다 || 반대이다. 더 자주 빨았다.
+- the price of shirts fell at the same time || 셔츠의 값도 함께 떨어졌다 || 셔츠의 값은 다루지 않았다.
+- the machine became harder and harder to use || 기계는 갈수록 쓰기 어려워졌다 || 쓰기 어렵다는 말은 없다.
+- women were free to work outside the home || 여자들은 집 밖에서 자유롭게 일하게 되었다 || 상식으로는 그럴듯하지만, 집안일 시간이 줄지 않았다고 했다.
+U: gone at once without leaving any real benefit || 진짜 이익을 남기지 못하고 곧바로 사라지는 || 모래에 부은 물은 자취 없이 스며든다. 아낀 시간도 새로 늘어난 일에 스며들어 남지 않는다는 뜻이다.
+- as precious as rain during a long dry season || 긴 가뭄의 비처럼 귀한 || 물과 모래에서 사막의 귀한 물을 떠올린 오답이다. 글에서는 헛되다는 뜻이다.
+- able to grow into something much larger later || 나중에 훨씬 큰 것으로 자랄 수 있는 || 남는 것이 없다는 뜻과 반대이다.
+- too small to be measured even by a machine || 기계로도 잴 수 없을 만큼 작은 || 작아서 잴 수 없다는 말이 아니다.
+- shared equally among all members of a family || 온 식구가 똑같이 나누어 갖는 || 나누어 갖는 이야기는 없다.
+H: The Time We Save and Never See || 아꼈지만 보이지 않는 시간 || 시간을 아껴도 남지 않는 역설을 담는다.
+- How the Washing Machine Set Women Free || 세탁기는 어떻게 여자를 자유롭게 했는가 || 집안일 시간이 거의 줄지 않았다고 했다.
+- Back to the River: The Joy of Washing by Hand || 다시 강가로: 손빨래의 즐거움 || 강가로 돌아가자는 주장이 아니라고 밝혔다.
+- Fifty Messages a Day: Tips for Busy Workers || 하루 쉰 통: 바쁜 직장인을 위한 요령 || 전자 우편은 예일 뿐이다.
+- Clean Clothes, Healthy Families || 깨끗한 옷, 건강한 가족 || 건강은 나오지 않는다.
+M: Labor-saving tools often fail to give us free time because they (A) our expectations, unless we decide beforehand how much is (B). || 일을 덜어 주는 도구가 흔히 여유 시간을 주지 못하는 것은 우리의 기대를 (A)하기 때문이다. 얼마면 (B)한지 미리 정하지 않는 한 그렇다. || raise/sufficient || 깨끗함의 기준이 올라갔고, 얼마면 충분한지 정했을 때만 시간이 남는다고 했다.
+- raise/expensive || (B)가 어긋난다. 비싼 정도가 아니라 충분한 정도를 정해야 한다.
+- lower/sufficient || (A)가 반대이다. 기대가 낮아진 것이 아니라 높아졌다.
+- ignore/missing || 도구가 기대를 무시한다거나 빠진 양을 정한다는 말은 없다.
+- satisfy/dangerous || 기대를 채워 준다면 시간이 남아야 하고, 위험은 다루지 않았다.
+R: 2,5,7 | But이 셔츠 한 장의 시간이 줄었다는 양보를 뒤집어 전체 시간은 줄지 않았다고 한다. | repeated the story가 기준이 올라간 세탁기 이야기를 받는다. | Without it의 it은 얼마면 충분한지 정하는 결정이다.
+I: 4 | 전체 시간이 줄지 않은 까닭을 셔츠의 예로 보이고, 뒤 문장이 이것을 ‘기준이 올라갔다’로 간추린다.
+I: 7 | 두 예에서 얻은 교훈이고, 뒤의 Without it이 이 문장의 결정을 받는다.
+X: 5 | Most washing machines last about ten years if they are cleaned regularly. || 세탁기는 대부분 꾸준히 청소하면 십 년쯤 간다. || 기준이 올라갔다는 설명과 전자 우편의 예를 잇는 자리에 세탁기 수명 이야기가 끼어들었다.
+
+@rules|놀이·규칙
+s: If the aim of golf were simply to put a small ball into a hole, the sensible method would be to [carry|hit|가장 쉬운 방법은 공을 들고 가는 것이다] it there by hand. || 골프의 목적이 그저 작은 공을 구멍에 넣는 것이라면, 분별 있는 방법은 손으로 거기까지 들고 가는 것일 것이다.
+s: Nobody who did this would be admired, or even thought to have [played|cheated|규칙을 버리면 경기를 한 것이 아니라는 뜻이다]. || 그렇게 한 사람은 아무도 우러러보지 않을 것이고, 경기를 했다고도 여기지 않을 것이다.
+s: Games are strange in this respect: we choose a goal and then forbid ourselves {1:the easiest way of reaching it}. || 경기는 이 점에서 이상하다. 우리는 목표를 고르고 나서 그것에 이르는 가장 쉬운 길을 스스로 금한다.
+s: In work, an obstacle is something we would [remove|enjoy|일에서는 걸림돌을 없애고 싶어 한다. 경기와 견주는 말이다] if we could; in a game, it is something we would miss. || 일에서 걸림돌은 할 수 있다면 없애고 싶은 것이지만, 경기에서는 없으면 아쉬운 것이다.
+s: A mountaineer who is offered a helicopter ride to the summit does not feel [helped|insulted|정상에 이르는 것 자체가 목적이 아니므로 도움이 되지 않는다]. || 정상까지 헬리콥터를 태워 주겠다는 말을 들은 등산가는 도움을 받았다고 느끼지 않는다.
+s: What such people are after is evidently not the ball in the hole or the view from the top, but the [struggle|reward|어려움을 겪으며 해내는 과정이 목적이라는 말이다] that the rules make possible. || 그런 사람들이 바라는 것은 분명히 구멍 속의 공이나 꼭대기의 경치가 아니라, 규칙 덕분에 할 수 있게 되는 힘겨운 겨룸이다.
+s: Cheating, seen in this way, is not only unfair but [pointless|clever|속이면 바라던 것 자체를 잃으므로 쓸데없는 일이다]; {u:the cheat has paid for the ticket and slept through the play}. || 이렇게 보면 속임수는 불공평할 뿐 아니라 쓸데없다. 속이는 사람은 표를 사 놓고 연극이 이어지는 내내 잠을 잔 것이다.
+s: It may be worth asking how much of life resembles a game in this respect. || 삶의 얼마나 많은 부분이 이 점에서 경기와 닮았는지 물어볼 만하다.
+s: A student who finds a way to receive the grade without the learning may have [forgotten|discovered|성적만 얻고 배움을 놓쳤으니 목적을 잊은 것이다] which of the two was the ball. || 배우지 않고 성적을 받는 길을 찾은 학생은 둘 가운데 어느 쪽이 공이었는지 잊었는지도 모른다.
+W: aim=목적; sensible=분별 있는; in this respect=이 점에서; forbid=금하다; obstacle=걸림돌; mountaineer=등산가; summit=정상; be after=~을 바라다; evidently=분명히; pointless=쓸데없는; resemble=닮다
+K: 경기에서는 목표에 쉽게 이르는 것이 아니라 규칙이 만들어 낸 어려움을 겪으며 해내는 것이 목적이므로, 지름길은 목적 자체를 없앤다.
+F: 골프의 예(1~2) → 경기의 이상한 점(3) → 일과의 비교(4) → 등산가의 예(5) → 진짜 목적(6) → 속임수의 뜻(7) → 삶으로 넓힘(8~9)
+D: 마지막 문장의 ‘공’은 진짜 공이 아니다. 골프에서 공을 구멍에 넣는 것이 겉으로 드러난 목표일 뿐이듯, 성적은 겉의 목표이고 배움이 진짜 목적이라는 대응을 스스로 세워야 한다.
+B1: 그것에 이르는 가장 쉬운 길 | 1,4,5 | 공을 손으로 들고 가는 것(1)과 헬리콥터(5)는 목표에 가장 쉽게 이르는 길인데, 경기를 하는 사람은 그것을 쓰지 않는다.
+- the pleasure of talking about it || 그것에 대해 이야기하는 즐거움 || 이야기하는 즐거움은 나오지 않는다.
+- the help of more skillful players || 더 솜씨 좋은 선수의 도움 || 선수끼리의 도움은 다루지 않았다.
+- the thought of losing to a friend || 친구에게 진다는 생각 || 지는 일은 글과 관계없다.
+- the right to change it afterward || 나중에 그것을 바꿀 권리 || 목표를 바꾸는 이야기가 아니라 이르는 방법의 이야기이다.
+U: The cheat gives up the very thing that made the game worth playing. || 속이는 사람은 경기를 할 만하게 만드는 바로 그것을 버린다. || 표를 산 것은 연극을 보기 위해서이다. 잠을 자면 표값만 치르고 연극을 놓친다. 속이는 사람도 경기에 들어와 놓고 겨룸을 놓친다.
+- The cheat spends too much money on things he does not need. || 속이는 사람은 필요 없는 것에 돈을 너무 많이 쓴다. || 표값을 글자 그대로 읽었다.
+- The cheat is too tired to follow the rules of the game. || 속이는 사람은 너무 지쳐서 경기 규칙을 따르지 못한다. || 잠에서 피로를 떠올린 오답이다.
+- The cheat enjoys the game more than honest players do. || 속이는 사람은 정직한 선수보다 경기를 더 즐긴다. || 정반대이다.
+- The cheat is usually caught before the game is over. || 속이는 사람은 대개 경기가 끝나기 전에 들킨다. || 들키는지는 다루지 않았다.
+H: Why We Refuse the Easy Way || 우리는 왜 쉬운 길을 마다하는가 || 스스로 쉬운 길을 금하는 경기의 뜻을 담는다.
+- Golf for Beginners: Putting the Ball in the Hole || 초보자를 위한 골프: 공을 구멍에 넣기 || 골프를 가르치는 글이 아니다.
+- The Fastest Way to the Top of a Mountain || 산꼭대기에 이르는 가장 빠른 길 || 빠른 길을 마다하는 까닭을 말하는 글이다. 반대이다.
+- Work Hard, Play Hard: Balancing Your Day || 열심히 일하고 열심히 놀기: 하루의 균형 || 일은 경기와 견주려고 꺼냈을 뿐이다.
+- How Good Grades Lead to a Good Life || 좋은 성적은 어떻게 좋은 삶으로 이어지는가 || 성적만 좇는 것을 꼬집는 글이다.
+M: In games we willingly accept (A) because what we value is not the goal itself but the (B) of striving for it. || 경기에서 우리는 기꺼이 (A)를 받아들이는데, 값지게 여기는 것이 목표 자체가 아니라 그것을 향해 애쓰는 (B)이기 때문이다. || obstacles/experience || 규칙이 만든 어려움을 없으면 아쉬워하고, 결과보다 겨룸을 바란다고 했다.
+- obstacles/price || (B)가 어긋난다. 애쓰는 데 드는 값을 소중히 여긴다는 말이 아니다.
+- shortcuts/experience || (A)가 반대이다. 지름길은 마다한다.
+- strangers/history || 낯선 사람이나 역사는 나오지 않는다.
+- prizes/fear || 상이나 두려움은 다루지 않았다.
+R: 2,5,7 | in this respect가 손으로 공을 넣으면 경기를 한 것이 아니라는 앞의 말을 받는다. | such people이 골프 치는 사람과 등산가를 받는다. | 경기의 이야기를 끝내고 삶으로 넓히는 물음이 온다.
+I: 5 | 없으면 아쉬운 걸림돌의 예로 등산가를 들고, 뒤의 such people이 그를 받는다.
+I: 6 | such people은 골프 치는 사람과 등산가이고, the view from the top이 헬리콥터의 예를 이어 받는다.
+X: 5 | Helicopters can remain still in the air, which ordinary airplanes are unable to do. || 헬리콥터는 공중에 가만히 떠 있을 수 있는데, 보통 비행기는 그러지 못한다. || 겨룸이 목적이라는 말로 이어지는 자리에 헬리콥터의 성능 이야기가 끼어들었다.

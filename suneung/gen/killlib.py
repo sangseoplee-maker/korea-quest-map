@@ -81,7 +81,7 @@ def ka(it):
     if CAN.search(b): return '틀에 박힌 해설'
     if b.count('$') % 2: return '수식 짝'
     if it.get('s') == 'math' and re.search(r'@[A-Za-z{!+*&]', b): return '안 채워진 값'
-    if re.search(r'\bNone\b|\bnan\b|Fraction\(', re.sub(r'\$[^$]*\$', '', b)): return '깨진 글'
+    if re.search(r'\bNone\b(?! of)|\bnan\b|Fraction\(', re.sub(r'\$[^$]*\$', '', b)): return '깨진 글'
     for x in (it.get('why') or []):
         if len(re.sub(r'<[^>]+>', '', x)) < 12: return '선택지 해설이 짧음: ' + x
     return ''

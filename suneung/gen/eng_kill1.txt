@@ -1,0 +1,281 @@
+@map|언어·표현
+s: It is tempting to suppose that the best map would be the one that leaves nothing out. || 아무것도 빠뜨리지 않은 지도가 가장 좋은 지도일 것이라고 생각하기 쉽다.
+s: Yet a map drawn at the scale of the land itself, recording every stone and every blade of grass, would be as [useless|valuable|땅만큼 큰 지도는 펼칠 수조차 없으므로 쓸모가 없다는 흐름이다] as it is complete. || 그러나 땅과 똑같은 크기로 모든 돌과 풀잎 하나하나를 적은 지도는 완전한 만큼이나 쓸모없을 것이다.
+s: To consult it, one would have to walk across it, and at that point one might as well look at the ground. || 그것을 보려면 그 위를 걸어 다녀야 할 텐데, 그럴 바에는 차라리 땅을 보는 편이 낫다.
+s: What makes a map informative is precisely {1:what its maker has decided to ignore}. || 지도를 유익하게 만드는 것은 바로 만든 사람이 무시하기로 한 것이다.
+s: A subway map, for instance, distorts distances and straightens curves without apology. || 예를 들어 지하철 노선도는 거리낌 없이 거리를 일그러뜨리고 굽은 길을 곧게 편다.
+s: Passengers rarely complain, because the question they bring to it is not how far apart two stations are but where to [change|remain|승객이 궁금한 것은 갈아탈 곳이다] trains. || 승객은 좀처럼 불평하지 않는데, 그들이 노선도에 묻는 것은 두 역이 얼마나 떨어져 있는가가 아니라 어디서 갈아타야 하는가이기 때문이다.
+s: A sailor's chart, by contrast, may leave the inland blank while marking the depth of water with great [care|neglect|뱃사람에게 물의 깊이는 가장 중요한 정보이다]. || 이와 달리 뱃사람의 해도는 물의 깊이를 아주 꼼꼼히 적으면서도 육지 안쪽은 비워 둘 수 있다.
+s: Neither is a [poorer|richer|두 지도 모두 모자란 그림이 아니라 저마다의 물음에 대한 답이라는 흐름이다] picture of the world than the other; each is an answer to a different question. || 어느 쪽도 다른 쪽보다 못한 세계의 그림이 아니다. 저마다 다른 물음에 대한 답이다.
+s: The same holds for theories, which are often blamed for simplifying reality, as though simplification were a [failure|triumph|사람들이 이론을 탓한다고 했으므로 부정적인 말이 와야 한다] rather than the whole point. || 이론도 마찬가지이다. 이론은 현실을 단순하게 만든다고 자주 비난받는데, 마치 단순화가 목적 그 자체가 아니라 실패인 것처럼 말이다.
+s: To demand that a theory include everything is, in the end, {u:to ask for the territory and call it a map}. || 이론이 모든 것을 담아야 한다고 요구하는 것은 결국 땅을 달라고 하면서 그것을 지도라고 부르는 것이다.
+W: tempting=솔깃한, ~하기 쉬운; consult=(책·지도를) 찾아보다; distort=일그러뜨리다; without apology=거리낌 없이; chart=해도, 도표; inland=내륙; hold for=~에도 들어맞다; territory=영토, 실제 땅
+K: 지도와 이론의 쓸모는 모든 것을 담는 데 있지 않고, 물음에 맞게 버릴 것을 버리는 데 있다.
+F: 통념(1) → 반박과 까닭(2~4) → 지하철 노선도와 해도의 예(5~8) → 이론으로 넓힘(9~10)
+D: 글이 지도 이야기로만 보이지만 마지막에 이론으로 넘어간다. “완전할수록 좋다”는 상식과 반대되는 결론이라, 상식에 맞는 선택지가 오히려 오답이다.
+B1: 만든 사람이 무시하기로 한 것 | 2,5,7 | 모든 것을 적은 지도는 쓸모없고(2), 노선도는 거리를 일그러뜨리며(5), 해도는 육지를 비워 둔다(7). 셋 모두 “뺀 것” 덕분에 쓸모가 생긴 예이다.
+- how closely it matches the size of the land || 땅의 크기와 얼마나 똑같은지 || 땅만 한 지도는 쓸모없다고 했으므로 글과 반대이다.
+- the number of questions it can answer at once || 한꺼번에 답할 수 있는 물음의 수 || 지도마다 답하는 물음이 따로 있다고 했다. 많은 물음에 답하는 것을 장점으로 들지 않았다.
+- the honesty with which it admits its errors || 자기의 잘못을 솔직히 인정하는 것 || without apology(거리낌 없이)라는 말에서 떠올리기 쉽지만, 일그러뜨린 것은 잘못이 아니라 목적에 맞춘 것이라는 글이다.
+- the skill of those who learn to read it || 그것을 읽는 법을 배운 사람의 솜씨 || 읽는 사람의 솜씨는 글에 나오지 않는다. 만드는 사람의 선택이 초점이다.
+U: demanding completeness at the cost of usefulness || 쓸모를 잃으면서까지 완전함을 요구하는 것 || ‘땅’은 모든 것이 담긴 현실, ‘지도’는 뺄 것을 뺀 이론이다. 땅을 달라고 하면서 지도라고 부르는 것은 완전함을 바라다가 쓸모를 없애는 일이다.
+- testing a theory against what is really out there || 이론을 실제 현실에 견주어 시험하는 것 || 현실과 견주어 확인하는 일은 이론에 필요한 일이다. 글이 꼬집는 것은 모든 것을 담으라는 요구이다.
+- preferring practical knowledge to abstract ideas || 추상적인 생각보다 실용적인 지식을 좋아하는 것 || 글은 추상과 단순화를 옹호한다. 실용 지식과 견준 적이 없다.
+- using one map to answer several different questions || 지도 하나로 여러 물음에 답하는 것 || 8번 문장의 ‘다른 물음’에서 가져온 말이지만, 밑줄은 물음의 수가 아니라 모든 것을 담으려는 태도를 말한다.
+- treating a simple picture as if it were reality || 단순한 그림을 현실인 것처럼 다루는 것 || 방향이 거꾸로이다. 밑줄은 그림을 현실로 여기는 것이 아니라 현실 전체를 그림에 요구하는 것이다.
+H: Useful Because Incomplete: What Maps Teach Us about Theories || 완전하지 않아서 쓸모 있다: 지도가 이론에 대해 가르쳐 주는 것 || 지도의 예로 시작해 이론으로 넓히는 글 전체를 담는다.
+- Getting Lost: The Hidden Dangers of Simplified Maps || 길을 잃다: 단순한 지도의 숨은 위험 || 단순화를 위험이 아니라 핵심이라고 본다. 글과 반대이다.
+- From Sea to Subway: A Short History of Mapmaking || 바다에서 지하철까지: 지도 만들기의 짧은 역사 || 해도와 노선도가 나오지만 역사 순서로 설명한 것이 아니라 예로 든 것이다.
+- Every Detail Counts: In Search of the Perfect Map || 모든 세부가 중요하다: 완벽한 지도를 찾아서 || 첫 문장의 통념일 뿐이고, 글은 바로 이 생각을 반박한다.
+- Why Passengers and Sailors Never Trust the Same Map || 승객과 뱃사람은 왜 같은 지도를 믿지 않는가 || 두 예에만 매인 제목이다. 믿음의 문제도 아니다.
+M: A map or a theory is valuable not because it is (A) but because it (B) what does not serve its purpose. || 지도나 이론이 값진 것은 (A)해서가 아니라 목적에 맞지 않는 것을 (B)하기 때문이다. || complete/omits || 완전함이 아니라 뺄 것을 빼는 것이 쓸모를 만든다고 했다.
+- complete/records || (B)가 반대이다. 목적에 맞지 않는 것까지 적는 것은 땅만 한 지도이다.
+- simple/omits || (A)가 어긋난다. 글은 단순함을 오히려 장점으로 본다.
+- accurate/repeats || (B) ‘되풀이한다’는 글에 없는 내용이다.
+- beautiful/hides || (A) ‘아름다움’은 글에서 다루지 않았다.
+R: 1,4,8 | Yet로 “아무것도 빠뜨리지 않은 지도”라는 통념을 뒤집는다. it이 가리키는 것도 땅만 한 지도이다. | for instance가 “무시하기로 한 것이 지도를 유익하게 한다”의 예를 이끈다. | The same holds for theories가 지도의 두 예를 마무리한 뒤 이론으로 넓힌다.
+I: 3 | To consult it의 it은 땅만 한 크기의 지도를 받는다. 이 문장이 빠지면 “쓸모없다”고 한 까닭이 사라진다.
+I: 8 | Neither와 each는 앞에 나온 두 지도, 곧 노선도와 해도를 받는다. 두 예가 모두 나온 뒤여야 한다.
+X: 6 | The first subway in the world opened in London in 1863 and was pulled by steam engines. || 세계 최초의 지하철은 1863년 런던에서 문을 열었고 증기 기관차가 끌었다. || 지하철 노선도가 무엇을 버리는지 말하는 자리에 지하철의 역사가 끼어들었다. 낱말만 겹친다.
+
+@metric|경제·경영
+s: A hospital that wishes to improve may begin by counting how long patients wait before they are seen. || 나아지기를 바라는 병원은 환자가 진료를 받기까지 얼마나 기다리는지를 세는 일부터 시작할 수 있다.
+s: As long as nobody's salary depends on it, the number is an [honest|unreliable|아무도 이 수로 이득을 보지 않으므로 숫자가 실제를 그대로 보여 준다] guide to what is going on. || 아무의 월급도 그것에 달려 있지 않은 동안에는 그 숫자가 무슨 일이 일어나는지 알려 주는 정직한 길잡이이다.
+s: The trouble starts when the number is turned into a target. || 문제는 그 숫자가 목표로 바뀔 때 시작된다.
+s: Managers who are told that no one may wait more than four hours soon discover that there are many ways to satisfy the rule without [helping|harming|규칙만 채우고 환자에게는 도움이 되지 않는다는 흐름이다] a single patient. || 아무도 네 시간 넘게 기다리게 하지 말라는 말을 들은 관리자는 환자를 한 명도 돕지 않고 규칙을 채우는 길이 많다는 것을 곧 알게 된다.
+s: A nurse may greet the sick at the door, so that they have officially been “seen,” and then leave them in the corridor. || 간호사가 문 앞에서 아픈 사람들에게 인사를 건네 공식적으로는 ‘진료를 받은’ 것으로 만든 다음 복도에 그대로 둘 수도 있다.
+s: The figures [improve|worsen|바로 뒤의 this improvement가 이 말을 받는다], and it is exactly this improvement that [conceals|reveals|숫자가 좋아져서 실제의 문제가 보이지 않게 된다] the fact that nothing else has. || 수치는 좋아지는데, 바로 이 좋아짐이 다른 것은 아무것도 나아지지 않았다는 사실을 가린다.
+s: None of this requires anyone to be [wicked|generous|나쁜 사람이 아니어도 생기는 일이라는 뜻이다]; people simply attend to what they are judged by. || 이 가운데 어느 것도 누가 나쁜 사람이어야 일어나는 일은 아니다. 사람은 그저 자기를 평가하는 것에 마음을 쓸 뿐이다.
+s: A measure, in other words, is useful only while {1:those being measured have no reason to change it}. || 다시 말해 어떤 측정값은 측정되는 사람이 그것을 바꿀 까닭이 없는 동안에만 쓸모 있다.
+s: Once rewards are attached, {u:the thermometer begins to heat the room}, and we read our own influence as if it were the weather. || 보상이 걸리고 나면 온도계가 방을 데우기 시작하고, 우리는 우리 자신의 영향을 마치 날씨인 것처럼 읽는다.
+s: The sensible response is not to stop counting but to keep {2:what we count apart from what we reward}. || 현명한 대응은 세기를 그만두는 것이 아니라 우리가 세는 것을 우리가 보상하는 것과 떼어 놓는 것이다.
+W: target=목표; satisfy=(조건을) 채우다; officially=공식적으로; corridor=복도; conceal=감추다; attend to=~에 신경 쓰다; measure=측정값, 척도; attach=붙이다; keep A apart from B=A를 B와 떼어 놓다
+K: 측정값은 보상이나 목표에 묶이는 순간 사람들의 행동을 바꾸어 더는 현실을 알려 주지 못한다.
+F: 좋은 측정(1~2) → 목표가 되면 생기는 문제(3~6) → 까닭(7) → 일반화와 비유(8~9) → 대응(10)
+D: 숫자가 좋아졌는데 아무것도 나아지지 않았다는 역설을 놓치면 뒤의 비유가 읽히지 않는다. ‘측정이 나쁘다’는 글이 아니라 ‘측정과 보상을 묶는 것이 나쁘다’는 글이라는 점이 갈림길이다.
+B1: 측정되는 사람이 그것을 바꿀 까닭이 없는 | 2,4,9 | 아무의 월급도 걸려 있지 않을 때 숫자가 정직하고(2), 목표가 되면 규칙만 채우는 길을 찾는다(4). 9번의 Once rewards are attached가 빈칸의 반대 상황을 말한다.
+- it is compared with the figures of other hospitals || 다른 병원의 수치와 견주는 || 병원끼리 견주는 이야기는 나오지 않는다.
+- the target it sets is difficult enough to reach || 그것이 정한 목표가 충분히 어려운 || 목표의 어려움이 아니라 목표로 삼는 것 자체가 문제이다.
+- everyone involved knows how it will be rewarded || 관련된 사람이 모두 어떻게 보상받는지 아는 || 보상이 걸리면 측정이 망가진다고 했으므로 반대이다.
+- the people who collect it are trained to be honest || 그것을 모으는 사람이 정직하도록 교육받은 || 7번에서 나쁜 사람이 아니어도 생기는 일이라고 했다. 정직함의 문제가 아니다.
+B2: 우리가 세는 것을 우리가 보상하는 것과 떼어 놓기 | 3,8,9 | 문제의 뿌리는 숫자가 목표와 보상에 묶인 것이다. 그러니 세는 일은 그대로 두고 보상과의 끈을 끊어야 한다.
+- our targets a little higher than last year's || 목표를 지난해보다 조금 높게 || 목표를 높이면 같은 문제가 더 커진다.
+- the numbers hidden from the patients themselves || 숫자를 환자에게 숨기기 || 누구에게 숨기느냐는 다루지 않았다. 측정되는 쪽은 환자가 아니라 병원이다.
+- the best performers separate from the others || 가장 잘하는 사람을 다른 사람과 떼어 놓기 || apart라는 말만 비슷하다. 사람을 나누자는 글이 아니다.
+- as many different records as we can afford || 되도록 많은 기록을 남기기 || 많이 세는 것이 해결책이라고 하지 않았다. 몇 개를 세든 보상과 묶이면 망가진다.
+U: The act of measuring starts to alter what is being measured. || 재는 일이 재고 있는 것을 바꾸기 시작한다. || 온도계는 방의 온도를 알려 주기만 해야 한다. 온도계가 방을 데운다는 것은 현실을 알려 주어야 할 측정이 현실을 바꾼다는 뜻이다.
+- Better instruments make the working environment warmer. || 더 좋은 기구가 일터를 더 따뜻하게 만든다. || 비유를 글자 그대로 읽은 것이다.
+- Small rewards gradually lead to great improvements. || 작은 보상이 차츰 큰 발전을 낳는다. || 보상은 진짜 발전이 아니라 겉으로만 좋아진 숫자를 낳는다고 했다.
+- People grow angry when they are constantly watched. || 사람은 늘 감시받으면 화를 낸다. || heat에서 화를 떠올린 오답이다. 사람들의 감정은 나오지 않는다.
+- Numbers can be trusted once they are used as targets. || 숫자는 목표로 쓰이면 믿을 만해진다. || 글의 주장과 정반대이다.
+H: When Numbers Become Goals, They Stop Telling the Truth || 숫자가 목표가 되면 진실을 말하지 않게 된다 || 숫자가 정직한 길잡이였다가 목표가 되면서 망가지는 글의 흐름을 담는다.
+- Four Hours at Most: How One Rule Saved a Hospital || 길어야 네 시간: 규칙 하나가 병원을 살린 이야기 || 규칙은 환자를 돕지 못했다. 반대이다.
+- Count Less, Care More: The Case against Statistics || 덜 세고 더 돌보라: 통계에 반대하며 || 마지막 문장에서 세기를 그만두자는 것이 아니라고 분명히 말했다.
+- Why Dishonest Managers Fail in the Long Run || 정직하지 않은 관리자는 왜 끝내 실패하는가 || 누가 나쁜 사람이어서 생기는 일이 아니라고 했다.
+- Rewarding Nurses: The Fastest Way to Shorter Waits || 간호사에게 보상하기: 기다림을 줄이는 가장 빠른 길 || 보상이 문제를 만든다는 글과 반대이다.
+M: Attaching rewards to a measure makes it less (A), because people begin to (B) the number instead of the reality behind it. || 측정값에 보상을 걸면 덜 (A)해지는데, 사람들이 그 뒤의 현실이 아니라 숫자를 (B)하기 시작하기 때문이다. || reliable/manage || 보상이 걸리면 숫자만 관리하게 되어 측정값을 믿을 수 없게 된다.
+- reliable/ignore || (B)가 반대이다. 숫자를 무시하는 것이 아니라 숫자에만 매달린다.
+- popular/manage || (A) ‘인기’는 글에 없는 내용이다.
+- complicated/question || (A), (B) 모두 글과 관계없다. 숫자를 의심하는 사람은 나오지 않는다.
+- costly/record || 비용은 다루지 않았고, 기록하는 일은 처음부터 하던 일이다.
+R: 2,5,7 | The trouble starts가 “정직한 길잡이”였던 숫자가 바뀌는 순간을 연다. | The figures improve가 간호사의 인사로 규칙을 채운 앞 예의 결과를 받는다. | in other words가 앞의 예와 까닭을 한 문장으로 간추린다.
+I: 7 | None of this의 this는 앞에 나온 편법들을 모두 받는다. 편법의 예와 결과가 끝난 뒤에 와야 한다.
+I: 3 | the number가 target이 되는 전환점이다. 뒤의 Managers who are told…가 바로 그 목표의 내용을 이어 받는다.
+X: 5 | Patients who arrive early in the morning are usually more cheerful than those who arrive at night. || 아침 일찍 오는 환자는 대개 밤에 오는 환자보다 더 밝다. || 규칙만 채우는 방법을 말하는 자리에 환자의 기분 이야기가 끼어들었다.
+
+@ritual|사회·문화
+s: To an outsider, many religious and tribal rituals look like a pure [waste|gain|바깥사람 눈에는 이상해 보인다는 흐름이므로 부정적인 말이 맞다] of time, comfort, and blood. || 바깥사람에게는 많은 종교 의식과 부족 의식이 시간과 편안함과 피의 순전한 낭비로 보인다.
+s: Young men are cut, burned, or kept without sleep, and none of it makes them better hunters. || 젊은 남자들은 살을 베이거나 불에 데거나 잠을 자지 못하는데, 그 가운데 어느 것도 그들을 더 나은 사냥꾼으로 만들지 않는다.
+s: Anthropologists used to explain such customs by asking what useful purpose they secretly served. || 인류학자들은 그런 관습이 남몰래 어떤 쓸모 있는 목적에 이바지하는지를 물어 설명하곤 했다.
+s: A more recent answer [reverses|repeats|숨은 쓸모를 묻던 옛 설명을 쓸모없어서 효과가 있다는 말로 뒤집는다] the question: the ritual works {1:because it is useless in every other respect}. || 더 새로운 답은 물음을 뒤집는다. 의식은 다른 모든 면에서 쓸모없기 때문에 효과가 있다는 것이다.
+s: Any group that shares food and protection attracts people who would like to receive both and give [neither|everything|받기만 하고 내놓지 않으려는 사람을 말한다]. || 먹을 것과 보호를 나누는 집단에는 둘 다 받고 싶어 하면서 아무것도 내놓지 않으려는 사람이 꼬이게 마련이다.
+s: Words are no defense, since a promise of loyalty costs the liar no more than it costs the faithful. || 말은 막아 주지 못한다. 충성의 약속은 거짓말쟁이에게도 충실한 사람에게만큼밖에 들지 않기 때문이다.
+s: What is needed is a signal that only the [committed|careless|거짓말쟁이는 치르지 않을 값을 치르는 사람은 진심인 사람이다] would be willing to pay for. || 필요한 것은 진심인 사람만이 기꺼이 값을 치를 신호이다.
+s: Pain that brings no profit fits this need perfectly, for no one would undergo it merely to win a few free meals. || 아무 이익도 주지 않는 고통은 이 필요에 꼭 들어맞는다. 공짜 밥 몇 끼를 얻으려고 그것을 겪을 사람은 없기 때문이다.
+s: If the ordeal also taught a valuable skill, it would lose its force, because even a cheat might [accept|refuse|배울 것이 있다면 속이는 사람도 받아들일 수 있다] it for the sake of the lesson. || 그 시련이 값진 기술까지 가르쳐 준다면 힘을 잃을 것이다. 속이는 사람조차 그 가르침을 얻으려고 받아들일 수 있기 때문이다.
+s: Seen in this way, {u:the scar is a receipt}, and what it records is not suffering but trust. || 이렇게 보면 흉터는 영수증이며, 거기 적힌 것은 고통이 아니라 믿음이다.
+W: outsider=바깥사람; custom=관습; serve a purpose=목적에 이바지하다; reverse=뒤집다; committed=헌신하는; undergo=겪다; ordeal=시련; for the sake of=~을 위하여; receipt=영수증
+K: 쓸모없고 고통스러운 의식은 진심인 사람만 치를 수 있는 값비싼 신호이기 때문에 집단의 믿음을 지켜 준다.
+F: 이상해 보이는 의식(1~2) → 옛 설명과 새 설명(3~4) → 무임승차자의 문제(5~7) → 고통이 신호가 되는 까닭(8~9) → 결론(10)
+D: “쓸모없어서 효과가 있다”는 역설이 글의 뼈대이다. 의식에 숨은 쓸모가 있다고 보는 옛 설명을 글쓴이의 생각으로 잘못 읽으면 거의 모든 문항에서 틀린다.
+B1: 다른 모든 면에서 쓸모없기 때문에 | 8,9 | 이익을 주지 않는 고통이 꼭 맞고(8), 값진 기술까지 가르치면 오히려 힘을 잃는다(9). 쓸모없음이 곧 효과의 조건이다.
+- by teaching the young how to hunt together || 젊은이에게 함께 사냥하는 법을 가르침으로써 || 2번에서 더 나은 사냥꾼으로 만들지 않는다고 했고, 9번에서 기술을 가르치면 힘을 잃는다고 했다.
+- because outsiders secretly admire it || 바깥사람이 남몰래 우러러보기 때문에 || 바깥사람은 낭비로 볼 뿐이다.
+- even though the group no longer believes in it || 집단이 더는 그것을 믿지 않는데도 || 집단이 믿지 않는다는 말은 어디에도 없다.
+- only when the pain is hidden from others || 고통이 남에게 감추어질 때만 || 신호는 남에게 보여야 한다. 반대이다.
+U: Visible proof that a price for membership has been paid. || 구성원이 되기 위한 값을 치렀다는, 눈에 보이는 증거. || 영수증은 값을 치렀음을 보여 준다. 흉터는 시련을 견뎌 충성을 증명했다는 증거이고, 그래서 믿음을 기록한다고 했다.
+- A reminder that the group owes money to its members. || 집단이 구성원에게 돈을 빚지고 있음을 일깨우는 것. || 영수증을 돈 거래로만 읽었다. 값을 치른 쪽은 구성원이고 집단의 빚 이야기는 없다.
+- Evidence that the ritual taught a useful skill. || 의식이 쓸모 있는 기술을 가르쳤다는 증거. || 기술을 가르치면 신호의 힘이 없어진다고 했다.
+- A complaint about how much one has suffered. || 얼마나 고통받았는지에 대한 불평. || 밑줄 뒤에서 기록하는 것은 고통이 아니라고 바로 밝혔다.
+- A warning that keeps enemies at a distance. || 적을 멀리하게 하는 경고. || 적과의 싸움은 글에 나오지 않는다.
+H: The Hidden Logic of Pointless Pain || 쓸데없는 고통에 숨은 논리 || 쓸모없어 보이는 고통이 믿음의 신호가 되는 까닭을 밝히는 글이다.
+- How Rituals Turned Boys into Skilled Hunters || 의식은 어떻게 소년을 솜씨 좋은 사냥꾼으로 만들었나 || 사냥 솜씨와 관계없다고 했다.
+- Why Modern Societies Gave Up Their Ceremonies || 현대 사회는 왜 의식을 버렸나 || 현대 사회가 의식을 버렸다는 이야기는 없다.
+- A Promise Is Enough: Trust in Small Communities || 약속이면 충분하다: 작은 공동체의 믿음 || 말로 하는 약속은 막아 주지 못한다고 했다. 반대이다.
+- The Search for Useful Purposes behind Every Custom || 모든 관습 뒤의 쓸모를 찾아서 || 글이 뒤집으려는 옛 설명이다.
+M: Costly rituals protect a group from those who only want its benefits, since enduring something (A) is a sign of loyalty that is hard to (B). || 값비싼 의식은 이득만 바라는 사람에게서 집단을 지켜 준다. (A)한 것을 견디는 일은 (B)하기 어려운 충성의 신호이기 때문이다. || unprofitable/fake || 이익 없는 고통을 견디는 것은 거짓으로 꾸며 내기 어렵다.
+- instructive/fake || (A)가 반대이다. 배울 것이 있으면 속이는 사람도 받아들인다.
+- unprofitable/notice || (B)가 어긋난다. 흉터는 눈에 잘 띄는 신호이다.
+- enjoyable/forget || 즐거운 일이 아니라 고통이고, 잊기 어렵다는 말도 없다.
+- familiar/repeat || 익숙함이나 되풀이하기는 다루지 않았다.
+R: 2,4,7 | such customs가 앞에 나온 고통스러운 의식을 받는다. | 새로운 답이 왜 맞는지 설명하려고 “먹을 것과 보호를 나누는 집단”이라는 상황을 새로 꺼낸다. | this need가 “진심인 사람만 치를 신호가 필요하다”를 받는다.
+I: 6 | Words are no defense는 “받기만 하려는 사람”에 대한 방어를 말한다. 그런 사람이 나온 뒤, 새로운 신호가 필요하다는 문장 앞이어야 한다.
+I: 9 | the ordeal은 앞에서 말한 이익 없는 고통이고, also는 “고통에 더해 기술까지”라는 가정을 이끈다.
+X: 7 | Many of these communities also have a rich tradition of songs that are performed at harvest time. || 이런 공동체 가운데 많은 곳에는 추수철에 부르는 노래의 풍부한 전통도 있다. || 거짓 충성을 가려낼 신호를 말하는 흐름에 노래의 전통이 끼어들었다.
+
+@anomaly|과학 철학
+s: We like to picture a discovery as the moment when nature suddenly shows us something new. || 우리는 발견을 자연이 갑자기 새로운 것을 보여 주는 순간으로 그리기를 좋아한다.
+s: But novelty is not a property that things carry about with them; it is a relation between a thing and {1:the expectations of the person who meets it}. || 그러나 새로움은 사물이 지니고 다니는 성질이 아니다. 그것은 사물과 그것을 만나는 사람의 기대 사이의 관계이다.
+s: The planet Uranus had been seen and recorded many times before 1781, always as an [ordinary|unknown|기록한 사람들은 별일 아닌 별로 여겼다] star. || 행성 천왕성은 1781년 이전에도 여러 번 관측되고 기록되었는데, 언제나 평범한 별로 적혔다.
+s: The light that reached those earlier observers was the same light that reached William Herschel. || 그 이전 관측자들에게 닿은 빛은 윌리엄 허셜에게 닿은 빛과 같은 빛이었다.
+s: What they [lacked|possessed|앞선 사람들에게 없었던 것을 말하는 자리이다] was not eyesight but a reason to look twice. || 그들에게 없었던 것은 시력이 아니라 두 번 볼 까닭이었다.
+s: A result that fits no pattern is usually put down to a dirty lens or a tired assistant, and quite [rightly|wrongly|대부분은 실제로 실수이므로 그렇게 넘기는 것이 옳다는 뜻이다], since most such results are indeed mistakes. || 어떤 틀에도 맞지 않는 결과는 대개 더러운 렌즈나 지친 조수의 탓으로 돌려지는데, 그것은 꽤 옳은 일이다. 그런 결과는 대부분 정말로 실수이기 때문이다.
+s: Only someone who knows in detail what ought to happen is in a position to be [surprised|satisfied|무엇이 일어나야 하는지 아는 사람만이 어긋남을 알아챈다] when it does not. || 무엇이 일어나야 하는지를 자세히 아는 사람만이 그렇게 되지 않을 때 놀랄 수 있다.
+s: This is why strict theories, far from closing the mind, are often the most [fertile|barren|엄격한 이론이 발견을 돕는다는 흐름이다]; the tighter the net, the more clearly we notice what slips through. || 그래서 엄격한 이론은 마음을 닫기는커녕 흔히 가장 많은 것을 낳는다. 그물이 촘촘할수록 무엇이 빠져나가는지 더 또렷이 알아채기 때문이다.
+s: A mind with no expectations would never be wrong, but {u:it would live in a world without news}. || 아무 기대도 없는 마음은 결코 틀리지 않겠지만, 새 소식이 없는 세상에 살게 될 것이다.
+W: novelty=새로움; property=성질; relation=관계; eyesight=시력; put down to=~의 탓으로 돌리다; in a position to=~할 수 있는 처지인; far from ~ing=~하기는커녕; fertile=비옥한, 많은 것을 낳는; slip through=빠져나가다
+K: 발견은 기대가 있는 사람에게만 일어난다. 무엇이 일어나야 하는지 자세히 알아야 어긋남을 알아챌 수 있다.
+F: 통념(1) → 새로움은 관계이다(2) → 천왕성의 예(3~5) → 어긋남을 알아채는 조건(6~7) → 엄격한 이론의 힘(8~9)
+D: “열린 마음이 발견을 낳는다”는 상식과 반대로 “촘촘한 기대가 발견을 낳는다”고 말한다. 이론과 기대를 부정적으로 본 선택지가 그럴듯해 보이는 것이 함정이다.
+B1: 그것을 만나는 사람의 기대 | 5,7,9 | 같은 빛을 보고도 두 번 볼 까닭이 없으면 지나쳤고(5), 무엇이 일어나야 하는지 아는 사람만 놀란다(7). 새로움은 사물이 아니라 보는 사람의 기대에 달려 있다.
+- the quality of the instrument that records it || 그것을 기록하는 기구의 질 || 닿은 빛은 같았고 없었던 것은 시력이 아니라고 했다. 기구의 문제가 아니다.
+- the other things that exist at the same time || 같은 때에 있는 다른 것들 || 사물끼리의 관계는 말하지 않았다.
+- the number of people who have already seen it || 그것을 이미 본 사람의 수 || 천왕성은 여러 번 관측되었는데도 발견되지 않았다. 본 사람의 수로 정해지지 않는다.
+- the time that has passed since it appeared || 그것이 나타난 뒤 흐른 시간 || ‘새것’의 일반적인 뜻에 끌린 오답이다. 시간은 다루지 않았다.
+U: Nothing would ever strike it as unusual or worth noticing. || 그 무엇도 유별나거나 눈여겨볼 만하다고 느끼지 않을 것이다. || 새 소식은 기대와 어긋날 때 생긴다. 기대가 없으면 어긋남도 없으니 놀랄 일이 하나도 없는 세상이 된다.
+- It would be protected from false and harmful stories. || 거짓되고 해로운 이야기에서 보호받을 것이다. || news를 신문 기사로 읽은 오답이다.
+- It would keep finding new things everywhere. || 어디서나 끊임없이 새로운 것을 찾아낼 것이다. || 정반대이다. 기대가 없으면 새로움을 알아보지 못한다.
+- It would refuse to share its discoveries with others. || 자기의 발견을 남과 나누지 않으려 할 것이다. || 발견을 나누는 일은 글에 없다.
+- It would make more mistakes than a trained mind. || 훈련된 마음보다 실수를 더 많이 할 것이다. || 앞부분에서 결코 틀리지 않을 것이라고 했다. 반대이다.
+H: No Expectations, No Discoveries || 기대가 없으면 발견도 없다 || 새로움이 기대와의 관계에서 생긴다는 핵심을 짧게 담는다.
+- Keep an Open Mind: The Danger of Strict Theories || 마음을 열어 두라: 엄격한 이론의 위험 || 엄격한 이론이 마음을 닫기는커녕 많은 것을 낳는다고 했다. 반대이다.
+- How Better Telescopes Revealed New Planets || 더 좋은 망원경이 새 행성을 드러낸 방법 || 이전 관측자에게 닿은 빛이 같았다고 했다. 기구의 발전 이야기가 아니다.
+- Herschel's Life: From Musician to Astronomer || 허셜의 삶: 음악가에서 천문학자로 || 허셜은 예로 나올 뿐이고 그의 삶을 다루지 않았다.
+- Dirty Lenses and Tired Assistants: The Costs of Error || 더러운 렌즈와 지친 조수: 실수의 대가 || 6번 문장의 세부 내용만 부풀렸다.
+M: Discovery depends less on what is (A) than on the detailed expectations that allow an observer to recognize a (B) from them. || 발견은 무엇이 (A)하느냐보다 관찰자가 기대에서 (B)한 것을 알아보게 하는 자세한 기대에 달려 있다. || visible/departure || 같은 빛이 보였는데도 발견은 기대에서 벗어난 것을 알아본 사람의 몫이었다.
+- visible/benefit || (B) ‘이익’은 글에 없는 내용이다.
+- forgotten/departure || (A)가 어긋난다. 잊힌 것과 견주지 않았다.
+- expected/proof || 기대의 증거를 찾는 것이 아니라 기대에 어긋나는 것을 찾는다.
+- expensive/copy || 비용이나 베끼기는 글과 관계없다.
+R: 2,5,7 | 새로움이 관계라는 주장을 천왕성의 예로 뒷받침한다. | “두 번 볼 까닭”이 왜 드문지를, 어긋난 결과는 대개 실수로 여겨진다는 말로 이어 간다. | This is why가 “자세히 아는 사람만 놀란다”를 까닭으로 받는다.
+I: 5 | they는 앞 문장의 earlier observers를 받는다. 같은 빛을 보았다는 말 뒤에 “그럼 무엇이 없었는가”를 답하는 자리이다.
+I: 8 | This는 “자세히 아는 사람만이 놀랄 수 있다”를 받고, 뒤의 A mind with no expectations는 그 반대쪽을 보여 준다.
+X: 4 | Uranus takes about eighty-four years to travel once around the sun. || 천왕성이 해를 한 바퀴 도는 데에는 약 84년이 걸린다. || 앞선 관측자들이 왜 알아보지 못했는지 말하는 자리에 천왕성의 공전 주기가 끼어들었다.
+
+@vague|법·제도
+s: Laws are supposed to tell people exactly what they may and may not do, so it is odd that so many of them contain words like “reasonable” and “appropriate.” || 법은 사람들에게 무엇을 해도 되고 무엇을 하면 안 되는지 정확히 알려 주어야 하는데, 그렇게 많은 법에 ‘합리적인’이나 ‘적절한’ 같은 말이 들어 있는 것은 이상한 일이다.
+s: Critics see such words as signs of [laziness|diligence|비판하는 사람의 눈에는 일을 덜 끝낸 것으로 보인다], as if the lawmakers had stopped working before the job was done. || 비판하는 사람들은 그런 말을 마치 법을 만드는 이들이 일을 끝내기 전에 손을 놓은 것처럼 게으름의 표시로 본다.
+s: Sometimes they are. || 때로는 정말 그렇다.
+s: More often, however, vagueness is {1:a decision about who should decide}. || 그러나 더 흔하게는, 모호함은 누가 결정해야 하는지에 대한 결정이다.
+s: A rule that forbids driving faster than eighty kilometers an hour settles the matter in [advance|retrospect|숫자로 정한 규칙은 일이 일어나기 전에 답을 정해 둔다], in an office, before a single car has moved. || 시속 80킬로미터보다 빨리 달리지 못하게 하는 규칙은 차 한 대도 움직이기 전에 사무실에서 미리 문제를 매듭짓는다.
+s: A rule that forbids driving “dangerously” leaves the matter open, to be settled later by someone who knows about the ice on the road and the child on the pavement. || ‘위험하게’ 운전하는 것을 금하는 규칙은 문제를 열어 두어, 길 위의 얼음과 보도 위의 아이를 아는 누군가가 나중에 매듭짓게 한다.
+s: The first kind is easier to obey and harder to [abuse|respect|기준이 분명하면 집행하는 사람이 제멋대로 쓰기 어렵다]; the second is better at meeting situations that nobody foresaw. || 첫째 종류는 지키기 쉽고 함부로 쓰기 어렵다. 둘째 종류는 아무도 내다보지 못한 상황에 더 잘 대처한다.
+s: Choosing between them is therefore not a matter of being careful or careless with [language|money|정확한 말과 모호한 말의 문제를 다루고 있다]. || 그러므로 둘 사이에서 고르는 것은 말을 조심스럽게 쓰느냐 부주의하게 쓰느냐의 문제가 아니다.
+s: It is a matter of asking whether we have more to [fear|gain|두 위험 가운데 어느 쪽이 더 무서운지를 묻는 문장이다] from the ignorance of those who write the rule or from the freedom of those who apply it. || 그것은 규칙을 쓰는 사람의 무지와 규칙을 적용하는 사람의 자유 가운데 어느 쪽을 더 두려워해야 하는지를 묻는 문제이다.
+s: A precise law trusts the past; a vague one {u:writes a check to the future}. || 정확한 법은 과거를 믿고, 모호한 법은 미래 앞으로 수표를 쓴다.
+W: be supposed to=~하기로 되어 있다; appropriate=적절한; vagueness=모호함; settle=매듭짓다; in advance=미리; pavement=보도; abuse=남용하다; foresee=내다보다; apply=적용하다; write a check=수표를 쓰다
+K: 법의 모호한 말은 게으름이 아니라, 앞날의 상황을 직접 보는 사람에게 결정을 맡기는 선택일 때가 많다.
+F: 의문(1) → 비판하는 쪽의 생각(2~3) → 글쓴이의 주장(4) → 두 규칙의 비교(5~7) → 고르는 기준(8~9) → 비유로 마무리(10)
+D: 비판하는 쪽의 생각이 앞에 나오고 Sometimes they are로 잠깐 인정까지 하므로 글쓴이도 모호함을 나쁘게 본다고 착각하기 쉽다. however 뒤가 진짜 주장이다.
+B1: 누가 결정해야 하는지에 대한 결정 | 5,6,9 | 숫자로 된 규칙은 사무실에서 미리 정하고(5), 모호한 규칙은 현장을 아는 사람이 나중에 정하게 한다(6). 두 규칙의 차이는 “누가 정하느냐”이다.
+- a sign that the law is no longer needed || 그 법이 더는 필요하지 않다는 표시 || 법이 필요 없어졌다는 말은 없다.
+- a mistake that careful editing could remove || 꼼꼼히 다듬으면 없앨 수 있는 실수 || 비판하는 쪽의 생각이다. however 뒤에는 그와 다른 주장이 와야 한다.
+- a way of making every case look the same || 모든 사건을 똑같이 보이게 하는 방법 || 반대이다. 모호한 규칙은 상황마다 다르게 판단하게 한다.
+- an attempt to hide the law from the public || 대중에게 법을 감추려는 시도 || 감추려는 의도는 글에 나오지 않는다.
+U: hands over a power of judgment to those who will come later || 나중에 올 사람에게 판단할 힘을 넘겨준다 || 수표는 지금 쓰고 나중에 받는 사람이 돈으로 바꾼다. 모호한 법은 지금 만들되 그 뜻은 나중에 적용하는 사람이 채운다.
+- costs the taxpayers more money in the long run || 길게 보면 세금을 더 쓰게 한다 || 수표를 글자 그대로 돈 이야기로 읽었다.
+- guarantees that the law will never be changed || 법이 결코 바뀌지 않을 것을 보장한다 || 바뀌지 않는다는 것은 오히려 정확한 법에 가깝다.
+- predicts exactly what problems will arise || 어떤 문제가 생길지 정확히 내다본다 || 아무도 내다보지 못한 상황에 대비하는 것이 모호한 법이다. 반대이다.
+- apologizes for the mistakes of earlier laws || 이전 법의 잘못을 사과한다 || 과거의 잘못을 말한 적이 없다.
+H: Why Good Laws Sometimes Refuse to Be Precise || 좋은 법은 왜 때때로 정확해지기를 거부하는가 || 모호함이 의도된 선택일 수 있다는 주장을 담는다.
+- Unfinished Work: The Laziness of Modern Lawmakers || 끝내지 않은 일: 현대 입법자의 게으름 || 비판하는 쪽의 생각이고 글쓴이는 이를 반박한다.
+- Slow Down: How Speed Limits Save Lives || 속도를 줄여라: 제한 속도가 목숨을 구하는 방법 || 제한 속도는 예일 뿐이다.
+- One Rule for All: The End of Unfair Judgments || 모두에게 하나의 규칙: 불공평한 판단의 끝 || 상황에 따른 판단의 쓸모를 말하는 글과 반대이다.
+- Dangerous Words: How Language Misleads the Courts || 위험한 말: 언어가 법정을 속이는 방법 || dangerously라는 낱말만 가져왔다. 법정이 속는다는 내용은 없다.
+M: Vague words in a law are often a deliberate way to (A) decisions to people who can see the (B) situation. || 법의 모호한 말은 흔히 (B)한 상황을 볼 수 있는 사람에게 결정을 (A)하려는 의도적인 방법이다. || leave/actual || 모호한 규칙은 길 위의 얼음과 아이를 직접 아는 사람에게 결정을 남겨 둔다.
+- leave/imaginary || (B)가 반대이다. 상상 속의 상황이 아니라 실제 상황을 보는 사람이다.
+- deny/actual || (A)가 반대이다. 결정을 빼앗는 것이 아니라 맡긴다.
+- sell/financial || 돈과 관계없는 글이다.
+- repeat/previous || 결정을 되풀이하거나 이전 상황을 본다는 내용은 없다.
+R: 2,4,7 | Sometimes they are의 they는 “게으름의 표시”로 여겨진 그런 말들을 받는다. | “누가 결정하느냐”는 주장을 두 규칙의 예로 풀어 준다. | therefore가 두 규칙의 장단점을 견준 결과를 결론으로 잇는다. them도 두 종류의 규칙이다.
+I: 4 | however가 “때로는 정말 게으름이다”라는 인정을 뒤집고, 뒤에 나올 두 규칙의 비교를 연다.
+I: 7 | The first kind와 the second는 앞에 나온 두 규칙을 차례로 받는다. 두 규칙이 모두 나온 뒤여야 한다.
+X: 6 | In many countries, drivers must be at least eighteen years old before they can take the test. || 많은 나라에서 운전자는 적어도 열여덟 살이 되어야 시험을 볼 수 있다. || 두 규칙의 성격을 견주는 자리에 운전면허 나이가 끼어들었다.
+
+@forget|심리·기억
+s: Forgetting is usually described as a leak, something that goes wrong with a container that ought to hold everything we pour into it. || 잊는 일은 흔히 새는 것으로 그려진다. 우리가 붓는 것을 모두 담고 있어야 할 그릇에 생긴 고장이라는 것이다.
+s: Consider, though, what a memory that never leaked would be like. || 그러나 결코 새지 않는 기억이 어떤 것일지 생각해 보라.
+s: A famous patient studied by the psychologist Alexander Luria could recall long lists of numbers years after hearing them once, but he had great [difficulty|success|뒤에서 표정이 다르면 다른 사람처럼 보였다고 한다] recognizing faces. || 심리학자 알렉산드르 루리야가 연구한 유명한 환자는 한 번 들은 긴 숫자 목록을 몇 해 뒤에도 떠올릴 수 있었지만, 얼굴을 알아보는 데에는 큰 어려움을 겪었다.
+s: A face, he complained, was never the same; every change of light or mood made it a [different|familiar|빛이나 기분이 바뀔 때마다 다른 얼굴로 보였다는 말이다] one. || 그는 얼굴이 결코 같지 않다고 하소연했다. 빛이나 기분이 바뀔 때마다 다른 얼굴이 되었다는 것이다.
+s: Most of us recognize a friend instantly because {1:we have lost the details that would have told the two moments apart}. || 우리 대부분이 친구를 곧바로 알아보는 것은 두 순간을 다르게 보이게 했을 세부를 잃어버렸기 때문이다.
+s: To see two things as the same, after all, is to let their differences [drop|multiply|같다고 보려면 차이를 버려야 한다]. || 결국 두 가지를 같은 것으로 본다는 것은 그 차이를 떨어뜨리는 일이다.
+s: General ideas are made in this way, not by adding experience to experience but by allowing each one to [fade|sharpen|개념은 세부가 흐려지면서 생긴다는 흐름이다] into what it shares with the rest. || 일반적인 개념은 이렇게 만들어진다. 경험에 경험을 더해서가 아니라, 저마다의 경험이 나머지와 함께 지닌 것 속으로 흐려지게 함으로써 만들어진다.
+s: The patient, for whom nothing faded, was surrounded by particulars and found it [hard|easy|아무것도 흐려지지 않으면 낱낱의 것에 파묻혀 줄거리를 잡지 못한다] to follow a simple story. || 아무것도 흐려지지 않는 그 환자는 낱낱의 것에 둘러싸여 간단한 이야기를 따라가는 것도 힘들어했다.
+s: Forgetting, then, is less a hole in the container than {u:the hand of a sculptor}, and what it leaves on the floor is part of the work. || 그렇다면 잊는 일은 그릇에 난 구멍이라기보다 조각가의 손이며, 그것이 바닥에 남기는 것도 작품의 일부이다.
+W: leak=새다, 새는 곳; container=그릇; recall=떠올리다; recognize=알아보다; tell A apart=구별하다; after all=결국; fade=흐려지다; particulars=낱낱의 것, 세부; sculptor=조각가
+K: 잊는 일은 기억의 고장이 아니라, 차이를 버려 같은 것을 알아보고 일반적인 개념을 만드는 데 꼭 필요한 일이다.
+F: 통념(1) → 뒤집어 생각하기(2) → 잊지 못하는 환자의 예(3~4) → 우리가 알아보는 까닭(5~7) → 환자의 어려움(8) → 결론(9)
+D: 기억력이 뛰어난 사람이 왜 얼굴을 못 알아보는지가 이해되지 않으면 뒤의 추상적인 문장을 풀 수 없다. “더 많이 기억할수록 더 잘 안다”는 상식을 버려야 한다.
+B1: 두 순간을 다르게 보이게 했을 세부를 잃어버렸기 | 4,6 | 환자는 작은 변화까지 기억해서 얼굴이 매번 달라 보였고(4), 같다고 보려면 차이를 떨어뜨려야 한다(6). 우리가 친구를 알아보는 것은 세부를 잊었기 때문이다.
+- we remember more of the face than we can describe || 말로 할 수 있는 것보다 더 많이 얼굴을 기억하기 || 많이 기억해서가 아니라 잊어서 알아본다는 글이다.
+- we care about people more than about numbers || 숫자보다 사람에게 더 마음을 쓰기 || 환자의 숫자 기억에서 끌어온 말이지만 관심의 차이는 다루지 않았다.
+- we look at friends more often than at strangers || 낯선 사람보다 친구를 더 자주 보기 || 상식에 맞지만 글에는 없는 까닭이다.
+- our eyes notice every small change of light || 우리 눈이 빛의 작은 변화까지 모두 알아채기 || 그것은 얼굴을 못 알아보던 환자의 경우이다. 반대이다.
+U: something that gives shape by removing what is unnecessary || 필요 없는 것을 떼어 내어 모양을 만드는 것 || 조각가는 돌을 깎아 내어 작품을 만든다. 잊는 일도 세부를 덜어 내어 개념이라는 모양을 만든다.
+- something that slowly destroys what took years to build || 몇 해에 걸쳐 지은 것을 천천히 무너뜨리는 것 || 잊는 일을 고장으로 보는 통념에 가깝다. 글은 이를 부정한다.
+- something that records every detail with great precision || 모든 세부를 아주 정확히 기록하는 것 || 환자의 기억에 해당한다. 반대이다.
+- something that only a few gifted people can control || 재능 있는 몇 사람만 다룰 수 있는 것 || 조각가를 예술적 재능으로 읽었다. 잊는 일은 누구에게나 일어난다.
+- something that fills an empty container little by little || 빈 그릇을 조금씩 채우는 것 || 그릇의 비유는 글쓴이가 버리려는 것이다.
+H: The Gift of Losing Details || 세부를 잃어버리는 선물 || 잊는 일이 알아보기와 개념을 가능하게 한다는 주장을 담는다.
+- Train Your Brain to Remember Everything || 모든 것을 기억하도록 뇌를 훈련하라 || 모든 것을 기억하면 오히려 어려움을 겪는다고 했다.
+- Why We Remember Faces Better Than Numbers || 우리는 왜 숫자보다 얼굴을 더 잘 기억하는가 || 숫자와 얼굴은 환자의 예에 나올 뿐이고 둘을 견준 글이 아니다.
+- A Leaking Container: The Causes of Memory Loss || 새는 그릇: 기억을 잃는 까닭 || 글이 버리려는 비유이다. 기억 상실의 원인도 다루지 않았다.
+- How Psychologists Cure Patients Who Cannot Forget || 심리학자는 잊지 못하는 환자를 어떻게 고치는가 || 치료 이야기는 없다.
+M: By letting the (A) between experiences disappear, forgetting makes it possible to form (B) ideas. || 경험 사이의 (A)이 사라지게 함으로써 잊는 일은 (B)한 개념을 만들 수 있게 한다. || differences/general || 차이를 떨어뜨려 같은 것으로 보고 일반적인 개념을 만든다고 했다.
+- similarities/general || (A)가 반대이다. 사라지는 것은 닮은 점이 아니라 차이이다.
+- differences/false || (B) ‘거짓된’ 생각이 생긴다는 말은 없다.
+- silences/personal || 침묵과 개인적인 생각은 글과 관계없다.
+- links/complicated || 연결이 끊긴다거나 복잡한 생각이 생긴다는 내용이 아니다.
+R: 2,4,7 | 새지 않는 기억이 어떤 것일지 생각해 보라고 한 뒤 바로 그런 기억을 지닌 환자를 보여 준다. | 환자와 견주어 Most of us가 알아보는 까닭을 말한다. | The patient가 앞의 환자로 돌아가, 아무것도 흐려지지 않을 때 어떤 일이 생기는지 보여 준다.
+I: 4 | he와 A face가 앞 문장의 환자와 faces를 받는다. 얼굴을 못 알아보는 까닭을 환자의 말로 들려준다.
+I: 6 | after all이 앞 문장의 까닭을 한 번 더 풀어 주고, their는 two things를 받는다. 뒤의 in this way가 다시 이 문장을 받는다.
+X: 3 | Numbers were written with different symbols in ancient Egypt and in ancient Rome. || 고대 이집트와 고대 로마에서는 숫자를 서로 다른 기호로 썼다. || 환자의 기억 이야기 한가운데에 숫자 기호의 역사가 끼어들었다.
+
+@silence|예술·음악
+s: Ask what music is made of, and almost everyone will answer: sounds. || 음악이 무엇으로 이루어졌는지 물으면 거의 모든 사람이 소리라고 답할 것이다.
+s: Yet play a melody with every gap filled, each note running into the next at the same strength, and what you hear is no longer a melody but a [blur|rhythm|틈이 없으면 모두 뭉개져 들린다는 흐름이다]. || 그러나 틈을 모두 메우고 음마다 같은 세기로 다음 음에 이어지게 가락을 연주해 보라. 들리는 것은 더는 가락이 아니라 뭉개진 덩어리이다.
+s: The notes have not changed; what has [vanished|appeared|틈을 메웠으므로 음 사이의 공간이 사라졌다] is the space that let them stand apart. || 음은 바뀌지 않았다. 사라진 것은 음을 저마다 서게 해 주던 공간이다.
+s: A pause in music is therefore not {1:the absence of an event but an event in its own right}. || 그러므로 음악에서 쉼은 사건이 없는 것이 아니라 그 자체로 하나의 사건이다.
+s: Listeners lean forward during it, because it is shaped by what came before and [filled|emptied|듣는 이가 앞으로 올 것을 기대하므로 쉼은 비어 있지 않다] with what they expect to come after. || 듣는 이는 쉼이 이어지는 동안 몸을 앞으로 기울인다. 쉼은 앞서 온 것으로 모양이 잡히고 뒤에 올 것에 대한 기대로 채워지기 때문이다.
+s: The same number of silent seconds in an empty room would mean nothing at all. || 똑같은 길이의 조용한 몇 초도 빈방에서는 아무 뜻이 없을 것이다.
+s: Composers know this, and the most daring of them measure their silences as [exactly|loosely|작곡가가 쉼을 중요하게 다룬다는 뜻이다] as their chords. || 작곡가는 이것을 알고 있으며, 그 가운데 가장 대담한 이들은 화음만큼이나 정확하게 침묵의 길이를 잰다.
+s: Something similar is true of conversation, where a well-placed hesitation may say more than the sentence it [interrupts|completes|머뭇거림은 말을 끊는 것이다]. || 대화에서도 비슷한 일이 있다. 알맞은 자리의 머뭇거림은 그것이 끊는 문장보다 더 많은 말을 할 수 있다.
+s: We are used to thinking of silence as the paper on which sound is written, but {u:in the hands of a good player the paper writes back}. || 우리는 침묵을 소리가 적히는 종이로 여기는 데 익숙하지만, 훌륭한 연주자의 손에서는 종이가 답장을 쓴다.
+W: gap=틈; run into=~로 이어지다, 부딪치다; blur=흐릿한 덩어리; stand apart=따로 서다; in its own right=그 자체로; lean forward=몸을 앞으로 기울이다; daring=대담한; chord=화음; hesitation=머뭇거림
+K: 음악의 쉼은 빈자리가 아니라, 앞뒤의 소리와 듣는 이의 기대로 뜻이 생기는 하나의 음악적 사건이다.
+F: 통념(1) → 틈을 없앤 가락(2~3) → 주장(4) → 까닭(5~6) → 작곡가와 대화로 넓힘(7~8) → 비유로 마무리(9)
+D: 침묵을 “소리가 없는 상태”로만 보면 4번 문장의 뒤집기를 놓친다. 마지막 비유에서 종이가 침묵, 글씨가 소리라는 짝을 먼저 맞추어야 한다.
+B1: 사건이 없는 것이 아니라 그 자체로 하나의 사건 | 3,5,7 | 틈이 사라지면 가락도 사라지고(3), 듣는 이는 쉼에서 몸을 기울이며(5), 작곡가는 침묵을 화음만큼 정확히 잰다(7). 쉼이 적극적인 구실을 한다는 뜻이다.
+- a chance for tired players but a duty for listeners || 지친 연주자에게는 기회이지만 듣는 이에게는 의무 || 연주자가 쉰다는 이야기는 없다.
+- a mistake to be hidden but a habit to be broken || 감추어야 할 실수이자 고쳐야 할 버릇 || 쉼을 부정적으로 본 말로, 글과 반대이다.
+- a modern invention but an ancient tradition || 현대의 발명이 아니라 오래된 전통 || 역사는 다루지 않았다.
+- the end of a melody but the start of a new one || 가락의 끝이 아니라 새 가락의 시작 || 그럴듯하지만, 글은 쉼이 새 가락을 연다고 하지 않고 쉼 자체의 뜻을 말한다.
+U: Silence can itself express something rather than merely support sound. || 침묵은 소리를 받쳐 주기만 하는 것이 아니라 스스로 무언가를 나타낼 수 있다. || 종이는 글씨를 받기만 하는 배경이다. 그 종이가 답장을 쓴다는 것은 배경인 줄 알았던 침묵이 스스로 말을 한다는 뜻이다.
+- Good players write their own music instead of buying it. || 훌륭한 연주자는 악보를 사지 않고 스스로 곡을 쓴다. || 종이와 쓰기를 글자 그대로 읽었다.
+- Listeners send letters to the players they admire. || 듣는 이는 좋아하는 연주자에게 편지를 보낸다. || writes back을 편지로만 읽은 오답이다.
+- A skilled player can make an audience completely quiet. || 솜씨 좋은 연주자는 청중을 아주 조용하게 만들 수 있다. || 청중의 조용함이 아니라 음악 속 침묵을 말한다.
+- Sound matters more when there is no silence around it. || 소리는 둘레에 침묵이 없을 때 더 중요하다. || 침묵이 없으면 가락이 뭉개진다고 했다. 반대이다.
+H: Silence: The Part of Music We Forget to Hear || 침묵: 우리가 듣기를 잊는 음악의 일부 || 쉼이 음악을 이루는 요소라는 주장을 담는다.
+- How to Play Every Note at the Same Strength || 모든 음을 같은 세기로 연주하는 법 || 그렇게 하면 가락이 사라진다고 했다.
+- Empty Rooms: The Best Places to Practice || 빈방: 연습하기 가장 좋은 곳 || 빈방은 뜻 없는 침묵의 예로 나왔을 뿐이다.
+- Why Modern Composers Avoid Long Pauses || 현대 작곡가는 왜 긴 쉼을 피하는가 || 대담한 작곡가는 침묵을 정확히 잰다고 했다. 피한다는 말은 없다.
+- Speak Less, Listen More: Rules for Good Conversation || 덜 말하고 더 들어라: 좋은 대화의 규칙 || 대화는 보조로 든 예이고, 말하는 양에 대한 조언도 없다.
+M: Silence in music is not mere (A); it takes its meaning from the sounds around it and from what listeners (B). || 음악에서 침묵은 단순한 (A)이 아니다. 둘레의 소리와 듣는 이가 (B)하는 것에서 뜻을 얻는다. || emptiness/anticipate || 쉼은 빈자리가 아니라 사건이며, 앞으로 올 것에 대한 기대로 채워진다.
+- emptiness/forget || (B)가 어긋난다. 듣는 이는 잊는 것이 아니라 기다린다.
+- decoration/anticipate || (A)가 어긋난다. 장식으로 보는 생각과 견주지 않았다.
+- noise/purchase || 소음이나 물건 사기는 글과 관계없다.
+- comfort/criticize || 편안함과 비판은 나오지 않는다.
+R: 1,3,6 | Yet가 “소리로 이루어졌다”는 흔한 답에 반대되는 실험을 꺼낸다. | therefore가 “공간이 사라지면 가락도 사라진다”를 근거로 받는다. | Composers know this의 this는 “쉼은 앞뒤에 따라 뜻이 생긴다”를 받는다.
+I: 3 | The notes have not changed는 틈을 메워 연주한 바로 앞 실험을 받는다. 뒤의 therefore가 이 문장을 근거로 삼는다.
+I: 6 | The same number of silent seconds는 앞에서 말한 쉼과 길이가 같은 침묵이다. 앞 문장의 기대와 견주어 빈방의 침묵은 뜻이 없다고 한다.
+X: 7 | The piano, unlike the violin, requires very little adjustment before a performance. || 피아노는 바이올린과 달리 연주 전에 손볼 것이 거의 없다. || 침묵의 구실을 말하는 흐름에 악기의 조율 이야기가 끼어들었다.
