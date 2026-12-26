@@ -81,6 +81,10 @@ export interface StreetHost {
   season: "spring" | "summer" | "autumn" | "winter";
   /** 설정에서 가벼운 화질을 골랐는지 */
   low: boolean;
+  /** 받은 정도 0~1 */
+  step?: (k: number) => void;
+  /** 내 아바타 모습 (거리와 함께 미리 받아 둠) */
+  me?: AvatarLook;
   area: AreaMeta;
   /** 실제 지형(산) 지역 */
   dem: boolean;
@@ -166,7 +170,6 @@ export class StreetWorld {
   private sunDir = new THREE.Vector3(0, 1, 0);
   private cloud = 0;
   private exposure = 1;
-  private fade = 0;
   private ft: number[] = [];
   private lastT = 0;
   private q = 0; // 화질 단계 (0이 가장 좋음)
@@ -180,7 +183,8 @@ export class StreetWorld {
     const an = Math.min(8, h.renderer.capabilities.getMaxAnisotropy()), small = Math.min(screen.width, screen.height) < 700;
     // 재래시장이 있는 지역이면 통로를 먼저 셈 (물건 그림도 이때만 받음)
     const lanes = Lanes.make(h.data, h.origin, h.hw, h.hd);
-    const got = loadAssets(an, isRural(h.area));
+    const got = loadAssets(an, isRural(h.area), h.step);
+    if (h.me) Human.warm(h.me, an);
     const [a, ring, goods] = await Promise.all([got, fetchRing(h.area.id), lanes ? loadMarket(an, small || !!h.low, got.then((q) => q.kit)).catch(() => null) : null]);
     return alive() ? new StreetWorld(h, a, ring, goods && lanes, goods) : null;
   }
@@ -675,8 +679,8 @@ export class StreetWorld {
     this.propsAt.set(1e9, 0);
     this.envDirty = true;
     this.envN = 0;
-    this.fade = 0;
     this.t0 = this.jolted = 0;
+    this.shown = 0;
   }
   /** 모형의 작은 조각(반지름 0.7m 아래)은 그림자를 따로 그리지 않음 — 수백 조각이라 휴대폰에 부담 */
   private noCast: THREE.Object3D[] = [];
@@ -721,6 +725,7 @@ export class StreetWorld {
     this.me = this.life.me(kind, "#" + c.getHexString(), hair, hanbok ? "#34406e" : undefined);
     // 정밀한 내 아바타는 따로 받음. 다 받을 때까지(또는 못 받으면) 거리 사람 모형으로
     const gen = ++this.meGen;
+    this.dressing = true;
     Human.load(look, Math.min(8, this.h.renderer.capabilities.getMaxAnisotropy()), this.bag)
       .then((m) => {
         if (gen !== this.meGen) return m.dispose();
@@ -728,8 +733,12 @@ export class StreetWorld {
         this.human = m;
         m.group.visible = false;
         this.scene.add(m.group);
+        this.dressing = false;
+        this.shown = Math.min(this.shown, 3); // 아바타까지 그려 본 뒤에 엶
       })
-      .catch(() => 0);
+      .catch(() => {
+        if (gen === this.meGen) this.dressing = false;
+      });
   }
   private human: Human | null = null;
   private meGen = 0;
@@ -1224,8 +1233,8 @@ export class StreetWorld {
     this.stand.y = p.y;
     this.stand.z = p.z;
     this.fences(p.x, p.z, 3);
-    this.nearGround(p.x, p.z, 4);
-    this.work(p.x, p.z, this.t0 < 1 ? 14 : 4);
+    this.nearGround(p.x, p.z, this.hurry ? 40 : 4);
+    this.work(p.x, p.z, this.hurry ? 60 : this.t0 < 1 ? 14 : 4);
     if (!this.far) this.bakeTrees();
     if (Math.hypot(this.propsAt.x - p.x, this.propsAt.y - p.z) > 7 || (this.jobs.length && this.built.walls !== this.lastWalls)) {
       this.lastWalls = this.built.walls;
@@ -1309,14 +1318,22 @@ export class StreetWorld {
     const cov = this.market?.covered(cam.position.x, cam.position.z) ?? 0; // 시장 지붕 아래는 따로 셈한 빛이라 덜 밝힘
     const want = THREE.MathUtils.lerp(1.62 - 0.62 * THREE.MathUtils.smoothstep(open, 0.25, 0.85), 1.22, cov);
     this.adapt += (want - this.adapt) * (this.adapt ? Math.min(1, dt * 1.2) : 1);
-    this.fade = Math.min(1, this.fade + Math.min(0.1, dt) * 2.4);
     this.tune(performance.now());
     r.toneMapping = THREE.NoToneMapping;
     // 가까운 물 (연못·청계천)에는 맑은 날에도 화면 공간 반사를 씀
     const near = this.q < 3 ? this.field.ponds.filter((p) => Math.hypot(p.x - cam.position.x, p.z - cam.position.z) < p.r + 45)[0] : undefined;
     this.post.water.set(near ? this.level(near) : -999, this.q < 3 && this.stream && this.field.over?.step(cam.position.x, cam.position.z) !== null && cam.position.y < -0.5 ? this.stream - DROP : -999);
-    this.post.render(this.scene, cam, this.exposure * this.adapt * (0.02 + 0.98 * this.fade * this.fade), this.night);
+    this.post.render(this.scene, cam, this.exposure * this.adapt, this.night);
+    this.shown++;
   }
+  private shown = 0; // 들어온 뒤 그린 장면 수
+  private dressing = true; // 내 아바타를 받는 중
+  /** 화면을 열어도 되는가: 내 아바타·둘레 거리·하늘 반사까지 다 갖춰짐 (그전에는 준비 화면이 가림) */
+  get ready() {
+    return !this.dressing && this.shown > 5 && !this.envDirty && !!this.far && !this.making && !(this.jobs.length && this.jobs[this.jobs.length - 1].d < 160);
+  }
+  /** 준비 화면 뒤에서는 부드러움보다 빨리 짓는 게 먼저 */
+  hurry = false;
 
   /** 기기가 버거워하면 안쪽 그림 크기·사람 수·그림자를 한 단계씩 낮춤 (넉넉하면 되돌림) */
   private tune(now: number) {

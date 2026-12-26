@@ -134,17 +134,22 @@ export async function kit(file: string, tally: { n: number }): Promise<Map<strin
 let cache: Promise<Assets> | null = null;
 let coastal = false;
 /** coast: 강원·제주에서만 쓰는 모형·잎 그림도 (야자·귤나무·억새·갯바위·고깃배…) */
-export function loadAssets(aniso: number, coast = false): Promise<Assets> {
+export function loadAssets(aniso: number, coast = false, step?: (k: number) => void): Promise<Assets> {
   if (cache && coast && !coastal) cache = null; // 다른 도시에서 받아 둔 것엔 바닷가 모형이 없음
   if (!cache) coastal = coast;
-  cache ??= pullAssets(aniso, coast);
+  cache ??= pullAssets(aniso, coast, undefined, step);
   cache.catch(() => (cache = null));
   return cache;
 }
 /** 받아서 풀기만 (나눠 쓰지 않음): 디오라마 창처럼 그리개가 따로인 곳. to = 칸 크기를 줄여 받음 */
-export async function pullAssets(aniso: number, coast: boolean, to?: number): Promise<Assets> {
+export async function pullAssets(aniso: number, coast: boolean, to?: number, step?: (k: number) => void): Promise<Assets> {
   const t = { n: 0 }, kp = kit("kit.pack", t);
-  const [groundC, groundN, wallC, wallN, winC, winM, shopC, shopM, room, leaf, k, walk, folk, more] = await Promise.all([
+  let done = 0;
+  const all = <T extends readonly unknown[]>(l: readonly [...T]) => {
+    if (step) for (const p of l) void Promise.resolve(p).then(() => step(++done / l.length), () => 0); // 받은 만큼 알림 (걸어보기 준비 화면)
+    return Promise.all(l);
+  };
+  const [groundC, groundN, wallC, wallN, winC, winM, shopC, shopM, room, leaf, k, walk, folk, more] = await all([
     strip("ground-c.webp", true, t, aniso, false, to),
     strip("ground-n.webp", false, t, aniso, false, to),
     strip("wall-c.webp", true, t, aniso, false, to),

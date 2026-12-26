@@ -1,0 +1,43 @@
+"use client";
+// 걸어보기 준비 화면: 거리와 내 아바타가 다 갖춰질 때까지 지도를 가림 (예전 간단한 거리·아바타가 먼저 보였다가 바뀌던 것)
+import { useEffect, useState } from "react";
+import { josaRo } from "@/lib/josa";
+import s from "./WalkVeil.module.css";
+
+type L = "ko" | "en" | "zh" | "ja";
+const T = {
+  head: { ko: (n: string) => `${josaRo(n)} 내려가는 중`, en: (n: string) => `Heading down to ${n}`, zh: (n: string) => `正在前往${n}`, ja: (n: string) => `${n}へ降りています` },
+  touch: { ko: "왼쪽 아래 조이스틱으로 걷고, 화면을 끌면 둘러봐요", en: "Walk with the joystick at the bottom left. Drag the screen to look around", zh: "用左下角的摇杆行走，拖动画面环顾四周", ja: "左下のジョイスティックで歩き、画面をドラッグすると見回せます" },
+  mouse: { ko: "WASD나 화살표로 걷고, 마우스로 끌면 둘러봐요. Shift를 누르면 달려요", en: "Walk with WASD or the arrow keys. Drag to look around, hold Shift to run", zh: "用WASD或方向键行走，拖动鼠标环顾，按住Shift跑步", ja: "WASDか矢印キーで歩き、ドラッグで見回します。Shiftで走ります" },
+  stop: { ko: "지도로 돌아가기", en: "Back to the map", zh: "返回地图", ja: "地図に戻る" },
+};
+
+/** k: 준비된 정도 0~1, null = 다 됨 (천천히 걷힘). 걷는 동안 내내 붙어 있음 */
+export default function WalkVeil({ k, area, name, locale, onStop }: { k: number | null; area: string; name: string; locale: L; onStop: () => void }) {
+  const [img, setImg] = useState<string>();
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    let on = true;
+    void import("@/lib/photos").then((m) => on && setImg(m.areaPhoto(area)));
+    return () => {
+      on = false;
+    };
+  }, [area]);
+  return (
+    <div className={s.veil} data-open={k === null || undefined} inert={k === null}>
+      {img && (
+        // eslint-disable-next-line @next/next/no-img-element -- 바깥 주소라 next/image 최적화가 없음
+        <img src={img} alt="" data-seen={seen || undefined} onLoad={() => setSeen(true)} onError={() => setImg(undefined)} referrerPolicy="no-referrer" />
+      )}
+      <div className={s.txt} role="status">
+        <h2>{T.head[locale](name)}</h2>
+        <p className={s.touch}>{T.touch[locale]}</p>
+        <p className={s.mouse}>{T.mouse[locale]}</p>
+        <div className={s.bar} aria-hidden>
+          <i style={{ transform: `scaleX(${k ?? 1})` }} />
+        </div>
+        <button onClick={onStop}>{T.stop[locale]}</button>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,111 @@
+.veil {
+  position: absolute;
+  inset: 0;
+  z-index: 50; /* 지도 위 모든 것(조이스틱 40·미니맵 45)보다 위 */
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  background: #16213a;
+  color: #fff;
+  animation: in 0.18s ease-out;
+  transition:
+    opacity 0.7s cubic-bezier(0.23, 1, 0.32, 1),
+    visibility 0s 0.7s;
+}
+.veil[data-open] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+@keyframes in {
+  from {
+    opacity: 0;
+  }
+}
+.veil > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.4s ease-out;
+}
+.veil > img[data-seen] {
+  opacity: 0.62;
+}
+.veil::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 30%, rgba(22, 33, 58, 0.92));
+}
+.txt {
+  position: relative;
+  z-index: 1;
+  width: min(560px, 100%);
+  padding: 0 24px calc(56px + env(safe-area-inset-bottom, 0px));
+  text-shadow: 0 1px 10px rgba(22, 33, 58, 0.7);
+}
+.txt h2 {
+  margin: 0 0 8px;
+  font: 700 clamp(26px, 7vw, 38px) / 1.25 var(--head, serif);
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.txt p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+.mouse {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .touch {
+    display: none;
+  }
+  .mouse {
+    display: block;
+  }
+}
+.bar {
+  height: 3px;
+  margin: 20px 0 14px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.28);
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transform-origin: left;
+  transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.txt button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.txt button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .veil,
+  .veil > img,
+  .bar i {
+    animation: none;
+    transition-duration: 0.01s;
+    transition-delay: 0s;
+  }
+}

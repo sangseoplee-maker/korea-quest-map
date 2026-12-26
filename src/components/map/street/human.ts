@@ -507,6 +507,11 @@ export class Human {
   private own: THREE.BufferGeometry[] = [];
   private skel: THREE.Skeleton;
 
+  /** 파일만 미리 받아 둠 (받아 둔 것은 load가 다시 씀) */
+  static warm(look: AvatarLook, aniso: number) {
+    const p = pickBody(look);
+    void Promise.all([loadBody(p.sex, aniso), loadFace(p.face, aniso), p.own ? loadOwn(p.face, aniso) : null, loadPart(`${p.sex}-o_${p.outfit}`)]).catch(() => 0);
+  }
   static async load(look: AvatarLook | null, aniso: number, bag = false) {
     const p = pickBody(look), hat = look?.hat ?? "none", acc = look?.acc ?? "none";
     const names = [...(p.own ? [] : ["hair_" + p.hair]), "o_" + p.outfit];

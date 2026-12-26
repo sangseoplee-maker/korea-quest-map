@@ -1,5 +1,6 @@
 "use client";
 
+import WalkVeil from "./WalkVeil";
 import { FX_DEFAULT, FX_KEYS, type FxOpts } from "./map/fx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -136,6 +137,7 @@ const LABEL_SIZES = [
 ] as const;
 const MARKET_NAME = /시장|상가|market|市场|市場/i; // 걸어보기를 시장 통로 안에서 시작할 장소
 const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️" };
+const STREET_FAIL = { ko: "거리를 받아 오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요", en: "The street could not be downloaded. Check your connection and try again", zh: "无法下载街景。请检查网络后再试一次", ja: "街を読み込めませんでした。接続を確認してもう一度お試しください" };
 const WalkPad = dynamic(() => import("./WalkPad"), { ssr: false }); // 골목 걷기 조작판
 const DioramaView = dynamic(() => import("./DioramaView"), { ssr: false }); // 주요 랜드마크 디오라마 창 (열 때만 받음)
 const WalkMap = dynamic(() => import("./WalkHud").then((m) => m.WalkMap), { ssr: false });
@@ -365,7 +367,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const [sub, setSub] = useState<Sub | null>(null);
   const [sel, setSel] = useState<Pin | null>(null);
   const [walking, setWalking] = useState(false); // 디오라마 보기: 골목 걷기 (거리 높이 3인칭)
-  const [streetLoad, setStreetLoad] = useState(false); // 걸어보기 거리 풍경을 받는 중
+  const [streetLoad, setStreetLoad] = useState<number | null>(null); // 걸어보기 거리를 준비하는 중 0~1 (null = 다 됨)
   const [walkEdge, setWalkEdge] = useState<{ id: string; lat: number; lon: number; face: number } | null>(null); // 지도 끝 → 이웃 지역
   const walkNext = useRef<{ lat: number; lon: number; face?: number; look?: boolean; market?: boolean } | null>(null); // 이어 걷기: 새 지역이 뜨면 이 자리에서 걷기 시작
   const [dist, setDist] = useState<{ id: string; place: { name: string; lat: number; lon: number }; night: boolean } | null>(null);
@@ -460,6 +462,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   // 전체 메뉴 보이기·숨기기: 지도 빈 곳을 한 손가락으로 톡 누를 때마다 (네이버 지도처럼, 지역·검색·언어·나침반·☰은 남김)
   const [hudOn, setHudOn] = useState(true);
   const tapRef = useRef<() => void>(() => {});
+  const failRef = useRef<() => void>(() => {});
   // 사용 안내·범례 (처음 한 번 자동으로)
   const [guide, setGuide] = useState<GuideTab | null>(null);
   const closeGuide = () => {
@@ -1017,6 +1020,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         setHudOn(true); // 걷기를 시작하거나 마치면 메뉴는 보이는 채로
       };
       c.onStreetLoad = setStreetLoad;
+      c.onStreetFail = () => failRef.current();
       c.onWalkEdge = (p, cur) => {
         const nb = p ? AREAS.find((a) => a.id !== cur && inBbox(p, a.bbox)) : undefined;
         setWalkEdge(p && nb ? { id: nb.id, lat: p.lat, lon: p.lon, face: p.face } : null);
@@ -2632,6 +2636,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
 
   // 지도 톡: 카드·창이 열려 있으면 닫고, 아니면 메뉴 숨기기/보이기
   useEffect(() => {
+    failRef.current = () => flash(STREET_FAIL[L], 5000);
     tapRef.current = () => {
       if (talking || picking) return;
       if (sel || panel !== "none") {
@@ -3545,6 +3550,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           }}
         />
       )}
+      {walking && <WalkVeil key={area.id} k={streetLoad} area={area.id} name={area.name[L]} locale={L} onStop={() => ctrlRef.current?.setWalk(false)} />}
       {walking && walkEdge && (
         <WalkNext
           locale={L}
@@ -3569,8 +3575,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           }}
         />
       )}
-      {walking && <WalkPad locale={L} onMove={(x, y, run) => ctrlRef.current?.setWalkInput(x, y, run)} onStop={() => ctrlRef.current?.setWalk(false)} loading={streetLoad} hidden={picking || talking || !!sel} slim={!hudOn} />}
-      {walking && !streetLoad && !sel && panel === "none" && (hudOn || talking) && (
+      {walking && <WalkPad locale={L} onMove={(x, y, run) => ctrlRef.current?.setWalkInput(x, y, run)} onStop={() => ctrlRef.current?.setWalk(false)} hidden={picking || talking || !!sel} slim={!hudOn} />}
+      {walking && streetLoad === null && !sel && panel === "none" && (hudOn || talking) && (
         <WalkTalk
           locale={L}
           near={() => ctrlRef.current?.nearTalk() ?? null}
@@ -3589,8 +3595,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           gift={takeGift}
         />
       )}
-      {walking && !streetLoad && !talking && walkGoal?.area === area.id && <WalkGoal key={`${walkGoal.lat},${walkGoal.lon}`} goal={walkGoal} geo={() => ctrlRef.current?.walkGeo() ?? null} locale={L} onClose={() => setWalkGoal(null)} />}
-      {walking && !streetLoad && <WalkPick near={() => ctrlRef.current?.nearStreetDrop() ?? null} busy={() => !!ctrlRef.current?.pickingDrop} drops={shownDrops} locale={L} onPick={(d) => void grab(d)} />}
+      {walking && streetLoad === null && !talking && walkGoal?.area === area.id && <WalkGoal key={`${walkGoal.lat},${walkGoal.lon}`} goal={walkGoal} geo={() => ctrlRef.current?.walkGeo() ?? null} locale={L} onClose={() => setWalkGoal(null)} />}
+      {walking && streetLoad === null && <WalkPick near={() => ctrlRef.current?.nearStreetDrop() ?? null} busy={() => !!ctrlRef.current?.pickingDrop} drops={shownDrops} locale={L} onPick={(d) => void grab(d)} />}
       {dist && (
         <DistrictView
           districtId={dist.id}
