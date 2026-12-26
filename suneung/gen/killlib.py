@@ -5,6 +5,7 @@ rd = [[왼쪽, 오른쪽], …]              지문 풀어 읽기: 영어는 [�
 vo = [[낱말, 뜻], …]                  어려운 낱말
 hd = '…'                             왜 어려운가 / 어디서 막히나"""
 import re, random
+from itertools import combinations
 from mathlib import *
 from mathlib import S as _S
 
@@ -46,6 +47,8 @@ def build(t, rng, sa=None):
         if not can or not ws: raise Reject
         it.update(ans=int(val), wr=[[int(w[0]), w[1]] for w in ws[:4]], sec=480, form='단답형'); return it
     if len(W) < 4: raise Reject
+    if len(W) > 4 and all(isinstance(w[0], (int, Fr)) for w in W) and num:  # 정답 번호가 한쪽으로 몰리지 않게 오답을 고른다
+        tgt = rng.randrange(5); W = min((list(c) for c in combinations(W, 4)), key=lambda c: (abs(sum(w[0] < val for w in c) - tgt), rng.random()))
     rows = [(val, r['sol'], '')] + W[:4]
     if all(isinstance(x[0], (int, Fr)) for x in rows): rows.sort(key=lambda x: x[0])
     else: rng.shuffle(rows)
