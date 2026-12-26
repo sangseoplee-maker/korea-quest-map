@@ -141,3 +141,8 @@ test('목표 정보: 옛 기록에도 빈 칸이 생기고, 모두 지우면 되
   b.at = 9; b.prof = { ...b.prof, at: 9, gone: ['e'], ts: Object.fromEntries(C.PROF_KEYS.map((k) => [k, 9])) };
   for (const m of [C.mergeState(a, b), C.mergeState(b, a)]) { assert.equal(m.prof.univ, ''); assert.equal(m.prof.exams.length, 0); }
 });
+
+test('화면 설정은 기기끼리 합친다: 새로 고른 것이 앞서고, 한쪽에만 있는 것은 남는다', () => {
+  const a = C.blankState(), b = C.blankState(); a.at = 10; a.opt = { skin: 'track', big: true }; b.at = 20; b.opt = { big: false };
+  const o = C.mergeState(a, b).opt; assert.deepEqual([o.skin, o.big], ['track', false]); b.opt.skin = 'dial'; assert.equal(C.mergeState(a, b).opt.skin, 'dial');
+});

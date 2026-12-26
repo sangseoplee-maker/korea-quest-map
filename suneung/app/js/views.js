@@ -3,9 +3,10 @@ import { SUBJECTS, SUBJECT_KEYS as KEYS, LEVELS, freshCount, summary, responses,
 import { meta, question, cards } from './data.js';
 import { state, me, save, reset, where } from './store.js';
 import { esc, rich, dur, num, icon, plain1 } from './render.js';
-import { $, $$, ask, toast, can, lvDots, lvText, dot, tags, pathChart } from './ui.js';
+import { $, $$, ask, toast, mark, lvDots, lvText, dot, tags, pathChart } from './ui.js';
 import * as quiz from './quiz.js';
 import * as goal from './goal.js';
+import * as skins from './skins.js';
 import { deep } from './plan.js';
 
 export const TABS = [['today', '오늘'], ['test', '테스트'], ['review', '복습'], ['record', '기록'], ['rank', '순위']];
@@ -26,7 +27,7 @@ const seenOf = (s) => (me().seen[s] ||= {});
 const doneIds = (s) => new Set(me().rec.filter((r) => r[2] === s).map((r) => r[1]));
 const opts = (list, v, all) => `<option value="">${all}</option>${list.map((x) => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}`;
 const gchip = () => `<button class="gchip" data-a="grade" aria-label="학년 바꾸기, 지금 고${state().grade}">고${state().grade}</button>`;
-const head = (t) => `<header class="head"><h1>${t}</h1>${gchip()}</header>`;
+const head = (t, seg = '') => `<header class="hero hd"><div class="head"><h1>${t}</h1>${gchip()}</div>${seg}</header>`;
 const lvPick = (name, v) => `<fieldset><legend>난도${v ? ` ${v}단계, 예상 정답률 ${LEVELS[v].band}` : ', 내 기록에 맞춰 고릅니다'}</legend><div class="omr" role="radiogroup" aria-label="난도">${[0, 1, 2, 3, 4, 5].map((i) => `<button role="radio" aria-checked="${v === i}" data-a="set" data-v="${name}" data-k="lv" data-x="${i}" aria-label="${i ? lvText(i) : '추천 난도'}">${i || '추천'}</button>`).join('')}</div></fieldset>`;
 const dueList = () => { const t = dayKey(); return Object.entries(me().rev).filter(([, r]) => r.due <= t).sort((a, b) => a[1].due.localeCompare(b[1].due)); };
 const curSets = () => Object.values(me().cur).filter((c) => c && !c.end);
@@ -36,19 +37,18 @@ const honest = '<p class="note">모든 문항은 자체 출제이며 기출문�
 export function today() {
   const u = ui.today, g = state().grade, ok = ready(), mix = u.s === 'mix', P = me(), due = dueList();
   const cnt = (s) => (ok ? `새 문제 ${num(freshCount(M[s], seenOf(s)))}` : '여는 중');
-  const slot = (s, t) => `<button class="slot" role="radio" aria-checked="${u.s === s}" data-a="can" data-s="${s}" aria-label="${s === 'mix' ? '골고루, 다섯 과목에서 한 문항씩' : `${SUBJECTS[s].name}, ${t}`}">${can(s)}<b>${t}</b></button>`;
+  const slot = (s, t) => `<button class="slot" role="radio" aria-checked="${u.s === s}" data-a="can" data-s="${s}" style="--c:var(--c-${s});--ci:var(--i-${s})" aria-label="${s === 'mix' ? '골고루, 다섯 과목에서 한 문항씩' : `${SUBJECTS[s].name}, ${t}`}"><b>${s === 'mix' ? '골고루' : SUBJECTS[s].name}</b><small>${t}</small></button>`;
   const weak = KEYS.flatMap((s) => summary(P.rec, s).weak.slice(0, 2).map(([n, v]) => ({ s, n, v }))).sort((a, b) => a.v[0] / a.v[1] - b.v[0] / b.v[1]).slice(0, 4);
-  view().innerHTML = `<div class="today"><div class="plan-top">${goal.strip()}</div><section class="machine" aria-label="문제 뽑기">
-    <div class="sign"><h1>수능자판기</h1><div class="grades" role="radiogroup" aria-label="학년">${[1, 2, 3].map((x) => `<button role="radio" aria-checked="${g === x}" data-a="grade-set" data-g="${x}">고${x}</button>`).join('')}</div></div>
-    <div class="glass" role="radiogroup" aria-label="과목"><div class="shelf">${['kor', 'math', 'eng'].map((s) => slot(s, cnt(s))).join('')}</div><div class="shelf">${['soc', 'sci'].map((s) => slot(s, cnt(s))).join('')}${slot('mix', '과목마다 1개')}</div></div>
+  view().innerHTML = `<section class="hero th">${skins.today(goal.todayModel())}</section><div class="today"><section class="machine" aria-label="골라서 풀기">
+    <div class="sign"><h2>골라서 풀기</h2><div class="grades" role="radiogroup" aria-label="학년">${[1, 2, 3].map((x) => `<button role="radio" aria-checked="${g === x}" data-a="grade-set" data-g="${x}">고${x}</button>`).join('')}</div></div>
+    <div class="glass" role="radiogroup" aria-label="과목">${KEYS.map((s) => slot(s, cnt(s))).join('')}${slot('mix', '과목마다 1개')}</div>
     <div class="panel">${mix ? '<p class="note">다섯 과목에서 한 문항씩, 약한 단원을 먼저 골라 뽑습니다.</p>' : `<label class="f">세부 영역<select id="t-area" data-c="today.area">${opts(ok ? areas(u.s) : [], u.area, '전체 영역')}</select></label>${lvPick('today', u.lv)}<fieldset><legend>문항 수</legend><div class="seg" role="radiogroup" aria-label="문항 수">${[1, 3, 5].map((n) => `<button role="radio" aria-checked="${u.n === n}" data-a="set" data-v="today" data-k="n" data-x="${n}">${n}문항</button>`).join('')}</div></fieldset>`}
-    <button class="go" data-a="vend" ${ok ? '' : 'disabled'}>${mix ? '골고루 5문항 뽑기' : `${SUBJECTS[u.s].name} ${u.n}문항 뽑기`}</button></div>
-    <div class="outlet" aria-hidden="true"><span>문제 나오는 곳</span></div></section>
+    <button class="go" data-a="vend" ${ok ? '' : 'disabled'}>${mix ? '골고루 5문항 뽑기' : `${SUBJECTS[u.s].name} ${u.n}문항 뽑기`}</button></div></section>
     <div class="side">${curSets().length ? `<section class="sec"><h2>이어 풀기</h2>${resumeList()}</section>` : ''}
     <section class="sec"><h2>오늘 복습</h2>${due.length ? `<ul class="list"><li><div><strong>${due.length}문항이 기다립니다</strong><small>틀렸거나 헷갈린 문제</small></div><button class="btn sm" data-a="review-go">복습 시작</button></li></ul>` : `<p>${Object.keys(P.rev).length ? '오늘 다시 풀 문제는 모두 끝냈어요.' : '틀리거나 ‘헷갈려요’를 누른 문제가 여기에 모입니다.'}</p>`}</section>
     ${mix ? '' : `<section class="sec"><h2>${SUBJECTS[u.s].name}만 공부한다면</h2><ul class="list"><li><div><strong>실력 맞춤 테스트</strong><small>맞힐수록 난도가 올라가고, 끝나면 지금 실력을 알려 줍니다</small></div><button class="btn sm" data-a="irt-today" data-s="${u.s}">열기</button></li></ul></section>`}
     <section class="sec"><h2>약한 단원</h2>${weak.length ? `<ul class="list">${weak.map((w) => `<li><div><strong>${dot(w.s)}${esc(w.n)}</strong><small>${w.v[1]}문항 중 ${w.v[0]}문항 맞힘</small></div><button class="btn s sm" data-a="unit" data-s="${w.s}" data-u="${esc(w.n)}">5문항</button></li>`).join('')}</ul>` : '<p>단원마다 두 문항 넘게 풀면 약한 단원을 찾아 드립니다.</p>'}</section>
-    <section class="sec">${honest}</section></div></div>`;
+    <section class="sec"><ul class="list"><li><div><strong>화면 모양: ${skins.SKINS[skins.skin()].name}</strong><small>네 가지 가운데 골라 쓸 수 있습니다</small></div><button class="btn s sm" data-a="sk-open">바꾸기</button></li></ul>${honest}</section></div></div>`;
 }
 const resumeList = () => `<ul class="list">${curSets().map((c) => { const n = Object.keys(c.k === 'm' || c.hold ? c.ans : c.res).length; return `<li><div><strong>${esc(c.title)}</strong><small>${c.goal || c.items.length}문항 중 ${n}문항 풂${c.limit ? `, 남은 시간 ${dur(Math.max(0, c.limit - c.t))}` : ''}</small></div><button class="btn sm" data-a="resume" data-k="${c.k}">이어 풀기</button></li>`; }).join('')}</ul>`;
 
@@ -83,24 +83,15 @@ async function mixSet(n = 5, k = 'p', title = '골고루 5문항', extra = {}) {
 async function reviewGo(plan) {
   await begin('r', () => { const d = dueList().slice(0, 10); if (!d.length) return toast('오늘 다시 풀 문제가 없어요.'); quiz.start({ k: 'r', title: '오늘 복습', items: d.map(([k]) => k.split('.')), ...(plan ? { plan } : {}) }); });
 }
-async function vend(btn) {
-  const u = ui.today, mac = btn.closest('.machine'), from = $(`.slot[data-s=${u.s}] svg`, mac), to = $('.outlet', mac), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const go = () => (u.s === 'mix' ? mixSet() : drill({ s: u.s, area: u.area, lv: u.lv, n: u.n }));
-  if (still || !from?.animate) return go();
-  to.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-  const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), c = from.cloneNode(true);
-  c.classList.add('fall'); Object.assign(c.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px` });
-  document.body.append(c); from.style.opacity = 0; mac.classList.add('drop');
-  const dx = b.left + b.width / 2 - a.left - a.width / 2, dy = b.top + 12 - a.top;
-  await c.animate([{ transform: 'none' }, { transform: `translate(${dx * 0.15}px,-14px) rotate(-7deg)`, offset: 0.2, easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: `translate(${dx}px,${dy}px) rotate(82deg) scale(.72)` }], { duration: 620, fill: 'forwards' }).finished.catch(() => {});
-  c.remove(); mac.classList.remove('drop'); from.style.opacity = '';
-  go();
+function vend() {
+  const u = ui.today;
+  return u.s === 'mix' ? mixSet() : drill({ s: u.s, area: u.area, lv: u.lv, n: u.n });
 }
 
 // ── 테스트 ────────────────────────────
 export function test() {
   const mode = ui.test.mode;
-  view().innerHTML = `${head('테스트')}<div class="seg four" role="radiogroup" aria-label="테스트 종류">${[['mini', '미니테스트'], ['irt', '실력 맞춤'], ['mock', '모의고사'], ['bank', '문제은행']].map(([v, t]) => `<button role="radio" aria-checked="${mode === v}" data-a="mode" data-x="${v}">${t}</button>`).join('')}</div><div id="tbody">${ready() ? '' : '<p class="boot">문항 목록을 받는 중입니다.</p>'}</div>`;
+  view().innerHTML = `${head('테스트', `<div class="seg four" role="radiogroup" aria-label="테스트 종류">${[['mini', '미니테스트'], ['irt', '실력 맞춤'], ['mock', '모의고사'], ['bank', '문제은행']].map(([v, t]) => `<button role="radio" aria-checked="${mode === v}" data-a="mode" data-x="${v}">${t}</button>`).join('')}</div>`)}<div id="tbody">${ready() ? '' : '<p class="boot">문항 목록을 받는 중입니다.</p>'}</div>`;
   if (ready()) ({ mini: miniView, irt: irtView, mock: mockView, bank: bankView })[mode]();
 }
 const subjSeg = (v, name) => `<fieldset><legend>과목</legend><div class="seg" role="radiogroup" aria-label="과목">${KEYS.map((s) => `<button role="radio" aria-checked="${v === s}" data-a="set" data-v="${name}" data-k="s" data-x="${s}">${SUBJECTS[s].name}</button>`).join('')}</div></fieldset>`;
@@ -246,7 +237,7 @@ async function diag(s) {
 const COMP = { kor: '독서 20, 문학 15, 언어 6, 화법·작문 4', math: '객관식 21, 단답형 9', eng: '듣기 17, 독해 28', soc: '10개 영역 골고루', sci: '6개 영역 골고루' };
 function mockView() {
   const P = me();
-  $('#tbody').innerHTML = `${curSets().some((c) => c.k === 'm') ? `<section class="sec"><h2>이어 풀기</h2>${resumeList()}</section>` : ''}<section class="sec"><p>시간을 재며 한 번에 풀고, 제출한 뒤에 채점합니다. 2028학년도 수능의 통합형 구성을 따랐습니다.</p><ul class="mocks">${KEYS.map((s) => { const c = SUBJECTS[s]; return `<li><span class="can-s">${can(s)}</span><div><strong>${c.name}</strong><small>${c.items}문항, ${c.min}분, ${c.full}점 만점</small><small>${COMP[s]}</small></div><button class="btn r sm" data-a="mock" data-s="${s}">시작</button></li>`; }).join('')}</ul></section>
+  $('#tbody').innerHTML = `${curSets().some((c) => c.k === 'm') ? `<section class="sec"><h2>이어 풀기</h2>${resumeList()}</section>` : ''}<section class="sec"><p>시간을 재며 한 번에 풀고, 제출한 뒤에 채점합니다. 2028학년도 수능의 통합형 구성을 따랐습니다.</p><ul class="mocks">${KEYS.map((s) => { const c = SUBJECTS[s]; return `<li>${mark(s)}<div><strong>${c.name}</strong><small>${c.items}문항, ${c.min}분, ${c.full}점 만점</small><small>${COMP[s]}</small></div><button class="btn r sm" data-a="mock" data-s="${s}">시작</button></li>`; }).join('')}</ul></section>
     <section class="sec"><h2>지난 모의고사</h2>${P.mocks.length ? `<ul class="list">${[...P.mocks].reverse().slice(0, 20).map((x) => `<li><div><strong>${dot(x.s)}${SUBJECTS[x.s].name} ${x.score}점${x.short ? ' (축소)' : ''}</strong><small>${new Date(x.t).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}, ${x.n}문항 중 ${x.ok}문항, ${dur(x.sec)}</small></div><b>${x.grade ? `예상 ${x.grade}등급` : ''}</b></li>`).join('')}</ul>` : '<p>아직 본 모의고사가 없습니다.</p>'}</section>`;
 }
 async function mock(s, plan) {
@@ -291,9 +282,9 @@ let CARDS = null;
 export function review() {
   const P = me(), due = dueList(), all = Object.entries(P.rev), next = all.filter(([, r]) => r.due > dayKey()).sort((a, b) => a[1].due.localeCompare(b[1].due));
   const line = ([k, r]) => { const [s, id] = k.split('.'), m = ready() ? M[s] : null, i = m?.at.get(id) ?? -1, lv = i < 0 ? r.lv : m.c_l[i], ty = i < 0 ? r.y : m.type[m.c_t[i]], un = i < 0 ? r.u : m.unit[m.c_u[i]]; return `<li><div>${tags(lv, ty || '기록 없음', un || '기록 없음')}<small>${dot(s)}${SUBJECTS[s].name}, ${r.w}${r.st ? `, 복습 ${r.st}번 맞힘` : ''}</small></div><small>${r.due > dayKey() ? `${Number(r.due.slice(5, 7))}월 ${Number(r.due.slice(8))}일` : '오늘'}</small></li>`; };
-  view().innerHTML = `${head('복습')}<div class="two"><section><h2>오늘 다시 풀 문제 ${due.length}개</h2><p style="margin:8px 0 14px">맞히면 1일, 3일, 7일 뒤에 다시 나오고, 세 번 모두 맞히면 상자에서 빠집니다.</p><button class="btn r w" data-a="review-go" ${due.length ? '' : 'disabled'}>${due.length ? `${Math.min(10, due.length)}문항 복습 시작` : '오늘 복습할 문제 없음'}</button>
+  view().innerHTML = `${head('복습')}<div class="two"><section class="sec"><h2>오늘 다시 풀 문제 ${due.length}개</h2><p style="margin:8px 0 14px">맞히면 1일, 3일, 7일 뒤에 다시 나오고, 세 번 모두 맞히면 상자에서 빠집니다.</p><button class="btn r w" data-a="review-go" ${due.length ? '' : 'disabled'}>${due.length ? `${Math.min(10, due.length)}문항 복습 시작` : '오늘 복습할 문제 없음'}</button>
     ${curSets().some((c) => c.k === 'r') ? `<div class="sec">${resumeList()}</div>` : ''}<ul class="list">${[...due, ...next].slice(0, 12).map(line).join('')}</ul>${all.length > 12 ? `<p class="note">모두 ${all.length}문항이 상자에 있습니다.</p>` : ''}${P.grad ? `<p class="note">지금까지 ${P.grad}문항을 끝까지 복습했습니다.</p>` : ''}</section>
-    <section class="sec" style="padding-top:26px"><h2>개념 카드</h2><div style="display:grid;gap:12px"><div class="srch">${icon('search')}<label class="sr" for="cq">개념 검색</label><input type="search" id="cq" placeholder="단원이나 개념을 찾으세요" value="${esc(ui.card.q)}"></div>
+    <section class="sec"><h2>개념 카드</h2><div style="display:grid;gap:12px"><div class="srch">${icon('search')}<label class="sr" for="cq">개념 검색</label><input type="search" id="cq" placeholder="단원이나 개념을 찾으세요" value="${esc(ui.card.q)}"></div>
     <div class="seg" role="group" aria-label="카드 거르기">${[['', '전체'], ...KEYS.map((s) => [s, SUBJECTS[s].name])].map(([v, t]) => `<button aria-pressed="${ui.card.s === v}" data-a="cs" data-x="${v}">${t}</button>`).join('')}<button aria-pressed="${ui.card.saved}" data-a="csaved">저장한 카드</button></div></div><div id="cards"><p class="note" style="padding:20px 0">카드를 꺼내는 중입니다.</p></div></section></div>`;
   (CARDS ? Promise.resolve(CARDS) : cards()).then((c) => { CARDS = c; drawCards(); }).catch(() => { const e = $('#cards'); if (e) e.innerHTML = '<p class="note" style="padding:20px 0">카드를 받지 못했어요. 연결을 확인하고 이 탭을 다시 눌러 주세요.</p>'; });
 }
@@ -308,10 +299,10 @@ export function drawCards() {
 
 // ── 기록 ─────────────────────────────
 const RMODE = [['deep', '리포트'], ['goal', '목표'], ['plan', '계획'], ['subj', '과목별']];
-goal.link({ rep: () => deep(me(), ready() ? M : {}), due: () => dueList().length, repaint: () => repaint(), subject: (s) => { ui.rec.s = s; repaint(); }, start: (id) => planGo(id), go: (m) => { ui.rec.mode = m; goTab('record'); } });
+goal.link({ rep: () => deep(me(), ready() ? M : {}), due: () => dueList().length, repaint: () => repaint(), subject: (s) => { ui.rec.s = s; repaint(); }, recS: () => ui.rec.s, start: (id) => planGo(id), go: (m) => { ui.rec.mode = m; goTab('record'); } });
 export function record() {
   const u = ui.rec, m = u.mode;
-  view().innerHTML = `${head('기록')}<div class="seg four" role="radiogroup" aria-label="기록 종류">${RMODE.map(([v, t]) => `<button role="radio" aria-checked="${m === v}" data-a="rec-mode" data-x="${v}">${t}</button>`).join('')}</div>${m === 'subj' ? subj() : m !== 'deep' ? `<div class="nar">${goal[m]()}</div>` : ready() ? goal.report(u.s) + settings() : '<p class="boot">문항 목록을 받는 중입니다.</p>'}`;
+  view().innerHTML = `${head('기록', `<div class="seg four" role="radiogroup" aria-label="기록 종류">${RMODE.map(([v, t]) => `<button role="radio" aria-checked="${m === v}" data-a="rec-mode" data-x="${v}">${t}</button>`).join('')}</div>`)}${m === 'subj' ? subj() : m !== 'deep' ? `<div class="nar">${goal[m]()}</div>` : ready() ? goal.report(u.s) + settings() : '<p class="boot">문항 목록을 받는 중입니다.</p>'}`;
 }
 function subj() {
   const P = me(), u = ui.rec, r = summary(P.rec, u.s), goal = r.n && ready() ? (() => { const m = M[u.s]; let t = 0, k = 0; for (const x of P.rec) if (x[2] === u.s) { const i = m.at.get(x[1]); if (i != null) { t += m.c_s[i]; k++; } } return k ? t / k : 0; })() : 0;
@@ -326,7 +317,7 @@ function subj() {
 }
 function settings() {
   const S = state();
-  return `<section class="sec"><h2>설정과 보관</h2><ul class="list"><li><div><strong>지문 글씨</strong><small>${S.opt.big ? '크게 보고 있습니다' : '보통 크기입니다'}</small></div><button class="btn s sm" data-a="big">${S.opt.big ? '보통으로' : '크게'}</button></li>
+  return `<section class="sec"><h2>설정과 보관</h2><ul class="list"><li><div><strong>화면 모양: ${skins.SKINS[skins.skin()].name}</strong><small>책장, 트랙, 플래너, 다이얼 가운데 고릅니다. 기록은 그대로입니다</small></div><button class="btn s sm" data-a="sk-open">바꾸기</button></li><li><div><strong>지문 글씨</strong><small>${S.opt.big ? '크게 보고 있습니다' : '보통 크기입니다'}</small></div><button class="btn s sm" data-a="big">${S.opt.big ? '보통으로' : '크게'}</button></li>
     <li><div><strong>신고한 문항 ${S.reports.length}개</strong><small>복사해서 만든 사람에게 보내 주세요</small></div><button class="btn s sm" data-a="copy-rep" ${S.reports.length ? '' : 'disabled'}>복사</button></li>
     ${S.none.length ? `<li><div><strong>학년 미지정 기록 ${S.none.length}개</strong><small>학년을 알 수 없는 옛 기록이라 성적 계산에서 뺐습니다</small></div></li>` : ''}
     <li><div><strong>기록 초기화</strong><small>고${S.grade} 기록은 ${where}에 있습니다. 학년을 바꿔도 지워지지 않습니다</small></div><button class="btn s sm" data-a="wipe">초기화</button></li></ul>${honest}</section>`;
@@ -336,7 +327,7 @@ function settings() {
 export function rank() {
   const P = me(), wk = weekKey(), xp = P.xp[wk] || 0, L = league(wk, xp), my = L.findIndex((x) => x.me) + 1;
   const row = (s) => { const t = standing(responses(P.rec, s)), n = P.rec.filter((r) => r[2] === s).length; return `<li style="display:block;padding:14px 0"><div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline"><strong>${dot(s)}${SUBJECTS[s].name}</strong><span>${t ? (t.lo === t.hi ? `예상 ${t.mid}등급` : `예상 ${t.lo}~${t.hi}등급`) : `${10 - n}문항 더 풀면 나옵니다`}</span></div>${t ? `<div class="nine" aria-hidden="true">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((g) => `<i class="${g === t.mid ? 'mid' : g >= t.lo && g <= t.hi ? 'in' : ''}">${g}</i>`).join('')}</div><small>가상 전국 등수 ${num(t.rank)}등 (45만 명 가운데 상위 ${t.top < 1 ? t.top.toFixed(1) : Math.round(t.top)}%)</small>` : ''}</li>`; };
-  view().innerHTML = `${head('순위')}<p>등급과 등수는 내 풀이 기록으로 계산한 <b>시뮬레이션</b>입니다. 실제 응시자 자료가 아니며, 함께 나오는 상대도 모두 가상입니다.</p><div class="two"><section class="sec"><h2>예상 등급</h2><ul class="list">${KEYS.map(row).join('')}</ul></section>
+  view().innerHTML = `${head('순위')}<p class="lead">등급과 등수는 내 풀이 기록으로 계산한 <b>시뮬레이션</b>입니다. 실제 응시자 자료가 아니며, 함께 나오는 상대도 모두 가상입니다.</p><div class="two"><section class="sec"><h2>예상 등급</h2><ul class="list">${KEYS.map(row).join('')}</ul></section>
     <div><section class="sec"><h2>이번 주 경험치 ${num(xp)}점, ${my}위</h2><p class="note" style="margin-bottom:8px">맞히면 난도 × 10점, 틀려도 2점입니다. 월요일마다 새로 시작합니다.</p><ol class="lg">${L.map((x, i) => `<li class="${x.me ? 'me' : ''}"><span>${i + 1}</span><span>${x.name}</span><span>${num(x.xp)}점</span></li>`).join('')}</ol></section>
     <section class="sec"><h2>5문항 대결</h2><p class="note">과목마다 한 문항씩 풉니다. 많이 맞힌 쪽, 같으면 빨리 푼 쪽이 이깁니다. 지금까지 ${P.duel.w}승 ${P.duel.l}패입니다.</p><ul class="list">${RIVALS.map((r) => `<li><div><strong>${r.name}</strong><small>${r.desc}</small></div><button class="btn sm" data-a="duel" data-r="${r.id}">대결</button></li>`).join('')}</ul></section></div></div>`;
 }
@@ -350,7 +341,10 @@ const vals = { lv: Number, n: Number };
 export const actions = {
   set: (d) => { const o = ui[d.v]; o[d.k] = (vals[d.k] || String)(d.x); if (d.k === 's') Object.assign(o, { area: '', unit: '', type: '' }); if (d.v === 'bank') o.page = 1; repaint(); },
   can: (d) => { ui.today.s = d.s; ui.today.area = ''; repaint(); },
-  vend: (d, b) => vend(b),
+  vend: () => vend(),
+  quick: (d) => { if (!ready()) return toast('문항 목록을 받는 중이에요. 잠시 뒤에 다시 눌러 주세요.'); drill({ s: d.s, lv: 0, n: 5 }); },
+  'rec-s': (d) => { ui.rec.s = d.s; ui.rec.mode = 'deep'; goTab('record'); },
+  ...skins.actions(() => repaint()),
   mode: (d) => { ui.test.mode = d.x; repaint(); },
   'rec-mode': (d) => { ui.rec.mode = d.x; repaint(); },
   'rec-go': (d) => { ui.rec.mode = d.x; goTab('record'); },
@@ -407,8 +401,8 @@ export function recall() {
   Object.assign(u, { s: S.length ? S : u.s, one: SUBJECTS[o.one] ? o.one : u.one, lv: (o.lv || []).filter((l) => l >= 1 && l <= 5), n: int(o.n, 1, 50, 10), irtN: int(o.irtN, 1, 40, 15), from: int(o.from, 0, 4, 1), way: o.way === 'all' ? 'all' : 'one', variant: !!o.variant });
   for (const s of KEYS) if (Array.isArray(o.sc?.[s]?.u) && Array.isArray(o.sc[s].y)) u.sc[s] = { u: [...o.sc[s].u], y: [...o.sc[s].y] };
 }
-export const applyOpt = () => document.documentElement.style.setProperty('--q', state().opt.big ? '20px' : '17px');
+export const applyOpt = () => { document.documentElement.style.setProperty('--q', state().opt.big ? '20px' : '17px'); skins.apply(); };
 export function first() {
-  view().innerHTML = `<section class="first"><div class="cans" aria-hidden="true">${KEYS.map(can).join('')}</div><h1>수능자판기</h1><p>몇 학년 수능을 준비하나요? 나중에 언제든 바꿀 수 있고, 기록은 학년마다 따로 남습니다.</p><div class="g3">${[1, 2, 3].map((g) => `<button data-a="grade-set" data-g="${g}">고${g}</button>`).join('')}</div></section>`;
+  view().innerHTML = `<section class="first hero"><div class="cans" aria-hidden="true">${KEYS.map(mark).join('')}</div><h1>수능자판기</h1><p>몇 학년 수능을 준비하나요? 나중에 언제든 바꿀 수 있고, 기록은 학년마다 따로 남습니다.</p><div class="g3">${[1, 2, 3].map((g) => `<button data-a="grade-set" data-g="${g}">고${g}</button>`).join('')}</div></section>`;
 }
 export { MOCK, xpFor };

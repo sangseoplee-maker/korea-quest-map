@@ -25,7 +25,7 @@ export const num = (n) => Number(n).toLocaleString('ko-KR');
 export const CIRC = ['①', '②', '③', '④', '⑤'];
 
 const I = {
-  today: '<rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/><path d="M7.5 6h6v7h-6zM16.5 6.5v0M16.5 10v0M8 17.5h8"/>',
+  today: '<rect x="3.5" y="4.5" width="17" height="16" rx="2.5"/><path d="M3.500 9.500h17M8 2.500v4M16 2.500v4M8.500 14.800l2.500 2.500 4.500-4.800"/>',
   test: '<path d="M5 3.5h14v17H5z"/><path d="M8.5 8.5h7M8.5 12.5h7M8.5 16.5h3.5"/>',
   review: '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3v4.5h-4.5"/><path d="M12 8v4.5l3 1.8"/>',
   record: '<path d="M4 20.5h16"/><path d="M7 17v-5M12 17V5M17 17V9"/>',
@@ -35,6 +35,8 @@ const I = {
   go: '<path d="m9 5.5 6.5 6.5L9 18.5"/>', lock: '<path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', star: '<path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>', sheet: '<path d="M4 4h16v16H4zM4 9h16M9 9v11"/>', flag: '<path d="M6 21V4h11l-2 4 2 4H6"/>', sound: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
 };
+/** 분을 '1시간 20분'처럼 */
+export const hm = (m) => { const h = Math.floor(m / 60), r = Math.round(m % 60); return h ? `${h}시간${r ? ` ${r}분` : ''}` : `${r}분`; };
 export const icon = (n, c = '') => `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 /** 목록에 보여 줄 한 줄 미리보기: 태그를 떼고 수식은 그대로 둔다 */
 export const plain1 = (s) => { const t = String(s).replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 110); return (t.match(/(?<!\\)\$/g) || []).length % 2 ? t.slice(0, t.lastIndexOf('$')) : t; };

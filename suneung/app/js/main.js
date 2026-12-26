@@ -4,18 +4,22 @@ import { icon } from './render.js';
 import * as views from './views.js';
 import * as quiz from './quiz.js';
 import * as goal from './goal.js';
+import * as skins from './skins.js';
 
 const names = views.TABS.map(([k]) => k);
 let tab = 'today';
 function route() {
   const h = location.hash.slice(1), [a, b] = h.split('-');
+  if (a === 'skin') skins.reopen();
   if (names.includes(a)) { tab = a; if (a === 'test' && ['mini', 'irt', 'mock', 'bank'].includes(b)) views.setMode(b); if (a === 'record') views.setRec(b); }
 }
 function paint() {
-  const first = !state().grade;
-  $('#tabs').hidden = first || goal.joining();
+  const first = !state().grade, pick = skins.picking();
+  $('#tabs').hidden = first || pick || goal.joining();
   if (first) return views.first();
+  if (pick) return skins.picker();
   if (goal.joining()) return goal.join();
+  $('#tabs').style.setProperty('--i', names.indexOf(tab));
   $('#tabs').innerHTML = views.TABS.map(([k, t]) => `<button data-a="tab" data-x="${k}" ${k === tab ? 'aria-current="page"' : ''}>${icon(k)}<span>${t}</span></button>`).join('');
   const f = document.activeElement?.closest?.('#view [data-a]')?.dataset, key = f && `[data-a="${f.a}"]${f.v ? `[data-v="${f.v}"]` : ''}${f.k ? `[data-k="${f.k}"]` : ''}${f.x ? `[data-x="${f.x}"]` : ''}${f.s ? `[data-s="${f.s}"]` : ''}${f.g ? `[data-g="${f.g}"]` : ''}`;
   views[tab]();
@@ -41,8 +45,8 @@ boot();
 views.applyOpt();
 views.recall();
 route();
-const load = () => views.loadMetas().then(() => { if (state().open && !quiz.live()) quiz.resume(state().open); else if (!quiz.live() && !goal.joining()) paint(); }).catch(() => toast('문항 목록을 받지 못했어요. 연결을 확인하고 새로 고쳐 주세요.'));
+const load = () => views.loadMetas().then(() => { if (state().open && !quiz.live()) quiz.resume(state().open); else if (!quiz.live() && !goal.joining() && !skins.picking()) paint(); }).catch(() => toast('문항 목록을 받지 못했어요. 연결을 확인하고 새로 고쳐 주세요.'));
 // 계정에 있던 기록이 뒤늦게 도착했을 때(새 기기라면 이때 학년을 처음 안다)
-onChange(() => { if (quiz.live()) return quiz.rebind(); if (goal.arrive()) paint(); if (state().grade) load(); });
+onChange(() => { views.applyOpt(); if (quiz.live()) return quiz.rebind(); if (goal.arrive()) paint(); if (state().grade) load(); });
 paint();
 if (state().grade) load();

@@ -124,6 +124,7 @@ export function mergeState(a, b) {
     if (q.duel.w + q.duel.l + q.duel.d > p.duel.w + p.duel.l + p.duel.d) p.duel = q.duel;
   }
   out.grade ||= o.grade;
+  out.opt = { ...o.opt, ...n.opt };
   out.prof = mergeProf(n.prof, o.prof);
   out.saved = [...new Set([...n.saved, ...o.saved])];
   out.none = union(o.none, n.none);

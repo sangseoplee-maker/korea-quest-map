@@ -2,8 +2,9 @@
 import { SUBJECTS, SUBJECT_KEYS as KEYS, LEVELS, dayKey, blankProf, PROF_KEYS } from './core.js';
 import * as P from './plan.js';
 import { state, me, save, where } from './store.js';
-import { esc, num, dur, icon } from './render.js';
+import { esc, num, dur, icon, hm } from './render.js';
 import { $, $$, ask, toast, dot } from './ui.js';
+import * as skins from './skins.js';
 
 const J = { step: 0, one: false, ex: null, typed: false }; // 가입 정보 화면의 상태
 let V = {}; // views.js가 넘겨주는 것: metas(), due(), repaint(), go(칸)
@@ -15,7 +16,6 @@ const put = (...f) => { const p = prof(), t = Date.now(); p.at = t; p.ts = { ...
 const nm = (s) => SUBJECTS[s].name, sh = (s) => nm(s).replace('통합', ''); // 좁은 표에서는 사회·과학
 /** 받침에 맞춰 조사를 붙인다 */
 const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 44032; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };
-const hm = (m) => { const h = Math.floor(m / 60), r = Math.round(m % 60); return h ? `${h}시간${r ? ` ${r}분` : ''}` : `${r}분`; };
 const range = (o) => (o.lo === o.hi ? `${o.lo}% 안팎` : `${o.lo}~${o.hi}%`);
 const est = () => P.estimate(me().rec);
 const look = (o = {}) => P.outlook(prof(), state().grade, { est: est(), ...o });
@@ -165,9 +165,8 @@ export function goal() {
   const p = prof(), g = state().grade, ex = P.csat(g), o = look(), nx = P.nextExams(g)[0], ms = nx && o ? P.milestone(p, g, nx.at, new Date(), est()) : null, gp = P.gpaPath(p, g), L = [...p.exams].reverse(), hasW = o && Object.values(o.by).some((x) => x.want), k = p.plan?.g === g ? P.kept(p.plan) : null;
   const dday = `<p class="dd"><b>${num(ex.left)}일</b><span>${ex.year}학년도 수능 ${ex.at.getFullYear()}년 ${md(ex.key)}${ex.sure ? '' : ' 예상'}</span></p>`;
   const cell = (x, s) => (x.s[s] ? `${x.s[s].gr ?? ''}${x.s[s].v != null ? `<small>${x.s[s].v}</small>` : ''}` : '');
-  return `${dday}${!any() ? `<section class="sec"><h2>목표를 넣으면 길이 보입니다</h2><p style="margin:8px 0 14px">최근 모의고사 성적과 지망 대학, 목표 등급을 넣으면 닿을 가능성과 다음 시험에서 받을 점수를 셈하고 7일 공부계획을 짜 드립니다.</p><button class="btn r w" data-a="jn-open">목표 넣기</button></section>` : ''}
-    ${o ? `<section class="sec gl">${road(o)}${words(o)}${hasW ? `<label class="rg"><span>하루 공부 시간을</span><output id="o-more">지금 그대로</output><input type="range" min="0" max="180" step="15" value="0" data-gi="more" aria-valuetext="지금 그대로"></label><button class="btn s w" data-a="gl-more" hidden>이만큼 더 하는 계획으로 바꾸기</button>` : ''}</section>
-    <section class="sec"><h2>과목별 가능성</h2>${subjects(o)}${k?.rate != null && k.rate < 1 && hasW ? `<p class="note">지난 계획은 잡은 시간의 ${Math.round(k.rate * 100)}%를 지켰습니다. 위 값은 정한 시간을 모두 지킬 때입니다.</p>` : ''}</section>` : any() ? '<section class="sec"><p>모의고사 성적을 넣거나 과목마다 10문항을 풀면 목표에 닿을 가능성이 나옵니다.</p></section>' : ''}
+  return `<section class="hero gh">${dday}${any() || p.school ? skins.goalTop(p) : ''}${o ? `<div class="gl">${road(o)}${words(o)}${hasW ? `<label class="rg"><span>하루 공부 시간을</span><output id="o-more">지금 그대로</output><input type="range" min="0" max="180" step="15" value="0" data-gi="more" aria-valuetext="지금 그대로"></label><button class="btn w" data-a="gl-more" hidden>이만큼 더 하는 계획으로 바꾸기</button>` : ''}</div>` : ''}</section>${!any() ? `<section class="sec"><h2>목표를 넣으면 길이 보입니다</h2><p style="margin:8px 0 14px">최근 모의고사 성적과 지망 대학, 목표 등급을 넣으면 닿을 가능성과 다음 시험에서 받을 점수를 셈하고 7일 공부계획을 짜 드립니다.</p><button class="btn r w" data-a="jn-open">목표 넣기</button></section>` : ''}
+    ${o ? `<section class="sec"><h2>과목별 가능성</h2>${subjects(o)}${k?.rate != null && k.rate < 1 && hasW ? `<p class="note">지난 계획은 잡은 시간의 ${Math.round(k.rate * 100)}%를 지켰습니다. 위 값은 정한 시간을 모두 지킬 때입니다.</p>` : ''}</section>` : any() ? '<section class="sec"><p>모의고사 성적을 넣거나 과목마다 10문항을 풀면 목표에 닿을 가능성이 나옵니다.</p></section>' : ''}
     ${ms && Object.keys(ms).length ? `<section class="sec"><h2>${nx.y}년 ${nx.name}에서 받을 점수</h2><p>${nx.m}월까지 이만큼 받으면 목표로 가는 길 위에 있습니다.</p><table class="gtb"><thead><tr><th></th>${Object.keys(ms).map((s) => `<th scope="col">${sh(s)}</th>`).join('')}</tr></thead><tbody><tr><th scope="row">지금</th>${Object.keys(ms).map((s) => `<td>${o.by[s].val}</td>`).join('')}</tr><tr class="t"><th scope="row">다음</th>${Object.entries(ms).map(([, v]) => `<td>${v}</td>`).join('')}</tr></tbody></table><p class="note">영어는 원점수, 나머지는 백분위입니다.</p></section>` : ''}
     ${any() || p.school ? `<section class="sec"><h2>모의고사 성적</h2>${L.length ? `<div class="scx"><table class="gtb ex"><thead><tr><th scope="col">시험</th>${KEYS.map((s) => `<th scope="col">${sh(s)}</th>`).join('')}</tr></thead><tbody>${L.map((x) => `<tr><th scope="row"><button data-a="ex-edit" data-id="${esc(x.id)}">${x.t.slice(2, 4)}년 ${esc(x.name)}</button></th>${KEYS.map((s) => `<td>${cell(x, s)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="note">큰 숫자는 등급, 작은 숫자는 백분위(영어는 원점수)입니다. 시험 이름을 누르면 고치거나 지울 수 있습니다.</p>` : '<p>아직 넣은 성적이 없습니다.</p>'}<button class="btn s w" data-a="ex-add">성적 더하기</button></section>
     ${gp ? `<section class="sec"><h2>내신</h2><p>${gpaText(gp, p)}</p></section>` : ''}
@@ -198,11 +197,12 @@ function trend(L) {
 }
 export function report(s) {
   const R = V.rep(), pr = prof(), N = KEYS.reduce((a, k) => a + R[k].n, 0), on = KEYS.filter((k) => R[k].enough), top = P.priorities(R, pr, 5), r = R[s], x = (p) => ((p - 1) / 4) * 100;
-  if (!on.length) return `<section class="sec"><h2>${N ? '조금만 더 풀면 리포트가 나옵니다' : '과목마다 10문항으로 진단합니다'}</h2><p style="margin:8px 0 14px">과목마다 10문항부터 단원, 유형, 난도, 시간, 함정을 뜯어봅니다. 하루에 한 과목씩 풀어도 됩니다.</p><ul class="bars">${KEYS.map((k) => `<li><span>${dot(k)}${nm(k)}</span><span class="tr"><i style="width:${Math.min(100, R[k].n * 10)}%"></i></span><span>${R[k].n} / 10문항</span></li>`).join('')}</ul><button class="btn r w" style="margin-top:16px" data-a="diag" data-s="${KEYS.find((k) => !R[k].enough)}">${nm(KEYS.find((k) => !R[k].enough))} ${10 - R[KEYS.find((k) => !R[k].enough)].n}문항 진단 시작</button></section>`;
+  if (!on.length) return `<section class="hero rh"><h2 class="big">${N ? '조금만 더 풀면 리포트가 나옵니다' : '과목마다 10문항으로 진단합니다'}</h2><p style="margin:8px 0 14px">과목마다 10문항부터 단원, 유형, 난도, 시간, 함정을 뜯어봅니다. 하루에 한 과목씩 풀어도 됩니다.</p><ul class="bars">${KEYS.map((k) => `<li><span>${dot(k)}${nm(k)}</span><span class="tr"><i style="width:${Math.min(100, R[k].n * 10)}%"></i></span><span>${R[k].n} / 10문항</span></li>`).join('')}</ul><button class="btn r w" style="margin-top:16px" data-a="diag" data-s="${KEYS.find((k) => !R[k].enough)}">${nm(KEYS.find((k) => !R[k].enough))} ${10 - R[KEYS.find((k) => !R[k].enough)].n}문항 진단 시작</button></section>`;
   const miss = KEYS.filter((k) => !R[k].enough), F = P.findings(r), bad = r.bad - r.quad.fastBad - r.quad.slowBad, bar = (t, n, max, txt) => `<li><span>${t}</span><span class="tr"><i style="width:${max ? Math.max(n ? 3 : 0, (n / max) * 100) : 0}%"></i></span><span>${txt}</span></li>`;
   const uRow = (u, btn) => `<li><div><strong>${esc(u.k)}</strong><small>${u.n}문항 중 ${u.ok}문항 맞힘. ${lag(u)} ${why(P.cause(u))}</small></div>${btn ? `<button class="btn s sm" data-a="unit" data-s="${s}" data-u="${esc(u.k)}">5문항</button>` : ''}</li>`;
   const tw = r.types.filter((t) => t.n >= 3 && t.lag < -0.06).slice(0, 4), sk = r.strong.slice(0, 3);
-  return `<section class="sec"><h2 class="big">${top.length ? `먼저 손볼 곳은 ${nm(top[0].s)} ‘${esc(top[0].u)}’입니다` : '뚜렷하게 약한 단원이 없습니다'}</h2><p>${num(N)}문항을 풀어 ${Math.round((KEYS.reduce((a, k) => a + R[k].ok, 0) / N) * 100)}%를 맞혔습니다.${top.length ? '' : ' 난도를 한 단계 올리거나 안 풀어 본 단원을 여세요.'}</p>
+  return `<section class="hero rh"><h2 class="big">${top.length ? `먼저 손볼 곳은 ${nm(top[0].s)} ‘${esc(top[0].u)}’입니다` : '뚜렷하게 약한 단원이 없습니다'}</h2><div class="seg" role="radiogroup" aria-label="과목">${KEYS.map((k) => `<button role="radio" aria-checked="${s === k}" data-a="set" data-v="rec" data-k="s" data-x="${k}">${sh(k)}</button>`).join('')}</div>${unitArt(s, r)}</section>
+    <section class="sec"><h2>먼저 손볼 순서</h2><p>${num(N)}문항을 풀어 ${Math.round((KEYS.reduce((a, k) => a + R[k].ok, 0) / N) * 100)}%를 맞혔습니다.${top.length ? '' : ' 난도를 한 단계 올리거나 안 풀어 본 단원을 여세요.'}</p>
     ${top.length ? `<ol class="list pri">${top.map((t, i) => `<li><div><strong>${dot(t.s)}${nm(t.s)} ${esc(t.u)}</strong><small>${t.n}문항 중 ${t.ok}문항 맞힘. ${why(t.why)} ${top.findIndex((y) => y.why.k === t.why.k) === i ? fix(t.why) : ''}</small></div><button class="btn s sm" data-a="unit" data-s="${t.s}" data-u="${esc(t.u)}">5문항</button></li>`).join('')}</ol><button class="btn r w" data-a="pl-make">${pr.plan?.g === state().grade ? '이 순서로 계획 다시 짜기' : '이 순서로 7일 계획 짜기'}</button>` : ''}</section>
     <section class="sec"><h2>과목마다 지금 자리</h2><p class="note">점은 절반쯤 맞힐 수 있는 난도, 띠는 그 범위입니다. 문항을 많이 풀수록 좁아집니다.</p><div class="pos5"><div class="pt" aria-hidden="true"><span></span><span class="tk">${[1, 2, 3, 4, 5].map((l) => `<i style="left:${x(l)}%">${l === 1 || l === 3 || l === 5 ? LEVELS[l].name : ''}</i>`).join('')}</span></div>${KEYS.map((k) => { const y = R[k], d = y.trend[5].pos != null && y.trend[4].pos != null ? y.trend[5].pos - y.trend[4].pos : 0; return `<button data-a="rp-s" data-x="${k}" aria-label="${nm(k)} 자세히 보기. ${y.enough ? `난도 ${f1(y.pos)}단계, ${y.n}문항 중 ${y.ok}문항 맞힘` : `${y.n}문항 풂`}"><span class="nm">${dot(k)}${nm(k)}</span><span class="tk">${y.enough ? `<i class="bd" style="left:${x(y.lo)}%;width:${x(y.hi) - x(y.lo)}%"></i><i class="dt" style="left:${x(y.pos)}%"></i>` : `<em>${10 - y.n}문항 더</em>`}</span><small>${y.n ? `${y.n}문항, ${Math.round(y.rate * 100)}% 맞힘${Math.abs(d) >= 0.1 ? `, 지난주보다 ${f1(Math.abs(d))}단계 ${d > 0 ? '오름' : '내림'}` : ''}` : '아직 안 풂'}</small></button>`; }).join('')}</div>${miss.length ? `<button class="btn s w" data-a="diag" data-s="${miss[0]}">${nm(miss[0])} ${10 - R[miss[0]].n}문항 진단하기</button>` : ''}</section>
     <section class="sec" id="rp-one"><h2>${nm(s)} 뜯어보기</h2><div class="seg" role="radiogroup" aria-label="과목">${KEYS.map((k) => `<button role="radio" aria-checked="${s === k}" data-a="set" data-v="rec" data-k="s" data-x="${k}">${sh(k)}</button>`).join('')}</div>
@@ -247,10 +247,11 @@ export function plan() {
   const pl = mine(), g = state().grade, ex = P.csat(g), st = P.stage(ex.weeks), t = dayKey(), names = ['개념 채우기', '유형 넓히기', '실전 감각'];
   const era = `<section class="sec"><h2>지금은 ${st.name} 시기</h2><p>${st.desc} 수능까지 ${num(ex.left)}일 남았습니다.</p><ol class="era" aria-label="수능까지의 시기">${names.map((n, i) => `<li class="${i < st.i ? 'on' : i === st.i ? 'now' : ''}" ${i === st.i ? 'aria-current="step"' : ''}>${n}</li>`).join('')}</ol></section>`;
   if (!pl) return `${era}<section class="sec"><h2>7일 공부계획</h2><p style="margin:8px 0 14px">요일마다 공부할 시간을 25분 안팎으로 나누고, 약한 단원을 이틀이나 사흘 간격으로 다시 넣습니다. 목표와 차이가 큰 과목에 시간을 더 줍니다.</p><p>지금 정한 시간은 한 주 ${hm(P.weekMin(prof()))}입니다.</p><div class="row-btns" style="margin-top:16px"><button class="btn r w" data-a="pl-make">7일 계획 만들기</button><button class="btn s w" data-a="jn-edit" data-x="4">공부 시간 바꾸기</button></div></section>`;
-  const k = P.kept(pl, t), D = pl.days.find((d) => d.d === day) || pl.days.find((d) => d.d === t) || pl.days[0], big = Math.max(60, ...pl.days.map((d) => d.blocks.reduce((a, b) => a + b.min, 0)));
+  const k = P.kept(pl, t), D = pl.days.find((d) => d.d === day) || pl.days.find((d) => d.d === t) || pl.days[0];
   day = D.d;
-  return `<section class="sec">${k.over ? `<h2>${md(pl.from)}부터 7일이 끝났습니다</h2><p>잡은 시간의 ${Math.round((k.rate || 0) * 100)}%를 지켰습니다. 그동안 푼 기록으로 다음 7일을 짭니다.</p><button class="btn r w" style="margin-top:12px" data-a="pl-make">다음 7일 계획 만들기</button>` : `<h2>${md(pl.from)}부터 ${md(pl.to)}까지</h2><p id="pl-sum">${sums(pl)}</p>${k.late ? `<div class="tip" style="margin-top:12px"><p>지난 할 일 ${k.late}개가 남았습니다. 오늘부터 다시 짜면 남은 날에 나누어 들어갑니다.</p><button class="btn" data-a="pl-make">오늘부터 다시 짜기</button></div>` : ''}`}
-    <div class="wk" role="radiogroup" aria-label="요일">${pl.days.map((d) => { const n = d.blocks.length, o = d.blocks.filter((b) => pl.done[b.id]).length; return `<button role="radio" aria-checked="${d.d === D.d}" data-a="pl-day" data-x="${d.d}" class="${d.d === t ? 'td' : ''}" aria-label="${md(d.d)} ${WD[d.wd]}요일${d.d === t ? ', 오늘' : ''}, ${n ? `할 일 ${n}개 중 ${o}개 끝냄` : '쉬는 날'}"><span class="st" style="height:${((d.blocks.reduce((a, b) => a + b.min, 0) / big) * 104).toFixed(0)}px">${d.blocks.map((b) => `<i data-seg="${b.id}" class="${pl.done[b.id] ? 'on' : ''}" style="flex-grow:${b.min};--c:${b.s ? SUBJECTS[b.s].color : 'var(--rose-t)'}"></i>`).join('')}</span><b>${WD[d.wd]}</b><small>${Number(d.d.slice(8))}</small></button>`; }).join('')}</div></section>
+  const w = weekModel();
+  return `<section class="hero wh">${k.over ? `<h2>${md(pl.from)}부터 7일이 끝났습니다</h2><p>잡은 시간의 ${Math.round((k.rate || 0) * 100)}%를 지켰습니다. 그동안 푼 기록으로 다음 7일을 짭니다.</p><button class="btn r w" style="margin-top:12px" data-a="pl-make">다음 7일 계획 만들기</button>` : `<h2>${md(pl.from)}부터 ${md(pl.to)}까지</h2><p id="pl-sum">${sums(pl)}</p>${k.late ? `<div class="tip" style="margin-top:12px"><p>지난 할 일 ${k.late}개가 남았습니다. 오늘부터 다시 짜면 남은 날에 나누어 들어갑니다.</p><button class="btn" data-a="pl-make">오늘부터 다시 짜기</button></div>` : ''}`}
+    ${skins.week(w)}</section>
     <section class="sec day"><h2>${D.d === t ? '오늘' : `${md(D.d)} ${WD[D.wd]}요일`} ${D.blocks.length ? hm(D.blocks.reduce((a, b) => a + b.min, 0)) : '쉬는 날'}</h2>${D.blocks.length ? `<ul class="pb">${D.blocks.map((b) => row(pl, b)).join('')}</ul><p class="note">할 일 이름을 누르면 다른 날로 옮기거나 뺄 수 있습니다. 왼쪽 칸은 앱 밖에서 공부했을 때 직접 칠하세요.</p>` : '<p>공부 시간을 0분으로 정한 날입니다. 푹 쉬세요.</p>'}</section>
     <section class="sec"><div class="row-btns"><button class="btn s" data-a="pl-make">오늘부터 다시 짜기</button><button class="btn s" data-a="jn-edit" data-x="4">공부 시간 바꾸기</button></div></section>${era}`;
 }
@@ -259,20 +260,72 @@ function toggle(id, b) {
   const pl = mine(), on = !pl.done[id]; pl.done[id] = on ? Date.now() : 0; put('plan'); // 0으로 남겨야 다른 기기의 옛 표시가 되살아나지 않는다
   b.setAttribute('aria-pressed', on); $(`[data-seg="${id}"]`)?.classList.toggle('on', on);
   if ($('#pl-sum')) $('#pl-sum').innerHTML = sums(pl);
+  if (on && sel === id) sel = '';
+  const m = todayModel(); skins.ticked(m, weekModel()); $$('[data-a=tk]').forEach((e) => e.setAttribute('aria-pressed', e.dataset.id === m.sel)); if ($('.th .todo')) $('.th .todo').outerHTML = m.todo;
 }
-/** 오늘 탭 맨 위: 남은 날, 오늘 할 일 */
-export function strip() {
-  const pl = mine(), t = dayKey(), ex = P.csat(state().grade), d = pl?.days.find((x) => x.d === t), o = any() ? look() : null;
-  const odds = o?.all?.cut ? `<span>목표 가능성 <b>${range(o.all)}</b></span>` : '<span></span>', chev = icon('go');
-  if (!any() && !pl) return `<button class="dline" data-a="jn-open"><b>수능까지 ${num(ex.left)}일</b><span>목표 넣고 계획 받기</span>${chev}</button>`;
-  const top = `<button class="dline" data-a="rec-go" data-x="goal"><b>수능까지 ${num(ex.left)}일</b>${odds}${chev}</button>`;
-  if (!d) return `${top}<div class="todo"><div><strong>${pl ? '지난 7일이 끝났습니다' : '7일 공부계획이 아직 없습니다'}</strong><small>${pl ? '그동안 푼 기록으로 다음 계획을 짭니다' : '약한 단원과 목표에 맞춰 짜 드립니다'}</small></div><button class="btn sm" data-a="pl-make">계획 만들기</button></div>`;
-  if (!d.blocks.length) return `${top}<div class="todo"><div><strong>오늘은 쉬는 날입니다</strong><small>계획에서 0분으로 정했습니다</small></div><button class="btn s sm" data-a="rec-go" data-x="plan">계획 보기</button></div>`;
-  const n = d.blocks.filter((b) => pl.done[b.id]).length, nx = nextBlock();
-  return `${top}<div class="todo"><button class="prg" data-a="rec-go" data-x="plan" aria-label="오늘 할 일 ${d.blocks.length}개 중 ${n}개 끝냄. 계획 보기"><span>${d.blocks.map((b) => `<i class="${pl.done[b.id] ? 'on' : ''}"></i>`).join('')}</span><small>${d.blocks.length}개 중 ${n}개 끝냄</small></button>${nx ? `<div><strong>${nx.s ? dot(nx.s) : ''}${esc(title(nx))}</strong><small>${desc(nx)}</small></div><button class="btn sm" data-a="pl-go" data-id="${nx.id}">시작</button>` : '<div><strong>오늘 계획을 모두 끝냈습니다</strong><small>더 풀고 싶으면 아래에서 뽑으세요</small></div><button class="btn s sm" data-a="rec-go" data-x="plan">내일 보기</button>'}</div>`;
+/** 오늘 탭 맨 위: 수능까지 남은 날과 목표 가능성 */
+function dline() {
+  const ex = P.csat(state().grade), o = any() ? look() : null, chev = icon('go');
+  if (!any() && !mine()) return `<button class="dline" data-a="jn-open"><b>수능까지 ${num(ex.left)}일</b><span>목표 넣고 계획 받기</span>${chev}</button>`;
+  return `<button class="dline" data-a="rec-go" data-x="goal"><b>수능까지 ${num(ex.left)}일</b><span>${o?.all?.cut ? `목표 가능성 <b>${range(o.all)}</b>` : ''}</span>${chev}</button>`;
+}
+/** 고른 할 일(없으면 다음 할 일) 상자 */
+function todo(id) {
+  const pl = mine(), d = today(), box = (t, m, b) => `<div class="todo"><div><strong>${t}</strong><small>${m}</small></div>${b}</div>`;
+  if (!pl && !any()) return '';
+  if (!d) return box(pl ? '지난 7일이 끝났습니다' : '7일 공부계획이 아직 없습니다', pl ? '그동안 푼 기록으로 다음 계획을 짭니다' : '약한 단원과 목표에 맞춰 짜 드립니다', '<button class="btn sm" data-a="pl-make">계획 만들기</button>');
+  if (!d.blocks.length) return box('오늘은 쉬는 날입니다', '계획에서 0분으로 정했습니다', '<button class="btn s sm" data-a="rec-go" data-x="plan">계획 보기</button>');
+  const n = d.blocks.filter((b) => pl.done[b.id]).length, x = d.blocks.find((b) => b.id === id) || nextBlock();
+  return `<div class="todo"><button class="prg" data-a="rec-go" data-x="plan" aria-label="오늘 할 일 ${d.blocks.length}개 중 ${n}개 끝냄. 계획 보기"><small>오늘 ${d.blocks.length}개 중 ${n}개 끝냄</small><small>계획 보기</small></button>${x ? `<div><strong>${esc(title(x))}</strong><small>${desc(x)}</small><small>${pl.done[x.id] ? '끝낸 일입니다. 한 번 더 풀 수 있습니다.' : say(x)}</small></div><button class="btn sm" data-a="pl-go" data-id="${x.id}">시작</button>` : '<div><strong>오늘 계획을 모두 끝냈습니다</strong><small>더 풀고 싶으면 아래에서 고르세요</small></div><button class="btn s sm" data-a="rec-go" data-x="plan">내일 보기</button>'}</div>`;
 }
 
+// ── 인터페이스마다 다른 큰 그림에 넘겨줄 값 ─────────────────────────
+let sel = '', selU = '';
+const short = (b) => (b.k === 'rev' ? '오늘 복습' : b.k === 'weak' || b.k === 'next' ? b.u[0] : P.KIND[b.k]);
+const item = (pl, b) => ({ id: b.id, s: b.s, t: short(b), min: b.min, done: !!pl.done[b.id] });
+const today = () => mine()?.days.find((x) => x.d === dayKey());
+/** 오늘 공부한 구간(하루 가운데 분). 푼 기록은 문항마다 쓴 시간으로, 직접 표시한 할 일은 잡은 시간만큼 */
+function study() {
+  const t0 = new Date(new Date().setHours(0, 0, 0, 0)).getTime(), out = []; let end = Infinity;
+  for (const r of me().rec.filter((x) => x[0] >= t0).reverse()) { const b = Math.min(r[0], end), a = Math.max(t0, b - Math.max(5, r[5] || 0) * 1000); if (b <= t0) break; out.push([r[2], a, b]); end = a; }
+  const pl = mine(); let e = Infinity;
+  for (const b of (today()?.blocks || []).filter((x) => pl.done[x.id]).sort((x, y) => pl.done[y.id] - pl.done[x.id])) {
+    const z = Math.min(pl.done[b.id], e), a = Math.max(t0, z - b.min * 60e3), did = out.reduce((n, [s, x, y]) => n + ((!b.s || s === b.s) && y > a && x < z ? Math.min(y, z) - Math.max(x, a) : 0), 0);
+    if (did < (z - a) * 0.15 && z > t0) { out.push([b.s, a, z]); e = a; }
+  }
+  return out.map(([s, a, b]) => ({ s, a: (a - t0) / 60e3, b: (b - t0) / 60e3 })).sort((x, y) => x.a - y.a);
+}
+export function todayModel() {
+  const pl = mine(), L = (today()?.blocks || []).map((b) => item(pl, b)), n = new Date(), o = look(), quick = {}, nx = nextBlock();
+  if (!L.some((b) => b.id === sel)) sel = nx?.id || '';
+  for (const r of me().rec) if (dayKey(new Date(r[0])) === dayKey()) quick[r[2]] = (quick[r[2]] || 0) + 1;
+  const sum = (f) => L.reduce((a, b) => a + (f(b) ? b.min : 0), 0), done = L.filter((b) => b.done).length, p = prof();
+  return { date: { m: n.getMonth() + 1, d: n.getDate(), wd: (n.getDay() + 6) % 7 }, blocks: L, sel, by: o?.by || {}, odds: any() && o?.all?.cut ? o.all : null, name: p.univ ? `${p.univ} ${p.major}`.trim() : '목표 등급 평균', min: sum(() => 1), doneMin: sum((b) => b.done), study: study(), quick,
+    week: pl ? blocks(pl).filter((b) => pl.done[b.id]).map((b) => b.s) : [], memo: !L.length ? '오늘은 가볍게 다섯 문항!' : done === L.length ? '오늘 칸을 다 채웠다!' : done ? `${done}개 끝. 다음은 ${nx.s ? sh(nx.s) : '복습'}!` : '첫 칸부터 색칠하러 가자.', top: dline(), todo: todo(sel) };
+}
+function weekModel() {
+  const pl = mine(), t = dayKey(); if (!pl) return null;
+  return { sel: day, days: pl.days.map((d) => { const n = d.blocks.length, o = d.blocks.filter((b) => pl.done[b.id]).length; return { d: d.d, wd: d.wd, num: Number(d.d.slice(8)), today: d.d === t, past: d.d < t, min: d.blocks.reduce((a, b) => a + b.min, 0), set: prof().week[d.wd], say: `${md(d.d)} ${WD[d.wd]}요일${d.d === t ? ', 오늘' : ''}, ${n ? `할 일 ${n}개 중 ${o}개 끝냄` : '쉬는 날'}`, blocks: d.blocks.map((b) => item(pl, b)) }; }) };
+}
+/** 리포트의 큰 그림에 세울 단원 여섯 개: 약한 단원을 먼저 넣고, 나머지는 많이 푼 순서 */
+function unitArt(s, r) {
+  if (!r.enough) return `<p>${jo(nm(s), '은', '는')} 아직 ${r.n}문항을 풀었습니다. 10문항부터 단원마다 견줄 수 있습니다.</p><button class="btn w" data-a="diag" data-s="${s}">${nm(s)} ${10 - r.n}문항 진단하기</button>`;
+  const W = r.weak.slice(0, 3), U = [...W, ...r.units.filter((u) => !W.includes(u)).sort((a, b) => b.n - a.n).slice(0, 6 - W.length)].sort((a, b) => a.k.localeCompare(b.k, 'ko')), lv = Object.fromEntries(U.map((u) => [u.k, [0, 0, 0, 0, 0].map(() => [0, 0])]));
+  for (const x of me().rec) if (x[2] === s && lv[x[7]]) { lv[x[7]][x[3] - 1][0] += x[4]; lv[x[7]][x[3] - 1][1]++; }
+  if (!U.some((u) => u.k === selU)) selU = (W[0] || U[0]).k;
+  return `${skins.report({ s, sel: selU, U: U.map((u) => ({ k: u.k, n: u.n, ok: u.ok, rate: u.ok / u.n, weak: r.weak.includes(u), lv: lv[u.k] })) })}<div class="ud" aria-live="polite">${unitBox(s, U.find((u) => u.k === selU))}</div>`;
+}
+const unitBox = (s, u) => `<div><strong>${esc(u.k)}</strong><small>${u.n}문항 중 ${u.ok}문항 맞힘. ${lag(u)} ${why(P.cause(u))}</small></div><button class="btn sm" data-a="unit" data-s="${s}" data-u="${esc(u.k)}">5문항</button>`;
+/** 할 일을 다른 날로 옮긴다 */
+export function moveBlock(id, to) {
+  const pl = mine(), [b, at] = find(id), d = pl?.days.find((x) => x.d === to); if (!b || !d || d === at) return;
+  at.blocks = at.blocks.filter((x) => x !== b); d.blocks.push(b); put('plan'); const y = scrollY; V.repaint(); scrollTo(0, y); toast(`${md(to)}로 옮겼어요.`);
+}
+skins.link({ turn: (v) => { extra = v; return look({ extra: v }).all; }, setDay: (wd, v) => { prof().week[wd] = v; put('week'); }, move: moveBlock });
+
 export const actions = {
+  tk: (d) => { sel = d.id; $$('[data-a=tk]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === sel)); $('.th .todo').outerHTML = todo(sel); },
+  uh: (d) => { selU = d.u; const u = V.rep()[V.recS()].units.find((x) => x.k === selU); $$('[data-a=uh]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.u === selU)); $('.ud').innerHTML = unitBox(V.recS(), u); const n = $('[data-un]'); if (n) n.textContent = selU; },
   'jn-open': () => openJoin(1),
   'jn-edit': (d) => openJoin(Number(d.x), true),
   'jn-back': () => { if (J.one || J.step === 1) { J.step = 0; J.one = false; J.ex = null; } else J.step--; V.repaint(); scrollTo(0, 0); },
@@ -294,7 +347,7 @@ export const actions = {
     const { v } = await ask(title(b), `<p>${desc(b)}</p><p class="note">다른 날로 옮기기</p><div class="mv">${pl.days.map((x) => `<button class="btn s sm" value="${x.d}" ${x.d === at.d || x.d < dayKey() ? 'disabled' : ''}>${WD[x.wd]} ${Number(x.d.slice(8))}</button>`).join('')}</div>`, [['go', '지금 시작'], ['del', '계획에서 빼기', 's'], ['', '닫기', 's']]);
     if (v === 'go') return V.start(b.id);
     if (v === 'del') { at.blocks = at.blocks.filter((x) => x !== b); delete pl.done[b.id]; toast('계획에서 뺐어요.'); }
-    else if (/^\d{4}-/.test(v)) { at.blocks = at.blocks.filter((x) => x !== b); pl.days.find((x) => x.d === v).blocks.push(b); toast(`${md(v)}로 옮겼어요.`); }
+    else if (/^\d{4}-/.test(v)) return moveBlock(b.id, v);
     else return;
     put('plan'); const y = scrollY; V.repaint(); scrollTo(0, y);
   },

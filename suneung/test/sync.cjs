@@ -26,7 +26,7 @@ const done = [], bad = [], ok = (c, t) => (c ? done : bad).push(t);
   const ready = (p) => p.waitForFunction(() => { const g = document.querySelector('.go'); return g && !g.disabled; });
   const one = async (p, slot) => { await p.click(`.slot[data-s=${slot}]`); await p.click('[data-k=n][data-x="3"]'); await p.click('.go'); await p.waitForSelector('.ch, #dlg[open] [value=new]'); const asked = !!(await p.$('#dlg[open] [value=new]')); if (asked) { await p.click('#dlg [value=new]'); await p.waitForSelector('.ch'); } return asked; };
 
-  const A = await device(); await A.p.goto('http://localhost:8770/'); await A.p.click('.first [data-g="1"]'); await A.p.fill('[data-p=school]', '가람고'); await A.p.press('[data-p=school]', 'Tab'); await A.p.click('[data-a=jn-skip]'); await ready(A.p); await A.p.waitForTimeout(500);
+  const A = await device(); await A.p.goto('http://localhost:8770/'); await A.p.click('.first [data-g="1"]'); await A.p.click('[data-a=sk][data-x=planner]'); await A.p.click('[data-a=sk-ok]'); await A.p.fill('[data-p=school]', '가람고'); await A.p.press('[data-p=school]', 'Tab'); await A.p.click('[data-a=jn-skip]'); await ready(A.p); await A.p.waitForTimeout(500);
   await one(A.p, 'soc'); await A.p.click('.ch >> nth=1'); await A.p.click('[data-a=q-grade]'); await A.p.waitForSelector('#exp h3');
   await A.p.click('#lec [data-a=v-toggle]'); await A.p.waitForTimeout(400); ok((await A.p.evaluate(() => window.__said[0]))?.[0] === 'ko', '강의를 한국어 음성으로 읽음');
   ok(await A.p.$('#lec .steps .on'), '읽는 줄에 맞춰 단계 표시'); await A.p.click('[data-a=q-leave]'); await A.p.waitForTimeout(200); ok(await A.p.evaluate(() => window.__on) === 0, '나가면 음성이 멈춤');
@@ -34,7 +34,7 @@ const done = [], bad = [], ok = (c, t) => (c ? done : bad).push(t);
   const n = writes.length; await A.flush(); ok(writes.length === n, '바뀐 것이 없으면 다시 쓰지 않음');
 
   const B = await device(); await B.p.goto('http://localhost:8770/'); await B.p.waitForTimeout(900); let s = await B.st(); ok(s.grade === 1 && s.per[1].rec.length === 1, `새 기기에서 기록을 받음(${s.grade}, ${s.per[1].rec.length})`);
-  ok(s.prof.school === '가람고' && !(await B.p.$('.join')), '새 기기에서 학교 정보를 받고 다시 묻지 않음'); if (await B.p.$('.first [data-g="1"]')) await B.p.click('.first [data-g="1"]'); await ready(B.p);
+  ok(s.prof.school === '가람고' && !(await B.p.$('.join')), '새 기기에서 학교 정보를 받고 다시 묻지 않음'); if (await B.p.$('.first [data-g="1"]')) await B.p.click('.first [data-g="1"]'); if (await B.p.$('[data-a=sk-ok]')) await B.p.click('[data-a=sk-ok]'); ok((await B.st()).opt.skin === 'planner' && !(await B.p.$('.skins')), '고른 인터페이스가 새 기기에도'); await ready(B.p);
   ok(await one(B.p, 'sci'), '다른 기기에서 풀던 세트를 이어 풀지 물음'); await B.p.click('.ch >> nth=1'); await B.p.click('[data-a=q-grade]'); await B.p.waitForSelector('#exp h3'); await B.p.click('[data-a=q-leave]'); await B.flush();
   await A.p.reload(); await A.p.waitForTimeout(900); s = await A.st(); ok(s.per[1].rec.length === 2, `두 기기 기록이 합쳐짐(${s.per[1].rec.length})`);
   // 한 기기에서 지운 기록이 다른 기기에서 되살아나지 않는지
@@ -46,11 +46,11 @@ const done = [], bad = [], ok = (c, t) => (c ? done : bad).push(t);
 
   // 문제를 푸는 도중 계정 기록이 도착해도 칠한 답이 남는다
   await ready(B.p); await one(B.p, 'soc'); await B.p.click('.ch >> nth=2'); await B.p.waitForTimeout(400); await B.flush();
-  const D = await device({ slow: 1500 }); await D.p.goto('http://localhost:8770/'); await D.p.click('.first [data-g="1"]'); await D.p.click('[data-a=jn-skip]'); await ready(D.p); await one(D.p, 'sci'); await D.p.waitForTimeout(1800); await D.p.click('.ch >> nth=3'); await D.p.waitForTimeout(400);
+  const D = await device({ slow: 1500 }); await D.p.goto('http://localhost:8770/'); await D.p.click('.first [data-g="1"]'); await D.p.click('[data-a=sk-ok]'); await D.p.click('[data-a=jn-skip]'); await ready(D.p); await one(D.p, 'sci'); await D.p.waitForTimeout(1800); await D.p.click('.ch >> nth=3'); await D.p.waitForTimeout(400);
   s = await D.st(); const kept = Object.values(s.per[1].cur).filter((q) => !q.end); ok(kept.length === 1 && Object.values(kept[0].ans).includes(3) && kept[0].items[0][0] === 'sci', `도중에 합쳐져도 풀던 답이 남음(${kept.map((q) => q.k + JSON.stringify(q.ans))})`);
   await D.p.reload(); await D.p.waitForSelector('.ch[aria-checked=true]'); ok(true, '새로 고쳐도 답이 남음');
 
-  const C = await device({ fail: true }); await C.p.goto('http://localhost:8770/'); await C.p.click('.first [data-g="2"]'); await C.p.click('[data-a=jn-skip]'); await ready(C.p); await C.p.waitForTimeout(500); await C.flush(); ok(!wrong.length && (await C.st()).grade === 2, '저장소를 못 읽으면 덮어쓰지 않고 이 기기에만 저장');
+  const C = await device({ fail: true }); await C.p.goto('http://localhost:8770/'); await C.p.click('.first [data-g="2"]'); await C.p.click('[data-a=sk-ok]'); await C.p.click('[data-a=jn-skip]'); await ready(C.p); await C.p.waitForTimeout(500); await C.flush(); ok(!wrong.length && (await C.st()).grade === 2, '저장소를 못 읽으면 덮어쓰지 않고 이 기기에만 저장');
   const err = [...A.err, ...B.err, ...C.err, ...D.err]; ok(!err.length, `화면 오류 없음 ${err.join(' | ')}`);
   console.log(`통과 ${done.length}, 실패 ${bad.length}`); bad.forEach((t) => console.log('  실패:', t)); await b.close(); process.exit(bad.length ? 1 : 0);
 })().catch((e) => { console.log('멈춤', e.message.split('\n')[0], bad); process.exit(1); });

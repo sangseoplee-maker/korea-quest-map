@@ -300,7 +300,7 @@ async function see(n) {
 
 async function report() {
   const { q } = cur, R = ['정답이 틀린 것 같아요', '문제나 지문에 틀린 곳이 있어요', '해설이 이상해요', '난도가 맞지 않아요', '음성이 이상해요'];
-  const { v, el } = await ask('문항 신고', `<fieldset><legend>어떤 점이 이상한가요?</legend>${R.map((t, i) => `<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="radio" name="why" value="${i}" ${i ? '' : 'checked'} style="width:22px;height:22px;accent-color:var(--rose)">${t}</label>`).join('')}</fieldset><label class="f">덧붙일 말<textarea name="memo" rows="3" maxlength="500"></textarea></label>`, [['send', '신고 저장', 'r'], ['', '취소', 's']]);
+  const { v, el } = await ask('문항 신고', `<fieldset><legend>어떤 점이 이상한가요?</legend>${R.map((t, i) => `<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="radio" name="why" value="${i}" ${i ? '' : 'checked'} style="width:22px;height:22px;accent-color:var(--pri)">${t}</label>`).join('')}</fieldset><label class="f">덧붙일 말<textarea name="memo" rows="3" maxlength="500"></textarea></label>`, [['send', '신고 저장', 'r'], ['', '취소', 's']]);
   if (v !== 'send') return;
   const f = $('form', el);
   state().reports.push({ t: Date.now(), g: q.g, s: q.s, id: q.id, u: q.unit, y: q.type, why: R[f.why.value], memo: f.memo.value.trim() });

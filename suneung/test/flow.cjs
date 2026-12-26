@@ -1,6 +1,7 @@
-// 화면 흐름 시험(390×844, 밝은·어두운 모드). 사용: node test/flow.cjs <light|dark> <A|B|C|D> — app/을 http://localhost:8770 에 띄운 뒤
+// 화면 흐름 시험(390×844, 밝은·어두운 모드). 사용: node test/flow.cjs <light|dark> <A|B|C|D|E> — app/을 http://localhost:8770 에 띄운 뒤
 const { chromium } = require('playwright');
 const [, , scheme = 'light', part = 'A', shots = ''] = process.argv, BASE = 'http://localhost:8770/', done = [], bad = [];
+const SKIN = { light: { A: 'shelf', B: 'track', C: 'planner', D: 'dial', E: 'shelf' }, dark: { A: 'dial', B: 'planner', C: 'track', D: 'shelf', E: 'planner' } }[scheme][part]; // 부분마다 다른 인터페이스로 돌린다
 const ok = (c, t) => { (c ? done : bad).push(t); };
 (async () => {
   const b = await chromium.launch(), c = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme, hasTouch: true }), p = await c.newPage(), err = []; p.setDefaultTimeout(9000);
@@ -18,11 +19,11 @@ const ok = (c, t) => { (c ? done : bad).push(t); };
     const r = await p.evaluate(() => {
       const root = document.querySelector('#dlg[open]') || document.querySelector('#quiz:not([hidden])') || document.body, small = [], low = [];
       const vis = (e) => { const b = e.getBoundingClientRect(); return b.width && b.height && getComputedStyle(e).visibility !== 'hidden'; };
-      for (const e of root.querySelectorAll('button,select,input:not([type=radio]):not([type=checkbox]):not([type=range]),summary')) if (vis(e)) { const r = e.getBoundingClientRect(); if (r.height < 43.5 || r.width < 40) small.push(`${e.className || e.tagName}:${e.textContent.trim().slice(0, 12)} ${Math.round(r.width)}×${Math.round(r.height)}`); }
+      for (const e of root.querySelectorAll('button,select,input:not([type=radio]):not([type=checkbox]):not([type=range]),summary')) if (vis(e) && !e.closest('[inert]')) { const r = e.getBoundingClientRect(); if (r.height < 43.5 || r.width < 40) small.push(`${e.className || e.tagName}:${e.textContent.trim().slice(0, 12)} ${Math.round(r.width)}×${Math.round(r.height)}`); }
       const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), rgb = (s) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = s; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data]; };
       const lum = (c) => { const f = c.slice(0, 3).map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
       const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
-      while ((n = tw.nextNode())) { const e = n.parentElement; if (!n.data.trim() || !vis(e) || e.closest('svg,.katex,.sr,.skip,:disabled,.boot,[inert],script,style')) continue; let q = e, bg = [255, 255, 255, 0]; while (q) { const c = rgb(getComputedStyle(q).backgroundColor); if (c[3] > 200) { bg = c; break; } q = q.parentElement; } const a = lum(rgb(getComputedStyle(e).color)), d = lum(bg), k = (Math.max(a, d) + .05) / (Math.min(a, d) + .05); if (k < 4.5) low.push(`${n.data.trim().slice(0, 14)} ${k.toFixed(1)}`); }
+      while ((n = tw.nextNode())) { const e = n.parentElement; if (!n.data.trim() || !vis(e) || e.closest('svg,.katex,.sr,.skip,:disabled,.boot,[inert],script,style')) continue; let q = e, bg = [255, 255, 255, 0]; while (q) { const c = rgb(getComputedStyle(q).backgroundColor); if (c[3] > 200) { bg = c; break; } if (q.matches('#tabs [aria-current]')) { const t = rgb(getComputedStyle(q.parentElement, '::before').backgroundColor); if (t[3] > 200) { bg = t; break; } } q = q.parentElement; } const a = lum(rgb(getComputedStyle(e).color)), d = lum(bg), k = (Math.max(a, d) + .05) / (Math.min(a, d) + .05); if (k < 4.5) low.push(`${n.data.trim().slice(0, 14)} ${k.toFixed(1)}`); }
       return { small: [...new Set(small)].slice(0, 6), low: [...new Set(low)].slice(0, 6) };
     });
     ok(!r.small.length, `${t} 누를 곳 44px ${r.small.join(' | ')}`); ok(!r.low.length, `${t} 명암비 4.5 ${r.low.join(' | ')}`);
@@ -35,7 +36,7 @@ const ok = (c, t) => { (c ? done : bad).push(t); };
   const ready = () => p.waitForFunction(() => { const g = document.querySelector('.go'); return g && !g.disabled; });
 
   await p.goto(BASE); await p.waitForSelector('.first'); await over('첫 화면'); await audit('첫 화면');
-  await p.click('.first [data-g="1"]'); if (part !== 'D') await p.click('[data-a=jn-skip]'); if (part !== 'D') await ready(); if (part !== 'D') await over('오늘'); if (part !== 'D') await audit('오늘'); await snap('today', 1);
+  await p.click('.first [data-g="1"]'); await p.waitForSelector('.skins'); await over('인터페이스 고르기'); await audit('인터페이스 고르기'); await p.click(`[data-a=sk][data-x=${SKIN}]`); await audit(`고르기(${SKIN})`); await p.click('[data-a=sk-ok]'); ok((await st()).opt.skin === SKIN && (await p.evaluate(() => document.documentElement.dataset.skin)) === SKIN, `${SKIN} 고름`); if (part !== 'D') await p.click('[data-a=jn-skip]'); if (part !== 'D') await ready(); if (part !== 'D') await over('오늘'); if (part !== 'D') await audit('오늘'); await snap('today', 1);
   if (part === 'D') {
     // 가입 정보 → 가능성 → 계획 → 풀기 → 리포트 → 고치기·지우기
     const P = () => st().then((s) => s.prof), text = (q) => p.textContent(q);
@@ -71,6 +72,39 @@ const ok = (c, t) => { (c ? done : bad).push(t); };
     ok(!(await p.$('#view b:text-is("한빛고")')), '적은 글은 글자 그대로'); await p.click('[data-a=rec-mode][data-x=goal]'); await p.click('[data-a=ex-add]'); ok(!/10월/.test(await p.$eval('[data-p=exam]', (e) => e.selectedOptions[0].textContent)), '아직 안 넣은 시험을 먼저'); await p.fill('[data-p="ex.math.v"]', '66'); await p.click('[data-a=jn-next]'); await p.waitForSelector('#dlg[open]'); await audit('다시 짜기'); await p.click('#dlg [value=""]'); ok((await P()).exams.length === 2 && (await P()).exams[1].s.kor, '시험 순서대로 정리');
     await p.click('[data-a=ex-edit] >> nth=1'); await p.click('#dlg [value=del]'); await p.waitForTimeout(150); pr = await P(); ok(pr.exams.length === 1 && pr.gone.length === 1, '성적 지우기'); await p.reload(); await p.click('#tabs [data-x=record]'); await p.click('[data-a=rec-mode][data-x=goal]'); await p.click('[data-a=gl-wipe]'); await p.click('#dlg [value=go]'); await p.waitForTimeout(150); pr = await P(); ok(!pr.school && !pr.exams.length && !pr.plan && (await st()).per[1].rec.length > 200, '목표 정보 지우기(푼 기록은 남음)'); await over('목표(빈)'); await audit('목표(빈)');
     await p.click('#tabs [data-x=today]'); ok(/목표 넣고 계획 받기/.test(await text('.dline')), '오늘 탭에서 다시 넣을 수 있음'); await p.click('.dline'); await p.click('[data-a=jn-skip]'); ok(await p.isVisible('.machine'), '나중에를 누르면 바로 자판기');
+  } else if (part === 'E') {
+    // 인터페이스 바꾸기: 그만두기, 바꾸기, 네 가지마다 모든 화면
+    const skin = () => p.evaluate(() => document.documentElement.dataset.skin), text = (q) => p.textContent(q), P = () => st().then((s) => s.prof), first = await skin();
+    await p.click('[data-a=sk-open]'); await p.waitForSelector('.skins'); ok(!(await p.isVisible('#tabs')), '고르는 동안 탭을 숨김'); await p.click('[data-a=sk][data-x=dial]'); ok((await skin()) === 'dial' && (await st()).opt.skin === first, '눌러 보기만 하면 저장하지 않음');
+    for (const v of ['report', 'plan', 'goal', 'solve', 'today']) { await p.click(`[data-a=sk-v][data-x=${v}]`); ok(await p.evaluate((v) => document.querySelector(`.skx .on`).dataset.v === v && document.querySelector('.pv.big').shadowRoot.querySelector('.pvw').textContent.length > 40, v), `미리보기 ${v}`); }
+    await p.click('[data-a=sk-no]'); ok((await skin()) === first && (await p.isVisible('.machine')), '그만두면 그대로');
+    await p.evaluate(async () => {
+      const S = await import('/js/store.js'), D = await import('/js/data.js'), C = await import('/js/core.js'), L = await import('/js/plan.js'), r = C.rng(5), now = Date.now(), s0 = S.state();
+      for (const s of C.SUBJECT_KEYS) { const m = await D.meta(s, 1), w = m.c_u[m.n >> 1], B = [...Array(m.n).keys()].filter((q) => m.c_u[q] === w); for (let k = 0; k < 60; k++) { const j = k % 5 ? Math.floor(r() * m.n) : B[(k / 5) % B.length], ok = k % 5 && r() < .7 ? 1 : 0; s0.per[1].rec.push([now - (60 - k) * 5 * 36e5, m.c_i[j], s, m.c_l[j], ok, 60, ok ? '' : '조건 누락', m.unit[m.c_u[j]]]); } }
+      S.save(true);
+    });
+    await p.reload(); await p.click('#tabs [data-x=record]'); await p.click('[data-a=rec-mode][data-x=goal]'); await p.click('[data-a=gl-open], [data-a=jn-open]'); await p.waitForSelector('.join'); await p.fill('[data-p=school]', '가람고등학교'); await p.click('[data-a=jn-next]'); for (const s of ['kor', 'math', 'eng', 'soc', 'sci']) await p.fill(`[data-p="ex.${s}.v"]`, '72'); await p.press('[data-p="ex.sci.v"]', 'Tab'); await p.click('[data-a=jn-next]'); await p.fill('[data-p=univ]', '아무대학교'); await p.fill('[data-p=major]', '아무학과'); await p.click('[data-a=jn-all][data-x="2"]'); await p.click('[data-a=jn-next]'); await p.click('[data-a=jn-next]'); await p.click('[data-a=pl-make]'); await p.waitForSelector('.pb');
+    for (const k of ['shelf', 'track', 'planner', 'dial']) {
+      await p.click('#tabs [data-x=today]'); await p.click('[data-a=sk-open]'); await p.click(`[data-a=sk][data-x=${k}]`); await p.click('[data-a=sk-ok]'); ok((await skin()) === k && (await st()).opt.skin === k && (await P()).plan, `${k}로 바꿔도 기록이 남음`);
+      await p.waitForTimeout(500); await over(`${k} 오늘`); await audit(`${k} 오늘`); await snap(`${k}-today`, 1);
+      await p.click('[data-a=tk] >> nth=1'); const two = (await P()).plan.days[0].blocks[1]; ok((await p.getAttribute('.todo [data-a=pl-go]', 'data-id')) === two.id, `${k} 할 일 고르기`);
+      if (k === 'dial') { const a = await text('[data-odds]'); await p.focus('.knob'); for (let i = 0; i < 8; i++) await p.keyboard.press('ArrowUp'); ok((await text('.kn output')) === '2시간 더' && (await text('[data-odds]')) !== a, '손잡이로 가능성 다시 셈'); const b = await p.locator('.knob').boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + 8); await p.mouse.down(); await p.mouse.up(); ok(/1시간 30분/.test(await text('.kn output')), '손잡이를 눌러 맞추기'); }
+      if (k === 'planner') { await p.click('.pts .ckb >> nth=0'); ok(!/^0분/.test(await text('.ten p')), '확인하면 시간표가 칠해짐'); await p.click('.pts .ckb >> nth=0'); }
+      if (k === 'track') { await p.click('.lane[data-s=math]'); ok((await p.getAttribute('.rh [data-x=math]', 'aria-checked')) === 'true', '레인에서 수학 리포트로'); }
+      await p.click('#tabs [data-x=record]');
+      for (const v of ['deep', 'goal', 'plan', 'subj']) {
+        await p.click(`[data-a=rec-mode][data-x=${v}]`); await p.waitForTimeout(350); await over(`${k} 기록 ${v}`); await audit(`${k} 기록 ${v}`); await snap(`${k}-${v}`, 1);
+        if (v === 'deep') { const u = await p.getAttribute('[data-a=uh] >> nth=2', 'data-u'); await p.click('[data-a=uh] >> nth=2'); ok((await text('.ud strong')) === u, `${k} 단원 누르기`); }
+        if (v === 'plan') {
+          await p.click('[data-a=pl-day] >> nth=1'); ok(/내일|27|\d/.test(await text('.day h2')), `${k} 요일 고르기`);
+          if (k === 'planner') { const n = (await P()).plan.days.map((d) => d.blocks.length), a = await p.locator('[data-col] >> nth=1').locator('[data-blk]').first().boundingBox(), c = await p.locator('[data-col] >> nth=3').boundingBox(); await p.mouse.move(a.x + a.width / 2, a.y + 12); await p.mouse.down(); await p.mouse.move(a.x + 60, a.y + 14, { steps: 4 }); await p.mouse.move(c.x + c.width / 2, a.y + 14, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(200); const m = (await P()).plan.days.map((d) => d.blocks.length); ok(m[1] === n[1] - 1 && m[3] === n[3] + 1 && !(await p.$('#dlg[open]')), '끌어서 다른 날로 옮김'); }
+          if (k === 'dial') { const f = await p.locator('.fad >> nth=2').boundingBox(); await p.mouse.move(f.x + 22, f.y + f.height - 40); await p.mouse.down(); await p.mouse.move(f.x + 22, f.y + 14, { steps: 5 }); await p.mouse.up(); const wd = Number(await p.getAttribute('.fad >> nth=2', 'data-wd')); ok((await P()).week[wd] === 480 && (await p.isVisible('[data-fsave]')), '조절기로 하루 시간 바꾸기'); }
+        }
+      }
+      for (const v of ['test', 'review', 'rank']) { await p.click(`#tabs [data-x=${v}]`); await p.waitForTimeout(150); await over(`${k} ${v}`); await audit(`${k} ${v}`); }
+      await p.click('#tabs [data-x=today]'); await p.click('.slot[data-s=math]'); await ready(); await p.click('.go'); await p.waitForSelector('.qmeta, #dlg[open] [value=new]'); if (await p.$('#dlg[open]')) await p.click('#dlg [value=new]'); await p.waitForSelector('.qmeta'); await p.waitForSelector('.ch,#sa'); await audit(`${k} 문제`); await solve(true); await audit(`${k} 고른 뒤`); await gradeIt(); await over(`${k} 해설`); await audit(`${k} 해설`); await snap(`${k}-exp`); await p.click('[data-a=q-leave]');
+    }
+    const q = await b.newContext({ viewport: { width: 1180, height: 860 }, colorScheme: scheme }); await q.close();
   } else if (part === 'C') {
     // 미니테스트: 다른 학년·두 과목·단원·난도·문항 수·한꺼번에 채점
     const live = () => p.evaluate(async () => { const q = (await import('/js/quiz.js')).live(), D = await import('/js/data.js'); return q && { ...JSON.parse(JSON.stringify(q)), info: await Promise.all(q.items.map(async ([s, id]) => { const m = await D.meta(s, q.g), i = m.at.get(id); return { s, lv: m.c_l[i], u: m.unit[m.c_u[i]], y: m.type[m.c_t[i]] }; })) }; });
