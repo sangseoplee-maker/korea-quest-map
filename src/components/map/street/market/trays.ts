@@ -3,9 +3,10 @@
  * 판 하나를 물건 높이만큼 밀어 올려 그리므로 쟁반 수백 개가 두세 번에 그려짐.
  */
 import * as THREE from "three";
-import { kit, strip, type Lod } from "../assets";
+import { strip, type Lod } from "../assets";
 import { GOODS, type Good } from "../goodsList";
 import { streetMaterial } from "../lit";
+import { keepers, pullExtra } from "./keepers";
 
 export interface MarketAssets {
   C: THREE.DataArrayTexture;
@@ -13,18 +14,19 @@ export interface MarketAssets {
   kit: Map<string, Lod[]>;
 }
 let cache: Promise<MarketAssets> | null = null;
-export function loadMarket(aniso: number, small: boolean): Promise<MarketAssets> {
-  cache ??= pullMarket(aniso, small).catch((e) => {
+/** street: 거리 모형 묶음(상인·손님의 몸을 여기서 가져옴) */
+export function loadMarket(aniso: number, small: boolean, street: Promise<Map<string, Lod[]>>): Promise<MarketAssets> {
+  cache ??= pullMarket(aniso, small, street).catch((e) => {
     cache = null;
     throw e;
   });
   return cache;
 }
 /** 받아서 풀기만 (디오라마 창: 그리개가 따로라 나눠 쓰지 않음) */
-export async function pullMarket(aniso: number, small: boolean): Promise<MarketAssets> {
+export async function pullMarket(aniso: number, small: boolean, street: Promise<Map<string, Lod[]>>): Promise<MarketAssets> {
   const t = { n: 0 }, to = small ? 176 : undefined;
-  const [C, N, k] = await Promise.all([strip(["goods-c1.webp", "goods-c2.webp"], true, t, aniso, true, to), strip(["goods-n1.webp", "goods-n2.webp"], false, t, Math.min(4, aniso), true, to), kit("market.pack", t)]);
-  return { C, N, kit: k };
+  const [C, N, x, s] = await Promise.all([strip(["goods-c1.webp", "goods-c2.webp"], true, t, aniso, true, to), strip(["goods-n1.webp", "goods-n2.webp"], false, t, Math.min(4, aniso), true, to), pullExtra(t), street]);
+  return { C, N, kit: keepers(s, x) };
 }
 export function dropMarket(a: MarketAssets) {
   a.C.dispose();

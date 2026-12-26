@@ -54,7 +54,8 @@ const phone = () => Math.min(screen.width, screen.height) < 700;
 export async function loadStreet(meta: AreaMeta, data: AreaData, org: [number, number], hw: number, hd: number, ox: number, oz: number, r: number): Promise<StreetStuff> {
   const all = Lanes.make(data, org, hw, hd);
   const lanes = all?.lanes.some((l) => l.box[0] < ox + r && l.box[2] > ox - r && l.box[1] < oz + r && l.box[3] > oz - r) ? all : null;
-  const [a, goods] = await Promise.all([pullAssets(8, rural(meta), phone() ? 256 : undefined), lanes ? pullMarket(8, phone()).catch(() => null) : null]);
+  const got = pullAssets(8, rural(meta), phone() ? 256 : undefined);
+  const [a, goods] = await Promise.all([got, lanes ? pullMarket(8, phone(), got.then((q) => q.kit)).catch(() => null) : null]);
   return { a, goods, lanes: goods && lanes };
 }
 

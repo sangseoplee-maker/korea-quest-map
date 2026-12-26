@@ -175,7 +175,8 @@ export class StreetWorld {
     const an = Math.min(8, h.renderer.capabilities.getMaxAnisotropy()), small = Math.min(screen.width, screen.height) < 700;
     // 재래시장이 있는 지역이면 통로를 먼저 셈 (물건 그림도 이때만 받음)
     const lanes = Lanes.make(h.data, h.origin, h.hw, h.hd);
-    const [a, ring, goods] = await Promise.all([loadAssets(an, isRural(h.area)), fetchRing(h.area.id), lanes ? loadMarket(an, small || !!h.low).catch(() => null) : null]);
+    const got = loadAssets(an, isRural(h.area));
+    const [a, ring, goods] = await Promise.all([got, fetchRing(h.area.id), lanes ? loadMarket(an, small || !!h.low, got.then((q) => q.kit)).catch(() => null) : null]);
     return alive() ? new StreetWorld(h, a, ring, goods && lanes, goods) : null;
   }
 
@@ -261,6 +262,7 @@ export class StreetWorld {
     if (lanes && goods) {
       this.market = new MarketWorld(f, lanes, goods, a.kit, (x, z) => Y0 + this.H(x, z) + f.step(x, z), this.mats, Math.min(8, r.capabilities.getMaxAnisotropy()));
       this.scene.add(this.market.group);
+      this.life.others = (x, z, R) => this.market!.seen(x, z, R);
     }
     if (this.firm)
       this.life.floorOn = (x, z, y) => {

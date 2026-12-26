@@ -1,9 +1,9 @@
 """걸어보기 행인 묶음: 참고 사진 여섯 사람(여 f1~f3·남 m1~m3)의 머리(folkhead.py)·윗옷·바지(folkbody.py) → public/street/folk.pack + folk-c.webp
   FOLK=<사진 맞춘 값 폴더> MH_DATA=… python3 scripts/street/folk.py          (여섯 명, 1분 안쪽. FOLK_OUT이 있으면 사람마다 셈을 적어 둠)
   python3 scripts/street/folk.py f1 m2                                        (그 사람만 다시 짓고 나머지는 적어 둔 것으로)
-그림: 사람마다 1024×1152 한 칸을 세로로 여섯 (rgb는 sRGB, 옅기: 머리 칸 = 머리털 정도, 옷 칸 = 0 그대로·0.25~1 물들일 옷감의 밝기 결).
+그림: 사람마다 1024×1152 한 칸을 세로로 여섯 (rgb는 sRGB, 옅기: 머리 칸 = 머리털 정도, 옷 칸 = 0 그대로·0.12 속 티셔츠·0.25~1 물들일 옷감의 밝기 결).
 정점 24바이트: 자리 int16×3 + [칸 번호, 그늘] · 법선 int8×3 + 부위 · 무게 uint8×4 · uv uint16×2 · [사람 번호, 재질, 0, 0]
-머리말: {"s": 자리 배율, "v": 정점 수, "g": {"f"|"m"|"hf"|"hm": [LOD마다 [정점 시작, 정점 수, [[부위(0 머리·1 윗옷·2 바지), 사람(0~2), 번호 시작, 번호 수], …]]]}}. 번호는 uint16(LOD 안 기준)."""
+머리말: {"s": 자리 배율, "v": 정점 수, "g": {"f"|"m"|"hf"|"hm": [LOD마다 [정점 시작, 정점 수, [[부위(0 머리·1 윗옷·2 바지·3 소품 folkwear.py), 사람(0~2, 소품은 0~6), 번호 시작, 번호 수], …]]]}}. 번호는 uint16(LOD 안 기준)."""
 import gzip, json, os, pickle, struct, sys, time
 from multiprocessing import Pool
 import numpy as np
@@ -19,7 +19,7 @@ HAIR = [(26, 11), (13, 6), (6, 3)]
 
 
 def person(i):
-    import folkhead as fh, folkbody as fb
+    import folkhead as fh, folkbody as fb, folkface as ff
     from people import sm
 
     t0 = time.time()
@@ -66,7 +66,7 @@ def person(i):
             parts[a] = g[a]
         lods.append(parts)
     print(i, round(time.time() - t0, 1), [{a: len(p["idx"]) for a, p in l.items()} for l in lods], flush=True)
-    return A, lods
+    return A, lods, ff.marks(h)
 
 
 def weld(parts):
@@ -130,12 +130,84 @@ def hanbok(name, sc):
     return out
 
 
+def faces(res):
+    """남녀 셋씩 눈·코·입 자리와 살빛을 맞춤 (folkface.py) — 앱이 눈매와 코입을 섞어 새 얼굴을 만들 수 있게"""
+    import folkface as ff, folkbody as fb
+
+    for sex in "fm":
+        ids = [f"{sex}{k}" for k in (1, 2, 3)]
+        new, move, info = ff.align([res[i][0][:HH, :HW] for i in ids], [res[i][2] for i in ids], HW, HH, PAD)
+        print(sex, {k: np.round(v).astype(int).tolist() for k, v in info.items()})
+        for i, c, mv in zip(ids, new, move):
+            A = res[i][0].copy()
+            A[:HH, :HW] = c
+            lods = []
+            for l in res[i][1]:
+                h = dict(l["head"])
+                on = h["cls"] == 3
+                q = h["uv"] * [fb.AW, fb.AH]
+                q[on] = mv(q[on])
+                h["uv"] = q / [fb.AW, fb.AH]
+                lods.append({**l, "head": h})
+            res[i] = (A, lods, res[i][2])
+
+
+# 앞판 칸(384×640)에서 깃 안쪽: 이 안만 물들이지 않음
+OPEN = {
+    "f3": [(131, 0), (159, 8), (135, 67), (135, 88), (152, 140), (162, 173), (175, 200), (192, 173), (219, 140), (252, 100), (285, 40), (297, 0)],
+    "m1": [(100, 0), (107, 50), (111, 66), (127, 87), (142, 95), (160, 99), (200, 97), (233, 83), (255, 66), (267, 53), (276, 38), (278, 0)],
+    "m3": [(112, 0), (115, 23), (125, 47), (145, 65), (165, 73), (185, 75), (210, 74), (232, 68), (265, 43), (287, 13), (290, 0)],
+}
+INNER = 0.12  # 속에 받쳐 입은 티셔츠 (앱이 다른 빛깔로 물들임)
+
+
+def mend(i, A):
+    """옷 그림 손질: 물들일 자리를 옷깃 안쪽만 빼고 빈틈없이(빠진 얼룩은 옆 옷감으로 메움), 속 티셔츠 표시, 짙은 옷의 센 얼룩 누그러뜨림"""
+    from PIL import Image, ImageDraw
+    from scipy import ndimage as ni
+    import folkbody as fb
+
+    A = A.copy()
+    cx, cy, w, h = fb.CELL["front"]
+    F = A[cy : cy + h, cx : cx + w]
+    a, rgb = F[..., 3], F[..., :3]
+    if i in OPEN:
+        m = Image.new("L", (w, h), 0)
+        ImageDraw.Draw(m).polygon(OPEN[i], fill=1)
+        op = np.array(m) > 0
+        ok = (a > 0.24) & ~op
+        if i == "m1":
+            ok &= a < 0.985
+        ok = ni.binary_erosion(ni.binary_opening(ok, iterations=1), iterations=2)
+        miss = ~ok & ~op
+        q = ni.distance_transform_edt(~ok, return_distances=False, return_indices=True)
+        fa, fc = a[tuple(q)], rgb[tuple(q)]
+        fa, fc = ni.gaussian_filter(fa, 2.0), np.stack([ni.gaussian_filter(fc[..., k], 2.0) for k in range(3)], -1)
+        a[miss], rgb[miss], a[op] = fa[miss], fc[miss], 0
+    else:
+        op = a < 0.02
+    if i in ("f1", "f3", "m2"):  # 위쪽은 살빛을 빼고
+        c = ni.gaussian_filter(rgb, (2, 2, 0))
+        tee = ni.median_filter(((c.max(-1) - c.min(-1)) / (c.max(-1) + 1e-4) < 0.42).astype(np.uint8), 7) > 0
+        tee[110:] = True
+        a[op & tee] = INNER
+    p = dict(m1=0.55, m2=0.8, f2=0.75).get(i)
+    if p:
+        for k in ("front", "back", "sleeve") + (("legs",) if i == "m1" else ()):
+            cx, cy, w, h = fb.CELL[k]
+            b = A[cy : cy + h, cx : cx + w, 3]
+            on = b > 0.24
+            b[on] = 0.25 + 0.75 * np.clip(((b[on] - 0.25) / 0.75 * 2.5).clip(0) ** p / 2.5, 0, 1)
+    return A
+
+
 def pack(res):
     from PIL import Image
 
+    faces(res)
     im = []
     for i in IDS:
-        A = res[i][0]
+        A = mend(i, res[i][0])
         a = A[..., 3:].copy()
         im.append(np.concatenate([srgb8(A[..., :3]), np.clip(np.round(a * 255), 0, 255).astype(np.uint8)], -1))
     im = np.concatenate(im)
@@ -144,14 +216,21 @@ def pack(res):
     Image.fromarray(im, "RGBA").save(f, quality=82, method=6, exact=True, alpha_quality=75)
     sc = max(np.abs(p["pos"]).max() for i in IDS for l in res[i][1] for p in l.values()) / 32000
     vb, ib, g, nv, ni_ = [], [], {}, 0, 0
+    import folkwear as fw
+
     for sex in ("f", "m"):
         rows = []
+        wear = fw.Wear([res[f"{sex}{j + 1}"][1][0]["head"] for j in range(3)])
         for k in range(3):
             v0, rng, o = nv, [], 0
-            for pi, part in enumerate(("head", "top", "bot")):
-                for j in range(3):
-                    i = f"{sex}{j + 1}"
-                    p = res[i][1][k][part]
+            acc = wear.build(k)
+            print(sex, k, {n: len(p["idx"]) for n, p in zip(fw.NAMES, acc) if p})
+            for pi, part in enumerate(("head", "top", "bot", "acc")):
+                for j in range(7 if pi == 3 else 3):
+                    i = f"{sex}{j % 3 + 1}"
+                    p = acc[j] if pi == 3 else res[i][1][k][part]
+                    if p is None:
+                        continue
                     n = len(p["pos"])
                     v = np.zeros(n, dtype=VT)
                     v["p"] = np.round(p["pos"] / sc)

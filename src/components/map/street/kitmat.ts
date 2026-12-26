@@ -1,7 +1,7 @@
 /** 모형(kit.pack) 재질: 사람(걷는 몸짓)·차·소품(바퀴·등·신호)·나무(잎 판) + 그림자용 깊이 재질 */
 import * as THREE from "three";
 import type { Assets } from "./assets";
-import { folkGLSL, type FolkSex, lookOf } from "./folks";
+import { folkGLSL, type FolkSex, lookOf, type Only } from "./folks";
 import { streetMaterial, U } from "./lit";
 import { walkGLSL, type WalkTable } from "./walkers";
 
@@ -9,12 +9,97 @@ import { walkGLSL, type WalkTable } from "./walkers";
 const CLEAR = `
   // 카메라 바로 앞을 막는 행인은 점점이 비켜 줌
   if (length(vViewPosition) < 1.9 && fract(52.9829 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711, 0.00584)))) > smoothstep(1.0, 1.9, length(vViewPosition))) discard;`;
+/** 얼굴 섞기(눈매·코입을 다른 얼굴에서), 옷 무늬, 모자·안경·마스크. 여섯 얼굴은 눈·코·입 자리와 살빛이 맞춰져 있음 (scripts/street/folkface.py) */
+const FOLK_FRAG = `
+vec3 tone() { float r = vF.z; return r < 0.55 ? mix(vec3(1.10, 1.11, 1.13), vec3(0.98, 0.96, 0.95), r / 0.55) : r < 0.9 ? mix(vec3(0.98, 0.96, 0.95), vec3(0.80, 0.735, 0.68), (r - 0.55) / 0.35) : vec3(0.64, 0.545, 0.48); }
+/** 물들일 옷감의 밝기 결. 가장자리(칸 사이에서 옅어지는 곳)가 까만 줄로 보이지 않게 */
+float shadeOf(float a) { return max(clamp((a - 0.25) / 0.75, 0.0, 1.0), 0.32 * smoothstep(0.36, 0.24, a)) * 2.5; }
+vec3 at(float k) { return vec3(fract(k) > 0.25 ? 0.609375 - vU.x : vU.x, vU.y, floor(k + 0.01)); }
+/** 목: 사진에 없던 옆·아래쪽은 고른 살빛으로 */
+vec3 neck(vec3 c, inout float hr) {
+  float n = smoothstep(1.532, 1.512, vD.x + max(vD.y - 0.02, 0.0) * 0.9) * smoothstep(-0.055, -0.03, vD.y);
+  if (n <= 0.0) return c;
+  vec3 s = textureLod(tFolk, vec3(312.0 / 1024.0, 372.0 / 1152.0, vK.y), 4.5).rgb * 0.62 + texture(tFolk, vec3(vU, vK.y), 4.0).rgb * 0.18;
+  hr *= 1.0 - n; return mix(c, s * (0.94 + 0.10 * vn(vL.xy * 60.0)), n);
+}
+vec3 blend(vec3 c, float hair) {
+  vec2 q = vU * vec2(1024.0, 1152.0) - vec2(312.0, 0.0);
+  float man = step(2.5, vG.w), ex = q.x / 100.0, ey = max(q.y - 209.0, 0.0) / 42.0, et = mix(198.0, 179.0, smoothstep(10.0, 26.0, abs(q.x))), mx = q.x / 88.0, my = (q.y - (man > 0.5 ? 322.0 : 316.0)) / 74.0;
+  float we = smoothstep(1.0, 0.35, ex * ex * ex * ex + ey * ey * ey * ey) * smoothstep(et, et + 9.0, q.y), wm = smoothstep(1.0, 0.35, mx * mx * mx * mx + my * my * my * my);
+  if (we + wm <= 0.0) return c;
+  vec3 pe = at(vF.x), pm = at(vF.y); vec4 e = texture(tFolk, pe), m = texture(tFolk, pm);
+  float he = texture(tFolk, pe, 1.0).a * 1.6667 - 0.6667, hm = texture(tFolk, pm, 2.0).a * 1.6667 - 0.6667, keep = 1.0 - smoothstep(0.15, 0.5, hair);
+  c = mix(c, e.rgb, we * keep * smoothstep(0.10, 0.015, he));
+  c = mix(c, m.rgb, wm * keep * smoothstep(0.12, 0.02, hm));
+  float red = (c.r - c.g) / (c.r + c.g + 1e-3), lip = smoothstep(0.33, 0.42, red) * step(abs(q.x), 56.0) * smoothstep(30.0, 18.0, abs(q.y - 320.0));
+  if (man < 0.5) c = mix(c, c * (vF.w < 0.3 ? vec3(1.12, 0.62, 0.60) : vF.w < 0.6 ? vec3(1.0, 0.86, 0.80) : vec3(1.08, 0.80, 0.88)), lip * 0.85);
+  else if (vF.w < 0.3) { // 수염 자국
+    vec2 o = vec2(q.x / 86.0, (q.y - 352.0) / 62.0); float k = smoothstep(1.0, 0.55, length(o)) * smoothstep(284.0, 300.0, q.y) * (1.0 - lip);
+    k *= smoothstep(26.0, 40.0, length(vec2(q.x * 0.55, q.y - 322.0)) + (q.y < 312.0 ? 22.0 : 0.0));
+    c *= mix(vec3(1.0), vec3(0.62, 0.64, 0.68), k * (0.35 + 1.6 * vF.w) * (0.7 + 0.5 * vn(q * 0.9)));
+  }
+  return c;
+}
+/** 옷 무늬: 물들일 옷감(a)에만. 바탕이 밝으면 짙은 둘째 빛깔, 어두우면 밝은 둘째 빛깔 */
+vec3 design(vec3 c, float a) {
+  float m = smoothstep(0.17, 0.24, a), k = vG.y;
+  if (m < 0.5) { // 속에 받쳐 입은 티셔츠도 다른 빛깔로
+    float w = smoothstep(0.04, 0.09, a) * (1.0 - m);
+    vec3 t = vG.z < 0.4 ? vec3(1.0) : vG.z < 0.55 ? vec3(0.09, 0.10, 0.12) : vG.z < 0.7 ? vec3(0.72, 0.64, 0.52) : vG.z < 0.85 ? vec3(0.42, 0.50, 0.62) : vec3(0.40, 0.12, 0.13);
+    return c * mix(vec3(1.0), t, w);
+  }
+  if (vG.x < 0.5) return c;
+  float shade = shadeOf(a), lum = dot(vT.x > -0.5 ? vT : c / max(shade, 0.3), vec3(0.3, 0.6, 0.1));
+  vec3 two = lum > 0.16 ? (k < 0.3 ? vec3(0.018, 0.028, 0.065) : k < 0.5 ? vec3(0.20, 0.03, 0.035) : k < 0.7 ? vec3(0.03, 0.085, 0.05) : k < 0.85 ? vec3(0.13, 0.075, 0.04) : vec3(0.03, 0.032, 0.036))
+    : (k < 0.45 ? vec3(0.62, 0.58, 0.49) : k < 0.65 ? vec3(0.30, 0.33, 0.37) : k < 0.8 ? vec3(0.42, 0.10, 0.09) : k < 0.92 ? vec3(0.50, 0.34, 0.08) : vec3(0.16, 0.26, 0.40));
+  if (vG.z > 0.55) { vec3 own = vT.x > -0.5 ? vT : c / max(shade, 0.3); two = lum > 0.16 ? own * mix(vec3(0.34), vec3(0.42, 0.36, 0.34), k) : lum > 0.05 ? own * 0.34 : own * 2.2 + 0.045; } // 절반은 같은 빛깔의 짙고 옅은 짝
+  two *= shade;
+  vec2 p = vD; float px = fwidth(p.y) + 1e-4, s = 0.0;
+  if (vG.x < 1.5) { float T = 0.021 + 0.008 * k; s = 0.34 * step(T, px * 1.2); if (px * 1.2 < T) { float f = abs(fract(p.y / T) - 0.5) * T; s = 1.0 - smoothstep(T * 0.17 - px * 0.5, T * 0.17 + px * 0.5, f); } }
+  else if (vG.x < 2.5) { float T = 0.085 + 0.03 * k, f = abs(fract(p.y / T) - 0.5) * T; s = 1.0 - smoothstep(T * 0.25 - px, T * 0.25 + px, f); }
+  else if (vG.x < 3.5) { // 체크: 굵은 띠 + 가는 줄
+    float T = 0.062 + 0.02 * k, pq = fwidth(p.x) + 1e-4; vec2 f = abs(fract(p / T) - 0.5) * T, g = abs(fract(p / T + 0.5) - 0.5) * T;
+    s = 0.42 * (1.0 - smoothstep(T * 0.2 - pq, T * 0.2 + pq, f.x)) + 0.42 * (1.0 - smoothstep(T * 0.2 - px, T * 0.2 + px, f.y));
+    float t = max(1.0 - smoothstep(0.0012, 0.0012 + pq, g.x), 1.0 - smoothstep(0.0012, 0.0012 + px, g.y));
+    c = mix(c, c * 1.0 + vec3(0.16, 0.13, 0.08) * shade * 0.6, t * 0.6);
+  }
+  else if (vG.x < 4.5) { float y = p.y - 1.205 + 0.03 * k; s = 1.0 - smoothstep(0.048 - px, 0.048 + px, abs(y)); s = max(s, 1.0 - smoothstep(0.004, 0.004 + px, abs(abs(y) - 0.064))); }
+  else if (vG.x < 5.5) { float y = 1.285 + 0.03 * k; s = smoothstep(y - px, y + px, p.y); }
+  else { // 작은 물방울 (어긋나게)
+    float T = 0.030 + 0.016 * k, R = 0.0042 + 0.003 * vG.z; vec2 g = p / T; g.x += 0.5 * mod(floor(g.y), 2.0); float l = length((fract(g) - 0.5) * T);
+    s = mix(1.0 - smoothstep(R - px, R + px, l), 3.14159 * R * R / (T * T), smoothstep(0.004, 0.012, px));
+  }
+  return mix(c, two, s * m);
+}
+/** 모자(8)·안경테(9)·선글라스 알(10)·마스크(11). vG.x = 벌 번호 + 10 */
+vec3 wearing(inout float rough, inout float spec, inout float cloth) {
+  float k = vG.y, id = vG.x - 19.0;
+  if (vK.x < 8.5) {
+    vec3 c = k < 0.24 ? vec3(0.018, 0.019, 0.022) : k < 0.38 ? vec3(0.022, 0.035, 0.085) : k < 0.52 ? vec3(0.55, 0.50, 0.41) : k < 0.62 ? vec3(0.20, 0.21, 0.22) : k < 0.72 ? vec3(0.30, 0.17, 0.08) : k < 0.80 ? vec3(0.055, 0.10, 0.06) : k < 0.88 ? vec3(0.33, 0.035, 0.035) : k < 0.95 ? vec3(0.66, 0.65, 0.62) : vec3(0.40, 0.18, 0.22);
+    cloth = 1.0; rough = 0.9; float w = fwidth(vU.x) * 6.283 * 0.1;
+    if (id < 0.5) { // 야구 모자: 여섯 쪽 이음매, 챙 박음질
+      if (vU.y > 0.002) { float s = abs(fract(vU.x * 6.0 + 0.5) - 0.5) / 6.0 * 0.6; c *= 1.0 - 0.45 * (1.0 - smoothstep(0.0012, 0.0012 + w, s)) * smoothstep(1.0, 0.8, vU.y); }
+      else c *= 0.92 + 0.08 * step(0.5, fract(vL.z * 160.0));
+    } else if (id < 1.5) { // 비니: 골지
+      float f = vU.x * 74.0, s = fwidth(f); c *= 1.0 - (0.46 * pow(abs(sin(f * 3.14159)), 6.0) + 0.05) * (1.0 - smoothstep(0.25, 0.7, s)) - 0.12 * smoothstep(0.25, 0.7, s);
+      c *= 0.94 + 0.1 * vn(vL.xy * 300.0); rough = 0.96;
+    } else c *= 0.93 + 0.12 * vn(vec2(vL.x + vL.z, vL.y) * 220.0) - 0.12 * step(0.93, fract(vL.y * 85.0)) * step(vU.y, 0.002);
+    return c;
+  }
+  if (vK.x < 9.5) { rough = id < 3.5 ? 0.28 : 0.2; spec = 0.09; return id < 3.5 ? (k < 0.5 ? vec3(0.42, 0.30, 0.14) : k < 0.8 ? vec3(0.30, 0.31, 0.33) : vec3(0.02)) : (k < 0.7 ? vec3(0.012) : k < 0.9 ? vec3(0.10, 0.045, 0.018) : vec3(0.30, 0.29, 0.27)); }
+  if (vK.x < 10.5) { rough = 0.06; spec = 0.12; return vec3(0.010, 0.011, 0.013) + vec3(0.03, 0.018, 0.008) * smoothstep(1.64, 1.61, vL.y); }
+  rough = 0.93; cloth = 1.0; // 마스크: 가로 접힌 줄
+  vec3 c = k < 0.55 ? vec3(0.78, 0.79, 0.80) : k < 0.9 ? vec3(0.022, 0.023, 0.026) : vec3(0.42, 0.36, 0.33);
+  float y = vU.y, s = (1.0 - smoothstep(0.006, 0.03, abs(y - 0.36))) + (1.0 - smoothstep(0.006, 0.03, abs(y - 0.7))) + 0.7 * (1.0 - smoothstep(0.004, 0.018, abs(y - 0.055)));
+  return c * (1.0 - 0.22 * s);
+}
+`;
 /** 사진 여섯 사람 (folks.ts): 그림 옅기 0.4~1 = 머리 칸은 머리털 정도, 옷 칸은 0 그대로·0.25~1 물들일 옷감의 밝기 결 */
 function folkMaterial({ walk, folk }: Pick<Assets, "walk" | "folk">) {
   return streetMaterial({
     key: "folk",
-    vertHead: "uniform float uTimeV;\n" + walkGLSL(walk) + folkGLSL + "attribute vec3 iT; attribute vec3 iB; varying vec2 vU; flat varying vec2 vK; flat varying vec3 vT; flat varying vec3 vS; varying float vAO; varying vec3 vL;",
-    vertN: "vec3 sP = position; bool on = mine(); if (on) { if (aCol.x > 5.5 && aCol.z < 0.5) sP -= objectNormal * 0.016 * smoothstep(0.80, 0.90, sP.y); /* 바지허리가 윗옷 밖으로 비치지 않게 */ pose(sP, objectNormal); } else sP = vec3(0.0, 1.0, 0.0);",
+    vertHead: "uniform float uTimeV;\n" + walkGLSL(walk) + folkGLSL + "attribute vec3 iT; attribute vec3 iB; varying vec2 vU; flat varying vec2 vK; flat varying vec3 vT; flat varying vec3 vS; flat varying vec4 vF; flat varying vec4 vG; varying vec2 vD; varying float vAO; varying vec3 vL;",
+    vertN: "vec3 sP = position; bool on = mine(); if (on) { warp(sP); if (aCol.x > 5.5 && aCol.z < 0.5) sP -= objectNormal * 0.016 * smoothstep(0.80, 0.90, sP.y); /* 바지허리가 윗옷 밖으로 비치지 않게 */ pose(sP, objectNormal); } else sP = vec3(0.0, 1.0, 0.0);",
     vert: "transformed = sP;",
     vertEnd: `
   vU = aUv; vAO = aCol.y / 255.0; vL = position;
@@ -23,14 +108,54 @@ function folkMaterial({ walk, folk }: Pick<Assets, "walk" | "folk">) {
   // 살결은 조금씩, 머리는 열에 셋쯤 갈색·잿빛 염색
   vS = aCol.z > 2.5 ? (r < 0.72 ? vec3(0.85 + 0.4 * r) : r < 0.9 ? vec3(2.3, 1.55, 1.15) : vec3(1.7, 1.6, 1.6)) : vec3(1.0);
   vT = aCol.x > 5.5 ? iB : iT;
-  if (aCol.z > 4.5) { // 한복: 정점 빛깔
+  // 눈매·코입을 가져올 얼굴 (소수점 .5 = 좌우 바꿈), 살빛, 수염·입술 빛
+  float fe = mod(iF.x, 9.0), ff = floor(iF.x / 9.0 + 0.01), r2 = fract(iA.z * 313.7), r3 = fract(iA.z * 457.1);
+  vF = vec4(base + mod(fe, 3.0) + 0.5 * mod(ff, 2.0), base + floor(fe / 3.0 + 0.01) + 0.5 * floor(ff / 2.0 + 0.01), r2, r3);
+  vG = vec4(aCol.x > 2.5 && aCol.x < 5.5 ? iF.z : aCol.x + 10.0, fract(iA.z * 521.3), fract(iA.z * 677.9), base);
+  { // 옷감 자리: 몸통은 높이, 소매는 어깨에서 내려온 길이로 이어짐 (머리는 선 자세의 높이·앞뒤, 굽혀 둔 시장 사람은 없음)
+    float sd = aLimb.x > 2.5 && aLimb.x < 4.5 ? (aLimb.x < 3.5 ? -1.0 : 1.0) : 0.0;
+    vec3 o = position - vec3(0.175 * sd, 1.42, -0.012);
+    vD = aCol.x < 2.5 ? (iG.x < -0.5 ? vec2(9.0) : position.yz) : sd == 0.0 ? position.xy : vec2(position.z + 0.3, 1.42 - dot(o, vec3(0.479 * sd, -0.878, 0.0)));
+  }
+  if (aCol.z > 5.5) { // 시장 상인: 꽃무늬 누비 조끼(6)·앞치마(7) — 사람마다 빛깔
+    float q = fract(iA.z * 53.7) * 6.0;
+    vec3 v = q < 1.0 ? vec3(0.20, 0.035, 0.09) : q < 2.0 ? vec3(0.055, 0.05, 0.16) : q < 3.0 ? vec3(0.30, 0.045, 0.05) : q < 4.0 ? vec3(0.05, 0.12, 0.085) : q < 5.0 ? vec3(0.22, 0.07, 0.20) : vec3(0.10, 0.045, 0.03);
+    vec3 a = q < 1.0 ? vec3(0.50, 0.03, 0.035) : q < 2.0 ? vec3(0.50, 0.35, 0.07) : q < 3.0 ? vec3(0.03, 0.06, 0.16) : q < 4.0 ? vec3(0.05, 0.20, 0.10) : q < 5.0 ? vec3(0.52, 0.12, 0.17) : vec3(0.36, 0.30, 0.21);
+    if (aCol.w > 2.5 && q > 3.999) a = q < 5.0 ? vec3(0.055, 0.06, 0.065) : vec3(0.10, 0.13, 0.17); // 남자 상인은 짙은 빛깔로
+    vT = aCol.z < 6.5 ? v : a; vU = vec2(aUv.x * 2.0 - 1.0, aUv.y * 2.0); vS.x = 1.0;
+  } else if (aCol.z > 4.5) { // 한복: 정점 빛깔
     vec2 q = floor(aUv * 65535.0 + 0.5), hi = floor(q / 256.0); vec3 c = vec3(q.x - hi.x * 256.0, hi.x, q.y - hi.y * 256.0) / 255.0;
     vT = pow(c, vec3(hi.y < 0.5 ? 2.2 : 1.3)) * (hi.y < 0.5 ? vec3(1.0) : hi.y < 1.5 ? iT : iB); vS.x = hi.y;
   }`,
-    fragHead: "uniform sampler2DArray tFolk; varying vec2 vU; flat varying vec2 vK; flat varying vec3 vT; flat varying vec3 vS; varying vec3 vL; varying float vAO;",
+    fragHead: "uniform sampler2DArray tFolk; varying vec2 vU; flat varying vec2 vK; flat varying vec3 vT; flat varying vec3 vS; flat varying vec4 vF; flat varying vec4 vG; varying vec2 vD; varying vec3 vL; varying float vAO;" + FOLK_FRAG,
     frag: `${CLEAR}
   float d = length(vW - uEye), cl = 0.0;
-  if (vK.x > 4.5) {
+  if (vK.x > 7.5) { diffuseColor.rgb = wearing(sRough, sSpec, cl); }
+  else if (vK.x > 5.5) {
+    cl = 1.0; sRough = 0.88;
+    vec3 c = vT;
+    float w = fwidth(vU.y) + fwidth(vU.x);
+    if (vK.x < 6.5) { // 잔꽃 무늬 + 마름모 누빔 + 앞 지퍼
+      vec2 g = vU * 21.0, i = floor(g), f = fract(g) - 0.5; float r = fract(sin(dot(i, vec2(12.9, 78.2))) * 43758.5), r2 = fract(r * 57.3), fine = 1.0 - smoothstep(0.012, 0.045, w);
+      f -= (vec2(r, r2) - 0.5) * 0.42;
+      float l = length(f), th = atan(f.y, f.x), R = 0.21 + 0.075 * cos(th * 5.0 + r * 6.0), on = step(0.34, r2);
+      vec3 fl = r < 0.4 ? vec3(0.72, 0.30, 0.38) : r < 0.75 ? vec3(0.78, 0.62, 0.34) : vec3(0.62, 0.58, 0.60);
+      c = mix(c, vec3(0.07, 0.20, 0.07), on * fine * smoothstep(0.03, 0.0, abs(l - 0.34) - 0.03) * step(0.25, sin(th * 3.0 + r * 9.0)));
+      c = mix(c, fl * (0.72 + 0.9 * l), on * fine * smoothstep(0.03, -0.03, l - R));
+      c = mix(c, vec3(0.60, 0.42, 0.08), on * fine * smoothstep(0.02, -0.02, l - 0.065));
+      c = mix(c, mix(vT, vec3(0.42, 0.28, 0.24), 0.2), 1.0 - fine);
+      vec2 k = abs(fract(vec2(vU.x + vU.y, vU.x - vU.y) * 7.5) - 0.5);
+      c *= 1.0 - 0.42 * smoothstep(0.05, 0.0, min(k.x, k.y)) * fine;
+      if (vL.z > 0.0) c = mix(c, vec3(0.05), smoothstep(0.0075, 0.005, vU.x));
+    } else { // 앞치마: 주머니 박음질과 단
+      vec2 k = abs(vec2(vU.x, vU.y - 0.86)) - vec2(0.105, 0.085); float e = max(k.x, k.y), s = smoothstep(0.0035 + w, 0.0015, abs(e)) * step(0.0, vL.z);
+      s = max(s, smoothstep(0.003 + w, 0.001, abs(vU.x)) * step(e, 0.0) * step(0.0, vL.z));
+      c *= 1.0 - 0.38 * s; c *= 1.0 + 0.06 * smoothstep(0.01, -0.01, e) * step(0.0, vL.z);
+      c = mix(c, c * vec3(0.72, 0.68, 0.62), 0.5 * smoothstep(0.45, 0.75, vn(vU * vec2(9.0, 7.0) + vL.z * 3.0)) * smoothstep(1.25, 0.75, vU.y)); // 일하다 묻은 얼룩
+      sRough = 0.7;
+    }
+    diffuseColor.rgb = c * (1.0 + (vn(vL.xy * 260.0 + vL.z * 90.0) - 0.5) * 0.14 * (1.0 - smoothstep(0.9, 2.2, d)));
+  } else if (vK.x > 4.5) {
     cl = step(0.5, vS.x); diffuseColor.rgb = vT * (1.0 + (vn(vL.xy * 9.0) - 0.5) * 0.12); sRough = 0.8;
   } else {
     vec4 t = texture(tFolk, vec3(vU, vK.y));
@@ -38,11 +163,12 @@ function folkMaterial({ walk, folk }: Pick<Assets, "walk" | "folk">) {
     vec3 c = t.rgb;
     if (vK.x < 0.5) {
       cl = 1.0; sRough = 0.86;
-      if (vT.x > -0.5) c = mix(c, vT * clamp((a - 0.25) / 0.75, 0.0, 1.0) * 2.5, smoothstep(0.08, 0.2, a));
+      if (vT.x > -0.5) c = mix(c, vT * shadeOf(a), smoothstep(0.17, 0.24, a));
+      if (vG.x < 6.5) c = design(c, a);
       c *= 1.0 + (vn(vL.xy * 260.0 + vL.z * 90.0) - 0.5) * 0.14 * (1.0 - smoothstep(0.9, 2.2, d));
-    } else if (vK.x < 1.5) { sRough = 0.55; }
+    } else if (vK.x < 1.5) { sRough = 0.55; c *= tone(); }
     else if (vK.x < 2.5) { sRough = 0.45; }
-    else { float hr = vK.x > 3.5 ? 1.0 : a; c *= mix(vec3(1.0), vS, hr); sRough = mix(0.5, 0.46, hr); sSpec = mix(0.028, 0.05, hr); }
+    else { float hr = vK.x > 3.5 ? 1.0 : a; if (vK.x < 3.5) { c = blend(c, a); c = neck(c, hr); } c *= mix(tone(), vS, hr); sRough = mix(0.5, 0.60, hr); sSpec = mix(0.028, 0.045, hr); }
     diffuseColor.rgb = c;
   }
   sAO = clamp(vAO, 0.0, 1.0) * (0.6 + 0.4 * smoothstep(0.0, 0.8, vL.y));
@@ -105,7 +231,7 @@ export const crowdDepth = (walk: WalkTable) => {
   const head = "uniform float uTimeV;\n" + walkGLSL(walk), u = () => ({ uTimeV: U.uTime, tWalk: { value: walk.tex } });
   return pair(
     depthMaterial("crowd", head, "vec3 q = normal; pose(transformed, q); transformed -= q * 0.012;", u()), // 제 몸에 지는 그림자가 줄무늬로 얼룩지지 않게 조금 안쪽으로
-    depthMaterial("folk", head + folkGLSL, "vec3 q = normal; if (mine()) { pose(transformed, q); transformed -= q * 0.016; } else transformed = vec3(0.0, 1.0, 0.0);", u()),
+    depthMaterial("folk", head + folkGLSL, "vec3 q = normal; if (mine()) { warp(transformed); pose(transformed, q); transformed -= q * 0.016; } else transformed = vec3(0.0, 1.0, 0.0);", u()),
   );
 };
 
@@ -272,12 +398,15 @@ export class Pool {
   /** 행인: 머리·윗옷·바지를 벌마다 따로 그림 (가까운 모형) */
   private parts: Pool[] = [];
   private folk?: FolkSex;
+  private only?: Only;
   n = 0;
   constructor(geo: THREE.BufferGeometry, mat: THREE.Material, readonly cap: number, attrs: Record<string, number>, shadow = true, depth?: THREE.Material) {
     const g = new THREE.BufferGeometry(), P = geo.userData.parts as THREE.BufferGeometry[] | undefined;
     if ((this.folk = geo.userData.folk)) {
+      this.only = geo.userData.pick;
       mat = mat.userData.folk ?? mat;
       depth = depth?.userData.folk ?? depth;
+      attrs = { ...attrs, iF: 4 };
     }
     if (P) {
       for (const q of P) {
@@ -316,9 +445,13 @@ export class Pool {
   add(x: number, y: number, z: number, ry: number, s: number, a: Record<string, ArrayLike<number>>, sy = s) {
     if (this.n >= this.cap) return -1;
     const i = this.n++;
-    if (this.folk) a = lookOf(this.folk, a.iA[2], a);
+    if (this.folk) a = lookOf(this.folk, a.iA[2], a, this.only);
     if (this.parts.length) {
       for (let p = 0; p < 3; p++) this.parts[p * 3 + a.iH[p]]?.add(x, y, z, ry, s, a, sy);
+      const w = a.iF[3], g = (w >> 3) & 7;
+      if (w & 7) this.parts[8 + (w & 7)]?.add(x, y, z, ry, s, a, sy); // 모자
+      if (g) this.parts[11 + g]?.add(x, y, z, ry, s, a, sy); // 안경
+      if (w > 63) this.parts[15]?.add(x, y, z, ry, s, a, sy); // 마스크
       return i;
     }
     const m = this.mesh.instanceMatrix.array as Float32Array, o = i * 16, c = Math.cos(ry), q = Math.sin(ry);

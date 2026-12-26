@@ -5,11 +5,13 @@
 import * as THREE from "three";
 import type { Lod } from "../assets";
 import type { StreetField } from "../field";
+import { apart, type Seen, sexOf } from "../folks";
 import { Pool } from "../kitmat";
 import { styleOf, KINDS } from "../walkers";
 import { U } from "../lit";
 import { Bits, bitsMaterial } from "./bits";
 import { boardAtlas, boardMaterial, gateTexture } from "./board";
+import { keeperOf } from "./keepers";
 import { on, type Lane, type Lanes } from "./lanes";
 import { banners, floor, floorMaterial, gate, Path, roof, springOf } from "./roof";
 import { bench, cart, ground, island, shop, stand, type Ctx, type Folk, type Puff } from "./stalls";
@@ -33,21 +35,24 @@ interface Chunk {
   folk: Folk[];
   puffs: Puff[];
 }
-type C3 = [number, number, number];
-const lin = (h: string): C3 => {
-  const c = new THREE.Color(h);
-  return [c.r, c.g, c.b];
-};
-const TOP = ["#7a2f3c", "#4a5a3c", "#2c3a5a", "#8a6a3a", "#5a3a5a", "#b04a3a", "#3a3c42", "#a8a294", "#2f5a5a", "#c8a0a8"].map(lin);
-const COAT = ["#17181b", "#2c2f36", "#4b4438", "#6d6354", "#b3a68e", "#d8d2c4", "#2a3348", "#37453b", "#5b2d2c", "#8a7a63"].map(lin);
-const PANTS = ["#15161a", "#2a3142", "#35425a", "#3c3a37", "#5a5348", "#5a3a4a", "#8b8067"].map(lin);
-const HAIR = ["#0d0b0a", "#15100d", "#1c1410", "#2a1c14", "#4a4642", "#7a7672"].map(lin);
-const pick = <T,>(a: T[], h: number) => a[Math.min(a.length - 1, Math.floor(h * a.length))];
-/** 상인·손님 한 사람의 옷·머리 빛깔 */
+/** 상인·손님 한 사람: 씨앗이 얼굴·옷 빛깔을 정함 (folks.ts lookOf) */
 export const folkLook = (p: Folk) => {
-  const h = (i: number) => (p.seed * (37.7 + i * 11.3)) % 1, v = p.k.startsWith("p_v"), K = KINDS.indexOf(p.k);
-  return { iA: [0, 0, p.seed, 1], iG: K < 0 ? [-1, 0, 0, 0] : [...styleOf(K, p.seed), 0, 0], iT: v ? pick(TOP, h(1)) : pick(COAT, h(1)), iB: pick(PANTS, h(2)), iH: pick(HAIR, p.k.endsWith("aunt") || p.k.endsWith("granny") || p.k.endsWith("_o") ? 0.3 + h(3) * 0.7 : h(3) * 0.7) };
+  const K = KINDS.indexOf(p.k);
+  return { iA: [0, 0, p.seed, 1], iG: K < 0 ? [-1, 0, 0, 0] : [...styleOf(K, p.seed), 0, 0] };
 };
+/** 상인 절반쯤은 머리가 희끗하게 (셰이더가 씨앗에서 머리 빛깔을 고름) */
+const elder = (k: string) => (k.startsWith("p_v") ? (s: number) => ((s * 83.1) % 1 < (k.endsWith("granny") ? 0.95 : 0.45) ? (Math.floor(s * 87.13) + 0.905 + 0.09 * ((s * 94.3) % 1)) / 87.13 : s) : undefined);
+export const seenAs = (p: Folk, x: number, z: number): Seen => {
+  const w = keeperOf(p.k);
+  return { sex: w?.sex ?? sexOf(p.k), seed: p.seed, d: Math.hypot(p.x - x, p.z - z), only: w?.only };
+};
+/** 가까운 상인·손님끼리 같은 사람으로 보이지 않게 씨앗을 고름 */
+function mix(L: Folk[], old: Folk[] = []) {
+  L.forEach((p, i) => {
+    const w = keeperOf(p.k), near = [...old, ...L.slice(0, i)].filter((q) => Math.abs(q.x - p.x) < 14 && Math.abs(q.z - p.z) < 14).map((q) => seenAs(q, p.x, p.z));
+    p.seed = apart(w?.sex ?? sexOf(p.k), p.seed, near, w?.only, elder(p.k));
+  });
+}
 /** 지붕 꼭대기 높이 */
 const topOf = (l: Lane) => springOf(l) + (l.roof === "vault" ? l.half * 0.52 + 0.7 : l.roof === "clere" ? 2.1 : l.roof === "shed" ? l.half * 0.32 + 0.2 : 0.15);
 /** 지붕 아래가 얼마나 그늘지나 (비치는 지붕일수록 적게) */
@@ -176,6 +181,7 @@ export function stillMarket(lanes: Lanes, a: MarketAssets, Y: (x: number, z: num
         }),
       );
       trays.put(l.id + ":" + i, k.trays);
+      mix(k.folk, folk);
       folk.push(...k.folk);
       puffs.push(...k.puffs);
     }
@@ -302,6 +308,7 @@ export class MarketWorld {
   }
   private build(c: Chunk) {
     const { l } = c, k = layChunk(l, c.a, c.b, this.Y);
+    mix(k.folk, this.chunks.flatMap((q) => (q !== c && Math.hypot(q.x - c.x, q.z - c.z) < STEP * 2 ? q.folk : [])));
     c.folk = k.folk;
     c.puffs = k.puffs;
     const G = (c.g = chunkMeshes(k, this.mats, () => this.gateMat(l)));
@@ -369,6 +376,10 @@ export class MarketWorld {
     for (const l of this.pools.values()) for (const p of l) p.flush();
     void yaw;
     setHalls(this.halls, x, z, 140);
+  }
+  /** 둘레 상인·손님 (지나는 행인이 같은 사람으로 보이지 않게) */
+  seen(x: number, z: number, R: number): Seen[] {
+    return this.chunks.flatMap((c) => (Math.hypot(c.x - x, c.z - z) < R + STEP ? c.folk.map((p) => seenAs(p, x, z)).filter((q) => q.d < R) : []));
   }
   /** 말을 걸 만한 가까운 상인: 앞쪽 3.2m 안 */
   seller(x: number, z: number, face: number): Folk | null {

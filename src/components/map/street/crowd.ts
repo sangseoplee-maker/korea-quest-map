@@ -7,7 +7,7 @@ import type { Assets } from "./assets";
 import { BODY, brush, choose, type Mover } from "./avoid";
 import { at, hash, type Line, type StreetField } from "./field";
 import { CAR, paint } from "./layout";
-import { sexOf, unlike } from "./folks";
+import { apart, type Seen, sexOf, twins } from "./folks";
 import { Pool } from "./kitmat";
 import type { Stop } from "./marks";
 import { handAt, holdsPhone, IDLE, KINDS, stepOn, type Step, styleOf, WALK } from "./walkers";
@@ -267,10 +267,36 @@ export class Life {
     });
   }
 
+  /** 둘레의 다른 사람들(시장 상인 등) — index.ts가 이음 */
+  others?: (x: number, z: number, R: number) => Seen[];
+  /** 40m 안 사람들과 얼굴·차림이 겹치지 않는 씨앗 */
+  private unlike(p: Ped, seed: number) {
+    const near: Seen[] = this.others?.(p.x, p.z, 18) ?? [];
+    for (const q of this.peds) {
+      const d = q === p || q.kind === undefined ? 99 : Math.hypot(q.x - p.x, q.z - p.z);
+      if (d < 40) near.push({ sex: sexOf(KINDS[q.kind]), seed: q.seed, d });
+    }
+    return apart(sexOf(KINDS[p.kind]), seed, near);
+  }
+  private swapAt = 0;
+  /** 걷다 보면 닮은 두 사람이 가까워질 수 있음 → 화면 밖(등 뒤)에 있는 쪽의 모습을 바꿈 */
+  private vary(t: number, x: number, z: number, fx: number, fz: number) {
+    if (t < this.swapAt) return;
+    this.swapAt = t + 0.5;
+    const N = this.peds.filter((p) => p.kind !== undefined && Math.hypot(p.x - x, p.z - z) < 26);
+    for (let i = 0; i < N.length; i++)
+      for (let j = i + 1; j < N.length; j++) {
+        const a = N[i], b = N[j], s = sexOf(KINDS[a.kind]);
+        if (s !== sexOf(KINDS[b.kind]) || Math.hypot(a.x - b.x, a.z - b.z) > 18 || !twins(s, a.seed, b.seed)) continue;
+        const p = [a, b].find((q) => this.chat?.p !== q && this.chat?.lead !== q && Math.hypot(q.x - x, q.z - z) > 5 && (q.x - x) * fx + (q.z - z) * fz < -2);
+        if (p) p.seed = this.unlike(p, this.rnd());
+      }
+  }
+
   private dress(p: Ped, kind: number) {
     const r = this.rnd;
     p.kind = kind;
-    p.seed = r();
+    p.seed = this.unlike(p, r());
     p.tall = [1.0, 0.94, 1.0, 0.93, 1.0, 0.94, 1.0, 0.94, 1.0][kind] * (0.95 + r() * 0.09);
     p.h = pick(HAIR, r());
     p.sty = styleOf(kind, p.seed);
@@ -574,7 +600,6 @@ export class Life {
       if (p.sty[0] !== WALK.jog && this.rnd() < 0.36 && P.length < want) {
         const q = { ...p, ...fresh(), mate: i, ph: p.ph + 0.4, still: p.still, x: p.x + Math.cos(p.ry) * (p.still ? 0 : 0.6) + Math.sin(p.ry) * (p.still ? 0.9 : 0), z: p.z - Math.sin(p.ry) * (p.still ? 0 : 0.6) + Math.cos(p.ry) * (p.still ? 0.9 : 0) };
         this.dress(q, p.kind === 5 ? 6 : p.kind === 6 ? 5 : pick(this.winter ? [0, 1, 3, 4] : [2, 4, 7, 8], this.rnd()));
-        if (sexOf(KINDS[q.kind]) === sexOf(KINDS[p.kind])) q.seed = unlike(sexOf(KINDS[p.kind]), p.seed, q.seed);
         q.mate = i;
         q.pal = i;
         p.pal = P.push(q) - 1;
@@ -1048,6 +1073,7 @@ export class Life {
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
     this.relist(x, z);
     if (this.near.length) this.stepPeds(t, dt, x, z, fx, fz);
+    this.vary(t, x, z, fx, fz);
     if (this.nearCars.length || this.cars.length) this.stepCars(t, dt, x, z, fx, fz);
     this.n++;
     for (const l of this.pools.values()) for (const p of l) p.reset();

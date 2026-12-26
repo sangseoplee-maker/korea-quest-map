@@ -9,10 +9,10 @@
 | `win-c/m.webp`, `shop-c/m.webp` | 창 12가지, 가게 앞면 12가지 색 / 유리·불빛 자리 | `scripts/street/windows.py` (PIL로 그림) |
 | `room.webp` | 유리창 안으로 보이는 가게 속 8가지 | `scripts/street/interiors.py` (블렌더로 직접 만든 방을 렌더) |
 | `kit.pack`, `leaf.webp` | 차·나무·거리 물건 모형과 잎 그림 | `scripts/street/kit.py` (cars·trees·props.py) |
-| `folk.pack`, `folk-c.webp` | 거리 행인: 참고 사진 여섯 사람(여 셋·남 셋)의 머리·윗옷·바지 (섞어 입혀 여러 사람으로), 한복·도포 몸 | `scripts/street/folk.py` (folkhead·folkbody.py, 한복 몸은 `robes.pack`) |
+| `folk.pack`, `folk-c.webp` | 거리 행인: 참고 사진 여섯 사람(여 셋·남 셋)의 머리·윗옷·바지 (섞어 입혀 여러 사람으로), 한복·도포 몸, 모자·안경·마스크. 여섯 얼굴은 눈·코·입 자리와 살빛을 맞춰 두어 앱이 섞어 씀 | `scripts/street/folk.py` (folkhead·folkbody·folkface·folkwear.py, 한복 몸은 `robes.pack`) |
 | `walk.pack` | 거리 사람들의 걸음 14가지·선 자세 9가지 표 (아바타 걸음을 미리 셈한 것, 0.14MB) | `node --experimental-strip-types scripts/street/walk.mjs` |
 | `coast.pack`, `leaf-coast.webp` | 강원·제주만: 야자·동백·억새·유채·감귤, 갯바위·테트라포드·고깃배·돌하르방 | `scripts/street/coast.py` |
-| `goods-c1·c2/n1·n2.webp`, `market.pack` | 재래시장이 있는 지역만(약 2.9MB): 쌓인 물건 78종 색 / 요철·높이, 상인·앉은 손님 | `scripts/street/goods.py`, `scripts/street/market_people.py` |
+| `goods-c1·c2/n1·n2.webp`, `market.pack` | 재래시장이 있는 지역만(약 2.9MB): 쌓인 물건 78종 색 / 요철·높이, 상인이 덧입는 조끼·앞치마·토시·장화(몸은 folk.pack) | `scripts/street/goods.py`, `scripts/street/market_people.py` |
 | `me/face-<id>.*`, `me/own-<id>.*`, `me/m-·f-*.pack`, `me/hair.webp` | 내 아바타 (얼굴 6명과 그 머리·머리 모양·옷·소품이 조각마다 따로, 고른 것만 받음) | `scripts/street/human.py` (faces·face·photo·photohair·photowig·groom·hair·mhbase·people.py) |
 | `me/p-<id>.webp` | 얼굴 고르기 칸의 작은 사진 6장 | `scripts/street/portraits.mjs` (앱의 스튜디오 미리보기로 찍음) |
 

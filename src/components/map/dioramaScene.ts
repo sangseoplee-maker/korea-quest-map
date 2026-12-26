@@ -13,6 +13,7 @@ import { grain, grassMaterial, heightMap, isWater, meadow, setShore, shoreMap, s
 import { treeSet, type TreeModel } from "./nature";
 import type { DioKit, Lod } from "./street/assets";
 import { crowdDepth, crowdMaterial, objectMaterial, Pool, treeDepth, treeMaterial } from "./street/kitmat";
+import { apart, sexOf } from "./street/folks";
 import { CAR, paint } from "./street/layout";
 import { U } from "./street/lit";
 import { replant, type Replant } from "./street/modelTrees";
@@ -455,6 +456,8 @@ export function buildScene(placeId: string, night: boolean, name: string, sub: s
     const len = Math.max(1 * ms, Math.hypot(x1 - x0, z1 - z0));
     return { x0, z0, x1, z1, y: a[4], len, sp: (kit ? 0.9 + rnd() * 0.4 : 0.35 + rnd() * 0.2) * ms, ph: rnd() * len * 2, bob: rnd() * 6, seed: rnd(), who: Math.floor(rnd() * WHO.length), t: Math.floor(rnd() * TOPS.length), b: Math.floor(rnd() * LEGS.length) };
   });
+  // 한 장면에 같은 사람이 여럿으로 보이지 않게
+  if (kit) walkers.forEach((w, i) => (w.seed = apart(sexOf(WHO[w.who]), w.seed, walkers.slice(0, i).map((q) => ({ sex: sexOf(WHO[q.who]), seed: q.seed, d: Math.hypot(q.x0 - w.x0, q.z0 - w.z0) / ms / 2 })))));
   const at = (w: (typeof walkers)[number], t: number) => {
     const d = (w.ph + t * w.sp) % (w.len * 2);
     const back = d > w.len;
