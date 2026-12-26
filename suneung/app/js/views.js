@@ -1,6 +1,6 @@
 // 다섯 탭: 오늘·테스트·복습·기록·순위
 import { SUBJECTS, SUBJECT_KEYS as KEYS, LEVELS, freshCount, summary, responses, recLevel, standing, league, weekKey, dayKey, pick, composeMock, areaOrder, RIVALS, MOCK, xpFor, scopeOk, composeMini, irtItem } from './core.js';
-import { meta, question, cards } from './data.js';
+import { meta, question, cards, scope, has } from './data.js';
 import { state, me, save, reset, where } from './store.js';
 import { esc, rich, dur, num, icon, plain1 } from './render.js';
 import { $, $$, ask, toast, mark, lvDots, lvText, dot, tags, pathChart } from './ui.js';
@@ -10,7 +10,7 @@ import * as skins from './skins.js';
 import { deep } from './plan.js';
 
 export const TABS = [['today', '오늘'], ['test', '테스트'], ['review', '복습'], ['record', '기록'], ['rank', '순위']];
-const ui = { today: { s: 'kor', area: '', lv: 0, n: 5 }, test: { mode: 'mini' }, pick: { g: 0, s: ['kor'], one: 'kor', sc: {}, lv: [], n: 10, way: 'one', variant: false, irtN: 15, from: 1 }, bank: { s: 'kor', area: '', unit: '', type: '', lv: 0, st: '', page: 1 }, card: { q: '', s: '', saved: false, n: 24 }, rec: { s: 'kor', mode: 'deep' }, duel: { s: 'mix' } };
+const ui = { today: { s: 'kor', area: '', lv: 0, n: 5 }, test: { mode: 'mini' }, pick: { g: 0, s: ['kor'], one: 'kor', sc: {}, lv: [], kl: false, n: 10, way: 'one', variant: false, irtN: 15, from: 1 }, bank: { s: 'kor', kl: '', area: '', unit: '', type: '', lv: 0, st: '', page: 1 }, card: { q: '', s: '', saved: false, n: 24 }, rec: { s: 'kor', mode: 'deep' }, duel: { s: 'mix' } };
 const view = () => $('#view');
 const M = {};
 export async function loadMetas() { const g = state().grade; const L = await Promise.all(KEYS.map((s) => meta(s, g))); KEYS.forEach((s, i) => (M[s] = L[i])); M.g = g; }
@@ -21,8 +21,10 @@ const loadG = async (g) => { const L = await Promise.all(KEYS.map((s) => meta(s,
 const pg = () => ui.pick.g || state().grade;
 const G = (g) => state().per[g];
 const areas = (s) => (ready() ? [...M[s].area].sort((a, b) => (areaOrder(s, a) - areaOrder(s, b)) || a.localeCompare(b, 'ko')) : []);
-const unitsOf = (s, area) => { const m = M[s], x = new Set(); for (let i = 0; i < m.n; i++) if (!area || m.area[m.c_a[i]] === area) x.add(m.unit[m.c_u[i]]); return [...x].sort((a, b) => a.localeCompare(b, 'ko')); };
-const typesOf = (s, area, unit) => { const m = M[s], x = new Set(); for (let i = 0; i < m.n; i++) if ((!area || m.area[m.c_a[i]] === area) && (!unit || m.unit[m.c_u[i]] === unit)) x.add(m.type[m.c_t[i]]); return [...x].sort((a, b) => a.localeCompare(b, 'ko')); };
+const unitsOf = (m, area) => { const x = new Set(); for (let i = m.lo || 0; i < m.n; i++) if (!area || m.area[m.c_a[i]] === area) x.add(m.unit[m.c_u[i]]); return [...x].sort((a, b) => a.localeCompare(b, 'ko')); };
+const typesOf = (m, area, unit) => { const x = new Set(); for (let i = m.lo || 0; i < m.n; i++) if ((!area || m.area[m.c_a[i]] === area) && (!unit || m.unit[m.c_u[i]] === unit)) x.add(m.type[m.c_t[i]]); return [...x].sort((a, b) => a.localeCompare(b, 'ko')); };
+/** 단원이 든 영역 */
+const areaFor = (m, u) => { const i = m.c_u.indexOf(m.unit.indexOf(u)); return i < 0 ? '' : m.area[m.c_a[i]]; };
 const seenOf = (s) => (me().seen[s] ||= {});
 const doneIds = (s) => new Set(me().rec.filter((r) => r[2] === s).map((r) => r[1]));
 const opts = (list, v, all) => `<option value="">${all}</option>${list.map((x) => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}`;
@@ -47,6 +49,7 @@ export function today() {
     <div class="side">${curSets().length ? `<section class="sec"><h2>이어 풀기</h2>${resumeList()}</section>` : ''}
     <section class="sec"><h2>오늘 복습</h2>${due.length ? `<ul class="list"><li><div><strong>${due.length}문항이 기다립니다</strong><small>틀렸거나 헷갈린 문제</small></div><button class="btn sm" data-a="review-go">복습 시작</button></li></ul>` : `<p>${Object.keys(P.rev).length ? '오늘 다시 풀 문제는 모두 끝냈어요.' : '틀리거나 ‘헷갈려요’를 누른 문제가 여기에 모입니다.'}</p>`}</section>
     ${mix ? '' : `<section class="sec"><h2>${SUBJECTS[u.s].name}만 공부한다면</h2><ul class="list"><li><div><strong>실력 맞춤 테스트</strong><small>맞힐수록 난도가 올라가고, 끝나면 지금 실력을 알려 줍니다</small></div><button class="btn sm" data-a="irt-today" data-s="${u.s}">열기</button></li></ul></section>`}
+    <section class="sec"><h2>킬러 문제</h2><ul class="list"><li><div><strong>${mix ? '최고난도만' : `${SUBJECTS[u.s].name} 최고난도만`} 모아 풀기</strong><small>${ok ? `고${g} ${num(mix ? KEYS.reduce((a, s) => a + M[s].N - M[s].n, 0) : M[u.s].N - M[u.s].n)}문항, ` : ''}한 단계씩 짚는 자세한 해설</small></div><button class="btn sm" data-a="kill-open" data-s="${mix ? 'math' : u.s}">열기</button></li></ul></section>
     <section class="sec"><h2>약한 단원</h2>${weak.length ? `<ul class="list">${weak.map((w) => `<li><div><strong>${dot(w.s)}${esc(w.n)}</strong><small>${w.v[1]}문항 중 ${w.v[0]}문항 맞힘</small></div><button class="btn s sm" data-a="unit" data-s="${w.s}" data-u="${esc(w.n)}">5문항</button></li>`).join('')}</ul>` : '<p>단원마다 두 문항 넘게 풀면 약한 단원을 찾아 드립니다.</p>'}</section>
     <section class="sec"><ul class="list"><li><div><strong>화면 모양: ${skins.SKINS[skins.skin()].name}</strong><small>네 가지 가운데 골라 쓸 수 있습니다</small></div><button class="btn s sm" data-a="sk-open">바꾸기</button></li></ul>${honest}</section></div></div>`;
 }
@@ -97,8 +100,10 @@ export function test() {
 const subjSeg = (v, name) => `<fieldset><legend>과목</legend><div class="seg" role="radiogroup" aria-label="과목">${KEYS.map((s) => `<button role="radio" aria-checked="${v === s}" data-a="set" data-v="${name}" data-k="s" data-x="${s}">${SUBJECTS[s].name}</button>`).join('')}</div></fieldset>`;
 // ── 미니테스트·실력 맞춤 테스트에 같이 쓰는 조건 ──────────────
 const SC0 = { u: [], y: [] };
+/** 미니테스트에서 킬러 문제를 골랐으면 'k' */
+const kind = () => (ui.test.mode === 'mini' && ui.pick.kl ? 'k' : '');
 /** 고른 단원·유형 가운데 이 학년에 있는 것만 쓴다 */
-const scOf = (s, g = pg()) => { const c = ui.pick.sc[s] || SC0, m = X[g]?.[s]; return m ? { u: c.u.filter((x) => m.unit.includes(x)), y: c.y.filter((x) => m.type.includes(x)) } : c; };
+const scOf = (s, g = pg(), k = kind()) => { const c = ui.pick.sc[s] || SC0; if (!X[g]?.[s]) return c; const h = has(scope(X[g][s], k)); return { u: c.u.filter((x) => h.u.has(x)), y: c.y.filter((x) => h.y.has(x)) }; };
 const some = (L, all) => (!L.length ? all : L.length <= 2 ? L.join(', ') : `${L[0]} 외 ${L.length - 1}개`);
 const gradeSeg = () => `<fieldset><legend>학년</legend><div class="seg" role="radiogroup" aria-label="학년">${[1, 2, 3].map((g) => `<button role="radio" aria-checked="${pg() === g}" data-a="pk-g" data-x="${g}">고${g}</button>`).join('')}</div>${pg() !== state().grade ? `<p class="note" style="margin-top:6px">고${pg()} 문제를 풀면 풀이 기록과 복습은 고${pg()}에 남습니다.</p>` : ''}</fieldset>`;
 const scopeRow = (s, name) => { const c = scOf(s); return `<div class="scope">${name ? `<strong>${dot(s)}${SUBJECTS[s].name}</strong>` : ''}<button data-a="pk-u" data-s="${s}" aria-label="${SUBJECTS[s].name} 단원 고르기, 지금 ${esc(some(c.u, '전체'))}"><i>단원</i><b>${esc(some(c.u, '전체'))}</b></button><button data-a="pk-y" data-s="${s}" aria-label="${SUBJECTS[s].name} 유형 고르기, 지금 ${esc(some(c.y, '전체'))}"><i>유형</i><b>${esc(some(c.y, '전체'))}</b></button></div>`; };
@@ -112,36 +117,37 @@ function need() {
   loadG(g).then(() => repaint()).catch(() => { ui.pick.g = 0; toast('문항 목록을 받지 못했어요. 연결을 확인하고 다시 눌러 주세요.'); repaint(); });
   return false;
 }
-const parts = (g, S) => S.map((s) => { const R = G(g).rec; return { s, meta: X[g][s], sc: scOf(s, g), seen: (G(g).seen[s] ||= {}), used: new Set(R.filter((r) => r[2] === s).map((r) => r[1])), level: recLevel(responses(R, s)), weak: Object.fromEntries(summary(R, s).weak.map(([u, v]) => [u, 1 - v[0] / v[1]])) }; });
+const parts = (g, S, k = '') => S.map((s) => { const R = G(g).rec; return { s, meta: scope(X[g][s], k), sc: scOf(s, g, k), seen: (G(g).seen[s] ||= {}), used: new Set(R.filter((r) => r[2] === s).map((r) => r[1])), level: recLevel(responses(R, s)), weak: Object.fromEntries(summary(R, s).weak.map(([u, v]) => [u, 1 - v[0] / v[1]])) }; });
 /** 이어 풀 세트가 있으면 그 칸을 먼저 보여 준다 */
 const again = () => (curSets().length ? `<section class="sec"><h2>이어 풀기</h2>${resumeList()}</section>` : '');
 
 function miniView() {
   if (!need()) return;
-  const u = ui.pick, g = pg(), P = parts(g, u.s), solo = u.s.length === 1 ? u.s[0] : '';
-  const left = P.reduce((a, p) => a + freshCount(p.meta, p.seen, scopeOk(p.meta, { ...p.sc, lv: u.lv })), 0), all = P.reduce((a, p) => { const f = scopeOk(p.meta, { ...p.sc, lv: u.lv }); let n = 0; for (let i = 0; i < p.meta.n; i++) if (f(i) && !p.used.has(p.meta.c_i[i])) n++; return a + n; }, 0);
+  const u = ui.pick, g = pg(), P = parts(g, u.s, kind()), solo = u.s.length === 1 ? u.s[0] : '', LV = u.kl ? [] : u.lv;
+  const left = P.reduce((a, p) => a + freshCount(p.meta, p.seen, scopeOk(p.meta, { ...p.sc, lv: LV })), 0), all = P.reduce((a, p) => { const f = scopeOk(p.meta, { ...p.sc, lv: LV }); let n = 0; for (let i = p.meta.lo || 0; i < p.meta.n; i++) if (f(i) && !p.used.has(p.meta.c_i[i])) n++; return a + n; }, 0);
   const lvT = !u.lv.length ? '내 기록에 맞춰 고릅니다' : u.lv.length === 1 ? `${u.lv[0]}단계, 예상 정답률 ${LEVELS[u.lv[0]].band}` : `${u.lv.join('·')}단계를 고르게 섞습니다`;
-  $('#tbody').innerHTML = `${again()}<section class="sec pick">${gradeSeg()}
+  $('#tbody').innerHTML = `${again()}<section class="sec pick"><fieldset><legend>문제 종류</legend><div class="seg" role="radiogroup" aria-label="문제 종류">${[['', '일반 문제'], ['1', '킬러 문제']].map(([v, t]) => `<button role="radio" aria-checked="${!!v === u.kl}" data-a="pk-kl" data-x="${v}">${t}</button>`).join('')}</div>${u.kl ? '<p class="note" style="margin-top:8px">수험생 다섯 가운데 한 명도 맞히기 어려운 수준으로 따로 낸 문제입니다. 채점하면 왜 어려운지, 어떤 차례로 풀어야 하는지를 한 단계씩 보여 줍니다.</p>' : ''}</fieldset>
+    ${gradeSeg()}
     <fieldset><legend>과목, 여러 개를 고를 수 있습니다</legend><div class="seg" role="group" aria-label="과목">${KEYS.map((s) => `<button aria-pressed="${u.s.includes(s)}" data-a="pk-s" data-x="${s}">${SUBJECTS[s].name}</button>`).join('')}</div></fieldset>
     <fieldset><legend>단원과 유형</legend><div class="scopes">${u.s.map((s) => scopeRow(s, !solo)).join('')}</div></fieldset>
-    <fieldset><legend>난도: ${lvT}</legend><div class="omr" role="group" aria-label="난도, 여러 개를 고를 수 있습니다">${[0, 1, 2, 3, 4, 5].map((i) => `<button aria-pressed="${i ? u.lv.includes(i) : !u.lv.length}" data-a="pk-lv" data-x="${i}" aria-label="${i ? lvText(i) : '추천 난도'}">${i || '추천'}</button>`).join('')}</div></fieldset>
-    ${nPick('n', [5, 10, 20, 30], 50)}
+    ${u.kl ? '' : `<fieldset><legend>난도: ${lvT}</legend><div class="omr" role="group" aria-label="난도, 여러 개를 고를 수 있습니다">${[0, 1, 2, 3, 4, 5].map((i) => `<button aria-pressed="${i ? u.lv.includes(i) : !u.lv.length}" data-a="pk-lv" data-x="${i}" aria-label="${i ? lvText(i) : '추천 난도'}">${i || '추천'}</button>`).join('')}</div></fieldset>`}
+    ${nPick('n', u.kl ? [3, 5, 10, 20] : [5, 10, 20, 30], 50)}
     <fieldset><legend>채점</legend><div class="seg" role="radiogroup" aria-label="채점">${[['one', '한 문제씩 바로'], ['all', '다 풀고 한꺼번에']].map(([v, t]) => `<button role="radio" aria-checked="${u.way === v}" data-a="pk-way" data-x="${v}">${t}</button>`).join('')}</div></fieldset>
     <label class="chk"><input type="checkbox" id="variant" ${u.variant ? 'checked' : ''} data-c="pick.variant">이미 본 문항의 변형도 넣기</label>
-    <p>이 조건의 새 문제는 <b>${num(left)}가지</b>, 변형까지 모두 ${num(all)}문항입니다.</p><button class="btn w" data-a="mini-go" ${all ? '' : 'disabled'}>${solo ? `${SUBJECTS[solo].name} ` : `${u.s.length}과목 `}${u.n}문항 뽑기</button></section>
-    ${solo ? `<section class="sec"><div class="tip"><h2>${SUBJECTS[solo].name}만 공부할 때는</h2><p><b>실력 맞춤 테스트(IRT)</b>가 좋습니다. 쉬운 문제에서 시작해 맞힐수록 난도가 올라가고, 끝나면 지금 실력을 단계로 알려 줍니다.</p><button class="btn r" data-a="irt-open" data-s="${solo}">같은 범위로 실력 맞춤 테스트 보기</button></div></section>` : ''}`;
+    <p>${u.kl ? `이 조건의 킬러 문제는 <b>${num(all)}문항</b>입니다.${all && all < 5 ? ' 단원이나 유형을 넓히면 더 나옵니다.' : ''}` : `이 조건의 새 문제는 <b>${num(left)}가지</b>, 변형까지 모두 ${num(all)}문항입니다.`}</p><button class="btn w" data-a="mini-go" ${all ? '' : 'disabled'}>${solo ? `${SUBJECTS[solo].name} ` : `${u.s.length}과목 `}${u.kl ? '킬러 ' : ''}${u.n}문항 뽑기</button></section>
+    ${solo && !u.kl ? `<section class="sec"><div class="tip"><h2>${SUBJECTS[solo].name}만 공부할 때는</h2><p><b>실력 맞춤 테스트(IRT)</b>가 좋습니다. 쉬운 문제에서 시작해 맞힐수록 난도가 올라가고, 끝나면 지금 실력을 단계로 알려 줍니다.</p><button class="btn r" data-a="irt-open" data-s="${solo}">같은 범위로 실력 맞춤 테스트 보기</button></div></section>` : ''}`;
 }
 /** 단원이나 유형을 여러 개 고르는 창. 아무것도 고르지 않으면 전체 */
 async function pickList(s, k) {
-  const g = pg(), m = X[g][s], c = scOf(s), nU = {}, nY = {}, byA = new Map(), byU = new Map(), inU = scopeOk(m, { u: c.u });
-  for (let i = 0; i < m.n; i++) {
+  const g = pg(), m = scope(X[g][s], kind()), c = scOf(s), nU = {}, nY = {}, byA = new Map(), byU = new Map(), inU = scopeOk(m, { u: c.u });
+  for (let i = m.lo || 0; i < m.n; i++) {
     const a = m.area[m.c_a[i]], u = m.unit[m.c_u[i]], y = m.type[m.c_t[i]];
     nU[u] = (nU[u] || 0) + 1; if (!byA.has(a)) byA.set(a, new Set()); byA.get(a).add(u);
     if (inU(i)) { if (!nY[y]) { if (!byU.has(u)) byU.set(u, new Set()); byU.get(u).add(y); } nY[y] = (nY[y] || 0) + 1; }
   }
   const ko = (a, b) => a.localeCompare(b, 'ko'), on = new Set(c[k]), N = k === 'u' ? nU : nY, many = Object.keys(N).length > 40;
   const row = (x) => `<label data-t="${esc(x.toLowerCase())}"><input type="checkbox" name="x" value="${esc(x)}" ${on.has(x) ? 'checked' : ''}><span>${esc(x)}</span><small>${N[x]}</small></label>`;
-  const groups = k === 'u' ? areasOf(s, m).map((a) => [a, [...byA.get(a)].sort(ko)]) : many ? [...byU].sort((a, b) => ko(a[0], b[0])).map(([u, y]) => [u, [...y].sort(ko)]) : [['', Object.keys(N).sort(ko)]];
+  const groups = k === 'u' ? areasOf(s, m).filter((a) => byA.has(a)).map((a) => [a, [...byA.get(a)].sort(ko)]) : many ? [...byU].sort((a, b) => ko(a[0], b[0])).map(([u, y]) => [u, [...y].sort(ko)]) : [['', Object.keys(N).sort(ko)]];
   const what = k === 'u' ? '단원' : '유형';
   const p = ask(`${SUBJECTS[s].name} ${what} 고르기`, `<p class="note">여러 개를 고를 수 있습니다. 아무것도 고르지 않으면 전체에서 뽑습니다. 오른쪽 숫자는 문항 수입니다.</p>${Object.keys(N).length > 12 ? `<div class="srch">${icon('search')}<label class="sr" for="ckq">${what} 찾기</label><input type="search" id="ckq" placeholder="${what} 이름으로 찾기"></div>` : ''}<div class="ck">${groups.map(([t, L]) => `<fieldset>${t ? `<legend>${esc(t)}</legend><button type="button" class="all" aria-label="${esc(t)} 모두 고르거나 풀기">모두</button>` : ''}${L.map(row).join('')}</fieldset>`).join('')}</div><p class="none" hidden>찾는 ${what}이 없습니다. 다른 낱말로 찾아보세요.</p>`, [['ok', '이대로 정하기'], ['clear', `${what} 전체로`, 's'], ['', '취소', 's']], 'wide tall');
   const d = $('#dlg'), box = $('.ck', d), okBtn = $('.btn[value=ok]', d), clear = $('.btn[value=clear]', d);
@@ -153,7 +159,7 @@ async function pickList(s, k) {
   if (!v) return;
   const got = v === 'clear' ? [] : [...new Set($$('input:checked', box).map((x) => x.value))], old = (ui.pick.sc[s] ||= { u: [], y: [] });
   ui.pick.sc[s] = { ...old, [k]: got };
-  if (k === 'u' && got.length) { const f = scopeOk(m, { u: got }), Y = new Set(); for (let i = 0; i < m.n; i++) if (f(i)) Y.add(m.type[m.c_t[i]]); const keep = old.y.filter((y) => Y.has(y)); if (keep.length < old.y.length) toast('고른 단원에 없는 유형은 뺐어요.'); ui.pick.sc[s].y = keep; }
+  if (k === 'u' && got.length) { const f = scopeOk(m, { u: got }), Y = new Set(); for (let i = m.lo || 0; i < m.n; i++) if (f(i)) Y.add(m.type[m.c_t[i]]); const keep = old.y.filter((y) => Y.has(y)); if (keep.length < old.y.length) toast('고른 단원에 없는 유형은 뺐어요.'); ui.pick.sc[s].y = keep; }
   repaint();
 }
 const areasOf = (s, m) => [...m.area].sort((a, b) => (areaOrder(s, a) - areaOrder(s, b)) || a.localeCompare(b, 'ko'));
@@ -163,7 +169,7 @@ async function miniGo() {
   const u = ui.pick, g = pg();
   if (!X[g]) await loadG(g);
   await begin('p', async () => {
-    const P = parts(g, KEYS.filter((s) => u.s.includes(s))), o = { lv: u.lv, variant: u.variant };
+    const P = parts(g, KEYS.filter((s) => u.s.includes(s)), kind()), o = { lv: u.kl ? [5] : u.lv, variant: u.variant };
     let L = composeMini(P, u.n, o);
     if (L.length < u.n) {
       const more = u.variant ? L.length : composeMini(P, u.n, { ...o, variant: true }).length;
@@ -173,7 +179,7 @@ async function miniGo() {
     }
     keepPick();
     const S = [...new Set(L.map(([s]) => s))], c = S.length === 1 ? scOf(S[0], g) : SC0, sub = c.u.length === 1 ? c.u[0] : c.y.length === 1 ? c.y[0] : '';
-    quiz.start({ k: 'p', mini: 1, g, hold: u.way === 'all', title: `${g !== state().grade ? `고${g} ` : ''}${S.length === 1 ? SUBJECTS[S[0]].name : `${S.length}과목`} ${sub || '미니테스트'}`, items: L.map(([s, i]) => [s, X[g][s].c_i[i]]) });
+    quiz.start({ k: 'p', mini: 1, g, hold: u.way === 'all', ...(u.kl ? { kl: 1 } : {}), title: `${g !== state().grade ? `고${g} ` : ''}${u.kl ? '킬러 ' : ''}${S.length === 1 ? SUBJECTS[S[0]].name : `${S.length}과목`} ${sub || '미니테스트'}`, items: L.map(([s, i]) => [s, X[g][s].c_i[i]]) });
   });
 }
 
@@ -181,11 +187,11 @@ async function miniGo() {
 const irtList = (s, g, n = 6) => { const L = G(g).irt.filter((x) => x.s === s).slice(-n).reverse(), f = (v) => v.toFixed(1); return L.length ? `<ul class="list">${L.map((x) => `<li><div><strong>난도 ${f(x.pos)}단계</strong><small>${new Date(x.t).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}, ${x.sc ? `${esc(x.sc)}, ` : ''}${x.n}문항 중 ${x.ok}문항, ${f(x.lo)}~${f(x.hi)} 사이</small></div></li>`).join('')}</ul>` : ''; };
 const DEMO = [[1, 1], [2, 1], [3, 1], [4, 0], [4, 0], [3, 1], [4, 1], [4, 1], [5, 0], [4, 1]];
 /** 한 테스트에는 같은 문항군을 두 번 내지 않으므로, 낼 수 있는 수는 남은 문항군의 수다 */
-const famLeft = (p, f) => { const F = new Set(); for (let i = 0; i < p.meta.n; i++) if (f(i) && !p.used.has(p.meta.c_i[i])) F.add(p.meta.c_f[i]); return F.size; };
+const famLeft = (p, f) => { const F = new Set(); for (let i = p.meta.lo || 0; i < p.meta.n; i++) if (f(i) && !p.used.has(p.meta.c_i[i])) F.add(p.meta.c_f[i]); return F.size; };
 function irtView() {
   if (!need()) return;
   const u = ui.pick, g = pg(), s = u.one, [p] = parts(g, [s]), f = scopeOk(p.meta, p.sc), L = [0, 0, 0, 0, 0, 0];
-  for (let i = 0; i < p.meta.n; i++) if (f(i) && !p.used.has(p.meta.c_i[i])) L[p.meta.c_l[i]]++;
+  for (let i = p.meta.lo || 0; i < p.meta.n; i++) if (f(i) && !p.used.has(p.meta.c_i[i])) L[p.meta.c_l[i]]++;
   const pool = famLeft(p, f), lack = [1, 2, 3, 4, 5].filter((l) => L[l] < 3), past = irtList(s, g);
   $('#tbody').innerHTML = `${again()}<section class="sec pick"><div><h2>맞힐수록 어려워지는 테스트</h2><p style="margin-top:8px">쉬운 문제에서 시작해 맞히면 난도를 올리고, 틀리면 같은 난도를 한 번 더 내거나 한 단계 내립니다. 끝나면 <b>절반쯤 맞힐 수 있는 난도</b>를 지금 실력으로 알려 줍니다.</p>${pathChart(DEMO)}<p class="note">예시입니다. 세 문제를 이어 맞혀 4단계까지 올라간 뒤 그 둘레에서 실력을 재고 있습니다.</p></div>
     ${gradeSeg()}<fieldset><legend>과목</legend><div class="seg" role="radiogroup" aria-label="과목">${KEYS.map((x) => `<button role="radio" aria-checked="${s === x}" data-a="pk-one" data-x="${x}">${SUBJECTS[x].name}</button>`).join('')}</div></fieldset>
@@ -225,6 +231,7 @@ async function planGo(id) {
 /** 정한 단원·난도의 새 문제가 모자라면 난도를 풀고, 그래도 모자라면 변형을 넣는다 */
 function widen(p, u, n, lv) {
   let best = [];
+  const h = has(p.meta); u = [...new Set(u.flatMap((x) => (h.u.has(x) ? [x] : unitsOf(p.meta, areaFor(p.meta, x)))))];
   for (const o of [{ lv }, {}, { lv, variant: true }, { variant: true }]) { const L = composeMini([{ ...p, sc: { u, y: [] } }], n, o); if (L.length > best.length) best = L; if (best.length >= n) break; }
   return best;
 }
@@ -259,8 +266,8 @@ async function mock(s, plan) {
 const CROSS = '영역 융합';
 let bankRun = 0;
 function bankView() {
-  const u = ui.bank, m = M[u.s], P = me(), last = new Map(P.rec.filter((r) => r[2] === u.s).map((r) => [r[1], r[4]])), seen = seenOf(u.s), hit = [];
-  for (let i = 0; i < m.n; i++) {
+  const u = ui.bank, m = scope(M[u.s], { '': 'a', '킬러 문제': 'k' }[u.kl] || ''), P = me(), last = new Map(P.rec.filter((r) => r[2] === u.s).map((r) => [r[1], r[4]])), seen = seenOf(u.s), hit = [];
+  for (let i = m.lo || 0; i < m.n; i++) {
     if ((u.area && m.area[m.c_a[i]] !== u.area) || (u.unit && m.unit[m.c_u[i]] !== u.unit) || (u.type && m.type[m.c_t[i]] !== u.type) || (u.lv && m.c_l[i] !== u.lv)) continue;
     const d = last.get(m.c_i[i]);
     if (u.st === '새 문제' ? seen[m.fam[m.c_f[i]]] : u.st === '맞힌 문제' ? d !== 1 : u.st === '틀린 문제' ? d !== 0 : false) continue;
@@ -268,11 +275,11 @@ function bankView() {
   }
   const rows = hit.slice(0, u.page * 20), run = ++bankRun;
   $('#tbody').innerHTML = `<section class="sec" style="display:grid;gap:14px">${subjSeg(u.s, 'bank')}<div class="filters">
-    <label class="f">영역<select data-c="bank.area">${opts(areas(u.s), u.area, '전체')}</select></label><label class="f">단원<select data-c="bank.unit">${opts(unitsOf(u.s, u.area), u.unit, '전체')}</select></label>
-    <label class="f">유형<select data-c="bank.type">${opts(typesOf(u.s, u.area, u.unit), u.type, '전체')}</select></label><label class="f">풀이 상태<select data-c="bank.st">${opts(['새 문제', '맞힌 문제', '틀린 문제'], u.st, '전체')}</select></label></div>
+    <label class="f">종류<select data-c="bank.kl">${opts(['일반 문제', '킬러 문제'], u.kl, '전체')}</select></label><label class="f">영역<select data-c="bank.area">${opts(areas(u.s), u.area, '전체')}</select></label><label class="f">단원<select data-c="bank.unit">${opts(unitsOf(m, u.area), u.unit, '전체')}</select></label>
+    <label class="f">유형<select data-c="bank.type">${opts(typesOf(m, u.area, u.unit), u.type, '전체')}</select></label><label class="f">풀이 상태<select data-c="bank.st">${opts(['새 문제', '맞힌 문제', '틀린 문제'], u.st, '전체')}</select></label></div>
     <fieldset><legend>난도</legend><div class="omr" role="radiogroup" aria-label="난도">${[0, 1, 2, 3, 4, 5].map((l) => `<button role="radio" aria-checked="${u.lv === l}" data-a="set" data-v="bank" data-k="lv" data-x="${l}" aria-label="${l ? lvText(l) : '모든 난도'}">${l || '모두'}</button>`).join('')}</div></fieldset>
-    ${typesOf(u.s, '', '').includes(CROSS) ? `<button class="btn s sm" data-a="cross" aria-pressed="${u.type === CROSS}">${u.type === CROSS ? '모든 유형 보기' : '융합 문항만 모아 보기'}</button>` : ''}
-    <p><b>${num(hit.length)}문항</b>이 있습니다.</p></section><div class="bank">${rows.map((i) => { const d = last.get(m.c_i[i]); return `<button data-a="one" data-i="${i}"><span class="st">${d === 1 ? '○' : d === 0 ? '／' : ''}</span><span><span class="pv" data-pv="${i}">${esc(m.type[m.c_t[i]])}</span>${tags(m.c_l[i], m.type[m.c_t[i]], m.unit[m.c_u[i]])}<small>${esc(m.area[m.c_a[i]])}, ${m.c_p[i] / 2}점</small></span></button>`; }).join('')}</div>
+    ${typesOf(m, '', '').includes(CROSS) ? `<button class="btn s sm" data-a="cross" aria-pressed="${u.type === CROSS}">${u.type === CROSS ? '모든 유형 보기' : '융합 문항만 모아 보기'}</button>` : ''}
+    <p><b>${num(hit.length)}문항</b>이 있습니다.</p></section><div class="bank">${rows.map((i) => { const d = last.get(m.c_i[i]); return `<button data-a="one" data-i="${i}"><span class="st">${d === 1 ? '○' : d === 0 ? '／' : ''}</span><span><span class="pv" data-pv="${i}">${esc(m.type[m.c_t[i]])}</span>${tags(m.c_l[i], m.type[m.c_t[i]], m.unit[m.c_u[i]], i >= M[u.s].n)}<small>${esc(m.area[m.c_a[i]])}, ${m.c_p[i] / 2}점</small></span></button>`; }).join('')}</div>
     ${rows.length < hit.length ? '<div style="padding:16px 0"><button class="btn s w" data-a="more">20문항 더 보기</button></div>' : ''}`;
   rows.forEach((i) => question(u.s, state().grade, i).then((q) => { const e = run === bankRun && $(`[data-pv="${i}"]`); if (e) e.innerHTML = q.pas && u.s !== 'math' ? `<b>${rich(plain1(q.q))}</b> ${rich(plain1(q.pas))}` : rich(q.q); }).catch(() => {}));
 }
@@ -281,7 +288,7 @@ function bankView() {
 let CARDS = null;
 export function review() {
   const P = me(), due = dueList(), all = Object.entries(P.rev), next = all.filter(([, r]) => r.due > dayKey()).sort((a, b) => a[1].due.localeCompare(b[1].due));
-  const line = ([k, r]) => { const [s, id] = k.split('.'), m = ready() ? M[s] : null, i = m?.at.get(id) ?? -1, lv = i < 0 ? r.lv : m.c_l[i], ty = i < 0 ? r.y : m.type[m.c_t[i]], un = i < 0 ? r.u : m.unit[m.c_u[i]]; return `<li><div>${tags(lv, ty || '기록 없음', un || '기록 없음')}<small>${dot(s)}${SUBJECTS[s].name}, ${r.w}${r.st ? `, 복습 ${r.st}번 맞힘` : ''}</small></div><small>${r.due > dayKey() ? `${Number(r.due.slice(5, 7))}월 ${Number(r.due.slice(8))}일` : '오늘'}</small></li>`; };
+  const line = ([k, r]) => { const [s, id] = k.split('.'), m = ready() ? M[s] : null, i = m?.at.get(id) ?? -1, lv = i < 0 ? r.lv : m.c_l[i], ty = i < 0 ? r.y : m.type[m.c_t[i]], un = i < 0 ? r.u : m.unit[m.c_u[i]]; return `<li><div>${tags(lv, ty || '기록 없음', un || '기록 없음', m && i >= m.n)}<small>${dot(s)}${SUBJECTS[s].name}, ${r.w}${r.st ? `, 복습 ${r.st}번 맞힘` : ''}</small></div><small>${r.due > dayKey() ? `${Number(r.due.slice(5, 7))}월 ${Number(r.due.slice(8))}일` : '오늘'}</small></li>`; };
   view().innerHTML = `${head('복습')}<div class="two"><section class="sec"><h2>오늘 다시 풀 문제 ${due.length}개</h2><p style="margin:8px 0 14px">맞히면 1일, 3일, 7일 뒤에 다시 나오고, 세 번 모두 맞히면 상자에서 빠집니다.</p><button class="btn r w" data-a="review-go" ${due.length ? '' : 'disabled'}>${due.length ? `${Math.min(10, due.length)}문항 복습 시작` : '오늘 복습할 문제 없음'}</button>
     ${curSets().some((c) => c.k === 'r') ? `<div class="sec">${resumeList()}</div>` : ''}<ul class="list">${[...due, ...next].slice(0, 12).map(line).join('')}</ul>${all.length > 12 ? `<p class="note">모두 ${all.length}문항이 상자에 있습니다.</p>` : ''}${P.grad ? `<p class="note">지금까지 ${P.grad}문항을 끝까지 복습했습니다.</p>` : ''}</section>
     <section class="sec"><h2>개념 카드</h2><div style="display:grid;gap:12px"><div class="srch">${icon('search')}<label class="sr" for="cq">개념 검색</label><input type="search" id="cq" placeholder="단원이나 개념을 찾으세요" value="${esc(ui.card.q)}"></div>
@@ -353,6 +360,8 @@ export const actions = {
   diag: (d) => diag(d.s),
   'pk-g': (d) => { ui.pick.g = Number(d.x); repaint(); },
   'pk-s': (d) => { const u = ui.pick, k = u.s.indexOf(d.x); if (k < 0) u.s = KEYS.filter((s) => s === d.x || u.s.includes(s)); else if (u.s.length > 1) u.s = u.s.filter((s) => s !== d.x); else toast('과목은 하나 넘게 골라야 해요.'); repaint(); },
+  'pk-kl': (d) => { const u = ui.pick; u.kl = !!d.x; if (u.kl && u.n > 20) u.n = 5; repaint(); },
+  'kill-open': (d) => { Object.assign(ui.pick, { kl: true, g: 0, s: [d.s], n: 5 }); ui.test.mode = 'mini'; goTab('test'); },
   'pk-one': (d) => { ui.pick.one = d.x; repaint(); },
   'pk-u': (d) => pickList(d.s, 'u'),
   'pk-y': (d) => pickList(d.s, 'y'),
@@ -364,11 +373,11 @@ export const actions = {
   'irt-go': () => irtGo(),
   'irt-today': (d) => { ui.pick.one = d.s; ui.pick.g = 0; ui.test.mode = 'irt'; $('#tabs [data-x=test]').click(); },
   'irt-open': (d) => { ui.pick.one = d.s; ui.test.mode = 'irt'; repaint(); scrollTo(0, 0); },
-  'irt-more': async (d) => { await quiz.leave(); Object.assign(ui.pick, { s: [ui.pick.one], lv: [Number(d.lv)], n: 10 }); ui.test.mode = 'mini'; await miniGo(); },
-  unit: (d) => { const m = M[d.s], un = m.unit.includes(d.u), ty = !un && m.type.includes(d.u); drill({ s: d.s, unit: un ? d.u : '', type: ty ? d.u : '', area: !un && !ty ? d.ar || '' : '', title: ty ? `${SUBJECTS[d.s].name} ${d.u}` : '', lv: 0, n: 5 }); }, // 예전 기록에는 영어 유형 이름이 단원 자리에 있다
+  'irt-more': async (d) => { await quiz.leave(); Object.assign(ui.pick, { s: [ui.pick.one], lv: [Number(d.lv)], n: 10, kl: false }); ui.test.mode = 'mini'; await miniGo(); },
+  unit: (d) => { const m = M[d.s], h = has(m), un = h.u.has(d.u), ty = !un && h.y.has(d.u); drill({ s: d.s, unit: un ? d.u : '', type: ty ? d.u : '', area: !un && !ty ? d.ar || areaFor(m, d.u) : '', title: ty ? `${SUBJECTS[d.s].name} ${d.u}` : '', lv: 0, n: 5 }); }, // 예전 기록에는 영어 유형 이름이 단원 자리에 있다
   mock: (d) => mock(d.s),
   one: (d) => begin('b', () => { const u = ui.bank, m = M[u.s], i = Number(d.i); quiz.start({ k: 'b', title: `${SUBJECTS[u.s].name} 문제은행`, items: [[u.s, m.c_i[i]]] }); }),
-  cross: () => { const u = ui.bank; Object.assign(u, u.type === CROSS ? { type: '' } : { type: CROSS, area: '', unit: '', lv: 0, st: '' }); u.page = 1; repaint(); },
+  cross: () => { const u = ui.bank; Object.assign(u, u.type === CROSS ? { type: '' } : { type: CROSS, kl: '', area: '', unit: '', lv: 0, st: '' }); u.page = 1; repaint(); },
   more: () => { ui.bank.page++; const y = scrollY; repaint(); scrollTo(0, y); },
   resume: (d) => quiz.resume(d.k),
   'review-go': () => reviewGo(),
@@ -388,6 +397,7 @@ export function change(el) {
   o[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Math.max(1, Math.min(Number(el.max), Math.round(Number(el.value)) || 10)) : el.value;
   if (k === 'area') { o.unit = ''; o.type = ''; }
   if (k === 'unit') o.type = '';
+  if (k === 'kl') { o.area = ''; o.unit = ''; o.type = ''; }
   if (v === 'bank') o.page = 1;
   if (v !== 'today') repaint();
 }
@@ -398,7 +408,7 @@ export const setRec = (m) => { if (RMODE.some(([k]) => k === m)) ui.rec.mode = m
 export function recall() {
   const o = state().opt.pick, u = ui.pick; if (!o) return;
   const S = KEYS.filter((s) => o.s?.includes?.(s)), int = (v, a, b, d) => (Number.isInteger(v) && v >= a && v <= b ? v : d);
-  Object.assign(u, { s: S.length ? S : u.s, one: SUBJECTS[o.one] ? o.one : u.one, lv: (o.lv || []).filter((l) => l >= 1 && l <= 5), n: int(o.n, 1, 50, 10), irtN: int(o.irtN, 1, 40, 15), from: int(o.from, 0, 4, 1), way: o.way === 'all' ? 'all' : 'one', variant: !!o.variant });
+  Object.assign(u, { s: S.length ? S : u.s, one: SUBJECTS[o.one] ? o.one : u.one, kl: !!o.kl, lv: (o.lv || []).filter((l) => l >= 1 && l <= 5), n: int(o.n, 1, 50, 10), irtN: int(o.irtN, 1, 40, 15), from: int(o.from, 0, 4, 1), way: o.way === 'all' ? 'all' : 'one', variant: !!o.variant });
   for (const s of KEYS) if (Array.isArray(o.sc?.[s]?.u) && Array.isArray(o.sc[s].y)) u.sc[s] = { u: [...o.sc[s].u], y: [...o.sc[s].y] };
 }
 export const applyOpt = () => { document.documentElement.style.setProperty('--q', state().opt.big ? '20px' : '17px'); skins.apply(); };

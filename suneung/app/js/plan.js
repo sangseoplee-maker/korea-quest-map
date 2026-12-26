@@ -140,6 +140,8 @@ export function gpaPath(prof, grade, now = new Date()) {
 
 // ── 심층 리포트 ─────────────────────────
 const HASTE = 0.55, SLOW = 1.35;
+/** 킬러에만 나오는 단원은 빼고 센다 */
+const baseUnits = (m) => (m.bu ||= [...new Set(m.c_u.slice(0, m.n))].sort((a, b) => a - b).map((u) => m.unit[u]));
 /**
  * 한 학년의 풀이 기록을 과목마다 뜯어본다. metas: 과목 → 문항 표(없는 과목은 유형·권장 시간 분석을 건너뛴다).
  * lag: 같은 실력이면 맞혔을 문제 수보다 얼마나 덜(-)·더(+) 맞혔나. 문제가 적으면 0 쪽으로 당긴다.
@@ -165,7 +167,7 @@ export function deep(per, metas = {}, now = new Date()) {
     // 주마다 그때까지의 최근 60문제로 다시 잰 실력(난도 눈금)
     const trend = []; for (let k = 5; k >= 0; k--) { const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7 * k, 23, 59).getTime(), b = R.filter((r) => r[0] <= end), w = b.filter((r) => r[0] > end - 7 * 864e5).length; trend.push({ k, w, pos: b.length >= 5 ? levelPos(ability(b.slice(-60).map((r) => [r[3], r[4]])).t) : null }); }
     out[s] = { s, n: R.length, ok, bad, rate: R.length ? ok / R.length : 0, t: a.t, pos: levelPos(a.t), lo: levelPos(a.t - a.se), hi: levelPos(a.t + a.se), level: L, units, types: rank(T), traps, time: timed ? sec / rec : 0, avgSec: timed ? sec / timed : 0, quad: q, trend,
-      total: m ? m.unit.length : units.length, touched: units.length, fresh: m ? m.unit.filter((u) => !U[u]) : [], enough: R.length >= 10,
+      total: m ? baseUnits(m).length : units.length, touched: units.length, fresh: m ? baseUnits(m).filter((u) => !U[u]) : [], enough: R.length >= 10,
       weak: units.filter((u) => u.n >= 3 && u.lag < -0.06), strong: units.filter((u) => u.n >= 3 && u.lag > 0.08).reverse() };
   }
   return out;

@@ -117,7 +117,9 @@ def dump(path, o):
 
 
 def write(s):
-    items = json.load(open(os.path.join(RAW, f'{s}.json'), encoding='utf8')); os.makedirs(OUT, exist_ok=True); files = 0
+    items = json.load(open(os.path.join(RAW, f'{s}.json'), encoding='utf8')); os.makedirs(OUT, exist_ok=True); files = 0; kill = {}; kp = os.path.join(RAW, f'k_{s}.json')
+    if os.path.exists(kp):
+        for x in json.load(open(kp, encoding='utf8')): kill.setdefault(x['g'], []).append(x)
     for g in (1, 2, 3):
         X = [x for x in items if x['g'] == g]; rng = random.Random(f'{s}{g}o'); U = {}
         for i, x in enumerate(X): U.setdefault(x.get('grp') or f'_{i}', []).append(x)
@@ -126,6 +128,8 @@ def write(s):
         for u in us:
             if len(chunks[-1]) + len(u) > CHUNK: chunks.append([])
             chunks[-1] += u
+        K = kill.get(g, []); K.sort(key=lambda x: (str(x['area']), str(x['unit']), str(x.get('src_id', '')), x['fam']))  # 킬러는 늘 꼬리에 따로 붙인다: 앞 문항의 차례와 파일이 그대로 남는다
+        for i in range(0, len(K), CHUNK): chunks.append(K[i:i + CHUNK])
         a, un, ty, fm, gr = Tab(), Tab(), Tab(), Tab(), Tab(); C = dict(a=[], u=[], t=[], f=[], l=[], p=[], s=[], n=[], r=[], m=[], i=[]); sz = []
         for ci, ch in enumerate(chunks):
             q, an = Tab(), Tab(); Q, An = [], []
@@ -139,10 +143,13 @@ def write(s):
                 Q.append(o); y = dict(ans=x['ans'], sol=an(x['sol']), key=an(x['key']), app=an(x['app']), tip=an(x['tip']))
                 if 'ch' in x: y.update(why=an(x['why']), trap=an(x['trap']))
                 else: y['wr'] = [[v, an(w)] for v, w in x['wr']]
+                if x.get('hd'): y['hd'] = an(x['hd'])
+                for k in ('st', 'rd', 'vo'):
+                    if x.get(k): y[k] = an([[c for c in r if c] for r in x[k]])
                 An.append(y)
             dump(os.path.join(OUT, f'q-{s}{g}-{ci}.json'), dict(S=q.S, I=Q)); dump(os.path.join(OUT, f'a-{s}{g}-{ci}.json'), dict(S=an.S, I=An)); sz.append(len(ch)); files += 2
-        assert len(set(C['i'])) == len(X), '번호가 겹침'
-        dump(os.path.join(OUT, f'm-{s}{g}.json'), dict(s=s, g=g, n=len(X), size=sz, area=a.S, unit=un.S, type=ty.S, fam=[hid(f, 6) for f in fm.S], **{'c_' + k: v for k, v in C.items()})); files += 1
+        assert len(set(C['i'])) == len(X) + len(K), '번호가 겹침'
+        dump(os.path.join(OUT, f'm-{s}{g}.json'), dict(s=s, g=g, n=len(X), N=len(X) + len(K), size=sz, area=a.S, unit=un.S, type=ty.S, fam=[hid(f, 6) for f in fm.S], **{'c_' + k: v for k, v in C.items()})); files += 1
     return files
 
 

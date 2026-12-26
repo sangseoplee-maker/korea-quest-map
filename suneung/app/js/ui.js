@@ -19,7 +19,7 @@ export const lvDots = (n) => `<span class="lv" aria-hidden="true">${[1, 2, 3, 4,
 export const lvText = (n) => `난도 ${n} ${LEVELS[n].name}`;
 export const dot = (s) => `<i class="dot d-${s}" style="background:${SUBJECTS[s].color}"></i>`;
 /** 모든 문항에 붙는 표시: 난도·유형·단원. 문제 화면, 문제은행, 복습 목록이 함께 쓴다. */
-export const tags = (lv, type, unit) => `<span class="tags"><span><i>난도</i> ${lvDots(lv)} <b>${lv} ${LEVELS[lv].name}</b></span> <span><i>유형</i> <b>${esc(type)}</b></span> <span><i>단원</i> <b>${esc(unit)}</b></span></span>`;
+export const tags = (lv, type, unit, kl) => `<span class="tags"><span><i>난도</i> ${lvDots(lv)} <b>${lv} ${LEVELS[lv].name}</b>${kl ? ' <b class="kl">킬러</b>' : ''}</span> <span><i>유형</i> <b>${esc(type)}</b></span> <span><i>단원</i> <b>${esc(unit)}</b></span></span>`;
 /** 실력 맞춤 테스트의 난도 이동 그래프. rs: [[난도, 맞음], …], r: irtResult(있으면 실력 범위를 띠로 그린다) */
 export function pathChart(rs, r) {
   const n = rs.length, W = 340, H = 168, L = 60, R = 10, x = (i) => (n > 1 ? L + 10 + (i * (W - L - R - 20)) / (n - 1) : (W + L) / 2), y = (l) => 14 + (5 - l) * 32, q = n > 20 ? 4 : 6;

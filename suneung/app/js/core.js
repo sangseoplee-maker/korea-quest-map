@@ -184,7 +184,7 @@ export function irtNext(rs, start = 1) {
 export function irtItem(meta, lv, { seen = {}, used = new Set(), ok = () => true, done = [], r = Math.random } = {}) {
   const fam = new Set(done.map((i) => meta.c_f[i])), had = new Set(done), U = {}, last = done[done.length - 1], grp = last == null ? 0 : meta.c_r[last];
   for (const i of done) U[meta.c_u[i]] = (U[meta.c_u[i]] || 0) + 1;
-  const pool = []; for (let i = 0; i < meta.n; i++) if (ok(i) && !had.has(i) && !used.has(meta.c_i[i]) && !fam.has(meta.c_f[i])) pool.push(i);
+  const pool = []; for (let i = meta.lo || 0; i < meta.n; i++) if (ok(i) && !had.has(i) && !used.has(meta.c_i[i]) && !fam.has(meta.c_f[i])) pool.push(i);
   if (grp && done.filter((i) => meta.c_r[i] === grp).length < 3) { const same = pool.filter((i) => meta.c_r[i] === grp && meta.c_l[i] === lv); if (same.length) return same[0]; }
   for (const d of [0, 1, 2, 3, 4]) for (const fresh of [true, false]) {
     const L = pool.filter((i) => Math.abs(meta.c_l[i] - lv) === d && (!fresh || !seen[meta.fam[meta.c_f[i]]]));
@@ -225,12 +225,12 @@ export function mockGrade(s, score, items) {
 /** 묶음(같은 지문)을 한 단위로 만든다 */
 export function units(meta, ok) {
   const m = new Map();
-  for (let i = 0; i < meta.n; i++) if (ok(i)) { const k = meta.c_r[i] ? 'g' + meta.c_r[i] : 'i' + i; if (!m.has(k)) m.set(k, []); m.get(k).push(i); }
+  for (let i = meta.lo || 0; i < meta.n; i++) if (ok(i)) { const k = meta.c_r[i] ? 'g' + meta.c_r[i] : 'i' + i; if (!m.has(k)) m.set(k, []); m.get(k).push(i); }
   return [...m.values()];
 }
 export const freshCount = (meta, seen, ok = () => true) => {
   const f = new Set();
-  for (let i = 0; i < meta.n; i++) if (ok(i) && !seen[meta.fam[meta.c_f[i]]]) f.add(meta.c_f[i]);
+  for (let i = meta.lo || 0; i < meta.n; i++) if (ok(i) && !seen[meta.fam[meta.c_f[i]]]) f.add(meta.c_f[i]);
   return f.size;
 };
 /** 조건에 맞는 새 문항 n개. lv: 추천 난도(가까울수록 잘 뽑힘), exact: 그 난도만, used: 이미 푼 문항 번호, variant: 본 문항군의 변형 허용 */
@@ -429,6 +429,25 @@ export function plain(html) {
   return s.split('$').map((p, i) => (i % 2 ? readTex(p) : p)).join(' ').replace(/\u0001/g, '달러 ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/[“”‘’〈〉「」]/g, '').replace(/→/g, ', ').replace(/\s+([,.을를은는이가과와도의로])/g, '$1').replace(/\s+/g, ' ').trim();
 }
 export const sentences = (t) => (t.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)|[^\s]+/g) || [t]).map((x) => x.trim()).filter(Boolean).reduce((a, x) => { const l = a[a.length - 1]; if (l && (l.length < 14 || /\d\.$/.test(l) || /(^|\s)[ㄱ-ㅎ가-라]\.$/.test(l))) a[a.length - 1] = `${l} ${x}`; else a.push(x); return a; }, []);
+
+/** 풀이를 문장마다 나눈다. 따옴표나 수식 안에서는 끊지 않는다. */
+export function lines(s) {
+  return String(s ?? '').split(/(?<=[다까요]\.) +/).filter(Boolean).reduce((a, x) => { const l = a[a.length - 1]; if (l && ((l.match(/“/g) || []).length > (l.match(/”/g) || []).length || ((l.match(/(?<!\\)\$/g) || []).length % 2))) a[a.length - 1] = `${l} ${x}`; else a.push(x); return a; }, []);
+}
+const JUDGE = /(?:^| )([ㄱ-ㅎA-E])[은는] (옳다|옳지 않다)\. /g;
+/** 'ㄱ은 옳다. … ㄴ은 옳지 않다. …' 꼴의 풀이를 진술마다 나눈다. 그 꼴이 아니면 null */
+export function judged(sol) {
+  const H = [...String(sol).matchAll(JUDGE)];
+  return H.length < 2 || H[0].index ? null : H.map((m, i) => ({ k: m[1], ok: m[2] === '옳다', t: sol.slice(m.index + m[0].length, H[i + 1]?.index).trim() }));
+}
+/** 다른 선택지의 까닭에서 되풀이되는 부분(정답 풀이, 번호, 진술마다의 까닭)을 덜어 낸다 */
+export function shortWhy(w, i, sol) {
+  w = String(w).replace(new RegExp(`^${'①②③④⑤'[i]}\\s*`), '');
+  if (sol && w.length > sol.length && w.endsWith(sol)) w = w.slice(0, -sol.length).trim();
+  const H = [...w.matchAll(/(?:^| )([ㄱ-ㅎA-E][은는] (?:옳지 않은데 골랐다|옳은데 빠졌다|옳지 않다|옳다))\. /g)];
+  return H.length && !H[0].index ? `${H.map((m) => m[1]).join('. ')}.` : w;
+}
+export const isFill = (w) => /^조건에 맞지 않는 값이다/.test(w);
 
 const N = ['1번', '2번', '3번', '4번', '5번'];
 /** 5단계 음성 강의 대본(450~650자를 목표). q: 문제, a: 정답 파일의 항목, my: 내가 고른 답 */

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as C from '../app/js/core.js';
+import { scope, has } from '../app/js/data.js';
 
 const D = new URL('../app/data/', import.meta.url), J = (f) => JSON.parse(readFileSync(new URL(f, D)));
 const metas = {};
@@ -17,8 +18,47 @@ test('문항 번호는 모두 다르고 문제 파일과 정답 파일이 짝이
     const m = metas[k]; m.c_i.forEach((i) => { assert(!all.has(k[0] + k.slice(0, 3) + i)); all.add(k[0] + k.slice(0, 3) + i); });
     let n = 0;
     m.size.forEach((z, c) => { const q = J(`q-${k}-${c}.json`), a = J(`a-${k}-${c}.json`); assert.equal(q.I.length, z); assert.equal(a.I.length, z); n += z; assert(!('ans' in q.I[0]) && !('sol' in q.I[0])); });
-    assert.equal(n, m.n);
+    assert.equal(n, m.N);
   }
+});
+test('킬러 1,000문항: 꼬리에 따로 있고, 보통 뽑기에는 섞이지 않으며, 단계별 해설이 있다', () => {
+  const need = { kor: 265, math: 176, eng: 265, soc: 147, sci: 147 };
+  for (const s in need) assert.equal([1, 2, 3].reduce((a, g) => a + metas[s + g].N - metas[s + g].n, 0), need[s], s);
+  for (const k in metas) {
+    const m = metas[k], s = k.slice(0, -1), K = scope(m, 'k'), A = scope(m, 'a');
+    assert.equal(K.lo, m.n); assert.equal(K.n, m.N); assert.equal(A.n, m.N); assert(!A.lo);
+    for (let i = m.n; i < m.N; i++) assert.equal(m.c_l[i], 5);
+    const P = (meta) => [{ s, meta, sc: { u: [], y: [] }, seen: {}, used: new Set(), level: 5, weak: {} }];
+    assert(C.composeMock(s, m, { r: C.rng(3) }).idx.every((i) => i < m.n));
+    assert(C.pick(m, 20, { lv: 5, r: C.rng(3) }).every((i) => i < m.n));
+    assert(C.composeMini(P(m), 20, { lv: [5], r: C.rng(3) }).every(([, i]) => i < m.n));
+    const L = C.composeMini(P(K), 20, { lv: [5], r: C.rng(3) });
+    const fam = Math.min(20, new Set(m.c_f.slice(m.n)).size); // 수학 킬러는 한 틀에서 숫자를 바꾼 변형이 여럿이다
+    assert.equal(L.length, fam, k); assert(L.every(([, i]) => i >= m.n)); assert.equal(new Set(L.map(([, i]) => m.c_f[i])).size, fam);
+    assert.equal(C.composeMini(P(K), 20, { lv: [5], variant: true, r: C.rng(3) }).length, 20, k);
+    for (const u of has(K).u) assert(m.unit.includes(u));
+    let at = 0;
+    m.size.forEach((z, c) => {
+      if (at >= m.n) {
+        const a = J(`a-${k}-${c}.json`), un = (v) => (Array.isArray(v) ? v.map(un) : a.S[v]);
+        for (const x of a.I) {
+          const st = un(x.st);
+          assert(st.length >= 3 && st.every(([t, b]) => t.length > 0 && b.length > 4), `${k} 단계`);
+          assert(a.S[x.hd].length > 30, `${k} 어려운 까닭`);
+          if (s === 'eng') { assert(x.rd.length >= 5 && un(x.rd).every((r) => r.length === 2 && /[가-힣]/.test(r[1])), `${k} 해석`); assert(x.vo.length >= 4, `${k} 낱말`); }
+        }
+      }
+      at += z;
+    });
+  }
+});
+test('해설 다듬기: 문장 나누기, 진술 나누기, 되풀이 덜기', () => {
+  assert.deepEqual(C.lines('첫째 항은 $a_1=3$이다. 따라서 답은 $5$이다.'), ['첫째 항은 $a_1=3$이다.', '따라서 답은 $5$이다.']);
+  assert.equal(C.lines('“밥을 먹었다. 배가 불렀다.”라고 했다.').length, 1);
+  assert.deepEqual(C.judged('ㄱ은 옳다. A는 사막이다. ㄴ은 옳지 않다. B는 바다이다.'), [{ k: 'ㄱ', ok: true, t: 'A는 사막이다.' }, { k: 'ㄴ', ok: false, t: 'B는 바다이다.' }]);
+  assert.equal(C.judged('답은 3이다.'), null);
+  assert.equal(C.shortWhy('ㄱ은 옳은데 빠졌다. A는 사막이다. ㄷ은 옳지 않은데 골랐다. C이다.', 0, ''), 'ㄱ은 옳은데 빠졌다. ㄷ은 옳지 않은데 골랐다.');
+  assert.equal(C.shortWhy('③ 글과 다르다. 풀이이다.', 2, '풀이이다.'), '글과 다르다.');
 });
 test('모의고사: 과목별 문항 수·배점 합·문항군 겹침 없음', () => {
   for (const k in metas) {

@@ -119,7 +119,23 @@ fieldset{border:0;margin:0;padding:0}legend{font-size:14px;font-weight:500;color
 .exp .mine{background:var(--field);padding:16px;border-radius:var(--r)}
 .trap{display:inline-block;font-size:14px;font-weight:700;color:var(--no);border:1.5px solid var(--no);border-radius:14px;padding:1px 10px;margin:0 0 6px}
 .whys li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:4px;padding:7px 0;border-bottom:1.5px solid var(--line)}.whys li:last-child{border:0}
+.whys.num li{grid-template-columns:minmax(34px,auto) minmax(0,1fr);gap:4px 10px}.whys.num b{white-space:nowrap}
 .whys small{display:block;color:var(--no);font-size:13px;font-weight:500}
+/* 단계별 풀이: 번호는 제목 앞에만 두고 글은 폭을 다 쓴다 */
+.stp{counter-reset:s;display:grid;gap:18px;margin-top:10px}.stp>li{counter-increment:s;display:grid;gap:7px}
+.stp h4{margin:0;font-size:17px;font-weight:700;line-height:1.4;display:grid;grid-template-columns:26px minmax(0,1fr);gap:9px;align-items:start}
+.stp h4::before{content:counter(s);width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:14px;line-height:26px;text-align:center;font-variant-numeric:tabular-nums;margin-top:-1px}
+.exp .btx{line-height:1.75}.exp .cs{margin:7px 0;display:grid;gap:6px}.exp .cs li{padding-left:15px;position:relative;line-height:1.65}.exp .cs li::before{content:"";position:absolute;left:2px;top:.72em;width:5px;height:5px;border-radius:50%;background:var(--pri-t)}
+.fig.sm{max-width:270px}
+.why-h{border-left:4px solid var(--no);padding-left:14px}
+.btx p+p{margin-top:6px}
+.jd{display:grid;gap:14px}.jd li{display:grid;gap:3px}.jd li>p:first-child{line-height:1.6}.jd li>p:first-child span{font-family:var(--paper)}.jd b{margin-right:4px}.jd .y{color:var(--ok)}.jd .n{color:var(--no)}
+.rd{border-top:1.5px solid var(--line)}.exp .rd+.rd{margin-top:-20px}.rd summary{font-size:17px}
+.sen{counter-reset:n;display:grid;gap:13px;padding:2px 0 12px}.sen li{counter-increment:n;display:grid;grid-template-columns:22px minmax(0,1fr);gap:1px 8px}
+.sen li::before{content:counter(n);grid-row:1/3;font-weight:700;color:var(--pri-t);font-variant-numeric:tabular-nums;line-height:1.65}.sen .en{font-family:var(--paper);word-break:normal;line-height:1.65}.sen .en+span{color:var(--sub);line-height:1.6}
+.par{margin:0;display:grid;gap:12px;padding:2px 0 12px}.par.pn>div{display:grid;grid-template-columns:56px minmax(0,1fr)}.par dt{font-weight:700}.par dd{margin:0;line-height:1.7}
+.voc{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:9px 16px;padding:2px 0 12px}.voc dt{font-family:var(--paper);font-weight:700;word-break:normal}.voc dd{margin:0;color:var(--sub);font-size:15px;line-height:1.45}
+.tags b.kl{background:var(--ink);color:var(--bg);border-radius:4px;padding:0 6px;font-size:13px}
 .whys+.tips,.exp .tips{margin-top:-4px}.tips{display:grid;gap:10px}.tips dt{font-weight:700;color:var(--pri-t)}.tips dd{margin:0}
 .player{background:var(--pl);color:#fff;border-radius:var(--r);padding:14px;display:grid;gap:10px}
 .player .top{display:flex;align-items:center;gap:10px}.player .top strong{font:var(--sw) 19px var(--sign);flex:1}
@@ -245,6 +261,7 @@ dialog h2{margin-bottom:10px}dialog .row-btns{margin-top:18px}dialog .row-btns .
 .fig .ob{fill:var(--fg1)}.fig .ob2{fill:var(--bg)}.fig .rm{fill:var(--field)}.fig .nb{fill:var(--bg);stroke-width:1.6}.fig .nt{font-weight:700;text-anchor:middle}
 .fig .sab{fill:var(--fg1)}.fig .sem{fill:#17131a}.fig .sln{fill:#17131a;stroke:none}.fig .sle{fill:#ffd34d;stroke:none}.fig .sh0{fill:var(--fg1)}.fig .sh1{fill:var(--ink)}.fig .bx{fill:var(--field)}
 .fig .ds{stroke-dasharray:4 4}.fig .c1{stroke:var(--pri-t);stroke-width:2.4;fill:none}.fig .c2{stroke:var(--ok);stroke-width:2.4;fill:none}.fig .it{font-style:italic;font-family:var(--paper)}
+.bogi .t{border-collapse:collapse;margin:8px auto;font:15px/1.4 var(--ui);white-space:normal;background:var(--bg)}.bogi .t :is(th,td){border:1.2px solid var(--ink);padding:6px 9px;text-align:center;word-break:keep-all}.bogi .t th{background:var(--field);font-weight:700}
 .dt{border-collapse:collapse;font-size:15px;line-height:1.4;margin:0 auto;background:var(--bg)}.dt th,.dt td{border:1.2px solid var(--ink);padding:7px 9px;text-align:center}.dt th{background:var(--field);font-weight:700}.dt th,.dt td{word-break:keep-all;overflow-wrap:break-word}.dt:has(th:nth-child(5)){font-size:14px}.dt:has(th:nth-child(5)) :is(th,td){padding:7px 5px}
 .cap{font-weight:700;text-align:center;text-indent:0!important}.flyer{white-space:pre-line;font-family:var(--ui);line-height:1.6}.bl{display:inline-block;min-width:4.5em;border-bottom:1.5px solid currentColor}.ab{font-weight:700}
 .katex{font-size:1.08em}.tx{white-space:nowrap}.stem .tx,.exp .tx,.ch .tx{white-space:normal}.katex-display{margin:.4em 0}

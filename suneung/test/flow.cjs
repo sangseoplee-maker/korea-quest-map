@@ -1,7 +1,7 @@
-// 화면 흐름 시험(390×844, 밝은·어두운 모드). 사용: node test/flow.cjs <light|dark> <A|B|C|D|E> — app/을 http://localhost:8770 에 띄운 뒤
+// 화면 흐름 시험(390×844, 밝은·어두운 모드). 사용: node test/flow.cjs <light|dark> <A|B|C|D|E|F> — app/을 http://localhost:8770 에 띄운 뒤
 const { chromium } = require('playwright');
 const [, , scheme = 'light', part = 'A', shots = ''] = process.argv, BASE = 'http://localhost:8770/', done = [], bad = [];
-const SKIN = { light: { A: 'shelf', B: 'track', C: 'planner', D: 'dial', E: 'shelf' }, dark: { A: 'dial', B: 'planner', C: 'track', D: 'shelf', E: 'planner' } }[scheme][part]; // 부분마다 다른 인터페이스로 돌린다
+const SKIN = { light: { A: 'shelf', B: 'track', C: 'planner', D: 'dial', E: 'shelf', F: 'dial' }, dark: { A: 'dial', B: 'planner', C: 'track', D: 'shelf', E: 'planner', F: 'shelf' } }[scheme][part]; // 부분마다 다른 인터페이스로 돌린다
 const ok = (c, t) => { (c ? done : bad).push(t); };
 (async () => {
   const b = await chromium.launch(), c = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme, hasTouch: true }), p = await c.newPage(), err = []; p.setDefaultTimeout(9000);
@@ -105,6 +105,31 @@ const ok = (c, t) => { (c ? done : bad).push(t); };
       await p.click('#tabs [data-x=today]'); await p.click('.slot[data-s=math]'); await ready(); await p.click('.go'); await p.waitForSelector('.qmeta, #dlg[open] [value=new]'); if (await p.$('#dlg[open]')) await p.click('#dlg [value=new]'); await p.waitForSelector('.qmeta'); await p.waitForSelector('.ch,#sa'); await audit(`${k} 문제`); await solve(true); await audit(`${k} 고른 뒤`); await gradeIt(); await over(`${k} 해설`); await audit(`${k} 해설`); await snap(`${k}-exp`); await p.click('[data-a=q-leave]');
     }
     const q = await b.newContext({ viewport: { width: 1180, height: 860 }, colorScheme: scheme }); await q.close();
+  } else if (part === 'F') {
+    // 킬러 문제: 오늘 탭 → 킬러만 뽑기 → 단계별 해설 → 다섯 과목 해설 → 문제은행에서 거르기
+    const text = (q) => p.textContent(q);
+    const kill = () => p.evaluate(async () => { const q = (await import('/js/quiz.js')).live(), D = await import('/js/data.js'); return Promise.all(q.items.map(async ([s, id]) => { const m = await D.meta(s, q.g); return m.at.get(id) >= m.n; })); });
+    await p.click('.slot[data-s=math]'); await ready(); await over('오늘(킬러)'); await audit('오늘(킬러)'); await p.click('[data-a=kill-open]'); await p.waitForSelector('[data-a=mini-go]');
+    ok((await p.getAttribute('[data-a=pk-kl][data-x="1"]', 'aria-checked')) === 'true' && /이 조건의 킬러 문제는 53문항/.test(await text('#tbody')) && !(await p.$('[data-a=pk-lv]')), '킬러 53문항, 난도 고르기는 숨김'); await over('킬러 뽑기'); await audit('킬러 뽑기'); await snap('kill', 1);
+    await p.click('[data-a=pk-u][data-s=math]'); await p.waitForSelector('.ck label'); ok((await p.$$eval('.ck small', (L) => L.reduce((a, e) => a + Number(e.textContent), 0))) === 53, '단원 고르기도 킬러만 셈'); await p.click('#dlg [value=""]');
+    await p.click('[data-a=pk-n][data-x="3"]'); await p.click('[data-a=mini-go]'); await p.waitForSelector('.qmeta .kl'); ok((await kill()).join() === 'true,true,true', '킬러만 나옴'); await over('킬러 풀이'); await audit('킬러 풀이'); await tag('킬러 풀이', '.qmeta');
+    await solve(false); await gradeIt(); ok((await p.$$('.stp>li')).length >= 3 && /이 문제가 어려운 까닭/.test(await text('#exp')) && !(await p.$('#lec')), '어려운 까닭과 단계별 풀이, 음성 없음'); await over('킬러 해설'); await audit('킬러 해설');
+    await p.waitForSelector('[data-card]:not([hidden])'); await p.click('[data-card] summary'); ok((await p.$$('[data-card] li')).length > 0, '단원 개념'); await p.click('[data-a=q-leave]');
+    // 해설에 수식 부호나 빈 값이 그대로 드러나지 않는지: 수식과 그림을 뺀 글만 모아 본다
+    const seen = () => p.evaluate(() => {
+      const raw = [];
+      for (const root of document.querySelectorAll('#exp, .stem, .pas, .bogi')) { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (!n.parentElement.closest('.katex,svg')) raw.push(n.data); }
+      const n = (q) => document.querySelectorAll(q).length, t = raw.join(' ').replace(/\$\d[\d,.]*/g, '');
+      return { st: n('.stp>li'), sen: n('.sen li'), voc: n('.voc dt'), par: n('.par dt'), bad: (t.match(/.{0,12}(\$|\\[a-z]|undefined|null|NaN|<[a-z/]).{0,12}/) || [''])[0] };
+    });
+    for (const g of [1, 3]) for (const s of ['kor', 'eng', 'soc', 'sci', 'math']) for (const k of [0, 7, 21, 40]) {
+      await p.evaluate(async ([s, g, k]) => { const Q = await import('/js/quiz.js'), D = await import('/js/data.js'), S = await import('/js/store.js'); S.state().grade = g; const m = await D.meta(s, g); Q.start({ k: 'b', title: '킬러', items: [[s, m.c_i[m.n + k]]] }); }, [s, g, k]);
+      await p.waitForSelector('.ch:not([disabled]),#sa:not([disabled])'); await solve(k % 2); await gradeIt(); const r = await seen();
+      ok(r.st >= 3 && !r.bad && (s !== 'eng' || (r.sen > 4 && r.voc > 3)), `고${g} ${s} ${k}번 해설 ${JSON.stringify(r)}`); await over(`고${g} ${s} ${k}번`); if (k === 0) await audit(`고${g} ${s} 해설`); await p.click('[data-a=q-leave]');
+    }
+    await p.evaluate(async () => { const S = await import('/js/store.js'); S.state().grade = 1; S.save(true); }); await p.reload(); await p.click('#tabs [data-x=test]'); await p.waitForSelector('[data-a=pk-kl]'); ok((await p.getAttribute('[data-a=pk-kl][data-x="1"]', 'aria-checked')) === 'true', '고른 종류를 기억함'); await p.click('[data-a=pk-kl][data-x=""]'); ok(!!(await p.$('[data-a=pk-lv]')), '일반 문제로 돌아감');
+    await p.click('[data-a=mode][data-x=bank]'); await p.waitForSelector('[data-c="bank.kl"]'); const all = await text('#tbody'); await p.selectOption('[data-c="bank.kl"]', '킬러 문제'); ok(/1,667문항/.test(all) && /79문항/.test(await text('#tbody')) && (await p.$$('.bank .kl')).length === 20, '문제은행에서 킬러만'); await over('문제은행(킬러)'); await audit('문제은행(킬러)'); await snap('killbank');
+    await p.selectOption('[data-c="bank.kl"]', '일반 문제'); ok(/1,588문항/.test(await text('#tbody')) && !(await p.$('.bank .kl')), '일반 문제만');
   } else if (part === 'C') {
     // 미니테스트: 다른 학년·두 과목·단원·난도·문항 수·한꺼번에 채점
     const live = () => p.evaluate(async () => { const q = (await import('/js/quiz.js')).live(), D = await import('/js/data.js'); return q && { ...JSON.parse(JSON.stringify(q)), info: await Promise.all(q.items.map(async ([s, id]) => { const m = await D.meta(s, q.g), i = m.at.get(id); return { s, lv: m.c_l[i], u: m.unit[m.c_u[i]], y: m.type[m.c_t[i]] }; })) }; });
@@ -186,10 +211,10 @@ const ok = (c, t) => { (c ? done : bad).push(t); };
     // 시간이 다 되면 자동 제출
     await p.click('[data-a=mock][data-s=soc]'); await p.click('#dlg [value=go]'); await p.waitForSelector('.ch'); await p.evaluate(async () => { const q = (await import('/js/quiz.js')).live(); q.t = q.limit - 2; }); await p.waitForSelector('.score', { timeout: 15000 }); ok(true, '시간이 끝나면 자동 제출'); await p.click('.qfoot [data-a=q-leave]');
     // 문항이 모자랄 때
-    await p.evaluate(async () => { const S = (await import('/js/store.js')).me(), m = await (await import('/js/data.js')).meta('math', 1); m.fam.slice(0, -14).forEach((f) => { (S.seen.math ||= {})[f] = 1; }); });
+    await p.evaluate(async () => { const S = (await import('/js/store.js')).me(), m = await (await import('/js/data.js')).meta('math', 1); [...new Set(m.c_f.slice(0, m.n))].sort((a, b) => a - b).slice(0, -14).map((f) => m.fam[f]).forEach((f) => { (S.seen.math ||= {})[f] = 1; }); });
     await p.click('[data-a=mock][data-s=math]'); await p.waitForSelector('#dlg[open]'); ok(/새 문제로는 \d+문항/.test(await p.textContent('#dlg')), '새 문항 부족 안내'); await snap('short'); await p.click('#dlg [value=few]'); await p.waitForFunction(() => /축소 연습/.test(document.querySelector('#dlg')?.textContent)); ok(true, '축소 연습 안내'); await p.click('#dlg [value=""]');
     await p.click('[data-x=bank]'); await p.waitForTimeout(700); await over('문제은행'); await audit('문제은행'); await tag('문제은행', '.bank button'); await snap('bank'); await p.click('#view [data-x=math]'); await p.click('[data-k=lv][data-x="5"]'); await p.selectOption('[data-c="bank.area"]', { index: 1 }); const n = await p.textContent('#tbody p b'); ok(/\d+문항/.test(n), `문제은행 거르기 ${n}`);
-    await p.click('#view [data-x=soc]'); const n0 = await p.textContent('#tbody p b'); await p.click('[data-a=cross]'); const n1 = await p.textContent('#tbody p b'); ok(parseInt(n1) > 20 && n1 !== n0, `융합 문항 모음 ${n1}`); await snap('cross');
+    await p.click('#view [data-x=soc]'); await p.click('[data-a=cross]'); const n1 = await p.textContent('#tbody p b'), T = await p.$$eval('.bank .tags', (L) => L.map((e) => e.textContent)); ok(parseInt(n1) > 20 && T.length === 20 && T.every((x) => x.includes('영역 융합')), `융합 문항 모음 ${n1}`); await snap('cross');
     await p.click('#view [data-x=kor]'); await p.click('[data-k=lv][data-x="0"]'); await p.click('.bank button >> nth=0'); await p.waitForSelector('.ch'); await over('국어 지문'); await audit('국어 지문'); await tag('국어 지문', '.qmeta'); await p.click('[data-a=q-leave]');
   }
   await b.close();

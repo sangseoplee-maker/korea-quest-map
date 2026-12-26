@@ -77,6 +77,7 @@ rest = (hangul(ksx1001()) | hangul(data)) - first
 css = ['/* gen/fonts.py가 만든다. 나중에 적은 조각을 먼저 본다 */']
 for key, name, file in (('s', 'Sunung S', 'suit.ttf'), ('w', 'Sunung W', 'wanted.ttf'), ('p', 'Sunung P', 'pretendard.ttf')):
     for part, chars in ((2, rest), (1, first)):
-        have = cut(os.path.join(SRC, file), name, chars, f'{OUT}/{key}-{part}.woff2')
+        have = cut(os.path.join(SRC, file), name, chars - set('←↑→↓') if key == 's' else chars,  # SUIT의 화살표는 줄기가 없어 꺾쇠로 보인다
+                   f'{OUT}/{key}-{part}.woff2')
         css.append(f'@font-face{{font-family:"{name}";src:url(../vendor/fonts/{key}-{part}.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:{ranges(have) if part == 1 else "U+AC00-D7A3"}}}')
 open(APP + '/css/fonts.css', 'w', encoding='utf-8').write('\n'.join(css) + '\n')

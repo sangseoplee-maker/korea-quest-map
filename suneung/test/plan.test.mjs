@@ -61,7 +61,7 @@ test('심층 리포트: 일부러 약하게 만든 단원을 찾아낸다', () =
   assert.equal(x.weak[0].k, '도함수의 활용'); assert.deepEqual(P.cause(x.weak[0]).t, '부호 착각');
   assert.equal(P.priorities(rep, prof())[0].u, '도함수의 활용');
   for (const s of SUBJECT_KEYS) { const y = rep[s]; assert.equal(y.level.reduce((a, l) => a + l.n, 0), y.n); assert.equal(y.ok + y.bad, y.n); assert.equal(y.trend.length, 6); assert.ok(y.time > 0.5 && y.time < 1.5); assert.equal(y.touched + y.fresh.length, y.total); assert.ok(y.types.length); }
-  const none = P.deep(blankGrade(), metas, NOW); for (const s of SUBJECT_KEYS) { assert.equal(none[s].enough, false); assert.equal(none[s].fresh.length, metas[s].unit.length); }
+  const none = P.deep(blankGrade(), metas, NOW); for (const s of SUBJECT_KEYS) { assert.equal(none[s].enough, false); assert.equal(none[s].fresh.length, new Set(metas[s].c_u.slice(0, metas[s].n)).size); }
 });
 test('공부계획: 정한 시간만큼, 약한 단원부터, 간격을 두고', () => {
   const rep = P.deep(record(metas), metas, NOW), pr = prof(), pl = P.makePlan(pr, rep, 3, { now: NOW, due: 8 });

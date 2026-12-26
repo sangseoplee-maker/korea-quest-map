@@ -1,6 +1,6 @@
 // 풀이 화면: 연습·모의고사·복습·대결을 한 틀로 다룬다.
-import { SUBJECTS, LEVELS, dayKey, weekKey, xpFor, nextReview, recLevel, responses, mockGrade, lecture, sentences, plain, rivalPlay, RIVALS, rng, iga, dropItem, irtNext, irtItem, irtResult, scopeOk } from './core.js';
-import { meta, question, answer } from './data.js';
+import { SUBJECTS, LEVELS, dayKey, weekKey, xpFor, nextReview, recLevel, responses, mockGrade, lecture, lines, judged, shortWhy, isFill, sentences, plain, rivalPlay, RIVALS, rng, iga, dropItem, irtNext, irtItem, irtResult, scopeOk } from './core.js';
+import { meta, question, answer, cards } from './data.js';
 import { state, me, save } from './store.js';
 import { esc, rich, passage, box, mmss, dur, icon, CIRC, num } from './render.js';
 import { $, $$, ask, toast, dot, tags, lvDots, pathChart } from './ui.js';
@@ -108,7 +108,7 @@ function paint() {
   else if (q.s === 'eng' && pas && q.grp) { left = pas; right = st + fg + bx; }
   else right = st + listen + (q.s === 'eng' ? (sum ? fg + pas + bx : bx + fg + pas) : pas + fg + bx);
   const L = LEVELS[q.lv];
-  const metaRow = `<div class="qmeta">${tags(q.lv, q.type, q.unit)}<span class="more">${dot(q.s)}${esc(q.area)}${q.s === 'eng' && q.topic ? `, ${esc(q.topic)}` : ''}${q.cross && q.type !== '영역 융합' ? ', 영역 융합' : ''}, 예상 정답률 ${L.band} (잠정), 자체 출제</span></div>`;
+  const metaRow = `<div class="qmeta">${tags(q.lv, q.type, q.unit, q.kl)}<span class="more">${dot(q.s)}${esc(q.area)}${q.s === 'eng' && q.topic ? `, ${esc(q.topic)}` : ''}${q.cross && q.type !== '영역 융합' ? ', 영역 융합' : ''}, 예상 정답률 ${q.kl ? '20% 아래' : L.band} (잠정), 자체 출제</span></div>`;
   const body = $('.qbody');
   body.className = `qbody ${q.s}`;
   body.innerHTML = `<div class="qin ${left ? 'split' : ''}">${metaRow}${left ? `<div class="l">${left}</div>` : ''}<div class="r">${right}${choices(q, a, res)}<div id="exp"></div></div></div>`;
@@ -171,18 +171,44 @@ export async function grade() {
   $('.qbody').scrollTop = y;
   $('#exp').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 }
-/** 해설: 내가 고른 오답의 근거를 가장 먼저 보여 준다 */
+/** 단계별 풀이. st: [[제목, 글, 그림?], …] */
+const stepsHtml = (st) => `<ol class="stp">${st.map(([t, b, g]) => `<li><h4><span>${rich(t)}</span></h4><div class="btx">${rich(b)}</div>${g ? `<div class="fig-w">${rich(g)}</div>` : ''}</li>`).join('')}</ol>`;
+/** 지문 풀이. 영어는 문장마다 번호를 붙여 해석을 단다(풀이의 'n번 문장'이 이 번호다) */
+function readHtml(q, a) {
+  if (!a.rd) return '';
+  if (q.s === 'eng') return `<details class="rd" open><summary>문장별 해석</summary><ol class="sen">${a.rd.map(([e, k]) => `<li><span class="en" lang="en">${rich(e)}</span><span>${rich(k)}</span></li>`).join('')}</ol></details>`;
+  const pn = /문단/.test(a.rd[0][0]);
+  return `<details class="rd" open><summary>${pn ? '문단별 핵심' : '작품 이해'}</summary><dl class="par ${pn ? 'pn' : ''}">${a.rd.map(([t, b]) => `<div><dt>${rich(t)}</dt><dd>${rich(b)}</dd></div>`).join('')}</dl></details>`;
+}
+const wordHtml = (vo) => (vo ? `<details class="rd" open><summary>낱말</summary><dl class="voc">${vo.map(([w, m]) => `<div><dt lang="en">${rich(w)}</dt><dd>${rich(m)}</dd></div>`).join('')}</dl></details>` : '');
+const paras = (s) => lines(s).map((x) => `<p>${rich(x)}</p>`).join('');
+/** 〈보기〉의 진술마다 옳고 그름과 까닭 */
+const judgeHtml = (q, J) => `<ul class="jd">${J.map((x) => { const st = (Array.isArray(q.box) ? q.box : []).find((b) => b.startsWith(`${x.k}. `)); return `<li><p><b class="${x.ok ? 'y' : 'n'}">${x.k} ${x.ok ? '옳다' : '옳지 않다'}</b>${st ? ` <span>${rich(st.slice(3))}</span>` : ''}</p>${paras(x.t)}</li>`; }).join('')}</ul>`;
+/** 해설. 내가 고른 오답의 까닭 → 정답 → 한 단계씩 풀이 → 다른 선택지 → 지문 풀이 → 정리 차례로 보여 준다 */
 function expHtml(q, a, res) {
-  const my = res.my, mine = !res.ok && my != null;
-  const why = (i) => `<li><span>${CIRC[i]}</span><div>${a.trap[i] ? `<small>${esc(a.trap[i])}</small>` : ''}${rich(a.why[i])}</div></li>`;
+  const my = res.my, mine = !res.ok && my != null, J = q.sa ? null : judged(a.sol), told = a.st?.some(([t]) => /판정/.test(t)), head = /^[①-⑤]\s*/;
   let h = '';
-  if (mine && !q.sa) h += `<div class="mine"><h3>내가 고른 ${CIRC[my]}${iga(my + 1)} 답이 아닌 까닭</h3>${a.trap[my] ? `<span class="trap">함정: ${esc(a.trap[my])}</span>` : ''}<p>${rich(a.why[my])}</p></div>`;
-  if (mine && q.sa) { const w = a.wr.find(([v]) => v === Number(my)); h += `<div class="mine"><h3>내가 적은 ${esc(my)}${iga(my)} 답이 아닌 까닭</h3><p>${w ? rich(w[1]) : '자주 나오는 오답은 아닙니다. 아래 풀이와 한 줄씩 견주어 처음 달라지는 곳을 찾아보세요.'}</p></div>`; }
-  h += `<div><h3>정답은 ${q.sa ? a.ans : CIRC[a.ans]}</h3><p>${rich(a.sol)}</p></div>`;
-  if (q.sa) h += `<div><h3>자주 나오는 오답</h3><ul class="whys">${a.wr.map(([v, w]) => `<li><b>${v}</b><div>${rich(w)}</div></li>`).join('')}</ul></div>`;
-  else h += `<div><h3>${mine ? '나머지 선택지' : '다른 선택지가 답이 아닌 까닭'}</h3><ul class="whys">${a.why.map((_, i) => (i === a.ans || (mine && i === my) ? '' : why(i))).join('')}</ul></div>`;
-  h += `<dl class="tips"><div><dt>핵심 포인트</dt><dd>${rich(a.key)}</dd></div><div><dt>접근법</dt><dd>${rich(a.app)}</dd></div><div><dt>시험장 팁</dt><dd>${rich(a.tip)}</dd></div></dl>`;
+  if (mine && !q.sa) h += `<div class="mine"><h3>내가 고른 ${CIRC[my]}${iga(my + 1)} 답이 아닌 까닭</h3>${a.trap[my] ? `<span class="trap">함정: ${esc(a.trap[my])}</span>` : ''}<p>${rich(J ? a.why[my] : shortWhy(a.why[my], my, a.sol))}</p></div>`;
+  if (mine && q.sa) { const w = a.wr.find(([v]) => v === Number(my)); h += `<div class="mine"><h3>내가 적은 ${esc(my)}${iga(my)} 답이 아닌 까닭</h3><p>${w && !isFill(w[1]) ? rich(w[1]) : '자주 나오는 오답은 아닙니다. 아래 풀이와 한 줄씩 견주어 처음 달라지는 곳을 찾아보세요.'}</p></div>`; }
+  const ans = `<h3>정답은 ${q.sa ? a.ans : `${CIRC[a.ans]}${J ? ` ${esc(q.ch[a.ans].replace(head, ''))}` : ''}`}</h3>`, sol = String(a.sol).replace(head, '');
+  if (a.st) h += `<div>${ans}${J && told ? '' : `<p>${rich(sol)}</p>`}</div>${a.hd ? `<div class="why-h"><h3>이 문제가 어려운 까닭</h3><p>${rich(a.hd)}</p></div>` : ''}<div><h3>차근차근 풀기</h3>${stepsHtml(a.st)}</div>`;
+  else h += `<div>${ans}<ol class="stp">${[['어디서 시작할까', `<p>${rich(a.app)}</p>`], [J ? (q.box ? '〈보기〉 하나씩 판정하기' : '하나씩 판정하기') : '풀이', J ? judgeHtml(q, J) : paras(sol)], ['기억할 것', paras(a.key)]].map(([t, b]) => `<li><h4>${t}</h4><div class="btx">${b}</div></li>`).join('')}</ol></div>`;
+  if (q.sa) { const W = a.wr.filter(([, w]) => !isFill(w)); if (W.length) h += `<div><h3>자주 나오는 오답</h3><ul class="whys num">${W.map(([v, w]) => `<li><b>${v}</b><div>${rich(w)}</div></li>`).join('')}</ul></div>`; }
+  else {
+    const rest = a.why.map((w, i) => [i, w]).filter(([i]) => i !== a.ans && !(mine && i === my)), F = rest.filter(([, w]) => isFill(w));
+    h += `<div><h3>${mine ? '나머지 선택지' : '다른 선택지가 답이 아닌 까닭'}</h3><ul class="whys">${rest.filter((x) => !F.includes(x)).map(([i, w]) => `<li><span>${CIRC[i]}</span><div>${a.trap[i] ? `<small>${esc(a.trap[i])}</small>` : ''}${rich(shortWhy(w, i, a.sol))}</div></li>`).join('')}</ul>${F.length ? `<p class="note">${F.map(([i]) => CIRC[i]).join(', ')}: 흔한 실수에서 나오는 값은 아닙니다. 이 값이 나왔다면 위 풀이와 한 줄씩 견주어 처음 달라지는 곳을 찾아보세요.</p>` : ''}</div>`;
+  }
+  h += readHtml(q, a) + wordHtml(a.vo);
+  if (q.s !== 'eng') h += `<details class="rd" data-card="${q.s}|${esc(q.unit)}" hidden><summary>‘${esc(q.unit)}’ 개념 다시 보기</summary><div></div></details>`;
+  h += `<dl class="tips">${a.st ? `<div><dt>핵심 포인트</dt><dd>${rich(a.key)}</dd></div><div><dt>접근법</dt><dd>${rich(a.app)}</dd></div>` : ''}<div><dt>시험장 팁</dt><dd>${rich(a.tip)}</dd></div></dl>`;
   return h;
+}
+/** 해설 아래에 그 단원의 개념 카드를 붙인다. 카드가 없는 단원이면 숨겨 둔다. */
+async function concept(el) {
+  if (!el) return;
+  const [s, u] = el.dataset.card.split('|'), c = (await cards()).find((x) => x.s === s && x.u === u);
+  if (!c || !el.isConnected) return;
+  $('div', el).innerHTML = `<ul class="cs">${c.p.map(([t, b]) => `<li>${t ? `<b>${rich(t)}</b>: ` : ''}${rich(b)}</li>`).join('')}</ul>`; el.hidden = false;
 }
 const boxAt = () => (Q.g === state().grade ? '복습 상자' : `고${Q.g} 복습 상자`);
 const revNote = (res) => (res.grad ? '<p class="note">1일, 3일, 7일 복습을 모두 맞혀 복습 상자에서 뺐어요.</p>' : res.due ? `<p class="note">${res.due === dayKey() ? `${boxAt()}에 넣었어요. 오늘 복습에서 다시 풀 수 있어요.` : `다음 복습은 ${Number(res.due.slice(5, 7))}월 ${Number(res.due.slice(8))}일이에요.`}</p>` : '');
@@ -193,7 +219,8 @@ function explain(q, a, res) {
   const rv = Q.riv?.[Q.cur];
   $('#exp').className = 'exp';
   $('#exp').innerHTML = `${rv ? `<p><b>${RIVALS.find((x) => x.id === Q.rival).name}</b>도 풀었습니다. ${rv.ok ? '맞혔고' : '틀렸고'} ${dur(rv.sec)} 걸렸습니다. (가상 상대)</p>` : ''}${stepNote(res)}${expHtml(q, a, res)}<div id="lec"></div><p class="note">${res.sec ? `이 문제에 ${dur(res.sec)} 썼습니다. 권장 시간은 ${dur(q.sec)}입니다. ` : ''}자체 출제 문항이며 기출문제가 아닙니다. 자동 검사를 통과했고 교과 교사 검수는 받기 전입니다.</p>${revNote(res)}`;
-  lecturer(q, a, res.my);
+  if (a.st) $('#lec').remove(); else lecturer(q, a, res.my); // 음성 강의는 보류: 킬러 문항에는 붙이지 않는다
+  concept($('[data-card]', $('#exp'))).catch(() => {});
 }
 
 // ── 소리 ─────────────────────────────
