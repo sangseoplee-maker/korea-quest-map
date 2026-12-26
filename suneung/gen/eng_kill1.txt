@@ -65,7 +65,7 @@ B2: 우리가 세는 것을 우리가 보상하는 것과 떼어 놓기 | 3,8,9 
 - as many different records as we can afford || 되도록 많은 기록을 남기기 || 많이 세는 것이 해결책이라고 하지 않았다. 몇 개를 세든 보상과 묶이면 망가진다.
 U: The act of measuring starts to alter what is being measured. || 재는 일이 재고 있는 것을 바꾸기 시작한다. || 온도계는 방의 온도를 알려 주기만 해야 한다. 온도계가 방을 데운다는 것은 현실을 알려 주어야 할 측정이 현실을 바꾼다는 뜻이다.
 - Better instruments make the working environment warmer. || 더 좋은 기구가 일터를 더 따뜻하게 만든다. || 비유를 글자 그대로 읽은 것이다.
-- Small rewards gradually lead to great improvements. || 작은 보상이 차츰 큰 발전을 낳는다. || 보상은 진짜 발전이 아니라 겉으로만 좋아진 숫자를 낳는다고 했다.
+- Even small rewards will gradually lead to great improvements in our work. || 작은 보상이 차츰 큰 발전을 낳는다. || 보상은 진짜 발전이 아니라 겉으로만 좋아진 숫자를 낳는다고 했다.
 - People grow angry when they are constantly watched. || 사람은 늘 감시받으면 화를 낸다. || heat에서 화를 떠올린 오답이다. 사람들의 감정은 나오지 않는다.
 - Numbers can be trusted once they are used as targets. || 숫자는 목표로 쓰이면 믿을 만해진다. || 글의 주장과 정반대이다.
 H: When Numbers Become Goals, They Stop Telling the Truth || 숫자가 목표가 되면 진실을 말하지 않게 된다 || 숫자가 정직한 길잡이였다가 목표가 되면서 망가지는 글의 흐름을 담는다.
@@ -106,7 +106,7 @@ B1: 다른 모든 면에서 쓸모없기 때문에 | 8,9 | 이익을 주지 않�
 U: Visible proof that a price for membership has been paid. || 구성원이 되기 위한 값을 치렀다는, 눈에 보이는 증거. || 영수증은 값을 치렀음을 보여 준다. 흉터는 시련을 견뎌 충성을 증명했다는 증거이고, 그래서 믿음을 기록한다고 했다.
 - A reminder that the group owes money to its members. || 집단이 구성원에게 돈을 빚지고 있음을 일깨우는 것. || 영수증을 돈 거래로만 읽었다. 값을 치른 쪽은 구성원이고 집단의 빚 이야기는 없다.
 - Evidence that the ritual taught a useful skill. || 의식이 쓸모 있는 기술을 가르쳤다는 증거. || 기술을 가르치면 신호의 힘이 없어진다고 했다.
-- A complaint about how much one has suffered. || 얼마나 고통받았는지에 대한 불평. || 밑줄 뒤에서 기록하는 것은 고통이 아니라고 바로 밝혔다.
+- A complaint about how much one has suffered for the sake of others. || 얼마나 고통받았는지에 대한 불평. || 밑줄 뒤에서 기록하는 것은 고통이 아니라고 바로 밝혔다.
 - A warning that keeps enemies at a distance. || 적을 멀리하게 하는 경고. || 적과의 싸움은 글에 나오지 않는다.
 H: The Hidden Logic of Pointless Pain || 쓸데없는 고통에 숨은 논리 || 쓸모없어 보이는 고통이 믿음의 신호가 되는 까닭을 밝히는 글이다.
 - How Rituals Turned Boys into Skilled Hunters || 의식은 어떻게 소년을 솜씨 좋은 사냥꾼으로 만들었나 || 사냥 솜씨와 관계없다고 했다.
@@ -144,7 +144,7 @@ B1: 그것을 만나는 사람의 기대 | 5,7,9 | 같은 빛을 보고도 두 �
 - the time that has passed since it appeared || 그것이 나타난 뒤 흐른 시간 || ‘새것’의 일반적인 뜻에 끌린 오답이다. 시간은 다루지 않았다.
 U: Nothing would ever strike it as unusual or worth noticing. || 그 무엇도 유별나거나 눈여겨볼 만하다고 느끼지 않을 것이다. || 새 소식은 기대와 어긋날 때 생긴다. 기대가 없으면 어긋남도 없으니 놀랄 일이 하나도 없는 세상이 된다.
 - It would be protected from false and harmful stories. || 거짓되고 해로운 이야기에서 보호받을 것이다. || news를 신문 기사로 읽은 오답이다.
-- It would keep finding new things everywhere. || 어디서나 끊임없이 새로운 것을 찾아낼 것이다. || 정반대이다. 기대가 없으면 새로움을 알아보지 못한다.
+- It would keep finding new and exciting things everywhere it looked. || 어디서나 끊임없이 새로운 것을 찾아낼 것이다. || 정반대이다. 기대가 없으면 새로움을 알아보지 못한다.
 - It would refuse to share its discoveries with others. || 자기의 발견을 남과 나누지 않으려 할 것이다. || 발견을 나누는 일은 글에 없다.
 - It would make more mistakes than a trained mind. || 훈련된 마음보다 실수를 더 많이 할 것이다. || 앞부분에서 결코 틀리지 않을 것이라고 했다. 반대이다.
 H: No Expectations, No Discoveries || 기대가 없으면 발견도 없다 || 새로움이 기대와의 관계에서 생긴다는 핵심을 짧게 담는다.
@@ -183,7 +183,7 @@ B1: 누가 결정해야 하는지에 대한 결정 | 5,6,9 | 숫자로 된 규�
 - a way of making every case look the same || 모든 사건을 똑같이 보이게 하는 방법 || 반대이다. 모호한 규칙은 상황마다 다르게 판단하게 한다.
 - an attempt to hide the law from the public || 대중에게 법을 감추려는 시도 || 감추려는 의도는 글에 나오지 않는다.
 U: hands over a power of judgment to those who will come later || 나중에 올 사람에게 판단할 힘을 넘겨준다 || 수표는 지금 쓰고 나중에 받는 사람이 돈으로 바꾼다. 모호한 법은 지금 만들되 그 뜻은 나중에 적용하는 사람이 채운다.
-- costs the taxpayers more money in the long run || 길게 보면 세금을 더 쓰게 한다 || 수표를 글자 그대로 돈 이야기로 읽었다.
+- costs the taxpayers much more money than a precise law does in the long run || 길게 보면 세금을 더 쓰게 한다 || 수표를 글자 그대로 돈 이야기로 읽었다.
 - guarantees that the law will never be changed || 법이 결코 바뀌지 않을 것을 보장한다 || 바뀌지 않는다는 것은 오히려 정확한 법에 가깝다.
 - predicts exactly what problems will arise || 어떤 문제가 생길지 정확히 내다본다 || 아무도 내다보지 못한 상황에 대비하는 것이 모호한 법이다. 반대이다.
 - apologizes for the mistakes of earlier laws || 이전 법의 잘못을 사과한다 || 과거의 잘못을 말한 적이 없다.
@@ -222,7 +222,7 @@ B1: 두 순간을 다르게 보이게 했을 세부를 잃어버렸기 | 4,6 | �
 - we look at friends more often than at strangers || 낯선 사람보다 친구를 더 자주 보기 || 상식에 맞지만 글에는 없는 까닭이다.
 - our eyes notice every small change of light || 우리 눈이 빛의 작은 변화까지 모두 알아채기 || 그것은 얼굴을 못 알아보던 환자의 경우이다. 반대이다.
 U: something that gives shape by removing what is unnecessary || 필요 없는 것을 떼어 내어 모양을 만드는 것 || 조각가는 돌을 깎아 내어 작품을 만든다. 잊는 일도 세부를 덜어 내어 개념이라는 모양을 만든다.
-- something that slowly destroys what took years to build || 몇 해에 걸쳐 지은 것을 천천히 무너뜨리는 것 || 잊는 일을 고장으로 보는 통념에 가깝다. 글은 이를 부정한다.
+- something that slowly and quietly destroys what took years to build || 몇 해에 걸쳐 지은 것을 천천히 무너뜨리는 것 || 잊는 일을 고장으로 보는 통념에 가깝다. 글은 이를 부정한다.
 - something that records every detail with great precision || 모든 세부를 아주 정확히 기록하는 것 || 환자의 기억에 해당한다. 반대이다.
 - something that only a few gifted people can control || 재능 있는 몇 사람만 다룰 수 있는 것 || 조각가를 예술적 재능으로 읽었다. 잊는 일은 누구에게나 일어난다.
 - something that fills an empty container little by little || 빈 그릇을 조금씩 채우는 것 || 그릇의 비유는 글쓴이가 버리려는 것이다.
@@ -263,7 +263,7 @@ B1: 사건이 없는 것이 아니라 그 자체로 하나의 사건 | 3,5,7 | �
 U: Silence can itself express something rather than merely support sound. || 침묵은 소리를 받쳐 주기만 하는 것이 아니라 스스로 무언가를 나타낼 수 있다. || 종이는 글씨를 받기만 하는 배경이다. 그 종이가 답장을 쓴다는 것은 배경인 줄 알았던 침묵이 스스로 말을 한다는 뜻이다.
 - Good players write their own music instead of buying it. || 훌륭한 연주자는 악보를 사지 않고 스스로 곡을 쓴다. || 종이와 쓰기를 글자 그대로 읽었다.
 - Listeners send letters to the players they admire. || 듣는 이는 좋아하는 연주자에게 편지를 보낸다. || writes back을 편지로만 읽은 오답이다.
-- A skilled player can make an audience completely quiet. || 솜씨 좋은 연주자는 청중을 아주 조용하게 만들 수 있다. || 청중의 조용함이 아니라 음악 속 침묵을 말한다.
+- A skilled player can make even a noisy audience completely quiet within a minute. || 솜씨 좋은 연주자는 청중을 아주 조용하게 만들 수 있다. || 청중의 조용함이 아니라 음악 속 침묵을 말한다.
 - Sound matters more when there is no silence around it. || 소리는 둘레에 침묵이 없을 때 더 중요하다. || 침묵이 없으면 가락이 뭉개진다고 했다. 반대이다.
 H: Silence: The Part of Music We Forget to Hear || 침묵: 우리가 듣기를 잊는 음악의 일부 || 쉼이 음악을 이루는 요소라는 주장을 담는다.
 - How to Play Every Note at the Same Strength || 모든 음을 같은 세기로 연주하는 법 || 그렇게 하면 가락이 사라진다고 했다.

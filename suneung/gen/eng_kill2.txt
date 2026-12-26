@@ -18,7 +18,7 @@ B1: 함께 매달려 있는 습관 말고는 아무것도 | 3,6 | 저마다 남�
 - a law that nobody is able to change || 아무도 바꿀 수 없는 법 || 법이 가치를 보장한다는 내용은 없고, 의심만으로 무너진다고 했다.
 - the honesty of the first person to accept it || 맨 처음 받은 사람의 정직함 || 고리는 앞이 아니라 다음 고리에 매달려 있다. 맨 처음 사람은 나오지 않는다.
 U: a trust that lasts only as long as people go on renewing it || 사람들이 계속 새로 이어 갈 때만 지속되는 믿음 || ‘끊임없이 하고 있는 약속’은 누군가 한 번 정한 것이 아니라 날마다 서로 받아 주면서 이어지는 믿음이다.
-- a contract that has been signed by every citizen || 모든 시민이 서명한 계약 || 약속을 글자 그대로 읽었다. 서명이나 계약은 없다.
+- a formal contract that has been signed by every citizen of the country || 모든 시민이 서명한 계약 || 약속을 글자 그대로 읽었다. 서명이나 계약은 없다.
 - a debt that the rich have failed to pay back || 부자들이 갚지 못한 빚 || 빚이나 부자는 나오지 않는다.
 - a lie that governments tell to their people || 정부가 국민에게 하는 거짓말 || 가치가 종이 안에 없다고 했지 거짓이라고 하지 않았다. 정부도 나오지 않는다.
 - a gift that friends exchange on special days || 친구끼리 특별한 날에 주고받는 선물 || 우정조차 없는 낯선 사람들 사이의 일이라고 했다.
@@ -57,7 +57,7 @@ B1: 앞으로 올 더 큰 실패에서 빌려 온 것이었다 | 4,5 | 작은 �
 - taught the foresters to respect small fires || 산림 관리인에게 작은 불을 존중하도록 가르쳤다 || 그들은 모든 불을 적으로 여겼다.
 - been a matter of good luck rather than skill || 솜씨보다 행운의 문제였다 || 그들이 아주 잘하게 되었다고 했다. 운의 문제가 아니다.
 U: is storing up the material for a much greater disaster || 훨씬 더 큰 재난의 재료를 쌓고 있다 || 숲에서 땔감이 쌓여 큰불이 되었듯, 작은 실패를 막은 체계에도 위험이 보이지 않게 쌓인다.
-- is preparing itself wisely for the coming winter || 다가올 겨울에 지혜롭게 대비하고 있다 || 땔감에서 겨울 준비를 떠올린 오답이다. 글에서는 나쁜 뜻이다.
+- is wisely preparing itself, little by little, for the coming winter || 다가올 겨울에 지혜롭게 대비하고 있다 || 땔감에서 겨울 준비를 떠올린 오답이다. 글에서는 나쁜 뜻이다.
 - is learning to grow strong without outside help || 바깥 도움 없이 튼튼해지는 법을 배우고 있다 || 작은 실패를 겪지 못했으니 튼튼해질 기회를 잃은 것이다. 반대이다.
 - is hiding its small mistakes from the public || 작은 잘못을 대중에게 감추고 있다 || quietly에서 감춘다는 뜻을 떠올렸지만, 감추는 것이 아니라 쌓이는 것이다.
 - is wasting resources that others could use || 남이 쓸 수 있는 자원을 낭비하고 있다 || 자원의 낭비는 다루지 않았다.
@@ -98,7 +98,7 @@ B1: 남의 지식 없이 지내는 것 | 2,5,6 | 우리가 아는 것은 거의 
 U: a mind that knows where its beliefs come from and how reliable they are || 자기 믿음이 어디서 왔고 얼마나 믿을 만한지 아는 정신 || 빚은 남에게서 얻은 지식이다. 장부를 꼼꼼히 쓴다는 것은 누구에게서 무엇을 얻었고 믿을 만한지 따져 둔다는 뜻이다.
 - a mind that refuses to take anything from other people || 남에게서 아무것도 받지 않으려는 정신 || 바로 앞에서 빚이 없는 정신이 아니라고 했다.
 - a mind that pays experts for the information it needs || 필요한 정보를 얻으려고 전문가에게 돈을 내는 정신 || 장부를 돈 거래로 읽었다.
-- a mind that remembers every fact it has ever been told || 들은 사실을 하나도 빠짐없이 기억하는 정신 || 많이 기억하는 것이 아니라 믿을 만한지 따지는 것이 핵심이다.
+- a mind that remembers, word for word, every single fact it has ever been told || 들은 사실을 하나도 빠짐없이 기억하는 정신 || 많이 기억하는 것이 아니라 믿을 만한지 따지는 것이 핵심이다.
 - a mind that is good at numbers but poor at argument || 숫자에는 밝지만 논증에는 약한 정신 || accounts에서 숫자를 떠올린 오답이다.
 H: Thinking for Yourself without Thinking Alone || 혼자가 아니면서도 스스로 생각하기 || 남의 지식에 기대면서도 독립적일 수 있다는 주장을 담는다.
 - Trust No One: The Secret of Great Thinkers || 아무도 믿지 마라: 위대한 사상가의 비밀 || 글이 불가능하다고 한 옛 이상이다.

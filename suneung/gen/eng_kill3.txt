@@ -25,7 +25,7 @@ B2: 옆집의 것보다 나은 | 3,7 | 가장 좋은 것인지는 묻지 않는�
 U: something shaped by countless small changes rather than by a single plan || 한 번의 계획이 아니라 수없이 많은 작은 변화로 모양이 잡힌 것 || 오래된 집을 고쳐 가며 사는 것처럼, 진화도 새로 짓지 않고 있는 것을 조금씩 고친다.
 - something so old that it can no longer be used || 너무 오래되어 더는 쓸 수 없는 것 || 아주 잘 작동한다고 했다.
 - something whose original beauty has been destroyed || 원래의 아름다움이 망가진 것 || 처음에 완벽했다가 망가졌다는 말이 아니다.
-- something that engineers have improved over the years || 기술자들이 여러 해에 걸쳐 나아지게 한 것 || 사람이 고친 것이 아니다.
+- something that generations of engineers have carefully improved over the years || 기술자들이 여러 해에 걸쳐 나아지게 한 것 || 사람이 고친 것이 아니다.
 - something designed to look better than it really is || 실제보다 좋아 보이도록 설계된 것 || 설계한 이가 없다는 글이다.
 H: Good Enough to Survive: Evolution Is No Perfect Designer || 살아남기에 충분한: 진화는 완벽한 설계자가 아니다 || 완벽함이 아니라 남보다 나은 정도가 기준이라는 결론을 담는다.
 - The Perfect Eye: Nature's Greatest Invention || 완벽한 눈: 자연의 가장 위대한 발명 || 눈에는 보지 못하는 점이 있다고 했다.
@@ -68,7 +68,7 @@ B2: 모든 답을 똑같게 만들 | 7 | 규칙의 좋은 점은 새로운 말�
 - remind us of our earlier works || 우리의 이전 작품을 떠올리게 할 || 이전 작품은 나오지 않는다.
 U: Constraints give creative work its shape instead of spoiling it. || 제약은 창작을 망치지 않고 오히려 모양을 만들어 준다. || 벽은 움직임을 막지만, 벽이 있어야 춤의 모양이 드러난다. 규칙도 창작을 막는 것 같지만 그 덕분에 창작이 돋보인다.
 - Artists need a quiet place where no one can see them. || 예술가에게는 아무도 볼 수 없는 조용한 곳이 필요하다. || 방과 벽을 실제 작업실로 읽었다. visible과도 반대이다.
-- An audience judges a performance by the size of the stage. || 관객은 무대의 크기로 공연을 평가한다. || 관객의 평가는 나오지 않는다.
+- An audience tends to judge a performance by the size and beauty of the stage. || 관객은 무대의 크기로 공연을 평가한다. || 관객의 평가는 나오지 않는다.
 - Real art begins only when every rule has been broken. || 진짜 예술은 모든 규칙을 깨뜨릴 때 비로소 시작된다. || 글의 주장과 반대이다.
 - Poetry and dance follow exactly the same set of rules. || 시와 춤은 똑같은 규칙을 따른다. || 춤은 비유일 뿐이다.
 H: How Limits Set the Imagination Free || 한계는 어떻게 상상력을 자유롭게 하는가 || 규칙이 새로운 생각을 낳는다는 역설을 담는다.
@@ -106,7 +106,7 @@ B1: 제안으로 읽혔다 | 4,5 | 빚이 구매로 바뀌고(4) 부모는 시�
 - repeated once too often || 지나치게 자주 되풀이된 || 되풀이했다는 말은 없다.
 - understood as an apology || 사과로 이해된 || 사과는 벌금이 있기 전에 부모가 하던 것이다.
 U: Once a relationship is treated as a trade, it is hard to restore what it used to be. || 관계를 한번 거래로 다루면 예전으로 되돌리기 어렵다. || 돈이라는 언어로 말하기 시작하면 다른 이야기, 곧 의무와 호의의 이야기로 돌아가기 어렵다. 벌금을 없애도 부모가 그대로였던 일이 근거이다.
-- People who talk about money too often lose their friends. || 돈 이야기를 너무 자주 하는 사람은 친구를 잃는다. || 언어와 화제를 글자 그대로 읽었다.
+- People who talk about money too often will sooner or later find that they have lost their friends. || 돈 이야기를 너무 자주 하는 사람은 친구를 잃는다. || 언어와 화제를 글자 그대로 읽었다.
 - A higher fine would have solved the problem in the end. || 벌금이 더 많았다면 끝내 문제가 풀렸을 것이다. || 벌금의 많고 적음을 따지는 글이 아니다.
 - Parents and teachers rarely speak the same language. || 부모와 교사는 좀처럼 같은 언어를 쓰지 않는다. || 실제 언어의 문제가 아니다.
 - It is difficult to explain money to young children. || 어린아이에게 돈을 설명하기는 어렵다. || 아이에게 돈을 가르치는 이야기는 없다.
@@ -146,7 +146,7 @@ B1: 의심이 있는 사람들이 속에만 담아 두었다 | 3,4,5 | 회의를
 - the leader has little time to spare || 이끄는 사람에게 시간이 거의 없다 || 이끄는 사람은 나오지 않는다.
 U: He lowers the social risk of admitting that one disagrees. || 반대한다고 털어놓는 데 따르는 사회적 위험을 낮추어 준다. || 값은 돈이 아니라 혼자 반대할 때 치르는 부담이다. 누군가 먼저 반대하면 그 부담이 작아진다.
 - He saves the organization the expense of long meetings. || 조직이 긴 회의에 쓰는 비용을 아껴 준다. || cheaper를 돈으로 읽었다. 반대가 나오면 회의는 오히려 길어진다.
-- He teaches the others how to build stronger arguments. || 다른 이들에게 더 강한 논증을 세우는 법을 가르친다. || 그의 논증은 흔히 약하다고 했다.
+- He patiently teaches the others how to build stronger and clearer arguments. || 다른 이들에게 더 강한 논증을 세우는 법을 가르친다. || 그의 논증은 흔히 약하다고 했다.
 - He finds the members who have been telling lies. || 거짓말한 구성원을 찾아낸다. || honest에서 거짓말 찾기를 떠올렸다. 침묵과 거짓말은 다르다.
 - He persuades the others to accept his own beliefs. || 다른 이들이 자기 믿음을 받아들이도록 설득한다. || 실제 믿음과 상관없이 반대하는 역할이라고 했다.
 H: The Value of Someone Whose Job Is to Disagree || 반대하는 것이 일인 사람의 가치 || 반대 역할을 맡은 사람이 왜 쓸모 있는지 밝히는 글이다.
