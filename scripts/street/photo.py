@@ -8,6 +8,14 @@ from scipy.spatial import cKDTree
 from PIL import Image, ImageDraw
 
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "photo")
+
+
+def find(n):
+    """사진 묶음의 파일: 저장소(photo/)에 없으면 FOLK 폴더에서 (행인용으로 받은 사진은 저장소에 넣지 않음)"""
+    a = os.path.join(DIR, n)
+    return a if os.path.exists(a) or not os.environ.get("FOLK") else os.path.join(os.environ["FOLK"], n)
+
+
 W, H = 514, 666  # 원본 사진 크기 (가운데가 렌즈 가운데)
 EYE_L = [263, 249, 390, 373, 374, 380, 381, 382, 362, 398, 384, 385, 386, 387, 388, 466]
 EYE_R = [33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246]
@@ -20,14 +28,23 @@ def tolin(c):
     return np.where(c < 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 
 
+def mask_of(n, neck=False):
+    """마스크 (R 머리카락 · G 얼굴 · B 목·몸). 네 칸짜리는 넷째 칸이 목 살 — neck이면 B에 목 살만"""
+    m = np.asarray(Image.open(find(n + "-mask.webp")), np.float32) / 255
+    if m.shape[-1] == 4:
+        a = (m[..., 3:] - 0.02) / 0.88
+        m = np.concatenate([m[..., :2], np.clip(a if neck else np.maximum(m[..., 2:3], a), 0, 1)], -1)
+    return m
+
+
 class Photo:
     def __init__(self, i):
-        z = np.load(os.path.join(DIR, i + ".npz"))
+        z = np.load(find(i + ".npz"))
         self.F, self.R, self.t, self.f, self.box, self.L, self.eyes = z["F"].astype(float), z["R"], z["t"], float(z["f"]), z["box"], z["L"], z["eyes"]
         self.blk = z["blk"].astype(float)
         self.lipd = z["lipd"]  # 입 안쪽 고리의 깊이 [가운데, 입꼬리]
-        self.im = tolin(np.asarray(Image.open(os.path.join(DIR, i + ".webp")).convert("RGB"), np.float32) / 255)
-        self.mask = np.asarray(Image.open(os.path.join(DIR, i + "-mask.webp")).convert("RGB"), np.float32) / 255
+        self.im = tolin(np.asarray(Image.open(find(i + ".webp")).convert("RGB"), np.float32) / 255)
+        self.mask = mask_of(i, neck=True)
 
     def cam(self, P, o):
         """얼굴 좌표(o = 두 눈 가운데) → 사진 자리 (x, y), 깊이"""
@@ -167,39 +184,61 @@ def under_hair(ph, o, P, N):
     return sm(0.35, 0.85, grab(deep[..., None], uv)[..., 0]), sm(0.10, 0.40, f) * on
 
 
-def teeth(ph, o, remap, c, d, hit):
-    """웃을 때 보이는 이: 입술 안쪽 고리 뒤 3mm에 둥근 판을 두고 사진을 그대로 옮김 → (자리, 법선, 그림 자리, 면) 또는 None"""
+def put(c, d, hit, box, im, at, gloss):
+    """그림 한구석 box(0~1, 왼쪽 아래·오른쪽 위)에 사진의 at(u, v) 자리를 옮김"""
+    n = c.shape[0]
+    (a0, a1), (b0, b1) = box
+    x0, x1, y0, y1 = int(a0 * n), int(np.ceil(b0 * n)), int((1 - b1) * n), int(np.ceil((1 - a1) * n))
+    X, Y = np.meshgrid((np.arange(x0, x1) + 0.5) / n, 1 - (np.arange(y0, y1) + 0.5) / n)
+    c[y0:y1, x0:x1] = np.clip(grab(im, at((X - a0) / (b0 - a0), (Y - a1) / (b1 - a1))), 0, 1)
+    d[y0:y1, x0:x1] = [0.5, 0, gloss]
+    hit[y0:y1, x0:x1] = True
+
+
+def eyes(ph, o, remap, im, c, d, hit):
+    """눈알에 입힐 눈 사진 조각 둘(왼눈·오른눈)을 그림에 담음 → 자리 P를 그림 자리로 옮기는 함수 둘. im: 빛을 맞춘 사진"""
+    out = []
+    for k, ids in (("eyeL", EYE_L), ("eyeR", EYE_R)):
+        q = ph.L[ids, :2]
+        lo, hi = q.min(0), q.max(0)
+        m = (hi - lo)[0] * 0.16
+        lo, hi = lo - [m, m * 1.1], hi + [m, m * 1.1]
+        box = remap(k, np.array([[0.0, 0.0], [1.0, 1.0]]))
+        put(c, d, hit, box, im, lambda u, v, lo=lo, hi=hi: np.stack([lo[0] + u * (hi[0] - lo[0]), hi[1] + v * (lo[1] - hi[1])], -1), 0.7)
+
+        def uv(P, lo=lo, hi=hi, k=k):
+            p = ph.cam(P, o)[0]
+            u = np.clip(np.stack([(p[:, 0] - lo[0]) / (hi[0] - lo[0]), (hi[1] - p[:, 1]) / (hi[1] - lo[1])], -1), 0.02, 0.98)
+            r = remap(k, u)
+            r[:, 1] = 1 - r[:, 1]
+            return r
+
+        out.append(uv)
+    return out
+
+
+def teeth(ph, o, remap, im, c, d, hit):
+    """웃을 때 보이는 이: 입술 안쪽 고리 뒤에 둥근 판을 두고 사진을 그대로 옮김(판 둘레의 입술까지 사진이라 틈이 안 보임) → (자리, 법선, 그림 자리, 면) 또는 None"""
     q = ph.L[LIP_IN, :2]
-    gap = np.linalg.norm(ph.L[13, :2] - ph.L[14, :2])
-    if gap < 7:
-        return None
-    lo, hi = q.min(0) - [3, 12], q.max(0) + [3, 12]
+    shut = np.linalg.norm(ph.L[13, :2] - ph.L[14, :2]) < 7  # 다문 입: 입술 틈으로 뒤가 비치지 않게 어두운 판만
+    lo, hi = q.min(0) - [8, 14], q.max(0) + [8, 14]
     nu, nv = 25, 9
     u, v = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv))
-    px = np.stack([lo[0] + u * (hi[0] - lo[0]), hi[1] + v * (lo[1] - hi[1])], -1)
-    # 깊이: 입꼬리는 뒤로 물러난 활 모양
+    at = lambda u, v: np.stack([lo[0] + u * (hi[0] - lo[0]), hi[1] + v * (lo[1] - hi[1])], -1)
+    px = at(u, v)
+    # 깊이: 입꼬리는 뒤로 물러난 활 모양. 고개를 돌린 만큼 양쪽 입꼬리 깊이가 다름
     dep = ph.lipd
     x = (px[..., 0] - q[:, 0].mean()) / (np.ptp(q[:, 0]) / 2)
-    a, b = dep[1] - dep[0], dep[2] - dep[0]  # 고개를 돌린 만큼 양쪽 입꼬리 깊이가 다름
+    a, b = dep[1] - dep[0], dep[2] - dep[0]
     dc = dep[0] + ((a + b) / 2 * x**2 + (b - a) / 2 * x) * 0.9 + 0.0035 + 0.0045 * np.abs(x) ** 5
     X = np.stack([((px[..., 0] + 0.5) / 4 + ph.box[0] - W / 2) * dc / ph.f, -((px[..., 1] + 0.5) / 4 + ph.box[1] - H / 2) * dc / ph.f, -dc], -1)
     P = (X - ph.t) @ ph.R + o
-    N = np.stack([x * 0.45, 0 * x, np.ones_like(x)], -1)
+    N = np.stack([x * 0.30, 0 * x, np.ones_like(x)], -1)
     N = (N / np.linalg.norm(N, axis=-1, keepdims=True)) @ ph.R
     uv = remap("teeth", np.stack([u, v], -1))
     i = (np.arange(nv - 1)[:, None] * nu + np.arange(nu - 1)[None]).ravel()
     I = np.concatenate([np.stack([i, i + 1, i + nu + 1], 1), np.stack([i, i + nu + 1, i + nu], 1)])
-    # 그림: 입술은 어두운 입 안으로 바꾸고 이만
-    n = c.shape[0]
-    a, b = remap("teeth", np.array([[0.0, 0.0], [1.0, 1.0]]))
-    x0, x1, y0, y1 = int(a[0] * n), int(np.ceil(b[0] * n)), int((1 - b[1]) * n), int(np.ceil((1 - a[1]) * n))
-    X_, Y_ = np.meshgrid((np.arange(x0, x1) + 0.5) / n, 1 - (np.arange(y0, y1) + 0.5) / n)
-    U, V_ = (X_ - a[0]) / (b[0] - a[0]), (Y_ - a[1]) / (b[1] - a[1])
-    at = np.stack([lo[0] + U * (hi[0] - lo[0]), hi[1] + V_ * (lo[1] - hi[1])], -1)
-    im = fill(ph.im, ~ph.poly(LIP_IN, -1.0), 1.0)
-    c[y0:y1, x0:x1] = np.clip(grab(im, at) * 1.05, 0, 0.85)
-    d[y0:y1, x0:x1] = [0.5, 0, 0.75]
-    hit[y0:y1, x0:x1] = True
+    put(c, d, hit, remap("teeth", np.array([[0.0, 0.0], [1.0, 1.0]])), im * 0 + [0.045, 0.012, 0.010] if shut else im, at, 0.6)
     uv[..., 1] = 1 - uv[..., 1]
     return P.reshape(-1, 3), N.reshape(-1, 3), uv.reshape(-1, 2), I
 
@@ -330,7 +369,9 @@ def skin_tone(i):
     """앞·옆 사진에서 살빛: 가운데값과 밝은 쪽의 중간 (선형)"""
     out = []
     for t in ("", "s"):
-        m = np.asarray(Image.open(os.path.join(DIR, i + t + "-mask.webp")), np.float32)
-        c = tolin(np.asarray(Image.open(os.path.join(DIR, i + t + ".webp")).convert("RGB"), np.float32) / 255)[m[..., 1] > 200]
+        if not os.path.exists(find(i + t + ".webp")):
+            continue
+        m = np.asarray(Image.open(find(i + t + "-mask.webp")), np.float32)
+        c = tolin(np.asarray(Image.open(find(i + t + ".webp")).convert("RGB"), np.float32) / 255)[m[..., 1] > 200]
         out += [np.quantile(c, 0.5, 0), np.quantile(c, 0.8, 0)]
     return np.mean(out, 0)

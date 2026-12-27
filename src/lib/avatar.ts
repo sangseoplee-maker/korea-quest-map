@@ -30,17 +30,19 @@ export interface FaceInfo {
   own?: boolean;
   /** 사진 속 옷 [종류, 색] */
   wear: [Outfit, number];
+  /** 사진 속 바지 색 (사진 옷을 입었을 때만) */
+  pants?: string;
 }
 
 export const SKINS = ["#ffe3cc", "#f6caa5", "#e2a97f", "#bd7d57", "#8a5538"];
 export const HAIR_COLORS = ["#2b1d16", "#6b4226", "#c98a3d", "#f2d16b", "#ff8fb1", "#4d96ff", "#9b6bd6", "#eeeeee"];
 /** 진짜 사람 모습의 머리색 (HAIR_COLORS의 앞 네 색은 자연스러운 검정·갈색·밝은 갈색·금발로) */
 export const REAL_HAIR = ["#1e1815", "#38271d", "#664c36", "#b29a72", ...HAIR_COLORS.slice(4)];
-export const OUTFIT_COLORS = ["#ff5a5f", "#ffb627", "#4d96ff", "#4cc76a", "#a77bf3", "#ff8fab", "#ffffff", "#2f3542", "#d9cdbb", "#2c323f", "#565b4d", "#c6b8a3", "#9f5a4a", "#9ea1a6"];
+export const OUTFIT_COLORS = ["#ff5a5f", "#ffb627", "#4d96ff", "#4cc76a", "#a77bf3", "#ff8fab", "#ffffff", "#2f3542", "#d9cdbb", "#2c323f", "#565b4d", "#c6b8a3", "#9f5a4a", "#9ea1a6", "#6f95c4", "#e3dccd", "#3a3c41"];
 
-export const HAIRS = ["short", "spiky", "bob", "long", "pony", "bun", "part", "curl", "buzz", "wave", "curly", "side", "swept", "fade", "sweep", "mid", "coils"] as const;
+export const HAIRS = ["short", "spiky", "bob", "long", "pony", "bun", "part", "curl", "buzz", "wave", "curly", "side", "swept", "fade", "sweep", "mid", "coils", "bangs", "lob", "tail", "curtain", "parted", "crop"] as const;
 export const EYES = ["dot", "sparkle", "happy", "wink"] as const;
-export const OUTFITS = ["knit", "cardigan", "overshirt", "shirt", "sweat", "rib", "blazer", "sweater", "tee", "hoodie", "hanbok", "dress", "suit"] as const;
+export const OUTFITS = ["knit", "cardigan", "overshirt", "shirt", "sweat", "rib", "blazer", "turtle", "sweater", "tee", "hoodie", "hanbok", "dress", "suit"] as const;
 export const HATS = ["none", "cap", "beanie", "gat", "flower", "bunny", "crown"] as const;
 export const ACCS = ["none", "glasses", "camera", "backpack", "balloon", "flag"] as const;
 export const PETS = ["none", "cat", "dog", "bird"] as const;
@@ -71,6 +73,12 @@ export const OPTION_LABEL: Record<string, L10n> = {
   sweep: l("넘긴 긴 머리", "Long, tucked back", "长发别耳后", "耳かけロング"),
   mid: l("중간 웨이브", "Mid waves", "中长波浪", "ミディアムウェーブ"),
   coils: l("굵은 곱슬", "Coils", "螺旋卷发", "スパイラルカール"),
+  bangs: l("앞머리 있는 긴 머리", "Long with bangs", "长发配刘海", "前髪ありロング"),
+  lob: l("어깨 단발", "Shoulder-length bob", "齐肩短发", "肩上ボブ"),
+  tail: l("높은 포니테일", "High ponytail", "高马尾", "高めポニーテール"),
+  curtain: l("커튼 앞머리", "Curtain bangs", "帘式刘海", "カーテンバング"),
+  parted: l("넘긴 가르마", "Neat side part", "利落侧分", "すっきり七三"),
+  crop: l("앞머리 내린 짧은 머리", "Short with bangs", "短发配刘海", "前髪ありショート"),
   dot: l("동글", "Round", "圆眼", "まる目"),
   sparkle: l("반짝", "Sparkly", "闪亮", "キラキラ"),
   happy: l("웃음", "Smile", "笑眼", "にっこり"),
@@ -80,6 +88,7 @@ export const OPTION_LABEL: Record<string, L10n> = {
   overshirt: l("셔츠 재킷", "Overshirt", "衬衫外套", "シャツジャケット"),
   sweat: l("맨투맨", "Sweatshirt", "卫衣", "スウェット"),
   blazer: l("블레이저", "Blazer", "休闲西装", "ジャケット"),
+  turtle: l("재킷+목폴라", "Blazer & turtleneck", "西装+高领", "ジャケット+タートル"),
   shirt: l("리넨 셔츠", "Linen shirt", "亚麻衬衫", "リネンシャツ"),
   sweater: l("셔츠+스웨터", "Sweater & collar", "衬衫+毛衣", "シャツ+セーター"),
   rib: l("골지 티", "Ribbed tee", "罗纹T恤", "リブT"),
@@ -118,10 +127,12 @@ export const DEFAULT_LOOK: AvatarLook = {
   pet: "none",
 };
 
-const F = (id: string, skin: number, hair: Hair, hairColor: number, outfit: Outfit, color: number): FaceInfo => ({ id, sex: id[1] as "m" | "f", group: id[0] as "k" | "w" | "b", skin, hair, hairColor, own: true, wear: [outfit, color] });
+const F = (id: string, skin: number, hair: Hair, hairColor: number, outfit: Outfit, color: number, pants?: string): FaceInfo => ({ id, sex: id[1] as "m" | "f", group: id[0] as "k" | "w" | "b", skin, hair, hairColor, own: true, wear: [outfit, color], pants });
 export const FACES: FaceInfo[] = [
   F("kf4", 0, "sweep", 1, "knit", 8), F("km4", 1, "side", 0, "cardigan", 9), F("wm3", 1, "swept", 2, "overshirt", 10),
   F("wf3", 0, "mid", 3, "shirt", 11), F("bf3", 3, "coils", 0, "rib", 12), F("bm3", 3, "fade", 0, "sweat", 13),
+  F("kf5", 0, "bangs", 1, "cardigan", 15, "#c9b797"), F("km5", 1, "curtain", 0, "sweater", 9, "#8b8d92"), F("kf6", 0, "lob", 0, "turtle", 16, "#26272b"),
+  F("km6", 1, "parted", 0, "overshirt", 10, "#3b3d42"), F("kf7", 0, "tail", 0, "overshirt", 14, "#8ea6c0"), F("km7", 1, "crop", 0, "sweat", 13, "#4a6486"),
 ];
 /** 남녀마다 있는 머리 모양 */
 export const HAIRS_OF: Record<"m" | "f", Hair[]> = { m: ["side", "swept", "fade", "part", "short", "spiky", "curl", "buzz"], f: ["sweep", "mid", "coils", "long", "wave", "bob", "pony", "bun", "short", "curly"] };
@@ -134,6 +145,8 @@ export function faceOf(l: AvatarLook | null | undefined): FaceInfo {
   const k = /^[kwb][mf]\d/.test(l?.face ?? "") ? l!.face!.slice(0, 2) : (dark ? "b" : "k") + (male ? "m" : "f");
   return FACES.find((x) => x.id.startsWith(k)) ?? FACES[1];
 }
+/** 그 얼굴이 고를 수 있는 머리: 사진 속 머리 먼저 */
+export const hairsFor = (f: FaceInfo): Hair[] => [f.hair, ...HAIRS_OF[f.sex].filter((h) => h !== f.hair)];
 export const hairFor = (f: FaceInfo, h?: Hair): Hair => (h && HAIRS_OF[f.sex].includes(h) ? h : f.hair);
 
 /** 예전 기본 옷 그대로 (손대지 않은 것으로 봄) */
@@ -153,7 +166,7 @@ export function randomLook(name = ""): AvatarLook {
     name,
     face: f.id,
     skin: f.skin,
-    hair: pick(HAIRS_OF[f.sex]),
+    hair: pick(hairsFor(f)),
     hairColor: Math.random() < 0.7 ? f.hairColor : Math.floor(Math.random() * HAIR_COLORS.length),
     eyes: pick(EYES),
     outfit: pick(OUTFITS.filter((o) => f.sex === "f" || o !== "dress")),

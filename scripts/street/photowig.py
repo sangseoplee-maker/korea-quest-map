@@ -4,7 +4,7 @@ import os
 import numpy as np
 from scipy import ndimage as ni
 from PIL import Image
-from photo import DIR, tolin, sm, lum, grab
+from photo import find, tolin, sm, lum, grab
 from photohair import Relief, matte, tosrgb, unit
 from face import EYE_Y, hairline
 
@@ -19,7 +19,7 @@ class View(Relief):
     """옆(s)·뒤(b) 사진 한 장"""
 
     def __init__(self, i, t):
-        z = np.load(os.path.join(DIR, i + t + ".npz"))
+        z = np.load(find(i + t + ".npz"))
         c = Cam()
         c.R, c.t, c.f, c.box = z["R"], z["t"], float(z["f"]), z["box"]
         self.z = z
@@ -67,14 +67,19 @@ def cast(O, D, T, far=False):
 
 
 class Wig:
-    def __init__(self, front, side, back, o, skull, bottom, short=None, th0=0.0, step=0.0085):
+    def __init__(self, front, side, back, o, skull, bottom, short=None, th0=0.0, step=0.0085, fill=0):
         """front: Relief, side·back: View, skull: 귀 뺀 머리·목 삼각형, bottom: 머리카락 맨 아래 높이, short: 짧은 머리의 두께 한도"""
-        self.o, self.short = o, short
-        self.vs = [front, side, Flip(side), back]
-        self.kind = ["f", "s", "s", "b"]
-        if not short:  # 비스듬히 찍힌 뒷모습은 안 보이는 쪽을 거울로 채움
-            self.vs.append(Flip(back))
-            self.kind.append("m")
+        self.o, self.short, self.fill = o, short, fill
+        self.vs, self.kind = [front], ["f"]
+        if side:
+            self.vs += [side, Flip(side)]
+            self.kind += ["s", "s"]
+        if back:
+            self.vs.append(back)
+            self.kind.append("b")
+            if not short:  # 비스듬히 찍힌 뒷모습은 안 보이는 쪽을 거울로 채움
+                self.vs.append(Flip(back))
+                self.kind.append("m")
         self.T = skull
         self.pts = skull.reshape(-1, 3)
         self.hull(bottom, th0, step)
@@ -208,9 +213,10 @@ class Wig:
         near = (1 - sm(np.radians(62), np.radians(100), az))[None] * low * (rs > 0)
         P0 = O + D * rs[..., None]
         t0 = 0.0025 + 0.004 * sm(0, 0.03, hairline(P0))
-        sv = self.vs[1]
-        hm = ni.gaussian_filter(ni.minimum_filter(sv.a, 15), 14)
-        q = np.maximum(*[sm(0.35, 0.8, grab(hm[..., None], v.cam(P0.reshape(-1, 3), self.o)[0])[..., 0]) * sm(-0.1, 0.25, np.sign(k_) * P0.reshape(-1, 3)[:, 0] / 0.05 + 0.2) for v, k_ in ((sv, -np.sign(eye_of(sv, self.o)[0]) * -1), (self.vs[2], -np.sign(eye_of(sv, self.o)[0])))]).reshape(rs.shape)
+        sv = self.vs[1] if "s" in self.kind else None
+        if sv:
+            hm = ni.gaussian_filter(ni.minimum_filter(sv.a, 15), 14)
+        q = np.full(rs.shape, 0.35) if not sv else np.maximum(*[sm(0.35, 0.8, grab(hm[..., None], v.cam(P0.reshape(-1, 3), self.o)[0])[..., 0]) * sm(-0.1, 0.25, np.sign(k_) * P0.reshape(-1, 3)[:, 0] / 0.05 + 0.2) for v, k_ in ((sv, -np.sign(eye_of(sv, self.o)[0]) * -1), (self.vs[2], -np.sign(eye_of(sv, self.o)[0])))]).reshape(rs.shape)
         room = ni.gaussian_filter(q, 1.2, mode="nearest") * 0.024 * sm(-0.004, 0.02, P0[..., 1] - EYE_Y - 0.015)  # 옆 사진에 앞머리가 보이는 데는 숱만큼 띄움
         r = r * (1 - near) + np.minimum(r, rs + t0 + 0.004 + room) * near
         if self.short:
@@ -332,9 +338,10 @@ class Wig:
             cv.append(q)
         # 겹친 데에서 옆 → 뒤 차례로 밝기를 앞 사진에 맞춤
         g = [np.zeros(3)] * len(self.vs)
-        for a_, b_ in ((0, 1), (0, 2), (1, 3)):
+        nb = self.kind.index("b") if "b" in self.kind else -1
+        for a_, b_ in ((0, 1), (0, 2), (1, 3)) if len(self.vs) > 3 else ((0, 1), (0, 2))[: len(self.vs) - 1]:
             t = np.minimum(cv[a_], cv[b_])
-            if b_ == 3:
+            if b_ == nb:
                 t2 = np.minimum(cv[2], cv[3])
                 d = ((lp[1] + g[1] - lp[3]) * t[..., None] + (lp[2] + g[2] - lp[3]) * t2[..., None]).reshape(-1, 3).sum(0) / max((t + t2).sum(), 1e-9)
             else:
@@ -342,6 +349,8 @@ class Wig:
             g[b_] = np.clip(d, -0.9, 0.9)
         if len(g) > 4:
             g[4] = g[3]
+        if len(g) < 4:
+            g = g + [np.zeros(3)] * (4 - len(g))
         print("   gain", [np.exp(x).round(2).tolist() for x in g[1:]])
         # 앞 사진만 유난히 어둡거나 밝으면 앞 판도 절반쯤 따라옴
         self.shift = np.clip(-0.5 * (g[1] + g[3]) / 2, -0.35, 0.45)
@@ -373,8 +382,15 @@ class Wig:
             col = col * np.minimum(1, 0.030 / np.maximum(lum(col), 1e-5))[..., None]  # 해에 바랜 데
             col = col * np.exp(np.clip(curl, -2, 2.2) * 0.34)[..., None] + np.array([0.012, 0.0088, 0.0066]) * sm(0.5, 1.8, curl)[..., None]
             al = al * sm(0.40, 0.60, sm(0.002, 0.056, hl) + 0.17 * curl * sm(0.075, 0.045, hl))
+        if self.fill:  # 뒷모습 사진이 없는 사람: 머리털 자리 전체를 채우고 끝은 가닥이 만듦
+            azp = np.degrees(np.pi - np.abs(np.interp(gx, np.arange(nx), self.th) - np.pi))
+            y = P[..., 1]
+            hang = sm(self.fill - 0.004, self.fill + 0.010, y) if self.fill > 1 else 0 * y
+            seen = np.clip(sum(W_) * 40, 0, 1) if "s" in self.kind else 0 * y
+            q = np.maximum(sm(0.001, 0.010, hl) * sm(60, 72, azp), hang * sm(92, 104, azp))
+            al = np.maximum(al * np.where(azp > 60, np.maximum(seen, sm(0.0, 0.006, hl)), 1), q * (1 - 0.0 * seen))
         al0 = al
-        if not self.short:  # 옆·뒤 가운데 뚫린 작은 틈을 메움
+        if not self.short and not self.fill:  # 옆·뒤 가운데 뚫린 작은 틈을 메움
             m = (al > 0.5).astype(np.float32)
             m = np.concatenate([m[:, -80:], m, m[:, :80]], 1)
             m = ni.gaussian_filter(ni.minimum_filter(ni.maximum_filter(m, 75), 75), 4)[:, 80:-80]
@@ -383,7 +399,7 @@ class Wig:
             m = m * sm(1.55, 1.85, az) * sm(0.0, 0.014, P[..., 1] - yb)  # 끝은 가닥가닥
             al = np.maximum(al, m)
             # 뒤 사진에 안 보여 거울로 채운 쪽의 머리 끝: 뭉툭하지 않게 가닥가닥
-            wm = sm(0.5, 0.95, W_[4] / (sum(W_) + 1e-12))
+            wm = sm(0.5, 0.95, W_[self.kind.index("m")] / (sum(W_) + 1e-12)) if "m" in self.kind else 0 * al
             t = np.arctan2(P[..., 0], P[..., 2])
             yb = self.yl[-1] + 0.075 + 0.020 * np.sin(t * 23) + 0.016 * np.sin(t * 57 + 1) + 0.010 * np.sin(t * 131 + 2)
             al = al * (1 - wm * (1 - sm(0.0, 0.022, P[..., 1] - yb)))
@@ -437,12 +453,14 @@ class Wig:
         if not self.short:  # 앞가슴·목 앞으로 늘어진 머리는 앞 판이 맡음
             cut = 58 + 14 * sm(1.52, 1.47, P[..., 1]) + 2.5 * np.sin(P[..., 1] * 310) + 1.5 * np.sin(P[..., 1] * 870)
             al = al * (1 - sm(cut, cut - 4, azp) * sm(1.605, 1.595, P[..., 1]))
+        self.az = np.degrees(az)
         # 앞 판이 덮는 데: 앞에서 볼 때는 앞 판이, 옆에서 볼 때는 이 겉면이 맡음 (human.ts가 보는 쪽에 따라 바꿈)
         fv = self.vs[0]
         cov = ni.gaussian_filter(ni.minimum_filter(ni.maximum_filter(fv.a, 9), 21), 6)
         body = ni.gaussian_filter(np.clip(fv.mask[..., 1] + fv.mask[..., 2], 0, 1), 6)
         uv, _ = fv.cam(P, self.o)
         q = grab(np.stack([cov, body], -1), uv)
+        self.face = sm(0.3, 0.7, q[..., 1]) * sm(0.28, 0.50, ff)
         self.lead = sm(0.30, 0.60, ff) * np.maximum(sm(0.5, 0.9, q[..., 0]) * sm(0.85, 0.6, N[..., 1]), sm(0.3, 0.7, q[..., 1]))
         # 굽이진 결: 밝은 데는 나오고 어두운 데는 들어가게
         L = np.log(np.maximum(lum(col), 1e-4))

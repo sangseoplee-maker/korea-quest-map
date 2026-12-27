@@ -43,7 +43,7 @@
 - 생성 데이터(`public/*.json`, `public/areas`, `public/places`)는 GitHub Actions가 만듦 — 손으로 고치지 말 것
 
 ## 정보 기여자·로컬 가이드 (동네 정보)
-- 가입 2단계 '나는'(또는 내 정보 '🏡 동네 정보 나누기')에서 ✍️ 정보 기여자·🧭 로컬 가이드 체크 + 내 동네·잘 아는 지역 5곳까지. 화면 `components/LocalGuide.tsx`(가입·내 정보·글 목록 같이), 자료 `lib/localTips.ts`, DB `migrations/20261226000000_local_guides.sql`(`profiles.helper·home_areas·guide_*`, 표 `local_tips`)
+- 가입 2단계 '나는'(또는 내 정보 '🏡 동네 정보 나누기')에서 ✍️ 정보 기여자·🧭 로컬 가이드 체크 + 내 동네·잘 아는 지역 5곳까지. 화면 `components/LocalGuide.tsx`(가입·내 정보·글 목록 같이), 자료 `lib/localTips.ts`, DB `migrations/20261227043557_local_guides.sql`(`profiles.helper·home_areas·guide_*`, 표 `local_tips`)
 - 정보 기여자 글은 관리자 확인 뒤(`/admin` '동네 정보·가이드'), 승인된 가이드가 맡은 지역에 쓴 글은 바로 보임. 승인 상태는 본인이 못 바꿈(트리거 `profiles_helper_guard`), 쓰기는 `submit_tip`·읽기는 `area_tips`로만. 링크·가맹점 계정 금지, 신고 3건이면 가려짐, 하루 10개
 - 보이는 곳: 관광정보 탭 '동네 사람이 알려 줘요'(`app/LocalTipsBox.tsx`), 장소를 이어 둔 글은 그 장소 카드에도(`LocalTips.tsx`). 다른 말로 쓴 글은 번역 링크
 - 서버에 표가 없으면(`tipsReady()` false) 화면에서 통째로 숨음. '로컬 가이드'는 앱 안 배지일 뿐 관광통역안내사 자격이 아니라는 문구를 빼지 말 것
@@ -116,9 +116,11 @@
     - 청계천: 계단·경사로 어귀에서 난간이 트여 있어 물가 산책로로 내려가고 징검다리를 건넘
     - 걸어 보기 시험은 `street.solids(x, z, 900)`을 `street.solid`가 생길 때까지 부른 뒤 `street.move(위치, dx, dz)`(한 번에 12cm)
   - 내 아바타 `human.ts`(살결·눈·머리카락·옷 재질)·`gait.ts`(뼈대 19개 동작: 걷기·뛰기 관절 곡선, 실제 속도에서 보폭 계산, 디딘 발 고정·무릎 IK, 골반 높이를 한 주기 미리 셈, 가속 때 기울기, 쉴 때 숨·눈 깜빡임), 조각은 `public/street/me/`(몸·머리 모양·옷·소품 따로 받음). 받기 전엔 거리 사람 모형으로. 꾸미기 → 남녀 몸은 `pickBody`(짧은 머리 = 남, 나머지·원피스 = 여). 옷은 팔을 0.5rad 벌린 채 지어(`people.py` `ARM` = `gait.ts` `ARM`, 같이 바꿀 것) 걸을 때 되돌림. 치마는 셰이더가 두 다리를 감싸는 둘레 밖으로 밂(`uLeg`). 걷는 속도는 `updateWalk`에서 서서히 붙고 줄어듦(걷기 2.1·뛰기 5.6m/초)
-  - 아바타 얼굴 6명(한국·백인·흑인 남녀: kf4·km4·wf3·wm3·bf3·bm3)은 사용자가 준 참고 사진(앞·옆·뒤)에서 형태·살결·머리·옷을 옮긴 것. 예전 14명(km1 등)은 뺐고 저장된 모습은 `avatar.ts` `faceOf`가 같은 남녀·피부의 새 얼굴로 바꿔 줌. 비율 `scripts/street/faces.py`, 사진 맞추기 `photo.py`, 앞머리 판 `photohair.py`, 옆·뒤 머리 껍질 `photowig.py`(사진 원본은 저장소에 없음)
+  - 아바타 얼굴 12명은 사용자가 준 참고 사진에서 형태·살결·머리·옷을 옮긴 것: 처음 여섯(kf4·km4·wf3·wm3·bf3·bm3, 앞·옆·뒤 사진)과 행인용 사진 여섯(여 f1~f3 = kf5~kf7, 남 m1~m3 = km5~km7 — 맞춘 값은 저장소에 없고 만들 때 환경 변수 `FOLK`로 폴더를 알려 줌). 예전 14명(km1 등)은 뺐고 저장된 모습은 `avatar.ts` `faceOf`가 같은 남녀·피부의 새 얼굴로 바꿔 줌. 비율 `scripts/street/faces.py`, 사진 맞추기 `photo.py`, 앞머리 판 `photohair.py`, 옆·뒤 머리 껍질 `photowig.py`(사진 원본은 저장소에 없음)
+    - 머리카락은 `strands.py`가 가닥 띠(앞 판·옆뒤 껍질 위에 얹음, 무늬 `me/strand.webp`)로 지음 — bf3·bm3 말고 모두. 사람마다 값은 `faces.py`의 `lock`(`look` 길이, `comb` 결, `tie` 묶은 자리, `fringe` 앞머리, `trust` 앞 사진을 믿는 정도, `tuck` 두피로 붙이기, `flat`·`grade` 햇빛 얼룩·빛깔). 살결은 `photoskin.py`가 사진 그늘을 덜고 옮김
+    - 내 정보·고르기 사진: `portraits.mjs`(작은 얼굴 `p-*`), `BODY=1`이면 온몸 `b-*`. 얼굴을 더하거나 고치면 둘 다 다시 찍을 것
     - 사진 머리(`human.ts` `reliefMaterial`, `me/own-<id>.*`)는 보는 방향(`vF`)에 따라 앞 판 ↔ 옆·뒤 껍질로 바뀜. 넓게 반투명해지면 뿌연 조각으로 보이니 사라지는 경계는 꼭 가닥 무늬 `q`로 끊을 것. 곱슬(bf3)은 `turn` 0.3으로 늦게 바뀜
-    - 옷 `OUTFITS`: 얼굴마다 사진 옷(`wear`)이 기본. 천 종류는 `aAux.w`(0 윗옷 … 4 꽈배기·5 골지·6 리넨·7 면 능직·8 회색 맨투맨), 다시 짓기 `human.py wear <male|female> <옷>`
+    - 옷 `OUTFITS`: 얼굴마다 사진 옷(`wear`)이 기본. 천 종류는 `aAux.w`(0 윗옷 … 4 꽈배기·5 골지·6 리넨·7 면 능직·8 회색 맨투맨), 목폴라 + 재킷은 `turtle`, 다시 짓기 `human.py wear <male|female> <옷>`
     - 배낭·사진기·작은 가방의 끈은 옷 묶음(`o_*.pack`)마다 `s_backpack`·`s_camera`·`s_sling`으로 들어 있음(`straps.py`가 옷 겉면에 맞춰 짓고 옷과 같은 뼈 무게를 줌). `x_*`에는 가방·사진기 몸통만
     - 고르기는 출시 화면 내 정보 맨 위(좌우로 넘기는 온몸 사진 `public/street/me/b-*.webp` + '머리와 옷 고르기' = `AvatarStudio.tsx`, `/demo`에도) — 3D 미리보기 `street/portrait.ts`(거리와 같은 `Human`·재질), 작은 사진은 `scripts/street/portraits.mjs`(살펴볼 때 `YAW`·`CAM`·`HIDE`·`WEAR`·`LOOK`), 내 모습 사진은 localStorage `kqm-avatar-pic`. 위치를 꺼 두어도 걸어보기는 고른 모습으로(`SceneController.setAvatar(look, shown)` → `walkLook`). 밤엔 `human.ts` `NIGHT`가 내 아바타만 살짝 밝힘
   - 거리 행인 모습(`street/folks.ts` + `public/street/folk.pack`·`folk-c.webp`, 만들기 `scripts/street/folk.py`·`folkhead.py`·`folkbody.py`): 사용자가 준 참고 사진 여섯 사람(여 f1~f3·남 m1~m3)의 머리·윗옷·바지를 씨앗(`lookOf`)으로 섞어 입히고 옷 빛깔을 바꿈. 사람 종류 이름(`KINDS` `p_*`)은 그대로 두고 모형만 갈아 끼우므로 걸어보기·시장·지도 위·디오라마 창에 같이 나옴. 시장 상인(`p_v_*`)·앉은 손님(`p_c_*`)은 `market/keepers.ts`가 같은 모형을 일하는·앉은 자세로 굽히고 조끼·앞치마(`market.pack`, `market_people.py`)를 입힘. 재질은 `kitmat.ts` `folkMaterial`(crowdMaterial의 `userData.folk` 짝, `Pool`이 저절로 고름), 가까운 모형은 벌마다 따로 그림(`Pool.parts`). 그림의 옅기는 0.4~1로 담음(0이면 브라우저가 색을 버림), 머리 칸 = 머리털 정도·옷 칸 = 물들일 옷감. 사진 원본과 맞춘 값은 저장소에 없음

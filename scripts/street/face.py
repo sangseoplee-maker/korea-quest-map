@@ -201,7 +201,9 @@ def remap(kind, uv):
     if kind == "ear":  # 귓속: 두 귀 나란히
         return np.stack([R((u - 0.008) / 0.146 * 0.48), (v - 0.545) / 0.092 * 0.12 + 0.87], -1)
     if kind == "teeth":  # 웃을 때 보이는 이 (귓속 옆)
-        return np.stack([R(0.52 + 0.48 * u), 0.875 + 0.115 * v], -1)
+        return np.stack([R(0.52 + 0.48 * u), 0.935 + 0.055 * v], -1)
+    if kind in ("eyeL", "eyeR"):  # 눈 사진 조각
+        return np.stack([R((0.52 if kind == "eyeL" else 0.765) + 0.235 * u), 0.875 + 0.055 * v], -1)
     if kind == "neck":
         return np.stack([R((u - 0.2) / 0.36), (v - 0.82) / 0.16 * 0.24 + 0.61], -1)
     if kind == "hand":

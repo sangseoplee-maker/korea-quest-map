@@ -33,6 +33,8 @@ interface Face {
 
 /** 사진 속 머리 그대로: 앞은 사진에서 떠낸 판, 옆·뒤는 타래 (scripts/street/photohair.py) */
 interface Own {
+  /** 가닥 그림 (사진 머리끼리 같이 씀) */
+  strand: THREE.Texture;
   cards: THREE.BufferGeometry;
   relief: THREE.BufferGeometry;
   tex: THREE.Texture;
@@ -131,10 +133,11 @@ const loadFace = (id: string, aniso: number) =>
     const [{ geo, meta }, skinC, skinD] = await Promise.all([pack(`face-${id}`), image(`me/face-${id}-c.webp`, true, aniso), image(`me/face-${id}-d.webp`, false, aniso)]);
     return { geo, skin: meta.skin, neck: meta.neck, iris: meta.iris, skinC, skinD };
   });
+const strands = new Map<string, Promise<THREE.Texture>>();
 const loadOwn = (id: string, aniso: number) =>
   once(owns, id, async () => {
-    const [{ geo, meta }, tex] = await Promise.all([pack(`own-${id}`), image(`me/own-${id}.webp`, true, aniso)]);
-    return { cards: geo.get("cards")!, relief: geo.get("relief")!, tex, top: meta.top, tip: meta.tip, span: meta.span, turn: meta.turn ?? 0 };
+    const [{ geo, meta }, tex, strand] = await Promise.all([pack(`own-${id}`), image(`me/own-${id}.webp`, true, aniso), once(strands, "strand", () => image("me/strand.webp", false, aniso))]);
+    return { strand, cards: geo.get("cards")!, relief: geo.get("relief")!, tex, top: meta.top, tip: meta.tip, span: meta.span, turn: meta.turn ?? 0 };
   });
 const freeOwn = (c: Promise<Own>) =>
   c.then((o) => {
@@ -300,13 +303,29 @@ function eyeMaterial(u: Uni) {
   });
 }
 
-function hairMaterial(b: Body, u: Uni) {
+/** 사진 얼굴의 눈알: 피부 그림 구석에 담긴 눈 사진 조각을 그대로 (홍채·흰자·속눈썹·눈물 자국까지) */
+function photoEyeMaterial(b: Face, u: Uni) {
+  return streetMaterial({
+    key: "me-eye-photo",
+    uniforms: { tC: { value: b.skinC }, ...u },
+    vertHead: "attribute vec2 aUv; varying vec2 vU;",
+    vert: "vU = aUv;",
+    fragHead: "uniform sampler2D tC; uniform vec2 uGaze; varying vec2 vU;",
+    frag: `
+  vec3 c = texture2D(tC, vU - uGaze * vec2(0.012, -0.006)).rgb;
+  diffuseColor.rgb = c;
+  sRough = 0.42; sSpec = 0.012; sAO = 0.92; sRefl = 0.05; sF90 = 0.10; // 반짝임은 사진에 이미 있음` + NIGHT,
+  });
+}
+
+/** paint: 가닥마다 사진에서 읽은 빛깔(aCol)을 씀 */
+function hairMaterial(tex: THREE.Texture, u: Uni, paint = false) {
   return streetMaterial(
     {
-      key: "me-hair",
-      uniforms: { tH: { value: b.hair }, ...u },
-      vertHead: "#define BLINK\n" + HEADV + "attribute vec2 aUv; attribute vec3 aTan; uniform vec3 uSway, uSunL; varying vec2 vU; varying vec3 vT;",
-      vert: "transformed += aBlk * uBlink * 0.015875; vL = position; vX = aAux; vU = aUv;",
+      key: paint ? "me-hair-photo" : "me-hair",
+      uniforms: { tH: { value: tex }, ...u },
+      vertHead: "#define BLINK\n" + HEADV + "attribute vec2 aUv; attribute vec3 aTan; uniform vec3 uSway, uSunL; varying vec2 vU; varying vec3 vT;" + (paint ? "attribute vec4 aCol; varying vec3 vP;" : ""),
+      vert: "transformed += aBlk * uBlink * 0.015875; vL = position; vX = aAux; vU = aUv;" + (paint ? " vP = pow(aCol.rgb, vec3(2.2));" : ""),
       vertN: "vec3 hT = aTan;",
       vertSkin: `
   #ifdef USE_SKINNING
@@ -314,7 +333,7 @@ function hairMaterial(b: Body, u: Uni) {
   #endif
   transformed += uSway * aAux.x * aAux.x * (0.75 + 0.5 * aAux.z) * step(aAux.w, 0.002 + step(0.006, aAux.w)); vT = (modelViewMatrix * vec4(hT + vec3(0.0, -1e-4, 0.0), 0.0)).xyz;`,
       vertEnd: "transformed += uSunL * 0.05; // 타래끼리는 그늘지지 않게 (그림자만 해 쪽으로 당겨 봄)",
-      fragHead: "uniform sampler2D tH; uniform vec3 uHair, uTip; uniform vec2 uSpan; uniform vec3 uHat; varying vec3 vL; varying vec4 vX; varying vec2 vU; varying vec3 vT; vec3 gT; float gS; float gA;",
+      fragHead: "uniform sampler2D tH; uniform vec3 uHair, uTip; uniform vec2 uSpan; uniform vec3 uHat; varying vec3 vL; varying vec4 vX; varying vec2 vU; varying vec3 vT; vec3 gT; float gS; float gA;" + (paint ? "varying vec3 vP; uniform vec4 uDye;" : ""),
       light: `
 uniform vec3 uShine;
 void RE_Direct_Hair(${PAR}) {
@@ -353,7 +372,7 @@ void RE_Direct_Hair(${PAR}) {
   gS = tone - 0.5 + (vX.z - 0.5) * 0.2;
   gA = mix(0.25, 1.0, vX.y) * (1.0 - 0.25 * shell);
   float root = lash > 0.5 ? 0.35 : mix(0.82, 1.0, smoothstep(0.0, 0.4, vU.y + shell));
-  diffuseColor.rgb = mix(uTip, uHair, smoothstep(uSpan.x, uSpan.y, vL.y)) * (0.55 + 0.8 * tone) * (0.9 + 0.2 * vX.z) * root * mix(0.45, 1.0, vX.y);
+  ${paint ? "diffuseColor.rgb = mix(vP, uDye.rgb * dot(vP, vec3(0.2126, 0.7152, 0.0722)), uDye.w) * (0.62 + 0.76 * tone) * vX.y;" : "diffuseColor.rgb = mix(uTip, uHair, smoothstep(uSpan.x, uSpan.y, vL.y)) * (0.55 + 0.8 * tone) * (0.9 + 0.2 * vX.z) * root * mix(0.45, 1.0, vX.y);"}
   if (lash > 0.5) { diffuseColor.rgb = vec3(0.006, 0.004, 0.003); gA = 0.2; }
   sRough = 0.52; sSpec = 0.03; sF90 = 0.25; sAO = 0.2 + 0.8 * vX.y; sRefl = 0.55 * vX.y; sBounce = 0.6;` + NIGHT,
     },
@@ -553,7 +572,7 @@ export class Human {
       return c.setHSL(h.h, h.s * sat, Math.min(0.72, h.l * light));
     };
     const oc = look?.outfitColor ?? 7, top = outfit === "suit" && oc === 7 ? lin("#262b36") : cloth(oc, 0.6, 0.66);
-    const bot = outfit === "suit" ? top.clone().multiplyScalar(0.92) : outfit === "hanbok" ? lin("#34406e") : outfit === "dress" ? top.clone() : lin(PANTS[outfit] ?? "#35425a");
+    const bot = outfit === "suit" ? top.clone().multiplyScalar(0.92) : outfit === "hanbok" ? lin("#34406e") : outfit === "dress" ? top.clone() : lin((outfit === faceById(face)?.wear[0] && faceById(face)?.pants) || (PANTS[outfit] ?? "#35425a"));
     const hat = look?.hat ?? "none", hp = b.hats[hat];
     this.u = {
       uTone: { value: new THREE.Vector3(tone[0] / from[0], tone[1] / from[1], tone[2] / from[2]) },
@@ -563,7 +582,7 @@ export class Human {
       uTip: { value: tip },
       uSpan: { value: new THREE.Vector2(...(o?.span ?? [0, 1])) },
       uDye: { value: new THREE.Vector4(pickC.r / lu, pickC.g / lu, pickC.b / lu, dye ? 1 : 0) },
-      uShine: { value: hc.clone().lerp(new THREE.Color(0.35, 0.24, 0.17), 0.45) },
+      uShine: { value: o && !dye ? hc.clone().multiplyScalar(2.2).lerp(new THREE.Color(0.2, 0.19, 0.18), 0.4) : hc.clone().lerp(new THREE.Color(0.35, 0.24, 0.17), 0.45) },
       uIris: { value: new THREE.Color(...(f.iris as [number, number, number])) },
       uHat: { value: hp ? new THREE.Vector3(hp[0], hp[1], hat === "gat" ? 2 : 1) : new THREE.Vector3() },
       uBlink: { value: 0 },
@@ -575,7 +594,7 @@ export class Human {
       uBot: { value: bot },
       uAcc: { value: hat === "cap" || hat === "beanie" ? cloth((oc + 3) % 8, 0.35, 0.45) : lin("#2b3138") },
     };
-    const skin = skinMaterial(f, this.u), eye = eyeMaterial(this.u), hm = hairMaterial(b, this.u), cm = clothMaterial(this.u);
+    const skin = skinMaterial(f, this.u), eye = f.geo.get("eye")?.hasAttribute("aUv") ? photoEyeMaterial(f, this.u) : eyeMaterial(this.u), hm = hairMaterial(b.hair, this.u), cm = clothMaterial(this.u);
     this.mats = [skin, eye, hm, cm];
     const add = (n: string, m: THREE.Material, shadow = true) => {
       const g = (n === "own" ? o!.cards : n === "relief" ? o!.relief : f.geo.get(n) ?? b.geo.get(n)) ?? extra.find((e) => e[0] === n)![1];
@@ -602,11 +621,14 @@ export class Human {
       }
     }
     add("eye", eye, false);
-    add("lash", hm, false);
+    if (f.geo.has("lash")) add("lash", hm, false); // 사진 얼굴은 속눈썹도 사진에 있음
     if (f.geo.has("hoop")) add("hoop", cm); // 고리 귀걸이
     // 머리 위에 얹는 것(화관·머리띠·왕관)은 풍성한 머리일수록 밖으로 밀어 파묻히지 않게
     if (o) {
-      add("own", hm);
+      const paint = o.cards.hasAttribute("aCol");
+      const cards = paint ? hairMaterial(o.strand, this.u, true) : hm;
+      if (paint) this.mats.push(cards);
+      add("own", cards);
       for (const soft of [false, true]) {
         const rm = reliefMaterial(o, this.u, soft);
         this.mats.push(rm);
@@ -651,7 +673,7 @@ export class Human {
     this.own.forEach((g) => g.dispose());
   }
 }
-const PANTS: Record<string, string> = { hoodie: "#2c3444", knit: "#5c7391", cardigan: "#8d95a3", overshirt: "#3d4658", sweat: "#33363d", blazer: "#a3937b", shirt: "#33415a", sweater: "#353a43", rib: "#d9ceb9" };
+const PANTS: Record<string, string> = { hoodie: "#2c3444", knit: "#5c7391", cardigan: "#8d95a3", overshirt: "#3d4658", sweat: "#33363d", blazer: "#a3937b", turtle: "#26272b", shirt: "#33415a", sweater: "#353a43", rib: "#d9ceb9" };
 /** 걷어 올린 소매 속 팔은 빼고 그 아래만 (팔꿈치가 소매를 뚫지 않게) */
 function belowRoll(src: THREE.BufferGeometry, rest: THREE.Vector3[]) {
   const g = src.clone(), p = g.getAttribute("position"), I = g.getIndex()!, out: number[] = [], v = new THREE.Vector3();
@@ -665,7 +687,7 @@ function belowRoll(src: THREE.BufferGeometry, rest: THREE.Vector3[]) {
 const BARE = ["tee", "rib", "shirt", "dress"]; // 팔이 보이는 옷
 const ON_TOP = ["x_flower", "x_bunny", "x_crown"];
 /** 머리 모양의 부푼 정도 (m) */
-const PUFF: Record<string, number> = { hair_part: 0.018, hair_short: 0.004, hair_spiky: 0.012, hair_curl: 0.013, hair_curly: 0.030, hair_long: 0.003, hair_wave: 0.004, hair_bob: 0.003, hair_side: 0.012, hair_swept: 0.022, hair_fade: 0.006, hair_sweep: 0.006, hair_mid: 0.008, hair_coils: 0.034 };
+const PUFF: Record<string, number> = { hair_part: 0.018, hair_short: 0.004, hair_spiky: 0.012, hair_curl: 0.013, hair_curly: 0.030, hair_long: 0.003, hair_wave: 0.004, hair_bob: 0.003, hair_side: 0.012, hair_swept: 0.022, hair_fade: 0.006, hair_sweep: 0.006, hair_mid: 0.008, hair_coils: 0.034, hair_bangs: 0.004, hair_lob: 0.004, hair_tail: 0.004, hair_curtain: 0.010, hair_parted: 0.010, hair_crop: 0.006 };
 function pushOut(src: THREE.BufferGeometry, side: number, up: number) {
   const g = src.clone(), p = g.getAttribute("position") as THREE.BufferAttribute, v = new THREE.Vector3(), c = new THREE.Vector3(0, 1.66, -0.012);
   for (let i = 0; i < p.count; i++) {

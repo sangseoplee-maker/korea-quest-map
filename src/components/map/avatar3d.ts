@@ -96,9 +96,9 @@ export function buildAvatar(look: AvatarLook): AvatarModel {
     const tie = mesh(new THREE.BoxGeometry(0.06, 0.24, 0.03), mat(oc === "#2f3542" ? "#ff5a5f" : oc), 0, 0.72, 0.31);
     body.add(shirt, tie);
   }
-  const open = look.outfit === "blazer" || look.outfit === "cardigan" || look.outfit === "overshirt"; // 앞이 벌어진 겉옷
+  const open = look.outfit === "blazer" || look.outfit === "turtle" || look.outfit === "cardigan" || look.outfit === "overshirt"; // 앞이 벌어진 겉옷
   if (open || look.outfit === "shirt" || look.outfit === "sweater") {
-    const inner = mesh(new THREE.ConeGeometry(open ? 0.13 : 0.08, open ? 0.32 : 0.16, 3), look.outfit === "shirt" ? skin : mat("#ffffff"), 0, open ? 0.77 : 0.85, 0.27);
+    const inner = mesh(new THREE.ConeGeometry(open ? 0.13 : 0.08, open ? 0.32 : 0.16, 3), look.outfit === "shirt" ? skin : mat(look.outfit === "turtle" ? "#1d1d20" : "#ffffff"), 0, open ? 0.77 : 0.85, 0.27);
     inner.rotation.x = Math.PI;
     body.add(inner);
   }
@@ -173,7 +173,7 @@ export function buildAvatar(look: AvatarLook): AvatarModel {
   cap.rotation.x = -0.55;
   head.add(cap);
   const fringe = mesh(new THREE.SphereGeometry(R * 1.07, 24, 8, Math.PI * 0.6, Math.PI * 0.8, Math.PI * 0.18, Math.PI * 0.16), hairM);
-  if (!["buzz", "part", "fade", "swept", "side"].includes(look.hair)) head.add(fringe);
+  if (!["buzz", "part", "fade", "swept", "side", "tail", "curtain", "parted"].includes(look.hair)) head.add(fringe);
   const sideHair = (len: number) => {
     const g = new THREE.CylinderGeometry(R * 1.02, R * 1.1, len, 28, 1, true, Math.PI * 0.3, Math.PI * 1.4);
     const m = mesh(g, hairM, 0, -len / 2 + 0.12, -0.02);
@@ -187,11 +187,11 @@ export function buildAvatar(look: AvatarLook): AvatarModel {
       c.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6);
       head.add(c);
     }
-  } else if (look.hair === "bob") {
+  } else if (look.hair === "bob" || look.hair === "lob") {
     head.add(sideHair(0.5));
-  } else if (look.hair === "long" || look.hair === "wave" || look.hair === "sweep" || look.hair === "mid") {
+  } else if (look.hair === "long" || look.hair === "wave" || look.hair === "sweep" || look.hair === "mid" || look.hair === "bangs") {
     head.add(sideHair(0.95));
-  } else if (look.hair === "part" || look.hair === "side") {
+  } else if (look.hair === "part" || look.hair === "side" || look.hair === "curtain" || look.hair === "parted") {
     for (const sx of [-1, 1]) {
       const c = mesh(new THREE.SphereGeometry(0.3, 16, 12), hairM, sx * 0.24, 0.36, 0.2);
       c.scale.set(1, 0.7, 0.9);
@@ -205,7 +205,7 @@ export function buildAvatar(look: AvatarLook): AvatarModel {
       if (z > 0.45 && y < 0.62) continue;
       head.add(mesh(new THREE.SphereGeometry(big ? 0.17 : 0.12, 8, 6), hairM, Math.cos(a) * q * R * 1.08, y * R * 1.08, z * R * 1.08 - 0.03));
     }
-  } else if (look.hair === "pony") {
+  } else if (look.hair === "pony" || look.hair === "tail") {
     const tail = mesh(new THREE.CapsuleGeometry(0.13, 0.45, 4, 10), hairM, 0, 0.05, -0.68);
     tail.rotation.x = 0.5;
     head.add(tail, mesh(new THREE.SphereGeometry(0.07, 8, 6), mat("#ff5a7a"), 0, 0.3, -0.58));

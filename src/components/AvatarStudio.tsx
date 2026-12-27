@@ -3,7 +3,7 @@
 // 내 정보(AccountPanel extra)와 아바타 꾸미기(AvatarEditor)가 같이 씀.
 import { useEffect, useRef, useState } from "react";
 import {
-  ACCS, DEFAULT_LOOK, EYES, FACES, HAIRS_OF, HATS, OPTION_LABEL, OUTFIT_COLORS, OUTFITS, PETS, REAL_HAIR, SKINS, faceOf, hairFor, wearFace,
+  ACCS, DEFAULT_LOOK, EYES, FACES, HATS, OPTION_LABEL, OUTFIT_COLORS, OUTFITS, PETS, REAL_HAIR, SKINS, faceOf, hairFor, hairsFor, wearFace,
   type AvatarLook,
 } from "@/lib/avatar";
 import type { Locale } from "@/lib/i18n";
@@ -250,7 +250,7 @@ export default function AvatarStudio({ look, locale, onChange, card }: { look: A
           )}
           {tab === "hair" && (
             <>
-              {chips("hair", HAIRS_OF[f.sex], hairFor(f, l.hair))}
+              {chips("hair", hairsFor(f), hairFor(f, l.hair))}
               <span className={s.lab}>{T.hairColor}</span>
               {swatches("hairColor", REAL_HAIR, T.hairColor)}
             </>

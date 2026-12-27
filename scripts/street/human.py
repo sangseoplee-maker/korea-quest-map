@@ -6,13 +6,14 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-OUT = os.path.join(HERE, "..", "..", "public", "street", "me")
+OUT = os.environ.get("ME_OUT") or os.path.join(HERE, "..", "..", "public", "street", "me")
 from mhbase import *
 import face
 from face import Human, sm
 from faces import FACES
 
 SIZE = int(os.environ.get("ME_SIZE", 1536))
+TONE = float(os.environ.get("TONE", 1.0))  # 앱의 조명에서 사진과 같은 밝기로 보이게
 
 
 def masks():
@@ -170,86 +171,40 @@ def build_skin(sex, face_id=None):
     h.decal = face.brow_decal(h, rng)
     c, d = face.paint(h, img[..., :3], img[..., 3:6], img[..., 6], lipm, lid, ear, hand, rng)
     if h.photo:
+        import photoskin
+
+        o = np.array([0, face.EYE_Y, face.EYE_Z])
         TT = np.array([[q[k] for k in t] for f in F for q in [B.quads[f]] for t in ((0, 1, 2), (0, 2, 3))[: len(q) - 2]])
-        isle = hit & (tag == 0)
+        isle, fade = hit & (tag == 0), h.spec.get("own") == "fade"
         hl = face.hairline(img[..., :3])
-        cp, al, bs, fine, tone, med = photo.bake(h.photo, np.array([0, face.EYE_Y, face.EYE_Z]), img[..., 10:13], img[..., 13:16], img[..., 16:19], img[..., 19:22], isle, ear, lipm, FV[TT], c, h.spec.get("bang", 0))
-        sc = sm(0.004, 0.016, hl)  # 머리털 밑은 머리빛 (사진에 보이는 앞쪽은 사진 속 머리 자리대로)
-        ho, hs = photo.under_hair(h.photo, np.array([0, face.EYE_Y, face.EYE_Z]), img[..., 10:13], img[..., 13:16])
+        S = photoskin.Skin(h, o, img, V, FV, TT, isle, ear, lipm, hit & (tag == 2), c, fade)
+        # 머리털 밑은 머리빛 (사진에 보이는 데는 사진 속 머리 자리대로)
+        sc = sm(0.004, 0.016, hl)
+        ho, hs = photo.under_hair(h.photo, o, img[..., 10:13], img[..., 13:16])
         hs = hs * sm(-0.030, 0.0, img[..., 2])  # 귀 뒤는 귀에 가려 안 보이던 데
-        if h.spec.get("own") == "fade":  # 옆·뒤로 갈수록 살이 비치게 깎은 머리
-            sk = sm(-0.004, 0.050, hl) ** 0.85 * (0.90 + 0.45 * (face.vnoise(img[..., :3], 900, 4) - 0.5))
-            sc, d[..., 1] = np.clip(sk, 0, 1), np.clip(sk, 0, 1)
-        sc = sc * (1 - hs) + ho * hs
-        d[..., 1] = np.where(isle, d[..., 1] * (1 - hs) + ho * hs, d[..., 1])
-        al = al * (1 - sc)
-        c = bs * (1 - al[..., None]) + cp * al[..., None]
-        d[..., 0] = d[..., 0] * (1 - al) + np.clip(0.5 + fine, 0, 1) * al
-        d[..., 1] = d[..., 1] * (1 - al)
-        if os.path.exists(os.path.join(photo.DIR, h.spec["photo"] + "s.npz")):  # 옆얼굴·귀·목덜미
-            o = np.array([0, face.EYE_Y, face.EYE_Z])
-            VT = np.array([[q[k] for k in t] for f in F for q in [B.quads[f]] for t in ((0, 1, 2), (0, 2, 3))[: len(q) - 2]])
-            eye = -h.photo.R.T @ h.photo.t + o - img[..., :3]
-            ff = (img[..., 3:6] * eye).sum(-1) / (np.linalg.norm(eye, axis=-1) + 1e-9)
-            c, sc2, fn, dn = photo.around(h.spec["photo"], o, img[..., :3], img[..., 3:6], V[VT], hit & (tag < 3), ear, c, al, np.where(isle, sc, 0), fine * 0, ff, h.spec.get("own") == "fade")
-            sc2 = sc2 * np.maximum(sm(-0.016, 0.004, hl), sm(0.040, 0.058, np.abs(img[..., 0])))  # 이마 한가운데는 살
-            d[..., 1] = np.where(isle, d[..., 1] * (1 - dn) + sc2 * dn, d[..., 1])
-            d[..., 1] = np.where(isle & (sc2 < d[..., 1]), sc2, d[..., 1])
-            d[..., 0] = d[..., 0] * (1 - dn) + np.clip(0.5 + fn, 0, 1) * dn
-        # 이마에 진 앞머리 그늘은 옅게 (머리 모양이 바뀌면 얼룩으로 남음)
-        fh = isle * sm(1.655, 1.672, img[..., 1]) * sm(0.02, 0.05, img[..., 2]) * (1 - np.clip(d[..., 1] * 2, 0, 1))
-        from scipy.ndimage import gaussian_filter
-        Lf = np.log(np.maximum(c @ [0.2126, 0.7152, 0.0722], 2e-3))
-        if (fh > 0.8).any():
-            mf = np.quantile(Lf[fh > 0.8], 0.6)
-            up_ = fh * sm(0.034, 0.044, img[..., 1] - face.EYE_Y)  # 눈썹 위로는 얼룩을 거의 다 폄
-            Lc_ = np.log(np.maximum(c, 1e-3))
-            low_ = lambda x, k: gaussian_filter(x * fh, k) / np.maximum(gaussian_filter(fh, k), 1e-3)
-            lw = low_(Lf, 12)
-            c = c * np.exp(np.clip((mf - lw) * (0.7 + 0.25 * up_), -0.1 - 0.35 * up_, 0.8 + 0.4 * up_) * fh)[..., None]
-            q_ = np.median((Lc_ - Lf[..., None])[fh > 0.8], 0)
-            dc = np.stack([q_[j] - low_(Lc_[..., j] - Lf, 9) for j in range(3)], -1)
-            c = c * np.exp(np.clip(dc, -0.6, 0.6) * (up_ * 0.9)[..., None])
-            l1 = np.log(np.maximum(c @ [0.2126, 0.7152, 0.0722], 2e-3))
-            c = c * np.exp((np.clip(l1 - low_(l1, 7), -0.05, 0.08) - (l1 - low_(l1, 7))) * up_)[..., None]
-        # 옆얼굴·턱·목에 남은 사진 속 그늘은 반쯤 덜어 내고(앱이 다시 빛을 비춤), 살빛은 사진의 밝은 쪽에 맞춤
-        sk = ((hit & (tag < 3)) * (1 - np.clip(d[..., 1] * 2, 0, 1))).astype(float) + 1e-6
-        Lf = np.log(np.maximum(c @ [0.2126, 0.7152, 0.0722], 2e-3))
-        front_ = hit & (tag == 0) & (img[..., 2] > 0.045) & (d[..., 1] < 0.1)
-        mf = np.median(Lf[front_])
-        lw = gaussian_filter(Lf * sk, 45) / gaussian_filter(sk, 45)
-        side_ = np.where(tag == 0, 1 - sm(0.45, 0.88, ff), 1.0) if os.path.exists(os.path.join(photo.DIR, h.spec["photo"] + "s.npz")) else 0.0
-        c = c * np.exp(np.clip((mf - lw) * (0.5 + 0.32 * side_), -0.12 - 0.2 * side_, 0.6 + 0.2 * side_) * (tag < 3) * hit * np.clip(sk, 0, 1))[..., None]
-        # 빛깔 얼룩(옆 사진의 주황빛 햇살, 나무 그늘): 넓은 얼룩만 앞얼굴의 빛깔로
-        sl = sk * (1 - lipm)
-        Lc_, l1 = np.log(np.maximum(c, 1e-3)), np.log(np.maximum(c @ [0.2126, 0.7152, 0.0722], 1e-3))
-        q_ = np.median((Lc_ - l1[..., None])[front_], 0)
-        dc = np.stack([q_[j] - gaussian_filter((Lc_[..., j] - l1) * sl, 26) / gaussian_filter(sl, 26) for j in range(3)], -1)
-        c = c * np.exp(np.clip(dc, -0.7, 0.7) * ((0.35 + 0.5 * side_) * (tag < 3) * hit * np.clip(sl, 0, 1))[..., None])
-        nk = hit & (tag == 2)
-        ch = lambda x: x / np.maximum(x @ [0.2126, 0.7152, 0.0722], 1e-4)[..., None]
-        cn = np.median(ch(c)[nk], 0) * 0.5 + np.median(ch(c)[front_], 0) * 0.5
-        ln = c @ [0.2126, 0.7152, 0.0722]
-        mn = np.median(ln[nk])
-        c = np.where(nk[..., None], (cn * 0.8 + ch(c) * 0.2) * (mn * (np.maximum(ln, 1e-4) / mn) ** 0.45)[..., None], c)
-        if h.spec.get("own") == "fade":  # 짧게 깎은 머리: 옆·뒤 사진 사이에 안 찍힌 띠를 양옆 머리 빛깔로 이음
-            m_ = ((np.maximum(dn, al) > 0.75) & hit & (tag == 0) & (hl > -0.03)).astype(float)
-            f_ = np.stack([gaussian_filter(np.log(np.maximum(c[..., j], 1e-3)) * m_, 30) for j in range(3)], -1) / (gaussian_filter(m_, 30) + 1e-6)[..., None]
-            f_ = np.exp(f_ + (face.vnoise(img[..., :3], 900, 4) - 0.5)[..., None] * 0.5 + (face.vnoise(img[..., :3], 420, 8) - 0.5)[..., None] * 0.35)
-            w_ = (1 - sm(0.35, 0.85, np.maximum(dn, al))) * sm(-0.012, 0.012, hl) * hit * (tag == 0) * sm(0.02, -0.01, img[..., 2]) * (gaussian_filter(m_, 30) > 1e-4)
-            c = c * (1 - w_[..., None]) + f_ * w_[..., None]
-            d[..., 1] = d[..., 1] * (1 - w_)
-        want = photo.skin_tone(h.spec["photo"])
-        k_ = (want / np.median(c[front_], 0)) ** 0.85
+        t = S.hw * (1 - hs)
+        sc = sc * (1 - hs - t) + ho * hs + S.hs * t
+        sc = sc * np.maximum(sm(-0.016, 0.004, hl), sm(0.040, 0.058, np.abs(img[..., 0])))  # 이마 한가운데는 살
+        if fade:  # 옆·뒤로 갈수록 살이 비치게 깎은 머리: 사진에 없는 데만
+            sc = np.clip(sm(-0.004, 0.050, hl) ** 0.85 * (0.90 + 0.45 * (face.vnoise(img[..., :3], 900, 4) - 0.5)), 0, 1) * (1 - S.a)
+        sc = np.where(isle, sc, 0)
+        c1, fine = S.finish(sc)
+        on = hit & (tag < 3)
+        c = np.where(on[..., None], c1, c)
+        d[..., 0] = np.where(on, np.clip(0.5 + fine * S.a, 0, 1) * S.a + d[..., 0] * (1 - S.a), d[..., 0])
+        d[..., 1] = np.where(on, sc, d[..., 1])
+        front_ = isle & (img[..., 2] > 0.045) & (sc < 0.1)
+        k_ = (photo.skin_tone(h.spec["photo"]) / np.median(c[front_], 0)) ** 0.85 * TONE
         print("   tone x", k_.round(2))
-        c = c * np.where(hit[..., None], 1 + (k_ - 1) * np.clip(sk, 0, 1)[..., None] + (k_ - 1) * (tag == 3)[..., None], 1)
-        c = np.clip(c, 0, 1)
-        teeth = photo.teeth(h.photo, np.array([0, face.EYE_Y, face.EYE_Z]), face.remap, c, d, hit)
+        c = np.clip(c * k_ * np.array(h.spec.get("tint", (1.0, 1.0, 1.0))), 0, 1)
+        im = np.exp(photoskin.LOG(h.photo.im) - S.lit(h.photo.R.T @ np.array([0, 0, 1.0]))) * k_  # 눈·이: 빛만 맞춘 사진 그대로
+        teeth = photo.teeth(h.photo, o, face.remap, im, c, d, hit)
+        h.eyeuv = photo.eyes(h.photo, o, face.remap, im, c, d, hit)
     c, d = face.bleed(c * hit[..., None], hit), face.bleed(d * hit[..., None], hit)
     mean = c[hit & (tag == 0) & (img[..., 2] > 0.03) & (d[..., 1] < 0.1)].mean(0)
     nk = hit & (tag != 3) & (img[..., 1] > 1.485) & (img[..., 1] < 1.525) & (img[..., 2] > 0.0)  # 목 밑동 빛깔 (옷 앞섶 속살을 여기에 맞춤)
     h.neckc = c[nk].mean(0) if nk.any() else mean
-    c = c + (h.neckc - c) * ((tag == 2) * hit * sm(1.525, 1.480, img[..., 1]) * sm(-0.06, -0.02, img[..., 2]))[..., None]
+    c = c + (h.neckc - c) * ((tag < 3) * (img[..., 1] > 1.30) * hit * sm(1.525, 1.480, img[..., 1]) * sm(-0.06, -0.02, img[..., 2]))[..., None]
     print("skin mean", mean.round(3), "sRGB", (face.srgb(mean) * 255).round(), round(time.time() - t0, 1))
     return dict(h=h, B=B, F=F, H=H, V=V, N=N, A=A, HV=hv, HV0=HV, HN=hn, HA=HA, frame=(w, fwd, side, palm), col=c, dat=d, hit=hit, mean=mean, teeth=teeth)
 
@@ -357,6 +312,7 @@ OUTFITS = {
         "robe": dict(top="robe", leg=0.08, shoe="#2a2829", sole="#19181a"),
         "knit": dict(top="knit", leg=0.081, cuff=0.76, shoe="#e6e3dc", sole="#f4f3ef"),
         "blazer": dict(top="suit", crew=True, leg=0.078, inner="#f3f2ee", shoe="#e9e6df", sole="#f4f3ef"),
+        "turtle": dict(top="suit", crew=True, turtle=True, leg=0.078, inner="#19191c", shoe="#1c1a1a", sole="#111111"),
         "shirt": dict(top="shirt", leg=0.080, cuff=0.76, shoe="#6b4a33", sole="#d9cfbf"),
         "sweater": dict(top="sweater", leg=0.079, cuff=0.74, shoe="#e6e3dc", sole="#f4f3ef"),
         "rib": dict(top="tee", short=True, rib=True, leg=0.079, cuff=0.74, shoe="#e6e3dc", sole="#f4f3ef"),
@@ -370,6 +326,7 @@ OUTFITS = {
         "suit": dict(top="suit", fem=True, leg=0.066, cuff=0.70, inner="#efede8", shoe="#2a2422", sole="#1c1a19"),
         "knit": dict(top="knit", fem=True, leg=0.067, cuff=0.68, shoe="#ece9e3", sole="#f6f5f1"),
         "blazer": dict(top="suit", crew=True, fem=True, leg=0.067, cuff=0.70, inner="#f3f2ee", shoe="#ece9e3", sole="#f6f5f1"),
+        "turtle": dict(top="suit", crew=True, turtle=True, fem=True, leg=0.071, cuff=0.86, inner="#19191c", shoe="#201d1d", sole="#141212"),
         "shirt": dict(top="shirt", fem=True, leg=0.067, cuff=0.70, shoe="#ece9e3", sole="#f6f5f1"),
         "sweater": dict(top="sweater", fem=True, leg=0.067, cuff=0.68, shoe="#ece9e3", sole="#f6f5f1"),
         "rib": dict(top="tee", short=True, rib=True, fem=True, leg=0.067, cuff=0.68, shoe="#ece9e3", sole="#f6f5f1"),
@@ -601,7 +558,8 @@ def body(s, R, hidden):
         t = np.concatenate([np.stack([i, i + 13, i + 14], 1), np.stack([i, i + 14, i + 1], 1)])
         t = t[length(np.cross(P.reshape(-1, 3)[t[:, 1]] - P.reshape(-1, 3)[t[:, 0]], P.reshape(-1, 3)[t[:, 2]] - P.reshape(-1, 3)[t[:, 0]])) > 1e-9]
         n = D_.reshape(-1, 3)
-        E.append(dict(pos=P.reshape(-1, 3), nor=n, tan=n * [sg, 1, 1], ji=np.tile([BI["head"], 0, 0, 0], (len(n), 1)), jw=np.tile([255, 0, 0, 0], (len(n), 1)), idx=t))
+        ph = {"uv": h.eyeuv[0 if sg > 0 else 1](P.reshape(-1, 3))} if h.photo else {}
+        E.append(dict(**ph, pos=P.reshape(-1, 3), nor=n, tan=n * [sg, 1, 1], ji=np.tile([BI["head"], 0, 0, 0], (len(n), 1)), jw=np.tile([255, 0, 0, 0], (len(n), 1)), idx=t))
     out["eye"] = join(E)
     # 속눈썹
     L = []
@@ -629,7 +587,8 @@ def body(s, R, hidden):
             nn = nn / length(nn)[:, None]
             L.append(dict(pos=h.V[q], nor=nn, tan=nn, uv=np.stack([(7.02 + 0.96 * uu[q]) / 8, r[q] / short], 1), blk=blink[q], idx=m[I], ji=np.tile([BI["head"], 0, 0, 0], (len(q), 1)), jw=np.tile([255, 0, 0, 0], (len(q), 1)),
                           aux=np.tile([0.0, 1.0 if k == "2" else 0.6, 0, 1 / 255], (len(q), 1))))
-    out["lash"] = join(L)
+    if not h.photo:  # 사진 얼굴은 속눈썹도 사진에 있음
+        out["lash"] = join(L)
     if s.get("teeth"):
         P, N_, uv, I = s["teeth"]
         n = len(P)
@@ -888,7 +847,7 @@ def pack(name, meshes, meta={}):
 
 
 STYLES = {"male": ["side", "swept", "fade", "part", "short", "spiky", "curl", "buzz"], "female": ["sweep", "mid", "coils", "long", "wave", "bob", "pony", "bun", "short", "curly"]}
-LONG = ("long", "wave", "sweep", "mid")
+LONG = ("long", "wave", "sweep", "mid", "bangs")
 
 
 FACE_PARTS = ("head", "eye", "lash")
@@ -932,7 +891,7 @@ def one_face(i):
     Image.fromarray((s["dat"] * 255 + 0.5).astype(np.uint8)).resize((min(SIZE, 1024),) * 2, Image.LANCZOS).save(os.path.join(OUT, f"face-{i}-d.webp"), quality=80, method=6)
     M = body(s, rest(f["sex"]), neck)
     h = s["h"]
-    parts = {n: M[n] for n in FACE_PARTS}
+    parts = {n: M[n] for n in FACE_PARTS if n in M}
     if f.get("hoop"):
         E = s["V"][sorted({k for g in h.f_isle for k in h_quads(s, g)})]  # 귓바퀴 (f_ear는 귓속)
         E = E[(((E[:, 1] - face.EYE_Y + 0.020) / 0.030) ** 2 + ((E[:, 2] - face.EYE_Z + 0.080) / 0.0205) ** 2 < 1) & (np.abs(E[:, 0]) > 0.0665)]
@@ -946,15 +905,18 @@ def over(st, P):
     return 0.012 + (0.012 * sm(1.56, 1.51, P[:, 1]) if st in LONG else 0)
 
 
-def wig(r, i, o, skull, G, st, rel, atlas, skin, sw):
-    """앞 판에 옆·뒤 겉면(photowig.py)을 이어 붙임 → (한 덩이, 그림 한 장)"""
-    import photowig
+def wig(r, i, o, skull, G, st, rel, atlas, skin, sw, lock=None):
+    """앞 판에 옆·뒤 겉면(photowig.py)을 이어 붙임 → (한 덩이, 그림 한 장). lock이면 가닥을 심을(strands.py) 자료만"""
+    import photo, photowig
     from PIL import Image
 
-    s, b = photowig.View(i, "s"), photowig.View(i, "b")
-    yy = np.nonzero((b.a > 0.6).mean(1) > 0.01)[0][-1]
-    c0, d = b.cam(photowig.CC[None], o)
-    bottom = max(b.uncam(np.array([c0[0, 0], yy]), d[0], o)[1] - 0.012, 1.10)
+    s, b = (photowig.View(i, t) if os.path.exists(photo.find(i + t + ".npz")) else None for t in "sb")
+    if b:
+        yy = np.nonzero((b.a > 0.6).mean(1) > 0.01)[0][-1]
+        c0, d = b.cam(photowig.CC[None], o)
+        bottom = max(b.uncam(np.array([c0[0, 0], yy]), d[0], o)[1] - 0.012, 1.10)
+    else:
+        bottom = lock["hem"] - 0.03
     # 앞 사진에서 햇빛에 하얗게 날아간 데는 앞 판을 걷고, 옆 사진을 입힌 겉면이 앞에서도 보이게
     from scipy.ndimage import gaussian_filter, map_coordinates, maximum_filter
     hz = next(x for x in FACES.values() if x.get("photo") == i).get("haze", 0.17)
@@ -963,14 +925,14 @@ def wig(r, i, o, skull, G, st, rel, atlas, skin, sw):
     lt = gaussian_filter(lt * wa, 24) / gaussian_filter(wa, 24)
     lost = gaussian_filter(maximum_filter(sm(np.log(hz), np.log(hz * 1.75), lt) * (r.a > 0.02) * sm(0.7, 1.2, lt - np.median(lt[r.a > 0.95])), 25), 9)
     print("   lost", float(lost[r.a > 0.9].mean().round(3)))
-    w = photowig.Wig(r, s, b, o, skull, bottom, {"side": 0.026, "swept": 0.030, "fade": 0.010}.get(st), step=0.0062 if st in ("coils", "mid") else 0.0085)
+    w = photowig.Wig(r, s, b, o, skull, bottom, lock.get("short") if lock else {"side": 0.026, "swept": 0.030, "fade": 0.010}.get(st), step=0.0062 if st in ("coils", "mid") else 0.0085, fill=0 if b else lock["hem"] if not lock.get("short") else 1)
     rel["pos"] = w.tuck(rel["pos"], photowig.eye_of(r, o))
     if st in LONG or st == "coils":  # 턱 밑 목 옆의 머리는 목보다 앞으로 나오지 않게 (앞 사진기 눈길을 따라 뒤로)
         X = rel["pos"]
         D = X - photowig.eye_of(r, o)
         D = D / length(D)[:, None]
         y = X[:, 1]
-        cap = 0.032 + 0.050 * sm(1.572, 1.632, y) + 0.09 * sm(1.525, 1.485, y)
+        cap = (0.056 + 0.026 * sm(1.572, 1.632, y) + 0.050 * sm(1.530, 1.470, y)) if lock else 0.032 + 0.050 * sm(1.572, 1.632, y) + 0.09 * sm(1.525, 1.485, y)
         t = np.maximum(X[:, 2] - cap, 0) / np.maximum(-D[:, 2], 0.3) * sm(1.66, 1.62, y)
         rel["pos"] = X + D * t[:, None]
     P = w.P
@@ -980,6 +942,8 @@ def wig(r, i, o, skull, G, st, rel, atlas, skin, sw):
     lost = np.clip(lost * 1.4, 0, 1)
     w.lost = lost
     c, a, _ = w.bake(2300, np.median(photohair_lin(r.texture()[m][:, :3]), 0))
+    if lock:
+        return dict(P=w.P, col=c, al=a, az=w.az, face=w.face, lead=w.lead, fpos=rel["pos"], fuv=rel["uv"], fade=rel["aux"][:, 3], a=r.a, fg=r.fg, mask=r.mask, box=np.array(r.box), R=r.ph.R, t=r.ph.t, f=r.ph.f, st=r.st, o=o, back=b is not None, skull=skull.reshape(-1, 3))
     img = np.concatenate([photowig.tosrgb(np.clip(c, 0, 1)), a[..., None]], -1)
     # 앞 사진 한쪽만 하얗게 뜬 햇빛을 눅임
     Lg, al_, k_ = np.log(np.maximum(photohair_lin(atlas[..., :3]), 1e-4)), atlas[..., 3] ** 2 + 1e-6, 0.03 * max(atlas.shape)
@@ -1062,6 +1026,20 @@ def ni_max(a, k):
     return ni.maximum_filter(a, k)
 
 
+def hair_skin(st):
+    """머리 모양 → (뼈 무게를 다는 함수, 흔들림)"""
+
+    def skin(P, sway, aux):
+        w, y = W(len(P)), P[:, 1]
+        c = sm(1.53, 1.40, y) * 0.88 if st in LONG else sm(1.54, 1.46, y) * 0.25
+        w.add("head", 1 - c)
+        w.add("chest", c)
+        ji, jw = w.top()
+        return dict(ji=ji, jw=jw, aux=np.stack([sway, *aux, 0 * sway], 1), blk=np.zeros((len(P), 3)))
+
+    return skin, lambda P: {**{a: sm(1.56, 1.25, P[:, 1]) * 0.9 for a in LONG}, "coils": sm(1.60, 1.42, P[:, 1]) * 0.35, "lob": sm(1.56, 1.46, P[:, 1]) * 0.30, "tail": sm(1.72, 1.45, P[:, 1]) * sm(-0.12, -0.15, P[:, 2]) * 0.8}.get(st, 0 * P[:, 1])
+
+
 def own_hair(i):
     """사진 속 머리 그대로 (photohair.py): 앞은 사진에서 떠낸 판, 옆·뒤는 타래"""
     import photo, photohair
@@ -1084,7 +1062,7 @@ def own_hair(i):
     big = np.bincount(lab.ravel())[1:]
     r.a = r.a * maximum_filter(np.concatenate([[False], big > big.max() * 0.03])[lab], 9)
     r.depth(o, V[T], **k)
-    r.lim = (0.20, 0.46) if os.path.exists(os.path.join(photo.DIR, f["photo"] + "b.npz")) else (0.04, 0.17)
+    r.lim = (0.20, 0.46) if "lock" in f or os.path.exists(photo.find(f["photo"] + "b.npz")) else (0.04, 0.17)
     P, Nn, uv, I, fade = r.mesh(o)
     H = hairlib.Hair(V, N, [B.quads[g] for g in h.f_isle + h.f_ear + h.f_neck])
     H.torso = people.make({**OUTFITS[f["sex"]]["suit"], "me": True})[1]["torso"]
@@ -1096,20 +1074,14 @@ def own_hair(i):
     Nn = Nn + ax * 0.6 + np.array([0, 0.2, 0])  # 사진에 이미 빛이 있으니 그늘은 반만
     Nn = Nn / length(Nn)[:, None]
 
-    def skin(P, sway, aux):
-        w, y = W(len(P)), P[:, 1]
-        c = sm(1.53, 1.40, y) * 0.88 if st in LONG else sm(1.54, 1.46, y) * 0.25
-        w.add("head", 1 - c)
-        w.add("chest", c)
-        ji, jw = w.top()
-        return dict(ji=ji, jw=jw, aux=np.stack([sway, *aux, 0 * sway], 1), blk=np.zeros((len(P), 3)))
-
-    sw = lambda P: {**{a: sm(1.56, 1.25, P[:, 1]) * 0.9 for a in LONG}, "coils": sm(1.60, 1.42, P[:, 1]) * 0.35}.get(st, 0 * P[:, 1])
+    skin, sw = hair_skin(st)
     rel = dict(pos=P, nor=Nn, uv=uv, idx=I, **skin(P, sw(P), [1 + 0 * P[:, 0], 1 + 0 * P[:, 0]]))
     rel["aux"][:, 3] = fade
     atlas = r.texture()
     ear = (((V[:, 1] - o[1] + 0.020) / 0.030) ** 2 + ((V[:, 2] - o[2] + 0.080) / 0.0205) ** 2 < 1) & (np.abs(V[:, 0]) > 0.0665)
     noear = np.array([t for t in T if not ear[t].any()])
+    if "lock" in f:
+        return own_lock(i, f, wig(r, f["photo"], o, V[noear], G, st, rel, atlas, skin, sw, f["lock"]), G, skin, sw, t0)
     rel, atlas = wig(r, f["photo"], o, V[noear], G, st, rel, atlas, skin, sw)
     # 옆·뒤 사진이 있으면 겉면만으로 충분함: 타래 자리엔 머리통 속에 숨는 작은 조각 하나만 (앱이 늘 찾으므로)
     q = np.array([[0, 0, 0], [0.002, 0, 0], [0, 0.002, 0]]) + [0, o[1] + 0.03, -0.02]
@@ -1121,6 +1093,35 @@ def own_hair(i):
     im = Image.fromarray((np.clip(atlas, 0, 1) * 255 + 0.5).astype(np.uint8))
     im.save(os.path.join(OUT, f"own-{i}.webp"), quality=84, method=6, exact=True)
     print(i, "own", st, im.size, round(time.time() - t0, 1), "s")
+
+
+def own_lock(i, f, D, G, skin, sw, t0):
+    """사진 결을 따라 가닥을 심은 머리 (strands.py)"""
+    import strands
+    from PIL import Image
+    from photohair import tosrgb
+
+    if os.environ.get("DUMP"):
+        np.savez(os.path.join(os.environ["DUMP"], i + ".npz"), **D)
+    crd, base, img = strands.build(D, f["lock"])
+    st = f["own"]
+    low = lambda P, d: np.where((P[:, 1] < 1.54)[:, None], G.off_body(P, over(st, P) + d), P)
+    P = low(crd["pos"], 0.003 * crd["dep"])
+    C = dict(pos=P, nor=crd["nor"], tan=crd["tan"], uv=crd["uv"], idx=crd["idx"], **skin(P, sw(P), [0.72 + 0.28 * crd["dep"], crd["rnd"]]))
+    C["col"] = np.concatenate([tosrgb(np.clip(crd["rgb"], 0, 1)), crd["dep"][:, None]], 1)
+    C.pop("blk")
+    B = []
+    for b in base:
+        p = low(b["pos"], -0.002)
+        one = np.ones(len(p))
+        m = dict(b, pos=p, **skin(p, sw(p), [one, 0.6 * one]))
+        m["aux"][:, 3] = 1
+        m.pop("blk")
+        B.append(m)
+    med = [round(float(x), 4) for x in np.median(crd["rgb"], 0)]
+    pack(f"own-{i}", dict(cards=C, relief=join(B)), dict(turn=0, top=med, tip=med, span=[1.3, 1.6]))
+    Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, f"own-{i}.webp"), quality=84, method=6, exact=True)
+    print(i, "own", st, img.shape, round(time.time() - t0, 1), "s")
 
 
 def common(sex, what):

@@ -33,8 +33,24 @@ VN = 1.352  # 셔츠를 여민 높이
 vneck = lambda y: 0.004 + 0.29 * np.maximum(0, y - VN)
 # 내 아바타 윗옷의 목둘레: 목을 감싸는 관(neck_in = 안쪽 면)과 테 높이(rim: 앞이 낮고 옆·뒤가 높음)
 NECKED = ("tee", "knit", "sweater", "shirt", "suit", "cardigan", "overshirt", "sweat")
-neck_in = lambda P: cone(P, (0, 1.34, -0.004), (0, 1.60, -0.006), 0.0745, 0.0640, 1.0, 1.04)
-rim = lambda P: 1.510 - 0.92 * np.maximum(P[..., 2] - 0.004, 0) ** 1.0 - 0.10 * np.maximum(-P[..., 2], 0)
+# 여자는 목이 가늘고 어깨가 낮아 목둘레도 그만큼 좁고 낮게 (make가 정함)
+NECK = {"fem": False}
+neck_in = lambda P: cone(P, (0, 1.34, -0.006), (0, 1.60, -0.010), 0.0745, 0.0560, 1.0, 0.92) if NECK["fem"] else cone(P, (0, 1.34, -0.004), (0, 1.60, -0.009), 0.0745, 0.0600, 1.0, 0.95)
+rim = lambda P: (1.493 if NECK["fem"] else 1.510) - 0.92 * np.maximum(P[..., 2] - 0.004, 0) ** 1.0 - 0.10 * np.maximum(-P[..., 2], 0)
+
+
+def neck_skin(P):
+    """내 아바타 목 살갗까지 거리 (지은 얼굴의 목 둘레를 재어 맞춤): 목폴라·세운 깃이 목에 붙게"""
+    y, f = P[..., 1], NECK["fem"]
+    ys = [1.445, 1.475, 1.490, 1.505, 1.520, 1.545]
+    rx = np.interp(y, ys, [0.0665, 0.0634, 0.0560, 0.0490, 0.0450, 0.0435] if f else [0.0670, 0.0645, 0.0630, 0.0590, 0.0545, 0.0530])
+    rz = np.interp(y, ys, [0.0415, 0.0428, 0.0448, 0.0468, 0.0480, 0.0480] if f else [0.0420, 0.0430, 0.0440, 0.0495, 0.0555, 0.0580])
+    zc = np.interp(y, ys, [-0.0135, -0.0125, -0.0108, -0.0095, -0.0060, -0.0060] if f else [-0.0130, -0.0122, -0.0100, -0.0097, -0.0100, -0.0100])
+    x, z = P[..., 0], P[..., 2] - zc
+    q = np.hypot(x / rx, z / rz)
+    return (q - 1) * np.hypot(x, z) / np.maximum(q, 1e-3)
+
+
 # 테에서 옷 겉을 따라 잰 거리
 from_rim = lambda P, up=0.0: np.hypot(np.maximum(rim(P) + up - P[..., 1], 0), np.maximum(neck_in(P) - 0.011, 0))
 # 앞을 풀어 헤친 겉옷: 앞섶이 벌어진 반폭
@@ -57,6 +73,7 @@ def make(kind):
     fem = k.get("fem", False)
     sw = 0.93 if fem else 1.0  # 어깨 너비
     me = k.get("me", False)
+    NECK["fem"] = fem and me
     SH, EL, WR = arm_rest(sw, me)
     W0, E0 = WR, EL  # 손·토시 자리
     if k.get("spread"):  # 굽힐 팔: 소매가 몸통에 붙지 않게 벌려 지음 (market_people.py가 되돌림)
@@ -212,9 +229,12 @@ def make(kind):
         d = smin(d, cone(P, (0, 1.12, 0), (0, min(0.98, lo), -0.006), waist + th, hipw + th, 1.0, 0.74), 0.09)
         if hem >= 0.85:
             d = smin(d, cone(P, (0, 0.99, -0.004), (0, hem - 0.2, -0.004), hipw + th, hipw + th * 0.8, 1.0, 0.76), 0.05)
-        d = smin(d, both(lambda Q: cone(Q, (0.045, 1.47, -0.018), SH + [-0.022, -0.012, 0], 0.045, 0.052 + th * 0.5), P), 0.06)
+        if NECK["fem"]:  # 목에서 어깨로 내려가는 선이 완만하게
+            d = smin(d, both(lambda Q: cone(Q, (0.040, 1.428, -0.018), SH + [-0.022, -0.012, 0], 0.036, 0.050 + th * 0.5), P), 0.05)
+        else:
+            d = smin(d, both(lambda Q: cone(Q, (0.045, 1.47, -0.018), SH + [-0.022, -0.012, 0], 0.045, 0.052 + th * 0.5), P), 0.06)
         if necked:  # 목 밑동 (뒷목이 V로 파이지 않게)
-            d = smin(d, smax(neck_in(P) - 0.0090, P[..., 1] - 1.53, 0.004), 0.022)
+            d = smin(d, smax(neck_in(P) - (0.0065 if NECK["fem"] else 0.0090), P[..., 1] - 1.53, 0.004), 0.016 if NECK["fem"] else 0.022)
         if fem and t != "puffer":
             d = smin(d, both(lambda Q: ellipsoid(Q, (0.062, 1.285, 0.082), (0.06, 0.06, 0.045 + th)), P), 0.04)
         if hem < 0.85:  # 긴 옷자락
@@ -256,6 +276,9 @@ def make(kind):
             d = smax(d, -cone(P, (0, 1.45, 0.012), (0, 1.62, 0.03), 0.062, 0.085), 0.012)
         if t in ("cardigan", "overshirt"):
             d = smax(d, -np.maximum(np.abs(P[..., 0]) - ajar(y), -0.01 - P[..., 2]), 0.004)
+        if t == "suit" and k.get("crew"):  # 앞섶 사이로 겉옷이 안에 입은 옷을 뚫고 나오지 않게
+            v0 = 1.15 if fem else 1.13
+            d = smax(d, -np.maximum(np.maximum(np.abs(P[..., 0]) + 0.003 - np.minimum(0.004 + 0.27 * np.maximum(0, y - v0), np.maximum(0.034, 0.070 - 0.75 * np.maximum(0, y - 1.405))), v0 + 0.03 - y), 0.02 - P[..., 2]), 0.003)
         if t == "shirt":  # 단추를 푼 앞섶
             d = smax(d, -np.maximum(np.abs(P[..., 0]) - vneck(y), 0.02 - P[..., 2]), 0.003)
         if t == "puffer":
@@ -447,7 +470,17 @@ def my_top(t, torso, sleeve, hem, th, fem, k, SH, EL, WR):
             f.mat = 5
             A(f, "#f4f4f4", TOP, h, wt, tag)
         if t == "sweater":
-            A(collar(0.012, 0.020, 0.058, lambda P: 0.006 + 0.45 * np.maximum(rim(P) + 0.012 - P[..., 1], 0), 0.0055), k.get("inner", "#f1f0ec"), FIX, 0.0030, 2.6)
+            def shirt_neck(P):  # 스웨터 목 안에서 올라온 셔츠 깃: 세운 띠 + 접힌 잎의 끝은 스웨터 속으로
+                y, n = P[..., 1], neck_skin(P)
+                yt = rim(P) + 0.021 + 0.10 * np.maximum(P[..., 2], 0)
+                ct = 0.0035 + 0.62 * np.maximum(y - rim(P) - 0.002, 0) - np.abs(P[..., 0]) - 9 * (P[..., 2] < 0)
+                o = 0.0112 + 0.16 * (yt - y)  # 접힌 겹까지 한 덩이로 (얇은 겹 둘은 성긴 격자에서 찢어짐)
+                leaf = smax(np.maximum(n - o, 0.0012 - n), np.maximum(np.maximum(y - yt, yt - 0.038 - y), ct), 0.003)
+                w = sm(rim(P) + 0.006, rim(P) - 0.012, y)  # 깃 밑 셔츠 몸판 (스웨터와 목 사이로 살이 안 보이게)
+                body = smax(np.abs(neck_skin(P) * (1 - w) + (neck_in(P) + 0.0005) * w - 0.0045) - 0.0036, np.maximum(y - rim(P) - 0.004 - 0.02 * sm(0.0, 0.02, np.abs(P[..., 0])), rim(P) - 0.016 - y), 0.002)
+                return smin(leaf, body, 0.002)
+
+            A(shirt_neck, k.get("inner", "#f1f0ec"), FIX, 0.0030, 2.6)
         if t == "sweat":  # 목 안쪽으로 살짝 보이는 흰 티셔츠
             A(lambda P: smin(smax(np.abs(neck_in(P) - 0.0016) - 0.0030, np.abs(P[..., 1] - rim(P) - 0.001) - 0.0085, 0.002), bead(P, 0.0014, 0.0036, 0.0085), 0.002), k.get("inner", "#f3f2ee"), FIX, 0.0030, 1.9)
     if t in ("cardigan", "overshirt"):  # 앞을 풀어 헤침: 안에 흰 티셔츠
@@ -528,7 +561,18 @@ def my_top(t, torso, sleeve, hem, th, fem, k, SH, EL, WR):
         crew = k.get("crew")
         hole = lambda P: neck_in(P) - (0.0005 if crew else -0.004)
         A(lambda P: smax(smax(torso(P) - 0.0035, np.abs(P[..., 0]) - vx(P[..., 1]) - 0.012, 0.002), np.maximum(front(P), np.maximum(V0 - P[..., 1], np.maximum(P[..., 1] - (rim(P) - 0.004 if crew else 1.462), -hole(P)))), 0.003), k.get("inner", "#eeece6"), FIX, 0.0055, 0.9)
-        if crew:
+        if k.get("turtle"):  # 접어 내린 목폴라
+            up = lambda P: 0.040 + 0.25 * np.maximum(P[..., 2], 0)
+            rb = lambda P: 0.0004 * np.sin(np.arctan2(P[..., 0], P[..., 2] + 0.01) * 72)
+            # 목에 붙은 관 + 한 번 접은 겹 + 어깨로 퍼지는 밑동
+            def pol(P):  # 목에 붙은 관(밑동은 어깨 쪽으로 퍼짐) + 한 번 접은 겹
+                y, R_ = P[..., 1], rim(P)
+                w = sm(R_ + 0.016, R_ - 0.010, y)
+                n = neck_skin(P) * (1 - w) + (neck_in(P) + 0.0010) * w
+                return smin(smax(np.abs(n - 0.0045) - 0.0040, np.maximum(y - R_ - up(P), R_ - 0.018 - y), 0.004), smax(np.abs(neck_skin(P) - 0.0088) - 0.0036 + rb(P), np.maximum(y - R_ - up(P) + 0.002, R_ + 0.010 - y), 0.004), 0.004)
+
+            A(pol, k["inner"], FIX, 0.0032, 2.2)
+        elif crew:
             A(lambda P: smin(smax(np.abs(neck_in(P) - 0.0042) - 0.0042, np.maximum(P[..., 1] - rim(P) - 0.001, rim(P) - 0.013 - P[..., 1]), 0.002), bead(P, 0.0036, 0.0046, 0.001), 0.003), k.get("inner", "#eeece6"), FIX, 0.0036, 1.1)
         gap = 0.030 if fem else 0.006
         scol = collar(0.016, 0.022, 0.066, lambda P: gap + 0.50 * np.maximum(rim(P) + 0.016 - P[..., 1], 0), 0.0030)

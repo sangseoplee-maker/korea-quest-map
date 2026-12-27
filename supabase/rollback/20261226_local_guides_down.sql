@@ -1,4 +1,4 @@
--- 되돌리기: 20261226000000_local_guides
+-- 되돌리기: 20261227043557_local_guides
 -- 주의: 올라온 동네 정보(local_tips)와 가이드 신청 칸의 값이 모두 사라진다. 먼저 백업할 것.
 begin;
 select cron.unschedule('purge-local-tips');

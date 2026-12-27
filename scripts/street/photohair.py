@@ -4,7 +4,7 @@ import os
 import numpy as np
 from scipy import ndimage as ni
 from PIL import Image
-from photo import DIR, W, H, tolin, sm, lum, grab
+from photo import find, mask_of, W, H, tolin, sm, lum, grab
 from photo_rast import raster
 from face import EYE_Y, hairline
 
@@ -84,10 +84,10 @@ class Relief:
         self.lim = (0.04, 0.17)
         n = i + "-h" if i in BOX_H else i
         self.box = np.array(BOX_H.get(i, ph.box))
-        im = np.asarray(Image.open(os.path.join(DIR, n + ".webp")).convert("RGB"), np.float32) / 255
-        m = np.asarray(Image.open(os.path.join(DIR, n + "-mask.webp")), np.float32)[..., :3] / 255
+        im = np.asarray(Image.open(find(n + ".webp")).convert("RGB"), np.float32) / 255
+        m = mask_of(n)
         self.im, self.mask = im, m
-        self.a, self.fg = cached(os.path.join(DIR, n + ".webp"), lambda: matte(im, m))
+        self.a, self.fg = cached(find(n + ".webp"), lambda: matte(im, m))
         # 작은 조각은 버림
         lb, k = ni.label(self.a > 0.35)
         if k > 1:

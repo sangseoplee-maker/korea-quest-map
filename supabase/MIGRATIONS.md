@@ -24,8 +24,8 @@
    `insert into public.admins (user_id, role, note) values ('<사용자 uuid>', 'owner', '첫 총괄 관리자');`
    그 뒤로는 `/admin` → 회원 관리에서 임명·해제
 
-## 정보 기여자·로컬 가이드 (2026-12-26 만듦, **실제 DB에는 아직 반영 전**)
-`20261226000000_local_guides.sql` — 표 `local_tips`, `profiles`에 칸 7개, 함수 `submit_tip`·`area_tips`·`admin_guides`·`review_guide`·`review_tip`,
+## 정보 기여자·로컬 가이드 (2026-12-27 실제 DB에 반영함)
+`20261227043557_local_guides.sql` — 표 `local_tips`, `profiles`에 칸 7개, 함수 `submit_tip`·`area_tips`·`admin_guides`·`review_guide`·`review_tip`,
 신고·통계 함수에 동네 정보 더하기. 있던 자료는 지우거나 바꾸지 않음. 앱은 이 표가 없으면 관련 화면을 숨기므로 순서는 상관없음.
 임시 Postgres 16에 앞의 마이그레이션을 모두 돌린 뒤 권한·심사·신고·탈퇴까지 시험함. 되돌리기: `rollback/20261226_local_guides_down.sql`
 
