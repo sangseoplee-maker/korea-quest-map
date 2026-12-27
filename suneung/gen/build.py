@@ -4,7 +4,7 @@
 import sys, os, json, math, random, hashlib, base64, importlib, shutil, time
 from concurrent.futures import ProcessPoolExecutor
 from core import *
-import bench
+import bench, explain
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'app', 'data')
@@ -117,7 +117,7 @@ def dump(path, o):
 
 
 def write(s):
-    items = json.load(open(os.path.join(RAW, f'{s}.json'), encoding='utf8')); os.makedirs(OUT, exist_ok=True); files = 0; kill = {}; kp = os.path.join(RAW, f'k_{s}.json')
+    items = json.load(open(os.path.join(RAW, f'{s}.json'), encoding='utf8')); explain.run(s, items); os.makedirs(OUT, exist_ok=True); files = 0; kill = {}; kp = os.path.join(RAW, f'k_{s}.json')
     if os.path.exists(kp):
         for x in json.load(open(kp, encoding='utf8')): kill.setdefault(x['g'], []).append(x)
     for g in (1, 2, 3):
