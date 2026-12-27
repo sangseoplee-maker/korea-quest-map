@@ -8,7 +8,7 @@
   appearance: none;
   border: 0;
   background: none;
-  font-size: 14px;
+  font-size: 16px; /* 16px보다 작으면 아이폰이 누를 때 화면을 확대함 */
   font-weight: 600;
   color: var(--mu);
   min-height: 44px;
@@ -246,15 +246,16 @@
 .writeSeg {
   background: #a92421;
 }
-.writeSeg > i {
+.writeSeg > [data-lit] {
   background: #fff;
+  color: var(--ink);
 }
 .writeSeg button {
   color: #fff;
-  padding: 0 13px;
 }
-.writeSeg button[aria-pressed="true"] {
-  color: var(--ink);
+.writeSeg button,
+.writeSeg b {
+  padding: 0 13px;
 }
 .write label,
 .gate label {
@@ -411,5 +412,13 @@
     width: 440px;
     border-radius: 20px;
     padding: 24px;
+  }
+}
+/* 동작 줄이기: 움직임 대신 짧은 흐려짐 */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes up {
+    from {
+      opacity: 0;
+    }
   }
 }

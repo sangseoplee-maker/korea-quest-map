@@ -11,7 +11,7 @@
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.32);
   cursor: pointer;
   line-height: 0;
-  transition: width 0.22s ease;
+  transform-origin: 100% 0;
 }
 .map canvas {
   display: block;
@@ -37,11 +37,6 @@
 @media (max-width: 520px) {
   .map:not(.big) {
     width: 100px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .map {
-    transition: none;
   }
 }
 .pick {

@@ -7,7 +7,8 @@ import type { DayPlan, PlanStep } from "@/lib/dayPlans";
 import { photoOf } from "@/lib/photos";
 import { PLACES } from "@/lib/places";
 import { pickL } from "./appText";
-import { calm, ms, useDetail } from "./Detail";
+import { useDetail } from "./Detail";
+import { calm, OUT, play } from "./motion";
 import { Photo } from "./Photo";
 import { areaHead, useUi } from "./uiText";
 import u from "./ui.module.css";
@@ -61,7 +62,7 @@ export function DayRoute({ area, wet, onDraw, acts }: { area: string; wet: boole
     el.scrollLeft = 0;
     paint();
     if (seen.current)
-      box.current?.querySelectorAll("[data-in]").forEach((x, k) => x.animate([{ opacity: 0, transform: "translateX(22px)" }, { opacity: 1, transform: "none" }], { duration: ms(340), delay: ms(Math.max(0, k - 1) * 45), easing: "cubic-bezier(.23,1,.32,1)", fill: "backwards" }));
+      box.current?.querySelectorAll("[data-in]").forEach((x, k) => play(x, [{ opacity: 0, transform: "translateX(22px)" }, { opacity: 1, transform: "none" }], { duration: 280, delay: Math.min(Math.max(0, k - 1), 5) * 40, easing: OUT, fill: "backwards" }));
     seen.current = pid;
     const ro = new ResizeObserver(paint);
     ro.observe(el);
@@ -73,8 +74,8 @@ export function DayRoute({ area, wet, onDraw, acts }: { area: string; wet: boole
   const month = now.getUTCMonth() + 1, dow = now.getUTCDay();
   const at = lib.planClock(p, month), legs = lib.planLegs(p), st = lib.planStats(p), shut = lib.closedToday(p, dow);
   const other = () => {
-    box.current?.querySelectorAll("[data-in]").forEach((x) => x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms(110), fill: "forwards" }));
-    window.setTimeout(() => setI((k) => (k + 1) % list.length), ms(110));
+    box.current?.querySelectorAll("[data-in]").forEach((x) => play(x, [{ opacity: 1 }, { opacity: 0 }], { duration: 110, fill: "forwards" }));
+    window.setTimeout(() => setI((k) => (k + 1) % list.length), 110);
   };
   const open = (x: PlanStep, k: number, e: React.MouseEvent<HTMLElement>) => {
     const pl = PLACES.find((q) => q.id === x.id), leg = legs[k - 1];

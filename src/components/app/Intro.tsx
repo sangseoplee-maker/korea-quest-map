@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LOCALES, type Locale } from "@/lib/i18n";
 import { AREAS } from "@/lib/areas";
-import { calm } from "./Detail";
+import { calm } from "./motion";
 import { Seg } from "./Seg";
 import { Stamp } from "./stampArt";
 import u from "./ui.module.css";

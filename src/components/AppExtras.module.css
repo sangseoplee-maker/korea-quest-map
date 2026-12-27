@@ -53,7 +53,8 @@
   display: block;
   height: 100%;
   background: var(--ac);
-  transition: width 0.2s;
+  transform-origin: 0 0;
+  transition: transform 0.2s linear;
 }
 .offList {
   max-height: 260px;

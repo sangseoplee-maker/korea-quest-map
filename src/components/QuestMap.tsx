@@ -3830,7 +3830,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
                 🗺️ {t("ciArea")} {questPlaces.filter((q) => stamps.includes(q.id)).length}/{questPlaces.length}
               </span>
               <span className={ax.offBar}>
-                <i style={{ width: `${(questPlaces.filter((q) => stamps.includes(q.id)).length / questPlaces.length) * 100}%` }} />
+                <i style={{ transform: `scaleX(${questPlaces.filter((q) => stamps.includes(q.id)).length / questPlaces.length})` }} />
               </span>
             </div>
           )}

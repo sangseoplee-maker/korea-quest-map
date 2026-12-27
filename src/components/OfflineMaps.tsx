@@ -51,7 +51,7 @@ export default function OfflineMaps({ locale, t, areaId }: { locale: Locale; t: 
             <>
               <small>{t("offGetting").replace("{p}", String(b.p))}</small>
               <span className={s.offBar}>
-                <i style={{ width: `${b.p}%` }} />
+                <i style={{ transform: `scaleX(${b.p / 100})` }} />
               </span>
             </>
           ) : (

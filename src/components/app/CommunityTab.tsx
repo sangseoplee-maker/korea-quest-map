@@ -7,11 +7,12 @@ import type { PostKind, ProtoPost } from "@/lib/protoData";
 import { isScrapped, proto, useProto } from "@/lib/protoStore";
 import { DirectionsChip } from "../Directions";
 import { agoL, areaNameL, areaOptsL, pickL, placeNameL } from "./appText";
-import { calm, ms, useDetail } from "./Detail";
+import { useDetail } from "./Detail";
 import { useName } from "./Gate";
 import { postIndex, postsAbout, type PlaceRef } from "./links";
 import { Photo } from "./Photo";
 import { isSample, postPhotos, postRef, usePosts } from "./posts";
+import { calm, IO, OUT, play, SHEET } from "./motion";
 import { Roll, Seg, X } from "./Seg";
 import { findPlace, postFocus, type Focus } from "./shared";
 import { areaHead, useUi } from "./uiText";
@@ -21,7 +22,6 @@ import s from "./Community.module.css";
 const KINDS: PostKind[] = ["review", "tip", "question", "meetup"];
 const RATIO = [0.8, 1.05, 0.92, 1.25, 0.86];
 const idx = (id: string) => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 5);
-const OUT = "cubic-bezier(.23,1,.32,1)", IO = "cubic-bezier(.77,0,.175,1)", SHEET = "cubic-bezier(.32,.72,0,1)";
 
 export interface WriteReq {
   kind: PostKind;
@@ -187,9 +187,9 @@ function Wall({ ids, children }: { ids: string[]; children: React.ReactNode }) {
       const hs = cards.map((c) => c.offsetHeight), slide = move && cols.current === n && !calm();
       cards.forEach((c, i) => {
         const k = H.indexOf(Math.min(...H)), id = c.dataset.card!, old = was.current.has(id);
-        c.style.transition = slide && old ? `translate .42s ${IO}, transform .14s ${OUT}` : "";
+        c.style.transition = slide && old ? `translate .32s ${IO}, transform .14s ${OUT}` : "";
         c.style.translate = `${k * (w + gx)}px ${H[k]}px`;
-        if (slide && !old && was.current.size) c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, delay: 120 + i * 30, easing: OUT, fill: "backwards" });
+        if (slide && !old && was.current.size) c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 100 + Math.min(i, 6) * 30, easing: OUT, fill: "backwards" });
         H[k] += hs[i] + gy;
       });
       el.style.height = `${Math.max(0, ...H)}px`;
@@ -362,29 +362,35 @@ function WriteSheet({ req, area: area0, from, onClose, toast }: { req: WriteReq;
   // 장소 이름 고르기: 이 지역 큐레이션 장소, 이 언어 이름 (맞으면 장소 id도 같이 저장 → 지도 핀과 정확히 이어짐)
   const areaPlaces = useMemo(() => PLACES.filter((x) => x.area === area).map((x) => pickL(x.name, l)), [area, l]);
   const [title, setTitle] = useState(""), [body, setBody] = useState(""), [rating, setRating] = useState(5), [cap, setCap] = useState(4);
-  const form = useRef<HTMLFormElement>(null), titleIn = useRef<HTMLInputElement>(null), bodyIn = useRef<HTMLTextAreaElement>(null), busy = useRef(false);
+  const form = useRef<HTMLFormElement>(null), titleIn = useRef<HTMLInputElement>(null), bodyIn = useRef<HTMLTextAreaElement>(null), busy = useRef(false), grow = useRef<Animation | null>(null);
 
   const clip = (open: boolean) => {
+    if (calm()) return form.current!.animate([{ opacity: open ? 0 : 1 }, { opacity: open ? 1 : 0 }], { duration: 140, fill: "both" });
     const el = form.current!, w = el.getBoundingClientRect(), b = from.current?.getBoundingClientRect() ?? new DOMRect(w.right - 60, w.bottom - 60, 58, 58);
     const x = b.x + b.width / 2 - w.x, y = b.y + b.height / 2 - w.y, r = Math.hypot(Math.max(x, w.width - x), Math.max(y, w.height - y)) + 4;
-    return el.animate([{ clipPath: `circle(${b.width / 2}px at ${x}px ${y}px)` }, { clipPath: `circle(${r}px at ${x}px ${y}px)` }], { duration: ms(open ? 460 : 320), easing: open ? SHEET : IO, direction: open ? "normal" : "reverse", fill: "both" });
+    return el.animate([{ clipPath: `circle(${b.width / 2}px at ${x}px ${y}px)` }, { clipPath: `circle(${r}px at ${x}px ${y}px)` }], { duration: open ? 420 : 280, easing: open ? SHEET : IO, direction: open ? "normal" : "reverse", fill: "both" });
   };
   useLayoutEffect(() => {
-    const a = clip(true);
+    const a = (grow.current = clip(true));
     a.onfinish = () => {
+      if (busy.current) return;
       a.cancel();
+      grow.current = null;
       if (matchMedia("(pointer: fine)").matches) titleIn.current?.focus({ preventScroll: true });
     };
-    [...form.current!.children].forEach((c, i) => c.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: ms(300), delay: ms(110 + i * 40), easing: OUT, fill: "backwards" }));
+    [...form.current!.children].forEach((c, i) => play(c, [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 100 + Math.min(i, 5) * 35, easing: OUT, fill: "backwards" }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 열릴 때 한 번
   }, []);
   const shut = () => {
     if (busy.current) return;
     busy.current = true;
-    clip(false).onfinish = () => {
+    // 퍼지는 중에 닫으면 그 자리에서 되돌아감
+    const done = () => {
       onClose();
       from.current?.focus({ preventScroll: true });
     };
+    grow.current?.reverse();
+    void (grow.current ?? clip(false)).finished.then(done, done);
   };
   const shutRef = useRef(shut);
   useEffect(() => {

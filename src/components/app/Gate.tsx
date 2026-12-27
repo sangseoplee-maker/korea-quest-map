@@ -1,9 +1,10 @@
 "use client";
 // 글·댓글·참여에 보일 이름 정하기 (진짜 계정이 아님: 이 기기에만 저장). 이름이 있으면 바로 하고, 없으면 먼저 묻는다
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { loadLook } from "@/lib/avatar";
 import type { Locale } from "@/lib/i18n";
 import { proto } from "@/lib/protoStore";
+import { leave } from "./motion";
 import { X } from "./Seg";
 import { useUi } from "./uiText";
 import u from "./ui.module.css";
@@ -33,8 +34,17 @@ function NameSheet({ onClose, onOk }: { onClose: () => void; onOk: () => void })
   const [name, setName] = useState(() => loadLook()?.name?.trim() ?? "");
   const [flag, setFlag] = useState(HOME[l]);
   const ok = name.trim().length >= 2;
+  const back = useRef<HTMLDivElement>(null), busy = useRef(false);
+  const shut = () => {
+    const el = back.current;
+    if (busy.current || !el) return;
+    busy.current = true;
+    const form = el.firstElementChild as HTMLElement;
+    el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, fill: "forwards" }).onfinish = onClose;
+    leave(form, el.clientWidth >= 760);
+  };
   return (
-    <div className={`${s.gate} ${u.ui}`} onClick={onClose} onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onClose())}>
+    <div ref={back} className={`${s.gate} ${u.ui}`} onClick={shut} onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), shut())}>
       <form
         role="dialog"
         aria-modal="true"
@@ -50,7 +60,7 @@ function NameSheet({ onClose, onOk }: { onClose: () => void; onOk: () => void })
       >
         <div className={u.row}>
           <h2>{v.nameH}</h2>
-          <button type="button" className={`${u.close} ${u.press} ${s.gateX}`} onClick={onClose} aria-label={t.close}>
+          <button type="button" className={`${u.close} ${u.press} ${s.gateX}`} onClick={shut} aria-label={t.close}>
             <X />
           </button>
         </div>

@@ -11,7 +11,7 @@ import { PLACES } from "@/lib/places";
 import { CodeScreen, type WalletLabels } from "../CouponWallet";
 import q from "../QuestMap.module.css";
 import type { StampRow } from "../StampLog";
-import { calm, ms } from "./Detail";
+import { calm, leave } from "./motion";
 import type { MeLink, MeSheet } from "./links";
 import { Roll, X } from "./Seg";
 import { GOALS, picOf, Stamp, stampFont, StampIcon } from "./stampArt";
@@ -165,7 +165,7 @@ function Book({ stamps, onStamp, onGoal, me }: MeProps) {
         localStorage.setItem(SEEN, JSON.stringify(ids));
       } catch {}
       if (wait) navigator.vibrate?.(18);
-    }, ms(wait ? 520 : 1));
+    }, wait && !calm() ? 520 : 1);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 탭을 볼 때·도장이 늘 때만
   }, [me.on, key]);
@@ -328,9 +328,17 @@ function Rows({ me, signedIn, onSettings, langHref }: MeProps) {
 /** 아래에서 올라오는 화면 */
 function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const { t } = useUi();
-  const x = useRef<HTMLButtonElement>(null), close = useRef(onClose);
+  const x = useRef<HTMLButtonElement>(null), box = useRef<HTMLDivElement>(null), busy = useRef(false);
+  // 들어온 쪽으로 나감 (휴대폰은 아래, 넓은 화면은 옆)
+  const shut = () => {
+    const el = box.current;
+    if (busy.current || !el) return;
+    busy.current = true;
+    leave(el, el.offsetLeft > 0).onfinish = onClose;
+  };
+  const close = useRef(shut);
   useEffect(() => {
-    close.current = onClose;
+    close.current = shut;
   });
   useEffect(() => {
     x.current?.focus({ preventScroll: true });
@@ -339,10 +347,10 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
     return () => window.removeEventListener("keydown", k);
   }, []);
   return (
-    <div className={s.sheet} role="dialog" aria-label={title}>
+    <div ref={box} className={s.sheet} role="dialog" aria-label={title}>
       <div className={s.sheetH}>
         <h2>{title}</h2>
-        <button ref={x} type="button" className={`${u.close} ${u.press}`} onClick={onClose} aria-label={t.close}>
+        <button ref={x} type="button" className={`${u.close} ${u.press}`} onClick={shut} aria-label={t.close}>
           <X />
         </button>
       </div>

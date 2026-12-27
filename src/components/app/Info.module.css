@@ -383,14 +383,12 @@
   background: var(--jjok2);
   margin-left: -4px;
 }
-.worldSeg > i {
+.worldSeg > [data-lit] {
   background: #fff;
+  color: var(--ink);
 }
 .worldSeg button {
   color: #dbe6ff;
-}
-.worldSeg button[aria-pressed="true"] {
-  color: var(--ink);
 }
 .sites {
   margin-top: 6px;
@@ -400,7 +398,7 @@
   text-decoration: none;
   padding: 14px 0;
   border-bottom: 1px solid #ffffff38;
-  animation: rise 0.28s var(--out) backwards;
+  animation: rise 0.24s var(--out) backwards;
 }
 .sites a:nth-child(2) {
   animation-delay: 0.04s;
@@ -535,5 +533,13 @@
 @container (min-width: 1250px) {
   .places {
     grid-template-columns: repeat(6, 1fr);
+  }
+}
+/* 동작 줄이기: 움직임 대신 짧은 흐려짐 */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes rise {
+    from {
+      opacity: 0;
+    }
   }
 }

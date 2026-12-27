@@ -84,7 +84,7 @@
   border: 1.5px solid rgba(0, 0, 0, 0.15);
   border-radius: 10px;
   padding: 8px 10px;
-  font-size: 15px;
+  font-size: 16px; /* 16px보다 작으면 아이폰이 누를 때 화면을 확대함 */
   font-family: inherit;
   color: #2b2d42;
   background: #fff;

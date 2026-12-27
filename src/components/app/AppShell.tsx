@@ -16,6 +16,7 @@ import { NameGate } from "./Gate";
 import InfoTab from "./InfoTab";
 import Intro from "./Intro";
 import { APP_TEXT, AppLocale } from "./appText";
+import { calm } from "./motion";
 import { postIndex, postsAbout, type AppLinks, type MeSheet, type PlaceRef } from "./links";
 import { usePosts } from "./posts";
 import type { Focus, Tab } from "./shared";
@@ -179,10 +180,10 @@ function Shell({ locale, seg }: { locale: Locale; seg: string }) {
     detail.close();
     if (k === "me") setSheet(null);
     if (k === "community") setAbout(null);
-    scroller(k)?.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    scroller(k)?.scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" });
   };
   const view = (k: Tab) => ({
-    className: `${u.view} ${u.ui} ${tab === k ? u.on : ""}`,
+    className: `${u.view} ${u.ui} ${tab === k ? u.on : tab === "map" ? u.out : ""}`,
     inert: tab !== k,
     "aria-label": LABEL[k],
     "data-tab": k,

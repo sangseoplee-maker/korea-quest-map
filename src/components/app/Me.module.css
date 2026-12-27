@@ -414,3 +414,31 @@
     }
   }
 }
+/* 동작 줄이기: 움직임 대신 짧은 흐려짐 */
+@media (prefers-reduced-motion: reduce) {
+  .hit {
+    animation: none;
+  }
+  @keyframes stamp {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes up {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes side {
+    from {
+      opacity: 0;
+    }
+  }
+  .more > div {
+    opacity: 0;
+    transition: opacity 0.15s linear;
+  }
+  .more[data-open] > div {
+    opacity: 1;
+  }
+}

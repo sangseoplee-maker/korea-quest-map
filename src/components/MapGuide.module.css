@@ -109,7 +109,7 @@
   padding: 0;
   background: #d6dae5;
   cursor: pointer;
-  transition: width 0.2s;
+  transition: background-color 0.2s;
 }
 .dots .dotOn {
   width: 22px;

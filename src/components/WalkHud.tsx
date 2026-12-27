@@ -1,6 +1,6 @@
 "use client";
 /** 걸어보기 화면: 지금 지역 미니맵(내 위치·보는 쪽·쿠폰)과 쿠폰 줍기 단추 */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { AreaData } from "./map/areaData";
 import type { DropItem } from "@/lib/drops";
 import s from "./WalkHud.module.css";
@@ -89,8 +89,14 @@ function paint(m: MapInfo, px: number, night: boolean) {
 }
 
 export function WalkMap({ info, spot, locale, night }: { info: () => MapInfo | null; spot: () => Spot | null; locale: L; night: boolean }) {
-  const cv = useRef<HTMLCanvasElement>(null);
+  const cv = useRef<HTMLCanvasElement>(null), box = useRef<HTMLButtonElement>(null), was = useRef(0);
   const [big, setBig] = useState(false);
+  // 커지고 작아질 때: 크기는 한 번에 바꾸고, 앞 크기에서 이어지는 것처럼 배율만 움직임
+  useLayoutEffect(() => {
+    const el = box.current!, w = el.offsetWidth, a = was.current;
+    was.current = w;
+    if (a && w && a !== w && !matchMedia("(prefers-reduced-motion: reduce)").matches) el.animate([{ transform: `scale(${a / w})` }, { transform: "none" }], { duration: big ? 240 : 180, easing: "cubic-bezier(.23,1,.32,1)" });
+  }, [big]);
   const fns = useRef({ info, spot });
   useEffect(() => {
     fns.current = { info, spot };
@@ -224,7 +230,7 @@ export function WalkMap({ info, spot, locale, night }: { info: () => MapInfo | n
     return () => cancelAnimationFrame(raf);
   }, [big, night]);
   return (
-    <button className={`${s.map} ${big ? s.big : ""}`} onClick={() => setBig(!big)} title={T[big ? "small" : "map"][locale]} aria-label={T[big ? "small" : "map"][locale]} aria-expanded={big}>
+    <button ref={box} className={`${s.map} ${big ? s.big : ""}`} onClick={() => setBig(!big)} title={T[big ? "small" : "map"][locale]} aria-label={T[big ? "small" : "map"][locale]} aria-expanded={big}>
       <canvas ref={cv} />
       <i aria-hidden>N</i>
     </button>
