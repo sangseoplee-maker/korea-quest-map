@@ -67,6 +67,26 @@ test('영어 듣기: 대본의 문장마다 우리말 해석이 하나씩 있고
   });
   assert.equal(n, 2000);
 });
+test('영어 읽기: 영어 선택지 다섯 개의 뜻이 있고, 오답의 까닭에 옮긴 문장이 그 글의 해석에 있다', () => {
+  const T = ['빈칸 추론', '글의 주제', '글의 제목', '함축 의미 추론', '장문 제목'], z = (t) => t.replace(/[“”‘’.]/g, ''); let n = 0, against = 0, quoted = 0;
+  for (const g of [1, 2, 3]) {
+    const m = metas[`eng${g}`]; let at = 0;
+    m.size.forEach((w, c) => {
+      const q = J(`q-eng${g}-${c}.json`), a = J(`a-eng${g}-${c}.json`);
+      a.I.forEach((y, i) => {
+        if (at + i >= m.n || !T.includes(m.type[m.c_t[at + i]]) || !/^[A-Za-z“‘]/.test(q.S[q.I[i].ch[0]])) return;
+        n++; assert(y.ck.length === 5 && y.ck.every((r) => /[가-힣]/.test(a.S[r])));
+        const ko = z(y.rd.map((r) => a.S[r[1]]).join(' '));
+        y.why.forEach((r, k) => {
+          const t = a.S[r], b = t.match(/글(?:에는|에) “([^”]+)”라/); if (/글의 내용과 반대이다/.test(t)) against++;
+          if (b) { quoted++; assert(ko.includes(z(b[1])), b[1]); assert(C.shortWhy(t, k, a.S[y.sol]).includes(b[1])); }
+        });
+      });
+      at += w;
+    });
+  }
+  assert(n > 780 && against > 1200 && quoted > against + 500, `${n} ${against} ${quoted}`);
+});
 test('해설 다듬기: 문장 나누기, 진술 나누기, 되풀이 덜기', () => {
   assert.deepEqual(C.lines('첫째 항은 $a_1=3$이다. 따라서 답은 $5$이다.'), ['첫째 항은 $a_1=3$이다.', '따라서 답은 $5$이다.']);
   assert.deepEqual(C.lines('“No problem.”(그럼요. 바로 할게요.)라고 답했다. 그래서 답이다.'), ['“No problem.”(그럼요. 바로 할게요.)라고 답했다.', '그래서 답이다.']);

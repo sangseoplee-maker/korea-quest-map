@@ -7,13 +7,25 @@ import os, re
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+CK = {}  # 영어 읽기 선택지 → 우리말 뜻
+CK_T = ('빈칸 추론', '글의 주제', '글의 제목', '함축 의미 추론', '장문 제목')  # 어휘·어법·요약문은 해석과 풀이에서 다룬다
+
+
+def read_ck():
+    if not CK:
+        L = [l for l in open(os.path.join(HERE, 'eng_ck.txt'), encoding='utf8').read().strip().split('\n') if l[0] != '@']
+        assert len(L) % 2 == 0 and len(set(L[::2])) == len(L) // 2; CK.update(zip(L[::2], L[1::2]))
+    return CK
+
+
 def eng(X):
-    import eng_ko as K, lis_ko as S
-    n = 0
+    import eng_ko as K, eng_why as W, lis_ko as S
+    n = 0; T = read_ck()
     for x in X:
         if x.get('scr') and not x.get('rd'): S.attach(x); n += 1
         if not x.get('rd') and not x.get('scr'):
             assert K.attach(x) or K.attach2(x) or K.attach3(x), x['fam']; n += 1
+        if x['type'] in CK_T and not re.search('[가-힣]', x['ch'][0]): x['ck'] = [T[c] for c in x['ch']]; W.more(x)
     return n
 
 

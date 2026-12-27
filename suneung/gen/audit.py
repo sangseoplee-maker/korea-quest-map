@@ -64,6 +64,22 @@ if __name__ == '__main__':
             L = sorted(len(re.sub(r'<[^>]+>', '', strip(x[k]))) for x in X if x.get(k))
             if L: P(f'- {name} 길이(글자): 가운데 {st.median(L):.0f}, 가장 짧음 {L[0]}, 가장 김 {L[-1]}')
         if err: P('- 오류: ' + str(dict(err)))
+    # 따로 낸 킬러 문항과 해설에 붙은 자료의 수 (해설은 build.py write 와 같은 explain.run 이 붙인다)
+    P('## 킬러 문항'); P('전체의 5%를 따로 냈습니다. 위 표에는 들어 있지 않습니다.'); P('')
+    P('| 과목 | 문항 | 문항군 | 틀 | 풀이 단계(가운데) | 형식 오류 |'); P('|' + '---|' * 6)
+    for s in bench.EXAM:
+        K = json.load(open(os.path.join(RAW, f'k_{s}.json'), encoding='utf8'))
+        P(f'| {NM[s]} | {len(K):,} | {len({x["fam"] for x in K}):,} | {len({x["tpl"] for x in K})} | {st.median(len(x["st"]) for x in K):.0f} | {sum(1 for x in K if check(x))} |')
+    P(''); P('## 해설에 붙은 자료(보통 문항)')
+    import explain
+    for s in ('kor', 'eng'):
+        X = json.load(open(os.path.join(RAW, f'{s}.json'), encoding='utf8')); explain.run(s, X)
+        if s == 'kor': P(f'- 국어: 지문 풀이(문단별 핵심·구절 근거·작품 이해) {sum(1 for x in X if x.get("rd")):,}문항')
+        else:
+            L = [x for x in X if x.get('scr')]; D = [x for x in X if not x.get('scr')]
+            P(f'- 영어 듣기: 대본 해석 {sum(1 for x in L if x.get("rd")):,}문항, 선택지 뜻 {sum(1 for x in L if x.get("ck")):,}문항')
+            P(f'- 영어 읽기: 문장별 해석 {sum(1 for x in D if x.get("rd")):,}문항, 낱말 {sum(1 for x in D if x.get("vo")):,}문항, 선택지 뜻 {sum(1 for x in D if x.get("ck")):,}문항')
+            P(f'- 영어 읽기 오답의 까닭에 글의 문장을 옮긴 곳: {sum(bool(re.search("글(에는|에) “.+”라", w)) for x in D for w in x["why"]):,}곳')
     bad, ex = josa(allT); P(''); P(f'## 조사 검사\n- 의심 {len(bad)}가지, {sum(bad.values())}곳')
     open(os.path.join(HERE, '..', 'REPORT.md'), 'w', encoding='utf8').write('\n'.join(R) + '\n')
     print('\n'.join(R)); n = int(sys.argv[1]) if len(sys.argv) > 1 else 60
