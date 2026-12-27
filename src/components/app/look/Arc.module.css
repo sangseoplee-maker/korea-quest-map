@@ -1,0 +1,98 @@
+.arc {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  height: 112px;
+  z-index: 5;
+}
+.arc svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.arc path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-opacity: 0.42;
+  vector-effect: non-scaling-stroke;
+}
+.orb {
+  position: absolute;
+  inset: 0;
+  transform: translate(calc(var(--x) * 100%), calc(100% - var(--y) * 100%));
+  pointer-events: none;
+}
+.orb i {
+  position: absolute;
+  left: -23px;
+  top: -23px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+.sun {
+  background: radial-gradient(#fff 0 34%, #ffe9b0 52%, #ffd27a);
+  box-shadow: 0 0 34px 12px rgb(255 226 160 / 0.62);
+  opacity: calc(1 - var(--night));
+}
+.moon {
+  background: #f4f1e4;
+  box-shadow: 0 0 26px 6px rgb(220 228 255 / 0.4);
+  opacity: var(--night);
+}
+.moon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 38%, #d9d5c4 0 11%, transparent 12%),
+    radial-gradient(circle at 62% 60%, #dedac9 0 15%, transparent 16%);
+}
+.orb span {
+  position: absolute;
+  left: 34px;
+  top: -17px;
+  white-space: nowrap;
+  font: 700 21px/34px var(--shead);
+  color: #fff;
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.45);
+  font-variant-numeric: tabular-nums;
+}
+.arc[data-r] .orb span {
+  left: auto;
+  right: calc(100% + 34px);
+}
+.arc input {
+  position: absolute;
+  left: -22px;
+  top: -34px;
+  width: calc(100% + 44px);
+  height: calc(100% + 68px);
+  margin: 0;
+  opacity: 0;
+  cursor: grab;
+  touch-action: pan-y;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.arc input:active {
+  cursor: grabbing;
+}
+.arc input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 46px;
+  height: 180px;
+}
+.arc input::-moz-range-thumb {
+  width: 46px;
+  height: 180px;
+  border: 0;
+}
+.arc:has(:focus-visible) .orb i {
+  outline: 3px solid #fff;
+  outline-offset: 5px;
+}

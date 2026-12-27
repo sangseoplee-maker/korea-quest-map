@@ -1,7 +1,7 @@
 "use client";
 // 카드 → 자세히: 누른 그림이 그 자리에서 커져 상세 화면이 되고, 닫으면 제자리로 돌아감. 사진을 끌어내려도 닫힘.
 // 날아가는 그림은 크기(width·height)를 바꾸지 않고 transform + clip-path로만 움직여, 매 장면 다시 배치하지 않음
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Photo } from "./Photo";
 import { X } from "./Seg";
 import { useAppText } from "./appText";
@@ -18,6 +18,10 @@ export interface DetailReq {
   tone?: Tone;
   /** 세로 포스터는 자르지 않고 통째로 */
   poster?: boolean;
+  /** 장소마다의 색 (추천 디자인) */
+  style?: CSSProperties;
+  /** 글 아래에 세울 것 (돌려 보는 모형) */
+  more?: ReactNode;
   body: ReactNode;
 }
 interface Api {
@@ -235,13 +239,16 @@ function Layer({ req, onLeave, onGone, closerRef }: { req: DetailReq & { n: numb
   };
 
   return (
-    <div ref={root} className={`${u.detail} ${u.ui}`} role="dialog" aria-modal="true" aria-label={req.label}>
+    <div ref={root} className={`${u.detail} ${u.ui}`} role="dialog" aria-modal="true" aria-label={req.label} style={req.style} data-hue={req.style ? "" : undefined}>
       <div ref={bg} className={u.detailBg} />
       <div ref={dt} className={u.dt}>
         <div ref={hero} className={`${u.hero} ${fit ? u.heroFit : ""}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
           <Photo src={req.img} name={req.label} alt={req.label} className={req.tone ? u[`tone_${req.tone}`] : ""} />
         </div>
-        <div className={u.dtx}>{req.body}</div>
+        <div className={u.dtx}>
+          {req.body}
+          {req.more}
+        </div>
       </div>
       <button ref={x} className={`${u.close} ${u.press} ${u.detailX}`} aria-label={t.close} onClick={close}>
         <X />

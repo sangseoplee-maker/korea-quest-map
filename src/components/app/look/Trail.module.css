@@ -1,0 +1,308 @@
+/* 추천: 모형 진열대 */
+.shelfBox,
+.net,
+.sky {
+  padding: 30px var(--side) 12px;
+  h2 {
+    font: 700 27px/1.2 var(--head);
+  }
+}
+.shelfBox > p {
+  margin-top: 8px;
+}
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px 0;
+  margin: 20px calc(var(--side) * -1) 14px;
+  padding: 0 8px;
+}
+.shelf button {
+  position: relative;
+  display: grid;
+  grid-template-rows: 96px auto;
+  text-align: center;
+}
+.fig {
+  position: relative;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding: 0 5px;
+}
+.fig > * {
+  grid-area: 1/1;
+  max-height: 96px;
+  object-fit: contain;
+}
+.pic {
+  width: 78%;
+  height: 74px;
+  overflow: hidden;
+}
+.pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pic :global([data-plate]) {
+  font-size: 14px;
+  padding: 8px;
+}
+.shelf button > b {
+  border-top: 9px solid #e0e0e0;
+  padding: 9px 6px 0;
+  font-size: 15px;
+  line-height: 1.3;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.shelf b[data-long] {
+  font-size: 13px;
+}
+.shelf [data-got] > b {
+  border-color: var(--c);
+}
+/* 도장을 찍으면 아래에서부터 색이 차오름 */
+.paint {
+  clip-path: inset(100% 0 0 0);
+}
+[data-got] .paint {
+  clip-path: inset(0);
+}
+[data-got] .fig > img:first-child:not(:last-child) {
+  visibility: hidden;
+}
+[data-hit] .fig > img:first-child:not(:last-child) {
+  visibility: visible;
+  animation: gone 0.62s step-end forwards;
+}
+[data-hit] .paint {
+  animation: fill 0.6s var(--io);
+}
+@keyframes fill {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+}
+@keyframes gone {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* 노선: 지역 노선도 */
+.net {
+  padding-top: 0;
+}
+.tell {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 68px;
+  margin: 0 calc(var(--side) * -1);
+  padding: 10px var(--side);
+  background: #fff;
+}
+.tell b {
+  font-size: 21px;
+  font-weight: 900;
+  color: var(--c);
+}
+.tell button {
+  flex: none;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 24px;
+  background: #000;
+  color: #fff;
+  font-weight: 900;
+}
+.lines > div {
+  margin-top: 14px;
+}
+.net h2 span {
+  font: 600 15px/1.4 var(--body);
+  letter-spacing: 0;
+  margin-left: 4px;
+}
+.snake {
+  position: relative;
+  margin-top: 4px;
+}
+.snake svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+.snake path {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 10;
+}
+.snake button {
+  position: absolute;
+  width: 46px;
+  height: 48px;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+}
+.snake i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  border: 5px solid var(--c);
+  transition: transform 0.16s var(--out);
+}
+.snake [data-got] i {
+  width: 28px;
+  height: 28px;
+  background: #000;
+  border-color: #000;
+}
+.snake [aria-pressed="true"] i {
+  transform: scale(1.4);
+}
+
+.seen {
+  margin-top: 34px;
+}
+.seen ul {
+  margin-top: 8px;
+}
+.seen li button {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  min-height: 76px;
+}
+.seen li b {
+  font: 700 19px/1.3 var(--head);
+}
+.round {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.round img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.round :global([data-plate]) {
+  font-size: 12px;
+  padding: 10px;
+  align-items: center;
+}
+
+/* 하늘: 한 주 */
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin: 16px 0 6px;
+}
+.week button {
+  text-align: center;
+}
+.week i {
+  position: relative;
+  display: block;
+  height: 132px;
+  border-radius: 30px;
+}
+.week [data-off] i {
+  opacity: 0.42;
+}
+.week u {
+  position: absolute;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(0 0 0 / 0.36);
+}
+.week b {
+  display: block;
+  font: 700 17px/36px var(--head);
+}
+:global([lang="en"]) .week b {
+  font-size: 15px;
+}
+.week [aria-pressed="true"] i {
+  box-shadow: 0 0 0 3px #fff;
+  opacity: 1;
+}
+.that {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+  min-height: 48px;
+}
+.that button {
+  min-height: 48px;
+}
+.that b {
+  font: 700 20px/1.2 var(--head);
+  margin-right: 3px;
+}
+
+@container (min-width: 760px) {
+  .shelfBox,
+  .net,
+  .sky {
+    padding-top: 40px;
+    h2 {
+      font-size: 34px;
+    }
+  }
+  .net {
+    padding-top: 12px;
+  }
+  .shelf {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    margin-inline: 0;
+    padding: 0;
+  }
+  .lines {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px 40px;
+  }
+  .net h2 {
+    font-size: 28px;
+  }
+  .seen ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 40px;
+  }
+  .week {
+    gap: 14px;
+    max-width: 680px;
+  }
+  .week i {
+    height: 190px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes fill {
+    from {
+      clip-path: inset(0);
+      opacity: 0;
+    }
+  }
+}

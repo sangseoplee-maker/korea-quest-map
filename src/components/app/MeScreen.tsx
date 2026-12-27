@@ -7,20 +7,24 @@ import { FACES, faceOf, wearFace, type AvatarLook } from "@/lib/avatar";
 import type { Txt } from "@/lib/biz";
 import type { KeptDrop, MyCoupon } from "@/lib/drops";
 import { LOCALES, LOCALE_LABEL, type Locale } from "@/lib/i18n";
+import { useLook } from "@/lib/look";
 import { PLACES } from "@/lib/places";
 import { CodeScreen, type WalletLabels } from "../CouponWallet";
 import q from "../QuestMap.module.css";
 import type { StampRow } from "../StampLog";
+import { faceImg } from "./look/faces";
+import { LookPick } from "./look/LookPick";
+import { useLx } from "./look/text";
+import { Net, Shelf, Week } from "./look/Trail";
 import { calm, leave } from "./motion";
 import type { MeLink, MeSheet } from "./links";
 import { Roll, X } from "./Seg";
 import { GOALS, picOf, Stamp, stampFont, StampIcon } from "./stampArt";
 import { useUi } from "./uiText";
+import { useFresh } from "./useFresh";
 import u from "./ui.module.css";
 import s from "./Me.module.css";
 
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-const body = (id: string) => `${BASE}/street/me/b-${id}.webp?v=${process.env.NEXT_PUBLIC_BUILD_ID ?? "1"}`;
 const FOLD = 12;
 
 export interface MeProps {
@@ -51,8 +55,9 @@ export interface MeProps {
 }
 
 export default function MeScreen(p: MeProps) {
-  const { l, v } = useUi();
+  const { l, v } = useUi(), look = useLook();
   const { me } = p;
+  const Trail = { mix: Shelf, line: Net, sky: Week, basic: Book }[look];
   const [code, setCode] = useState<MyCoupon | null>(null);
   const title: Record<MeSheet, string> = { account: p.signedIn ? v.accountIn : v.accountH, helper: v.helper, look: v.dress, trip: v.trip };
   return (
@@ -60,8 +65,9 @@ export default function MeScreen(p: MeProps) {
       <div className={u.scroll} data-scroll inert={!!me.sheet || !!code}>
         <div className={s.me}>
           <Who {...p} />
-          <Book {...p} />
+          <Trail {...p} />
           <Bag {...p} onCode={setCode} />
+          <LookPick toast={me.toast} />
           <Rows {...p} />
         </div>
       </div>
@@ -80,8 +86,8 @@ export default function MeScreen(p: MeProps) {
 }
 
 /** 전신 아바타: 옆으로 밀어 보고 고름 */
-function Who({ name, level, look, onLook, baseLook, me }: MeProps) {
-  const { v } = useUi();
+function Who({ name, level, look, onLook, baseLook, me, stamps }: MeProps) {
+  const { v } = useUi(), x = useLx(), design = useLook();
   const rail = useRef<HTMLDivElement>(null);
   const worn = look ? FACES.findIndex((f) => f.id === faceOf(look).id) : -1;
   const [at, setAt] = useState(Math.max(0, worn));
@@ -96,6 +102,7 @@ function Who({ name, level, look, onLook, baseLook, me }: MeProps) {
       <header>
         <h1>{name || v.traveler}</h1>
         <p>Lv.{level}</p>
+        {design === "line" && <p>{x.passN(stamps.length)}</p>}
       </header>
       <div
         ref={rail}
@@ -109,13 +116,16 @@ function Who({ name, level, look, onLook, baseLook, me }: MeProps) {
         {FACES.map((f, i) => (
           <div key={f.id}>
             {/* eslint-disable-next-line @next/next/no-img-element -- 정적 내보내기라 next/image 최적화가 없음 */}
-            <img src={body(f.id)} alt={v.face(i + 1)} width={241} height={900} loading={Math.abs(i - at) < 2 ? "eager" : "lazy"} decoding="async" draggable={false} />
+            <img src={faceImg(f.id, "b")} alt={v.face(i + 1)} width={241} height={900} loading={Math.abs(i - at) < 2 ? "eager" : "lazy"} decoding="async" draggable={false} />
           </div>
         ))}
       </div>
       <div className={s.dots}>
         {FACES.map((f, i) => (
-          <button type="button" key={f.id} aria-label={v.face(i + 1)} aria-pressed={i === at} onClick={() => go(i)} />
+          <button type="button" key={f.id} aria-label={v.face(i + 1)} aria-pressed={i === at} onClick={() => go(i)}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- 위와 같음 */}
+            {design !== "basic" && <img src={faceImg(f.id)} alt="" loading="lazy" decoding="async" />}
+          </button>
         ))}
       </div>
       <button
@@ -133,44 +143,13 @@ function Who({ name, level, look, onLook, baseLook, me }: MeProps) {
   );
 }
 
-const SEEN = "kqm-stamp-seen";
-const readSeen = (): string[] | null => {
-  try {
-    return JSON.parse(localStorage.getItem(SEEN) || "null") as string[] | null;
-  } catch {
-    return null;
-  }
-};
-
 /** 도장첩: 찍은 곳(최근 것 먼저) + 아직 빈 대표 장소. 지난번 뒤로 새로 찍은 도장은 이때 쿵 찍힘 */
 function Book({ stamps, onStamp, onGoal, me }: MeProps) {
   const { l, v } = useUi();
-  const [seen, setSeen] = useState<Set<string> | null>(() => {
-    const x = readSeen();
-    return x && new Set(x);
-  });
-  const [hit, setHit] = useState<Set<string>>(() => new Set());
+  const { wait, hit } = useFresh(stamps, me.on);
   const [all, setAll] = useState(false);
   const [year] = useState(() => new Date().getFullYear());
-  const fresh = seen ? stamps.filter((r) => !seen.has(r.id)) : [];
-  const wait = fresh.length > 0 && fresh.length <= 6;
-  const key = stamps.map((r) => r.id).join();
-  useEffect(() => {
-    if (!me.on || !key) return;
-    const t = window.setTimeout(() => {
-      const ids = key.split(",");
-      setHit(wait ? new Set(ids.filter((id) => !seen?.has(id))) : new Set());
-      setSeen(new Set(ids));
-      try {
-        localStorage.setItem(SEEN, JSON.stringify(ids));
-      } catch {}
-      if (wait) navigator.vibrate?.(18);
-    }, wait && !calm() ? 520 : 1);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 탭을 볼 때·도장이 늘 때만
-  }, [me.on, key]);
-
-  const got = wait ? stamps.filter((r) => seen!.has(r.id)) : stamps;
+  const got = stamps.filter((r) => !wait(r.id));
   const list = all ? stamps : stamps.slice(0, FOLD);
   const empty = GOALS.filter((g) => !stamps.some((r) => r.id === g.id)).slice(0, Math.max(3, FOLD - list.length));
   const date = (t?: number) => {
@@ -190,9 +169,9 @@ function Book({ stamps, onStamp, onGoal, me }: MeProps) {
         {list.map((r) => {
           const pl = PLACES.find((x) => x.id === r.id), g = GOALS.find((x) => x.id === r.id);
           const name = g ? g.n[l] : r.name, pic = picOf(r.id, pl?.name.ko ?? r.name, pl?.cat);
-          if (wait && !seen!.has(r.id)) return <Slot key={`w${r.id}`} pic={<StampIcon pic={pic} />} name={name} />;
+          if (wait(r.id)) return <Slot key={`w${r.id}`} pic={<StampIcon pic={pic} />} name={name} />;
           return (
-            <button type="button" key={r.id} className={`${s.slot} ${s.got} ${u.press} ${hit.has(r.id) ? s.hit : ""}`} disabled={!r.areaId} onClick={() => onStamp(r)}>
+            <button type="button" key={r.id} className={`${s.slot} ${s.got} ${u.press} ${hit(r.id) ? s.hit : ""}`} disabled={!r.areaId} onClick={() => onStamp(r)}>
               <span className={s.sp}>
                 <Stamp pic={pic} name={name} date={date(r.at)} id={r.id} />
               </span>
@@ -301,7 +280,7 @@ function Bag({ wallet, kept, canClaim, onClaim, onWhere, onDiscard, onShop, onCo
 }
 
 function Rows({ me, signedIn, onSettings, langHref }: MeProps) {
-  const { l, v } = useUi();
+  const { l, v } = useUi(), x = useLx(), look = useLook();
   const row = (n: string, go: () => void) => (
     <button type="button" onClick={go}>
       {n}
@@ -313,7 +292,7 @@ function Rows({ me, signedIn, onSettings, langHref }: MeProps) {
       {row(v.trip, () => me.open("trip"))}
       {row(v.helper, () => me.open("helper"))}
       {row(v.settings, onSettings)}
-      {row(v.replay, me.replay)}
+      {row(look === "basic" ? v.replay : x.replay, me.replay)}
       <nav aria-label={v.lang}>
         {LOCALES.map((x) => (
           <Link key={x} href={langHref(x)} prefetch={false} hrefLang={x} lang={x} aria-current={x === l ? "true" : undefined}>

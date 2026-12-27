@@ -1,0 +1,194 @@
+/* 관광정보 첫머리 */
+.set,
+.sign {
+  h1 {
+    position: relative;
+    white-space: nowrap;
+  }
+  h1 svg {
+    display: inline-block;
+    width: 0.34em;
+    height: 0.34em;
+    margin-left: 0.18em;
+    vertical-align: 0.12em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3.4;
+  }
+  select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+    font-size: 16px;
+  }
+  h1:focus-within {
+    outline: 3px solid currentColor;
+    outline-offset: 6px;
+  }
+}
+
+/* 추천 */
+.set {
+  position: relative;
+  background: var(--c);
+  color: var(--t);
+  padding: calc(26px + var(--safe)) var(--side) 0;
+  overflow: hidden;
+  transition: background-color 0.24s;
+}
+.set h1 {
+  width: max-content;
+  max-width: 100%;
+  font: var(--hw, 400) min(calc(76cqw / var(--n)), 128px) / 1 var(--head);
+  letter-spacing: -0.02em;
+}
+.set p {
+  margin-top: 12px;
+  font-size: 17px;
+  font-weight: 500;
+}
+.turn {
+  width: min(104cqw, 60cqh);
+  margin: 6px auto 0;
+  left: 50%;
+  translate: -50% 0;
+}
+.set[data-kind="model"] {
+  padding-bottom: 18px;
+}
+.pic {
+  height: 38cqh;
+  margin: 20px calc(var(--side) * -1) 0;
+}
+.pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 노선 */
+.sign {
+  text-align: center;
+  padding-top: calc(18px + var(--safe));
+  background: #fff;
+}
+.nm {
+  padding: 0 var(--side) 16px;
+}
+.nm h1 {
+  display: inline-block;
+  font: 900 min(calc(80cqw / (var(--n) + 0.6)), 62px) / 1.16 var(--head);
+  letter-spacing: -0.045em;
+}
+.nm p {
+  margin-top: 4px;
+  font-weight: 600;
+  white-space: pre-wrap;
+}
+.band {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px minmax(0, 1fr);
+  align-items: center;
+  min-height: 52px;
+  background: var(--c);
+  color: #fff;
+}
+.band i {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #fff;
+  border: 8px solid #000;
+}
+.band button {
+  min-height: 52px;
+  padding: 6px 16px;
+  font-weight: 900;
+  font-size: 17px;
+  line-height: 1.2;
+}
+.band button:last-child {
+  text-align: right;
+}
+.band button:not(:disabled):first-child::before,
+.band button:not(:disabled):last-child::after {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: solid currentColor;
+  border-width: 0 0 4px 4px;
+  rotate: 45deg;
+  margin-right: 9px;
+}
+.band button:not(:disabled):last-child::after {
+  border-width: 4px 4px 0 0;
+  margin: 0 0 0 9px;
+}
+.band button:focus-visible {
+  outline-color: #fff;
+  outline-offset: -5px;
+}
+.wx {
+  padding: 12px var(--side) 6px;
+  font-weight: 600;
+}
+
+@container (min-width: 760px) {
+  .set {
+    padding: 0 var(--side);
+    height: min(64cqh, 620px);
+    display: flex;
+    align-items: center;
+  }
+  .set[data-kind] {
+    padding-bottom: 0;
+  }
+  .name {
+    position: relative;
+    z-index: 1;
+    max-width: 56%;
+  }
+  .set h1 {
+    font-size: min(calc(46cqw / var(--n)), 22cqh, 190px);
+  }
+  .set p {
+    font-size: 21px;
+    margin-top: 20px;
+  }
+  .turn {
+    position: absolute;
+    left: auto;
+    right: -1cqw;
+    top: 50%;
+    width: min(56cqw, 92cqh, 860px);
+    margin: 0;
+    translate: 0 -50%;
+  }
+  .pic {
+    position: absolute;
+    inset: 0 0 0 52%;
+    height: auto;
+    margin: 0;
+  }
+  .sign {
+    padding-top: 30px;
+  }
+  .nm h1 {
+    font-size: 84px;
+  }
+  .nm p {
+    font-size: 20px;
+  }
+  .band,
+  .band button {
+    min-height: 60px;
+    font-size: 20px;
+  }
+  .band button {
+    padding: 6px 34px;
+  }
+}

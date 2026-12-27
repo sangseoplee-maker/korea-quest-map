@@ -3,6 +3,7 @@
 // 지역을 고르면 남는 카드가 제자리로 옮겨 가고, 카드를 누르면 그 그림이 커져 상세 화면이 됨
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PLACES } from "@/lib/places";
+import { useLook } from "@/lib/look";
 import type { PostKind, ProtoPost } from "@/lib/protoData";
 import { isScrapped, proto, useProto } from "@/lib/protoStore";
 import { DirectionsChip } from "../Directions";
@@ -10,6 +11,10 @@ import { agoL, areaNameL, areaOptsL, pickL, placeNameL } from "./appText";
 import { useDetail } from "./Detail";
 import { useName } from "./Gate";
 import { postIndex, postsAbout, type PlaceRef } from "./links";
+import { useLx } from "./look/text";
+import { Talks } from "./look/Talks";
+import { modelOf } from "./look/models";
+import { useSkin } from "./look/skin";
 import { Photo } from "./Photo";
 import { isSample, postPhotos, postRef, usePosts } from "./posts";
 import { calm, IO, OUT, play, SHEET } from "./motion";
@@ -57,7 +62,7 @@ export default function CommunityTab({
   /** 글 → 관광정보 탭(그 장소 주변) */
   openInfo?: (r: PlaceRef) => void;
 }) {
-  const { l, t, v } = useUi();
+  const { l, t, v } = useUi(), look = useLook(), x = useLx(), skin = useSkin();
   const st = useProto(), posts = usePosts(st), need = useName(), detail = useDetail();
   const [area, setArea] = useState("all");
   const [kind, setKind] = useState<PostKind | "all">("all");
@@ -81,6 +86,7 @@ export default function CommunityTab({
   const open = (p: ProtoPost, el: HTMLElement) => {
     const img = pics.get(p.id);
     detail.open({
+      ...skin(modelOf(p.placeId) ? p.placeId! : p.area, where(p)),
       src: el.querySelector<HTMLElement>("[data-pic]"),
       label: p.title,
       img,
@@ -122,6 +128,24 @@ export default function CommunityTab({
         <Seg line className={s.areas} label={t.area} value={area} onPick={setArea} items={[{ k: "all", n: v.everywhere }, ...areas.map((k) => ({ k, n: areaHead(areaNameL(k, l)) }))]} />
       )}
 
+      {look !== "basic" ? (
+        <Talks
+          look={look}
+          list={list}
+          pics={pics}
+          where={where}
+          when={(p) => agoL(p.at, l)}
+          liked={(id) => st.likes.includes(id)}
+          onLike={(id) => need(() => proto.like(id))}
+          open={open}
+          seats={(p) => (
+            <>
+              <Seats n={p.joined ?? 0} cap={p.cap!} me={st.joined.includes(p.id)} />
+              {v.seats(p.joined ?? 0, p.cap!)}
+            </>
+          )}
+        />
+      ) : (
       <Wall ids={list.map((p) => p.id)}>
         {list.map((p) => {
           const im = pics.get(p.id), w = where(p);
@@ -156,6 +180,7 @@ export default function CommunityTab({
           );
         })}
       </Wall>
+      )}
       {list.length === 0 && <p className={`${u.pad} ${s.empty}`}>{about ? t.emptyAbout(aboutName) : t.empty}</p>}
       <p className={`${u.fine} ${u.pad} ${s.sample}`}>
         {v.sample} {v.photoBy}
@@ -163,9 +188,13 @@ export default function CommunityTab({
       </div>
 
       <button ref={fab} type="button" className={`${s.fab} ${u.press}`} aria-label={t.write} onClick={() => need(() => setWrite({ kind: kind === "all" ? "review" : kind, place: about }))}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 5v14M5 12h14" />
-        </svg>
+        {look === "basic" ? (
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        ) : (
+          x.writeB
+        )}
       </button>
       {write && <WriteSheet req={write} area={about?.area ?? (area === "all" ? "gyeongbok" : area)} from={fab} onClose={() => setWrite(null)} toast={toast} />}
     </>

@@ -230,7 +230,8 @@
   z-index: 8;
   background: var(--inju);
   color: #fff;
-  padding: calc(18px + var(--safe)) 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  padding: calc(18px + var(--safe)) 20px
+    calc(20px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -420,5 +421,217 @@
     from {
       opacity: 0;
     }
+  }
+}
+
+/* ════ 고른 화면 디자인 ════ */
+:is(
+    :global(html[data-kqm-look="mix"]),
+    :global(html[data-kqm-look="line"]),
+    :global(html[data-kqm-look="sky"])
+  )
+  .fab {
+  width: auto;
+  height: 54px;
+  padding: 0 26px;
+  border-radius: 0;
+  background: #000;
+  color: #fff;
+  font-weight: 700;
+  font-size: 17px;
+}
+:global(html[data-kqm-look="mix"]) {
+  .areas {
+    padding-block: 4px;
+    border: 0;
+  }
+  .areas button {
+    padding: 0 10px 4px;
+  }
+  .about b {
+    font-weight: var(--hw, 400);
+  }
+  .write {
+    --inju: #000;
+    background: #f2b705;
+    color: #000;
+  }
+  .writeSeg {
+    background: none;
+  }
+  .writeSeg button {
+    color: #000;
+    padding: 0;
+  }
+  .write h2,
+  .gate h2 {
+    font-size: 32px;
+  }
+  .write input,
+  .write textarea,
+  .write select {
+    border-radius: 0;
+  }
+  .write input[type="range"] {
+    accent-color: #000;
+  }
+  .rate button {
+    color: rgb(0 0 0 / 0.34);
+  }
+  .rate button[aria-pressed="true"] {
+    color: #000;
+  }
+  .by,
+  .small button {
+    color: inherit;
+  }
+  .stars,
+  .joinN .seats {
+    color: inherit;
+  }
+  .stars i {
+    color: inherit;
+    opacity: 0.4;
+  }
+  .small button[aria-pressed="true"] {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 5px;
+  }
+  .cms input {
+    border-radius: 0;
+    background: #fff;
+    color: #000;
+  }
+  .gate form {
+    border-radius: 0;
+  }
+}
+:global(html[data-kqm-look="line"]) {
+  .areas {
+    border: 0;
+  }
+  .fab {
+    border-radius: 27px;
+    font-weight: 900;
+  }
+  .write {
+    background: #f0661a;
+    color: #000;
+  }
+  .writeSeg {
+    background: rgb(0 0 0 / 0.16);
+  }
+  .writeSeg > [data-lit] {
+    background: #000;
+    color: #fff;
+  }
+  .writeSeg button {
+    color: #000;
+  }
+  .write h2,
+  .gate h2 {
+    font-weight: 900;
+    font-size: 30px;
+    letter-spacing: -0.03em;
+  }
+  .write input,
+  .write textarea,
+  .write select,
+  .gate input {
+    border-radius: 14px;
+  }
+  .write input[type="range"] {
+    accent-color: #000;
+  }
+  .rate button {
+    color: rgb(0 0 0 / 0.3);
+  }
+  .rate button[aria-pressed="true"] {
+    color: #000;
+  }
+  .small button[aria-pressed="true"],
+  .stars {
+    color: #c2410c;
+  }
+}
+:global(html[data-kqm-look="sky"]) {
+  .sel select {
+    color: #fff;
+  }
+  .areas,
+  .about {
+    background: var(--g);
+    border: 0;
+  }
+  .about {
+    color: #fff;
+  }
+  .fab {
+    border-radius: 27px;
+    background: #fff;
+    color: #000;
+    font: 700 18px/1 var(--head);
+    box-shadow: 0 2px 14px rgb(0 0 0 / 0.3);
+  }
+  .empty,
+  .sample {
+    background: var(--g);
+  }
+  .by b,
+  .stars,
+  .small button {
+    color: #fff;
+  }
+  .stars i {
+    color: rgb(255 255 255 / 0.4);
+  }
+  .joinN .seats {
+    color: #fff;
+  }
+  .small button[aria-pressed="true"] {
+    color: #ffe9b0;
+  }
+  .seats i[data-s="me"],
+  .joinN .seats i[data-s="me"] {
+    background: #ffd27a;
+  }
+  .cms input {
+    background: #fff;
+    color: #000;
+    border-radius: 26px;
+    padding: 0 20px;
+  }
+  .write {
+    background: var(--g);
+  }
+  .writeSeg {
+    background: rgb(255 255 255 / 0.18);
+  }
+  .writeSeg > [data-lit] {
+    color: #000;
+  }
+  .write input,
+  .write textarea,
+  .write select {
+    color: #000;
+    border-radius: 12px;
+  }
+  .gate form {
+    --ink: #000;
+    --mu: #4d4d4d;
+    --line: #ccc;
+    --inju: #000;
+    color: #000;
+  }
+  .gate form > button {
+    background: #000;
+    color: #fff;
+  }
+}
+@container (min-width: 760px) {
+  :global(html[data-kqm-look="mix"]) .write {
+    border-radius: 0;
   }
 }

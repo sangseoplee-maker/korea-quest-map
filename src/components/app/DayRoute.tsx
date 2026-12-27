@@ -5,9 +5,13 @@ import { getArea } from "@/lib/areas";
 import type { AnyCourse } from "@/lib/courses";
 import type { DayPlan, PlanStep } from "@/lib/dayPlans";
 import { photoOf } from "@/lib/photos";
+import { useLook } from "@/lib/look";
 import { PLACES } from "@/lib/places";
 import { pickL } from "./appText";
 import { useDetail } from "./Detail";
+import { DayLine } from "./look/DayLine";
+import { DaySky } from "./look/DaySky";
+import { useSkin } from "./look/skin";
 import { calm, OUT, play } from "./motion";
 import { Photo } from "./Photo";
 import { areaHead, useUi } from "./uiText";
@@ -17,9 +21,12 @@ import s from "./Info.module.css";
 type Lib = typeof import("@/lib/dayPlans") & { planClock: (p: DayPlan, month: number) => number[] };
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
+/** 한 번 받은 코스 자료는 들고 있음 (날씨가 와서 다시 그릴 때 잠깐 비지 않게) */
+let LIB: Lib | null = null;
+
 export function DayRoute({ area, wet, onDraw, acts }: { area: string; wet: boolean; onDraw: (c: AnyCourse) => void; acts: (p: { id: string; name: string; ko: string; area: string; lat: number; lon: number }) => ReactNode }) {
-  const { l, v } = useUi();
-  const [lib, setLib] = useState<Lib | null>(null);
+  const { l, v } = useUi(), look = useLook(), skin = useSkin();
+  const [lib, setLib] = useState(LIB);
   const [now] = useState(() => new Date(Date.now() + 9 * 3600e3));
   const [i, setI] = useState(0);
   const box = useRef<HTMLDivElement>(null), rail = useRef<HTMLDivElement>(null);
@@ -27,7 +34,10 @@ export function DayRoute({ area, wet, onDraw, acts }: { area: string; wet: boole
   useEffect(() => {
     let on = true;
     void Promise.all([import("@/lib/dayPlans"), import("@/lib/planClock")])
-      .then(([a, b]) => on && setLib({ ...a, planClock: b.planClock } as Lib))
+      .then(([a, b]) => {
+        LIB ??= { ...a, planClock: b.planClock } as Lib;
+        if (on) setLib(LIB);
+      })
       .catch(() => {});
     return () => {
       on = false;
@@ -77,10 +87,11 @@ export function DayRoute({ area, wet, onDraw, acts }: { area: string; wet: boole
     box.current?.querySelectorAll("[data-in]").forEach((x) => play(x, [{ opacity: 1 }, { opacity: 0 }], { duration: 110, fill: "forwards" }));
     window.setTimeout(() => setI((k) => (k + 1) % list.length), 110);
   };
-  const open = (x: PlanStep, k: number, e: React.MouseEvent<HTMLElement>) => {
+  const open = (x: PlanStep, k: number, el: HTMLElement) => {
     const pl = PLACES.find((q) => q.id === x.id), leg = legs[k - 1];
     detail.open({
-      src: e.currentTarget.querySelector<HTMLElement>("[data-im]"),
+      ...skin(x.id, x.name[l]),
+      src: el.querySelector<HTMLElement>("[data-im]"),
       label: x.name[l],
       img: photoOf(x.id),
       body: (
@@ -97,6 +108,18 @@ export function DayRoute({ area, wet, onDraw, acts }: { area: string; wet: boole
       ),
     });
   };
+  const note = (
+    <>
+      {shut && <b>{v.shut(shut.name[l], v.days[dow])} </b>}
+      {!lib.inSeason(p, month) && p.months && <b>{v.season(p.months[0], p.months[1])} </b>}
+      {st.ride && `${v.ride}. `}
+      {v.timeNote}
+    </>
+  );
+  if (look !== "basic") {
+    const day = { area, lib, list, p, pick: setI, at, open, draw: () => onDraw(lib.planCourse(p)), note };
+    return look === "sky" ? <DaySky {...day} /> : <DayLine look={look} {...day} />;
+  }
   return (
     <section ref={box} aria-label={lib.THEME[p.theme].name[l]}>
       <div className={s.planH} data-in>
@@ -117,7 +140,7 @@ export function DayRoute({ area, wet, onDraw, acts }: { area: string; wet: boole
             <i />
           </div>
           {p.steps.map((x, k) => (
-            <button type="button" key={`${x.id}-${k}`} className={`${s.stop} ${u.press}`} data-stop data-in onClick={(e) => open(x, k, e)}>
+            <button type="button" key={`${x.id}-${k}`} className={`${s.stop} ${u.press}`} data-stop data-in onClick={(e) => open(x, k, e.currentTarget)}>
               <span className={s.dot} />
               <time>{v.clock(at[k])}</time>
               <span className={s.im} data-im>
@@ -139,12 +162,7 @@ export function DayRoute({ area, wet, onDraw, acts }: { area: string; wet: boole
           </button>
         )}
       </div>
-      <p className={`${u.fine} ${u.pad} ${s.planNote}`}>
-        {shut && <b>{v.shut(shut.name[l], v.days[dow])} </b>}
-        {!lib.inSeason(p, month) && p.months && <b>{v.season(p.months[0], p.months[1])} </b>}
-        {st.ride && `${v.ride}. `}
-        {v.timeNote}
-      </p>
+      <p className={`${u.fine} ${u.pad} ${s.planNote}`}>{note}</p>
     </section>
   );
 }

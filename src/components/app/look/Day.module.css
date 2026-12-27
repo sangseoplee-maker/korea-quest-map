@@ -1,0 +1,271 @@
+/* 하루 노선 (추천·노선 디자인) */
+.day {
+  --w: 14px;
+}
+.plans {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  gap: 20px;
+  padding: calc(6px + var(--safe)) var(--side) 10px;
+  background: #fff;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.plans::-webkit-scrollbar {
+  display: none;
+}
+.plans button {
+  flex: none;
+  min-height: 50px;
+  color: #595959;
+  transition: color 0.12s;
+}
+.day[data-look="mix"] .plans button,
+.one {
+  font: var(--hw, 400) 21px/1.1 var(--head);
+}
+.one {
+  padding: 24px var(--side) 0;
+}
+.day[data-look="mix"] .plans button {
+  border-bottom: 7px solid transparent;
+}
+.day[data-look="mix"] .plans button[aria-pressed="true"] {
+  color: #000;
+  border-color: #000;
+}
+.day[data-look="line"] .plans button {
+  position: relative;
+  padding: 10px 0 6px;
+  font-weight: 600;
+  font-size: 17px;
+  border-bottom: 8px solid var(--c);
+}
+.day[data-look="line"] .plans button[aria-pressed="true"] {
+  font-weight: 900;
+  color: #000;
+}
+.day[data-look="line"] .plans button::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -13px;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border-radius: 50%;
+  background: #fff;
+  border: 4px solid #000;
+  transform: scale(0);
+  transition: transform 0.2s var(--out);
+}
+.day[data-look="line"] .plans button[aria-pressed="true"]::after {
+  transform: none;
+}
+
+.line {
+  margin: 0;
+  padding: 24px var(--side) 0;
+  list-style: none;
+}
+.line li {
+  position: relative;
+  padding: 0 0 30px 50px;
+}
+.line li:last-child {
+  padding-bottom: 8px;
+}
+.seg {
+  position: absolute;
+  left: 8px;
+  top: 22px;
+  bottom: -22px;
+  width: var(--w);
+  background: var(--c);
+  transform-origin: 0 0;
+}
+.dot {
+  position: absolute;
+  left: -52px;
+  top: 5px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #fff;
+  border: 8px solid #000;
+}
+.line button {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 122px;
+  gap: 0 12px;
+  align-content: start;
+  width: 100%;
+  min-height: 116px;
+}
+.day[data-look="mix"] .line button {
+  grid-template-columns: minmax(0, 1fr) 150px;
+}
+.line time {
+  font-weight: 700;
+  font-size: 18px;
+}
+.line b {
+  font: 900 31px/1.16 var(--head);
+  letter-spacing: -0.035em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.line b[data-long] {
+  font-size: 23px;
+}
+.day[data-look="mix"] .line b {
+  font-weight: var(--hw, 400);
+  letter-spacing: -0.01em;
+}
+:global([lang="en"]) .line b {
+  font-size: 25px;
+}
+.does {
+  font-weight: 600;
+  margin-top: 4px;
+}
+.im {
+  grid-area: 1 / 2 / 6 / 3;
+  justify-self: end;
+  width: 116px;
+  height: 116px;
+  overflow: hidden;
+  border-radius: 58px;
+}
+.im img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.im :global([data-plate]) {
+  font-size: 14px;
+  padding: 16px;
+  align-items: center;
+  text-align: center;
+}
+.fig {
+  grid-area: 1 / 2 / 6 / 3;
+  align-self: center;
+  margin: 0 -14px 0 -8px;
+}
+.leg {
+  margin-top: 10px;
+  font-size: 15px;
+  color: #444;
+}
+.acts {
+  padding-top: 16px;
+}
+.note {
+  padding-top: 12px;
+}
+.note b {
+  color: #000;
+}
+
+.day[data-look="mix"]:lang(en) .line b {
+  font-size: 21px;
+}
+@container (max-width: 375px) {
+  .line button,
+  .day[data-look="mix"] .line button {
+    grid-template-columns: minmax(0, 1fr) 100px;
+    gap: 0 10px;
+  }
+  .line li {
+    padding-left: 44px;
+  }
+  .dot {
+    left: -46px;
+  }
+  .im {
+    width: 96px;
+    height: 96px;
+  }
+  .line b,
+  .day[data-look="mix"] .line b {
+    font-size: 24px;
+  }
+  .line b[data-long],
+  .day:lang(en) .line b,
+  .day[data-look="mix"]:lang(en) .line b {
+    font-size: 17px;
+  }
+}
+
+/* 넓은 화면: 하루가 옆으로 흐름 */
+@container (min-width: 1000px) {
+  .plans {
+    gap: 30px;
+  }
+  .day[data-look="mix"] .plans button {
+    font-size: 25px;
+  }
+  .line {
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    padding: 34px var(--side) 0;
+  }
+  .line li {
+    padding: 58px 16px 8px 0;
+  }
+  .seg {
+    left: 18px;
+    right: -18px;
+    top: 13px;
+    bottom: auto;
+    width: auto;
+    height: var(--w);
+  }
+  .line b,
+  .line b[data-long],
+  .day[data-look="mix"]:lang(en) .line b {
+    font-size: 26px;
+  }
+  .line button,
+  .day[data-look="mix"] .line button {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .dot {
+    left: 0;
+    top: -58px;
+    width: 40px;
+    height: 40px;
+  }
+  .leg {
+    position: absolute;
+    left: 50px;
+    right: 8px;
+    top: -26px;
+    margin: 0;
+    white-space: nowrap;
+  }
+  .im {
+    align-self: stretch;
+    justify-self: auto;
+    order: 9;
+    width: auto;
+    height: auto;
+    aspect-ratio: 1.25;
+    border-radius: 20px;
+    margin-top: 14px;
+  }
+  .day[data-look="mix"] .im {
+    border-radius: 0;
+  }
+  .fig {
+    order: 9;
+    align-self: stretch;
+    margin: 8px 0 0 -8px;
+  }
+}

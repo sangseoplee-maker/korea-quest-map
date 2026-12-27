@@ -7,6 +7,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AnyCourse } from "@/lib/courses";
 import type { Locale } from "@/lib/i18n";
+import { useLook, type Look } from "@/lib/look";
+import type { Place } from "@/lib/places";
 import { introDone, introReplay, useIntro } from "@/lib/introState";
 import { useProto } from "@/lib/protoStore";
 import QuestMap from "../QuestMap";
@@ -16,10 +18,12 @@ import { NameGate } from "./Gate";
 import InfoTab from "./InfoTab";
 import Intro from "./Intro";
 import { APP_TEXT, AppLocale } from "./appText";
+import First from "./look/First";
+import { SkyScene } from "./look/SkyScene";
 import { calm } from "./motion";
 import { postIndex, postsAbout, type AppLinks, type MeSheet, type PlaceRef } from "./links";
 import { usePosts } from "./posts";
-import type { Focus, Tab } from "./shared";
+import { placeFocus, type Focus, type Tab } from "./shared";
 import { useUi } from "./uiText";
 import u from "./ui.module.css";
 
@@ -33,21 +37,25 @@ const ICONS: Record<Tab, string> = {
 const COMMUNITY_ON = true;
 const TABS: Tab[] = COMMUNITY_ON ? ["map", "community", "info", "me"] : ["map", "info", "me"];
 
-const HEAD = "family=Hahmlet:wght@700;800";
-const FONT: Record<Locale, string> = {
-  ko: `${HEAD}&family=IBM+Plex+Sans+KR:wght@400;500;600;700`,
-  en: `${HEAD}&family=IBM+Plex+Sans+KR:wght@400;500;600;700`,
-  zh: `family=Noto+Serif+SC:wght@700;800`,
-  ja: `family=Shippori+Mincho:wght@700;800&family=IBM+Plex+Sans+JP:wght@400;500;600;700`,
+/** 디자인·언어마다의 글꼴 (Google Fonts) */
+const F = (...n: string[]) => n.map((x) => `family=${x.replaceAll(" ", "+")}`).join("&");
+const KR = ["Hahmlet:wght@700;800", "IBM Plex Sans KR:wght@400;500;600;700"], MIX = ["Gasoek One", "Noto Sans KR:wght@400;500;700;900"], LINE = ["Gothic A1:wght@400;600;900"], SKY = ["Gowun Batang:wght@400;700", "Gowun Dodum"];
+const FONT: Record<Look, Record<Locale, string>> = {
+  basic: { ko: F(...KR), en: F(...KR), zh: F("Noto Serif SC:wght@700;800"), ja: F("Shippori Mincho:wght@700;800", "IBM Plex Sans JP:wght@400;500;600;700") },
+  mix: { ko: F(...MIX), en: F(...MIX), zh: F("Noto Sans SC:wght@400;500;700;900"), ja: F("Dela Gothic One", "Noto Sans JP:wght@400;500;700;900") },
+  line: { ko: F(...LINE), en: F(...LINE), zh: F("Noto Sans SC:wght@400;600;900"), ja: F("Zen Kaku Gothic New:wght@400;500;900") },
+  sky: { ko: F(...SKY), en: F(...SKY), zh: F("Noto Serif SC:wght@400;700"), ja: F("Zen Old Mincho:wght@400;700") },
 };
+const Font = ({ q }: { q: string }) => <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?${q}&display=swap`} precedence="default" />;
 
 const scroller = (k: Tab) => document.querySelector(`[data-tab="${k}"] > [data-scroll]`);
 
 export default function AppShell({ locale, seg = "app/" }: { locale: Locale; seg?: string }) {
+  const look = useLook();
   return (
     <AppLocale.Provider value={locale}>
-      <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?${FONT[locale]}&display=swap`} precedence="default" />
-      <div className={u.shell} lang={locale}>
+      <Font q={FONT[look][locale]} />
+      <div className={u.shell} lang={locale} data-shell>
         <NameGate>
           <DetailHost>
             <Shell locale={locale} seg={seg} />
@@ -62,7 +70,7 @@ function Shell({ locale, seg }: { locale: Locale; seg: string }) {
   const { v } = useUi();
   const T = APP_TEXT[locale] ?? APP_TEXT.ko;
   const LABEL: Record<Tab, string> = { map: T.tabMap, community: T.tabCommunity, info: T.tabInfo, me: T.tabMe };
-  const intro = useIntro();
+  const intro = useIntro(), look = useLook();
   const detail = useDetail();
   const st = useProto(), posts = usePosts(st);
   const [tab, setTabRaw] = useState<Tab>("map");
@@ -160,13 +168,15 @@ function Shell({ locale, seg }: { locale: Locale; seg: string }) {
     window.dispatchEvent(new CustomEvent("kqm-pause", { detail: away }));
   }, [away]);
 
-  const leave = (to: "map" | "login") => {
+  const idle = useCallback(() => setReady(true), [setReady]);
+  const leave = (to: "map" | "login", place?: Place) => {
     setBye(true);
     setLand(true);
     introDone();
     window.setTimeout(() => setBye(false), 420);
     if (to === "login") openMe("account");
     else {
+      if (place) return goMap(placeFocus(place));
       setTab("map");
       window.setTimeout(() => toast(v.welcomeMap), 700);
     }
@@ -197,6 +207,7 @@ function Shell({ locale, seg }: { locale: Locale; seg: string }) {
         <div className={`${u.map} ${land && intro === "off" ? u.land : ""}`} inert={tab !== "map"} aria-hidden={tab !== "map"}>
           {mapOn && <QuestMap locale={locale} app={app} />}
         </div>
+        {look === "sky" && <SkyScene tab={tab} />}
         {COMMUNITY_ON && seen.includes("community") && (
           <section {...view("community")}>
             <CommunityTab goMap={goMap} toast={toast} write={write} setWrite={setWrite} about={about} setAbout={setAbout} openInfo={openInfo} />
@@ -237,7 +248,14 @@ function Shell({ locale, seg }: { locale: Locale; seg: string }) {
       </div>
       {cover && (
         <div className={u.ui} style={{ display: "contents" }}>
-          <Intro locale={locale} ask={intro === "ask"} base={seg} onEnd={() => window.setTimeout(() => setReady(true), 620)} onLeave={leave} />
+          {look === "basic" ? (
+            <Intro locale={locale} ask={intro === "ask"} base={seg} onEnd={() => window.setTimeout(() => setReady(true), 620)} onLeave={leave} />
+          ) : (
+            <>
+              <Font q={FONT.sky[locale]} />
+              <First locale={locale} ask={intro === "ask"} base={seg} onIdle={idle} onLeave={leave} />
+            </>
+          )}
         </div>
       )}
       {toastMsg && (

@@ -1,0 +1,158 @@
+/* 하늘 디자인: 뒤 그림, 하루, 한 주의 하늘 */
+.back {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: var(--g);
+  visibility: hidden;
+}
+.back:not([data-tab-at="map"]) {
+  visibility: visible;
+}
+.back picture,
+.back img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.back img {
+  max-width: none;
+  object-fit: cover;
+  object-position: 50% 100%;
+}
+
+/* 하루: 해를 끌면 그 시각에 가 있을 곳이 바뀜 */
+.dial {
+  position: relative;
+  height: calc(56cqh - 60px);
+  min-height: 330px;
+  overflow-x: clip;
+}
+.arc {
+  top: 26px;
+  height: 92px;
+}
+.at {
+  position: absolute;
+  left: var(--side);
+  right: var(--side);
+  top: 156px;
+  color: #fff;
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.42);
+}
+.at b {
+  display: block;
+  font: 700 38px/1.2 var(--head);
+}
+.at span {
+  font-size: 18px;
+}
+.down {
+  background: linear-gradient(transparent, var(--g) 46px);
+  padding-top: 46px;
+}
+.plans {
+  display: flex;
+  gap: 20px;
+  padding-inline: var(--side);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.plans::-webkit-scrollbar {
+  display: none;
+}
+.plans button {
+  flex: none;
+  min-height: 48px;
+  font: 700 18px/1.2 var(--head);
+  opacity: 0.74;
+  transition: opacity 0.16s;
+}
+.plans button[aria-pressed="true"] {
+  opacity: 1;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 9px;
+}
+.day li {
+  padding: 24px var(--side) 12px;
+}
+.day button {
+  display: block;
+  width: 100%;
+}
+.day time,
+.day p {
+  font-size: 16px;
+}
+.day b {
+  display: block;
+  font: 700 36px/1.2 var(--head);
+}
+.day b + span {
+  display: block;
+  font-size: 18px;
+  margin: 2px 0 14px;
+}
+.im {
+  display: block;
+  aspect-ratio: 1.62;
+  overflow: hidden;
+  position: relative;
+  border-radius: 6px 6px 120px 6px;
+}
+.day li:nth-child(even) .im {
+  border-radius: 6px 6px 6px 120px;
+}
+.im img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.im [data-plate] {
+  align-items: flex-start;
+}
+.day p {
+  margin-top: 10px;
+}
+.acts {
+  padding: 18px var(--side) 0;
+}
+
+@container (min-width: 760px) {
+  .dial {
+    height: 58cqh;
+  }
+  .arc {
+    left: 64px;
+    right: 64px;
+    top: 40px;
+    height: min(170px, 20cqh);
+  }
+  .at {
+    top: calc(40px + min(170px, 20cqh) + 44px);
+  }
+  .at b {
+    font-size: 60px;
+  }
+  .at span {
+    font-size: 22px;
+  }
+  .day {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 0 calc(var(--side) - 14px);
+  }
+  .day li {
+    padding: 26px 14px 14px;
+  }
+  .day b {
+    font-size: 32px;
+  }
+  .im,
+  .day li:nth-child(even) .im {
+    border-radius: 6px 6px 90px 6px;
+  }
+}

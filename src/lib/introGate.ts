@@ -2,7 +2,7 @@
 /** 바깥 이름을 쓰지 말 것: 첫 화면이 뜨기 전에 도는 짧은 스크립트로도 그대로 들어감(introScript) */
 export function wantIntro(search: string, hash: string, store: Storage): boolean {
   try {
-    if (store.getItem("kqm-intro-v1") || hash.length > 1) return false;
+    if (store.getItem("kqm-intro-v2") || hash.length > 1) return false;
     return ![...new URLSearchParams(search).keys()].some((k) => !/^(utm_.*|fbclid|gclid|igsh|ref|source)$/.test(k));
   } catch {
     return false;

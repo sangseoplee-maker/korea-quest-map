@@ -543,3 +543,238 @@
     }
   }
 }
+
+/* ════ 고른 화면 디자인 ════ */
+:global(html[data-kqm-look="mix"]) {
+  .poster,
+  .shot,
+  .nearIm {
+    border-radius: 0;
+  }
+  .ev button > .soon {
+    color: #b52f1b;
+  }
+  .lv i {
+    width: 24px;
+    height: 12px;
+    border-radius: 0;
+    background: #dedede;
+  }
+  .lv[data-lv="0"] i:nth-child(-n + 1),
+  .lv[data-lv="1"] i:nth-child(-n + 2) {
+    background: #000;
+  }
+  .lv[data-lv="2"] i:nth-child(-n + 3),
+  .lv[data-lv="3"] i {
+    background: #cb3a24;
+  }
+  .places {
+    gap: 30px 14px;
+  }
+  .places b,
+  .ev b {
+    font-size: 18px;
+  }
+  .old li,
+  .old li:last-child {
+    border-color: #000;
+    border-width: 2px;
+  }
+  .old em {
+    color: #000;
+    font-weight: var(--hw, 400);
+  }
+  .old:not(.named) em {
+    font-size: 30px;
+    white-space: nowrap;
+  }
+  .world {
+    margin-top: 48px;
+    padding-block: 36px 34px;
+  }
+  .world h2,
+  .tips h2,
+  .near h2 {
+    font-size: 27px;
+  }
+  .worldSeg {
+    margin: 0;
+    background: none;
+  }
+  .worldSeg button {
+    color: inherit;
+    opacity: 1;
+  }
+  .sites b {
+    font-size: 18px;
+  }
+  .sites span,
+  .note,
+  .nearRail button > span:last-child {
+    color: inherit;
+  }
+}
+:global(html[data-kqm-look="line"]) {
+  .poster,
+  .nearIm {
+    border-radius: 16px;
+  }
+  .shot {
+    border-radius: 16px;
+  }
+  .ev button > .soon {
+    color: #c2410c;
+  }
+  .places b,
+  .ev b,
+  .old b,
+  .sites b {
+    font-weight: 900;
+    font-size: 18px;
+  }
+  /* 붐빔: 역마다의 칸 */
+  .lv {
+    gap: 0;
+  }
+  .lv i {
+    width: 22px;
+    height: 10px;
+    border-radius: 0;
+    background: #dcdcdc;
+  }
+  .lv i:first-child {
+    border-radius: 5px 0 0 5px;
+  }
+  .lv i:last-child {
+    border-radius: 0 5px 5px 0;
+  }
+  .lv[data-lv="0"] i:nth-child(-n + 1),
+  .lv[data-lv="1"] i:nth-child(-n + 2) {
+    background: #0a8f4d;
+  }
+  .lv[data-lv="2"] i:nth-child(-n + 3),
+  .lv[data-lv="3"] i {
+    background: #f0661a;
+  }
+  .old li,
+  .old li:last-child {
+    border: 0;
+  }
+  .old em {
+    font-weight: 900;
+    font-size: 30px;
+    letter-spacing: -0.04em;
+    color: #000;
+  }
+  .named em {
+    font-size: 18px;
+  }
+  .world h2,
+  .tips h2,
+  .near h2 {
+    font-weight: 900;
+    font-size: 26px;
+    letter-spacing: -0.03em;
+  }
+  .world {
+    margin-top: 46px;
+  }
+}
+:global(html[data-kqm-look="sky"]) {
+  .where svg {
+    stroke: currentColor;
+  }
+  .wx {
+    font-size: 16px;
+  }
+  /* 하늘은 위에만, 글은 땅 색 위로 */
+  .page > :not([data-clear]) {
+    background: var(--g);
+  }
+  .near {
+    background: rgb(0 0 0 / 0.26);
+    margin-bottom: 0;
+  }
+  .white {
+    background: #fff;
+    color: #000;
+  }
+  .poster,
+  .shot,
+  .nearIm {
+    border-radius: 6px;
+  }
+  .shot {
+    border-radius: 6px 6px 48px 6px;
+  }
+  .poster {
+    background: rgb(255 255 255 / 0.16);
+  }
+  .ev button > .soon {
+    color: #ffe9b0;
+  }
+  .places b,
+  .ev b,
+  .old b,
+  .sites b {
+    font: 700 18px/1.36 var(--head);
+  }
+  .lv i {
+    background: rgb(255 255 255 / 0.28);
+  }
+  .lv[data-lv="0"] i:nth-child(-n + 1),
+  .lv[data-lv="1"] i:nth-child(-n + 2) {
+    background: #fff;
+  }
+  .lv[data-lv="2"] i:nth-child(-n + 3),
+  .lv[data-lv="3"] i {
+    background: #ffd27a;
+  }
+  .old em {
+    color: #fff;
+    font-weight: 700;
+  }
+  .world {
+    background: none;
+    margin-top: 0;
+    padding-top: 42px;
+  }
+  .world h2,
+  .tips h2,
+  .near h2 {
+    font-size: 26px;
+  }
+  .worldSeg {
+    margin: 0;
+    background: rgb(255 255 255 / 0.18);
+  }
+  .worldSeg > [data-lit] {
+    color: #000;
+  }
+  .worldSeg button,
+  .sites span,
+  .note,
+  .nearRail button > span:last-child {
+    color: #fff;
+  }
+  .tips {
+    --ink: #000;
+    --mu: #4d4d4d;
+    --line: #ccc;
+    margin-top: 30px;
+    color: #000;
+  }
+  .tips > button {
+    background: #000;
+    color: #fff;
+  }
+}
+@container (min-width: 760px) {
+  :global(html[data-kqm-look="sky"]) .duo .world {
+    padding-top: 0;
+  }
+  :global(html[data-kqm-look="mix"]) .duo > section:first-child > h2,
+  :global(html[data-kqm-look="line"]) .duo > section:first-child > h2 {
+    padding-top: 30px;
+  }
+}

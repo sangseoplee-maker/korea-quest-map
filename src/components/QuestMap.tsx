@@ -2015,9 +2015,9 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       if (h.area !== area.id) setAreaId(h.area);
       return;
     }
-    if (h.area !== area.id) {
-      pendingPick.current = h;
-      setAreaId(h.area);
+    if (h.area !== area.id || loading || loadedArea !== area.id) {
+      pendingPick.current = h; // 지도가 아직 뜨는 중이면(첫 화면에서 바로 옴) 다 뜬 다음에
+      if (h.area !== area.id) setAreaId(h.area);
       return;
     }
     applyPick(h);

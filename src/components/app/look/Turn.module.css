@@ -1,0 +1,34 @@
+.fig {
+  width: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+/* 아직 안 가 본 곳: 색을 빼고 밝힌 석고 모형 */
+.raw {
+  filter: grayscale(1) contrast(0.42) brightness(1.62);
+}
+.turn {
+  position: relative;
+}
+.can {
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.can:active {
+  cursor: grabbing;
+}
+.can i {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  background-size: 600% 400%;
+  background-repeat: no-repeat;
+}
+.can[data-on] i {
+  visibility: visible;
+}
+.can[data-on] img {
+  visibility: hidden;
+}

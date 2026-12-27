@@ -1,0 +1,54 @@
+.pick {
+  padding: 32px var(--side) 12px;
+}
+.pick h2 {
+  font: 700 23px/1.2 var(--head);
+}
+.pick > p {
+  margin-top: 6px;
+}
+.pick > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 16px;
+  margin-top: 18px;
+}
+.pick button {
+  align-self: start;
+}
+.pick img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 7;
+  object-fit: cover;
+  object-position: 50% 0;
+  border-radius: 14px;
+  outline: 1px solid rgb(0 0 0 / 0.16);
+  outline-offset: -1px;
+}
+.pick button[aria-pressed="true"] img {
+  outline: 4px solid currentColor;
+  outline-offset: 3px;
+}
+.pick b {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 18px;
+}
+.pick em {
+  margin-left: 8px;
+  font-style: normal;
+  font-size: 14px;
+  font-weight: 700;
+}
+.pick span {
+  display: block;
+  font-size: 15px;
+  line-height: 1.45;
+}
+@container (min-width: 760px) {
+  .pick > div {
+    grid-template-columns: repeat(4, 1fr);
+    max-width: 860px;
+  }
+}

@@ -1,9 +1,9 @@
-// 첫 방문 인트로를 보일지. 저장소: kqm-intro-v1. 링크(?area=·?pin=·#…)로 들어오면 인트로 없이 바로 그곳으로
+// 첫 방문 인트로를 보일지. 저장소: kqm-intro-v2. 링크(?area=·?pin=·#…)로 들어오면 인트로 없이 바로 그곳으로
 import { useSyncExternalStore } from "react";
 import { wantIntro } from "./introGate";
 
 export type IntroState = "ask" | "on" | "off";
-const KEY = "kqm-intro-v1";
+const KEY = "kqm-intro-v2";
 
 let state: IntroState = "ask";
 const subs = new Set<() => void>();

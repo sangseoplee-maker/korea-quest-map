@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import AppShell from "@/components/app/AppShell";
 import { introScript } from "@/lib/introGate";
 import { DICT, LOCALES, isLocale } from "@/lib/i18n";
+import { lookScript } from "@/lib/lookScript";
 
 export const dynamicParams = false;
 
@@ -22,8 +23,8 @@ export default async function Page({ params }: PageProps<"/[locale]/app">) {
   if (!isLocale(locale)) notFound();
   return (
     <>
-      {/* 첫 방문이면 화면 프로그램을 다 받기 전부터 인트로 첫 그림이 보이게 */}
-      <script dangerouslySetInnerHTML={{ __html: introScript() }} />
+      {/* 화면 프로그램을 다 받기 전부터: 고른 화면 디자인으로, 첫 방문이면 첫 화면까지 보이게 */}
+      <script dangerouslySetInnerHTML={{ __html: lookScript() + introScript() }} />
       <AppShell locale={locale} />
     </>
   );

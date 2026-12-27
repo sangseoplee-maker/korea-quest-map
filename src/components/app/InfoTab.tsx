@@ -3,13 +3,14 @@
 // 실제 자료만 씀. 사진은 한국관광공사 사진 주소(lib/photos.ts)
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { loadTourPlaces, newSince, type TourPlace } from "@/components/map/areaData";
-import { AREAS, getArea } from "@/lib/areas";
-import { CITIES, cityOf } from "@/lib/cities";
+import { getArea } from "@/lib/areas";
+import { cityOf } from "@/lib/cities";
 import type { AnyCourse } from "@/lib/courses";
 import { cgLevel, fetchCityLive, type CityItem } from "@/lib/cityLive";
 import { TALK_LANGS, talkSites, type TalkLang } from "@/lib/communities";
 import { eventPlace, eventTitle, isOn, loadEvents, realmLabel, todayKST, type CultureEvent } from "@/lib/events";
 import { LEGACY_NAME, LEGACY_ORDER, loadLegacy, type LegacySpot } from "@/lib/legacy";
+import { useLook } from "@/lib/look";
 import { loadMichelin, type MichelinSpot } from "@/lib/michelin";
 import { photoOf } from "@/lib/photos";
 import { PLACES, type Category } from "@/lib/places";
@@ -21,6 +22,9 @@ import { DayRoute } from "./DayRoute";
 import { useDetail } from "./Detail";
 import type { PlaceRef } from "./links";
 import { LocalTipsBox } from "./LocalTipsBox";
+import { AreaSelect } from "./look/AreaSelect";
+import { Hero } from "./look/Hero";
+import { useSkin } from "./look/skin";
 import { Photo } from "./Photo";
 import { distM } from "./route";
 import { Seg } from "./Seg";
@@ -58,7 +62,7 @@ export default function InfoTab({
   postCount?: (r: PlaceRef) => number;
   openPosts?: (r: PlaceRef) => void;
 }) {
-  const { l, t, v } = useUi();
+  const { l, t, v } = useUi(), look = useLook(), skin = useSkin();
   const detail = useDetail();
   const [wx, setWx] = useState<WeatherData | null>(null);
   const [events, setEvents] = useState<CultureEvent[] | null>(null);
@@ -175,6 +179,7 @@ export default function InfoTab({
   const openEvent = (e: CultureEvent, el: HTMLElement) => {
     const title = eventTitle(e, l);
     detail.open({
+      ...skin(area),
       src: el.querySelector<HTMLElement>("[data-im]"),
       label: title,
       img: e.img,
@@ -207,6 +212,7 @@ export default function InfoTab({
   };
   const openPlace = (p: (typeof PLACES)[number], el: HTMLElement) =>
     detail.open({
+      ...skin(p.id, pickL(p.name, l)),
       src: el.querySelector<HTMLElement>("[data-im]"),
       label: pickL(p.name, l),
       img: photoOf(p.id),
@@ -222,8 +228,11 @@ export default function InfoTab({
   const title = areaTitle(pickL(ar.name, l), l), cut = Math.max(title.lastIndexOf(" "), title.lastIndexOf("、")) + 1;
 
   return (
-    <div className={u.scroll} data-scroll>
-      <div className={u.top}>
+    <div className={`${u.scroll} ${s.page}`} data-scroll>
+      {look === "mix" || look === "line" ? (
+        <Hero look={look} area={area} setArea={setArea} wx={w ? `${t.wx[w.weather]}${w.tmp != null ? ` ${w.tmp}°` : ""}, ${t.dust} ${t.dustLv[w.dust] ?? t.dustLv[1]}` : ""} />
+      ) : (
+      <div className={u.top} data-clear>
         <h1 className={`${u.h1} ${s.where}`}>
           {title.slice(0, cut)}
           {/* 화살표가 혼자 다음 줄로 떨어지지 않게 끝 낱말과 묶음 */}
@@ -233,17 +242,7 @@ export default function InfoTab({
               <path d="M3 5.5l5 5 5-5" />
             </svg>
           </span>
-          <select value={area} onChange={(e) => setArea(e.target.value)} aria-label={v.pickArea}>
-            {CITIES.map((c) => (
-              <optgroup key={c.id} label={c.name[l]}>
-                {AREAS.filter((x) => cityOf(x) === c.id).map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {pickL(x.name, l)}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
+          <AreaSelect area={area} setArea={setArea} />
         </h1>
         {w && (
           <p className={s.wx}>
@@ -254,6 +253,7 @@ export default function InfoTab({
           </p>
         )}
       </div>
+      )}
 
       {near && near.area === area && (
         <section className={s.near}>

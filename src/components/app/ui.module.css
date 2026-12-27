@@ -12,7 +12,9 @@
   --io: cubic-bezier(0.77, 0, 0.175, 1);
   --sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --head: "Hahmlet", "Nanum Myeongjo", serif;
-  --body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --body:
+    "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui,
+    sans-serif;
   --safe: env(safe-area-inset-top, 0px);
   --tabh: calc(62px + env(safe-area-inset-bottom, 0px));
   --side: 20px;
@@ -27,11 +29,13 @@
 }
 .shell:lang(zh) {
   --head: "Noto Serif SC", "Songti SC", serif;
-  --body: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --body:
+    "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
 }
 .shell:lang(ja) {
   --head: "Shippori Mincho", "Hiragino Mincho ProN", serif;
-  --body: "IBM Plex Sans JP", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  --body:
+    "IBM Plex Sans JP", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
 }
 /* 새 화면 안쪽만 (지도에는 닿지 않게 .ui 아래에서만) */
 .ui {
@@ -89,7 +93,9 @@
   inset: 0 0 var(--tabh) 0;
   overflow: hidden;
   background: #bfe4f7;
-  transform: translateZ(0); /* 지도 화면의 position:fixed를 이 상자 안으로 가둠 */
+  transform: translateZ(
+    0
+  ); /* 지도 화면의 position:fixed를 이 상자 안으로 가둠 */
 }
 .land {
   animation: land 0.7s var(--out);
@@ -620,7 +626,8 @@
   .shell .ui *,
   .shell .ui *::before,
   .shell .ui *::after {
-    transition-property: opacity, visibility, color, background-color !important;
+    transition-property:
+      opacity, visibility, color, background-color !important;
   }
   .land {
     animation: none;
@@ -639,6 +646,593 @@
   @keyframes toast {
     from {
       opacity: 0;
+    }
+  }
+}
+
+/* ════ 고른 화면 디자인 (lib/look.ts). 처음 디자인(basic)은 위에 적은 그대로 ════ */
+.shell {
+  --shead: "Gowun Batang", "Noto Serif KR", serif;
+  --sbody: "Gowun Dodum", "Noto Sans KR", sans-serif;
+}
+.shell:lang(zh) {
+  --shead: "Noto Serif SC", "Songti SC", serif;
+  --sbody: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+.shell:lang(ja) {
+  --shead: "Zen Old Mincho", "Hiragino Mincho ProN", serif;
+  --sbody: "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+}
+/* 지도에는 새 색·글꼴이 닿지 않게 */
+:global(html[data-kqm-look]) .map {
+  --ink: #16213a;
+  --mu: #56617a;
+  --line: #dfe4ec;
+  --inju: #cf2f2a;
+  --ok: #cbe6e1;
+  --jjok: #1b3f86;
+  color: #16213a;
+}
+
+/* ── 추천: 모형 ── 흰 바탕에 검정, 장소마다 색 하나, 아주 굵은 제목 */
+:global(html[data-kqm-look="mix"]) .shell {
+  --ink: #000;
+  --mu: #555;
+  --line: #d9d9d9;
+  --inju: #000;
+  --jjok: #0b70a8;
+  --jjok2: #000;
+  --ok: #f2b705;
+  --tabh: calc(66px + env(safe-area-inset-bottom, 0px));
+  --head: "Gasoek One", "Noto Sans KR", sans-serif;
+  --body:
+    "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui,
+    sans-serif;
+  /* 제목 글꼴은 굵기가 하나뿐이라 억지로 더 굵게 만들지 않게 */
+  font-synthesis: none;
+}
+:global(html[data-kqm-look="mix"]) .shell:lang(zh) {
+  --head: "Noto Sans SC", "PingFang SC", sans-serif;
+  --hw: 900;
+  --body:
+    "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+:global(html[data-kqm-look="mix"]) .shell:lang(ja) {
+  --head: "Dela Gothic One", "Noto Sans JP", sans-serif;
+  --body: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+}
+:global(html[data-kqm-look="mix"]) {
+  .tabs {
+    border: 0;
+  }
+  .tabs svg {
+    display: none;
+  }
+  .tabs button {
+    font-size: 16px;
+    font-weight: 700;
+    color: #595959;
+    padding-bottom: 12px;
+  }
+  .tabs:lang(en) button {
+    font-size: 15px;
+  }
+  .tabs button[aria-current="page"] {
+    color: #000;
+  }
+  /* 고른 것이 하얀 받침 위에 섬 */
+  .tabs > i {
+    top: auto;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    height: 9px;
+  }
+  .tabs > i::before {
+    width: 72%;
+    height: 9px;
+    background: #000;
+    clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%);
+  }
+  .cta,
+  .toast {
+    border-radius: 0;
+  }
+  .sec {
+    font-size: 27px;
+    padding-top: 42px;
+  }
+  .h1 {
+    font-size: 34px;
+  }
+  :where(.view, .detail) .seg {
+    gap: 20px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+  :where(.view, .detail) .seg > [data-lit] {
+    display: none;
+  }
+  :where(.view, .detail) .seg button {
+    min-height: 48px;
+    padding: 0;
+    font: var(--hw, 400) 19px/1 var(--head);
+    color: inherit;
+    opacity: 0.66;
+    border-bottom: 7px solid transparent;
+  }
+  :where(.view, .detail) .seg:lang(zh) button {
+    font-weight: 900;
+  }
+  :where(.view, .detail) .seg button[aria-pressed="true"] {
+    opacity: 1;
+    border-color: currentColor;
+  }
+  .line > [data-lit] {
+    height: 7px;
+  }
+  .line button {
+    min-height: 52px;
+    font-weight: 700;
+    font-size: 17px;
+  }
+  /* 자세히: 장소 색 위에 */
+  .detail[data-hue] {
+    --ink: var(--t);
+    --mu: var(--t);
+    --line: currentColor;
+    color: var(--t);
+  }
+  .detail[data-hue] .detailBg {
+    background: var(--c);
+  }
+  .detail[data-hue] .plate {
+    background: #fff;
+    color: #000;
+  }
+  .detail[data-hue] .cta {
+    background: #fff;
+    color: #000;
+  }
+  .detail[data-hue] .line2 {
+    background: none;
+    color: inherit;
+    box-shadow: inset 0 0 0 2px currentColor;
+  }
+  .detail[data-hue] .close {
+    color: #000;
+    border-radius: 0;
+  }
+  .dtx h2 {
+    font-size: 36px;
+    line-height: 1.12;
+  }
+}
+
+/* ── 노선 ── 흰 바탕, 굵은 고딕, 색은 노선에만 */
+:global(html[data-kqm-look="line"]) .shell {
+  --ink: #000;
+  --mu: #444;
+  --line: #d4d4d4;
+  --inju: #000;
+  --jjok: #0a5cc0;
+  --jjok2: #084a9c;
+  --ok: #fde2d3;
+  --tabh: calc(78px + env(safe-area-inset-bottom, 0px));
+  --head: "Gothic A1", "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+  --body: var(--head);
+}
+:global(html[data-kqm-look="line"]) .shell:lang(zh) {
+  --head: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+:global(html[data-kqm-look="line"]) .shell:lang(ja) {
+  --head: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", sans-serif;
+}
+:global(html[data-kqm-look="line"]) {
+  .ui {
+    --body: var(--head);
+  }
+  .tabs {
+    border: 0;
+  }
+  .tabs svg {
+    display: none;
+  }
+  /* 메뉴도 노선 하나, 역 넷 */
+  .tabs::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 20px;
+    height: 8px;
+    background: #000;
+  }
+  .tabs button {
+    position: relative;
+    align-content: start;
+    gap: 8px;
+    padding-top: 15px;
+    font-size: 15px;
+    color: #000;
+  }
+  .tabs button::before {
+    content: "";
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    border: 4px solid #000;
+  }
+  .tabs button[aria-current="page"] {
+    font-weight: 900;
+    color: #000;
+  }
+  .tabs > i {
+    top: 14px;
+    height: 20px;
+    z-index: 1;
+    pointer-events: none;
+    transition-duration: 0.34s;
+  }
+  .tabs > i::before {
+    width: 38px;
+    height: 20px;
+    border-radius: 7px;
+    background:
+      repeating-linear-gradient(90deg, #fff 0 7px, transparent 7px 10.5px) 5px
+        5px / 28px 8px no-repeat,
+      #f0661a;
+    box-shadow: 0 0 0 3px #fff;
+  }
+  .cta {
+    border-radius: 25px;
+    font-weight: 900;
+  }
+  .line2 {
+    box-shadow: inset 0 0 0 4px #000;
+  }
+  .h1,
+  .sec,
+  .dtx h2 {
+    font-weight: 900;
+    letter-spacing: -0.03em;
+  }
+  .h1 {
+    font-size: 31px;
+  }
+  .sec {
+    font-size: 26px;
+    padding-top: 42px;
+  }
+  .line > [data-lit] {
+    height: 8px;
+    background: #f0661a;
+  }
+  .line button {
+    min-height: 54px;
+    font-size: 17px;
+  }
+  .line button[aria-pressed="true"] {
+    font-weight: 900;
+  }
+  .dtx h2 {
+    font-size: 38px;
+    line-height: 1.15;
+  }
+  .plate {
+    font-weight: 900;
+  }
+}
+
+/* ── 하늘 ── 바탕색이 시각을 따라감(--g, look/SkyScene.tsx) */
+:global(html[data-kqm-look="sky"]) .shell {
+  --g: #46568f;
+  --h: #e5b7a5;
+  --night: 0;
+  --ink: #fff;
+  --mu: rgb(255 255 255 / 0.86);
+  --line: rgb(255 255 255 / 0.32);
+  --inju: #fff;
+  --jjok: rgb(255 255 255 / 0.18);
+  --jjok2: rgb(255 255 255 / 0.16);
+  --ok: #ffe9b0;
+  --tabh: calc(68px + env(safe-area-inset-bottom, 0px));
+  --head: var(--shead);
+  --body: var(--sbody);
+  background: var(--g);
+}
+:global(html[data-kqm-look="sky"]) {
+  .ui {
+    --head: var(--shead);
+    --body: var(--sbody);
+    font-size: 17px;
+  }
+  .view,
+  .detailBg {
+    background: none;
+    color: #fff;
+  }
+  .detailBg {
+    background: var(--g);
+  }
+  .detail {
+    color: #fff;
+  }
+  .tabs {
+    background: var(--g);
+    border: 0;
+    color: #fff;
+  }
+  .tabs::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 2px;
+    background: #fff;
+    opacity: 0.34;
+  }
+  .tabs svg {
+    display: none;
+  }
+  .tabs button {
+    font: 700 17px/1.2 var(--head);
+    color: #fff;
+    opacity: 0.82;
+  }
+  .tabs:lang(en) button {
+    font-size: 16px;
+  }
+  .tabs button[aria-current="page"] {
+    color: #fff;
+    opacity: 1;
+  }
+  /* 지평선에 뜬 불빛 */
+  .tabs > i {
+    top: -8px;
+    height: 18px;
+  }
+  .tabs > i::before {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #ffe9b0;
+    box-shadow: 0 0 18px 6px rgb(255 226 160 / 0.5);
+  }
+  .cta,
+  .dark {
+    background: #fff;
+    color: #000;
+    border-radius: 26px;
+    font-family: var(--head);
+  }
+  .line2 {
+    background: none;
+    color: #fff;
+    box-shadow: inset 0 0 0 2px #fff;
+  }
+  .toast {
+    background: #fff;
+    color: #000;
+  }
+  .close {
+    color: #000;
+  }
+  .h1,
+  .top {
+    text-shadow: 0 1px 12px rgb(0 0 0 / 0.42);
+  }
+  .h1 {
+    font-size: 32px;
+  }
+  .sec {
+    font-size: 26px;
+    padding-top: 40px;
+  }
+  :where(.view, .detail) .seg {
+    background: rgb(255 255 255 / 0.18);
+  }
+  :where(.view, .detail) .seg > [data-lit] {
+    background: #fff;
+    color: #000;
+  }
+  :where(.view, .detail) .seg button {
+    color: #fff;
+  }
+  .line button {
+    font: 700 17px/1.2 var(--head);
+    color: #fff;
+    opacity: 0.8;
+  }
+  .line button[aria-pressed="true"] {
+    color: #fff;
+    opacity: 1;
+  }
+  .plate {
+    background: rgb(255 255 255 / 0.18);
+  }
+  .tone_ask,
+  .tone_plain,
+  .tone_meet,
+  .tone_event {
+    background: rgb(255 255 255 / 0.2);
+    color: #fff;
+  }
+  .hero:not(.heroFit) {
+    -webkit-mask: linear-gradient(#000 70%, transparent);
+    mask: linear-gradient(#000 70%, transparent);
+  }
+  .dtx h2 {
+    font-size: 36px;
+  }
+  :where(.ui) :where(option, optgroup) {
+    color: #000;
+  }
+}
+
+:is(
+  :global(html[data-kqm-look="mix"]),
+  :global(html[data-kqm-look="line"]),
+  :global(html[data-kqm-look="sky"])
+) {
+  .tabs button {
+    white-space: nowrap;
+  }
+  .h1:lang(en) {
+    font-size: min(30px, 7.2cqw);
+  }
+}
+/* 좁은 전화기 */
+@container (max-width: 375px) {
+  :is(
+    :global(html[data-kqm-look="mix"]),
+    :global(html[data-kqm-look="line"]),
+    :global(html[data-kqm-look="sky"])
+  ) {
+    .tabs button,
+    .tabs:lang(en) button {
+      font-size: 13px;
+    }
+    .h1 {
+      font-size: 27px;
+    }
+    .h1:lang(en) {
+      font-size: 21px;
+    }
+  }
+  :global(html[data-kqm-look="sky"]) .top[data-clear] {
+    flex-wrap: wrap;
+    gap: 2px 14px;
+  }
+}
+
+@container (min-width: 760px) {
+  :global(html[data-kqm-look="mix"]) {
+    .map,
+    .view {
+      inset: 0 0 0 132px;
+    }
+    .tabs {
+      width: 132px;
+      grid-auto-rows: 84px;
+    }
+    .tabs button {
+      font-size: 18px;
+    }
+    .tabs:lang(en) button {
+      font-size: 17px;
+    }
+    .tabs > i {
+      width: 100%;
+      height: 84px;
+      top: calc(50% - 42px * var(--n, 4));
+      bottom: auto;
+      right: 0;
+      transform: translateY(calc(var(--i, 0) * 100%));
+    }
+    .tabs > i::before {
+      width: 84px;
+      height: 9px;
+      margin: 0 auto;
+      transform: translateY(60px);
+    }
+    .h1 {
+      font-size: 46px;
+    }
+    .sec {
+      font-size: 32px;
+    }
+    .dtx h2 {
+      font-size: 48px;
+    }
+  }
+  /* 노선: 위쪽 노선이 메뉴 */
+  :global(html[data-kqm-look="line"]) {
+    .map,
+    .view {
+      inset: 86px 0 0;
+    }
+    .tabs {
+      inset: 0 0 auto;
+      width: auto;
+      height: 86px;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      grid-auto-rows: auto;
+      align-content: stretch;
+    }
+    .tabs button {
+      font-size: 17px;
+    }
+    .tabs > i {
+      width: calc(100% / var(--n, 4));
+      height: 20px;
+      top: 14px;
+      left: 0;
+      right: auto;
+      transform: translateX(calc(var(--i, 0) * 100%));
+    }
+    .tabs > i::before {
+      width: 38px;
+      height: 20px;
+      margin: auto;
+    }
+    .ui {
+      --side: 56px;
+    }
+    .h1 {
+      font-size: 48px;
+    }
+    .sec {
+      font-size: 32px;
+    }
+    .dtx h2 {
+      font-size: 50px;
+    }
+  }
+  :global(html[data-kqm-look="sky"]) {
+    .map,
+    .view {
+      inset: 0 0 0 124px;
+    }
+    .tabs {
+      width: 124px;
+    }
+    .tabs::before {
+      left: auto;
+      right: 0;
+      width: 2px;
+      height: 100%;
+    }
+    .tabs button {
+      font-size: 19px;
+    }
+    .tabs > i {
+      width: 18px;
+      height: 84px;
+      top: calc(50% - 42px * var(--n, 4));
+      left: auto;
+      right: -8px;
+      transform: translateY(calc(var(--i, 0) * 100%));
+    }
+    .tabs > i::before {
+      width: 18px;
+      height: 18px;
+      margin: 33px 0;
+    }
+    .h1 {
+      font-size: 46px;
+    }
+    .sec {
+      font-size: 32px;
+    }
+    .dtx h2 {
+      font-size: 48px;
+    }
+    .hero:not(.heroFit) {
+      -webkit-mask: linear-gradient(90deg, #000 78%, transparent);
+      mask: linear-gradient(90deg, #000 78%, transparent);
     }
   }
 }
