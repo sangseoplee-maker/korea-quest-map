@@ -62,6 +62,7 @@
 
 ## GitHub Actions
 - deploy.yml: main 푸시·데이터 갱신 후 자동 배포 (수동: Actions › Deploy to GitHub Pages › Run workflow)
+- deploy-cloudflare.yml: 같은 때 Cloudflare Workers(정적 파일, `wrangler.jsonc`·`cloudflare/_headers`)에도 올림. 비밀값 `CLOUDFLARE_API_TOKEN`·`CLOUDFLARE_ACCOUNT_ID`가 없으면 건너뜀. 옮기는 차례와 본 주소를 바꿀 때 할 일은 `docs/cloudflare.md`
 - build-places(하루 2번, TourAPI) · build-events(3시간) · build-areas(areas.json 바뀌면) · build-venues · build-city-places(주 1회, 서울 실시간 도시데이터 장소 + SEOUL_KEY를 OIDC로 citylive에 전달)
 - 카페(☕)는 먹거리와 따로: 관광공사 cat3 A05020900(build-places), 카카오 CE7, 이름 규칙 `CAFE_NAME`(places.ts). 미쉐린·먹자골목은 먹거리 그대로
 - build-cafes(주 1회, 번역 키 사용): OSM 카페·빵집(프랜차이즈·스터디카페 제외, 지역당 45곳) → `public/cafes.json`, 외국어 이름은 OSM → `src/data/cafeNames.mjs`(직접 옮긴 이름) → DeepL/Google(키 있을 때) → 영어 로마자. 새 카페는 report의 romanized 목록을 보고 cafeNames에 보충

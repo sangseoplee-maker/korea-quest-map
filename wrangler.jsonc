@@ -1,0 +1,15 @@
+// Cloudflare Workers 정적 파일 배포 설정. 서버 코드 없이 out/ 폴더만 올림 (.github/workflows/deploy-cloudflare.yml)
+// 올리기: npm run build → cp cloudflare/_headers out/ → npx wrangler deploy
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "seoul-quest-map",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./out",
+    // /ko/app → /ko/app/ (GitHub Pages와 같은 주소 꼴)
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
