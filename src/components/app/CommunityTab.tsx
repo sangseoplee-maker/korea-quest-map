@@ -16,6 +16,7 @@ import { Talks } from "./look/Talks";
 import { modelOf } from "./look/models";
 import { useSkin } from "./look/skin";
 import { Photo } from "./Photo";
+import { PhotoCredits } from "./ShotNote";
 import { isSample, postPhotos, postRef, usePosts } from "./posts";
 import { calm, IO, OUT, play, SHEET } from "./motion";
 import { Roll, Seg, X } from "./Seg";
@@ -182,9 +183,7 @@ export default function CommunityTab({
       </Wall>
       )}
       {list.length === 0 && <p className={`${u.pad} ${s.empty}`}>{about ? t.emptyAbout(aboutName) : t.empty}</p>}
-      <p className={`${u.fine} ${u.pad} ${s.sample}`}>
-        {v.sample} {v.photoBy}
-      </p>
+      <PhotoCredits className={s.sample} before={v.sample} />
       </div>
 
       <button ref={fab} type="button" className={`${s.fab} ${u.press}`} aria-label={t.write} onClick={() => need(() => setWrite({ kind: kind === "all" ? "review" : kind, place: about }))}>

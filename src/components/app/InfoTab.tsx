@@ -1,6 +1,6 @@
 "use client";
 // 관광정보 탭: 하루 노선 → 지금(붐빔·행사) → 가 볼 곳 → 이름난 식당 → 세계 게시판 → 동네 사람 → 새로 생긴 곳
-// 실제 자료만 씀. 사진은 한국관광공사 사진 주소(lib/photos.ts)
+// 실제 자료만 씀. 사진은 lib/photos.ts(관광공사 주소 + 자유 이용 사진)
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { loadTourPlaces, newSince, type TourPlace } from "@/components/map/areaData";
 import { getArea } from "@/lib/areas";
@@ -12,7 +12,7 @@ import { eventPlace, eventTitle, isOn, loadEvents, realmLabel, todayKST, type Cu
 import { LEGACY_NAME, LEGACY_ORDER, loadLegacy, type LegacySpot } from "@/lib/legacy";
 import { useLook } from "@/lib/look";
 import { loadMichelin, type MichelinSpot } from "@/lib/michelin";
-import { photoOf } from "@/lib/photos";
+import { eventPhoto, photoNote, photoOf } from "@/lib/photos";
 import { PLACES, type Category } from "@/lib/places";
 import { currentWeather, loadWeather, type WeatherData } from "@/lib/weather";
 import CalendarAdd from "../CalendarAdd";
@@ -26,6 +26,7 @@ import { AreaSelect } from "./look/AreaSelect";
 import { Hero } from "./look/Hero";
 import { useSkin } from "./look/skin";
 import { Photo } from "./Photo";
+import { PhotoCredits } from "./ShotNote";
 import { distM } from "./route";
 import { Seg } from "./Seg";
 import { placeFocus, type Focus } from "./shared";
@@ -88,7 +89,7 @@ export default function InfoTab({
     () =>
       (events ?? [])
         .filter((e) => e.area === area && e.e >= today && e.s <= week)
-        .sort((x, y) => Number(isOn(y, today)) - Number(isOn(x, today)) || Number(!!y.img) - Number(!!x.img) || (x.src === "seoul" ? -1 : 0) - (y.src === "seoul" ? -1 : 0) || x.e.localeCompare(y.e))
+        .sort((x, y) => Number(isOn(y, today)) - Number(isOn(x, today)) || Number(!!y.img && !y.pic) - Number(!!x.img && !x.pic) || (x.src === "seoul" ? -1 : 0) - (y.src === "seoul" ? -1 : 0) || x.e.localeCompare(y.e))
         .slice(0, 12),
     [events, area, today, week],
   );
@@ -117,13 +118,14 @@ export default function InfoTab({
       ].slice(0, 6),
     };
   }, [eat, ar.bbox, area, l, v]);
+  // 새로 생긴 곳: 사진 있는 곳은 사진으로 먼저, 모자라면 이름만
   const fresh = useMemo(
     () =>
       tour.area === area
         ? tour.list
             .map((x) => ({ x, d: newSince(x) }))
             .filter((x) => x.d)
-            .sort((x, y) => y.d!.localeCompare(x.d!))
+            .sort((x, y) => Number(!!y.x.img) - Number(!!x.x.img) || y.d!.localeCompare(x.d!))
             .slice(0, 6)
         : [],
     [tour, area],
@@ -132,14 +134,14 @@ export default function InfoTab({
   // 지도에서 넘어온 장소 둘레 (1.2km 안)
   const at = near && near.area === area && near.lat != null && near.lon != null ? { lat: near.lat, lon: near.lon } : null;
   const mStr = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10}m` : `${(m / 1000).toFixed(1)}km`);
-  const nearList: { id: string; name: string; sub: string; img?: string; go: () => void }[] = useMemo(() => {
+  const nearList: { id: string; name: string; sub: string; img?: string; back?: string; go: () => void }[] = useMemo(() => {
     if (!at || !near) return [];
     const E = (events ?? [])
       .filter((e) => e.lat && e.lon && e.e >= today && e.s <= week && distM(at, { lat: e.lat, lon: e.lon }) < 1200)
       .map((e) => ({ e, d: distM(at, { lat: e.lat!, lon: e.lon! }) }))
       .sort((x, y) => Number(isOn(y.e, today)) - Number(isOn(x.e, today)) || x.d - y.d)
       .slice(0, 3)
-      .map(({ e, d }) => ({ id: `ev-${e.id}`, name: eventTitle(e, l), sub: `${isOn(e, today) ? v.until(e.e, days(today, e.e)) : v.from(e.s)}, ${mStr(d)}`, img: e.img, go: () => goMap({ id: `ev-${e.id}`, area: e.area ?? area, lat: e.lat!, lon: e.lon!, name: eventTitle(e, l) }) }));
+      .map(({ e, d }) => ({ id: `ev-${e.id}`, name: eventTitle(e, l), sub: `${isOn(e, today) ? v.until(e.e, days(today, e.e)) : v.from(e.s)}, ${mStr(d)}`, img: e.img, back: eventPhoto(e).img, go: () => goMap({ id: `ev-${e.id}`, area: e.area ?? area, lat: e.lat!, lon: e.lon!, name: eventTitle(e, l) }) }));
     const P = PLACES.filter((p) => p.id !== near.id && p.name.ko !== near.name)
       .map((p) => ({ p, d: distM(at, p) }))
       .filter((x) => x.d < 1200)
@@ -182,7 +184,8 @@ export default function InfoTab({
       ...skin(area),
       src: el.querySelector<HTMLElement>("[data-im]"),
       label: title,
-      img: e.img,
+      img: e.pic ? undefined : e.img,
+      back: eventPhoto(e),
       tone: "event",
       poster: true,
       body: (
@@ -216,6 +219,7 @@ export default function InfoTab({
       src: el.querySelector<HTMLElement>("[data-im]"),
       label: pickL(p.name, l),
       img: photoOf(p.id),
+      note: photoNote(p.id),
       body: (
         <>
           <h2>{pickL(p.name, l)}</h2>
@@ -270,7 +274,7 @@ export default function InfoTab({
               {nearList.map((x) => (
                 <button type="button" key={x.id} className={u.press} onClick={x.go}>
                   <span className={s.nearIm}>
-                    <Photo src={x.img} name={x.name} tone="#0f2752" />
+                    <Photo src={x.img} back={x.back} name={x.name} tone="#0f2752" />
                   </span>
                   <b>{x.name}</b>
                   <span>{x.sub}</span>
@@ -306,7 +310,7 @@ export default function InfoTab({
             return (
               <button type="button" key={e.id} className={u.press} onClick={(x) => openEvent(e, x.currentTarget)}>
                 <span className={s.poster} data-im>
-                  <Photo src={e.img} name={eventTitle(e, l)} />
+                  <Photo src={e.img} back={eventPhoto(e).img} name={eventTitle(e, l)} />
                 </span>
                 <b>{eventTitle(e, l)}</b>
                 <span className={run && left <= 2 ? s.soon : ""}>{run ? v.until(e.e, left) : v.from(e.s)}</span>
@@ -404,8 +408,21 @@ export default function InfoTab({
       {fresh.length > 0 && (
         <section>
           <h2 className={u.sec}>{v.freshH}</h2>
+          {fresh[0].x.img && (
+            <div className={`${u.rail} ${s.freshPic}`}>
+              {fresh.filter(({ x }) => x.img).map(({ x, d }) => (
+                <button type="button" key={x.id} className={u.press} onClick={() => goMap({ id: x.id, area, lat: x.lat, lon: x.lon, name: x.n.ko })}>
+                  <span className={s.shot}>
+                    <Photo src={x.img} name={pickL(x.n, l) || x.n.ko || ""} />
+                  </span>
+                  <b>{pickL(x.n, l) || x.n.ko}</b>
+                  <span>{v.from(d!)}</span>
+                </button>
+              ))}
+            </div>
+          )}
           <ul className={s.fresh}>
-            {fresh.map(({ x, d }) => (
+            {fresh.filter(({ x }) => !x.img).map(({ x, d }) => (
               <li key={x.id}>
                 <button type="button" className={u.press} onClick={() => goMap({ id: x.id, area, lat: x.lat, lon: x.lon, name: x.n.ko })}>
                   <b>{pickL(x.n, l) || x.n.ko}</b>
@@ -416,7 +433,7 @@ export default function InfoTab({
           </ul>
         </section>
       )}
-      <p className={`${u.fine} ${u.pad} ${s.credit}`}>{v.photoBy}</p>
+      <PhotoCredits className={s.credit} />
     </div>
   );
 }

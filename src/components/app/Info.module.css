@@ -445,6 +445,27 @@
 }
 
 /* 새로 생긴 곳 */
+.freshPic {
+  gap: 12px;
+  align-items: flex-start;
+}
+.freshPic button {
+  flex: none;
+  width: 158px;
+  scroll-snap-align: start;
+}
+.freshPic b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.35;
+  margin-top: 8px;
+}
+.freshPic button > span:last-child {
+  font-size: 14px;
+  color: var(--mu);
+}
 .fresh {
   margin-inline: var(--side);
 }

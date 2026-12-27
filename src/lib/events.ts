@@ -1,6 +1,7 @@
 import { dataFetch } from "@/lib/offline";
 import venuesJson from "@/data/venues.json";
 import type { L10n, Locale } from "./i18n";
+import { eventPhoto } from "./photos";
 import type { LandmarkKind } from "./places";
 
 export type VenueKind = "museum" | "gallery" | "concert" | "theater";
@@ -32,6 +33,8 @@ export interface CultureEvent {
   lat?: number;
   lon?: number;
   img?: string;
+  /** 포스터가 없어 장소 사진을 넣은 것 */
+  pic?: boolean;
   url?: string;
   price?: string;
   venue?: string;
@@ -47,13 +50,16 @@ export const VENUE_ICON: Record<VenueKind, string> = {
   theater: "🎭",
 };
 
+/** 포스터가 없는 행사에는 장소 사진 */
+export const withPhoto = (e: CultureEvent): CultureEvent => (e.img ? e : { ...e, img: eventPhoto(e).img, pic: true });
+
 const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";
 
 export async function loadEvents(): Promise<CultureEvent[]> {
   try {
     const res = await dataFetch(`/events.json?v=${VER}`);
     if (!res.ok) return [];
-    return ((await res.json()) as { events?: CultureEvent[] }).events ?? [];
+    return (((await res.json()) as { events?: CultureEvent[] }).events ?? []).map(withPhoto);
   } catch {
     return [];
   }

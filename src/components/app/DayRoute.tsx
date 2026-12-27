@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getArea } from "@/lib/areas";
 import type { AnyCourse } from "@/lib/courses";
 import type { DayPlan, PlanStep } from "@/lib/dayPlans";
-import { photoOf } from "@/lib/photos";
+import { photoNote, photoOf } from "@/lib/photos";
 import { useLook } from "@/lib/look";
 import { PLACES } from "@/lib/places";
 import { pickL } from "./appText";
@@ -94,6 +94,7 @@ export function DayRoute({ area, wet, onDraw, acts }: { area: string; wet: boole
       src: el.querySelector<HTMLElement>("[data-im]"),
       label: x.name[l],
       img: photoOf(x.id),
+      note: photoNote(x.id),
       body: (
         <>
           <h2>{x.name[l]}</h2>

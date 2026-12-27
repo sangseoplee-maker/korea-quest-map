@@ -357,6 +357,29 @@
 .pad {
   padding-inline: var(--side);
 }
+/* 사진 밑 한 줄과 사진 출처 목록 */
+.shot {
+  display: grid;
+  gap: 2px;
+}
+.shot a,
+.credits a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.credits summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.credits li {
+  display: grid;
+  padding: 7px 0;
+  overflow-wrap: anywhere;
+}
 .row {
   display: flex;
   justify-content: space-between;

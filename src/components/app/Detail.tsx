@@ -2,7 +2,9 @@
 // 카드 → 자세히: 누른 그림이 그 자리에서 커져 상세 화면이 되고, 닫으면 제자리로 돌아감. 사진을 끌어내려도 닫힘.
 // 날아가는 그림은 크기(width·height)를 바꾸지 않고 transform + clip-path로만 움직여, 매 장면 다시 배치하지 않음
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import type { PhotoNote } from "@/lib/photos";
 import { Photo } from "./Photo";
+import { ShotNote } from "./ShotNote";
 import { X } from "./Seg";
 import { useAppText } from "./appText";
 import { calm, OUT, play, SHEET } from "./motion";
@@ -14,6 +16,10 @@ export interface DetailReq {
   src?: HTMLElement | null;
   label: string;
   img?: string;
+  /** 사진 밑에 적을 것 (다른 곳을 찍은 사진이면 무엇인지, 자유 이용 사진이면 작가) */
+  note?: PhotoNote;
+  /** 그림이 안 열리면 대신 보일 사진 */
+  back?: { img?: string; note?: PhotoNote };
   /** 사진이 없을 때의 색판 */
   tone?: Tone;
   /** 세로 포스터는 자르지 않고 통째로 */
@@ -88,6 +94,7 @@ function Layer({ req, onLeave, onGone, closerRef }: { req: DetailReq & { n: numb
   const root = useRef<HTMLDivElement>(null), bg = useRef<HTMLDivElement>(null), dt = useRef<HTMLDivElement>(null), hero = useRef<HTMLDivElement>(null), x = useRef<HTMLButtonElement>(null);
   const busy = useRef(false), fly = useRef<{ el: HTMLElement; base: Box; k: number } | null>(null);
   const { src, fit, n } = req;
+  const [swapped, setSwapped] = useState(!req.img), note = swapped ? req.back?.note : req.note;
 
   const rel = (el: Element): Box => {
     const r = el.getBoundingClientRect(), a = root.current!.getBoundingClientRect();
@@ -243,11 +250,12 @@ function Layer({ req, onLeave, onGone, closerRef }: { req: DetailReq & { n: numb
       <div ref={bg} className={u.detailBg} />
       <div ref={dt} className={u.dt}>
         <div ref={hero} className={`${u.hero} ${fit ? u.heroFit : ""}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-          <Photo src={req.img} name={req.label} alt={req.label} className={req.tone ? u[`tone_${req.tone}`] : ""} />
+          <Photo src={req.img} back={req.back?.img} onBack={() => setSwapped(true)} name={req.label} alt={req.label} className={req.tone ? u[`tone_${req.tone}`] : ""} />
         </div>
         <div className={u.dtx}>
           {req.body}
           {req.more}
+          {note && <ShotNote note={note} />}
         </div>
       </div>
       <button ref={x} className={`${u.close} ${u.press} ${u.detailX}`} aria-label={t.close} onClick={close}>

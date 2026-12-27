@@ -1,0 +1,573 @@
+{
+ "files": {
+  "samcheong": {
+   "t": "Samcheong-dong.jpg",
+   "by": "travel oriented",
+   "lic": "CC BY-SA 2.0"
+  },
+  "gyeonghoeru": {
+   "t": "Gyeonghoeru (Royal Banquet Hall) at Gyeongbokgung Palace, Seoul.jpg",
+   "by": "Frank Schulenburg",
+   "lic": "CC BY-SA 4.0"
+  },
+  "buyongji": {
+   "t": "부용지와 주합루.jpg",
+   "by": "Story-grapher (sang hun kim)",
+   "lic": "CC BY-SA 4.0"
+  },
+  "magic-island": {
+   "t": "View of Seokchon Lake.jpg",
+   "by": "Simon Williams-Im",
+   "lic": "CC BY 2.0"
+  },
+  "peace-gate": {
+   "t": "Olympic Park Seoul 2005.jpg",
+   "by": "M.Öcalan",
+   "lic": "CC0"
+  },
+  "bukhansanseong": {
+   "t": "Bukhansanseong.jpg",
+   "by": "Lcarrion88",
+   "lic": "CC BY-SA 4.0"
+  },
+  "pungmul-market": {
+   "t": "KOCIS Korea SeoulFolkFleaMarket 05 (8641373011).jpg",
+   "by": "Korea.net / Korean Culture and Information Service",
+   "lic": "CC BY-SA 2.0"
+  },
+  "maebongsan": {
+   "t": "Maebongsan Observatory 1.jpg",
+   "by": "kallerna",
+   "lic": "CC BY-SA 4.0"
+  },
+  "noksapyeong": {
+   "t": "Noksapyeong Station (Seoul Subway Line 6) 20230430 009.jpg",
+   "by": "Mobius6",
+   "lic": "CC BY-SA 4.0"
+  },
+  "hangeul": {
+   "t": "Korea National Hangeul Museum 01 (15230814937).jpg",
+   "by": "Republic of Korea",
+   "lic": "CC BY-SA 2.0"
+  },
+  "kbs-hall": {
+   "t": "KBS홀 (여의공원로 13).jpg",
+   "by": "Narubaru7",
+   "lic": "CC BY 4.0"
+  },
+  "gwanghwamun-market": {
+   "t": "2022 광화문 마켓.jpg",
+   "by": "Smangelda",
+   "lic": "CC BY-SA 4.0"
+  },
+  "gwanghwamun-light": {
+   "t": "KOCIS Korea Gwanghwamun Light 04 (9517341206).jpg",
+   "by": "Korea.net / Korean Culture and Information Service",
+   "lic": "CC BY-SA 2.0"
+  },
+  "lantern": {
+   "t": "Lantern Sculptures at the 2019 Seoul Lantern Festival.jpg",
+   "by": "Ethan Doyle White",
+   "lic": "CC BY-SA 4.0"
+  },
+  "hannam": {
+   "t": "Hannam-dong, where art and culture meet - 5738843849.jpg",
+   "by": "Korea.net / Korean Culture and Information Service",
+   "lic": "CC BY-SA 2.0"
+  },
+  "bugundang": {
+   "t": "Itaewon history park 01.jpg",
+   "by": "슬라",
+   "lic": "CC BY-SA 4.0"
+  },
+  "jumunjin-beach": {
+   "t": "Jumunjin Beach 20220501 001.jpg",
+   "by": "Mobius6",
+   "lic": "CC BY-SA 4.0"
+  },
+  "hamhung-naengmyeon": {
+   "t": "Hamhung naengmyeon 20221209 001.jpg",
+   "by": "Mobius6",
+   "lic": "CC BY-SA 4.0"
+  },
+  "gamjatang": {
+   "t": "Gamja-tang 5.jpg",
+   "by": "travel oriented",
+   "lic": "CC BY-SA 2.0"
+  },
+  "badabuchae": {
+   "t": "투구바위(AMJ).jpg",
+   "by": "칼빈500",
+   "lic": "CC BY-SA 3.0"
+  },
+  "jukkumi": {
+   "t": "Jukkumi-gui.jpg",
+   "by": "Jumi Kang",
+   "lic": "CC0"
+  },
+  "gopchang": {
+   "t": "Makchang.jpg",
+   "by": "채지형",
+   "lic": "CC0"
+  },
+  "pajeon": {
+   "t": "Korean pancake-Pajeon-03.jpg",
+   "by": "Jun Ohwada",
+   "lic": "CC BY 2.0"
+  },
+  "bokguk": {
+   "t": "Korean soup-Bokguk-01.jpg",
+   "by": "creepyblues",
+   "lic": "CC BY 2.0"
+  },
+  "myeongtae": {
+   "t": "Dongtae-jjigae.jpg",
+   "by": "Chloe Lim",
+   "lic": "CC BY 2.0"
+  }
+ },
+ "spots": {
+  "samcheong": "samcheong",
+  "gyeonghoeru": "gyeonghoeru",
+  "buyongji": "buyongji",
+  "magic-island": "magic-island",
+  "peace-gate": "peace-gate",
+  "bukhansanseong": "bukhansanseong",
+  "pungmul-market": "pungmul-market",
+  "maebongsan-view": "maebongsan",
+  "noksapyeong-garden": "noksapyeong",
+  "v-hangeul": "hangeul",
+  "v-kbshall": "kbs-hall",
+  "ev:swf26-market": "gwanghwamun-market",
+  "ev:swf26-light-gwh": "gwanghwamun-light",
+  "ev:swf26-lantern": "lantern",
+  "hannam-street": "hannam",
+  "bugundang-park": "bugundang",
+  "t125699": "jumunjin-beach",
+  "fs-naengmyeon": "hamhung-naengmyeon",
+  "fs-gamjaguk": "gamjatang",
+  "badabuchae": "badabuchae",
+  "fs-jukkumi": "jukkumi",
+  "gombawi": "gopchang",
+  "fs-gopchang": "gopchang",
+  "fs-pajeon": "pajeon",
+  "samjeong-bok": "bokguk",
+  "ayajin": "myeongtae"
+ },
+ "of": {
+  "lwt-cinema": {
+   "ko": "롯데월드몰",
+   "en": "Lotte World Mall",
+   "zh": "乐天世界购物中心",
+   "ja": "ロッテワールドモール"
+  },
+  "lwt-dutyfree": {
+   "ko": "롯데월드몰",
+   "en": "Lotte World Mall",
+   "zh": "乐天世界购物中心",
+   "ja": "ロッテワールドモール"
+  },
+  "lwt-mart": {
+   "ko": "롯데월드몰",
+   "en": "Lotte World Mall",
+   "zh": "乐天世界购物中心",
+   "ja": "ロッテワールドモール"
+  },
+  "lwt-seoryeong": {
+   "ko": "롯데월드몰",
+   "en": "Lotte World Mall",
+   "zh": "乐天世界购物中心",
+   "ja": "ロッテワールドモール"
+  },
+  "lwt-cheeseroom": {
+   "ko": "롯데월드몰",
+   "en": "Lotte World Mall",
+   "zh": "乐天世界购物中心",
+   "ja": "ロッテワールドモール"
+  },
+  "lwt-haemok": {
+   "ko": "롯데월드몰",
+   "en": "Lotte World Mall",
+   "zh": "乐天世界购物中心",
+   "ja": "ロッテワールドモール"
+  },
+  "lwt-gordon": {
+   "ko": "롯데월드몰",
+   "en": "Lotte World Mall",
+   "zh": "乐天世界购物中心",
+   "ja": "ロッテワールドモール"
+  },
+  "lwt-samsam": {
+   "ko": "롯데월드몰",
+   "en": "Lotte World Mall",
+   "zh": "乐天世界购物中心",
+   "ja": "ロッテワールドモール"
+  },
+  "lwt-skybridge": {
+   "ko": "롯데월드타워",
+   "en": "Lotte World Tower",
+   "zh": "乐天世界塔",
+   "ja": "ロッテワールドタワー"
+  },
+  "sr-pepper": {
+   "ko": "송리단길",
+   "en": "Songnidan-gil street",
+   "zh": "松理团路",
+   "ja": "ソンニダンギル"
+  },
+  "sr-tonari": {
+   "ko": "송리단길",
+   "en": "Songnidan-gil street",
+   "zh": "松理团路",
+   "ja": "ソンニダンギル"
+  },
+  "sr-anakne": {
+   "ko": "송리단길",
+   "en": "Songnidan-gil street",
+   "zh": "松理团路",
+   "ja": "ソンニダンギル"
+  },
+  "sr-vuclans": {
+   "ko": "송리단길",
+   "en": "Songnidan-gil street",
+   "zh": "松理团路",
+   "ja": "ソンニダンギル"
+  },
+  "sr-gingerbear": {
+   "ko": "송리단길",
+   "en": "Songnidan-gil street",
+   "zh": "松理团路",
+   "ja": "ソンニダンギル"
+  },
+  "sr-seobo": {
+   "ko": "송리단길",
+   "en": "Songnidan-gil street",
+   "zh": "松理团路",
+   "ja": "ソンニダンギル"
+  },
+  "sr-motown": {
+   "ko": "송리단길",
+   "en": "Songnidan-gil street",
+   "zh": "松理团路",
+   "ja": "ソンニダンギル"
+  },
+  "sr-bontan": {
+   "ko": "송리단길",
+   "en": "Songnidan-gil street",
+   "zh": "松理团路",
+   "ja": "ソンニダンギル"
+  },
+  "hs-knickerbocker": {
+   "ko": "석촌호수",
+   "en": "Seokchon Lake",
+   "zh": "石村湖",
+   "ja": "石村湖"
+  },
+  "hs-cafedrawing": {
+   "ko": "석촌호수",
+   "en": "Seokchon Lake",
+   "zh": "石村湖",
+   "ja": "石村湖"
+  },
+  "hs-wickerpark": {
+   "ko": "석촌호수",
+   "en": "Seokchon Lake",
+   "zh": "石村湖",
+   "ja": "石村湖"
+  },
+  "hs-nzstory": {
+   "ko": "석촌호수",
+   "en": "Seokchon Lake",
+   "zh": "石村湖",
+   "ja": "石村湖"
+  },
+  "hs-mip": {
+   "ko": "석촌호수",
+   "en": "Seokchon Lake",
+   "zh": "石村湖",
+   "ja": "石村湖"
+  },
+  "t125674": {
+   "ko": "육담폭포 위쪽 비룡폭포",
+   "en": "Biryong Falls, just above Yukdam Falls",
+   "zh": "六潭瀑布上方的飞龙瀑布",
+   "ja": "六潭瀑布の上にある飛龍瀑布"
+  },
+  "t252561": {
+   "ko": "산책로에 있는 흰여울해안터널",
+   "en": "the Huinnyeoul coastal tunnel on this trail",
+   "zh": "步道上的白滩海岸隧道",
+   "ja": "遊歩道にある白い早瀬海岸トンネル"
+  },
+  "t2662743": {
+   "ko": "계곡 아래 중문색달해수욕장",
+   "en": "Jungmun Saekdal Beach below the valley",
+   "zh": "溪谷下方的中文穑达海水浴场",
+   "ja": "渓谷の下にある中文セクダル海水浴場"
+  },
+  "t2684738": {
+   "ko": "구름다리와 이어지는 송도해안볼레길",
+   "en": "the Songdo coastal walk that leads to the bridge",
+   "zh": "与吊桥相连的松岛海岸步道",
+   "ja": "吊り橋へ続く松島海岸の遊歩道"
+  },
+  "t2733473": {
+   "ko": "전망대 앞 몰운대 바다",
+   "en": "the sea at Molundae below the observatory",
+   "zh": "观景台前的没云台海域",
+   "ja": "展望台の前に広がる没雲台の海"
+  },
+  "t2785289": {
+   "ko": "바로 옆 태종대",
+   "en": "Taejongdae, right next to the beach",
+   "zh": "旁边的太宗台",
+   "ja": "すぐ隣の太宗台"
+  },
+  "t2811110": {
+   "ko": "공원 안 훈데르트윈즈",
+   "en": "Hundertwinds inside the park",
+   "zh": "公园内的 Hundertwinds",
+   "ja": "公園内のフンデルトウィンズ"
+  },
+  "t2933508": {
+   "ko": "미술관이 있는 저지문화예술인마을",
+   "en": "the Jeoji artists' village where the museum stands",
+   "zh": "美术馆所在的楮旨文化艺术人村",
+   "ja": "美術館のある楮旨文化芸術人村"
+  },
+  "t4180739": {
+   "ko": "광안리해수욕장",
+   "en": "Gwangalli Beach",
+   "zh": "广安里海水浴场",
+   "ja": "広安里海水浴場"
+  },
+  "kous": {
+   "ko": "바로 옆 국가무형유산전수교육관",
+   "en": "the National Intangible Heritage training center next door",
+   "zh": "旁边的国家无形遗产传授教育馆",
+   "ja": "すぐ隣の国家無形遺産伝授教育館"
+  },
+  "seongsu-popup": {
+   "ko": "성수동 카페거리",
+   "en": "Seongsu-dong Cafe Street",
+   "zh": "圣水洞咖啡街",
+   "ja": "聖水洞カフェ通り"
+  },
+  "fs-bangi": {
+   "ko": "골목 가까이의 방이시장",
+   "en": "Bangi Market, near the alley",
+   "zh": "附近的芳荑市场",
+   "ja": "近くの芳荑市場"
+  },
+  "sinheung-market": {
+   "ko": "해방촌 골목",
+   "en": "a Haebangchon alley",
+   "zh": "解放村小巷",
+   "ja": "解放村の路地"
+  },
+  "namsan-botanical": {
+   "ko": "바로 옆 남산 한국숲정원",
+   "en": "Namsan's Korean Forest Garden next door",
+   "zh": "旁边的南山韩国森林花园",
+   "ja": "隣の南山韓国森庭園"
+  },
+  "yongridan": {
+   "ko": "용리단길의 식당 효뜨",
+   "en": "Hyotteu, a restaurant on Yongnidan-gil",
+   "zh": "龙理团路餐厅 Hyotteu",
+   "ja": "ヨンニダンギルの食堂ヒョットゥ"
+  },
+  "v-hyundaicard-storage": {
+   "ko": "바로 옆 현대카드 뮤직 라이브러리",
+   "en": "Hyundai Card Music Library next door",
+   "zh": "旁边的现代卡音乐图书馆",
+   "ja": "隣の現代カード ミュージックライブラリー"
+  },
+  "fs-kalguksu": {
+   "ko": "골목이 있는 남대문시장",
+   "en": "Namdaemun Market, where the alley is",
+   "zh": "小巷所在的南大门市场",
+   "ja": "路地のある南大門市場"
+  },
+  "fs-fish": {
+   "ko": "생선구이 상차림",
+   "en": "a grilled fish meal",
+   "zh": "烤鱼套餐",
+   "ja": "焼き魚の膳"
+  },
+  "fs-mapo": {
+   "ko": "돼지갈비",
+   "en": "grilled pork ribs",
+   "zh": "烤猪排",
+   "ja": "豚カルビ"
+  },
+  "fs-gongdeok": {
+   "ko": "족발 상차림",
+   "en": "a jokbal (braised pig's trotters) meal",
+   "zh": "酱猪蹄",
+   "ja": "チョッパルの膳"
+  },
+  "fs-sundae": {
+   "ko": "순대국",
+   "en": "sundaeguk (blood sausage soup)",
+   "zh": "血肠汤",
+   "ja": "スンデクッ"
+  },
+  "sixtythree": {
+   "ko": "마포대교 쪽에서 본 63빌딩",
+   "en": "63 Building seen from Mapo Bridge",
+   "zh": "从麻浦大桥望去的63大厦",
+   "ja": "麻浦大橋側から見た63ビル"
+  },
+  "ev:swf26-skate": {
+   "ko": "예전에 열린 서울광장 스케이트장",
+   "en": "the Seoul Plaza rink in an earlier winter",
+   "zh": "往年的首尔广场滑冰场",
+   "ja": "以前のソウル広場スケート場"
+  },
+  "ev:swf26-sculpture": {
+   "ko": "열린송현 녹지광장",
+   "en": "Open Songhyeon Green Plaza",
+   "zh": "开放松岘绿地广场",
+   "ja": "開かれた松峴緑地広場"
+  },
+  "ev:swf26-skyview": {
+   "ko": "서울광장",
+   "en": "Seoul Plaza",
+   "zh": "首尔广场",
+   "ja": "ソウル広場"
+  },
+  "ev:swf26-light-ddp": {
+   "ko": "동대문디자인플라자",
+   "en": "Dongdaemun Design Plaza",
+   "zh": "东大门设计广场",
+   "ja": "東大門デザインプラザ"
+  },
+  "ev:swf26-seoulcon": {
+   "ko": "동대문디자인플라자",
+   "en": "Dongdaemun Design Plaza",
+   "zh": "东大门设计广场",
+   "ja": "東大門デザインプラザ"
+  },
+  "ev:swf26-bell": {
+   "ko": "보신각",
+   "en": "Bosingak Pavilion",
+   "zh": "普信阁",
+   "ja": "普信閣"
+  },
+  "ev:swf26-xmas-hangang": {
+   "ko": "뚝섬한강공원",
+   "en": "Ttukseom Hangang Park",
+   "zh": "纛岛汉江公园",
+   "ja": "トゥクソム漢江公園"
+  },
+  "ev:swf26-sauna": {
+   "ko": "뚝섬한강공원",
+   "en": "Ttukseom Hangang Park",
+   "zh": "纛岛汉江公园",
+   "ja": "トゥクソム漢江公園"
+  },
+  "ev:swf26-open": {
+   "ko": "광화문광장",
+   "en": "Gwanghwamun Square",
+   "zh": "光化门广场",
+   "ja": "光化門広場"
+  },
+  "ev:swf26-newyear-play": {
+   "ko": "광화문광장",
+   "en": "Gwanghwamun Square",
+   "zh": "光化门广场",
+   "ja": "光化門広場"
+  },
+  "ev:swf26-onki": {
+   "ko": "광화문광장",
+   "en": "Gwanghwamun Square",
+   "zh": "光化门广场",
+   "ja": "光化門広場"
+  },
+  "ev:swf26": {
+   "ko": "광화문광장",
+   "en": "Gwanghwamun Square",
+   "zh": "光化门广场",
+   "ja": "光化門広場"
+  },
+  "noksapyeong-garden": {
+   "ko": "정원이 있는 녹사평역",
+   "en": "Noksapyeong Station, where the garden is",
+   "zh": "花园所在的绿莎坪站",
+   "ja": "庭園がある緑莎坪駅"
+  },
+  "ev:swf26-market": {
+   "ko": "2022년에 열린 광화문 마켓",
+   "en": "Gwanghwamun Market in 2022",
+   "zh": "2022年的光化门市集",
+   "ja": "2022年の光化門マーケット"
+  },
+  "ev:swf26-light-gwh": {
+   "ko": "예전에 열린 광화문 빛 공연",
+   "en": "an earlier light show on Gwanghwamun",
+   "zh": "以往的光化门灯光秀",
+   "ja": "以前開かれた光化門の光のショー"
+  },
+  "ev:swf26-lantern": {
+   "ko": "2019년 서울빛초롱축제",
+   "en": "Seoul Lantern Festival in 2019",
+   "zh": "2019年首尔灯节",
+   "ja": "2019年のソウル灯籠祭り"
+  },
+  "hannam-street": {
+   "ko": "한남동 거리의 조형물",
+   "en": "a street sculpture in Hannam-dong",
+   "zh": "汉南洞街头的雕塑",
+   "ja": "漢南洞の通りにあるオブジェ"
+  },
+  "fs-naengmyeon": {
+   "ko": "함흥냉면",
+   "en": "Hamhung-style cold noodles",
+   "zh": "咸兴冷面",
+   "ja": "咸興冷麺"
+  },
+  "fs-gamjaguk": {
+   "ko": "감자탕(감잣국)",
+   "en": "Pork-bone and potato stew",
+   "zh": "土豆脊骨汤",
+   "ja": "カムジャタン"
+  },
+  "fs-jukkumi": {
+   "ko": "주꾸미 구이",
+   "en": "grilled webfoot octopus",
+   "zh": "烤小章鱼",
+   "ja": "イイダコ焼き"
+  },
+  "gombawi": {
+   "ko": "막창 구이",
+   "en": "grilled makchang (tripe)",
+   "zh": "烤牛肠",
+   "ja": "マクチャン焼き"
+  },
+  "fs-gopchang": {
+   "ko": "막창 구이",
+   "en": "grilled makchang (tripe)",
+   "zh": "烤牛肠",
+   "ja": "マクチャン焼き"
+  },
+  "fs-pajeon": {
+   "ko": "파전",
+   "en": "pajeon (green onion pancake)",
+   "zh": "葱饼",
+   "ja": "パジョン"
+  },
+  "samjeong-bok": {
+   "ko": "복국",
+   "en": "pufferfish soup",
+   "zh": "河豚汤",
+   "ja": "ふぐのスープ"
+  },
+  "ayajin": {
+   "ko": "명태찌개",
+   "en": "pollock stew",
+   "zh": "明太鱼汤",
+   "ja": "スケトウダラのチゲ"
+  }
+ }
+}

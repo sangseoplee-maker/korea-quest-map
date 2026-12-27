@@ -1,5 +1,5 @@
 import featured from "@/data/featuredEvents.json";
-import { isOn, type CultureEvent } from "./events";
+import { isOn, withPhoto, type CultureEvent } from "./events";
 import type { L10n } from "./i18n";
 
 /**
@@ -43,7 +43,7 @@ const EXTRA_EVENTS = [
   },
 ];
 
-export const FEST_EVENTS = [...featured.events, ...EXTRA_EVENTS].map((e) => ({ ...({ src: "seoul", type: "festival", realm: "축제" } as const), ...(e as object) }) as CultureEvent);
+export const FEST_EVENTS = [...featured.events, ...EXTRA_EVENTS].map((e) => ({ ...({ src: "seoul", type: "festival", realm: "축제" } as const), ...(e as object) }) as CultureEvent).map(withPhoto);
 
 export const FESTIVALS: Festival[] = [
   {

@@ -22,7 +22,8 @@
     - 모양은 `ui`·`Info`·`Community`·`Me.module.css` 맨 끝 '고른 화면 디자인' 아래에 `:global(html[data-kqm-look="…"])`로 덮음. **기본(basic)은 예전 화면과 화소까지 같아야 하니** 그 위의 원래 규칙은 고치지 말 것. 제목 굵기는 `--hw`(모형의 한글 제목은 가석 One 400)
     - 구성이 다른 조각은 `components/app/look/`: `Hero`(지역 머리말·돌아가는 모형 `Turn`)·`DayLine`·`DaySky`(하루 코스)·`Talks`(커뮤니티 글)·`Trail`(내 정보 도장: 모형 선반 `Shelf`·노선도 `Net`·한 주 하늘 `Week`)·`SkyScene`·`Arc`(해 길)·`First`(첫 화면), 글은 `look/text.ts`(4개 언어). 지도 탭 화면은 디자인과 상관없이 같음
     - 모형 그림 `public/looks/m/<장소 id>.webp`(174곳)·회전 그림 `t/<id>.avif`(24장, 38곳), 바탕색은 `src/data/models.json`. 디오라마를 더하거나 고치면 `node scripts/looks/model.mjs <id> '#색' [turn]`. 고르기 작은 그림 `looks/ui/`는 `scripts/looks/thumb.mjs`
-  - 장소 사진 `lib/photos.ts` + `src/data/spotPhotos.json`: 관광공사 사진 주소만(파일은 저장 안 함). 장소·하루 추천을 더하면 `node scripts/spot-photos.mjs`, 이름이 달라 못 찾으면 `spotPhotoSame.json`
+  - 장소 사진 `lib/photos.ts`: 관광공사 사진 주소(`src/data/spotPhotos.json`, 파일은 저장 안 함) + 관광공사에 없는 곳만 위키미디어 공용 사진(`src/data/photoExtra.json` + `public/photos/<key>.webp`, CC0·CC BY·BY-SA만, 만든 사람은 화면 맨 아래 목록과 사진 밑 `ShotNote.tsx`). **큐레이션 장소·하루 추천·공연장·지역 86곳·축제 행사는 빈 곳이 없어야 함** — 더하면 `node scripts/spot-photos.mjs all`로 빈 곳을 보고, 이름이 달라 못 찾으면 `spotPhotoSame.json`(열쇠는 장소 id·`area:<지역>`·`ev:<행사 id>`), 관광공사에 없으면 `python3 scripts/photo-extra.py <목록.json>`. 그 장소가 아닌 것(건물·골목·음식)을 찍은 사진이면 `photoExtra.json`의 `of`에 무엇을 찍었는지 4개 언어로 꼭 적을 것(사진 밑에 나옴)
+  - 행사 포스터가 없거나 안 열리면 행사장 → 300m 안 장소 → 지역 사진으로 바뀜(`eventPhoto`, `Photo.tsx` `back`). '새로 생긴 곳'은 사진 있는 곳을 먼저 사진으로, 나머지(관광공사에 사진이 없는 식당 등)는 글 줄로
 - `src/app/[locale]/demo` 구경용 주소(`/ko/demo/`, 앱에서 이어지는 링크 없음, 검색 제외): 출시 화면과 같은 AppShell에 내 정보만 예시 계정으로. 이 주소에서만 `src/lib/demo.ts`가 localStorage를 메모리로 바꾸고 서버 저장·로그인 요청을 안에서 답함(공개 정보 읽기만 실제로). 로그인 안 하고도 읽는 서버 함수를 새로 만들면 `READ_RPC`에 더해야 구경용에도 보임
 - `src/app/biz` 가맹점 콘솔, `src/app/admin` 관리자 콘솔 (`src/components/console/*`)
 - 3D: `src/components/map/SceneController.ts`, 랜드마크 모형 `landmarks.ts`, 밝기 `environment.ts`
