@@ -10,11 +10,13 @@ import type { Locale } from "@/lib/i18n";
 import { useLook, type Look } from "@/lib/look";
 import type { Place } from "@/lib/places";
 import { introDone, introReplay, useIntro } from "@/lib/introState";
+import { isFood } from "@/lib/boards";
+import type { BoardKey, TripStop } from "@/lib/protoData";
 import { useProto } from "@/lib/protoStore";
 import QuestMap from "../QuestMap";
-import CommunityTab, { type WriteReq } from "./CommunityTab";
+import CommunityTab, { type MapPanel, type WriteReq } from "./CommunityTab";
 import { DetailHost, useDetail } from "./Detail";
-import { NameGate } from "./Gate";
+import { NameGate, useName } from "./Gate";
 import InfoTab from "./InfoTab";
 import Intro from "./Intro";
 import { APP_TEXT, AppLocale } from "./appText";
@@ -71,8 +73,8 @@ function Shell({ locale, seg }: { locale: Locale; seg: string }) {
   const T = APP_TEXT[locale] ?? APP_TEXT.ko;
   const LABEL: Record<Tab, string> = { map: T.tabMap, community: T.tabCommunity, info: T.tabInfo, me: T.tabMe };
   const intro = useIntro(), look = useLook();
-  const detail = useDetail();
-  const st = useProto(), posts = usePosts(st);
+  const detail = useDetail(), need = useName();
+  const st = useProto(), posts = usePosts(st, locale);
   const [tab, setTabRaw] = useState<Tab>("map");
   const [seen, setSeen] = useState<Tab[]>([]); // 한 번이라도 연 탭
   const [write, setWrite] = useState<WriteReq | null>(null);
@@ -112,6 +114,7 @@ function Shell({ locale, seg }: { locale: Locale; seg: string }) {
   );
   const goMap = (f: Focus) => toMap(() => void window.dispatchEvent(new CustomEvent("kqm-focus", { detail: f })));
   const goRoute = (c: AnyCourse) => toMap(() => void window.dispatchEvent(new CustomEvent("kqm-route", { detail: c })));
+  const openPanel = (p: MapPanel) => toMap(() => void window.dispatchEvent(new CustomEvent("kqm-open-panel", { detail: p })));
   const openMe = useCallback(
     (s?: MeSheet | null) => {
       setSheet(s ?? null);
@@ -140,6 +143,22 @@ function Shell({ locale, seg }: { locale: Locale; seg: string }) {
     [setTab],
   );
   const replay = useCallback(() => toMap(introReplay), [toMap]);
+  const [ask, setAsk] = useState<{ k: BoardKey } | null>(null); // 커뮤니티를 이 게시판으로 열기
+  const board = useCallback(
+    (k: BoardKey) => {
+      setAbout(null);
+      setAsk({ k });
+      setTab("community");
+    },
+    [setTab],
+  );
+  const story = useCallback(
+    (days: TripStop[][]) => {
+      board("trip");
+      need(() => setWrite({ board: "trip", days }));
+    },
+    [board, need],
+  );
   const app = useMemo<AppLinks>(
     () => ({
       seg,
@@ -148,8 +167,8 @@ function Shell({ locale, seg }: { locale: Locale; seg: string }) {
             postCount,
             openPosts,
             write: (r: PlaceRef) => {
-              setWrite({ kind: "review", place: r });
               setTab("community");
+              need(() => setWrite({ board: isFood(r.id) ? "food" : "spot", place: r }));
             },
           }
         : {}),
@@ -158,9 +177,9 @@ function Shell({ locale, seg }: { locale: Locale; seg: string }) {
         setInfoArea(id);
         setNear((n) => (n && n.area !== id ? null : n));
       },
-      me: { el: meEl, on: tab === "me", sheet, open: openMe, toMap, toast, replay },
+      me: { el: meEl, on: tab === "me", sheet, open: openMe, toMap, toast, replay, ...(COMMUNITY_ON ? { board, story } : {}) },
     }),
-    [seg, postCount, openPosts, openInfo, setTab, meEl, tab, sheet, openMe, toMap, toast, replay],
+    [seg, postCount, openPosts, openInfo, setTab, meEl, tab, sheet, openMe, toMap, toast, replay, board, story, need],
   );
   const away = tab !== "map" || intro !== "off";
   useEffect(() => {
@@ -210,7 +229,7 @@ function Shell({ locale, seg }: { locale: Locale; seg: string }) {
         {look === "sky" && <SkyScene tab={tab} />}
         {COMMUNITY_ON && seen.includes("community") && (
           <section {...view("community")}>
-            <CommunityTab goMap={goMap} toast={toast} write={write} setWrite={setWrite} about={about} setAbout={setAbout} openInfo={openInfo} />
+            <CommunityTab on={tab === "community"} ask={ask} mapArea={infoArea} goMap={goMap} goRoute={goRoute} openPanel={openPanel} toast={toast} write={write} setWrite={setWrite} about={about} setAbout={setAbout} openInfo={openInfo} />
           </section>
         )}
         {seen.includes("info") && (

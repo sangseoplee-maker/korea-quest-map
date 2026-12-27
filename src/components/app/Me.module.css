@@ -738,10 +738,10 @@
 }
 @container (min-width: 760px) {
   .me {
-    grid-template-rows: auto auto auto 1fr;
+    grid-template-rows: auto auto auto auto 1fr;
   }
   .who {
-    grid-row: 1 / 5;
+    grid-row: 1 / 6;
   }
   :global(html[data-kqm-look="mix"]) {
     .me {

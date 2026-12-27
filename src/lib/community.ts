@@ -132,9 +132,11 @@ export async function report(kind: "post" | "comment" | "activity" | "message" |
 
 const POST_COLS = "id,author,author_name,author_flag,author_look,area,kind,title,body,place,place_id,rating,lat,lon,lang,likes,comments,created_at";
 
-export async function listPosts(area: string, kind?: PostKind, signedIn = false): Promise<Post[]> {
+/** area가 null이면 모든 지역 */
+export async function listPosts(area: string | null, kind?: PostKind, signedIn = false): Promise<Post[]> {
   const c = await sb();
-  let q = c.from("posts").select(POST_COLS).eq("area", area).eq("hidden", false).order("created_at", { ascending: false }).limit(60);
+  let q = c.from("posts").select(POST_COLS).eq("hidden", false).order("created_at", { ascending: false }).limit(60);
+  if (area) q = q.eq("area", area);
   if (kind) q = q.eq("kind", kind);
   const { data } = await q;
   const bl = signedIn ? await myBlocks() : new Set<string>();
@@ -221,10 +223,12 @@ export async function setLike(post: number, on: boolean) {
 
 const ACT_COLS = "id,host,host_name,host_flag,host_look,area,title,body,starts_at,meet_place,lat,lon,capacity,joined,status,room_id";
 
-export async function listActivities(area: string, signedIn = false): Promise<Activity[]> {
+export async function listActivities(area: string | null, signedIn = false): Promise<Activity[]> {
   const c = await sb();
   const since = new Date(Date.now() - 2 * 3600e3).toISOString();
-  const { data } = await c.from("activities").select(ACT_COLS).eq("area", area).eq("hidden", false).eq("status", "open").gte("starts_at", since).order("starts_at").limit(60);
+  let q = c.from("activities").select(ACT_COLS).eq("hidden", false).eq("status", "open").gte("starts_at", since).order("starts_at").limit(60);
+  if (area) q = q.eq("area", area);
+  const { data } = await q;
   const bl = signedIn ? await myBlocks() : new Set<string>();
   return ((data as Activity[]) ?? []).filter((a) => !bl.has(a.host));
 }

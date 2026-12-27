@@ -13,9 +13,38 @@ export interface ProtoComment {
   at: string; // ISO
   mine?: boolean;
 }
+/** 커뮤니티 게시판 (lib/boards.ts) */
+export type BoardKey = "trip" | "food" | "spot" | "ask" | "meet" | "now" | "tip";
+/** 여행기에서 들른 곳 하나 */
+export interface TripStop {
+  id?: string;
+  name: string; // 한국어 이름 (화면에선 이 언어 이름으로)
+  note?: string;
+}
 export interface ProtoPost {
   id: string;
   kind: PostKind;
+  /** 여기부터는 새 게시판이 쓰는 칸 (예전 글에는 없음) */
+  board?: BoardKey;
+  /** 말머리 (boards.ts SUBS의 열쇠) */
+  sub?: string;
+  /** 여행기: 하루마다 들른 곳 */
+  days?: TripStop[][];
+  cost?: string;
+  /** 맛집: 먹은 것·값·기다린 정도(0~3)·혼자 먹기 편한지 */
+  ate?: string;
+  won?: number;
+  wait?: number;
+  solo?: boolean;
+  /** 명소: 머문 시간(0~3) */
+  stay?: number;
+  /** 같이 가요: 만나는 때(ISO)·곳 */
+  when?: string;
+  meetAt?: string;
+  /** 질문: 물어본 사람이 고른 답 (comments 차례) */
+  ans?: number;
+  /** 서버에서 읽어 온 글·모임 번호 (읽기만) */
+  srv?: { post?: number; act?: number };
   area: string;
   placeId?: string;
   placeName?: string;

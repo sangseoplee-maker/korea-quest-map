@@ -511,10 +511,19 @@
 .heroFit img {
   object-fit: contain;
 }
+.heroLow {
+  height: auto;
+  min-height: 140px;
+  display: grid;
+}
 .hero .plate {
   padding: 26px 22px;
   font-size: 34px;
   line-height: 1.25;
+}
+.heroLow .plate {
+  height: auto;
+  padding: 24px 76px 22px var(--side);
 }
 .tone_ask {
   background: var(--ok);
@@ -629,6 +638,9 @@
     height: 100%;
     width: 54%;
     flex: none;
+  }
+  .heroLow {
+    min-height: 0;
   }
   .dt {
     display: flex;

@@ -2,7 +2,7 @@
 // - 탭 → 지도: goMap(Focus) → kqm-focus 이벤트 (shared.tsx)
 // - 지도 → 탭: QuestMap에 app(AppLinks)을 넘기면 장소 카드에 '이곳 이야기·글쓰기·주변 관광정보' 줄이 생김
 // 탭 없는 지도(/ko 등)에서는 app을 넘기지 않으므로 아무것도 안 보임
-import type { ProtoPost } from "@/lib/protoData";
+import type { BoardKey, ProtoPost, TripStop } from "@/lib/protoData";
 import { distM } from "./route";
 import { findPlace } from "./shared";
 
@@ -29,6 +29,10 @@ export interface MeLink {
   toast: (m: string) => void;
   /** 인트로 다시 보기 */
   replay: () => void;
+  /** 커뮤니티의 이 게시판으로 */
+  board?: (k: BoardKey) => void;
+  /** 도장으로 여행기 쓰기 (날짜별로 미리 채움) */
+  story?: (days: TripStop[][]) => void;
 }
 
 export interface AppLinks {

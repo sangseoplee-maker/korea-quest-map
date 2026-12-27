@@ -1,0 +1,260 @@
+/* 내 여행: 준비 → 여행 중 → 돌아와서 */
+.trip {
+  position: relative;
+  background: #fff;
+  margin-top: -18px;
+  border-radius: 18px 18px 0 0;
+  padding: 24px var(--side) 34px;
+}
+.trip + section {
+  margin-top: 0;
+  border-radius: 0;
+}
+.trip h2 {
+  font: var(--hw, 700) 27px/1.25 var(--head);
+}
+.trip h3 {
+  font: var(--hw, 700) 20px/1.35 var(--head);
+}
+.trip h3 small {
+  display: block;
+  font: 500 14.5px/1.45 var(--body);
+  color: var(--mu);
+}
+.ph {
+  margin: 14px 0 20px;
+}
+.none,
+.live,
+.back {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.days {
+  display: grid;
+  gap: 24px;
+  padding-bottom: 18px;
+}
+.days article {
+  min-width: 0;
+}
+.shots {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 10px calc(var(--side) * -1) 0;
+  padding-inline: var(--side);
+}
+.shots::-webkit-scrollbar {
+  display: none;
+}
+.shots > * {
+  flex: 0 0 116px;
+  align-self: flex-start;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.shots > * > :first-child {
+  display: block;
+  width: 116px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: 6px;
+  margin-bottom: 6px;
+}
+.shots [data-plate] {
+  padding: 8px;
+  font-size: 13px;
+}
+.back > div {
+  max-width: 100%;
+  min-width: 0;
+}
+.check {
+  padding-top: 30px;
+}
+.check > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.check label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.check input {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  accent-color: #000;
+}
+.check input:checked + span {
+  color: var(--mu);
+  text-decoration: line-through;
+}
+.check div > button {
+  flex: none;
+  font-size: 14.5px;
+}
+.live > p:first-of-type {
+  font-weight: 600;
+}
+.live strong {
+  font: var(--hw, 700) 36px/1.15 var(--head);
+  margin-top: -8px;
+}
+.shot {
+  width: 100%;
+}
+.shot > * {
+  display: block;
+  width: 100%;
+  height: 190px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+/* 오늘 갈 곳: 간 곳은 채운 점, 다음 곳은 큰 점 */
+.track {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  display: flex;
+  width: 100%;
+  max-width: 420px;
+}
+.track li {
+  flex: 1;
+  height: 22px;
+  position: relative;
+}
+.track li:last-child {
+  flex: none;
+  width: 22px;
+}
+.track li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 3px solid currentColor;
+  background: var(--dot, #fff);
+}
+.track li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 0;
+  top: 9.5px;
+  height: 3px;
+  background: currentColor;
+  opacity: 0.25;
+}
+.track li[data-got]::before {
+  background: currentColor;
+}
+.track li[data-got]::after {
+  opacity: 1;
+}
+.track li[data-next]::before {
+  background: #ffcc33;
+  transform: scale(1.25);
+}
+.left {
+  width: 100%;
+  padding-top: 12px;
+}
+.left button {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+}
+.talk {
+  display: grid;
+  gap: 8px;
+  padding-top: 32px;
+}
+.talk button {
+  display: grid;
+  padding: 12px 15px;
+  border-radius: 8px;
+  background: var(--c);
+  color: #000;
+  line-height: 1.4;
+}
+.talk b {
+  font-size: 17px;
+}
+.talk small {
+  font-size: 14.5px;
+}
+@container (min-width: 760px) {
+  .trip {
+    margin: 0;
+    border-radius: 0;
+    padding: 34px var(--side) 40px;
+    min-width: 0;
+  }
+  .trip h2 {
+    font-size: 34px;
+  }
+  .days {
+    grid-template-columns: 1fr;
+  }
+  .shot {
+    max-width: 520px;
+  }
+  .shot > * {
+    height: 260px;
+  }
+  .talk {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .talk h3 {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ════ 고른 화면 디자인 ════ */
+:global(html[data-kqm-look="mix"]) .trip {
+  margin-top: 0;
+  border-radius: 0;
+}
+:global(html[data-kqm-look="mix"]) .trip h2 {
+  font-size: 32px;
+}
+:global(html[data-kqm-look="line"]) .trip {
+  margin-top: 0;
+  border-radius: 0;
+}
+:global(html[data-kqm-look="line"]) .trip h2,
+:global(html[data-kqm-look="line"]) .trip h3 {
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+:global(html[data-kqm-look="line"]) .track li[data-next]::before {
+  background: #f0661a;
+}
+:global(html[data-kqm-look="sky"]) .trip {
+  margin-top: 0;
+  border-radius: 0;
+  background: var(--g);
+  --dot: transparent;
+}
+:global(html[data-kqm-look="sky"]) .check input {
+  accent-color: #ffe9b0;
+}

@@ -1987,6 +1987,13 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     window.addEventListener("kqm-route", on);
     return () => window.removeEventListener("kqm-route", on);
   }, []);
+  // 커뮤니티 탭 → 지도의 제보 창·게시판 창 (다른 지역 글이면 그 지역을 먼저 엶)
+  const panelRef = useRef<(d: "report" | { community: CommunityOpen; area?: string }) => void>(() => {});
+  useEffect(() => {
+    const on = (e: Event) => panelRef.current((e as CustomEvent<"report" | { community: CommunityOpen; area?: string }>).detail);
+    window.addEventListener("kqm-open-panel", on);
+    return () => window.removeEventListener("kqm-open-panel", on);
+  }, []);
   // 앱 껍데기의 '내 정보' 탭 → 진짜 계정 패널 열기
   useEffect(() => {
     const on = (e: Event) => {
@@ -2337,6 +2344,16 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     setCommOpen(o);
     setPanel("community");
   };
+  useEffect(() => {
+    panelRef.current = (d) => {
+      if (d === "report") {
+        setSel(null);
+        return setPanel("report");
+      }
+      if (d.area && d.area !== areaId) setAreaId(d.area);
+      openCommunity(d.community);
+    };
+  });
   const onUnreadCb = useCallback((n: number) => setUnread(n), []);
 
   // ───────── 지도에 떨어진 쿠폰 줍기
@@ -4065,6 +4082,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
               trip: () => <div className={`${s.hud} ${s.flat}`}>{tripPlan((f) => me.toMap(f), true)}</div>,
             }}
             onSettings={() => me.toMap(() => setPanel("settings"))}
+            trip={{ events, yts: yts.items, onPlace: (p) => me.toMap(() => goTripPlace(p)), onDay: (d, n) => me.toMap(() => goTripDay(d, n)) }}
             langHref={(x) => `/${x}/${appSeg}?area=${area.id}`}
           />,
           me.el,

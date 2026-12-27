@@ -38,6 +38,7 @@ export function saveTrip(t: Trip | null) {
     if (t) localStorage.setItem(TRIP_KEY, JSON.stringify(t));
     else localStorage.removeItem(TRIP_KEY);
   } catch {}
+  window.dispatchEvent(new Event(TRIP_KEY)); // '내 여행' 화면이 바로 따라 바뀌게
 }
 
 const isDate = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);

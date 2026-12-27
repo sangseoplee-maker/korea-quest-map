@@ -1,5 +1,5 @@
 "use client";
-// 내 정보 탭: 전신 아바타를 옆으로 밀어 고르기 → 도장첩 → 가방 속 쿠폰 → 회원·일정·설정.
+// 내 정보 탭: 전신 아바타를 옆으로 밀어 고르기 → 내 여행(준비·여행 중·돌아와서) → 도장첩 → 가방 속 쿠폰 → 회원·일정·설정.
 // 로그인·도장·쿠폰은 지도(QuestMap)가 갖고 있어, 지도가 이 화면을 탭 자리에 그려 넣음(createPortal)
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -12,6 +12,7 @@ import { PLACES } from "@/lib/places";
 import { CodeScreen, type WalletLabels } from "../CouponWallet";
 import q from "../QuestMap.module.css";
 import type { StampRow } from "../StampLog";
+import { Journey, type TripLink } from "./Journey";
 import { faceImg } from "./look/faces";
 import { LookPick } from "./look/LookPick";
 import { useLx } from "./look/text";
@@ -51,6 +52,8 @@ export interface MeProps {
   walletLabels: WalletLabels;
   sheets: Record<MeSheet, () => ReactNode>;
   onSettings: () => void;
+  /** 내 여행: 날마다 갈 곳을 고르는 재료와 지도로 가는 일 */
+  trip: TripLink;
   langHref: (l: Locale) => string;
 }
 
@@ -65,6 +68,7 @@ export default function MeScreen(p: MeProps) {
       <div className={u.scroll} data-scroll inert={!!me.sheet || !!code}>
         <div className={s.me}>
           <Who {...p} />
+          <Journey {...p} />
           <Trail {...p} />
           <Bag {...p} onCode={setCode} />
           <LookPick toast={me.toast} />
@@ -289,7 +293,6 @@ function Rows({ me, signedIn, onSettings, langHref }: MeProps) {
   return (
     <section className={s.list}>
       {row(signedIn ? v.accountIn : v.account, () => me.open("account"))}
-      {row(v.trip, () => me.open("trip"))}
       {row(v.helper, () => me.open("helper"))}
       {row(v.settings, onSettings)}
       {row(look === "basic" ? v.replay : x.replay, me.replay)}

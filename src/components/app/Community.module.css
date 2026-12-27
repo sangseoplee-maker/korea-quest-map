@@ -1,167 +1,6 @@
 /* 커뮤니티 탭 */
-.sel {
-  display: flex;
-  gap: 14px;
-  flex: none;
-}
-.sel select {
-  appearance: none;
-  border: 0;
-  background: none;
-  font-size: 16px; /* 16px보다 작으면 아이폰이 누를 때 화면을 확대함 */
-  font-weight: 600;
-  color: var(--mu);
-  min-height: 44px;
-  text-align: right;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  cursor: pointer;
-  max-width: 7.5em;
-}
-.areas {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  padding: 0 calc(var(--side) - 10px);
-  background: #fff;
-  border-bottom: 1px solid var(--line);
-}
-.about {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 4px var(--side);
-  background: var(--ok);
-}
-.about b {
-  font: 700 18px/1.3 var(--head);
-}
-.wallBox {
-  padding: 16px 16px 0;
-}
-.wall {
-  --cols: 2;
-  --gx: 12;
-  --gy: 22;
-  position: relative;
-}
-.card {
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: block;
-}
-.im {
-  display: block;
-  overflow: hidden;
-  border-radius: 3px;
-}
-.im img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.card > b {
-  display: block;
-  font-size: 16px;
-  line-height: 1.38;
-  margin-top: 9px;
-}
-.sub {
-  display: block;
-  font-size: 14px;
-  color: var(--mu);
-  margin-top: 3px;
-}
-.block {
-  min-height: 176px;
-  padding: 16px 15px 14px;
-  border-radius: 3px 3px 22px 3px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
-}
-.block > b {
-  font: 700 20px/1.36 var(--head);
-}
-.block > span {
-  font-size: 14px;
-}
-.meet {
-  background: var(--jjok);
-  color: #fff;
-}
-.seats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-bottom: 7px;
-}
-.seats i {
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 2px currentColor;
-  transition:
-    background 0.2s,
-    transform 0.3s var(--out);
-}
-.seats i[data-s="on"] {
-  background: currentColor;
-}
-.seats i[data-s="me"] {
-  background: #ffb3a8;
-  box-shadow: none;
-  transform: scale(1.2);
-}
-.empty {
-  padding-block: 26px;
-  color: var(--mu);
-}
-.sample {
-  padding-block: 8px 110px;
-}
-.fab {
-  position: absolute;
-  right: 18px;
-  bottom: 18px;
-  z-index: 3;
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  background: var(--inju);
-  display: grid;
-  place-items: center;
-}
-.fab svg {
-  width: 26px;
-  height: 26px;
-  stroke: #fff;
-  stroke-width: 2.6;
-  stroke-linecap: round;
-}
 
 /* 상세 */
-.by {
-  color: var(--mu);
-  font-size: 15px;
-}
-.by b {
-  color: var(--ink);
-}
-.stars {
-  color: var(--inju);
-  letter-spacing: 1px;
-}
-.stars i {
-  font-style: normal;
-  color: #cfd6e1;
-}
 .body {
   white-space: pre-line;
   max-width: 34em;
@@ -173,12 +12,6 @@
 }
 .joinN {
   font-weight: 600;
-}
-.joinN .seats {
-  color: var(--jjok);
-}
-.joinN .seats i[data-s="me"] {
-  background: var(--inju);
 }
 .small {
   display: flex;
@@ -224,50 +57,15 @@
 }
 
 /* 글쓰기 */
-.write {
-  position: absolute;
-  inset: 0;
-  z-index: 8;
-  background: var(--inju);
-  color: #fff;
-  padding: calc(18px + var(--safe)) 20px
-    calc(20px + env(safe-area-inset-bottom, 0px));
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  overflow-y: auto;
-}
-.write > * {
-  flex: none;
-}
-.write h2,
 .gate h2 {
   font: 700 27px/1.25 var(--head);
 }
-.writeSeg {
-  background: #a92421;
-}
-.writeSeg > [data-lit] {
-  background: #fff;
-  color: var(--ink);
-}
-.writeSeg button {
-  color: #fff;
-}
-.writeSeg button,
-.writeSeg b {
-  padding: 0 13px;
-}
-.write label,
 .gate label {
   font-weight: 600;
   font-size: 15px;
   display: grid;
   gap: 6px;
 }
-.write input,
-.write textarea,
-.write select,
 .gate input {
   background: #fff;
   color: var(--ink);
@@ -279,40 +77,10 @@
   width: 100%;
   resize: none;
 }
-.write textarea {
-  padding-block: 13px;
-}
-.write input[type="range"] {
-  padding: 0;
-  background: none;
-  accent-color: #fff;
-  min-height: 36px;
-}
 .two {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-}
-.rate {
-  display: flex;
-  align-items: center;
-  font-weight: 600;
-  font-size: 15px;
-}
-.rate span {
-  margin-right: 10px;
-}
-.rate button {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  font-size: 26px;
-  line-height: 1;
-  color: #ffffff66;
-}
-.rate button[aria-pressed="true"] {
-  color: #fff;
 }
 
 /* 이름 정하기 */
@@ -378,33 +146,6 @@
 }
 
 @container (min-width: 760px) {
-  .areas {
-    padding-inline: calc(var(--side) - 14px);
-  }
-  .areas button {
-    padding: 0 14px;
-  }
-  .wallBox {
-    padding: 24px var(--side) 0;
-  }
-  .wall {
-    --cols: 4;
-    --gx: 22;
-    --gy: 30;
-  }
-  .fab {
-    right: 36px;
-    bottom: 32px;
-    width: 64px;
-    height: 64px;
-  }
-  .write {
-    inset: auto 36px 32px auto;
-    width: 440px;
-    max-height: calc(100% - 64px);
-    border-radius: 20px;
-    padding: 22px 24px;
-  }
   .gate {
     align-items: center;
     justify-content: center;
@@ -425,73 +166,12 @@
 }
 
 /* ════ 고른 화면 디자인 ════ */
-:is(
-    :global(html[data-kqm-look="mix"]),
-    :global(html[data-kqm-look="line"]),
-    :global(html[data-kqm-look="sky"])
-  )
-  .fab {
-  width: auto;
-  height: 54px;
-  padding: 0 26px;
-  border-radius: 0;
-  background: #000;
-  color: #fff;
-  font-weight: 700;
-  font-size: 17px;
-}
 :global(html[data-kqm-look="mix"]) {
-  .areas {
-    padding-block: 4px;
-    border: 0;
-  }
-  .areas button {
-    padding: 0 10px 4px;
-  }
-  .about b {
-    font-weight: var(--hw, 400);
-  }
-  .write {
-    --inju: #000;
-    background: #f2b705;
-    color: #000;
-  }
-  .writeSeg {
-    background: none;
-  }
-  .writeSeg button {
-    color: #000;
-    padding: 0;
-  }
-  .write h2,
   .gate h2 {
     font-size: 32px;
   }
-  .write input,
-  .write textarea,
-  .write select {
-    border-radius: 0;
-  }
-  .write input[type="range"] {
-    accent-color: #000;
-  }
-  .rate button {
-    color: rgb(0 0 0 / 0.34);
-  }
-  .rate button[aria-pressed="true"] {
-    color: #000;
-  }
-  .by,
   .small button {
     color: inherit;
-  }
-  .stars,
-  .joinN .seats {
-    color: inherit;
-  }
-  .stars i {
-    color: inherit;
-    opacity: 0.4;
   }
   .small button[aria-pressed="true"] {
     color: inherit;
@@ -509,114 +189,30 @@
   }
 }
 :global(html[data-kqm-look="line"]) {
-  .areas {
-    border: 0;
-  }
-  .fab {
-    border-radius: 27px;
-    font-weight: 900;
-  }
-  .write {
-    background: #f0661a;
-    color: #000;
-  }
-  .writeSeg {
-    background: rgb(0 0 0 / 0.16);
-  }
-  .writeSeg > [data-lit] {
-    background: #000;
-    color: #fff;
-  }
-  .writeSeg button {
-    color: #000;
-  }
-  .write h2,
   .gate h2 {
     font-weight: 900;
     font-size: 30px;
     letter-spacing: -0.03em;
   }
-  .write input,
-  .write textarea,
-  .write select,
   .gate input {
     border-radius: 14px;
   }
-  .write input[type="range"] {
-    accent-color: #000;
-  }
-  .rate button {
-    color: rgb(0 0 0 / 0.3);
-  }
-  .rate button[aria-pressed="true"] {
-    color: #000;
-  }
-  .small button[aria-pressed="true"],
-  .stars {
+  .small button[aria-pressed="true"] {
     color: #c2410c;
   }
 }
 :global(html[data-kqm-look="sky"]) {
-  .sel select {
-    color: #fff;
-  }
-  .areas,
-  .about {
-    background: var(--g);
-    border: 0;
-  }
-  .about {
-    color: #fff;
-  }
-  .fab {
-    border-radius: 27px;
-    background: #fff;
-    color: #000;
-    font: 700 18px/1 var(--head);
-    box-shadow: 0 2px 14px rgb(0 0 0 / 0.3);
-  }
-  .empty,
-  .sample {
-    background: var(--g);
-  }
-  .by b,
-  .stars,
   .small button {
-    color: #fff;
-  }
-  .stars i {
-    color: rgb(255 255 255 / 0.4);
-  }
-  .joinN .seats {
     color: #fff;
   }
   .small button[aria-pressed="true"] {
     color: #ffe9b0;
-  }
-  .seats i[data-s="me"],
-  .joinN .seats i[data-s="me"] {
-    background: #ffd27a;
   }
   .cms input {
     background: #fff;
     color: #000;
     border-radius: 26px;
     padding: 0 20px;
-  }
-  .write {
-    background: var(--g);
-  }
-  .writeSeg {
-    background: rgb(255 255 255 / 0.18);
-  }
-  .writeSeg > [data-lit] {
-    color: #000;
-  }
-  .write input,
-  .write textarea,
-  .write select {
-    color: #000;
-    border-radius: 12px;
   }
   .gate form {
     --ink: #000;
@@ -628,10 +224,5 @@
   .gate form > button {
     background: #000;
     color: #fff;
-  }
-}
-@container (min-width: 760px) {
-  :global(html[data-kqm-look="mix"]) .write {
-    border-radius: 0;
   }
 }

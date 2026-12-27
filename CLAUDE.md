@@ -20,10 +20,13 @@
   - 인트로 `Intro.tsx`(화면 디자인이 '기본'일 때만, 나머지는 첫 화면 `look/First.tsx`): 스크롤한 만큼 하늘 → 경복궁 앞 거리(그림 `public/intro/` 휴대폰 p00~45·넓은 화면 l00~45, 우리 지도에서 뽑음). 첫 방문에만(`kqm-intro-v2`, 첫 화면과 같이 씀), `?area=` 같은 링크·`/demo`에서는 안 뜸(규칙 `lib/introGate.ts` — 서버가 짧은 스크립트로도 심으므로 바깥 이름을 쓰지 말 것). 인트로 중엔 지도를 만들지 않고 끝 장면에서 만듦, 지도 첫 안내는 `introBusy()`면 건너뜀. 내 정보 '인트로 다시 보기'
   - 화면 디자인 고르기(내 정보 '화면 디자인', `look/LookPick.tsx`): 모형 `mix`(추천·기본값: 장소마다 색 하나 + 하루는 노선 + 첫 화면은 하늘)·노선 `line`(역 이름판·지역 노선도)·하늘 `sky`(지금 서울 시각의 하늘빛, 해를 끌어 하루 넘기기)·기본 `basic`(예전 모습). 값은 `lib/look.ts` `useLook()`·localStorage `kqm-look`·`<html data-kqm-look>`(첫 그림 전에 `lookScript.ts`가 심음)
     - 모양은 `ui`·`Info`·`Community`·`Me.module.css` 맨 끝 '고른 화면 디자인' 아래에 `:global(html[data-kqm-look="…"])`로 덮음. **기본(basic)은 예전 화면과 화소까지 같아야 하니** 그 위의 원래 규칙은 고치지 말 것. 제목 굵기는 `--hw`(모형의 한글 제목은 가석 One 400)
-    - 구성이 다른 조각은 `components/app/look/`: `Hero`(지역 머리말·돌아가는 모형 `Turn`)·`DayLine`·`DaySky`(하루 코스)·`Talks`(커뮤니티 글)·`Trail`(내 정보 도장: 모형 선반 `Shelf`·노선도 `Net`·한 주 하늘 `Week`)·`SkyScene`·`Arc`(해 길)·`First`(첫 화면), 글은 `look/text.ts`(4개 언어). 지도 탭 화면은 디자인과 상관없이 같음
+    - 구성이 다른 조각은 `components/app/look/`: `Hero`(지역 머리말·돌아가는 모형 `Turn`)·`DayLine`·`DaySky`(하루 코스)·`Trail`(내 정보 도장: 모형 선반 `Shelf`·노선도 `Net`·한 주 하늘 `Week`)·`SkyScene`·`Arc`(해 길)·`First`(첫 화면), 글은 `look/text.ts`(4개 언어). 지도 탭 화면은 디자인과 상관없이 같음
     - 모형 그림 `public/looks/m/<장소 id>.webp`(174곳)·회전 그림 `t/<id>.avif`(24장, 38곳), 바탕색은 `src/data/models.json`. 디오라마를 더하거나 고치면 `node scripts/looks/model.mjs <id> '#색' [turn]`. 고르기 작은 그림 `looks/ui/`는 `scripts/looks/thumb.mjs`
   - 장소 사진 `lib/photos.ts`: 관광공사 사진 주소(`src/data/spotPhotos.json`, 파일은 저장 안 함) + 관광공사에 없는 곳만 위키미디어 공용 사진(`src/data/photoExtra.json` + `public/photos/<key>.webp`, CC0·CC BY·BY-SA만, 만든 사람은 화면 맨 아래 목록과 사진 밑 `ShotNote.tsx`). **큐레이션 장소·하루 추천·공연장·지역 86곳·축제 행사는 빈 곳이 없어야 함** — 더하면 `node scripts/spot-photos.mjs all`로 빈 곳을 보고, 이름이 달라 못 찾으면 `spotPhotoSame.json`(열쇠는 장소 id·`area:<지역>`·`ev:<행사 id>`), 관광공사에 없으면 `python3 scripts/photo-extra.py <목록.json>`. 그 장소가 아닌 것(건물·골목·음식)을 찍은 사진이면 `photoExtra.json`의 `of`에 무엇을 찍었는지 4개 언어로 꼭 적을 것(사진 밑에 나옴)
   - 행사 포스터가 없거나 안 열리면 행사장 → 300m 안 장소 → 지역 사진으로 바뀜(`eventPhoto`, `Photo.tsx` `back`). '새로 생긴 곳'은 사진 있는 곳을 먼저 사진으로, 나머지(관광공사에 사진이 없는 식당 등)는 글 줄로
+  - 커뮤니티 탭 `CommunityTab.tsx`: 오른쪽 색 색인으로 넘기는 게시판 일곱 개(여행기·맛집 후기·명소 후기·묻고 답하기·같이 가요·지금 현지·알짜 정보) + 모아 보기. 화면 디자인 네 가지 모두 같은 구성(기본도)이고 색·글꼴만 다름. 조각은 `components/app/board/`: 글 줄 `Rows`, 자세히 `PostBody`, 글쓰기 `WriteSheet`(게시판마다 묻는 것이 다름), 옆으로 넘겨 보기 `Deck`·`decks.ts`(하루 추천·주제별·여행기에서 만듦), 글 `text.ts`(4개 언어), 모양 `Board.module.css`. 게시판 색·분류는 `lib/boards.ts`, 예시 글은 `lib/boardSeed.ts`(꼭 '예시 글'로 보이게, 실제 가게를 겨눈 지어낸 후기는 넣지 말 것)
+    - 글은 아직 이 기기에만 저장(`protoStore`), 화면에 그렇게 적음. '같이 가요'·'지금 현지'는 서버의 모임·제보를 읽고, 쓰기는 지도 창에서(`kqm-open-panel` 이벤트 → `QuestMap`)
+  - 내 여행 `Journey.tsx`(내 정보 탭, 아바타 아래): 준비 → 여행 중 → 돌아와서. 여행 날짜(`lib/trip.ts`, localStorage `kqm-trip`, 바뀌면 같은 이름의 이벤트)에 맞는 단계가 먼저 열림. 준비 = 날마다 갈 곳·할 일(`kqm-trip-check`), 여행 중 = 도장을 안 찍은 다음 곳, 돌아와서 = 찍은 도장을 날짜별로 채운 여행기 쓰기(`me.story`). 단계마다 어울리는 게시판으로 이어짐(`me.board`), 글은 `journeyText.ts`
 - `src/app/[locale]/demo` 구경용 주소(`/ko/demo/`, 앱에서 이어지는 링크 없음, 검색 제외): 출시 화면과 같은 AppShell에 내 정보만 예시 계정으로. 이 주소에서만 `src/lib/demo.ts`가 localStorage를 메모리로 바꾸고 서버 저장·로그인 요청을 안에서 답함(공개 정보 읽기만 실제로). 로그인 안 하고도 읽는 서버 함수를 새로 만들면 `READ_RPC`에 더해야 구경용에도 보임
 - `src/app/biz` 가맹점 콘솔, `src/app/admin` 관리자 콘솔 (`src/components/console/*`)
 - 3D: `src/components/map/SceneController.ts`, 랜드마크 모형 `landmarks.ts`, 밝기 `environment.ts`
@@ -222,4 +225,5 @@
 ## 시험 방법
 - 걸어보기 시험: `?area=<지역>&debug3d`로 열고 `__kqmCtrl.setWalk(true, {lat, lon, face})` → `__kqmCtrl.street`가 생기면 `StreetWorld.fixed = 1`로 화질을 고정하고 찍음(`streetStats`에 그리기 횟수)
 - `npm run build` 후 `python3 -m http.server 8765 -d out` → Playwright(swiftshader)로 `http://localhost:8765/ko/?area=jamsil` 등 열어 스크린샷·오류 확인
+- 탭 화면(커뮤니티·관광정보·내 정보)만 볼 때는 크로미움을 `--disable-3d-apis`로 띄우면 몇 초 만에 끝남(WebGL 오류는 무시)
 - 지도 위 3D는 무거우니 다른 탭에서는 `kqm-pause`로 렌더 멈춤.
