@@ -1056,10 +1056,10 @@ export class SceneController {
     p.t += dt;
     const c = st.coupons.at(p.id);
     if (p.act) {
-      if (st.picking < 0) this.endPick(true);
+      if (st.picking < 0 || p.t > 24) this.endPick(true); // 몸짓이 끝나지 않는 일이 있어도 조작은 돌려줌
       return { x: 0, z: 0, v: 0 };
     }
-    if (!c || p.t > 12) {
+    if (!c || p.t > 8) {
       this.endPick(false);
       return null;
     }
@@ -1071,7 +1071,7 @@ export class SceneController {
       return { x: 0, z: 0, v: 0 };
     }
     const stop = 0.66;
-    if (d > stop + 0.05 && p.t < 9) return { x: dx / d, z: dz / d, v: Math.min(1.9, 0.35 + (d - stop) * 2.2) };
+    if (d > stop + 0.05 && p.t < 5) return { x: dx / d, z: dz / d, v: Math.min(1.9, 0.35 + (d - stop) * 2.2) };
     w.face += turn * Math.min(1, dt * 9);
     // 너무 바짝 붙어 있으면 반걸음 물러남
     if (d < stop - 0.12 && !st.blocked(w.pos.x - (dx / d) * 0.3, w.pos.z - (dz / d) * 0.3)) return { x: -dx / d, z: -dz / d, v: 0.6 };
@@ -1808,7 +1808,7 @@ export class SceneController {
       const w = this.walk!;
       this.walk = null;
       this.freed = null;
-      this.jam = 0;
+      this.street?.unhold();
       this.stopStreet();
       this.prep(null);
       if (this.walkEdge) {
@@ -2029,6 +2029,19 @@ export class SceneController {
   private updateWalk(t: number, dt: number) {
     const w = this.walk;
     if (!w) return;
+    // 숫자가 아닌 값이 한 번이라도 섞이면 그 뒤로 영영 못 움직이므로, 마지막으로 멀쩡하던 자리로 되돌림
+    if (!Number.isFinite(dt)) dt = 0;
+    if (!Number.isFinite(this.walkIn.x + this.walkIn.y)) this.walkIn.x = this.walkIn.y = 0;
+    if (Number.isFinite(w.pos.x + w.pos.y + w.pos.z + w.vx + w.vz + w.face + w.camYaw)) {
+      this.sound.copy(w.pos);
+      this.soundYaw = w.camYaw;
+    } else {
+      w.pos.copy(this.sound);
+      w.vx = w.vz = w.moving = 0;
+      w.face = w.camYaw = this.soundYaw;
+      this.freed = null;
+      this.street?.unhold();
+    }
     const K = this.walkKeys;
     let ix = this.walkIn.x, iy = this.walkIn.y;
     if (K.has("w") || K.has("arrowup")) iy = 1;
@@ -2083,7 +2096,7 @@ export class SceneController {
         ml = Math.hypot(mx, mz) || 1;
       }
     }
-    if (st && this.unjam(st, go && !au, dt)) moving = 0;
+    if (st && this.unjam(st, go ? mx : 0, go ? mz : 0, !!au, dt)) moving = 0;
     else if (st ? mx || mz : go) {
       const sp = st ? ml * dt : (run ? 9 : 4.2) * mag * dt;
       const nx = w.pos.x + (mx / ml) * sp, nz = w.pos.z + (mz / ml) * sp;
@@ -2130,7 +2143,6 @@ export class SceneController {
     if (this.street) {
       // 벽에 막혀 제자리면 속도도 줄임 (걸음은 실제로 간 만큼만)
       const sp = dt > 0 ? Math.min(ml, Math.hypot(w.pos.x - x0, w.pos.z - z0) / dt) : 0;
-      this.jam = go && !au && !this.freed && Math.hypot(w.pos.x - x0, w.pos.z - z0) < dt * 0.25 ? this.jam + dt : 0;
       if (ml > 0.5 && sp < ml * 0.5) {
         const k = Math.max(0.3, sp / ml);
         w.vx *= 1 - (1 - k) * Math.min(1, dt * 12);
@@ -2142,11 +2154,13 @@ export class SceneController {
   }
 
   private walkFloor = (x: number, z: number, y: number) => this.floorAt(x, z, y);
-  /** 걸으려는데 제자리인 시간(초), 갇힌 자리에서 옮겨 가는 곳 */
-  private jam = 0;
+  /** 마지막으로 멀쩡하던 자리·보는 쪽 */
+  private sound = new THREE.Vector3();
+  private soundYaw = 0;
+  /** 갇힌 자리에서 옮겨 가는 곳 */
   private freed: { x0: number; z0: number; x: number; z: number; t: number } | null = null;
-  /** 갇힘 풀기: 0.7초 넘게 밀어도 제자리이고 어느 쪽으로도 못 나가면 가장 가까운 트인 자리로 미끄러지듯 옮김 */
-  private unjam(st: StreetWorld, go: boolean, dt: number) {
+  /** 걸림 풀기: (dx, dz)로 미는데 맴돌면 거리 장면이 물건을 비집게 하거나(loosen), 가까운 트인 자리로 미끄러지듯 옮김 */
+  private unjam(st: StreetWorld, dx: number, dz: number, auto: boolean, dt: number) {
     const w = this.walk!, f = this.freed;
     if (f) {
       f.t = Math.min(1, f.t + dt / 0.35);
@@ -2157,9 +2171,7 @@ export class SceneController {
       if (f.t >= 1) this.freed = null;
       return true;
     }
-    if (!go || this.jam < 0.7) return false;
-    this.jam = 0;
-    const q = st.rescue(w.pos, st.firm ? undefined : this.walkFloor);
+    const q = st.loosen(w.pos, dx, dz, dt, auto, st.firm ? undefined : this.walkFloor);
     if (!q) return false;
     this.freed = { x0: w.pos.x, z0: w.pos.z, x: q[0], z: q[1], t: 0 };
     w.vx = w.vz = 0;

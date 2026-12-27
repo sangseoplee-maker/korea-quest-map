@@ -96,6 +96,11 @@ export function WalkTalk(p: Props) {
       window.clearInterval(h);
       cancelAnimationFrame(raf);
       window.clearTimeout(leave.current);
+      // 이야기하다가 장소 카드·다른 창이 열려 사라질 때: 이야기를 끝내 조이스틱이 숨은 채 남지 않게
+      if (talk.current.open) {
+        fn.current.end();
+        fn.current.onOpen(false);
+      }
     };
   }, []);
 

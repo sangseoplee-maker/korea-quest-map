@@ -584,7 +584,7 @@ export class Life {
     h.vx = vx;
     h.vz = vz;
     const v = Math.hypot(vx, vz);
-    h.r = 2 * BODY - 0.16 * Math.max(0, Math.min(1, (this.press - 0.7) / 0.8)); // 오래 막히면 "실례합니다" 하고 비집고 지나감
+    h.r = (2 * BODY - 0.16 * Math.max(0, Math.min(1, (this.press - 0.7) / 0.8))) * (1 - Math.max(0, Math.min(1, (this.press - 1.8) / 0.6))); // 오래 막히면 "실례합니다" 하고 비집고 지나감. 더 오래면 막지 않음
     let on = false;
     for (const p of this.peds) {
       if (p.kind === undefined) continue;
@@ -605,8 +605,8 @@ export class Life {
           T.sz += (vx / v) * k;
         }
       }
+      if (e < 2 * BODY) on = true; // 비집는 동안에도 '막혀 있음' (안 그러면 다시 단단해져 제자리에서 맴돎)
       if (e >= R) continue;
-      on = true;
       const pen = R - e, mine = p.still > 0 ? 0.55 : 0.5;
       T.x += nx * pen * mine;
       T.z += nz * pen * mine;

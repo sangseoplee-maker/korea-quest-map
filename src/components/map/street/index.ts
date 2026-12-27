@@ -1074,7 +1074,7 @@ export class StreetWorld {
     }
     for (let k = 0; k < 2; k++) {
       for (const p of this.propHits) {
-        const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), R = p.r + 0.24;
+        const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), R = (p.r + 0.24) * (1 - this.soft);
         if (d >= R) continue;
         const a = Math.atan2(dz, dx) + 0.35; // 정면으로 부딪쳐도 옆으로 돌아가게 조금 틀어 밀기
         x = p.x + Math.cos(a) * R;
@@ -1123,7 +1123,7 @@ export class StreetWorld {
     const w = this.field.wall(x, z);
     if (this.field.building(x, z) >= 0) return 0.5 + w; // 건물 안: 벽 쪽으로 갈수록 얕음
     let m = 0.25 - w;
-    for (const p of this.propHits) m = Math.max(m, p.r + 0.2 - Math.hypot(p.x - x, p.z - z));
+    if (this.soft < 1) for (const p of this.propHits) m = Math.max(m, (p.r + 0.2) * (1 - this.soft) - Math.hypot(p.x - x, p.z - z));
     if (!this.field.open(x, z, 0.3, !this.solid) || (!this.solid && this.field.over?.blocks(x, z)) || (!this.firm && !loose && this.field.ghost(x, z))) return 3;
     if ((solid && !solid.free(x, z, y, BODY - 0.08)) || this.life.hit(x, z)) return 3;
     return m;
@@ -1171,25 +1171,73 @@ export class StreetWorld {
     }
     return false;
   }
-  /** 어느 쪽으로도 못 나가는 자리면 가장 가까운 트인 자리 [x, z] (갇힌 게 아니면 null) */
-  rescue(p: { x: number; y: number; z: number }, floor?: (x: number, z: number, y: number) => number): [number, number] | null {
-    const ways = (x: number, y: number, z: number, need: number) => {
-      let n = 0;
-      for (let k = 0; k < 12; k++) {
-        const q = { x, y, z }, dx = Math.cos(k * 0.5236) * 0.15, dz = Math.sin(k * 0.5236) * 0.15;
-        for (let i = 0; i < 5; i++) if (!this.move(q, dx, dz, floor)) break;
-        if (Math.hypot(q.x - x, q.z - z) > 0.45 && ++n >= need) return true;
-      }
-      return false;
-    };
-    if (ways(p.x, p.y, p.z, 1)) return null;
-    for (let r = 0.4; r < 26; r += r < 4 ? 0.4 : 1.5)
-      for (let k = 0; k < 16; k++) {
+  /** 물건(화분·간판·벤치·세운 차·좌판)을 비집고 지나가는 정도 0~1. 벽·물가는 그대로 막음 */
+  private soft = 0;
+  private squeeze = false;
+  /** 밀어도 맴도는 자리: 재기 시작한 곳, 민 시간(초), 다음에 살펴볼 때, 여섯 쪽으로 민 시간 */
+  private held = { x: 1e9, z: 0, t: 0, next: 0.5, dirs: new Float32Array(6) };
+  /** 걷기를 새로 시작하거나 자리를 옮겼을 때 */
+  unhold() {
+    this.held.x = 1e9;
+    this.soft = 0;
+    this.squeeze = false;
+  }
+  /** 걸림 풀기 (매 프레임). (dx, dz) = 밀고 있는 쪽, 안 밀면 0. auto = 쿠폰·사람에게 저절로 다가가는 중.
+   *  0.5m 안에서 맴돌며 밀고 있으면, 나갈 쪽이 적은 틈에서는 물건을 비집고 지나가게 하고,
+   *  그래도 막힌 자리이거나 여러 쪽으로 밀어도 안 되면 옮겨 갈 트인 자리 [x, z]를 돌려줌 */
+  loosen(p: { x: number; y: number; z: number }, dx: number, dz: number, dt: number, auto: boolean, floor?: (x: number, z: number, y: number) => number): [number, number] | null {
+    const h = this.held, push = !!(dx || dz);
+    if (Math.hypot(p.x - h.x, p.z - h.z) > 0.5) {
+      h.x = p.x;
+      h.z = p.z;
+      h.t = 0;
+      h.next = 0.5;
+      h.dirs.fill(0);
+    } else if (push) {
+      h.t += dt;
+      h.dirs[Math.floor(((Math.atan2(dx, dz) / (Math.PI * 2) + 1) % 1) * 6) % 6] += dt;
+    }
+    // 틈을 빠져나왔고 물건과 겹쳐 있지 않으면 다시 단단하게
+    if (this.squeeze && h.t < 0.3 && !this.propHits.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < q.r + 0.25)) this.squeeze = false;
+    this.soft = Math.max(0, Math.min(1, this.soft + (this.squeeze ? dt : -dt) / 0.3));
+    if (!push || h.t < h.next) return null;
+    h.next = h.t + 0.45;
+    const tried = h.dirs.reduce((n, v) => n + (v > 0.25 ? 1 : 0), 0);
+    if (!this.squeeze) {
+      if (auto || tried > 2 || this.exits(p, floor) < 7) this.squeeze = true;
+      return null;
+    }
+    if (this.soft < 1 || !(h.t > 2.4 && tried > 3) && this.exits(p, floor) > 3) return null;
+    const q = this.rescue(p, floor);
+    if (q) this.unhold();
+    return q;
+  }
+  /** 실제 걸음 폭(5cm)으로 열두 쪽으로 걸어 far(m) 넘게 나갈 수 있는 쪽 수. need = 이만큼이면 그만 셈 */
+  private exits(p: { x: number; y: number; z: number }, floor?: (x: number, z: number, y: number) => number, far = 0.6, need = 12) {
+    let n = 0;
+    const step = far > 1 ? 0.12 : 0.05;
+    for (let k = 0; k < 12 && n < need; k++) {
+      const q = { x: p.x, y: p.y, z: p.z }, dx = Math.cos(k * 0.5236) * step, dz = Math.sin(k * 0.5236) * step;
+      for (let i = 0; i < (far / step) * 1.6; i++) if (!this.move(q, dx, dz, floor)) break;
+      if (Math.hypot(q.x - p.x, q.z - p.z) > far) n++;
+    }
+    return n;
+  }
+  /** 가장 가까운 트인 자리 [x, z]: 사방으로 나갈 수 있고 어느 쪽으로든 4m는 걸어지는 곳(막힌 마당 말고) */
+  private rescue(p: { x: number; y: number; z: number }, floor?: (x: number, z: number, y: number) => number): [number, number] | null {
+    const soft = this.soft;
+    this.soft = 0;
+    let out: [number, number] | null = null;
+    for (let r = 0.6; r < 26 && !out; r += r < 4 ? 0.4 : 1.5)
+      for (let k = 0; k < 16 && !out; k++) {
         const x = p.x + Math.cos(k * 0.3927 + r) * r, z = p.z + Math.sin(k * 0.3927 + r) * r;
         if (Math.abs(x) > this.h.hw - 4 || Math.abs(z) > this.h.hd - 4 || this.blocked(x, z)) continue;
-        if (ways(x, floor ? floor(x, z, p.y) : this.foot(x, z, p.y), z, 6)) return [x, z];
+        const y = floor ? floor(x, z, p.y) : this.foot(x, z, p.y), q = { x, y, z };
+        if (Math.abs(y - p.y) > (r < 8 ? 1.4 : 4)) continue; // 다리 위·물길 아래처럼 다른 층으로는 안 보냄
+        if (this.exits(q, floor, 0.6, 8) >= 8 && this.exits(q, floor, 4, 1)) out = [x, z];
       }
-    return null;
+    this.soft = soft;
+    return out;
   }
   /** 사람과 닿았나: 닿은 만큼 물러서고, 아바타는 어깨를 틀거나 휘청임. 돌려주는 값 = 부딪힌 세기와 밀린 쪽·비켜 갈 옆걸음 */
   meet(p: { x: number; y: number; z: number }, face: number, vx: number, vz: number, dt: number) {

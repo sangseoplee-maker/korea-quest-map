@@ -63,12 +63,14 @@
   position: absolute;
   left: calc(var(--side) - 8px);
   bottom: 28px;
-  display: flex;
+  /* 여섯씩 두 줄: 한 줄로 늘어놓으면 좁은 휴대폰에서 오른쪽 단추 밑으로 들어감 */
+  display: grid;
+  grid-template-columns: repeat(6, 24px);
   z-index: 2;
 }
 .dots button {
   width: 24px;
-  height: 44px;
+  height: 24px;
   display: grid;
   place-items: center;
 }

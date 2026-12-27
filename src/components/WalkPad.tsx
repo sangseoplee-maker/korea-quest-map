@@ -29,7 +29,9 @@ export default function WalkPad({ locale, onMove, onStop, hidden, slim }: { loca
     setKnob([dx, dy]);
     onMove(dx / R, -dy / R, run);
   };
-  const end = () => {
+  // 지금 밀고 있는 손가락을 뗐을 때만 멈춤 (다른 손가락이 스쳤다 떨어져도 계속 걷게)
+  const end = (e: React.PointerEvent) => {
+    if (id.current !== e.pointerId) return;
     id.current = null;
     setKnob([0, 0]);
     onMove(0, 0, run);
@@ -48,6 +50,7 @@ export default function WalkPad({ locale, onMove, onStop, hidden, slim }: { loca
         onPointerMove={(e) => id.current === e.pointerId && at(e)}
         onPointerUp={end}
         onPointerCancel={end}
+        onLostPointerCapture={end}
       >
         <div className={s.knob} style={{ transform: `translate(${knob[0]}px, ${knob[1]}px)` }} />
       </div>
