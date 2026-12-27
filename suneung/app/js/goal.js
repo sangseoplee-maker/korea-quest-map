@@ -300,7 +300,7 @@ export function todayModel() {
   if (!L.some((b) => b.id === sel)) sel = nx?.id || '';
   for (const r of me().rec) if (dayKey(new Date(r[0])) === dayKey()) quick[r[2]] = (quick[r[2]] || 0) + 1;
   const sum = (f) => L.reduce((a, b) => a + (f(b) ? b.min : 0), 0), done = L.filter((b) => b.done).length, p = prof();
-  return { date: { m: n.getMonth() + 1, d: n.getDate(), wd: (n.getDay() + 6) % 7 }, blocks: L, sel, by: o?.by || {}, odds: any() && o?.all?.cut ? o.all : null, name: p.univ ? `${p.univ} ${p.major}`.trim() : '목표 등급 평균', min: sum(() => 1), doneMin: sum((b) => b.done), study: study(), quick,
+  return { left: P.csat(state().grade).left, date: { m: n.getMonth() + 1, d: n.getDate(), wd: (n.getDay() + 6) % 7 }, blocks: L, sel, by: o?.by || {}, odds: any() && o?.all?.cut ? o.all : null, name: p.univ ? `${p.univ} ${p.major}`.trim() : '목표 등급 평균', min: sum(() => 1), doneMin: sum((b) => b.done), study: study(), quick,
     week: pl ? blocks(pl).filter((b) => pl.done[b.id]).map((b) => b.s) : [], memo: !L.length ? '오늘은 가볍게 다섯 문항!' : done === L.length ? '오늘 칸을 다 채웠다!' : done ? `${done}개 끝. 다음은 ${nx.s ? sh(nx.s) : '복습'}!` : '첫 칸부터 색칠하러 가자.', top: dline(), todo: todo(sel) };
 }
 function weekModel() {
@@ -313,7 +313,7 @@ function unitArt(s, r) {
   const W = r.weak.slice(0, 3), U = [...W, ...r.units.filter((u) => !W.includes(u)).sort((a, b) => b.n - a.n).slice(0, 6 - W.length)].sort((a, b) => a.k.localeCompare(b.k, 'ko')), lv = Object.fromEntries(U.map((u) => [u.k, [0, 0, 0, 0, 0].map(() => [0, 0])]));
   for (const x of me().rec) if (x[2] === s && lv[x[7]]) { lv[x[7]][x[3] - 1][0] += x[4]; lv[x[7]][x[3] - 1][1]++; }
   if (!U.some((u) => u.k === selU)) selU = (W[0] || U[0]).k;
-  return `${skins.report({ s, sel: selU, U: U.map((u) => ({ k: u.k, n: u.n, ok: u.ok, rate: u.ok / u.n, weak: r.weak.includes(u), lv: lv[u.k] })) })}<div class="ud" aria-live="polite">${unitBox(s, U.find((u) => u.k === selU))}</div>`;
+  return `${skins.report({ s, sel: selU, U: U.map((u) => ({ k: u.k, n: u.n, ok: u.ok, rate: u.ok / u.n, weak: r.weak.includes(u), seq: me().rec.filter((x) => x[2] === s && x[7] === u.k).slice(-24).map((x) => x[4]), lv: lv[u.k] })) })}<div class="ud" aria-live="polite">${unitBox(s, U.find((u) => u.k === selU))}</div>`;
 }
 const unitBox = (s, u) => `<div><strong>${esc(u.k)}</strong><small>${u.n}문항 중 ${u.ok}문항 맞힘. ${lag(u)} ${why(P.cause(u))}</small></div><button class="btn sm" data-a="unit" data-s="${s}" data-u="${esc(u.k)}">5문항</button>`;
 /** 할 일을 다른 날로 옮긴다 */
@@ -321,10 +321,25 @@ export function moveBlock(id, to) {
   const pl = mine(), [b, at] = find(id), d = pl?.days.find((x) => x.d === to); if (!b || !d || d === at) return;
   at.blocks = at.blocks.filter((x) => x !== b); d.blocks.push(b); put('plan'); const y = scrollY; V.repaint(); scrollTo(0, y); toast(`${md(to)}로 옮겼어요.`);
 }
-skins.link({ turn: (v) => { extra = v; return look({ extra: v }).all; }, setDay: (wd, v) => { prof().week[wd] = v; put('week'); }, move: moveBlock });
+/** 오늘 한 과목에 쓸 분을 바꾼다(급식판). 끝낸 일은 두고 남은 일을 늘리거나 줄인다. 바뀐 오늘 자료를 돌려준다 */
+function serve(s, min) {
+  const pl = mine(), d = today(); if (!pl || !d) return todayModel();
+  const L = d.blocks.filter((b) => b.s === s && !pl.done[b.id]), had = L.reduce((a, b) => a + b.min, 0);
+  if (min !== had) {
+    const lv = () => { const r = V.rep()[s], c = r.enough ? Math.min(5, Math.max(2, Math.round(r.pos))) : 3; return [c - 1, c]; };
+    let b = L[0], more = min - had;
+    if (!b && min) { let i = d.blocks.length; while (d.blocks.some((x) => x.id === `${d.d}-${i}`)) i++; b = { id: `${d.d}-${i}`, s, min: 0, k: 'firm', u: [], lv: lv() }; d.blocks.push(b); }
+    for (const x of [...L].reverse()) { if (more >= 0 || x === b) break; const cut = x.min + more < 10 ? x.min : -more; more += cut; x.min -= cut; if (x.min) x.n = P.countFor(s, x.min); else d.blocks = d.blocks.filter((y) => y !== x); }
+    if (b) { b.min += more; if (b.min > 0) { if (b.k === 'mock') Object.assign(b, { k: 'firm', u: [], lv: lv() }); if (b.k !== 'irt') b.n = P.countFor(s, b.min); } else d.blocks = d.blocks.filter((y) => y !== b); }
+    put('plan');
+  }
+  const now = d.blocks.find((x) => x.s === s && !pl.done[x.id]); if (now) sel = now.id;
+  const m = todayModel(); if ($('.th .todo')) $('.th .todo').outerHTML = m.todo; return m;
+}
+skins.link({ turn: (v) => { extra = v; return look({ extra: v }).all; }, setDay: (wd, v) => { prof().week[wd] = v; put('week'); }, move: moveBlock, pick: (id) => actions.tk({ id }), done: toggle, start: (id) => V.start(id), serve, model: todayModel });
 
 export const actions = {
-  tk: (d) => { sel = d.id; $$('[data-a=tk]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === sel)); $('.th .todo').outerHTML = todo(sel); },
+  tk: (d) => { sel = d.id; $$('[data-a=tk]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === sel)); $('.th .todo').outerHTML = todo(sel); skins.picked(todayModel()); },
   uh: (d) => { selU = d.u; const u = V.rep()[V.recS()].units.find((x) => x.k === selU); $$('[data-a=uh]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.u === selU)); $('.ud').innerHTML = unitBox(V.recS(), u); const n = $('[data-un]'); if (n) n.textContent = selU; },
   'jn-open': () => openJoin(1),
   'jn-edit': (d) => openJoin(Number(d.x), true),

@@ -5,6 +5,7 @@ import { state, me, save } from './store.js';
 import { esc, rich, passage, box, mmss, dur, icon, CIRC, num } from './render.js';
 import { $, $$, ask, toast, dot, tags, lvDots, pathChart } from './ui.js';
 import { Player, stopAll, available } from './voice.js';
+import * as touch from './touch.js';
 
 let Q = null, cur = null, tick = 0, player = null, done = () => {};
 export const onClose = (f) => { done = f; };
@@ -89,7 +90,7 @@ async function show(n) {
   save(); paint();
   if (n + 1 < Q.items.length) load(n + 1).catch(() => {});
 }
-const top = () => `<header class="qtop"><button data-a="q-leave" aria-label="풀이 나가기">${icon('back')}</button><div class="ttl">${esc(Q.title)}<small>${Q.cur + 1} / ${total()}</small></div><time id="clock" aria-label="${Q.limit ? '남은 시간' : '이 문제에 쓴 시간'}">${clock()}</time><button data-a="q-sheet" aria-label="답안지">${icon('sheet')}</button><div class="prog"><i style="width:${(Object.keys(instant() ? Q.res : Q.ans).length / total()) * 100}%"></i></div></header>`;
+const top = () => `<header class="qtop"><button data-a="q-leave" aria-label="풀이 나가기">${icon('back')}</button><div class="ttl"><span>${esc(Q.title)}</span><small>${Q.cur + 1} / ${total()}</small></div><time id="clock" aria-label="${Q.limit ? '남은 시간' : '이 문제에 쓴 시간'}">${clock()}</time><button data-a="q-sheet" aria-label="답안지">${icon('sheet')}</button><div class="prog"><i style="width:${(Object.keys(instant() ? Q.res : Q.ans).length / total()) * 100}%"></i></div></header>`;
 
 const stem = (q, res) => `<div class="stem"><span class="no">${Q.cur + 1}${res ? markSvg(res.ok) : ''}</span><div>${rich(q.q)} <span class="pt">[${q.pt}점]</span></div></div>`;
 const markSvg = (ok) => `<svg class="mark" viewBox="0 0 50 50" preserveAspectRatio="none" aria-hidden="true"><path d="${ok ? 'M31 5C15 1 4 13 5 27c1 13 13 20 25 17 12-3 18-15 14-27C41 9 33 4 22 6' : 'M44 3C34 17 20 34 6 47'}"/></svg>`;
@@ -115,7 +116,7 @@ function paint() {
   $('.qtop').outerHTML = top(); root().dataset.s = q.s;
   foot();
   if (q.scr) listening(q, !!res);
-  if (res) explain(q, a, res);
+  if (res) { explain(q, a, res); touch.evidence(q, a); touch.graded(); }
   if (!res && Q.cur) body.scrollTop = 0;
   body.focus({ preventScroll: true });
 }
@@ -123,16 +124,27 @@ function choices(q, a, res) {
   const my = Q.ans[Q.cur];
   if (q.sa) return `<div class="sa"><label class="sr" for="sa">답을 0부터 999까지의 수로 적기</label><input id="sa" type="text" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="000" value="${my ?? ''}" ${res ? 'disabled' : ''}><span>${res ? (res.ok ? '정답입니다.' : `정답은 ${a.ans}입니다.`) : '단답형입니다. 0부터 999까지의 수로 적으세요.'}</span></div>`;
   const only = q.ch.every((c, i) => c.trim() === CIRC[i]); // 지문 속 번호를 고르는 문항은 한 줄로 모은다
-  return `<div class="chs ${only ? 'row5' : ''}" role="radiogroup" aria-label="선택지">${q.ch.map((c, i) => { c = c.startsWith(CIRC[i]) ? c.slice(1).trim() : c; const g = res && i === a.ans, b = res && i === my && !g; return `<button class="ch ${g ? 'good' : ''} ${b ? 'bad' : ''}" role="radio" ${only ? `aria-label="${i + 1}번"` : ''} aria-checked="${my === i}" data-a="q-pick" data-i="${i}" ${res ? 'disabled' : ''}><span class="bub">${i + 1}</span><span class="tt">${rich(c)}</span>${g ? '<span class="tag">정답</span>' : b ? '<span class="tag">내 답</span>' : ''}</button>`; }).join('')}</div>`;
+  return `<div class="chs ${only ? 'row5' : ''}" role="radiogroup" aria-label="선택지">${q.ch.map((c, i) => { const cut = !res && Q.out?.[Q.cur]?.includes(i); c = c.startsWith(CIRC[i]) ? c.slice(1).trim() : c; const g = res && i === a.ans, b = res && i === my && !g; const h = `<button class="ch ${g ? 'good' : ''} ${b ? 'bad' : ''} ${cut ? 'cut' : ''}" role="radio" ${only ? `aria-label="${i + 1}번"` : ''} aria-checked="${my === i}" data-a="q-pick" data-i="${i}" ${res ? 'disabled' : ''}><span class="bub">${i + 1}</span><span class="tt">${rich(c)}</span>${g ? '<span class="tag">정답</span>' : b ? '<span class="tag">내 답</span>' : ''}</button>`, x = res || only ? '' : touch.cutter(i, !!cut); return x ? `<div class="cw" role="presentation">${h}${x}</div>` : h; }).join('')}</div>`;
 }
 function foot() {
   const n = Q.cur, last = n === Q.items.length - 1, res = Q.res[n], has = Q.ans[n] != null && Q.ans[n] !== '';
-  $('.qfoot').innerHTML = instant()
+  $('.qfoot').innerHTML = (res || cur.q.sa ? '' : touch.markRow(Q.ans[n])) + (instant()
     ? res
       ? `<button class="btn s sm conf" data-a="q-report">${icon('flag')}신고</button><button class="btn r" data-a="q-next">${Object.keys(Q.res).length >= total() ? '결과 보기' : '다음 문제'}</button>`
       : `<button class="btn s sm conf" data-a="q-conf" aria-pressed="${!!Q.conf[n]}">헷갈려요</button><button class="btn" data-a="q-grade" ${has ? '' : 'disabled'}>채점하기</button>`
-    : `<button class="btn s sm conf" data-a="q-conf" aria-pressed="${!!Q.conf[n]}">헷갈려요</button><button class="btn s" data-a="q-go" data-n="${n - 1}" ${n ? '' : 'disabled'}>이전</button>${last ? '<button class="btn r" data-a="q-submit">제출하기</button>' : `<button class="btn" data-a="q-go" data-n="${n + 1}">다음</button>`}`;
+    : `<button class="btn s sm conf" data-a="q-conf" aria-pressed="${!!Q.conf[n]}">헷갈려요</button><button class="btn s" data-a="q-go" data-n="${n - 1}" ${n ? '' : 'disabled'}>이전</button>${last ? '<button class="btn r" data-a="q-submit">제출하기</button>' : `<button class="btn" data-a="q-go" data-n="${n + 1}">다음</button>`}`);
 }
+
+/** 답을 고를 때는 채점하기 버튼만 켜고 끈다. 아래쪽을 다시 그리면 칠하는 움직임이 끊긴다 */
+function foot1() { const g = $('.qfoot [data-a=q-grade]'); if (g) g.disabled = Q.ans[Q.cur] == null || Q.ans[Q.cur] === ''; }
+/** 형광펜: 답이 아닌 선택지를 그어 지우거나 되살린다. 고른 답을 그으면 고르기를 취소한다 */
+function cut(i) {
+  const n = Q.cur, L = (Q.out ||= {})[n] || [], on = !L.includes(i);
+  Q.out[n] = on ? [...L, i] : L.filter((x) => x !== i); if (on && Q.ans[n] === i) { delete Q.ans[n]; $(`.ch[data-i="${i}"]`, root()).setAttribute('aria-checked', false); }
+  showCut(i, on); foot1(); save();
+}
+function uncut(i) { const L = Q.out?.[Q.cur]; if (L?.includes(i)) { Q.out[Q.cur] = L.filter((x) => x !== i); showCut(i, false); } }
+function showCut(i, on) { $(`.ch[data-i="${i}"]`, root())?.classList.toggle('cut', on); $(`.xo[data-i="${i}"]`, root())?.setAttribute('aria-pressed', on); }
 
 // ── 채점 ─────────────────────────────
 function record(n, q, a) {
@@ -190,10 +202,10 @@ function expHtml(q, a, res) {
   let h = '';
   if (mine && !q.sa) h += `<div class="mine"><h3>내가 고른 ${CIRC[my]}${iga(my + 1)} 답이 아닌 까닭</h3>${a.trap[my] ? `<span class="trap">함정: ${esc(a.trap[my])}</span>` : ''}<p>${rich(J ? a.why[my] : shortWhy(a.why[my], my, a.sol))}</p></div>`;
   if (mine && q.sa) { const w = a.wr.find(([v]) => v === Number(my)); h += `<div class="mine"><h3>내가 적은 ${esc(my)}${iga(my)} 답이 아닌 까닭</h3><p>${w && !isFill(w[1]) ? rich(w[1]) : '자주 나오는 오답은 아닙니다. 아래 풀이와 한 줄씩 견주어 처음 달라지는 곳을 찾아보세요.'}</p></div>`; }
-  const ans = `<h3>정답은 ${q.sa ? a.ans : `${CIRC[a.ans]}${J ? ` ${esc(q.ch[a.ans].replace(head, ''))}` : ''}`}</h3>`, sol = String(a.sol).replace(head, '');
-  if (a.st) h += `<div>${ans}${J && told ? '' : `<p>${rich(sol)}</p>`}</div>${a.hd ? `<div class="why-h"><h3>이 문제가 어려운 까닭</h3><p>${rich(a.hd)}</p></div>` : ''}<div><h3>차근차근 풀기</h3>${stepsHtml(a.st)}</div>`;
-  else h += `<div>${ans}<ol class="stp">${[['어디서 시작할까', `<p>${rich(a.app)}</p>`], [J ? (q.box ? '〈보기〉 하나씩 판정하기' : '하나씩 판정하기') : '풀이', J ? judgeHtml(q, J) : paras(sol)], ['기억할 것', paras(a.key)]].map(([t, b]) => `<li><h4>${t}</h4><div class="btx">${b}</div></li>`).join('')}</ol></div>`;
-  if (q.sa) { const W = a.wr.filter(([, w]) => !isFill(w)); if (W.length) h += `<div><h3>자주 나오는 오답</h3><ul class="whys num">${W.map(([v, w]) => `<li><b>${v}</b><div>${rich(w)}</div></li>`).join('')}</ul></div>`; }
+  const ans = `<h3>정답은 ${q.sa ? a.ans : `${CIRC[a.ans]}${J ? ` ${esc(q.ch[a.ans].replace(head, ''))}` : ''}`}</h3>`, sol = String(a.sol).replace(/^[①-⑤]\s+/, '').replace(/^([①-⑤])[은는](?= )/, (_, c) => c + ('①③'.includes(c) ? '은' : '는')); // ‘⑤는 …’처럼 번호가 주어이면 남긴다
+  if (a.st) h += `<div>${ans}${J && told ? '' : `<p>${rich(sol)}</p>`}</div>${a.hd ? `<div class="why-h"><h3>이 문제가 어려운 까닭</h3><p>${rich(a.hd)}</p></div>` : ''}<div><h3>${touch.word('차근차근 풀기')}</h3>${stepsHtml(a.st)}</div>`;
+  else h += `<div>${ans}<ol class="stp">${[[touch.word('어디서 시작할까'), `<p>${rich(a.app)}</p>`], [J ? (q.box ? '〈보기〉 하나씩 판정하기' : '하나씩 판정하기') : '풀이', J ? judgeHtml(q, J) : paras(sol)], ['기억할 것', paras(a.key)]].map(([t, b]) => `<li><h4>${t}</h4><div class="btx">${b}</div></li>`).join('')}</ol></div>`;
+  if (q.sa) { const W = a.wr.filter(([, w]) => !isFill(w)); if (W.length) h += `<div><h3>${touch.word('자주 나오는 오답')}</h3><ul class="whys num">${W.map(([v, w]) => `<li><b>${v}</b><div>${rich(w)}</div></li>`).join('')}</ul></div>`; }
   else {
     const rest = a.why.map((w, i) => [i, w]).filter(([i]) => i !== a.ans && !(mine && i === my)), F = rest.filter(([, w]) => isFill(w));
     h += `<div><h3>${mine ? '나머지 선택지' : '다른 선택지가 답이 아닌 까닭'}</h3><ul class="whys">${rest.filter((x) => !F.includes(x)).map(([i, w]) => `<li><span>${CIRC[i]}</span><div>${a.trap[i] ? `<small>${esc(a.trap[i])}</small>` : ''}${rich(shortWhy(w, i, a.sol))}</div></li>`).join('')}</ul>${F.length ? `<p class="note">${F.map(([i]) => CIRC[i]).join(', ')}: 흔한 실수에서 나오는 값은 아닙니다. 이 값이 나왔다면 위 풀이와 한 줄씩 견주어 처음 달라지는 곳을 찾아보세요.</p>` : ''}</div>`;
@@ -302,7 +314,7 @@ function result() {
   } else head = `<p class="score">${ok}<small>/ ${n}문항</small></p><h2>${ok === n ? '모두 맞혔습니다' : ok / n >= 0.6 ? '틀린 문제만 다시 보면 됩니다' : '해설을 읽고 한 번 더 풀어 보세요'}</h2>`;
   if (Q.plan) { Q.said ??= planned(Q.plan); if (Q.said) head += `<p class="step" style="margin-top:14px">${Q.said}</p>`; }
   delete me().cur[Q.k]; save();
-  root().innerHTML = `<header class="qtop"><button data-a="q-leave" aria-label="닫기">${icon('close')}</button><div class="ttl">${esc(Q.title)} 결과</div></header><div class="qbody" tabindex="-1"><div class="qin"><div>${head}</div><dl class="stats"><div><dt>걸린 시간</dt><dd>${dur(late() ? Q.t : sec)}</dd></div><div><dt>문항당</dt><dd>${dur((late() ? Q.t : sec) / n)}</dd></div><div><dt>경험치</dt><dd>+${num(xp)}</dd></div></dl><div><h3 style="margin-bottom:8px">답안지</h3><p class="note" style="margin-bottom:8px">번호를 누르면 문제와 해설을 봅니다. 파란 테두리가 정답입니다.</p>${sheet(true)}</div>${split()}</div></div><div class="qfoot">${Q.plan ? '<button class="btn s" data-a="pl-next">다음 할 일</button>' : Q.mini || Q.k === 'i' ? `<button class="btn s" data-a="${Q.k === 'i' ? 'irt-go' : 'mini-go'}" data-again="1">한 번 더</button>` : ''}<button class="btn" data-a="q-leave">닫기</button></div>`;
+  root().innerHTML = `<header class="qtop"><button data-a="q-leave" aria-label="닫기">${icon('close')}</button><div class="ttl"><span>${esc(Q.title)} 결과</span></div></header><div class="qbody" tabindex="-1"><div class="qin"><div>${head}</div><dl class="stats"><div><dt>걸린 시간</dt><dd>${dur(late() ? Q.t : sec)}</dd></div><div><dt>문항당</dt><dd>${dur((late() ? Q.t : sec) / n)}</dd></div><div><dt>경험치</dt><dd>+${num(xp)}</dd></div></dl><div><h3 style="margin-bottom:8px">답안지</h3><p class="note" style="margin-bottom:8px">번호를 누르면 문제와 해설을 봅니다. 파란 테두리가 정답입니다.</p>${sheet(true)}</div>${split()}</div></div><div class="qfoot">${Q.plan ? '<button class="btn s" data-a="pl-next">다음 할 일</button>' : Q.mini || Q.k === 'i' ? `<button class="btn s" data-a="${Q.k === 'i' ? 'irt-go' : 'mini-go'}" data-again="1">한 번 더</button>` : ''}<button class="btn" data-a="q-leave">닫기</button></div>`;
   $('.qbody').focus();
 }
 /** 미니테스트 결과를 과목별(한 과목이면 단원별)로 나누어 보여 준다 */
@@ -336,10 +348,11 @@ async function report() {
 
 export const actions = {
   'q-leave': leave,
-  'q-pick': (d) => { if (Q.res[Q.cur] && instant()) return; const i = Number(d.i); Q.ans[Q.cur] = Q.ans[Q.cur] === i ? null : i; $$('.ch', root()).forEach((b, k) => b.setAttribute('aria-checked', Q.ans[Q.cur] === k)); if (Q.ans[Q.cur] == null) delete Q.ans[Q.cur]; foot(); save(); },
+  'q-pick': (d) => { if (Q.res[Q.cur] && instant()) return; const i = Number(d.i); Q.ans[Q.cur] = Q.ans[Q.cur] === i ? null : i; for (const x of ['.ch', '.mrow button']) $$(x, root()).forEach((b, k) => b.setAttribute('aria-checked', Q.ans[Q.cur] === k)); if (Q.ans[Q.cur] == null) delete Q.ans[Q.cur]; if (Q.ans[Q.cur] === i) uncut(i); foot1(); save(); },
+  'q-cut': (d) => cut(Number(d.i)),
   'q-conf': (d, b) => { const n = Q.cur; Q.conf[n] = !Q.conf[n]; b.setAttribute('aria-pressed', !!Q.conf[n]); if (Q.conf[n]) toast('맞혀도 복습 상자에 넣을게요.'); save(); },
   'q-grade': grade,
-  'q-next': async () => { await extend(); const N = Q.items.length; if (Object.keys(Q.res).length >= N) return result(); for (let k = 1; k <= N; k++) { const n = (Q.cur + k) % N; if (!Q.res[n]) return show(n); } },
+  'q-next': async (d) => { await extend(); await touch.turn(d?.from); const N = Q.items.length; if (Object.keys(Q.res).length >= N) return result(); for (let k = 1; k <= N; k++) { const n = (Q.cur + k) % N; if (!Q.res[n]) return show(n); } },
   'q-go': (d) => { if ($('#dlg').open) $('#dlg').close(''); show(Math.max(0, Math.min(Q.items.length - 1, Number(d.n)))); },
   'q-see': (d) => see(Number(d.n)),
   'q-result': () => result(),
@@ -350,6 +363,7 @@ export const actions = {
   'v-skip': (d, b) => b.closest('.player').parentNode.P.skip(Number(d.d)),
   'v-rate': (d, b) => { state().opt.rate = Number(d.r); save(); b.closest('.player').parentNode.P.setRate(Number(d.r)); },
 };
+touch.link({ pick: (i) => { if (Q.ans[Q.cur] !== i) actions['q-pick']({ i }); }, cut, grade: () => grade(), next: (from) => actions['q-next']({ from }), ready: () => instant() && Q.ans[Q.cur] != null && Q.ans[Q.cur] !== '' });
 export const inputs = {
   'v-seek': (el) => el.closest('.player').parentNode.P.seek(Number(el.value)),
 };

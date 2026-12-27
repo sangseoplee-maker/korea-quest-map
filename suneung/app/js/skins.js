@@ -1,16 +1,15 @@
-// 인터페이스 네 가지(책장·트랙·플래너·다이얼): 고르는 화면과, 오늘·리포트·계획·목표 화면 위쪽의 큰 그림.
-// 자료는 goal.js가 넘겨주고 여기서는 그리기와 손짓만 맡는다. 색과 글꼴은 css/skins.css에 있다.
+// 인터페이스 아홉 가지를 고르는 화면과, 오늘·리포트·계획·목표 화면 위쪽의 큰 그림.
+// 책장·트랙·플래너·다이얼은 여기에, 고리 카드·형광펜·불 켜진 교실·급식판·마킹은 skins2.js에 있다.
+// 자료는 goal.js가 넘겨주고 여기서는 그리기와 손짓만 맡는다. 색과 글꼴은 css/skins.css와 css/skins2.css에 있다.
 import { SUBJECTS, SUBJECT_KEYS as KEYS } from './core.js';
 import { state, save } from './store.js';
 import { esc, hm, icon } from './render.js';
 import { $, $$, toast } from './ui.js';
+import { clamp, sh, cc, WD, pressed, sayB, quickKeys, week0 } from './skinkit.js';
+import { SKINS2, T2, actions2, picked2, ticked2, enter2, link2 } from './skins2.js';
 
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const sh = (s) => (s ? SUBJECTS[s].name.replace('통합', '') : '복습');
-const cc = (s) => `--c:var(--c-${s || 'rev'});--ci:var(--i-${s || 'rev'})`;
-const WD = ['월', '화', '수', '목', '금', '토', '일'];
-let V = {}; // goal.js가 넘겨주는 것: turn(분), setDay(요일, 분), move(번호, 날짜)
-export const link = (o) => { V = o; };
+let V = {}; // goal.js가 넘겨주는 것: turn(분), setDay(요일, 분), move(번호, 날짜) 그리고 skins2.js가 쓰는 것
+export const link = (o) => { V = o; link2(o); };
 
 export const SKINS = {
   shelf: {
@@ -61,14 +60,15 @@ export const SKINS = {
     ],
     fit: '이것저것 바꿔 보며 정하는 사람, 글보다 숫자가 편한 사람', how: '손잡이는 둥글게 끌고, 조절기는 위아래로 밉니다. 키보드 화살표로도 됩니다.',
   },
+  ...SKINS2,
 };
-const NAMES = Object.keys(SKINS), ro = (k) => (k === 'shelf' || k === 'track' ? '으로' : '로');
+const NAMES = Object.keys(SKINS), ro = (k) => SKINS[k].ro || (k === 'shelf' || k === 'track' ? '으로' : '로');
 
 // ── 적용과 고르기 ─────────────────────────
 const P = { open: false, x: '', v: 'today' }; // 고르는 화면의 상태. x: 눌러 본 인터페이스
 export const skin = () => (SKINS[state().opt.skin] ? state().opt.skin : 'shelf');
 const loaded = new Set();
-function fonts(k) { if (loaded.has(k)) return; loaded.add(k); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://fonts.googleapis.com/css2?family=${SKINS[k].fonts}&display=swap`; document.head.append(l); }
+function fonts(k) { if (loaded.has(k) || !SKINS[k].fonts) return; loaded.add(k); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://fonts.googleapis.com/css2?family=${SKINS[k].fonts}&display=swap`; document.head.append(l); }
 export function apply(k = (P.open && P.x) || skin()) { document.documentElement.dataset.skin = k; fonts(k); }
 export const picking = () => P.open || !SKINS[state().opt.skin];
 export const reopen = () => { P.open = true; P.x = skin(); P.v = 'today'; };
@@ -76,7 +76,7 @@ export const reopen = () => { P.open = true; P.x = skin(); P.v = 'today'; };
 export function picker() {
   const k = (P.x ||= skin()), S = SKINS[k], back = !!SKINS[state().opt.skin];
   apply(k); NAMES.forEach(fonts);
-  $('#view').innerHTML = `<section class="skins"><header class="hero"><h1>${back ? '화면 모양 바꾸기' : '어떤 모습으로 공부할까요?'}</h1><p>인터페이스가 네 가지 있습니다. 문제와 기록, 기능은 모두 같고 보이는 모습과 누르는 방법만 다릅니다. ${back ? '바꿔도 기록은 그대로입니다.' : '나중에 언제든 바꿀 수 있습니다.'}</p>
+  $('#view').innerHTML = `<section class="skins"><header class="hero"><h1>${back ? '화면 모양 바꾸기' : '어떤 모습으로 공부할까요?'}</h1><p>인터페이스가 아홉 가지 있습니다. 문제와 기록, 기능은 모두 같고 보이는 모습과 누르는 방법만 다릅니다. ${back ? '바꿔도 기록은 그대로입니다.' : '나중에 언제든 바꿀 수 있습니다.'}</p>
     <div class="skg" role="radiogroup" aria-label="인터페이스">${NAMES.map((n) => `<button role="radio" aria-checked="${n === k}" data-a="sk" data-x="${n}"><span class="pv" data-k="${n}" data-w="today" inert aria-hidden="true"></span><b>${SKINS[n].name}</b><small>${SKINS[n].tag}</small></button>`).join('')}</div></header>
     <article class="skd"><div class="skp"><h2>${S.name}</h2><p>${S.lead}</p><div class="seg" role="radiogroup" aria-label="미리 볼 화면">${S.about.map(([v, t]) => `<button role="radio" aria-checked="${v === P.v}" data-a="sk-v" data-x="${v}">${t}</button>`).join('')}</div><div class="pvb"><span class="pv big" data-k="${k}" data-w="${P.v}" role="img" aria-label="${S.name}의 ${S.about.find(([v]) => v === P.v)[1]} 화면 미리보기"></span></div><p class="note">미리보기의 성적과 단원은 보기로 넣은 것입니다.</p></div>
     <div class="skx"><dl>${S.about.map(([v, t, d]) => `<div class="${v === P.v ? 'on' : ''}" data-v="${v}"><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl><dl class="fit"><div><dt>이런 사람에게 맞습니다</dt><dd>${S.fit}</dd></div><div><dt>누르는 방법</dt><dd>${S.how}</dd></div></dl></div></article>
@@ -87,7 +87,7 @@ export function picker() {
 function mount() {
   for (const h of $$('.pv')) {
     const r = h.shadowRoot || h.attachShadow({ mode: 'open' }), k = h.dataset.k, w = h.dataset.w, big = h.classList.contains('big');
-    r.innerHTML = `<link rel="stylesheet" href="css/app.css"><link rel="stylesheet" href="css/skins.css"><div class="pvw" data-skin="${k}" inert>${PV[w](k)}${w === 'solve' ? '' : bar(w)}</div>`;
+    r.innerHTML = `<link rel="stylesheet" href="css/app.css"><link rel="stylesheet" href="css/skins.css"><link rel="stylesheet" href="css/skins2.css"><div class="pvw" data-skin="${k}" inert>${PV[w](k)}${w === 'solve' ? '' : bar(w)}</div>`;
     const box = $('.pvw', r), L = $$('link', r); let left = L.length;
     box.style.visibility = 'hidden'; box.style.setProperty('--k', h.clientWidth / 390); box.style.height = `${(h.clientHeight / h.clientWidth) * 390}px`;
     L.forEach((l) => l.addEventListener('load', () => { if (!--left) box.style.visibility = ''; }));
@@ -103,20 +103,21 @@ export const actions = (repaint) => ({
   'sk-v': (d) => { P.v = d.x; const h = $('.pv.big'); h.dataset.w = d.x; h.setAttribute('aria-label', `${SKINS[P.x].name}의 ${SKINS[P.x].about.find(([v]) => v === d.x)[1]} 화면 미리보기`); $$('[data-a=sk-v]').forEach((b) => b.setAttribute('aria-checked', b.dataset.x === d.x)); $$('.skx [data-v]').forEach((e) => e.classList.toggle('on', e.dataset.v === d.x)); mount(); },
   'sk-ok': () => { const had = SKINS[state().opt.skin], k = P.x || skin(); state().opt.skin = k; P.open = false; P.x = ''; save(); apply(); repaint(); scrollTo(0, 0); if (had) toast(had === SKINS[k] ? `${SKINS[k].name} 그대로 씁니다.` : `${SKINS[k].name}${ro(k)} 바꿨어요.`); },
   'sk-no': () => { P.open = false; P.x = ''; apply(); repaint(); scrollTo(0, 0); },
+  ...actions2,
 });
 
 // ── 오늘 ─────────────────────────────
 /**
- * m: { date:{m,d,wd}, blocks:[{id,s,t,min,done}], sel, by:{과목:{val,wantVal,want}}, odds, name, min, doneMin, study:[{s,a,b}], week:[과목…], quick:{과목: 오늘 푼 수}, top, todo }
+ * m: { date:{m,d,wd}, left: 수능까지 남은 날, blocks:[{id,s,t,min,done}], sel, by:{과목:{val,wantVal,want}}, odds, name, min, doneMin, study:[{s,a,b}], week:[과목…], quick:{과목: 오늘 푼 수}, top, todo }
  * top은 남은 날과 가능성 줄, todo는 고른 할 일 상자(둘 다 goal.js가 만든 글)
  */
-export const today = (m) => T[skin()].today(m);
-const pressed = (m, b) => `data-a="tk" data-id="${b.id}" aria-pressed="${b.id === m.sel}"`;
-const sayB = (b) => `${sh(b.s)} ${b.t}, ${b.min}분${b.done ? ', 끝냄' : ''}`;
+let opened = false;
+export const today = (m) => { if (!opened) { opened = true; queueMicrotask(enter2); } return T[skin()].today(m); };
+/** 할 일을 골랐을 때 큰 그림을 맞춘다 */
+export const picked = (m) => picked2(m);
 const len = (t) => [...t].reduce((a, c) => a + (c === ' ' ? 0.35 : 1), 0);
 /** 책 한 권. h: 높이(px), room: 제목이 들어갈 길이 */
 const book = (attr, s, t, foot, h, cls, i, label, style = '') => `<button class="bk ${cls}" ${attr} style="${cc(s)};--h:${h}px;--fs:${clamp((h - 84) / len(t), 14, 23).toFixed(1)}px;--n:${i};${style}" aria-label="${esc(label)}"><small>${sh(s)}</small><b class="f${i % 3}">${esc(t)}</b><em>${foot}</em></button>`;
-const quickKeys = (m, f) => KEYS.map((s, i) => f(s, i, m.quick?.[s] || 0));
 
 const T = {
   shelf: {
@@ -127,7 +128,7 @@ const T = {
       return `${m.top}<h1>${L.length ? (left ? `오늘 읽을 책이 ${left}권 남았어요` : '오늘 책을 모두 읽었어요') : '한 권 골라 다섯 문항만 풀어요'}</h1><div class="bks" role="group" aria-label="${L.length ? '오늘 할 일' : '과목마다 5문항'}">${L.length ? books : books.join('')}</div><div class="board">${m.week.length ? `<span>이번 주에 끝낸 책 ${m.week.length}권</span><i>${m.week.slice(-24).map((s) => `<u style="${cc(s)}"></u>`).join('')}</i>` : ''}</div>${m.todo}`;
     },
     report: (r) => `<div class="bks rep" role="group" aria-label="단원마다 정답률">${r.U.map((u, i) => book(`data-a="uh" data-u="${esc(u.k)}" aria-pressed="${u.k === r.sel}"`, r.s, u.k, `${Math.round(u.rate * 100)}%`, Math.round(150 + u.rate * 150), u.weak ? 'lean' : '', i, `${u.k}, ${u.n}문항 중 ${u.ok}문항 맞힘${u.weak ? ', 약한 단원' : ''}`)).join('')}</div><div class="board"></div>`,
-    week: (w) => week0(w),
+    week: week0,
     goal: (g) => `<div class="plate"><p><span>학교</span><b>${esc(g.school) || '비어 있음'}</b></p><p><span>지망</span><b>${esc(`${g.univ} ${g.major}`.trim()) || '비어 있음'}</b></p></div>`,
   },
   track: {
@@ -171,6 +172,7 @@ const T = {
     week: (w) => `<div class="fads">${w.days.map((d) => `<div class="fc ${d.d === w.sel ? 'on' : ''}"><div class="fad" role="slider" tabindex="0" data-wd="${d.wd}" data-v="${d.set}" aria-orientation="vertical" aria-label="${WD[d.wd]}요일 공부 시간" aria-valuemin="0" aria-valuemax="480" aria-valuenow="${d.set}" aria-valuetext="${d.set ? hm(d.set) : '쉼'}" style="--v:${d.set / 480}"><i></i></div><output>${short(d.set)}</output><button data-a="pl-day" data-x="${d.d}" aria-pressed="${d.d === w.sel}" class="${d.today ? 'td' : ''}" aria-label="${d.say}"><b>${WD[d.wd]}</b><span class="lamps">${d.blocks.map((b) => `<i data-seg="${b.id}" class="${b.done ? 'on' : ''}"></i>`).join('')}</span></button></div>`).join('')}</div><button class="btn r w" data-a="pl-make" data-fsave hidden>이 시간으로 계획 다시 짜기</button>`,
     goal: () => '',
   },
+  ...T2,
 };
 const short = (m) => (m ? `${m % 60 ? (m / 60).toFixed(1) : m / 60}` : '쉼');
 const span = (a) => `${a.lo === a.hi ? a.lo : `${a.lo}~${a.hi}`}<small>%</small>`;
@@ -191,17 +193,14 @@ function ten(m) {
 }
 
 // ── 리포트·계획·목표 ─────────────────────────
-/** r: { s, U:[{k, n, ok, rate, weak, lv:[[맞음, 푼 수]×5]}], sel } */
+/** r: { s, U:[{k, n, ok, rate, weak, seq:[최근 결과…], lv:[[맞음, 푼 수]×5]}], sel } */
 export const report = (r) => T[skin()].report(r);
 /** w: { days:[{d, wd, num, today, past, min, set, say, blocks}], sel } */
 export const week = (w) => T[skin()].week(w);
 export const goalTop = (g) => T[skin()].goal(g);
-function week0(w) {
-  const top = Math.max(60, ...w.days.map((d) => d.min));
-  return `<div class="wk" role="radiogroup" aria-label="요일">${w.days.map((d) => `<button role="radio" aria-checked="${d.d === w.sel}" data-a="pl-day" data-x="${d.d}" class="${d.today ? 'td' : ''}" aria-label="${d.say}"><span class="st" style="height:${((d.min / top) * 150).toFixed(0)}px">${d.blocks.map((b) => `<i data-seg="${b.id}" class="${b.done ? 'on' : ''}" style="flex-grow:${b.min};${cc(b.s)}"></i>`).join('')}</span><b>${WD[d.wd]}</b><small>${d.num}</small></button>`).join('')}</div>`;
-}
 /** 할 일을 끝냈다고 표시한 뒤 큰 그림만 고친다 */
 export function ticked(m, w) {
+  ticked2(m);
   const t = $('.th .ten'); if (t) { t.outerHTML = ten(m); $$('.th .pts li').forEach((li, i) => li.classList.toggle('end', !!m.blocks[i]?.done)); const h = $('.phead .hand'); if (h) h.textContent = m.memo; }
   const g = $('.lap .go2'); if (g) { const all = w.days.reduce((a, d) => a + d.min, 0), ok = w.days.reduce((a, d) => a + d.blocks.reduce((x, b) => x + (b.done ? b.min : 0), 0), 0); g.style.strokeDasharray = `${all ? (ok / all) * 100 : 0} 200`; }
 }
@@ -256,16 +255,19 @@ addEventListener('keydown', (e) => {
 const bar = (w) => `<nav class="tabs" style="--i:${w === 'today' ? 0 : 3}">${['오늘', '테스트', '복습', '기록', '순위'].map((t, i) => `<button ${(w === 'today' ? 0 : 3) === i ? 'aria-current="page"' : ''}>${icon(['today', 'test', 'review', 'record', 'rank'][i])}<span>${t}</span></button>`).join('')}</nav>`;
 const EXB = [['rev', null, '오늘 복습', 15, true], ['math', 'math', '도함수의 활용', 45], ['kor', 'kor', '경제 지문', 50], ['sci', 'sci', '운동량과 충격량', 30], ['eng', 'eng', '빈칸 추론', 40]].map(([id, s, t, min, done]) => ({ id, s, t, min, done: !!done }));
 const ODDS = { lo: 35, hi: 55, mid: 45, cut: 88 };
-const EXU = [['삼각함수', 24, 19], ['도함수의 활용', 18, 5, 1], ['수열의 합', 16, 12], ['이항정리', 14, 5, 1], ['함수의 극한', 12, 10], ['정규분포', 15, 10]].map(([k, n, ok, weak]) => ({ k, n, ok, weak: !!weak, rate: ok / n, lv: (weak ? [[3, 4], [2, 4], [0, 5], [0, 3], [0, 0]] : [[3, 3], [6, 7], [4, 5], [2, 4], [0, 0]]) }));
+const EXU = [['삼각함수', 24, 19], ['도함수의 활용', 18, 5, 1], ['수열의 합', 16, 12], ['이항정리', 14, 5, 1], ['함수의 극한', 12, 10], ['정규분포', 15, 10]].map(([k, n, ok, weak]) => ({ k, n, ok, weak: !!weak, rate: ok / n, seq: Array.from({ length: Math.min(24, n) }, (_, i) => ((i * 7 + 3) % n < ok ? 1 : 0)), lv: (weak ? [[3, 4], [2, 4], [0, 5], [0, 3], [0, 0]] : [[3, 3], [6, 7], [4, 5], [2, 4], [0, 0]]) }));
 const topLine = `<button class="dline"><b>수능까지 327일</b><span>목표 가능성 <b>35~55%</b></span>${icon('go')}</button>`;
 const todoBox = '<div class="todo"><div><strong>수학 도함수의 활용</strong><small>약점 보충, 45분, 9문항</small></div><button class="btn sm">시작</button></div>';
-const EXM = { date: { m: 12, d: 26, wd: 5 }, blocks: EXB, sel: 'math', by: { kor: { val: 82, wantVal: 89, want: 2 }, math: { val: 71, wantVal: 89, want: 2 }, eng: { val: 84, wantVal: 90, want: 1 }, soc: { val: 90, wantVal: 89, want: 2 }, sci: { val: 68, wantVal: 89, want: 2 } }, odds: ODDS, name: '목표 등급 평균', min: 180, doneMin: 15, study: [{ s: 'rev', a: 540, b: 562 }, { s: 'math', a: 570, b: 622 }, { s: 'eng', a: 850, b: 905 }, { s: 'kor', a: 1150, b: 1195 }], week: ['kor', 'math', 'rev', 'eng', 'sci', 'math', 'kor', 'rev', 'soc'], memo: '복습 끝! 다음은 수학.', top: topLine, todo: todoBox };
+const EXM = { date: { m: 12, d: 26, wd: 5 }, left: 327, blocks: EXB, sel: 'math', by: { kor: { val: 82, wantVal: 89, want: 2 }, math: { val: 71, wantVal: 89, want: 2 }, eng: { val: 84, wantVal: 90, want: 1 }, soc: { val: 90, wantVal: 89, want: 2 }, sci: { val: 68, wantVal: 89, want: 2 } }, odds: ODDS, name: '목표 등급 평균', min: 180, doneMin: 15, study: [{ s: 'rev', a: 540, b: 562 }, { s: 'math', a: 570, b: 622 }, { s: 'eng', a: 850, b: 905 }, { s: 'kor', a: 1150, b: 1195 }], week: ['kor', 'math', 'rev', 'eng', 'sci', 'math', 'kor', 'rev', 'soc'], memo: '복습 끝! 다음은 수학.', top: topLine, todo: todoBox };
 const EXW = { sel: '5', days: [5, 6, 0, 1, 2, 3, 4].map((wd, i) => { const L = [[['', 15], ['math', 45], ['kor', 50], ['sci', 30], ['eng', 40]], [['', 15], ['math', 50], ['soc', 40], ['eng', 35], ['kor', 40]], [['', 10], ['sci', 25], ['math', 35]], [['', 10], ['kor', 30], ['math', 30]], [['', 10], ['eng', 25], ['soc', 25]], [['', 10], ['math', 30], ['sci', 30]], [['', 10], ['kor', 25], ['math', 30]]][i]; return { d: String(wd), wd, num: i < 6 ? 26 + i : 1, today: !i, min: L.reduce((a, [, m]) => a + m, 0), set: i < 2 ? 180 : 75, say: '', blocks: L.map(([s, min], j) => ({ id: `${i}${j}`, s: s || null, t: '', min, done: !i && !j })) }; }) };
 const head = (t, m) => `<header class="hero hd"><div class="head"><h1>기록</h1><button class="gchip">고2</button></div><div class="seg four">${['리포트', '목표', '계획', '과목별'].map((x) => `<button aria-checked="${x === t}">${x}</button>`).join('')}</div></header>`;
+/** 문제 화면 미리보기의 선택지. 형광펜은 지운 모습, 교실과 마킹은 답을 고른 모습, 나머지는 채점한 모습 */
+const DONE = (k) => !['room', 'omr'].includes(k);
+const PCH = (k, v, i) => { const me = i === 2, g = me && DONE(k), cut = k === 'marker' && (i === 0 || i === 4), b = `<button class="ch ${g ? 'good' : ''} ${cut ? 'cut' : ''}" aria-checked="${me}" ${g ? 'disabled' : ''}><span class="bub">${i + 1}</span><span class="tt">${v}</span>${g ? '<span class="tag">정답</span>' : ''}</button>`; return b; };
 const PV = {
   today: (k) => `<section class="hero th">${T[k].today(EXM)}</section>`,
   report: (k) => `${head('리포트')}<section class="hero rh"><h2 class="big">먼저 손볼 곳은 수학 ‘도함수의 활용’입니다</h2>${T[k].report({ s: 'math', U: EXU, sel: '도함수의 활용' })}<div class="ud"><div><strong>도함수의 활용</strong><small>18문항 중 5문항 맞힘. 틀린 13문항 중 8문항이 ‘조건 누락’ 함정입니다.</small></div><button class="btn sm">5문항</button></div></section>`,
   plan: (k) => `${head('계획')}<section class="hero wh"><h2>12월 26일부터 1월 1일까지</h2><p>7일 동안 <b>11시간 35분</b>입니다.</p>${T[k].week(EXW)}</section><section class="sec day"><h2>오늘 3시간</h2><ul class="pb">${EXB.slice(0, 3).map((b) => `<li><button class="ckb" aria-pressed="${b.done}"><i></i></button><button class="bt"><strong>${sh(b.s)} ${b.t}</strong><small>${b.min}분</small></button><button class="btn s sm">시작</button></li>`).join('')}</ul></section>`,
   goal: (k) => `${head('목표')}<section class="hero gh"><p class="dd"><b>327일</b><span>2028학년도 수능 2027년 11월 18일</span></p>${T[k].goal({ school: '한빛고등학교', univ: '한빛대', major: '기계공학부' })}<div class="road"><p class="pr"><b>35~55%</b><span>목표 등급 평균 88에 닿을 가능성</span></p><div class="ax"><i class="cut" style="left:76%"></i><i class="bnd" style="left:52%;width:20%"></i><i class="now" style="left:42%"></i></div><dl class="axl"><div><dt><i class="now"></i>지금</dt><dd>77</dd></div><div><dt><i class="bnd"></i>수능 때</dt><dd>81~87</dd></div><div><dt><i class="cut"></i>목표</dt><dd>88</dd></div></dl></div></section><section class="sec"><h2>과목별 가능성</h2><p>반반입니다. 하루 공부 시간이 결과를 가릅니다.</p></section>`,
-  solve: () => `<div class="pvq" data-q data-s="math"><header class="qtop"><button>${icon('back')}</button><div class="ttl">수학 도함수의 활용<small>4 / 9</small></div><time>2:14</time><button>${icon('sheet')}</button><div class="prog"><i style="width:44%"></i></div></header><div class="qin"><div class="qmeta"><span class="tags"><span><i>난도</i> <b>3 보통</b></span> <span><i>유형</i> <b>극값 구하기</b></span> <span><i>단원</i> <b>도함수의 활용</b></span></span></div><div class="stem"><span class="no">4</span><div>함수 f(x) = x³ − 3x² + 5의 극댓값과 극솟값의 합은? <span class="pt">[3점]</span></div></div><div class="chs">${[4, 5, 6, 7, 8].map((v, i) => `<button class="ch ${i === 2 ? 'good' : ''}" aria-checked="${i === 2}" ${i === 2 ? 'disabled' : ''}><span class="bub">${i + 1}</span><span class="tt">${v}</span>${i === 2 ? '<span class="tag">정답</span>' : ''}</button>`).join('')}</div></div><div class="qfoot"><button class="btn s conf">헷갈려요</button><button class="btn">다음 문제</button></div></div>`,
+  solve: (k) => `<div class="pvq" id="quiz" data-s="math"><header class="qtop"><button>${icon('back')}</button><div class="ttl"><span>수학 도함수의 활용</span><small>4 / 9</small></div><time>2:14</time><button>${icon('sheet')}</button><div class="prog"><i style="width:44%"></i></div></header><div class="qbody"><div class="qin"><div class="qmeta"><span class="tags"><span><i>난도</i> <span class="lv">${[1, 2, 3, 4, 5].map((i) => `<i class="${i < 4 ? 'on' : ''}"></i>`).join('')}</span> <b>3 보통</b></span> <span><i>유형</i> <b>극값 구하기</b></span> <span><i>단원</i> <b>도함수의 활용</b></span></span></div><div class="stem"><span class="no">4</span><div>함수 f(x) = x³ − 3x² + 5의 극댓값과 극솟값의 합은? <span class="pt">[3점]</span></div></div><div class="chs">${[4, 5, 6, 7, 8].map((v, i) => PCH(k, v, i)).join('')}</div></div></div><div class="qfoot">${k === 'omr' ? `<div class="mrow">${[0, 1, 2, 3, 4].map((i) => `<button aria-checked="${i === 2}"><i></i><b>${i + 1}</b></button>`).join('')}</div>` : ''}<button class="btn s conf">헷갈려요</button><button class="btn" ${DONE(k) ? '' : 'data-a="q-grade"'}>${DONE(k) ? '다음 문제' : '채점하기'}</button></div></div>`,
 };

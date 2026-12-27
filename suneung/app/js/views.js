@@ -51,7 +51,7 @@ export function today() {
     ${mix ? '' : `<section class="sec"><h2>${SUBJECTS[u.s].name}만 공부한다면</h2><ul class="list"><li><div><strong>실력 맞춤 테스트</strong><small>맞힐수록 난도가 올라가고, 끝나면 지금 실력을 알려 줍니다</small></div><button class="btn sm" data-a="irt-today" data-s="${u.s}">열기</button></li></ul></section>`}
     <section class="sec"><h2>킬러 문제</h2><ul class="list"><li><div><strong>${mix ? '최고난도만' : `${SUBJECTS[u.s].name} 최고난도만`} 모아 풀기</strong><small>${ok ? `고${g} ${num(mix ? KEYS.reduce((a, s) => a + M[s].N - M[s].n, 0) : M[u.s].N - M[u.s].n)}문항, ` : ''}한 단계씩 짚는 자세한 해설</small></div><button class="btn sm" data-a="kill-open" data-s="${mix ? 'math' : u.s}">열기</button></li></ul></section>
     <section class="sec"><h2>약한 단원</h2>${weak.length ? `<ul class="list">${weak.map((w) => `<li><div><strong>${dot(w.s)}${esc(w.n)}</strong><small>${w.v[1]}문항 중 ${w.v[0]}문항 맞힘</small></div><button class="btn s sm" data-a="unit" data-s="${w.s}" data-u="${esc(w.n)}">5문항</button></li>`).join('')}</ul>` : '<p>단원마다 두 문항 넘게 풀면 약한 단원을 찾아 드립니다.</p>'}</section>
-    <section class="sec"><ul class="list"><li><div><strong>화면 모양: ${skins.SKINS[skins.skin()].name}</strong><small>네 가지 가운데 골라 쓸 수 있습니다</small></div><button class="btn s sm" data-a="sk-open">바꾸기</button></li></ul>${honest}</section></div></div>`;
+    <section class="sec"><ul class="list"><li><div><strong>화면 모양: ${skins.SKINS[skins.skin()].name}</strong><small>아홉 가지 가운데 골라 쓸 수 있습니다</small></div><button class="btn s sm" data-a="sk-open">바꾸기</button></li></ul>${honest}</section></div></div>`;
 }
 const resumeList = () => `<ul class="list">${curSets().map((c) => { const n = Object.keys(c.k === 'm' || c.hold ? c.ans : c.res).length; return `<li><div><strong>${esc(c.title)}</strong><small>${c.goal || c.items.length}문항 중 ${n}문항 풂${c.limit ? `, 남은 시간 ${dur(Math.max(0, c.limit - c.t))}` : ''}</small></div><button class="btn sm" data-a="resume" data-k="${c.k}">이어 풀기</button></li>`; }).join('')}</ul>`;
 
@@ -324,7 +324,7 @@ function subj() {
 }
 function settings() {
   const S = state();
-  return `<section class="sec"><h2>설정과 보관</h2><ul class="list"><li><div><strong>화면 모양: ${skins.SKINS[skins.skin()].name}</strong><small>책장, 트랙, 플래너, 다이얼 가운데 고릅니다. 기록은 그대로입니다</small></div><button class="btn s sm" data-a="sk-open">바꾸기</button></li><li><div><strong>지문 글씨</strong><small>${S.opt.big ? '크게 보고 있습니다' : '보통 크기입니다'}</small></div><button class="btn s sm" data-a="big">${S.opt.big ? '보통으로' : '크게'}</button></li>
+  return `<section class="sec"><h2>설정과 보관</h2><ul class="list"><li><div><strong>화면 모양: ${skins.SKINS[skins.skin()].name}</strong><small>책장, 고리 카드, 형광펜, 마킹 등 아홉 가지 가운데 고릅니다. 기록은 그대로입니다</small></div><button class="btn s sm" data-a="sk-open">바꾸기</button></li><li><div><strong>지문 글씨</strong><small>${S.opt.big ? '크게 보고 있습니다' : '보통 크기입니다'}</small></div><button class="btn s sm" data-a="big">${S.opt.big ? '보통으로' : '크게'}</button></li>
     <li><div><strong>신고한 문항 ${S.reports.length}개</strong><small>복사해서 만든 사람에게 보내 주세요</small></div><button class="btn s sm" data-a="copy-rep" ${S.reports.length ? '' : 'disabled'}>복사</button></li>
     ${S.none.length ? `<li><div><strong>학년 미지정 기록 ${S.none.length}개</strong><small>학년을 알 수 없는 옛 기록이라 성적 계산에서 뺐습니다</small></div></li>` : ''}
     <li><div><strong>기록 초기화</strong><small>고${S.grade} 기록은 ${where}에 있습니다. 학년을 바꿔도 지워지지 않습니다</small></div><button class="btn s sm" data-a="wipe">초기화</button></li></ul>${honest}</section>`;

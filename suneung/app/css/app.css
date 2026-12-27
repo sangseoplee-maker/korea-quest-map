@@ -77,7 +77,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-size:14px;font-weight:500;color
 /* 풀이 화면 */
 #quiz{position:fixed;inset:0;z-index:40;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 .qtop{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;align-items:center;gap:4px;padding:6px 10px;background:var(--top);color:var(--top-i)}
-.qtop .ttl{font:var(--sw) 19px/1.2 var(--sign);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qtop .ttl small{font:500 14px var(--ui);margin-left:6px}
+.qtop .ttl{font:var(--sw) 19px/1.2 var(--sign);white-space:nowrap;display:flex;align-items:baseline;gap:6px;min-width:0}.qtop .ttl span{overflow:hidden;text-overflow:ellipsis}.qtop .ttl small{font:500 14px var(--ui);flex:none;font-variant-numeric:tabular-nums}
 .qtop time{font-weight:700;font-variant-numeric:tabular-nums;padding:0 8px;font-size:17px}
 .qtop button{display:grid;place-items:center;width:44px}
 .prog{height:5px;background:var(--top-d);grid-column:1/-1;margin:4px -10px -6px}.prog i{display:block;height:100%;background:var(--top-m)}
@@ -103,7 +103,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-size:14px;font-weight:500;color
 .fig-w{overflow-x:auto;display:grid;justify-items:center;gap:6px}
 .chs{display:grid;gap:4px}
 .ch{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;padding:7px 10px 7px 6px;border-radius:var(--r);font:500 var(--q)/1.55 var(--paper);min-height:52px}
-.ch:hover:not(:disabled){background:var(--field)}.ch:disabled{cursor:default;color:inherit}
+@media(hover:hover){.ch:hover:not(:disabled){background:var(--field)}}.ch:active:not(:disabled){transform:scale(.99)}.ch:disabled{cursor:default;color:inherit}
 .bub{width:30px;height:36px;border-radius:var(--cap);border:2px solid var(--pri-t);color:var(--pri-t);display:grid;place-items:center;font:700 15px var(--ui)}
 .ch[aria-checked=true] .bub{background:var(--pen);border-color:var(--pen);color:var(--pen-t)}
 .ch .tag{font:700 14px var(--ui)}.ch.good{background:var(--field)}.ch.good .tag{color:var(--ok)}.ch.good .bub{box-shadow:0 0 0 3px var(--ok)}.ch.bad .tag{color:var(--no)}.ch.bad .tt{text-decoration:line-through;text-decoration-color:var(--no)}
@@ -201,10 +201,10 @@ dialog h2{margin-bottom:10px}dialog .row-btns{margin-top:18px}dialog .row-btns .
 
 /* 인터페이스 고르기 */
 .skins{display:grid;gap:22px;margin-bottom:-116px;min-height:100dvh;grid-template-rows:auto 1fr auto}
-.skins .hero{display:grid;gap:12px;padding-top:22px}.skg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px;margin-top:8px}
-.skg button{display:grid;gap:1px;text-align:left;align-content:start}.skg b{font:var(--sw) 20px var(--sign);margin-top:8px;display:flex;align-items:center;gap:8px}.skg small{font-size:14px}
-.pv{display:block;overflow:hidden;aspect-ratio:390/500;border-radius:var(--r);background:var(--field);pointer-events:none}.skg .pv{box-shadow:0 0 0 1.5px var(--line)}
-.skg [aria-checked=true] .pv{box-shadow:0 0 0 4px var(--pen)}.skg [aria-checked=true] b::after{content:"고름";font:700 13px/1 var(--ui);letter-spacing:0;background:var(--pen);color:var(--pen-t);padding:5px 8px;border-radius:6px}
+.skins .hero{display:grid;gap:12px;padding-top:22px}.skg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px;margin-top:6px}
+.skg button{display:grid;gap:1px;text-align:left;align-content:start}.skg b{font:var(--sw) 18px/1.25 var(--sign);margin-top:7px}.skg small{font-size:14px;line-height:1.35}
+.pv{display:block;position:relative;overflow:hidden;aspect-ratio:390/500;border-radius:var(--r);background:var(--field);pointer-events:none}.skg .pv{box-shadow:0 0 0 1.5px var(--line)}
+.skg [aria-checked=true] .pv{box-shadow:0 0 0 4px var(--pen)}.skg [aria-checked=true] .pv::after{content:"고름";position:absolute;right:0;top:0;font:700 13px/1 var(--ui);background:var(--pen);color:var(--pen-t);padding:6px 9px 7px;border-bottom-left-radius:9px}
 .skd{display:grid;gap:22px}.skp{display:grid;gap:12px;align-content:start}.skp h2{font-size:28px}.skp .seg{gap:4px}.skp .seg button{padding:0 6px;font-size:15px}
 .pvb{justify-self:center;width:min(100%,340px);border:7px solid var(--pen);border-radius:26px;overflow:hidden}.pv.big{aspect-ratio:390/720;border-radius:0}.skp .note{text-align:center}
 .skx dl{margin:0;display:grid;gap:14px}.skx dt{font-weight:800}.skx dd{margin:0}.skx .on dt{color:var(--pri-t)}.skx .fit{margin-top:18px;padding:16px;background:var(--field);border-radius:var(--r)}
@@ -275,11 +275,12 @@ dialog h2{margin-bottom:10px}dialog .row-btns{margin-top:18px}dialog .row-btns .
   #view .th{grid-template-columns:minmax(0,640px) minmax(0,1fr);gap:14px 44px;padding-bottom:34px}#view .th>*{grid-column:1}#view .th>:is(.dline,h1,.phead){grid-column:1/-1}#view .th>.todo{grid-column:2;grid-row:3/8;align-self:end}
   :is(.rh,.wh,.gh)>*{max-width:760px}
   .join{min-height:0;margin-bottom:0}.w7{grid-template-columns:repeat(4,1fr)}
-  .skins{margin-bottom:-48px}#view:has(.skins),#view:has(.first){padding-top:0}.skg{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}.skd{grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:56px}.skf{padding-inline:max(24px,calc(50vw - 536px))}.skf .btn{flex:0 0 240px}
+  .skins{margin-bottom:-48px}#view:has(.skins),#view:has(.first){padding-top:0}.skg{grid-template-columns:repeat(9,minmax(0,1fr));gap:14px}.skd{grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:56px}.skf{padding-inline:max(24px,calc(50vw - 536px))}.skf .btn{flex:0 0 240px}
   .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 48px}
   .filters{grid-template-columns:repeat(4,minmax(0,1fr))}
   .qin.split{max-width:1240px;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:18px 40px;align-items:start;padding:22px 28px 48px}.split .qmeta{grid-column:1/-1}.split .l{position:sticky;top:0;max-height:calc(100dvh - 150px);overflow:auto;display:grid;gap:14px}.split .r{display:grid;gap:16px}
   dialog .row-btns .btn{flex:1 1 0}#toast{bottom:40px}
 }
 .l,.r{display:grid;gap:16px}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* 동작 줄이기: 움직이는 것은 없애고, 상태가 바뀐 것을 알리는 색과 짙기 변화만 남긴다 */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,color,background-color!important}}
