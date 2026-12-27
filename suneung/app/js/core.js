@@ -432,8 +432,10 @@ export const sentences = (t) => (t.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)|[^\s]+/g) 
 
 /** 풀이를 문장마다 나눈다. 따옴표나 수식 안에서는 끊지 않는다. */
 export function lines(s) {
-  return String(s ?? '').split(/(?<=[다까요]\.) +/).filter(Boolean).reduce((a, x) => { const l = a[a.length - 1]; if (l && ((l.match(/“/g) || []).length > (l.match(/”/g) || []).length || ((l.match(/(?<!\\)\$/g) || []).length % 2))) a[a.length - 1] = `${l} ${x}`; else a.push(x); return a; }, []);
+  return String(s ?? '').split(/(?<=[다까요]\.) +/).filter(Boolean).reduce((a, x) => { const l = a[a.length - 1]; if (l && ((l.match(/“/g) || []).length > (l.match(/”/g) || []).length || /\([^()]*$/.test(l) || ((l.match(/(?<!\\)\$/g) || []).length % 2))) a[a.length - 1] = `${l} ${x}`; else a.push(x); return a; }, []);
 }
+/** 영어 글을 문장으로 나눈다. 출제 쪽 lis_ko.py의 cut과 같은 규칙이라 해석과 짝이 맞는다. a.m.·p.m. 뒤는 새 문장일 때만 끊는다. */
+export const cutEn = (t) => String(t).split(/(?<=[.!?][”’])\s+(?=[A-Z“‘])|(?<=(?<!\bMr)(?<!\bMs)(?<!\bDr)(?<!\bMrs)[.!?])\s+(?=[A-Z“‘0-9])/);
 const JUDGE = /(?:^| )([ㄱ-ㅎA-E])[은는] (옳다|옳지 않다)\. /g;
 /** 'ㄱ은 옳다. … ㄴ은 옳지 않다. …' 꼴의 풀이를 진술마다 나눈다. 그 꼴이 아니면 null */
 export function judged(sol) {

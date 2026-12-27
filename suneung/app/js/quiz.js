@@ -1,5 +1,5 @@
 // 풀이 화면: 연습·모의고사·복습·대결을 한 틀로 다룬다.
-import { SUBJECTS, LEVELS, dayKey, weekKey, xpFor, nextReview, recLevel, responses, mockGrade, lecture, lines, judged, shortWhy, isFill, sentences, plain, rivalPlay, RIVALS, rng, iga, dropItem, irtNext, irtItem, irtResult, scopeOk } from './core.js';
+import { SUBJECTS, LEVELS, dayKey, weekKey, xpFor, nextReview, recLevel, responses, mockGrade, lecture, lines, cutEn, judged, shortWhy, isFill, sentences, plain, rivalPlay, RIVALS, rng, iga, dropItem, irtNext, irtItem, irtResult, scopeOk } from './core.js';
 import { meta, question, answer, cards } from './data.js';
 import { state, me, save } from './store.js';
 import { esc, rich, passage, box, mmss, dur, icon, CIRC, num } from './render.js';
@@ -188,10 +188,16 @@ const stepsHtml = (st) => `<ol class="stp">${st.map(([t, b, g]) => `<li><h4><spa
 /** 지문 풀이. 영어는 문장마다 번호를 붙여 해석을 단다(풀이의 'n번 문장'이 이 번호다). 국어 줄은 [구분, 글, 소제목], 한 칸짜리는 (가)·(나)의 제목 */
 function readHtml(q, a) {
   if (!a.rd) return '';
+  if (q.scr) { // 듣기: 담화는 문장마다, 대화는 말한 차례마다 해석을 단다. rd는 대본의 줄마다 [문장별 우리말]
+    const row = q.scr.length > 1 ? q.scr.map(([w, t], i) => [t, a.rd[i].join(' '), w]) : cutEn(q.scr[0][1]).map((t, i) => [t, a.rd[0][i]]);
+    return `<details class="rd" open><summary>${q.scr.length > 1 ? '대본과 해석' : '문장별 해석'}</summary><ol class="sen ${q.scr.length > 1 ? 'dlg' : ''}">${row.map(([e, k, w]) => `<li ${w ? `data-w="${w}"` : ''}><span class="en" lang="en">${rich(e)}</span><span>${rich(k)}</span></li>`).join('')}</ol></details>`;
+  }
   if (q.s === 'eng') return `<details class="rd" open><summary>문장별 해석</summary><ol class="sen">${a.rd.map(([e, k]) => `<li><span class="en" lang="en">${rich(e)}</span><span>${rich(k)}</span></li>`).join('')}</ol></details>`;
   const pn = a.rd.some(([t]) => /^\d+문단/.test(t)), tk = ['화법', '작문'].includes(q.area), sh = a.rd.every(([t, b]) => b == null || t.length < 6);
   return `<details class="rd" open><summary>${pn ? '문단별 핵심' : tk ? '글 한눈에 보기' : '작품 이해'}</summary><dl class="par ${sh ? 'pn' : ''}">${a.rd.map(([t, b, h]) => (b == null ? `<div class="ttl"><dt>${rich(t)}</dt></div>` : `<div><dt>${rich(t)}</dt><dd>${h ? `<b>${rich(h)}</b>` : ''}${rich(b)}</dd></div>`)).join('')}</dl></details>`;
 }
+/** 영어 선택지의 우리말 뜻 */
+const mean = (a, i) => (a.ck ? `<p class="ck">뜻: ${rich(a.ck[i])}</p>` : '');
 const wordHtml = (vo) => (vo ? `<details class="rd" open><summary>낱말</summary><dl class="voc">${vo.map(([w, m]) => `<div><dt lang="en">${rich(w)}</dt><dd>${rich(m)}</dd></div>`).join('')}</dl></details>` : '');
 const paras = (s) => lines(s).map((x) => `<p>${rich(x)}</p>`).join('');
 /** 〈보기〉의 진술마다 옳고 그름과 까닭 */
@@ -200,15 +206,15 @@ const judgeHtml = (q, J) => `<ul class="jd">${J.map((x) => { const st = (Array.i
 function expHtml(q, a, res) {
   const my = res.my, mine = !res.ok && my != null, J = q.sa ? null : judged(a.sol), told = a.st?.some(([t]) => /판정/.test(t)), head = /^[①-⑤]\s*/;
   let h = '';
-  if (mine && !q.sa) h += `<div class="mine"><h3>내가 고른 ${CIRC[my]}${iga(my + 1)} 답이 아닌 까닭</h3>${a.trap[my] ? `<span class="trap">함정: ${esc(a.trap[my])}</span>` : ''}<p>${rich(J ? a.why[my] : shortWhy(a.why[my], my, a.sol))}</p></div>`;
+  if (mine && !q.sa) h += `<div class="mine"><h3>내가 고른 ${CIRC[my]}${iga(my + 1)} 답이 아닌 까닭</h3>${a.trap[my] ? `<span class="trap">함정: ${esc(a.trap[my])}</span>` : ''}${mean(a, my)}<p>${rich(J ? a.why[my] : shortWhy(a.why[my], my, a.sol))}</p></div>`;
   if (mine && q.sa) { const w = a.wr.find(([v]) => v === Number(my)); h += `<div class="mine"><h3>내가 적은 ${esc(my)}${iga(my)} 답이 아닌 까닭</h3><p>${w && !isFill(w[1]) ? rich(w[1]) : '자주 나오는 오답은 아닙니다. 아래 풀이와 한 줄씩 견주어 처음 달라지는 곳을 찾아보세요.'}</p></div>`; }
-  const ans = `<h3>정답은 ${q.sa ? a.ans : `${CIRC[a.ans]}${J ? ` ${esc(q.ch[a.ans].replace(head, ''))}` : ''}`}</h3>`, sol = String(a.sol).replace(/^[①-⑤]\s+/, '').replace(/^([①-⑤])[은는](?= )/, (_, c) => c + ('①③'.includes(c) ? '은' : '는')); // ‘⑤는 …’처럼 번호가 주어이면 남긴다
+  const ans = `<h3>정답은 ${q.sa ? a.ans : `${CIRC[a.ans]}${J ? ` ${esc(q.ch[a.ans].replace(head, ''))}` : ''}`}</h3>${q.sa ? '' : mean(a, a.ans)}`, sol = String(a.sol).replace(/^[①-⑤]\s+/, '').replace(/^([①-⑤])[은는](?= )/, (_, c) => c + ('①③'.includes(c) ? '은' : '는')); // ‘⑤는 …’처럼 번호가 주어이면 남긴다
   if (a.st) h += `<div>${ans}${J && told ? '' : `<p>${rich(sol)}</p>`}</div>${a.hd ? `<div class="why-h"><h3>이 문제가 어려운 까닭</h3><p>${rich(a.hd)}</p></div>` : ''}<div><h3>${touch.word('차근차근 풀기')}</h3>${stepsHtml(a.st)}</div>`;
   else h += `<div>${ans}<ol class="stp">${[[touch.word('어디서 시작할까'), `<p>${rich(a.app)}</p>`], [J ? (q.box ? '〈보기〉 하나씩 판정하기' : '하나씩 판정하기') : '풀이', J ? judgeHtml(q, J) : paras(sol)], ['기억할 것', paras(a.key)]].map(([t, b]) => `<li><h4>${t}</h4><div class="btx">${b}</div></li>`).join('')}</ol></div>`;
   if (q.sa) { const W = a.wr.filter(([, w]) => !isFill(w)); if (W.length) h += `<div><h3>${touch.word('자주 나오는 오답')}</h3><ul class="whys num">${W.map(([v, w]) => `<li><b>${v}</b><div>${rich(w)}</div></li>`).join('')}</ul></div>`; }
   else {
     const rest = a.why.map((w, i) => [i, w]).filter(([i]) => i !== a.ans && !(mine && i === my)), F = rest.filter(([, w]) => isFill(w));
-    h += `<div><h3>${mine ? '나머지 선택지' : '다른 선택지가 답이 아닌 까닭'}</h3><ul class="whys">${rest.filter((x) => !F.includes(x)).map(([i, w]) => `<li><span>${CIRC[i]}</span><div>${a.trap[i] ? `<small>${esc(a.trap[i])}</small>` : ''}${rich(shortWhy(w, i, a.sol))}</div></li>`).join('')}</ul>${F.length ? `<p class="note">${F.map(([i]) => CIRC[i]).join(', ')}: 흔한 실수에서 나오는 값은 아닙니다. 이 값이 나왔다면 위 풀이와 한 줄씩 견주어 처음 달라지는 곳을 찾아보세요.</p>` : ''}</div>`;
+    h += `<div><h3>${mine ? '나머지 선택지' : '다른 선택지가 답이 아닌 까닭'}</h3><ul class="whys">${rest.filter((x) => !F.includes(x)).map(([i, w]) => `<li><span>${CIRC[i]}</span><div>${a.trap[i] ? `<small>${esc(a.trap[i])}</small>` : ''}${mean(a, i)}${rich(shortWhy(w, i, a.sol))}</div></li>`).join('')}</ul>${F.length ? `<p class="note">${F.map(([i]) => CIRC[i]).join(', ')}: 흔한 실수에서 나오는 값은 아닙니다. 이 값이 나왔다면 위 풀이와 한 줄씩 견주어 처음 달라지는 곳을 찾아보세요.</p>` : ''}</div>`;
   }
   h += readHtml(q, a) + wordHtml(a.vo);
   if (q.s !== 'eng') h += `<details class="rd" data-card="${q.s}|${esc(q.unit)}" hidden><summary>‘${esc(q.unit)}’ 개념 다시 보기</summary><div></div></details>`;

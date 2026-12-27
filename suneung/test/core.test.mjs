@@ -52,8 +52,24 @@ test('킬러 1,000문항: 꼬리에 따로 있고, 보통 뽑기에는 섞이지
     });
   }
 });
+test('영어 듣기: 대본의 문장마다 우리말 해석이 하나씩 있고, 영어 선택지에는 뜻이 있다', () => {
+  assert.deepEqual(C.cutEn('Hi, Mr. Kim. It opens at 9 a.m. on Monday. “Stop!” It is 5 p.m. We are closed.'), ['Hi, Mr. Kim.', 'It opens at 9 a.m. on Monday.', '“Stop!”', 'It is 5 p.m.', 'We are closed.']);
+  let n = 0;
+  for (const g of [1, 2, 3]) metas[`eng${g}`].size.forEach((_, c) => {
+    const q = J(`q-eng${g}-${c}.json`), a = J(`a-eng${g}-${c}.json`);
+    q.I.forEach((x, i) => {
+      if (!x.scr) return;
+      const y = a.I[i], ch = x.ch.length ? x.ch.map((t) => q.S[t]) : []; n++;
+      assert.equal(y.rd.length, x.scr.length);
+      x.scr.forEach(([, t], k) => { assert.equal(y.rd[k].length, C.cutEn(q.S[t]).length, q.S[t]); assert(y.rd[k].every((r) => /[가-힣]/.test(a.S[r]) && !/[{}]/.test(a.S[r]))); });
+      if (ch.every((t) => /^[A-Za-z]/.test(t)) && !/^Model/.test(ch[0])) assert(y.ck.length === 5 && y.ck.every((r) => /[가-힣]/.test(a.S[r])), ch[0]);
+    });
+  });
+  assert.equal(n, 2000);
+});
 test('해설 다듬기: 문장 나누기, 진술 나누기, 되풀이 덜기', () => {
   assert.deepEqual(C.lines('첫째 항은 $a_1=3$이다. 따라서 답은 $5$이다.'), ['첫째 항은 $a_1=3$이다.', '따라서 답은 $5$이다.']);
+  assert.deepEqual(C.lines('“No problem.”(그럼요. 바로 할게요.)라고 답했다. 그래서 답이다.'), ['“No problem.”(그럼요. 바로 할게요.)라고 답했다.', '그래서 답이다.']);
   assert.equal(C.lines('“밥을 먹었다. 배가 불렀다.”라고 했다.').length, 1);
   assert.deepEqual(C.judged('ㄱ은 옳다. A는 사막이다. ㄴ은 옳지 않다. B는 바다이다.'), [{ k: 'ㄱ', ok: true, t: 'A는 사막이다.' }, { k: 'ㄴ', ok: false, t: 'B는 바다이다.' }]);
   assert.equal(C.judged('답은 3이다.'), null);

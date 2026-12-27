@@ -146,6 +146,7 @@ def write(s):
                 if x.get('hd'): y['hd'] = an(x['hd'])
                 for k in ('st', 'rd', 'vo'):
                     if x.get(k): y[k] = an([[c for c in r if c] for r in x[k]])
+                if x.get('ck'): y['ck'] = an(x['ck'])
                 An.append(y)
             dump(os.path.join(OUT, f'q-{s}{g}-{ci}.json'), dict(S=q.S, I=Q)); dump(os.path.join(OUT, f'a-{s}{g}-{ci}.json'), dict(S=an.S, I=An)); sz.append(len(ch)); files += 2
         assert len(set(C['i'])) == len(X) + len(K), '번호가 겹침'

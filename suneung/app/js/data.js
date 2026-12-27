@@ -48,7 +48,7 @@ export async function answer(s, g, i) {
   const a = { ans: o.ans, sol: S[o.sol], key: S[o.key], app: S[o.app], tip: S[o.tip] };
   if (o.why) { a.why = un(S, o.why); a.trap = un(S, o.trap); } else a.wr = o.wr.map(([v, w]) => [v, S[w]]);
   if (o.hd != null) a.hd = S[o.hd];
-  for (const key of ['st', 'rd', 'vo']) if (o[key]) a[key] = un(S, o[key]);
+  for (const key of ['st', 'rd', 'vo', 'ck']) if (o[key]) a[key] = un(S, o[key]);
   return a;
 }
 export const cards = () => get('cards');

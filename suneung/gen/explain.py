@@ -8,9 +8,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def eng(X):
-    import eng_ko as K
+    import eng_ko as K, lis_ko as S
     n = 0
     for x in X:
+        if x.get('scr') and not x.get('rd'): S.attach(x); n += 1
         if not x.get('rd') and not x.get('scr'):
             assert K.attach(x) or K.attach2(x) or K.attach3(x), x['fam']; n += 1
     return n
