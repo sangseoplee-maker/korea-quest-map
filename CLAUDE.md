@@ -227,3 +227,4 @@
 - `npm run build` 후 `python3 -m http.server 8765 -d out` → Playwright(swiftshader)로 `http://localhost:8765/ko/?area=jamsil` 등 열어 스크린샷·오류 확인
 - 탭 화면(커뮤니티·관광정보·내 정보)만 볼 때는 크로미움을 `--disable-3d-apis`로 띄우면 몇 초 만에 끝남(WebGL 오류는 무시)
 - 지도 위 3D는 무거우니 다른 탭에서는 `kqm-pause`로 렌더 멈춤.
+- 광고 동영상(세로·가로, 한국어·영어)을 다시 뽑는 법은 `scripts/ad/README.md`
