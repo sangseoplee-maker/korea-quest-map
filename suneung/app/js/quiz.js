@@ -185,12 +185,12 @@ export async function grade() {
 }
 /** 단계별 풀이. st: [[제목, 글, 그림?], …] */
 const stepsHtml = (st) => `<ol class="stp">${st.map(([t, b, g]) => `<li><h4><span>${rich(t)}</span></h4><div class="btx">${rich(b)}</div>${g ? `<div class="fig-w">${rich(g)}</div>` : ''}</li>`).join('')}</ol>`;
-/** 지문 풀이. 영어는 문장마다 번호를 붙여 해석을 단다(풀이의 'n번 문장'이 이 번호다) */
+/** 지문 풀이. 영어는 문장마다 번호를 붙여 해석을 단다(풀이의 'n번 문장'이 이 번호다). 국어 줄은 [구분, 글, 소제목], 한 칸짜리는 (가)·(나)의 제목 */
 function readHtml(q, a) {
   if (!a.rd) return '';
   if (q.s === 'eng') return `<details class="rd" open><summary>문장별 해석</summary><ol class="sen">${a.rd.map(([e, k]) => `<li><span class="en" lang="en">${rich(e)}</span><span>${rich(k)}</span></li>`).join('')}</ol></details>`;
-  const pn = /문단/.test(a.rd[0][0]);
-  return `<details class="rd" open><summary>${pn ? '문단별 핵심' : '작품 이해'}</summary><dl class="par ${pn ? 'pn' : ''}">${a.rd.map(([t, b]) => `<div><dt>${rich(t)}</dt><dd>${rich(b)}</dd></div>`).join('')}</dl></details>`;
+  const pn = a.rd.some(([t]) => /^\d+문단/.test(t)), tk = ['화법', '작문'].includes(q.area), sh = a.rd.every(([t, b]) => b == null || t.length < 6);
+  return `<details class="rd" open><summary>${pn ? '문단별 핵심' : tk ? '글 한눈에 보기' : '작품 이해'}</summary><dl class="par ${sh ? 'pn' : ''}">${a.rd.map(([t, b, h]) => (b == null ? `<div class="ttl"><dt>${rich(t)}</dt></div>` : `<div><dt>${rich(t)}</dt><dd>${h ? `<b>${rich(h)}</b>` : ''}${rich(b)}</dd></div>`)).join('')}</dl></details>`;
 }
 const wordHtml = (vo) => (vo ? `<details class="rd" open><summary>낱말</summary><dl class="voc">${vo.map(([w, m]) => `<div><dt lang="en">${rich(w)}</dt><dd>${rich(m)}</dd></div>`).join('')}</dl></details>` : '');
 const paras = (s) => lines(s).map((x) => `<p>${rich(x)}</p>`).join('');
