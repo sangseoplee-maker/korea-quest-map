@@ -17,6 +17,7 @@
 </style></head><body><div id="st">
 <div class="pl" id="pl"></div><div class="ft" id="ft"><img id="gl"><img id="ui"></div>
 <div id="tx"></div><div id="wipe"></div></div>
+<script src="brand.js"></script>
 <script>
 const q=new URLSearchParams(location.search),V=q.get('f')!=='h',KO=(q.get('l')||'ko')==='ko',W=V?1080:1920,H=V?1920:1080,$=(i)=>document.getElementById(i),st=$('st');st.className=V?'v':'h';
 const cl=(x)=>Math.max(0,Math.min(1,x)),out=(x)=>1-Math.pow(1-cl(x),4),io=(x)=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2},back=(x)=>{x=cl(x);const c=1.5;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)},mix=(a,b,k)=>a+(b-a)*k;
@@ -32,7 +33,7 @@ const SC=[
  {a:864,b:936,c:'#cb3a24',t:'#fff',clips:[[0,'market',4]],h:T([['시장 60곳은',5],['안까지 걸어요',10]],[['Walk right inside',5],['60 markets',10]])},
  {a:936,b:1008,c:'#8fd0f5',t:'#000',clips:[[0,'gyeonghoe',2],[36,'haeundae',2]],h:T([['궁궐 연못에서',5],['부산 바다까지',36]],[['From palace ponds',5],['to Busan’s beach',36]])},
  {a:1008,b:1152,kind:'models'},
- {a:1152,b:1332,c:A,t:'#000',kind:'end'}];
+ {a:1152,b:1332,c:BR,t:'#fff',kind:'end'}];
 const MO=[['lotte-tower','#bcd04a','#000','서울','Seoul','롯데월드타워','Lotte World Tower'],['nseoultower','#8c2f5a','#fff','서울','Seoul','N서울타워','N Seoul Tower'],['gamcheon','#7a2e22','#fff','부산','Busan','감천문화마을','Gamcheon Culture Village'],['busan-x-the-sky','#ff9d8a','#000','부산','Busan','해운대 엑스더스카이','Busan X the SKY'],['ulsanbawi','#a9d9d0','#000','강원','Gangwon','울산바위','Ulsanbawi Rock'],['naksansa','#f2b705','#000','강원','Gangwon','낙산사','Naksansa Temple'],['seongsan-ilchulbong','#2f4a86','#fff','제주','Jeju','성산일출봉','Seongsan Ilchulbong'],['bangju-church','#8fd0f5','#000','제주','Jeju','방주교회','Bangju Church']];
 const PILL=T(['성수 맛집 웨이팅','3박 4일 서울 일정','기념품 뭐 사지','경복궁 쉬는 날','비 오면 어디 가지','광장시장 뭐 먹지','공항에서 시내 가는 법','홍대 쇼핑 어디','12월 축제 일정','한옥 카페 추천','부산 당일치기 되나','제주 버스 노선'],['seoul food near me','4 day seoul itinerary','what to buy in korea','palace closed on tuesday?','rainy day in seoul','market food what to order','airport to city','hongdae shopping','december festivals','hanok cafe','busan day trip?','jeju bus route']);
 const ROT=[-5,4,-3,6,-7,3,5,-4,7,-6,2,-3];
@@ -40,7 +41,7 @@ let cur=null;
 const lines=(h,f,size)=>h.map(([t,at])=>`<span class="ln"><span style="transform:translateY(${(1-out((f-at)/12))*112}%)">${t}</span></span>`).join('');
 const put=async(img,src)=>{if(img.dataset.s===src)return;img.dataset.s=src;img.style.display=src?'':'none';if(!src)return;img.src=src;try{await img.decode()}catch(e){img.style.display='none';window.miss=(window.miss||new Set).add(src)}};
 const pad=(n)=>String(n).padStart(4,'0'),MAG='<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3.4" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5 22 22"/></svg>';
-const PIN='<svg viewBox="42 84 428 350" style="width:100%;height:100%"><path d="M55 318 256 212l203 106-203 98z" fill="#5fcf62" stroke="#000" stroke-width="9" stroke-linejoin="round"/><path d="M112 348 256 288l146 60-146 66z" fill="#31b2f5"/><path d="M196 250h120l-60 118z" fill="#ff5b5f"/><circle cx="256" cy="184" r="84" fill="#ff5b5f" stroke="#000" stroke-width="9"/><circle cx="256" cy="184" r="37" fill="#fff"/></svg>';
+const PIN=ICON;
 window.render=async(F)=>{
  const s=SC.find((x)=>F>=x.a&&F<x.b),f=F-s.a,pl=$('pl'),ft=$('ft'),tx=$('tx'),wp=$('wipe');
  let bg=s.c,fg=s.t,html='';
@@ -70,10 +71,10 @@ window.render=async(F)=>{
   $('gl').style.filter='none';ft.style.cssText=V?`display:block;left:-110px;top:780px;width:1300px;height:1070px;overflow:visible`:`display:block;left:445px;top:50px;width:1810px;height:1020px;overflow:visible`;
   await put($('gl'),`${V?'m':'mw'}/gyeonghoeru/${pad(Math.min(f,179))}.webp`);await put($('ui'),'');
   const one=T([['오롯이',4],['서울을 즐기세요',10]],[['Just enjoy',4],['Seoul',10]]),k=out((f-66)/12);
-  html=`<div style="position:absolute;color:#000;left:${V?68:88}px;top:${V?180:120}px"><div class="hd" style="font-size:${V?(KO?128:150):(KO?108:128)}px">${lines(one,f)}</div>
-  <div style="margin-top:${V?46:52}px;display:flex;align-items:center;gap:${V?28:26}px;opacity:${k}"><div style="width:${V?132:116}px;height:${V?132:116}px;background:#fff;border-radius:30px;padding:16px">${PIN}</div><div><div style="font-family:'Gasoek One';font-size:${V?66:56}px;line-height:1.2">${T('서울 퀘스트 맵','Seoul Quest Map')}</div><div class="sb" style="font-size:${V?36:31}px">${T('설치 없이 링크로 바로 열려요','Opens from a link, nothing to install')}</div></div></div>
+  html=`<div style="position:absolute;color:#fff;left:${V?68:88}px;top:${V?180:120}px"><div class="hd" style="font-size:${V?(KO?128:150):(KO?108:128)}px">${lines(one,f)}</div>
+  <div style="margin-top:${V?60:62}px">${LOGO(KO?'ko':'en',V?(KO?170:150):(KO?140:122),cl((f-40)/32),out((f-62)/12))}</div><div class="sb" style="margin-top:${V?34:32}px;font-size:${V?38:32}px;opacity:${out((f-74)/12)}">${T('설치 없이 링크로 바로 열려요','Opens from a link, nothing to install')}</div>
   <div class="sb" style="margin-top:${V?26:30}px;font-size:${V?34:29}px;opacity:${out((f-84)/12)}">한국어, English, 中文, 日本語</div></div>
-  <div style="position:absolute;color:#000;font-weight:500;font-size:${V?23:20}px;line-height:1.5;left:${V?68:88}px;bottom:${V?46:40}px;opacity:${out((f-84)/12)}">${T('실제 앱 화면입니다. 길에서 만나는 사람은 가상 인물입니다.<br>지도 자료 © OpenStreetMap 기여자. 관광 정보 한국관광공사','Real app footage. The people you meet are virtual.<br>Map data © OpenStreetMap contributors. Tourism data: Korea Tourism Organization')}</div>`;
+  <div style="position:absolute;color:#fff;font-weight:500;font-size:${V?23:20}px;line-height:1.5;left:${V?68:88}px;bottom:${V?46:40}px;opacity:${out((f-84)/12)}">${T('실제 앱 화면입니다. 길에서 만나는 사람은 가상 인물입니다.<br>지도 자료 © OpenStreetMap 기여자. 관광 정보 한국관광공사','Real app footage. The people you meet are virtual.<br>Map data © OpenStreetMap contributors. Tourism data: Korea Tourism Organization')}</div>`;
  }
  tx.style.cssText=`left:0;top:0;width:${W}px;height:${H}px`;tx.innerHTML=html;
  // 판 너비를 넘으면 글자를 줄임

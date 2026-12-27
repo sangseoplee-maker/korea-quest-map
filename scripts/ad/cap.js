@@ -4,25 +4,33 @@ const [,, name, pass, N, FROM] = process.argv, ui = pass !== 'gl', lang = ui ? p
 const AV = { kf4: [0, 'sweep', 1, 'knit', 8], km4: [1, 'side', 0, 'cardigan', 9], wf3: [0, 'mid', 3, 'shirt', 11], bm3: [3, 'fade', 0, 'sweat', 13], bf3: [3, 'coils', 0, 'rib', 12], wm3: [1, 'swept', 2, 'overshirt', 10], kf5: [0, 'bangs', 1, 'cardigan', 15], kf7: [0, 'tail', 0, 'overshirt', 14] };
 const look = (f, acc = 'none') => ({ name: '', face: f, skin: AV[f][0], hair: AV[f][1], hairColor: AV[f][2], eyes: 'sparkle', outfit: AV[f][3], outfitColor: AV[f][4], hat: 'none', acc, pet: 'none' });
 const WIDE = [480, 504, 2.6666667], PH = [405, 504, 2.6666667];
+const FV = [540, 960, 2], FH = [960, 540, 2], APP = [400, 565, 2.4], FMT = process.env.FMT || 'v';
+const F = (o) => ({ n: 42, size: FMT === 'h' ? FH : FV, pr: 2, ...o });
 const S = {
-  bukchon: { area: 'gyeongbok', n: 96, size: WIDE, me: look('kf4', 'backpack'), walk: [37.5829, 126.9836, -2.83], yaw: 0.05 },
-  myeong: { area: 'myeongdong', n: 96, size: WIDE, time: 'night', me: look('wm3'), walk: [37.5628, 126.9838, 0.3], yaw: -0.05 },
-  market: { area: 'dongdaemun', n: 96, size: WIDE, me: look('bf3', 'camera'), walk: [37.57012, 126.999799, null], market: true, yaw: 0.04 },
-  haeundae: { area: 'haeundae', n: 96, size: WIDE, me: look('kf7'), walk: [35.1590, 129.1655, 1.2], run: true, yaw: 0.0 },
-  gyeonghoe: { area: 'gyeongbok', n: 96, size: WIDE, me: look('kf4', 'backpack'), walk: [37.5790, 126.9757, 2.7], yaw: 0.04 },
-  palace: { area: 'gyeongbok', n: 168, size: WIDE, at: [37.5788, 126.977], cam: { vh: [1500, 360], az: [-0.75, 0.0], el: [46, 21], up: [0, 12] } },
-  jamsil: { area: 'jamsil', n: 120, size: WIDE, time: 'sunset', at: [37.51255, 127.10266], cam: { vh: [760, 620], az: [0.9, 0.4], el: [24, 17], up: [190, 220] } },
-  plan: { area: 'gyeongbok', n: 168, size: PH, at: [37.5748, 126.9805], ui: 'plan', cam: { vh: [2150, 1750], az: [0.32, 0.12], el: [52, 50], up: [0, 0] } },
-  pins: { area: 'gyeongbok', n: 168, size: PH, at: [37.5738, 126.9845], ui: 'pins', cam: { vh: [1500, 1150], az: [0.1, -0.1], el: [46, 42], up: [0, 0] } },
-  talk: { area: 'myeongdong', n: 192, size: PH, me: look('kf5'), ui: 'talk', walk: [37.5636, 126.985, 0.23] },
+  top: { area: 'jongno', n: 130, size: APP, pr: 2.4, ui: 'top', labelSize: 1.6, at: [37.5702, 126.9822], cam: { vh: [1120, 960], az: [0.25, 0.0], el: [54, 48], up: [0, 0] } },
+  draw: { area: 'gyeongbok', n: 110, size: APP, pr: 2.4, ui: 'draw', at: [37.5765, 126.9800], cam: { vh: [1900, 1500], az: [0.3, 0.05], el: [54, 46], up: [0, 0] } },
+  pick: { area: 'haeundae', n: 210, size: APP, pr: 2.4, ui: 'pick', q: '&demo=drops', walk: [35.1590, 129.1655, 1.2], me: look('kf5') },
+  ddp: F({ area: 'dongdaemun', time: 'night', at: [37.5667, 127.0095], cam: { vh: [430, 360], az: [0.9, 0.35], el: [30, 24], up: [10, 20] } }),
+  tower: F({ area: 'myeongdong', time: 'sunset', at: [37.5512, 126.9882], cam: { vh: [460, 330], az: [-0.7, -0.15], el: [16, 12], up: [90, 130] } }),
+  sungnye: F({ area: 'myeongdong', at: [37.5600, 126.9753], cam: { vh: [260, 170], az: [0.7, 0.2], el: [26, 18], up: [10, 14] } }),
+  lotte: F({ area: 'jamsil', at: [37.5126, 127.1026], cam: { vh: [900, 700], az: [-0.8, -0.35], el: [14, 9], up: [210, 260] } }),
+  banpo: F({ area: 'banpo', time: 'night', at: [37.5150, 126.9965], cam: { vh: [600, 430], az: [1.0, 0.7], el: [25, 19], up: [4, 8] } }),
+  gwangan: F({ area: 'gwangalli', time: 'night', at: [35.1465, 129.1290], cam: { vh: [1000, 640], az: [-0.62, -0.3], el: [24, 18], up: [40, 50] } }),
+  lct: F({ area: 'haeundae', at: [35.1600, 129.1680], cam: { vh: [950, 760], az: [0.5, 0.1], el: [15, 10], up: [150, 190] } }),
+  gamcheon: F({ area: 'gamcheon', at: [35.0975, 129.0106], cam: { vh: [520, 380], az: [0.4, 0.0], el: [30, 24], up: [20, 30] } }),
+  yonggung: F({ area: 'osiria', at: [35.1884, 129.2233], cam: { vh: [320, 220], az: [2.2, 1.7], el: [28, 20], up: [10, 14] } }),
+  seongsan: F({ area: 'seongsan', at: [33.4586, 126.9405], cam: { vh: [1500, 1150], az: [-1.1, -0.6], el: [24, 17], up: [70, 90] } }),
+  iho: F({ area: 'iho', time: 'sunset', at: [33.5005, 126.4530], cam: { vh: [300, 190], az: [0.6, 0.15], el: [16, 10], up: [8, 10] } }),
+  saeyeon: F({ area: 'seogwipo', at: [33.2385, 126.5590], cam: { vh: [420, 300], az: [0.8, 0.3], el: [18, 12], up: [20, 26] } }),
+  jusang: F({ area: 'jungmun', at: [33.2375, 126.4250], cam: { vh: [420, 300], az: [0.5, 0.1], el: [22, 15], up: [10, 14] } }),
 };
-const s = S[name], n = +(process.env.TOTAL || s.n), STEP = +(process.env.STEP || 1), dir = `${process.env.OUT || "f"}/${name}/${pass}`; fs.mkdirSync(dir, { recursive: true });
+const s = S[name], n = +(process.env.TOTAL || s.n), STEP = +(process.env.STEP || 1), dir = `${process.env.OUT || "f"}/${name}${S[name].size===FH?'-h':S[name].size===FV?'-v':''}/${pass}`; fs.mkdirSync(dir, { recursive: true });
 const click = (p, re) => p.evaluate((re) => { const r = new RegExp(re); const b = [...document.querySelectorAll('button')].find((b) => b.offsetWidth && r.test((b.textContent + '|' + (b.getAttribute('aria-label') ?? '')).trim())); b?.click(); return b ? b.textContent.trim().slice(0, 30) : 'NONE ' + re; }, re);
 (async () => {
   const [w, h, dsf] = s.size, t0 = Date.now();
-  const set = { time: s.time ?? 'day', quality: true, dust: 0 };
+  const set = { time: s.time ?? 'day', quality: true, dust: 0, ...(s.labelSize ? { labelSize: s.labelSize } : {}) };
   const { chromium } = require('playwright'); void chromium;
-  const { b, p } = await open({ area: s.area, lang, w, h, dsf, seg: '', set, me: s.me, seed: 7 });
+  const { b, p } = await open({ area: s.area, lang, w, h, dsf, seg: '', set, me: s.me, q: s.q ?? '', seed: 7 });
   const ev = (f, a) => p.evaluate(f, a);
   if (s.walk) {
     await ev(([la, lo, f, m]) => window.__kqmCtrl.setWalk(true, { lat: la, lon: lo, ...(f == null ? {} : { face: f }), market: m }), [...s.walk, !!s.market]);
