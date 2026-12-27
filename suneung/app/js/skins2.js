@@ -100,6 +100,7 @@ function settle(box, i, v) { spin(box, i, v); const c = $$('.rc', box)[i]; if (c
 
 // ── 급식판 ─────────────────────────
 const DISH = [['eng', 18, 18, 106, 156], ['soc', 130, 18, 106, 156], ['sci', 242, 18, 106, 156], ['kor', 18, 182, 172, 178], ['math', 198, 182, 150, 178]];
+const pc = (v, all) => `${((v / all) * 100).toFixed(3)}%`; // 식판은 366×378로 그리고 화면 너비에 맞춰 줄인다
 const tray = { s: '' }; // 고른 칸
 const size = (m) => (m <= 0 ? 0.0001 : 0.42 + 0.58 * Math.sqrt(clamp(m, 0, 90) / 80)).toFixed(4);
 const minOf = (m, s, all = true) => m.blocks.reduce((a, b) => a + (b.s === s && (all || !b.done) ? b.min : 0), 0);
@@ -163,7 +164,7 @@ export const T2 = {
   tray: {
     today(m) {
       const L = m.blocks, cur = L.find((b) => b.id === m.sel); tray.s = cur ? cur.s || 'rev' : tray.s;
-      const dish = ([s, x, y, w, h]) => { const n = L.length ? minOf(m, s) : 40, b = nextOf(m, s), z = Math.round(Math.min(w, h) * (s === 'kor' || s === 'math' ? 1.02 : 1.38)); return `<button class="dsh dsh-${s} ${b && !minOf(m, s, false) ? 'end' : ''}" data-dish="${s}" data-m="${n}" ${L.length ? `${b ? `data-a="tk" data-id="${b.id}"` : 'data-a="dish"'} aria-pressed="${tray.s === s}"` : Q5(s)} ${L.length ? `aria-label="${sh(s)} ${dishTag(m, s)}"` : ''} style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;--z:${z}px"><i style="transform:scale(${size(n)})">${food(s)}</i><b>${sh(s)}</b><em>${L.length ? dishTag(m, s) : m.quick?.[s] ? `${m.quick[s]}문항` : '5문항'}</em></button>`; };
+      const dish = ([s, x, y, w, h]) => { const n = L.length ? minOf(m, s) : 40, b = nextOf(m, s), z = Math.round(Math.min(w, h) * (s === 'kor' || s === 'math' ? 1.02 : 1.38)); return `<button class="dsh dsh-${s} ${b && !minOf(m, s, false) ? 'end' : ''}" data-dish="${s}" data-m="${n}" ${L.length ? `${b ? `data-a="tk" data-id="${b.id}"` : 'data-a="dish"'} aria-pressed="${tray.s === s}"` : Q5(s)} ${L.length ? `aria-label="${sh(s)} ${dishTag(m, s)}"` : ''} style="left:${pc(x, 366)};top:${pc(y, 378)};width:${pc(w, 366)};height:${pc(h, 378)};--z:${(z / 3.66).toFixed(2)}cqw"><i style="transform:scale(${size(n)})">${food(s)}</i><b>${sh(s)}</b><em>${L.length ? dishTag(m, s) : m.quick?.[s] ? `${m.quick[s]}문항` : '5문항'}</em></button>`; };
       const rev = L.find((b) => !b.s);
       return `${m.top}${h1(L.length ? '오늘 먹을 만큼<br>담아 보세요' : '하나 골라<br>다섯 문항만')}<div class="tray" role="group" aria-label="${L.length ? '오늘 할 일. 칸을 위아래로 끌면 시간이 바뀝니다' : '과목마다 5문항'}">${DISH.map(dish).join('')}</div>${L.length ? `<div class="tbar">${rev ? `<button class="mlk ${rev.done ? 'end' : ''}" data-dish="rev" data-m="0" ${pressed(m, rev)} aria-label="${esc(sayB(rev))}"><i>${food('rev')}</i><b>복습</b><em>${dishTag(m, null)}</em></button>` : ''}<p class="tsum">${total(m)}</p>${stepper(m)}</div>` : ''}${m.todo}`;
     },

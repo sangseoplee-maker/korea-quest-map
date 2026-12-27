@@ -74,11 +74,11 @@ function strike(c, e) {
   grab(c, e, { axis: 'x', start() { c.append(l); }, move(dx, dy, m) { const a = clamp(e.clientX - w.left, 0, w.width), b = clamp(m.clientX - w.left, 0, w.width); l.style.clipPath = `inset(0 ${w.width - Math.max(a, b)}px 0 ${Math.min(a, b)}px)`; },
     end(dx, dy, vx) { l.remove(); if (Math.abs(dx) > w.width * 0.3 || Math.abs(vx) > 0.11) A.cut(Number(c.dataset.i)); } });
 }
-/** 마킹: 손가락을 따라 칠할 번호가 바뀌고, 위로 밀면 채점한다 */
+/** 마킹: 손가락을 따라 칠할 번호가 바뀌고, 위로 밀면 채점한다. 이미 고른 답이 있으면 곧장 위로 밀 때 답을 바꾸지 않는다 */
 function slide(r, e) {
   const B = $$('button', r), X = B.map((b) => b.getBoundingClientRect()), was = B.findIndex((b) => b.getAttribute('aria-checked') === 'true'); let on = -1, up = 0, sp;
   const at = (x) => X.reduce((n, b, i) => (Math.abs(x - b.left - b.width / 2) < Math.abs(x - X[n].left - X[n].width / 2) ? i : n), 0), show = (i) => { if (i !== on) { on = i; B.forEach((b, j) => b.classList.toggle('over', j === i)); } };
-  grab(r, e, { axis: 'both', start() { sp?.stop(); show(at(e.clientX)); }, move(dx, dy, m) { up = Math.min(0, dy + 14); if (up < 0 && Math.abs(dy) > Math.abs(dx) * 0.6) { r.style.transform = `translateY(${rubber(up, -44, 0, 0.18)}px)`; } else { up = 0; r.style.transform = ''; show(at(m.clientX)); } },
+  grab(r, e, { axis: 'both', start() { sp?.stop(); if (was < 0) show(at(e.clientX)); }, move(dx, dy, m) { up = Math.min(0, dy + 14); if (up < 0 && Math.abs(dy) > Math.abs(dx) * 0.6) { r.style.transform = `translateY(${rubber(up, -44, 0, 0.18)}px)`; } else { up = 0; r.style.transform = ''; if (was < 0 || on >= 0 || Math.abs(dx) > 10) show(at(m.clientX)); } },
     end(dx, dy, vx, vy) {
       B.forEach((b) => b.classList.remove('over')); const go = up < 0 && (up < -34 || vy < -0.11);
       if (on >= 0 && on !== was) A.pick(on);

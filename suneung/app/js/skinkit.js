@@ -47,11 +47,11 @@ export function spring(from, to, v0, apply, { f = 0.4, b = 0.16, eps = 0.002 } =
 export function grab(el, e, o) {
   if (el.__drag) return;
   const id = e.pointerId, x0 = e.clientX, y0 = e.clientY, tr = [[e.timeStamp, x0, y0]]; let on = false; el.__drag = 1;
-  const off = () => { el.__drag = 0; el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+  const off = () => { el.__drag = 0; el.style.userSelect = ''; el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
   const mv = (m) => {
     if (m.pointerId !== id) return;
     const dx = m.clientX - x0, dy = m.clientY - y0;
-    if (!on) { const a = Math.abs(dx), b = Math.abs(dy); if (Math.max(a, b) < 6) return; if ((o.axis === 'x' && b > a) || (o.axis === 'y' && a > b)) return off(); on = true; try { el.setPointerCapture(id); } catch { /* 이미 손을 뗀 뒤 */ } o.start?.(); }
+    if (!on) { const a = Math.abs(dx), b = Math.abs(dy); if (Math.max(a, b) < 6) return; if ((o.axis === 'x' && b > a) || (o.axis === 'y' && a > b)) return off(); on = true; try { el.setPointerCapture(id); } catch { /* 이미 손을 뗀 뒤 */ } el.style.userSelect = 'none'; getSelection()?.removeAllRanges(); o.start?.(); }
     tr.push([m.timeStamp, m.clientX, m.clientY]); if (tr.length > 6) tr.shift();
     o.move(dx, dy, m);
   };
@@ -59,6 +59,7 @@ export function grab(el, e, o) {
     if (m.pointerId !== id) return;
     off(); if (!on) return;
     const stop = (c) => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', stop, true); setTimeout(() => removeEventListener('click', stop, true), 60); // 놓을 때 생기는 누름은 무시한다
+    if (m.type === 'pointercancel') return o.end(0, 0, 0, 0, m); // 전화가 오는 등 끊기면 하던 손짓을 되돌린다
     const a = tr[0], z = tr[tr.length - 1], dt = Math.max(1, m.timeStamp - a[0]);
     o.end(m.clientX - x0, m.clientY - y0, (z[1] - a[1]) / dt, (z[2] - a[2]) / dt, m);
   };

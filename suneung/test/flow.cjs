@@ -1,7 +1,7 @@
-// 화면 흐름 시험(390×844, 밝은·어두운 모드). 사용: node test/flow.cjs <light|dark> <A|B|C|D|E|F> — app/을 http://localhost:8770 에 띄운 뒤
+// 화면 흐름 시험(390×844, 밝은·어두운 모드). 사용: node test/flow.cjs <light|dark> <A|B|C|D|E|F|G|H> — app/을 http://localhost:8770 에 띄운 뒤
 const { chromium } = require('playwright');
 const [, , scheme = 'light', part = 'A', shots = ''] = process.argv, BASE = 'http://localhost:8770/', done = [], bad = [];
-const SKIN = { light: { A: 'shelf', B: 'track', C: 'planner', D: 'dial', E: 'shelf', F: 'dial' }, dark: { A: 'dial', B: 'planner', C: 'track', D: 'shelf', E: 'planner', F: 'shelf' } }[scheme][part]; // 부분마다 다른 인터페이스로 돌린다
+const SKIN = { light: { A: 'ring', B: 'track', C: 'planner', D: 'tray', E: 'shelf', F: 'omr', G: 'marker', H: 'room' }, dark: { A: 'dial', B: 'marker', C: 'room', D: 'shelf', E: 'planner', F: 'tray', G: 'ring', H: 'omr' } }[scheme][part]; // 부분마다 다른 인터페이스로 돌린다
 const ok = (c, t) => { (c ? done : bad).push(t); };
 (async () => {
   const b = await chromium.launch(), c = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme, hasTouch: true }), p = await c.newPage(), err = []; p.setDefaultTimeout(9000);
@@ -22,17 +22,21 @@ const ok = (c, t) => { (c ? done : bad).push(t); };
       for (const e of root.querySelectorAll('button,select,input:not([type=radio]):not([type=checkbox]):not([type=range]),summary')) if (vis(e) && !e.closest('[inert]')) { const r = e.getBoundingClientRect(); if (r.height < 43.5 || r.width < 40) small.push(`${e.className || e.tagName}:${e.textContent.trim().slice(0, 12)} ${Math.round(r.width)}×${Math.round(r.height)}`); }
       const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), rgb = (s) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = s; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data]; };
       const lum = (c) => { const f = c.slice(0, 3).map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
+      // 글자 뒤에 깔린 색 판(형광펜 자국, 칠한 타원, 불 켜진 창)이 있으면 그 색과 견준다
+      const under = (q) => { const L = [[q, '::before'], [q, '::after']]; for (const i of q.children) if (i.tagName === 'I' && !i.textContent && getComputedStyle(i).position === 'absolute' && getComputedStyle(i).opacity > .9) L.push([i, null], [i, '::after']); for (const [e, w] of L) { const g = getComputedStyle(e, w); if (w && (g.content === 'none' || g.position !== 'absolute')) continue; if (w && e === q && g.zIndex !== '-1') continue; if (/circle\(0%|100% -4px 0/.test(g.clipPath)) continue; const c = rgb(g.backgroundColor); if (c[3] > 200) return c; } return null; };
       const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
-      while ((n = tw.nextNode())) { const e = n.parentElement; if (!n.data.trim() || !vis(e) || e.closest('svg,.katex,.sr,.skip,:disabled,.boot,[inert],script,style')) continue; let q = e, bg = [255, 255, 255, 0]; while (q) { const c = rgb(getComputedStyle(q).backgroundColor); if (c[3] > 200) { bg = c; break; } if (q.matches('#tabs [aria-current]')) { const t = rgb(getComputedStyle(q.parentElement, '::before').backgroundColor); if (t[3] > 200) { bg = t; break; } } q = q.parentElement; } const a = lum(rgb(getComputedStyle(e).color)), d = lum(bg), k = (Math.max(a, d) + .05) / (Math.min(a, d) + .05); if (k < 4.5) low.push(`${n.data.trim().slice(0, 14)} ${k.toFixed(1)}`); }
+      while ((n = tw.nextNode())) { const e = n.parentElement; if (!n.data.trim() || !vis(e) || e.closest('svg,.katex,.sr,.skip,:disabled,.boot,[inert],script,style')) continue; let q = e, bg = [255, 255, 255, 0]; while (q) { const c = rgb(getComputedStyle(q).backgroundColor), u = under(q); if (u) { bg = u; break; } if (c[3] > 200) { bg = c; break; } if (q.matches('#tabs [aria-current]')) { const t = rgb(getComputedStyle(q.parentElement, '::before').backgroundColor); if (t[3] > 200) { bg = t; break; } } q = q.parentElement; } const a = lum(rgb(getComputedStyle(e).color)), d = lum(bg), k = (Math.max(a, d) + .05) / (Math.min(a, d) + .05); if (k < 4.5) low.push(`${n.data.trim().slice(0, 14)} ${k.toFixed(1)}`); }
       return { small: [...new Set(small)].slice(0, 6), low: [...new Set(low)].slice(0, 6) };
     });
     ok(!r.small.length, `${t} 누를 곳 44px ${r.small.join(' | ')}`); ok(!r.low.length, `${t} 명암비 4.5 ${r.low.join(' | ')}`);
   };
   const solve = async (right) => { // 지금 문제를 맞히거나 틀린다
     const a = await p.evaluate(async () => { const q = (await import('/js/quiz.js')).live(), D = await import('/js/data.js'), [s, id] = q.items[q.cur], m = await D.meta(s, q.g); return { a: (await D.answer(s, q.g, m.at.get(id))).ans, sa: !!m.c_m[m.at.get(id)] }; });
-    if (a.sa) await p.fill('#sa', String(right ? a.a : (a.a + 1) % 999)); else await p.click(`.ch[data-i="${right ? a.a : (a.a + 1) % 5}"]`);
+    if (a.sa) await p.fill('#sa', String(right ? a.a : (a.a + 1) % 999)); else { const c = `.ch[data-i="${right ? a.a : (a.a + 1) % 5}"]`; if ((await p.getAttribute(c, 'aria-checked')) !== 'true') await p.click(c); } // 이미 고른 것을 다시 누르면 취소된다
   };
   const gradeIt = async () => { await p.click('[data-a=q-grade]'); await p.waitForSelector('#exp h3'); };
+  // 손가락을 대신해 끈다. o.fx·fy: 시작점(0~1), hold: 멈췄다가 놓기
+  const drag = async (sel, dx, dy, o = {}) => { const e = await p.waitForSelector(sel); if (!o.stay) await e.scrollIntoViewIfNeeded(); const r = await e.boundingBox(), x = r.x + r.width * (o.fx ?? .5), y = r.y + (o.y ?? r.height * (o.fy ?? .5)); await p.mouse.move(x, y); await p.mouse.down(); for (let i = 1; i <= 10; i++) { await p.mouse.move(x + dx * i / 10, y + dy * i / 10); await p.waitForTimeout(12); } if (o.hold) await p.waitForTimeout(140); await p.mouse.up(); await p.waitForTimeout(o.wait || 450); };
   const ready = () => p.waitForFunction(() => { const g = document.querySelector('.go'); return g && !g.disabled; });
 
   await p.goto(BASE); await p.waitForSelector('.first'); await over('첫 화면'); await audit('첫 화면');
@@ -72,22 +76,36 @@ const ok = (c, t) => { (c ? done : bad).push(t); };
     ok(!(await p.$('#view b:text-is("한빛고")')), '적은 글은 글자 그대로'); await p.click('[data-a=rec-mode][data-x=goal]'); await p.click('[data-a=ex-add]'); ok(!/10월/.test(await p.$eval('[data-p=exam]', (e) => e.selectedOptions[0].textContent)), '아직 안 넣은 시험을 먼저'); await p.fill('[data-p="ex.math.v"]', '66'); await p.click('[data-a=jn-next]'); await p.waitForSelector('#dlg[open]'); await audit('다시 짜기'); await p.click('#dlg [value=""]'); ok((await P()).exams.length === 2 && (await P()).exams[1].s.kor, '시험 순서대로 정리');
     await p.click('[data-a=ex-edit] >> nth=1'); await p.click('#dlg [value=del]'); await p.waitForTimeout(150); pr = await P(); ok(pr.exams.length === 1 && pr.gone.length === 1, '성적 지우기'); await p.reload(); await p.click('#tabs [data-x=record]'); await p.click('[data-a=rec-mode][data-x=goal]'); await p.click('[data-a=gl-wipe]'); await p.click('#dlg [value=go]'); await p.waitForTimeout(150); pr = await P(); ok(!pr.school && !pr.exams.length && !pr.plan && (await st()).per[1].rec.length > 200, '목표 정보 지우기(푼 기록은 남음)'); await over('목표(빈)'); await audit('목표(빈)');
     await p.click('#tabs [data-x=today]'); ok(/목표 넣고 계획 받기/.test(await text('.dline')), '오늘 탭에서 다시 넣을 수 있음'); await p.click('.dline'); await p.click('[data-a=jn-skip]'); ok(await p.isVisible('.machine'), '나중에를 누르면 바로 자판기');
-  } else if (part === 'E') {
-    // 인터페이스 바꾸기: 그만두기, 바꾸기, 네 가지마다 모든 화면
+  } else if ('EGH'.includes(part)) {
+    // 인터페이스 바꾸기: 그만두기, 바꾸기, 아홉 가지마다 모든 화면과 그 인터페이스만의 손짓(E 네 가지, G 세 가지, H 두 가지)
     const skin = () => p.evaluate(() => document.documentElement.dataset.skin), text = (q) => p.textContent(q), P = () => st().then((s) => s.prof), first = await skin();
-    await p.click('[data-a=sk-open]'); await p.waitForSelector('.skins'); ok(!(await p.isVisible('#tabs')), '고르는 동안 탭을 숨김'); await p.click('[data-a=sk][data-x=dial]'); ok((await skin()) === 'dial' && (await st()).opt.skin === first, '눌러 보기만 하면 저장하지 않음');
+    if (part === 'E') { await p.click('[data-a=sk-open]'); await p.waitForSelector('.skins'); ok((await p.$$('.skg [data-a=sk]')).length === 9, '고르는 화면에 아홉 가지'); ok(!(await p.isVisible('#tabs')), '고르는 동안 탭을 숨김'); await p.click('[data-a=sk][data-x=dial]'); ok((await skin()) === 'dial' && (await st()).opt.skin === first, '눌러 보기만 하면 저장하지 않음');
     for (const v of ['report', 'plan', 'goal', 'solve', 'today']) { await p.click(`[data-a=sk-v][data-x=${v}]`); ok(await p.evaluate((v) => document.querySelector(`.skx .on`).dataset.v === v && document.querySelector('.pv.big').shadowRoot.querySelector('.pvw').textContent.length > 40, v), `미리보기 ${v}`); }
-    await p.click('[data-a=sk-no]'); ok((await skin()) === first && (await p.isVisible('.machine')), '그만두면 그대로');
+    await p.click('[data-a=sk-no]'); ok((await skin()) === first && (await p.isVisible('.machine')), '그만두면 그대로'); }
     await p.evaluate(async () => {
       const S = await import('/js/store.js'), D = await import('/js/data.js'), C = await import('/js/core.js'), L = await import('/js/plan.js'), r = C.rng(5), now = Date.now(), s0 = S.state();
       for (const s of C.SUBJECT_KEYS) { const m = await D.meta(s, 1), w = m.c_u[m.n >> 1], B = [...Array(m.n).keys()].filter((q) => m.c_u[q] === w); for (let k = 0; k < 60; k++) { const j = k % 5 ? Math.floor(r() * m.n) : B[(k / 5) % B.length], ok = k % 5 && r() < .7 ? 1 : 0; s0.per[1].rec.push([now - (60 - k) * 5 * 36e5, m.c_i[j], s, m.c_l[j], ok, 60, ok ? '' : '조건 누락', m.unit[m.c_u[j]]]); } }
       S.save(true);
     });
     await p.reload(); await p.click('#tabs [data-x=record]'); await p.click('[data-a=rec-mode][data-x=goal]'); await p.click('[data-a=gl-open], [data-a=jn-open]'); await p.waitForSelector('.join'); await p.fill('[data-p=school]', '가람고등학교'); await p.click('[data-a=jn-next]'); for (const s of ['kor', 'math', 'eng', 'soc', 'sci']) await p.fill(`[data-p="ex.${s}.v"]`, '72'); await p.press('[data-p="ex.sci.v"]', 'Tab'); await p.click('[data-a=jn-next]'); await p.fill('[data-p=univ]', '아무대학교'); await p.fill('[data-p=major]', '아무학과'); await p.click('[data-a=jn-all][data-x="2"]'); await p.click('[data-a=jn-next]'); await p.click('[data-a=jn-next]'); await p.click('[data-a=pl-make]'); await p.waitForSelector('.pb');
-    for (const k of ['shelf', 'track', 'planner', 'dial']) {
+    const now = () => P().then((x) => x.plan.days[0].blocks.map((b) => ({ ...b, done: !!x.plan.done[b.id] }))), on = (sel, a) => p.getAttribute(sel, a).then((v) => v === 'true');
+    for (const k of { E: ['shelf', 'track', 'planner', 'dial'], G: ['ring', 'marker', 'room'], H: ['tray', 'omr'] }[part]) {
       await p.click('#tabs [data-x=today]'); await p.click('[data-a=sk-open]'); await p.click(`[data-a=sk][data-x=${k}]`); await p.click('[data-a=sk-ok]'); ok((await skin()) === k && (await st()).opt.skin === k && (await P()).plan, `${k}로 바꿔도 기록이 남음`);
       await p.waitForTimeout(500); await over(`${k} 오늘`); await audit(`${k} 오늘`); await snap(`${k}-today`, 1);
-      await p.click('[data-a=tk] >> nth=1'); const two = (await P()).plan.days[0].blocks[1]; ok((await p.getAttribute('.todo [data-a=pl-go]', 'data-id')) === two.id, `${k} 할 일 고르기`);
+      const two = await p.getAttribute('[data-a=tk] >> nth=1', 'data-id'), gone = () => p.getAttribute('.todo [data-a=pl-go]', 'data-id');
+      if (k === 'ring') { // 카드가 겹쳐 있어 실제로 눌리는 점을 찾아 누른다
+        const at = (i) => p.evaluate((i) => { const c = document.querySelectorAll('.th .rc')[i]; for (let y = 120; y < 460; y += 12) for (let x = 385; x > 0; x -= 7) if (document.elementFromPoint(x, y)?.closest('.rc') === c) return [x, y]; }, i), front = () => p.$$eval('.th .rc', (L) => L.findIndex((x) => x.classList.contains('on')));
+        await p.mouse.click(...(await at(1))); await p.waitForTimeout(550); ok((await front()) === 1 && (await gone()) === two && !(await p.$('.qmeta')), 'ring 뒤쪽 카드를 누르면 앞으로 오고 고름');
+        await drag('.th .fan', -150, 4); const f = await front(); ok(f > 1 && (await on(`.th .rc >> nth=${f}`, 'aria-pressed')), '끌어서 돌리면 맨 앞 카드를 고름'); await drag('.th .fan', 700, 0); ok((await front()) === 0, '끝에서는 더 돌지 않음'); await p.mouse.click(195, 250); await p.waitForSelector('.qmeta'); ok(true, '맨 앞 카드를 누르면 시작'); await p.click('[data-a=q-leave]'); await p.waitForSelector('.th .fan');
+      } else await p.click('[data-a=tk] >> nth=1');
+      if (k !== 'ring') ok((await gone()) === two, `${k} 할 일 고르기`);
+      if (k === 'marker') { await drag('.th .mkb >> nth=2', 150, 3, { fx: .02 }); ok(await on('.th .mkb >> nth=2', 'aria-pressed'), '그으면 골라짐'); await drag('.th .mkb >> nth=3', 18, 0, { fx: .02, hold: 1 }); ok(await on('.th .mkb >> nth=2', 'aria-pressed'), '조금만 그으면 그대로'); }
+      if (k === 'room') { await p.click('#tabs [data-x=record]'); await p.click('[data-a=rec-mode][data-x=plan]'); await p.click('[data-a=pl-day] >> nth=0'); await p.click('.ckb >> nth=1'); await p.click('#tabs [data-x=today]'); ok((await p.$$('.th .cls.end')).length === 1 && (await p.$$('.th .cls.new')).length === 1, '새로 끝낸 교실만 깜빡이며 켜짐'); await p.click('#tabs [data-x=test]'); await p.click('#tabs [data-x=today]'); ok((await p.$$('.th .cls.end')).length === 1 && !(await p.$('.th .cls.new')), '다시 와도 또 깜빡이지 않음'); await p.waitForTimeout(300); await audit('불 켜진 뒤'); }
+      if (k === 'tray') {
+        const sum = async (s) => (await now()).filter((x) => x.s === s && !x.done).reduce((a, x) => a + x.min, 0), a = await sum('kor'); await drag('.th [data-dish=kor]', 0, -44, { hold: 1 }); ok((await sum('kor')) > a, `칸을 위로 끌면 시간이 늘어남 ${a}→${await sum('kor')}`);
+        await drag('.th [data-dish=math]', 0, 170, { hold: 1 }); ok((await sum('math')) === 0 && (await p.textContent('[data-dish=math] em')) === '비었음', '끝까지 내리면 비움'); await audit('빈 칸'); await p.click('.srv [data-x="5"]'); await p.click('.srv [data-x="5"]'); const L = await now(), m = L.find((x) => x.s === 'math'); ok(m?.min === 10 && m.n > 0 && new Set(L.map((x) => x.id)).size === L.length, '빈 칸에 단추로 10분 담기'); ok(/10분/.test(await p.getAttribute('[data-dish=math]', 'aria-label')), '읽어 주는 말도 바뀜');
+      }
+      if (k === 'omr') { const o = '.th button.omb >> nth='; await drag(o + 0, 110, 0, { fx: .02 }); ok((await on(o + 0, 'aria-pressed')) && (await now())[0].done, '타원을 쓸어 칠하면 끝냄'); await p.click(o + 0); ok(!(await now())[0].done, '다시 누르면 취소'); }
       if (k === 'dial') { const a = await text('[data-odds]'); await p.focus('.knob'); for (let i = 0; i < 8; i++) await p.keyboard.press('ArrowUp'); ok((await text('.kn output')) === '2시간 더' && (await text('[data-odds]')) !== a, '손잡이로 가능성 다시 셈'); const b = await p.locator('.knob').boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + 8); await p.mouse.down(); await p.mouse.up(); ok(/1시간 30분/.test(await text('.kn output')), '손잡이를 눌러 맞추기'); }
       if (k === 'planner') { await p.click('.pts .ckb >> nth=0'); ok(!/^0분/.test(await text('.ten p')), '확인하면 시간표가 칠해짐'); await p.click('.pts .ckb >> nth=0'); }
       if (k === 'track') { await p.click('.lane[data-s=math]'); ok((await p.getAttribute('.rh [data-x=math]', 'aria-checked')) === 'true', '레인에서 수학 리포트로'); }
@@ -102,7 +120,16 @@ const ok = (c, t) => { (c ? done : bad).push(t); };
         }
       }
       for (const v of ['test', 'review', 'rank']) { await p.click(`#tabs [data-x=${v}]`); await p.waitForTimeout(150); await over(`${k} ${v}`); await audit(`${k} ${v}`); }
-      await p.click('#tabs [data-x=today]'); await p.click('.slot[data-s=math]'); await ready(); await p.click('.go'); await p.waitForSelector('.qmeta, #dlg[open] [value=new]'); if (await p.$('#dlg[open]')) await p.click('#dlg [value=new]'); await p.waitForSelector('.qmeta'); await p.waitForSelector('.ch,#sa'); await audit(`${k} 문제`); await solve(true); await audit(`${k} 고른 뒤`); await gradeIt(); await over(`${k} 해설`); await audit(`${k} 해설`); await snap(`${k}-exp`); await p.click('[data-a=q-leave]');
+      await p.click('#tabs [data-x=today]'); await p.click(`.slot[data-s=${part === 'E' ? 'math' : 'kor'}]`); await ready(); await p.click('.go'); await p.waitForSelector('.qmeta, #dlg[open] [value=new]'); if (await p.$('#dlg[open]')) await p.click('#dlg [value=new]'); await p.waitForSelector('.qmeta'); await p.waitForSelector('.ch,#sa'); await audit(`${k} 문제`); 
+      const cut = (i) => p.$eval(`.ch[data-i="${i}"]`, (e) => e.classList.contains('cut')), cur = () => p.$$eval('.ch', (L) => L.findIndex((x) => x.getAttribute('aria-checked') === 'true')), page = () => p.textContent('.qtop small');
+      if (k === 'marker') { await drag('.ch[data-i="1"]', 190, 2, { fx: .1 }); await p.click('.xo[data-i="3"]'); ok((await cut(1)) && (await cut(3)), '선택지를 긋거나 가위표를 누르면 지워짐'); await audit('지운 뒤'); await drag('.ch[data-i="1"]', 190, 2, { fx: .1 }); await p.click('.ch[data-i="3"]'); ok(!(await cut(1)) && !(await cut(3)) && (await cur()) === 3, '다시 그으면 되살아나고, 지운 것을 누르면 되살리며 고름'); await p.click('.xo[data-i="3"]'); ok((await cur()) === -1 && (await p.isDisabled('[data-a=q-grade]')), '고른 답을 지우면 고르기 취소'); }
+      if (k === 'omr') { await drag('.mrow button >> nth=0', 140, 0); const n = await cur(); ok(n > 0 && (await on(`.mrow button >> nth=${n}`, 'aria-checked')), `미끄러뜨려 ${n + 1}번에 칠함`); await p.click('.ch[data-i="0"]'); ok(await on('.mrow button >> nth=0', 'aria-checked'), '선택지를 누르면 아래 타원도 바뀜'); }
+      await solve(true); await p.waitForTimeout(220); await audit(`${k} 고른 뒤`);
+      if (k === 'room') { await drag('[data-a=q-grade]', 40, 0, { fx: .1, hold: 1 }); ok(!(await p.$('#exp h3')), '지우개를 조금 밀면 채점하지 않음'); await drag('[data-a=q-grade]', 220, 0, { fx: .1 }); await p.waitForSelector('#exp h3'); ok(true, '지우개를 밀면 채점'); }
+      else if (k === 'omr') { await drag('.mrow button >> nth=2', 0, -60); await p.waitForSelector('#exp h3'); const a = await p.$$eval('.ch', (L) => L.map((x, i) => (x.classList.contains('bad') ? `내 답 ${i + 1}` : x.classList.contains('good') ? `정답 ${i + 1}` : '')).filter(Boolean)); ok(a.length === 1, `위로 밀어도 고른 답은 그대로 채점(${a})`); }
+      else await gradeIt(); await over(`${k} 해설`); await audit(`${k} 해설`); await snap(`${k}-exp`);
+      if (part !== 'E') { const n = await page(); if (k === 'ring') { await drag('#quiz .qbody', -50, 0, { fx: .85, y: 60, stay: 1, hold: 1 }); ok((await page()) === n, '카드를 조금 밀면 그대로'); await drag('#quiz .qbody', -200, 6, { fx: .85, y: 60, stay: 1, wait: 700 }); } else { await p.click('[data-a=q-next]'); await p.waitForTimeout(350); } ok((await page()) !== n && !(await p.$eval('.qin', (e) => e.style.transform)), `다음 문제로 ${n} → ${await page()}`); }
+      await p.click('[data-a=q-leave]');
     }
     const q = await b.newContext({ viewport: { width: 1180, height: 860 }, colorScheme: scheme }); await q.close();
   } else if (part === 'F') {
