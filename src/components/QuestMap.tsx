@@ -2794,7 +2794,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       )}
 
       {/* 관광지 핀 */}
-      <div className={s.pins} ref={pinsLayerRef} style={{ "--ls": settings.labelSize ?? 1 } as React.CSSProperties}>
+      <div className={s.pins} ref={pinsLayerRef} data-top={sub === "top" ? "" : undefined} style={{ "--ls": settings.labelSize ?? 1 } as React.CSSProperties}>
         {visible.map((p) => {
           const done = stamps.includes(p.id);
           return (

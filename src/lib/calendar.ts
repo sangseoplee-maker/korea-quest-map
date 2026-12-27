@@ -63,7 +63,7 @@ function fold(line: string) {
 
 export function buildIcs(events: CalEvent[], uidBase: string) {
   const now = utcStamp(Date.now());
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Seoul Quest Map//KO", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//My Tour Map//KO", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
   events.forEach((e, i) => {
     lines.push("BEGIN:VEVENT", `UID:${uidBase}-${i}-${now}@seoulquestmap`, `DTSTAMP:${now}`);
     if (allDay(e)) {

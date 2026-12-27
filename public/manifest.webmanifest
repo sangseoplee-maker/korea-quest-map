@@ -1,14 +1,15 @@
 {
-  "name": "Seoul Quest Map",
-  "short_name": "Seoul Quest",
-  "description": "Explore Seoul like a game — tourist map in Korean, English, Chinese and Japanese.",
+  "name": "My Tour Map",
+  "short_name": "My Tour Map",
+  "description": "Korea in 3D: places, food, day plans and street walks for Seoul, Busan, the Gangwon coast and Jeju.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#fff3cf",
   "theme_color": "#bfe4f7",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

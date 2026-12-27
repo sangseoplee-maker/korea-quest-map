@@ -4,11 +4,11 @@ import "./globals.css";
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 export const metadata: Metadata = {
-  title: "Seoul Quest Map",
+  title: "My Tour Map",
   manifest: `${BASE}/manifest.webmanifest`,
   icons: { icon: `${BASE}/icon-192.png`, apple: `${BASE}/apple-touch-icon.png` },
-  appleWebApp: { capable: true, title: "Seoul Quest", statusBarStyle: "default" },
-  description: "Explore Seoul like a game — a miniature, isometric tourist map in Korean, English, Chinese and Japanese.",
+  appleWebApp: { capable: true, title: "My Tour Map", statusBarStyle: "default" },
+  description: "Korea in 3D: places, food, day plans and street walks for Seoul, Busan, the Gangwon coast and Jeju, in Korean, English, Chinese and Japanese.",
 };
 
 export const viewport: Viewport = {

@@ -618,6 +618,21 @@
 .pinSmall.pinSel .pinLabel {
   display: block;
 }
+/* 지역 TOP 10을 골랐을 때: 열 곳뿐이라 이름을 늘 보여 주고, 다른 배지는 걷어 순위가 또렷하게 */
+.pins[data-top] .pinSmall .pinLabel {
+  display: block;
+}
+.pins[data-top] .pinHead {
+  width: 32px;
+  height: 32px;
+}
+.pins[data-top] :is(.pinMich, .pinYt, .pinLegacy, .pinLocal, .pinHot) {
+  display: none;
+}
+.pins[data-top] .pinTop {
+  font-size: 13px;
+  padding: 2px 6px;
+}
 
 .photo {
   display: block;

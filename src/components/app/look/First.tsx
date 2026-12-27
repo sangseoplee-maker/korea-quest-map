@@ -8,6 +8,7 @@ import { PLACES, type Place } from "@/lib/places";
 import { pickL } from "../appText";
 import { calm, OUT, play } from "../motion";
 import { Seg } from "../Seg";
+import { Logo } from "../Logo";
 import u from "../ui.module.css";
 import { Arc } from "./Arc";
 import { ground, inDay, MOMENT_PLACE, momentAt, SCENES, seoulNow, sunOf, weights } from "./sky";
@@ -90,7 +91,7 @@ export default function First({ locale, ask, base, onIdle, onLeave }: { locale: 
         <i />
       </div>
       <header>
-        <p>{x.brand}</p>
+        <Logo locale={locale} className={s.logo} />
         <Seg label="Language" className={s.lang} value={locale} items={LOCALES.map((k) => ({ k, n: LANG[k] }))} onPick={(k) => router.replace(`/${k}/${base}`, { scroll: false })} />
       </header>
       <Arc t={t} sun={sun} onT={drag} now={live} className={s.arc} />
@@ -106,7 +107,7 @@ export default function First({ locale, ask, base, onIdle, onLeave }: { locale: 
           </button>
           {place && (
             <button type="button" className={u.press} onClick={() => leave("map", place)}>
-              {x.see(name.split(/[·(（]/)[0].trim())}
+              {x.see(name.split(/[·・&(（]/)[0].trim())}
             </button>
           )}
         </div>

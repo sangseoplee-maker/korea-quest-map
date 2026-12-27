@@ -174,6 +174,13 @@
 .day[data-look="mix"]:lang(en) .line b {
   font-size: 21px;
 }
+/* 영어 긴 지명(Cheonggyecheon)이 글자 중간에서 끊기지 않게 */
+.day[data-look="mix"]:lang(en) .line button {
+  grid-template-columns: minmax(0, 1fr) 132px;
+}
+.day[data-look]:lang(en) .line b[data-long="w"] {
+  font-size: 17.5px;
+}
 @container (max-width: 375px) {
   .line button,
   .day[data-look="mix"] .line button {
@@ -198,6 +205,12 @@
   .day:lang(en) .line b,
   .day[data-look="mix"]:lang(en) .line b {
     font-size: 17px;
+  }
+  .day[data-look="mix"]:lang(en) .line button {
+    grid-template-columns: minmax(0, 1fr) 96px;
+  }
+  .day[data-look]:lang(en) .line b[data-long="w"] {
+    font-size: 15.5px;
   }
 }
 
@@ -229,6 +242,9 @@
   .line b[data-long],
   .day[data-look="mix"]:lang(en) .line b {
     font-size: 26px;
+  }
+  .day[data-look]:lang(en) .line b[data-long="w"] {
+    font-size: 19px;
   }
   .line button,
   .day[data-look="mix"] .line button {

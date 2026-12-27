@@ -1,6 +1,6 @@
 ---
 name: ui-motion-guide
-description: 서울 퀘스트 맵 화면의 움직임·손짓·화면 전환을 만들거나 고칠 때 먼저 읽는 길잡이. 어떤 스킬(Emil Kowalski, GSAP, Motion, React View Transitions)을 언제 쓰는지와 3D 지도 때문에 지킬 것을 정리함. "UI 이쁘게", "부드럽게", "애니메이션", "전환 효과", "손맛" 요청에 사용.
+description: 마이투어맵 화면의 움직임·손짓·화면 전환을 만들거나 고칠 때 먼저 읽는 길잡이. 어떤 스킬(Emil Kowalski, GSAP, Motion, React View Transitions)을 언제 쓰는지와 3D 지도 때문에 지킬 것을 정리함. "UI 이쁘게", "부드럽게", "애니메이션", "전환 효과", "손맛" 요청에 사용.
 ---
 
 # 화면 움직임 길잡이

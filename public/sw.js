@@ -1,4 +1,4 @@
-// 서울 퀘스트 맵 서비스 워커: 푸시 알림 받기·누르면 열기
+// 마이투어맵 서비스 워커: 푸시 알림 받기·누르면 열기
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
@@ -7,11 +7,11 @@ self.addEventListener("push", (event) => {
   try {
     d = event.data ? event.data.json() : {};
   } catch {
-    d = { title: "Seoul Quest Map", body: event.data ? event.data.text() : "" };
+    d = { title: "My Tour Map", body: event.data ? event.data.text() : "" };
   }
   const base = self.registration.scope;
   event.waitUntil(
-    self.registration.showNotification(d.title || "Seoul Quest Map", {
+    self.registration.showNotification(d.title || "My Tour Map", {
       body: d.body || "",
       icon: base + "icon-192.png",
       badge: base + "badge-72.png",

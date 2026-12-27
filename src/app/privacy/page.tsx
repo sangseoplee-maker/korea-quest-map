@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import LegalDoc, { type Sec } from "@/components/legal/LegalDoc";
 
-export const metadata: Metadata = { title: "개인정보처리방침 · Privacy Policy", description: "서울 퀘스트 맵 개인정보처리방침 (초안)" };
+export const metadata: Metadata = { title: "개인정보처리방침 · Privacy Policy", description: "마이투어맵 개인정보처리방침 (초안)" };
 
 // 초안: [대괄호] 안은 출시 전에 운영자가 채워야 하는 곳
 const OP = "[운영자 이름 또는 상호]";
@@ -12,7 +12,7 @@ const ko: Sec[] = [
     h: "1. 이 방침에 대해",
     body: (
       <p>
-        {OP}(이하 &lsquo;운영자&rsquo;)는 서울 퀘스트 맵(가칭, 이하 &lsquo;앱&rsquo;)을 쓰는 분의 개인정보를 「개인정보 보호법」 등 관련 법령에 따라 처리합니다. 이 방침은 앱이 어떤 정보를 왜 받고, 얼마나 보관하며, 이용자가 어떻게 지우거나 고칠 수 있는지 알려 드립니다.
+        {OP}(이하 &lsquo;운영자&rsquo;)는 마이투어맵(My Tour Map, 이하 &lsquo;앱&rsquo;)을 쓰는 분의 개인정보를 「개인정보 보호법」 등 관련 법령에 따라 처리합니다. 이 방침은 앱이 어떤 정보를 왜 받고, 얼마나 보관하며, 이용자가 어떻게 지우거나 고칠 수 있는지 알려 드립니다.
       </p>
     ),
   },

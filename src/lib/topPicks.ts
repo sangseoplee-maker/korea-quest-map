@@ -55,6 +55,15 @@ const same = (a?: string, b?: string) => {
   const x = nk(a), y = nk(b);
   return !!x && !!y && (x === y || (Math.min(x.length, y.length) >= 3 && (x.includes(y) || y.includes(x))));
 };
+/** 한 가게가 이름만 조금 다르게 두 번 실린 것 ('미진'과 '광화문미진', '○○ 본점'): 가까이 있고 짧은 이름이 긴 이름의 앞이나 뒤에 그대로 있으면 같은 곳 */
+const bare = (x: string) => nk(x.replace(/\s*(본점|본관|\S+점)\s*$/, "")) || nk(x);
+const twin = (a: TopIn, b: TopIn) => {
+  const d = dist(a, b);
+  if (d > 120) return false;
+  if (d < 60 && same(a.nameKo, b.nameKo)) return true;
+  const [x, y] = [bare(a.nameKo), bare(b.nameKo)].sort((m, n) => m.length - n.length);
+  return x.length >= 2 && (y.endsWith(x) || y.startsWith(x));
+};
 const dist = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => Math.hypot((a.lon - b.lon) * 88300, (a.lat - b.lat) * 110540);
 
 function score(p: TopIn, wv: WvLite[]): [number, TopWhy[]] {
@@ -76,7 +85,8 @@ function score(p: TopIn, wv: WvLite[]): [number, TopWhy[]] {
     s += 5 + Math.min(2, p.yt.v.length - 1);
     why.push("yt");
   }
-  if (wv.some((w) => dist(w, p) < 200 && (same(w.ko, p.nameKo) || same(w.alt, p.nameKo) || same(w.n, p.name)))) {
+  // 한글 이름으로만 짝지음 (화면 말에 따라 순위가 달라지지 않게)
+  if (wv.some((w) => dist(w, p) < 200 && (same(w.ko, p.nameKo) || same(w.alt, p.nameKo)))) {
     s += 4;
     why.push("wv");
   }
@@ -109,7 +119,7 @@ export function rankTop(pins: TopIn[], wv: WvLite[]): Map<string, TopMark> {
   for (const x of cand) {
     if (out.size >= MAX) break;
     // 같은 가게가 두 핀으로 있으면 한 번만
-    if (seen.some((q) => dist(q, x.p) < 60 && same(q.nameKo, x.p.nameKo))) continue;
+    if (seen.some((q) => twin(q, x.p))) continue;
     const cafe = x.p.cat === "cafe" || CAFE_LIKE.test(x.p.nameKo);
     if (cafe && cafes >= MAX_CAFE) continue;
     if (cafe) cafes++;

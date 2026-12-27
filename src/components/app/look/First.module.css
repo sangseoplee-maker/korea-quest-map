@@ -55,9 +55,11 @@
   align-items: center;
   gap: 12px;
 }
-.first header p {
-  font: 700 18px/1.3 var(--shead);
-  text-shadow: 0 1px 10px rgb(0 0 0 / 0.4);
+.logo {
+  flex: none;
+  height: 27px;
+  color: #fff;
+  filter: drop-shadow(0 1px 6px rgb(0 0 0 / 0.32));
 }
 .lang.lang {
   flex: none;
@@ -69,6 +71,23 @@
   min-height: 40px;
   padding: 0 11px;
   font-size: 14px;
+}
+/* 휴대폰: 로고와 언어 네 개가 한 줄에 */
+@container (max-width: 430px) {
+  .first header {
+    left: 18px;
+    gap: 8px;
+  }
+  .logo {
+    height: 20px;
+  }
+  .logo:lang(ko) {
+    height: 24px;
+  }
+  .lang button,
+  .lang b {
+    padding: 0 7px;
+  }
 }
 .lang button {
   color: #fff;
@@ -167,8 +186,8 @@
     right: 40px;
     top: 34px;
   }
-  .first header p {
-    font-size: 24px;
+  .logo {
+    height: 40px;
   }
   .arc {
     left: 90px;

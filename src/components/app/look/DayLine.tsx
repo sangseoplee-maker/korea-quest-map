@@ -77,7 +77,7 @@ export function DayLine({ look, area, lib, list, p, pick, at, open, draw, note }
               <button type="button" className={u.press} onClick={(e) => open(q, k, e.currentTarget)}>
                 <span className={s.dot} aria-hidden="true" />
                 <time data-in>{v.clock(at[k])}</time>
-                <b data-in data-long={fitN(q.name[l]) > 5.5 || undefined}>
+                <b data-in data-long={l === "en" && fitN(q.name[l]) > 7.8 ? "w" : fitN(q.name[l]) > 5.5 || undefined}>
                   {q.name[l]}
                 </b>
                 <span className={s.does} data-in>

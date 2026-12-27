@@ -19,8 +19,8 @@ export function pickLocale(nav: string | undefined): Locale {
 }
 
 const ko = {
-  title: "서울 퀘스트 맵",
-  tagline: "게임처럼 탐험하는 서울 관광지도",
+  title: "마이투어맵",
+  tagline: "입체 지도로 걷는 한국 여행",
   areas: "지역",
   pickArea: "탐험할 지역을 고르세요",
   all: "전체",
@@ -185,7 +185,7 @@ const ko = {
   catView: "전망·야경",
   must: "꼭 가볼 곳",
   notif: "알림",
-  notifInfo: "📢 서울 퀘스트 소식 (정보)",
+  notifInfo: "📢 마이투어맵 소식 (정보)",
   notifInfoHint: "우리가 직접 만드는 정보만 보내요: 아침마다 오늘의 날씨·미세먼지, 축제·공연, 요즘 뜨는 곳. 광고는 없어요.",
   notifAds: "🎟️ 가맹점 쿠폰·광고 (광고)",
   notifAdsHint: "승인된 가게의 쿠폰·할인 소식이에요. 근처 가게 소식을 위해 위치를 켰을 때 동네(약 500m) 단위 위치만 써요. 제목에 (광고)가 붙고, 밤 9시~아침 8시엔 안 보내며 하루 최대 3건이에요. 병원·약국 광고는 없어요. 언제든 여기서 끌 수 있어요.",
@@ -204,7 +204,7 @@ const ko = {
   locNow: "지금 내 위치 사용",
   locAuto: "앱을 열면 자동으로 켜기",
   locHint: "근처 명소 스탬프, 쿠폰 줍기, 바로 앞 버스킹 알림에 쓰여요. 정확한 위치는 서버에 저장하지 않아요. 브라우저의 위치 권한은 브라우저 설정에서 바꿀 수 있어요.",
-  welcomeAboard: "가입 완료! 서울 퀘스트를 시작해요",
+  welcomeAboard: "가입 완료! 이제 떠나 볼까요?",
   tipGesture: "한 손가락으로 끌면 옮기기 · 벌리면 확대 · 두 손가락 비틀면 돌리기 · 두 손가락 위아래로 밀면 기울이기",
   walletEmpty: "아직 주운 쿠폰이 없어요. 지도에 떨어진 🎁 선물 상자를 찾아 가까이 가 보세요!",
   useAtShop: "가게에서 사용하기",
@@ -283,14 +283,14 @@ const ko = {
   permGo: "계속",
   permLater: "나중에",
   locDeniedApp: "위치 권한이 꺼져 있어요. 기기 설정 › 이 앱 › 위치에서 허용해 주세요.",
-  notifAppInfo: "앱에서는 아래 기기 알림을 쓸 수 있어요. 서울 퀘스트 소식 알림은 '최근 소식'에서 볼 수 있어요.",
+  notifAppInfo: "앱에서는 아래 기기 알림을 쓸 수 있어요. 마이투어맵 소식 알림은 '최근 소식'에서 볼 수 있어요.",
 };
 
 type Dict = typeof ko;
 
 const en: Dict = {
-  title: "Seoul Quest Map",
-  tagline: "Explore Seoul like a game",
+  title: "My Tour Map",
+  tagline: "Walk around Korea in 3D",
   areas: "Areas",
   pickArea: "Choose an area to explore",
   all: "All",
@@ -455,7 +455,7 @@ const en: Dict = {
   catView: "Views & night",
   must: "Must-see",
   notif: "Notifications",
-  notifInfo: "📢 Seoul Quest news (info)",
+  notifInfo: "📢 My Tour Map news (info)",
   notifInfoHint: "Only info we create ourselves: today's weather & dust each morning, festivals & shows, trending spots. No ads.",
   notifAds: "🎟️ Shop coupons & ads (advertising)",
   notifAdsHint: "Coupons and deals from approved shops nearby. Uses only your neighborhood (~500 m) while location is on. Titled [Ad], max 3 a day, never 9 pm–8 am, no hospital/pharmacy ads. Turn off here anytime.",
@@ -474,7 +474,7 @@ const en: Dict = {
   locNow: "Use my location now",
   locAuto: "Turn on automatically when the app opens",
   locHint: "Used for nearby stamps, grabbing coupons and live busking alerts. Your exact location is never stored on our server. Browser permission can be changed in your browser settings.",
-  welcomeAboard: "You're in! Let's start your Seoul quest",
+  welcomeAboard: "You're in! Where to first?",
   tipGesture: "Drag with one finger to move · pinch to zoom · twist two fingers to rotate · slide two fingers up/down to tilt",
   walletEmpty: "No coupons yet. Find a 🎁 gift box on the map and walk up to it!",
   useAtShop: "Use at the shop",
@@ -553,12 +553,12 @@ const en: Dict = {
   permGo: "Continue",
   permLater: "Not now",
   locDeniedApp: "Location is off for this app. Allow it in device Settings › this app › Location.",
-  notifAppInfo: "In the app, use the device alerts below. Seoul Quest news is in 'Recent news'.",
+  notifAppInfo: "In the app, use the device alerts below. My Tour Map news is in 'Recent news'.",
 };
 
 const zh: Dict = {
-  title: "首尔探险地图",
-  tagline: "像游戏一样探索首尔",
+  title: "My Tour Map",
+  tagline: "在3D地图上漫步韩国",
   areas: "区域",
   pickArea: "选择要探索的区域",
   all: "全部",
@@ -742,7 +742,7 @@ const zh: Dict = {
   locNow: "现在使用我的位置",
   locAuto: "打开应用时自动开启",
   locHint: "用于附近景点打卡、捡优惠券和街头表演提醒。精确位置不会保存在服务器上。浏览器定位权限可在浏览器设置中更改。",
-  welcomeAboard: "注册成功！开始首尔探险吧",
+  welcomeAboard: "注册成功！出发吧",
   tipGesture: "单指拖动移动 · 双指张开缩放 · 双指旋转 · 双指上下滑动倾斜",
   walletEmpty: "还没有优惠券。在地图上找到🎁礼盒，走近就能捡起来！",
   useAtShop: "到店使用",
@@ -825,8 +825,8 @@ const zh: Dict = {
 };
 
 const ja: Dict = {
-  title: "ソウル・クエストマップ",
-  tagline: "ゲームのようにソウルを探検",
+  title: "My Tour Map",
+  tagline: "3Dの地図で歩く韓国旅行",
   areas: "エリア",
   pickArea: "探検するエリアを選んでください",
   all: "すべて",
@@ -991,7 +991,7 @@ const ja: Dict = {
   catView: "展望・夜景",
   must: "必見",
   notif: "通知",
-  notifInfo: "📢 ソウルクエストのお知らせ（情報）",
+  notifInfo: "📢 My Tour Mapのお知らせ（情報）",
   notifInfoHint: "私たちが作る情報だけ：毎朝の天気・PM、祭り・公演、話題のスポット。広告はありません。",
   notifAds: "🎟️ 加盟店のクーポン・広告（広告）",
   notifAdsHint: "近くの承認済み店舗のクーポン・セール情報です。位置情報オン時に約500m単位の地域だけを使います。[広告]表示、1日最大3件、夜9時〜朝8時は送りません。病院・薬局の広告はありません。いつでもここでオフにできます。",
@@ -1010,7 +1010,7 @@ const ja: Dict = {
   locNow: "今すぐ位置情報を使う",
   locAuto: "アプリを開いたら自動でオン",
   locHint: "近くのスタンプ、クーポン拾い、路上ライブのお知らせに使います。正確な位置はサーバーに保存しません。ブラウザの位置情報の許可はブラウザ設定で変更できます。",
-  welcomeAboard: "登録完了！ソウルクエストを始めよう",
+  welcomeAboard: "登録完了！さあ、出かけよう",
   tipGesture: "1本指ドラッグで移動 · 広げて拡大 · 2本指をひねって回転 · 2本指を上下に動かして傾ける",
   walletEmpty: "まだクーポンがありません。地図の🎁ギフトボックスを見つけて近づいてみよう！",
   useAtShop: "お店で使う",
@@ -1089,7 +1089,7 @@ const ja: Dict = {
   permGo: "続ける",
   permLater: "あとで",
   locDeniedApp: "このアプリの位置情報がオフです。端末の設定 › このアプリ › 位置情報で許可してください。",
-  notifAppInfo: "アプリでは下の端末通知を使えます。ソウルクエストのお知らせは「最近のお知らせ」で見られます。",
+  notifAppInfo: "アプリでは下の端末通知を使えます。My Tour Mapのお知らせは「最近のお知らせ」で見られます。",
 };
 
 export const DICT: Record<Locale, Dict> = { ko, en, zh, ja };

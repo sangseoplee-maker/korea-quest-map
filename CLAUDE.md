@@ -1,8 +1,8 @@
 @AGENTS.md
 
-# 서울 퀘스트 맵 (korea-quest-map) — 작업 안내
+# 마이투어맵 (korea-quest-map) — 작업 안내
 
-게임풍 3D 관광지도 웹앱(서울·부산·강원 동해안·제주). 배포: https://sangseoplee-maker.github.io/korea-quest-map/ (ko/en/zh/ja)
+3D 관광지도 웹앱(서울·부산·강원 동해안·제주). 이름은 2026-12-27에 '서울 퀘스트 맵'에서 바꿈 — 한국어 화면 '마이투어맵', 나머지 말은 'My Tour Map'(상표 조사는 아직). 배포: https://sangseoplee-maker.github.io/korea-quest-map/ (ko/en/zh/ja)
 
 ## 사용자와 일하는 방식
 - 작업 설명·진행 상황·최종 보고는 **모두 한국어**로. 짧게 결과 위주.
@@ -22,6 +22,7 @@
     - 모양은 `ui`·`Info`·`Community`·`Me.module.css` 맨 끝 '고른 화면 디자인' 아래에 `:global(html[data-kqm-look="…"])`로 덮음. **기본(basic)은 예전 화면과 화소까지 같아야 하니** 그 위의 원래 규칙은 고치지 말 것. 제목 굵기는 `--hw`(모형의 한글 제목은 가석 One 400)
     - 구성이 다른 조각은 `components/app/look/`: `Hero`(지역 머리말·돌아가는 모형 `Turn`)·`DayLine`·`DaySky`(하루 코스)·`Trail`(내 정보 도장: 모형 선반 `Shelf`·노선도 `Net`·한 주 하늘 `Week`)·`SkyScene`·`Arc`(해 길)·`First`(첫 화면), 글은 `look/text.ts`(4개 언어). 지도 탭 화면은 디자인과 상관없이 같음
     - 모형 그림 `public/looks/m/<장소 id>.webp`(174곳)·회전 그림 `t/<id>.avif`(24장, 38곳), 바탕색은 `src/data/models.json`. 디오라마를 더하거나 고치면 `node scripts/looks/model.mjs <id> '#색' [turn]`. 고르기 작은 그림 `looks/ui/`는 `scripts/looks/thumb.mjs`
+  - 로고 '한 바퀴'(한 줄 길이 한 바퀴 돌아 핀이 됨, 파랑 #2c6be0·노란 점 #ffcc33): 원본 `resources/logo/`(mark·logo-ko·logo-en, 글자는 윤곽선), 화면에는 `components/app/Logo.tsx`. 앱 아이콘·시작 화면·웹 아이콘은 `python3 scripts/make-app-icons.py`가 mark.svg에서 다시 만듦
   - 장소 사진 `lib/photos.ts`: 관광공사 사진 주소(`src/data/spotPhotos.json`, 파일은 저장 안 함) + 관광공사에 없는 곳만 위키미디어 공용 사진(`src/data/photoExtra.json` + `public/photos/<key>.webp`, CC0·CC BY·BY-SA만, 만든 사람은 화면 맨 아래 목록과 사진 밑 `ShotNote.tsx`). **큐레이션 장소·하루 추천·공연장·지역 86곳·축제 행사는 빈 곳이 없어야 함** — 더하면 `node scripts/spot-photos.mjs all`로 빈 곳을 보고, 이름이 달라 못 찾으면 `spotPhotoSame.json`(열쇠는 장소 id·`area:<지역>`·`ev:<행사 id>`), 관광공사에 없으면 `python3 scripts/photo-extra.py <목록.json>`. 그 장소가 아닌 것(건물·골목·음식)을 찍은 사진이면 `photoExtra.json`의 `of`에 무엇을 찍었는지 4개 언어로 꼭 적을 것(사진 밑에 나옴)
   - 행사 포스터가 없거나 안 열리면 행사장 → 300m 안 장소 → 지역 사진으로 바뀜(`eventPhoto`, `Photo.tsx` `back`). '새로 생긴 곳'은 사진 있는 곳을 먼저 사진으로, 나머지(관광공사에 사진이 없는 식당 등)는 글 줄로
   - 커뮤니티 탭 `CommunityTab.tsx`: 오른쪽 색 색인으로 넘기는 게시판 일곱 개(여행기·맛집 후기·명소 후기·묻고 답하기·같이 가요·지금 현지·알짜 정보) + 모아 보기. 화면 디자인 네 가지 모두 같은 구성(기본도)이고 색·글꼴만 다름. 조각은 `components/app/board/`: 글 줄 `Rows`, 자세히 `PostBody`, 글쓰기 `WriteSheet`(게시판마다 묻는 것이 다름), 옆으로 넘겨 보기 `Deck`·`decks.ts`(하루 추천·주제별·여행기에서 만듦), 글 `text.ts`(4개 언어), 모양 `Board.module.css`. 게시판 색·분류는 `lib/boards.ts`, 예시 글은 `lib/boardSeed.ts`(꼭 '예시 글'로 보이게, 실제 가게를 겨눈 지어낸 후기는 넣지 말 것)
@@ -196,7 +197,7 @@
 - 서울 위치 미니맵(`SeoulLocator.tsx`): 도구 줄 오른쪽 끝, 서울 윤곽·한강 위에 지금 지역 네모·맥동 점, 누르면 지역 고르기. 서울 모양 좌표는 `src/lib/seoulShape.ts`(AreaFlyIn과 같이 씀)
 - 핀 이름표 글씨: 지역 첫 화면 크기가 기준, 축소하면 지도 따라 작아짐(최소 0.6배), 확대하면 그대로(`SceneController.labelScale` → `--zs`)
 - 구글 평점 맛집(먹거리 칩 → '구글 평점 맛집'): 평점 4.3↑·리뷰 100↑ 식당을 열 때만 Places 검색, 패널 안 Google 지도·목록에만 표시(`GoogleTopFood.tsx`). 이 기준으로 우리 3D 지도 핀을 고르거나 저장하지 않음(약관). 패널 첫 탭 '구글 TOP 10'은 같은 검색 결과에서 리뷰 30↑를 평점순(같으면 리뷰 수) 10곳(검색을 더 하지 않음, Places minRating은 0.5 단위 올림이라 4.3 → 4.5↑)
-- 지역 맛집 TOP 10(👑, 먹거리 첫 세부 칩 '지역 TOP 10', 핀 왼쪽 금빛 순위 배지, 카드 줄, 검색 '탑텐'·'맛집 순위'): `src/lib/topPicks.ts` `rankTop`이 지도 안 먹거리·카페 핀을 공개 자료 점수(미쉐린·방문할 가치 명단·현지인 추천·유튜버·위키보야주 eat/drink·큐레이션·관광공사)로 매겨 10곳(카페·빵집은 3곳까지, 골목·거리·공원·시장 이름 뺌). Google 평점은 쓰지 않음. 사용자가 구글 지도에서 뽑은 지역 TOP 10 목록을 받아도 저장하지 않음(약관) — 구글 순위는 구글 패널 안에서만
+- 지역 맛집 TOP 10(👑, 먹거리 첫 세부 칩 '지역 TOP 10', 핀 왼쪽 금빛 순위 배지, 카드 줄, 검색 '탑텐'·'맛집 순위'): `src/lib/topPicks.ts` `rankTop`이 지도 안 먹거리·카페 핀을 공개 자료 점수(미쉐린·방문할 가치 명단·현지인 추천·유튜버·위키보야주 eat/drink·큐레이션·관광공사)로 매겨 10곳(카페·빵집은 3곳까지, 골목·거리·공원·시장 이름 뺌). 같은 가게가 두 이름으로 있으면(미진·광화문미진) 한 번만, 짝짓기는 한글 이름으로만. '지역 TOP 10' 칩을 고르면 열 곳 이름을 늘 보여 주고 다른 배지는 걷음(`.pins[data-top]`). Google 평점은 쓰지 않음. 사용자가 구글 지도에서 뽑은 지역 TOP 10 목록을 받아도 저장하지 않음(약관) — 구글 순위는 구글 패널 안에서만
 - build-buzz(6시간): 네이버·다음 검색 API로 블로그·카페·커뮤니티 글을 규칙으로 정리 → `public/buzz.json`(장소 카드 '요즘 이야기'), 관리자용 `scripts/buzz-report.json`(큐레이션 후보·⚠️). 검색 결과는 AI에 넣지 않음, 본문 저장 안 함. 자세히는 `docs/data-sources.md`
 - 비밀값: TOURAPI_KEY, NAVER_CLIENT_ID/SECRET, YOUTUBE_API_KEY, DEEPL_API_KEY, GOOGLE_TRANSLATE_KEY, KAKAO_JS_KEY, GOOGLE_MAPS_KEY, SEOUL_KEY, KAKAO_REST_KEY(다음 검색용)
 - 좌표 찾기·사이트 점검이 필요하면 한 번만 쓰는 workflow_dispatch 작업(geocode-once)을 main에 올려 돌리고 결과는 로그로만 본 뒤 지움 (이 작업 환경에서는 OSM·외부 사이트 접속이 막힘)
