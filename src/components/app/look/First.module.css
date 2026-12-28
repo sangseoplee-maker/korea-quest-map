@@ -257,13 +257,32 @@
 
 /* 깔끔: 그림은 위쪽에만, 글은 흰 바탕에 */
 :global(html[data-kqm-look="clean"]) {
+  /* 글자 단계 (값은 globals.css의 --t1~--t5) */
+  .talk h1 {
+    font-size: var(--t1);
+  }
+  /* 영어는 줄이 길어 두 줄에 들어가게 조금 낮춤 */
+  .first:lang(en) .talk h1 {
+    font-size: calc(var(--t1) * 0.88);
+  }
+  .first,
+  .hint,
+  .talk > div button,
+  .first:lang(en) .talk > div button,
+  .talk > button {
+    font-size: var(--t4);
+  }
+  .talk > p,
+  .lang button,
+  .lang b {
+    font-size: var(--t5);
+  }
   .first {
     --shead: var(--head);
     --sbody: var(--body);
-    --card: 274px;
+    --card: 300px;
     background: #fff;
     color: var(--ink);
-    font-size: 16px;
   }
   .scene {
     bottom: calc(var(--card) + env(safe-area-inset-bottom, 0px));
@@ -288,23 +307,17 @@
   }
   .talk h1 {
     min-height: 2.8em;
-    font-size: min(26px, 6.8cqw);
     font-weight: 500;
     line-height: 1.4;
   }
-  .first:lang(en) .talk h1 {
-    font-size: min(24px, 6.2cqw);
-  }
   .talk > p {
     margin: 8px 0 18px;
-    font-size: 15px;
     line-height: 1.55;
     color: var(--mu);
   }
   .talk > div button {
     min-height: 50px;
     border-radius: 12px;
-    font-size: 16px;
     font-weight: 500;
     background: var(--inju);
     color: #fff;
@@ -316,11 +329,6 @@
   }
   .talk > button {
     min-height: 46px;
-    font-size: 15px;
-  }
-  .lang button,
-  .lang b {
-    font-size: 13.5px;
   }
 }
 @container (min-width: 760px) {
@@ -331,7 +339,6 @@
     .talk h1,
     .first:lang(en) .talk h1 {
       min-height: 0;
-      font-size: 32px;
     }
     .talk h1 {
       white-space: normal;
@@ -340,10 +347,6 @@
     .first:lang(en) .talk > div button {
       min-height: 52px;
       border-radius: 12px;
-      font-size: 17px;
-    }
-    .talk > p {
-      font-size: 17px;
     }
     .talk {
       bottom: 26px;

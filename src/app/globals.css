@@ -38,6 +38,20 @@ html[data-kqm-look="clean"] {
   --ink-red-press: #2459bd;
   --elev-1: 0 1px 2px rgba(30, 30, 36, 0.06), 0 2px 10px rgba(30, 30, 36, 0.08);
   --elev-2: 0 1px 3px rgba(30, 30, 36, 0.06), 0 10px 30px rgba(30, 30, 36, 0.14);
+  /* 글자 단계 다섯 (2026-12-28 사용자 요청 "하이어라키 구조 디자인에 반영해 폰트크기"): 굵기가 아니라 크기로 위계를 보임.
+     t1 화면 제목 · t2 구역·창 제목 · t3 항목 이름 · t4 본문·큰 단추 · t5 보조 글·작은 단추. 탭 화면과 지도 창 모두 이 값만 씀
+     (예외: 아래 탭 이름, 지도 위 메뉴와 핀 이름표, 창 안의 작은 표시 12px) */
+  --t1: min(34px, 8.7vw);
+  --t2: 24px;
+  --t3: 18px;
+  --t4: 16px;
+  --t5: 14px;
+}
+@media (min-width: 760px) {
+  html[data-kqm-look="clean"] {
+    --t1: 40px;
+    --t2: 28px;
+  }
 }
 html[data-kqm-look="clean"] body {
   font-family: "KQM Sans", "KQM Latin", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans SC", "Noto Sans JP", "PingFang SC", "Hiragino Sans", system-ui, sans-serif;

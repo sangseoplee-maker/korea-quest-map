@@ -223,6 +223,29 @@
 }
 
 :global(html[data-kqm-look="clean"]) {
+  /* 글자 단계 (값은 globals.css의 --t1~--t5) */
+  .box h5,
+  .dayHead {
+    font-size: var(--t3);
+  }
+  .box h6,
+  .field input,
+  .field select,
+  .sum,
+  .txt b,
+  .route,
+  .bare .addBtn {
+    font-size: var(--t4);
+  }
+  .field > span,
+  .warn,
+  .fine,
+  .tools button,
+  .dayHead span,
+  .txt small,
+  .ext {
+    font-size: var(--t5);
+  }
   .box {
     background: var(--soft);
   }

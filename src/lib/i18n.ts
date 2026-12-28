@@ -827,7 +827,7 @@ const zh: Dict = {
   permGo: "继续",
   permLater: "以后再说",
   locDeniedApp: "本应用的定位已关闭，请在设备设置 › 本应用 › 位置中允许。",
-  notifAppInfo: "在应用中可使用下方的设备通知。首尔任务消息可在“最近消息”中查看。",
+  notifAppInfo: "在应用中可使用下方的设备通知。Live Tourist Map 的消息可在“最近消息”中查看。",
 };
 
 const ja: Dict = {

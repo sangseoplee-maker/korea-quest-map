@@ -139,6 +139,20 @@
 }
 
 :global(html[data-kqm-look="clean"]) {
+  /* 글자 단계 (값은 globals.css의 --t1~--t5) */
+  .sheet h3 {
+    font-size: var(--t2);
+  }
+  .sheet p {
+    font-size: var(--t4);
+  }
+  .offRow,
+  .offRow button,
+  .offline,
+  .ciNote,
+  .questProg {
+    font-size: var(--t5);
+  }
   .offRow {
     background: var(--soft);
   }

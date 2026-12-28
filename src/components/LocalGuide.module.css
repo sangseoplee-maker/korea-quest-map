@@ -214,6 +214,28 @@ select.field option {
 }
 
 :global(html[data-kqm-look="clean"]) {
+  /* 글자 단계 (값은 globals.css의 --t1~--t5) */
+  .wrap h5 {
+    font-size: var(--t3);
+  }
+  .role,
+  .field,
+  .go,
+  .tip b,
+  .tip p {
+    font-size: var(--t4);
+  }
+  .hint,
+  .role small,
+  .label,
+  .chips button,
+  .ghost,
+  .status,
+  .by,
+  .by button,
+  .by a {
+    font-size: var(--t5);
+  }
   .box {
     border-color: transparent;
     background: #f6f6f5;

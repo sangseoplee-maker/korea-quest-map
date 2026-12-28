@@ -832,19 +832,37 @@
 
 /* 깔끔: 옅은 회색 위에 선 나, 얼굴은 아래 한 줄 */
 :global(html[data-kqm-look="clean"]) {
+  /* 글자 단계 (값은 globals.css의 --t1~--t5) */
+  .who h1 {
+    font-size: var(--t1);
+  }
+  .book h2,
+  .bag h2,
+  .tick em,
+  .sheetH h2 {
+    font-size: var(--t2);
+  }
+  .more p {
+    font-size: var(--t4);
+  }
+  .who header p,
+  .wear,
+  .bookH p,
+  .slot,
+  .tick span {
+    font-size: var(--t5);
+  }
   .who {
     background: var(--soft);
     color: var(--ink);
     height: 60cqh;
   }
   .who h1 {
-    font-size: 26px;
     font-weight: 500;
     letter-spacing: -0.02em;
   }
   .who header p {
     font-weight: 400;
-    font-size: 14.5px;
     color: var(--mu);
   }
   .faces > div {
@@ -890,22 +908,18 @@
     bottom: 92px;
     min-height: 40px;
     font-weight: 500;
-    font-size: 14.5px;
     box-shadow: 0 1px 6px rgb(0 0 0 / 0.1);
   }
   .book h2,
   .bag h2 {
-    font-size: 19px;
     font-weight: 500;
   }
   .bookH p {
     font-weight: 400;
-    font-size: 14.5px;
     color: var(--mu);
   }
   .slot {
     font-weight: 400;
-    font-size: 13.5px;
   }
   .slot:not(.got) .sp {
     border: 1px solid #e6e6e7;
@@ -922,7 +936,6 @@
     border-radius: 10px;
   }
   .tick em {
-    font-size: 19px;
     font-weight: 500;
   }
   .tick span {
@@ -937,7 +950,6 @@
     text-decoration: none;
   }
   .sheetH h2 {
-    font-size: 21px;
     font-weight: 500;
   }
   .sheetH button {
@@ -949,9 +961,6 @@
   :global(html[data-kqm-look="clean"]) {
     .who {
       height: 100cqh;
-    }
-    .who h1 {
-      font-size: 32px;
     }
     .faces > div {
       padding: 110px 0 110px;
