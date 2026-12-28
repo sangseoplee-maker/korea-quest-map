@@ -5774,6 +5774,10 @@
   .root .askModes button {
     font-size: var(--t5);
   }
+  /* 좁은 휴대폰에서 '강원 동해안'이 잘리지 않게 글자 길이만큼 나눔 */
+  .root .cityTabs button {
+    flex: 1 1 auto;
+  }
   :where(.root :is(.picker, .settings, .avatarPanel, .searchPanel, .community, .reportPanel, .wallet, .detail, .dex)) :where(small) {
     font-size: var(--t5);
   }
