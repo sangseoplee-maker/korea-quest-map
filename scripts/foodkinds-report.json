@@ -1,5 +1,5 @@
 {
- "borrowed": 271,
+ "borrowed": 323,
  "bySource": {
   "tour": {
    "all": 2175,
@@ -12,9 +12,9 @@
    "unknown": 0
   },
   "legacy": {
-   "all": 1592,
-   "dish": 922,
-   "unknown": 493
+   "all": 1591,
+   "dish": 880,
+   "unknown": 514
   },
   "youtubers": {
    "all": 550,
@@ -38,15 +38,15 @@
   }
  },
  "byGroup": {
-  "korean": 4675,
-  "coffee": 1502,
-  "japanese": 388,
-  "bakery": 289,
-  "chinese": 258,
-  "western": 207,
-  "dessert": 174,
-  "italian": 131,
-  "american": 84,
+  "korean": 4347,
+  "coffee": 1477,
+  "japanese": 368,
+  "bakery": 284,
+  "chinese": 237,
+  "dessert": 173,
+  "western": 158,
+  "italian": 117,
+  "american": 88,
   "tea": 53,
   "vietnamese": 50,
   "mexican": 25,
@@ -67,11 +67,12 @@
   "porkbbq": 203,
   "western": 180,
   "kalguksu": 174,
-  "korean": 159,
-  "galbi": 156,
-  "guksu": 140,
-  "chinese": 126,
-  "heukdwaeji": 114,
+  "galbi": 160,
+  "western": 130,
+  "heukdwaeji": 119,
+  "guksu": 113,
+  "galchi": 108,
+  "chinese": 104,
   "haejangguk": 101,
   "galchi": 94,
   "samgyeop": 92,
