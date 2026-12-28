@@ -172,3 +172,59 @@
   border-radius: 0;
   background: var(--g);
 }
+
+:global(html[data-kqm-look="clean"]) {
+  .card {
+    margin-top: 0;
+    border-radius: 0;
+    padding-top: 28px;
+  }
+  .card h2 {
+    font-size: 19px;
+  }
+  .card .name {
+    font-size: 23px;
+  }
+  .card .subs,
+  .card dd {
+    font-weight: 400;
+  }
+  .form h3 {
+    font-size: 17px;
+  }
+  .form li,
+  .one button,
+  .form input {
+    background: var(--soft);
+    color: var(--ink);
+    border-radius: 10px;
+  }
+  .form li b {
+    font-size: 16px;
+  }
+  .form li span {
+    color: var(--mu);
+  }
+  .form li > button + button,
+  .form li em {
+    font-weight: 400;
+    color: var(--inju);
+    text-decoration: none;
+  }
+  .one button {
+    font-weight: 400;
+    font-size: 15.5px;
+  }
+  .form li[data-on="main"],
+  .one button[aria-pressed="true"] {
+    background: #e8effc;
+    color: #1f56bd;
+  }
+  .form li[data-on="main"] span {
+    color: #4a6596;
+  }
+  .form li[data-on="sub"] {
+    background: #fff;
+    box-shadow: inset 0 0 0 1.5px #b9cdf3;
+  }
+}

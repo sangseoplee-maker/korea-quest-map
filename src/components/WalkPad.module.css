@@ -121,3 +121,10 @@
     display: none;
   }
 }
+
+/* 깔끔 디자인: 주황 대신 강조색 파랑 하나 */
+:global(html[data-kqm-look="clean"]) .start {
+  background: #2c6be0;
+  font-weight: 500;
+  box-shadow: 0 4px 14px rgba(44, 107, 224, 0.32);
+}

@@ -5492,3 +5492,354 @@
 .flat .stampLog li button {
   text-align: left;
 }
+
+/* ═════════ 깔끔 디자인 (2026-12-28 사용자 요청: 흰 바탕, 두껍지 않은 글꼴, Things 3·노션 느낌) — 새 탭 화면의 지도에서만
+   색 값만 바꾸고 자리·크기는 그대로(지도 면적 75% 이상 유지). 강조는 파랑 하나, 나머지는 흰색과 옅은 회색.
+   밤 지도에서도 메뉴와 카드는 흰색(QuestMap의 dark), 지도에 바로 적은 글씨만 .nightMap */
+.nightMap {
+  background: #141a33;
+}
+.nightMap .attr {
+  color: #e3e5ef;
+  text-shadow: 0 0 3px #000, 0 0 2px #000;
+}
+.nightMap .scale {
+  color: #f2f3fa;
+  text-shadow: 0 0 3px #000, 0 0 2px #000;
+}
+.nightMap .scale div {
+  border-color: #f2f3fa;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.8), 0 -1px 0 rgba(0, 0, 0, 0.5);
+}
+:global(html[data-kqm-look="clean"]) {
+  .root {
+    --panel: #fff;
+    --panel-solid: #fff;
+    --tx: #26262a;
+    --mu: #6c6c72;
+    --ac: #2c6be0;
+    --bd: rgba(38, 38, 42, 0.1);
+    --line: #e8e8e9;
+    --soft: #f4f4f3;
+    --pick: #e8effc;
+    --pickT: #1f56bd;
+    --fw-b: 500;
+    --fw-x: 500;
+    --mc: #a5473a;
+  }
+  .root .hud {
+    border-color: rgba(38, 38, 42, 0.07);
+    border-radius: 12px;
+  }
+  .root .hud.flat {
+    border-radius: 0;
+  }
+  .root :is(.helpBtn, .myLoc, .compass) {
+    border-radius: 50%;
+  }
+  .root .festChip {
+    border-radius: 999px;
+  }
+  .root .locator {
+    border-radius: 10px;
+  }
+  .root .areaBtn {
+    font-size: 14px;
+  }
+  .root .areaBtn > span {
+    color: #9a9aa0;
+  }
+  /* 고른 것: 진한 색으로 채우지 않고 옅은 파랑 */
+  .root .on {
+    background: var(--pick) !important;
+    color: var(--pickT) !important;
+    border-color: transparent !important;
+    box-shadow: none;
+  }
+  .root .chips button {
+    border-color: transparent;
+    background: var(--soft);
+  }
+  .root .chips .row3Btn {
+    border-style: solid !important;
+    font-weight: 400;
+  }
+  .root .chips .row3BtnOn {
+    background: var(--pick) !important;
+    border-color: transparent !important;
+  }
+  .root .seg button,
+  .root .cityTabs button,
+  .root .areaList button {
+    border-color: transparent;
+    background: var(--soft);
+  }
+  .root .areaList button {
+    background: none;
+    border-color: var(--line);
+  }
+  .root .courseOn {
+    background: var(--pick);
+    color: var(--pickT);
+  }
+  .root .bar i,
+  .root .xpBar em {
+    background: var(--ac);
+  }
+  .root .xpAv {
+    background: var(--soft);
+    box-shadow: none;
+  }
+  .root .wide,
+  .root .alt {
+    background: var(--soft);
+    border-color: transparent;
+    color: var(--tx);
+  }
+  .root .ctl button {
+    border-color: transparent;
+  }
+  .root .ctlDot {
+    background: #e5674f;
+  }
+  .root .myLoc {
+    box-shadow: var(--shadow);
+  }
+  .root .myLoc.myLocOn {
+    color: var(--ac);
+  }
+
+  /* 장소 카드 */
+  .root .detail {
+    border-radius: 16px;
+    padding: 16px 16px 14px;
+  }
+  .root .detail h3 {
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  .root .detail > .x {
+    border-color: transparent;
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: none;
+    color: #85858b;
+    font-size: 16px;
+  }
+  .root .detail .cardRow > button,
+  .root .detail .cardRow > a,
+  .root .detail .appLinks > button {
+    border-color: transparent;
+    background: var(--soft);
+    color: var(--tx);
+    font-weight: 400;
+  }
+  .root .detail .cardRow > .walkAt {
+    border-color: transparent;
+    background: var(--pick);
+    color: var(--pickT);
+    font-weight: 500;
+  }
+  .root .detail .actions {
+    margin: 12px -16px 0;
+    padding: 10px 16px 14px;
+    bottom: -14px;
+  }
+  .root .primary,
+  .root .alt {
+    border-radius: 10px;
+  }
+  .root .buzz,
+  .root .stampLog {
+    background: var(--soft);
+    border-color: transparent;
+  }
+  .root .buzzTags span {
+    border-color: var(--line);
+  }
+  .root .stampLog h5 small,
+  .root .stampIco {
+    background: var(--pick);
+    color: var(--pickT);
+  }
+  .root .stampLog li + li {
+    border-top-style: solid;
+  }
+  .root .topLine,
+  .root .michLine {
+    color: #7a5a1c;
+    font-weight: 400;
+  }
+  .root .michLine {
+    color: #a5473a;
+  }
+  .root .topTag {
+    border-color: transparent;
+    background: #faf1d8;
+    color: #7a5a1c;
+  }
+  .root .ytTag {
+    border-color: transparent;
+    background: #fbecea;
+    color: #a5473a;
+  }
+  .root .dioBtn {
+    border-color: transparent;
+    background: var(--soft);
+    box-shadow: none;
+    color: var(--tx);
+  }
+  .root .hotFilters button {
+    border-color: transparent;
+    background: var(--soft);
+  }
+  .root .hotFilters button.on {
+    color: var(--pickT);
+  }
+
+  /* 커뮤니티·제보 창의 보라·분홍도 같은 파랑으로 */
+  .root .cmGate,
+  .root .cmFacts,
+  .root .cmMsgs {
+    background: var(--soft);
+    color: var(--tx);
+  }
+  .root .cmAct {
+    border-left: 1px solid var(--line) !important;
+  }
+  .root :is(.cmBack, .cmFacts button) {
+    color: var(--ac);
+  }
+  .root .cmMembers span {
+    background: var(--soft);
+  }
+  .root .cmMine p {
+    background: var(--ac);
+  }
+  .root .socialPin,
+  .root .socialAct {
+    background: #5b7fc7;
+  }
+  .root .rpKinds button {
+    border-width: 1px;
+  }
+  .root .rpKinds button i {
+    color: var(--ac);
+  }
+  .root .rpSend {
+    background: var(--ac) !important;
+  }
+  .root .reportBtn {
+    background: transparent !important;
+  }
+  .root .liveBar {
+    border: 1px solid var(--line) !important;
+    background: #fff;
+    color: var(--tx);
+  }
+  .root .reportLive {
+    border: 1px solid #b9cdf3 !important;
+  }
+  .root .fxBox {
+    border-left: 1px solid var(--line);
+  }
+  .root .saveBtn[aria-pressed="true"] {
+    color: #c2482a;
+  }
+  /* 뒤 지도 글씨가 비치지 않게 흰색으로 꽉 채움 */
+  .root :is(.picker, .settings, .avatarPanel, .searchPanel, .community, .reportPanel, .wallet, .detail) {
+    background: #fff;
+  }
+  .root :is(.picker, .settings, .searchPanel, .community, .reportPanel) h4 {
+    font-weight: 500;
+  }
+  .root .worldLand {
+    fill: #eef3e8;
+  }
+  .root .worldSea {
+    fill: #e3eef8;
+  }
+  .root .worldRiver {
+    stroke: #bcd8ee;
+  }
+  .root .worldDot circle {
+    stroke-width: 2;
+  }
+  .root .worldDot circle.worldOn + text,
+  .root .worldDot:has(.worldOn) text {
+    fill: #fff;
+  }
+
+  /* 축제 칩·소식 띠·안내 글상자 */
+  .root .festChip {
+    box-shadow: var(--shadow);
+    animation: none;
+  }
+  .root .festChip.on {
+    background: var(--panel) !important;
+    box-shadow: 0 0 0 1.5px var(--ac);
+  }
+  .root .festChip > em,
+  .root .festOnTag {
+    background: var(--pick);
+    color: var(--pickT);
+  }
+  .root .festSub > b,
+  .root .festHead small em {
+    color: var(--ac);
+  }
+  .root .festSpots > li.festLive {
+    border-color: transparent;
+    background: var(--soft);
+  }
+  .root .festGo {
+    background: var(--ac);
+  }
+  .root :is(.tickerLive, .tickerMin > b) {
+    color: #c2482a;
+  }
+  .root .tickerLive > i {
+    background: #c2482a;
+  }
+  .root .tickerRowOn {
+    background: var(--soft) !important;
+  }
+  .root .edgeTag {
+    border-color: transparent;
+    background: rgba(255, 255, 255, 0.86);
+    color: #55555b;
+    text-shadow: none;
+    letter-spacing: 0;
+  }
+
+  /* 장소 카드 'AI에게 물어보기', 제보·커뮤니티 창 */
+  .root .askAi {
+    border-color: transparent;
+    background: var(--soft);
+    color: var(--tx);
+  }
+  .root .askModes {
+    background: #eaeae9;
+  }
+  .root .askModes button {
+    color: var(--mu);
+  }
+  .root .askModes button.on {
+    background: #fff !important;
+    color: var(--tx) !important;
+  }
+  .root .askBtn {
+    border-color: var(--line);
+    color: var(--tx);
+  }
+  .root .askCopy {
+    color: var(--ac);
+  }
+  .root .askNote {
+    color: var(--mu);
+  }
+
+  /* 지도 위 이름표: 굵기만 낮춤. 핀 색은 갈래를 알려 주는 것이라 그대로 */
+  .root .pinLabel {
+    font-weight: 500;
+  }
+}

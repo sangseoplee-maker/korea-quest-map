@@ -225,3 +225,43 @@
     border-radius: 22px;
   }
 }
+
+:global(html[data-kqm-look="clean"]) {
+  .sheet {
+    color: #26262a;
+  }
+  .close {
+    background: #f4f4f3;
+    color: #6c6c72;
+  }
+  .backdrop {
+    font-family: inherit;
+    background: rgba(30, 30, 34, 0.36);
+  }
+  .box {
+    border-color: #e8e8e9;
+    background: #fff;
+  }
+  .modes button {
+    border: 1px solid transparent;
+    background: #f4f4f3;
+    color: #26262a;
+    font-weight: 400;
+  }
+  .modes .on {
+    background: #e8effc !important;
+    border-color: transparent !important;
+    color: #1f56bd !important;
+    font-weight: 500;
+  }
+  .apps em {
+    background: #e8effc;
+    color: #1f56bd;
+  }
+  .chip,
+  .chip.chip {
+    border-color: transparent;
+    background: #f4f4f3;
+    color: #26262a;
+  }
+}

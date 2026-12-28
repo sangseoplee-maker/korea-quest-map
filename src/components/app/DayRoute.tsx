@@ -117,7 +117,7 @@ export function DayRoute({ area, wet, onDraw, acts }: { area: string; wet: boole
       {v.timeNote}
     </>
   );
-  if (look !== "basic") {
+  if (look !== "basic" && look !== "clean") {
     const day = { area, lib, list, p, pick: setI, at, open, draw: () => onDraw(lib.planCourse(p)), note };
     return look === "sky" ? <DaySky {...day} /> : <DayLine look={look} {...day} />;
   }

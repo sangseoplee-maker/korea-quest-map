@@ -6,7 +6,7 @@ import { useLook } from "@/lib/look";
 import { photoNote, photoOf } from "@/lib/photos";
 import { PLACES } from "@/lib/places";
 import { AppLocale } from "../appText";
-import { FONT, Font } from "../look/fonts";
+import { Font } from "../look/fonts";
 import { useSkin } from "../look/skin";
 import { Photo } from "../Photo";
 import { ShotNote } from "../ShotNote";
@@ -22,7 +22,7 @@ export default function GoPage({ locale, id }: { locale: Locale; id: GoId }) {
   const app = `/${locale}/app/?area=${p.area}`;
   return (
     <AppLocale.Provider value={locale}>
-      <Font q={FONT[look][locale]} />
+      <Font look={look} locale={locale} />
       <div className={u.shell} lang={locale} data-shell>
         <main className={`${u.detail} ${u.ui}`} style={style} data-hue={style ? "" : undefined}>
           <div className={u.detailBg} />

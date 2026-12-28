@@ -22,7 +22,7 @@ import InfoTab from "./InfoTab";
 import Intro from "./Intro";
 import { APP_TEXT, AppLocale } from "./appText";
 import First from "./look/First";
-import { FONT, Font } from "./look/fonts";
+import { Font } from "./look/fonts";
 import { SkyScene } from "./look/SkyScene";
 import { calm } from "./motion";
 import { postIndex, postsAbout, type AppLinks, type MeSheet, type PlaceRef } from "./links";
@@ -47,7 +47,7 @@ export default function AppShell({ locale, seg = "app/" }: { locale: Locale; seg
   const look = useLook();
   return (
     <AppLocale.Provider value={locale}>
-      <Font q={FONT[look][locale]} />
+      <Font look={look} locale={locale} />
       <div className={u.shell} lang={locale} data-shell>
         <Gate toLogin={toLogin}>
           <DetailHost>
@@ -272,7 +272,7 @@ function Shell({ locale, seg }: { locale: Locale; seg: string }) {
             <Intro locale={locale} ask={intro === "ask"} base={seg} onEnd={() => window.setTimeout(() => setReady(true), 620)} onLeave={leave} />
           ) : (
             <>
-              <Font q={FONT.sky[locale]} />
+              {look !== "clean" && <Font look="sky" locale={locale} />}
               <First locale={locale} ask={intro === "ask"} base={seg} onIdle={idle} onLeave={leave} />
             </>
           )}

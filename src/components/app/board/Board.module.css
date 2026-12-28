@@ -1506,3 +1506,368 @@
     transition: none;
   }
 }
+
+/* 깔끔: 게시판 색은 옅게 섞어 카드 바탕에, 원래 색은 작은 점에만 */
+:global(html[data-kqm-look="clean"]) {
+  .board svg,
+  .deck svg {
+    stroke-width: 1.8;
+  }
+  .index button {
+    font-weight: 400;
+    color: #6f6f75;
+  }
+  .index button::before {
+    left: auto;
+    right: calc(50% - 3px);
+    top: 10px;
+    bottom: auto;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+  .index [data-ix="all"]::before {
+    background: #b9b9be;
+  }
+  .index span {
+    font-size: 14px;
+  }
+  .index [aria-pressed="true"] {
+    background: var(--soft);
+  }
+  .index [aria-pressed="true"] span {
+    font-size: 14.5px;
+    font-weight: 500;
+  }
+  .head p {
+    font-size: 15px;
+    color: var(--mu);
+  }
+  .head::after {
+    display: none;
+  }
+  .head input,
+  .asks input,
+  .asks textarea,
+  .asks select,
+  .words button,
+  .askRow button,
+  .stops > div > button[aria-pressed="false"] {
+    background: #f4f4f3;
+    color: var(--ink);
+    border-radius: 10px;
+    font-weight: 400;
+  }
+  .subs button {
+    font-weight: 400;
+    font-size: 15px;
+    color: var(--mu);
+  }
+  .subs button[aria-pressed="true"] {
+    font-weight: 500;
+    color: var(--ink);
+    box-shadow: inset 0 -2px var(--inju);
+  }
+  .bar button {
+    font-weight: 400;
+    color: var(--inju);
+    text-decoration: none;
+  }
+  .area select {
+    font-size: 15px;
+    font-weight: 400;
+  }
+  .area svg {
+    width: 17px;
+    height: 17px;
+    color: #9a9aa0;
+  }
+  .row b,
+  .fact b {
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .chip,
+  .row u {
+    font-weight: 400;
+    background: color-mix(in srgb, var(--c, var(--k)) 26%, #fff);
+  }
+  .row u {
+    background: color-mix(in srgb, var(--mark, var(--k)) 30%, #fff);
+  }
+  .star,
+  .facts dd {
+    font-weight: 500;
+  }
+  .star svg {
+    color: #e8a93a;
+  }
+  .pic,
+  .day li button > :first-child {
+    border-radius: 8px;
+  }
+  .cover {
+    border-radius: 12px;
+  }
+  .cover strong {
+    padding: 9px 12px 8px;
+    border-radius: 0 10px 0 0;
+    background: rgb(255 255 255 / 0.95);
+    font-size: 17px;
+  }
+  .face[data-tint] {
+    font-weight: 500;
+    background: color-mix(in srgb, #8fc9ff 40%, #fff);
+  }
+  .face[data-tint="1"] {
+    background: color-mix(in srgb, #ffcb33 40%, #fff);
+  }
+  .face[data-tint="2"] {
+    background: color-mix(in srgb, #a3dd85 45%, #fff);
+  }
+  .face[data-tint="3"] {
+    background: color-mix(in srgb, #ccb3ff 45%, #fff);
+  }
+  .face[data-tint="4"] {
+    background: color-mix(in srgb, #ffa48c 45%, #fff);
+  }
+  .wanted {
+    background: #e8effc;
+    color: #1f56bd;
+    font-weight: 400;
+  }
+  .meet time b {
+    font-size: 27px;
+  }
+  .now time b {
+    font-size: 24px;
+  }
+  .none h2,
+  .sub2,
+  .kept h2,
+  .words h2 {
+    font-size: 17px;
+    font-weight: 500;
+  }
+  .tip summary {
+    min-height: 64px;
+  }
+  .tip summary b {
+    font-size: 16.5px;
+    font-weight: 500;
+  }
+  .fact a {
+    font-weight: 500;
+    color: var(--inju);
+  }
+  .start {
+    background: var(--soft);
+    border-radius: 12px;
+    color: var(--ink);
+  }
+  .start b {
+    font-size: 16px;
+  }
+  .start small {
+    font-size: 14px;
+    color: var(--mu);
+  }
+  .decks {
+    padding-top: 34px;
+  }
+  .decks h2,
+  .fresh h2 {
+    font-size: 19px;
+    letter-spacing: -0.01em;
+  }
+  .decks > p {
+    font-size: 14px;
+  }
+  .decks > div > button {
+    height: 252px;
+    flex-basis: 188px;
+    grid-template-rows: minmax(88px, auto) 1fr;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--c) 20%, #fff);
+    color: var(--ink);
+  }
+  .decks strong {
+    padding: 15px 15px 10px;
+    font-size: 17.5px;
+    line-height: 1.4;
+  }
+  .decks strong[data-long] {
+    font-size: 16px;
+  }
+  .decks > div small {
+    font-weight: 400;
+    font-size: 12.5px;
+    border-radius: 7px;
+  }
+  .name {
+    font-size: 15.5px;
+    font-weight: 500;
+  }
+  .name::before {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  .line {
+    font-size: 15.5px;
+  }
+  .line small {
+    font-size: 13.5px;
+  }
+  .pen {
+    min-height: 48px;
+    padding: 0 18px 0 14px;
+    border-radius: 24px;
+    font-weight: 500;
+    box-shadow: 0 4px 14px rgb(44 107 224 / 0.3);
+  }
+  .who p span {
+    font-size: 14px;
+  }
+  .day h3 {
+    font-size: 17px;
+  }
+  .day li::before {
+    background: #dcdcde;
+  }
+  .day li::after {
+    width: 10px;
+    height: 10px;
+    left: 1px;
+    top: calc(50% - 5px);
+    background: var(--inju);
+  }
+  .day li b {
+    font-size: 16px;
+  }
+  .write > header {
+    background: #fff;
+    color: var(--ink);
+    border-bottom: 1px solid var(--line);
+  }
+  .write h2 {
+    font-size: 22px;
+  }
+  .asks label,
+  .askRow,
+  .stops,
+  .rate {
+    font-weight: 400;
+    font-size: 14.5px;
+  }
+  .asks .check input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--inju);
+  }
+  .rate button[aria-pressed="true"] {
+    color: #e8a93a;
+  }
+  .askRow button[aria-pressed="true"],
+  .stops > div > button[aria-pressed="true"] {
+    background: #e8effc;
+    color: #1f56bd;
+    font-weight: 500;
+    box-shadow: none;
+    border-radius: 10px;
+  }
+  .go {
+    min-height: 50px;
+    border-radius: 10px;
+    font-weight: 500;
+  }
+  .choose button {
+    background: color-mix(in srgb, var(--c) 18%, #fff);
+    border-radius: 12px;
+    color: var(--ink);
+  }
+  .choose b {
+    font-size: 16.5px;
+  }
+  .choose small {
+    color: var(--mu);
+  }
+  .deck {
+    background: #fff;
+    color: var(--ink);
+  }
+  .bars i {
+    height: 3px;
+  }
+  .bars i[data-on] {
+    background: var(--inju);
+  }
+  .pages h2 {
+    font-size: 30px;
+    line-height: 1.32;
+    letter-spacing: -0.02em;
+  }
+  .pages h2[data-long] {
+    font-size: 25px;
+  }
+  .page small {
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--mu);
+  }
+  .page h3 {
+    font-size: 24px;
+    line-height: 1.35;
+  }
+  .page h3[data-long] {
+    font-size: 20px;
+  }
+  .page p,
+  .last p {
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  .goList button {
+    font-size: 16px;
+    font-weight: 500;
+    border-top: 1px solid var(--line);
+  }
+  .mv {
+    width: 50px;
+    height: 50px;
+    box-shadow: 0 4px 14px rgb(44 107 224 / 0.28);
+  }
+}
+@container (min-width: 760px) {
+  :global(html[data-kqm-look="clean"]) {
+    .index button {
+      padding-left: 34px;
+    }
+    .index button::before {
+      left: 18px;
+      right: auto;
+      top: calc(50% - 4px);
+      width: 8px;
+      height: 8px;
+    }
+    .index b,
+    .index [aria-pressed="true"] b {
+      font-size: 15px;
+      font-weight: 400;
+    }
+    .index [aria-pressed="true"] b {
+      font-weight: 500;
+    }
+    .index {
+      grid-auto-rows: 48px;
+      padding-top: 24px;
+    }
+    .decks h2,
+    .fresh h2 {
+      font-size: 22px;
+    }
+    .pages h2:not([data-long]) {
+      font-size: 36px;
+    }
+  }
+}

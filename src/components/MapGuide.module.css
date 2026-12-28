@@ -333,3 +333,53 @@
 .dark .link {
   color: #8ab4ff;
 }
+
+:global(html[data-kqm-look="clean"]) {
+  .backdrop {
+    font-family: inherit;
+    background: rgba(30, 30, 34, 0.36);
+  }
+  .box {
+    color: #26262a;
+    box-shadow: 0 12px 34px rgba(30, 30, 36, 0.18);
+  }
+  .x {
+    background: #f4f4f3;
+    color: #6c6c72;
+  }
+  .tabs {
+    background: #f1f1f0;
+  }
+  .tabs button,
+  .legend h5 {
+    color: #6c6c72;
+  }
+  .tabs .on {
+    color: #26262a;
+  }
+  .stepCard {
+    background: #f6f6f5;
+  }
+  .dots button {
+    background: #dcdcde;
+  }
+  .dots .dotOn {
+    background: #2c6be0;
+  }
+  .nav button {
+    border: 1px solid transparent;
+    background: #f4f4f3;
+    color: #26262a;
+  }
+  .nav .primary {
+    border-color: transparent;
+    background: #2c6be0;
+    color: #fff;
+  }
+  .link {
+    color: #2c6be0;
+  }
+  .emo {
+    background: #f6f6f5;
+  }
+}

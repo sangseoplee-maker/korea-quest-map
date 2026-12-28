@@ -252,3 +252,41 @@
     color: #fff;
   }
 }
+
+:global(html[data-kqm-look="clean"]) {
+  .small button,
+  .small a,
+  .cAct button {
+    font-weight: 400;
+  }
+  .cms h3 {
+    font-size: 17px;
+    font-weight: 500;
+  }
+  .cms input,
+  .gate input,
+  .gateX,
+  .why button {
+    background: #f4f4f3;
+    border-radius: 10px;
+  }
+  .gateX {
+    border-radius: 50%;
+    box-shadow: none;
+  }
+  .gate {
+    background: rgb(30 30 34 / 0.36);
+  }
+  .gate h2 {
+    font-size: 22px;
+    font-weight: 500;
+  }
+  .gate label,
+  .why button {
+    font-weight: 400;
+  }
+  .why button[aria-pressed="true"] {
+    background: #e8effc;
+    color: #1f56bd;
+  }
+}

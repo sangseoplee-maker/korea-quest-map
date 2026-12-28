@@ -221,3 +221,26 @@
   font-weight: var(--fw-b);
   font-size: var(--fs-md);
 }
+
+:global(html[data-kqm-look="clean"]) {
+  .box {
+    background: var(--soft);
+  }
+  .badge,
+  .ico {
+    background: var(--pick);
+    color: var(--pickT);
+  }
+  .addBtn {
+    border: 1px solid var(--line);
+  }
+  .warn {
+    color: #b8432c;
+  }
+  .days > li.today {
+    background: var(--pick);
+  }
+  .route {
+    background: var(--ac);
+  }
+}

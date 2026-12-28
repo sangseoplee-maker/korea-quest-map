@@ -37,7 +37,7 @@ export function LookPick({ toast }: { toast: (m: string) => void }) {
             {/* eslint-disable-next-line @next/next/no-img-element -- 정적 내보내기라 next/image 최적화가 없음 */}
             <img src={`${BASE}/looks/ui/${k}.webp?v=${V}`} alt="" width={300} height={420} loading="lazy" decoding="async" />
             <b>{x.look[k]}</b>
-            {k === "mix" && <em>{x.best}</em>}
+            {k === LOOKS[0] && <em>{x.best}</em>}
             <span>{x.lookD[k]}</span>
           </button>
         ))}

@@ -137,3 +137,12 @@
   flex: 1;
   margin: 0;
 }
+
+:global(html[data-kqm-look="clean"]) {
+  .offRow {
+    background: var(--soft);
+  }
+  .offline {
+    background: #333338;
+  }
+}

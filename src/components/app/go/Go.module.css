@@ -546,3 +546,96 @@
     font-size: 30px;
   }
 }
+/* 깔끔: 흰 바탕에 옅은 판, 파랑은 막대와 고른 것에만 */
+:global(html[data-kqm-look="clean"]) {
+  .list,
+  .go {
+    --on: #e8effc;
+    --onT: #1f56bd;
+    --soft: #f6f6f5;
+  }
+  .im {
+    border-radius: 9px;
+  }
+  .list b,
+  .others b,
+  .ride b {
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .go .h {
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    margin-top: 34px;
+  }
+  .chips button {
+    min-height: 40px;
+    padding: 0 13px;
+    border-radius: 10px;
+    background: #f4f4f3;
+    box-shadow: none;
+    font-size: 14.5px;
+    font-weight: 400;
+  }
+  .chips button[aria-pressed="true"] {
+    background: var(--on);
+    font-weight: 500;
+  }
+  .rides h4 {
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--mu);
+  }
+  .cmp b,
+  .rows dt {
+    font-weight: 400;
+  }
+  .rows dt {
+    color: var(--mu);
+  }
+  .cmp b + span {
+    font-weight: 500;
+  }
+  .cmp i {
+    height: 5px;
+  }
+  .big b {
+    font-size: 23px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .big {
+    font-size: 16px;
+    color: var(--mu);
+  }
+  .steps li {
+    padding-left: 38px;
+  }
+  .steps li::before {
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .steps li:not(:last-child)::after {
+    left: 11.5px;
+    width: 1px;
+  }
+  .sites a,
+  .all summary {
+    font-weight: 400;
+    color: var(--inju);
+    text-decoration: none;
+  }
+  .zones caption {
+    font-size: 15px;
+    font-weight: 500;
+  }
+}
+@container (min-width: 760px) {
+  :global(html[data-kqm-look="clean"]) .go .h {
+    font-size: 21px;
+  }
+}
