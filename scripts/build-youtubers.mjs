@@ -15,6 +15,7 @@
  *   node scripts/build-youtubers.mjs            # (Actions) OSM까지
  *   node scripts/build-youtubers.mjs --offline  # 네트워크 없이 우리 지도 데이터만으로 (시험용)
  */
+import { closedIds } from "./lib/shops.mjs";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -418,6 +419,13 @@ for (const it of AUTO.items) {
   const videos = it.v.map((v) => ({ c: it.c, id: v.id, t: v.t }));
   putItem({ name: it.n, near: it.near ?? "", city, o, videos, at, pin, how, who, auto: true });
 }
+
+// 문 닫은 곳은 뺌 (scripts/build-shops.mjs가 상가정보와 분기마다 견주어 적어 둠)
+for (const id of await closedIds())
+  if (items.has(id)) {
+    report.closed.push(items.get(id).n.ko);
+    items.delete(id);
+  }
 
 const out = {
   updated: YT_EDITION,

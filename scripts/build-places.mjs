@@ -15,6 +15,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isVenueName } from "../src/data/venueName.mjs";
 import { FOOD_STREET } from "../src/data/foodStreet.mjs";
+import { closedIds } from "./lib/shops.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "public", "places");
@@ -310,7 +311,7 @@ async function main() {
   const list = only.length ? AREAS.filter((a) => only.includes(a.id)) : AREAS;
   for (const area of list) {
     console.log(`▶ ${area.id} (${area.name.ko})`);
-    const places = await buildArea(area, loader);
+    let places = await buildArea(area, loader);
     // 국문 목록을 못 받았으면 (하루 한도 초과 등) 외국어만으로 덮어쓰지 않음
     if (String(REPORT[area.id]?.ko ?? "").startsWith("오류") || !places.some((p) => p.n.ko)) {
       console.warn(`  ! ${area.id}: 국문 목록을 받지 못해 기존 파일을 유지합니다`);
@@ -320,6 +321,10 @@ async function main() {
       console.warn(`  ! ${area.id}: 받은 장소가 없어 기존 파일을 유지합니다`);
       continue;
     }
+    // 문 닫은 식당·카페는 뺌 (scripts/build-shops.mjs가 상가정보와 분기마다 견주어 적어 둠)
+    const shut = await closedIds();
+    REPORT[area.id].closed = places.filter((p) => shut.has(p.id)).map((p) => p.n.ko ?? p.id);
+    places = places.filter((p) => !shut.has(p.id));
     // 처음 본 날(since): 지난 파일에 없던 곳 = 오늘 새로 추가. 60일 지나면 지움 (앱에서 🆕 표시)
     const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
     let prevSeen = null;

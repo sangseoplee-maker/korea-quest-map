@@ -4,6 +4,10 @@
  *  - 상호·업종·주소·좌표만 있고 폐업 표시는 없음 → 지난 분기에 있던 가게가 이번에 없으면 문 닫은 것으로 봄
  * 지역 네모(src/data/areas.json) 둘레의 '음식' 업종만 남김.
  */
+import { readFile, readdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { csvFiles, openFile } from "./openFile.mjs";
 
 export const SHOPS_PK = "15083033";
@@ -24,12 +28,16 @@ export const nameKey = (s) => {
     .toLowerCase();
   return k.replace(/(본점|본관|별관|직영점|분점|지점|\d+호점)$/, "") || k;
 };
-/** 같은 이름으로 볼 만한지: 한쪽이 다른 쪽을 품음 (두 글자 이름은 앞이 같거나 바로 그 자리일 때만) */
+// 동네·역 이름뿐인 상호 ('인사동'은 '인사동그집'이 아님)
+const TOWN = /^(인사동|북촌|서촌|종로|명동|을지로|충무로|홍대|신촌|이태원|한남동?|성수동?|잠실|강남|서초|압구정동?|청담동?|신사동?|여의도|용산|동대문|남대문|경복궁|경희궁|광화문|대학로|망원동?|연남동?|합정|해운대|광안리|남포동?|서면|송정|기장|영도|동래|센텀|속초|강릉|양양|주문진|경포|안목|제주|서귀포|성산|애월|함덕|협재|중문|표선|우도|비자|올레)(시장|역|거리|골목|본점)?$|시장$|거리$/;
+/** 같은 가게로 볼 만한지: 이름이 같거나, 짧은 쪽이 긴 쪽의 절반은 되면서 들어 있음 (바로 그 자리면 조금 느슨하게) */
 export function likeName(a, b, here = false) {
   const x = nameKey(a), y = nameKey(b);
   if (!x || !y) return false;
+  if (x === y) return true;
   const [s, l] = x.length <= y.length ? [x, y] : [y, x];
-  return s === l || (s.length >= 3 ? l.includes(s) : s.length === 2 && (here ? l.includes(s) : l.startsWith(s)));
+  if (s.length < 2 || TOWN.test(s) || !l.includes(s)) return false;
+  return here ? s.length >= 3 || s.length / l.length >= 0.3 : s.length >= 5 || s.length / l.length >= 0.5;
 }
 /** 도로명 주소 → "종로구 우정국로 38-13" */
 export function roadOf(addr) {
@@ -100,4 +108,57 @@ export class Shops {
     const rk = roadOf(addr), here = [...(this.roads.get(rk) ?? []), ...this.near(p, 150)];
     return here.filter((r) => names.some((n) => likeName(r.n, n, distM(p, r) < 40))).sort((a, b) => distM(p, a) - distM(p, b))[0];
   }
+}
+
+// ───────── 문 닫은 곳 (scripts/build-shops.mjs가 분기마다 견주어 만듦) · 영업이 확인된 곳
+
+const HERE = join(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (f, d) => readFile(join(HERE, f), "utf8").then(JSON.parse, () => d);
+/** 문 닫은 곳의 id — 수집기들은 이 id를 목록에서 뺌 */
+export const closedIds = async () => new Set(Object.keys((await read("shops-closed.json", {})).items ?? {}));
+/** 지난번에 영업을 확인한 곳 { 장소 id: 상가업소번호 } */
+export const seenIds = async () => (await read("shops-seen.json", {})).ids ?? {};
+
+/** 수집기용: 받지 못하면 null (그때는 지난번에 확인한 것으로) */
+export async function tryShops(areas, report) {
+  const from = process.argv.includes("--shops") ? process.argv[process.argv.indexOf("--shops") + 1] : undefined;
+  if (process.argv.includes("--input") && !from) return null; // 오프라인 시험
+  try {
+    return await loadShops(areas, { dir: join(tmpdir(), "shops"), from, report });
+  } catch (e) {
+    report.error = `상가정보를 못 받음: ${String(e.message).slice(0, 160)}`;
+    return null;
+  }
+}
+
+/**
+ * 가게가 드문 지역 채우기: 영업 중인 곳 가운데 고를 만한 곳을 점수(score, 0보다 작으면 안 씀) 순으로 need곳.
+ * 이미 있는 가게(have: 이름·자리)와 같은 곳은 빼고, 한 건물·골목에 몰리지 않게 100m 안에는 셋까지.
+ */
+export function fillArea(shops, area, have, need, score) {
+  if (need <= 0) return [];
+  const near = have.filter((h) => inBox(h, area.bbox, PAD));
+  // 여러 곳에 같은 이름이 있으면 체인이거나 흔한 이름이라 찾아가기 어려움
+  shops.many ??= shops.rows.reduce((m, r) => m.set(nameKey(r.n), (m.get(nameKey(r.n)) ?? 0) + 1), new Map());
+  const cand = shops.rows
+    .filter((r) => inBox(r, area.bbox) && shops.many.get(nameKey(r.n)) <= 3 && /[가-힣]{2}/.test(r.n))
+    .map((r) => ({ r, s: score(r) + (r.id.slice(6, 14) <= "20220831" ? 1 : 0) }))
+    .filter((c) => c.s > 0 && !near.some((h) => distM(h, c.r) < 200 && h.names.some((n) => likeName(n, c.r.n, distM(h, c.r) < 40))))
+    .sort((a, b) => b.s - a.s || (a.r.id < b.r.id ? -1 : 1));
+  const out = [];
+  for (const { r } of cand) {
+    if (out.length >= need) break;
+    if (out.some((o) => nameKey(o.n) === nameKey(r.n)) || out.filter((o) => distM(o, r) < 100).length >= 3) continue;
+    out.push(r);
+  }
+  return out;
+}
+
+/** 우리 지도에 이미 있는 먹거리·카페 핀 (관광공사·미쉐린·방문할 가치·유튜버) → [{ names, lat, lon, cat }] */
+export async function foodPins() {
+  const out = [], pub = (f, d) => read(`../public/${f}`, d);
+  const add = (list, cat) => list.forEach((p) => out.push({ names: [p.n?.ko, p.n?.en].filter(Boolean), lat: p.lat, lon: p.lon, cat: p.cat ?? p.c ?? cat }));
+  for (const f of (await readdir(join(HERE, "../public/places")).catch(() => [])).filter((x) => x.endsWith(".json"))) add((await pub(`places/${f}`, { places: [] })).places.filter((p) => p.c === "food" || p.c === "cafe"));
+  for (const f of ["michelin", "legacy", "youtubers"]) add((await pub(`${f}.json`, { items: [] })).items, "food");
+  return out;
 }

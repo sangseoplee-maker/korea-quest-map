@@ -53,7 +53,7 @@ async function once(pk, dir, nth) {
 /** 받기 (끊기면 세 번까지). nth = 몇 번째 판(0 = 최신), from = 시험용 폴더: <번호>.csv·.zip이 있으면 그것을 씀 */
 export async function openFile(pk, dir, { from, nth = 0 } = {}) {
   if (from) {
-    const f = (await readdir(from)).find((x) => x.startsWith(`${pk}.`));
+    const f = (await readdir(from)).find((x) => x.startsWith(pk));
     if (!f) throw new Error(`${pk} 시험 파일 없음`);
     return { path: join(from, f), name: f, size: (await stat(join(from, f))).size };
   }

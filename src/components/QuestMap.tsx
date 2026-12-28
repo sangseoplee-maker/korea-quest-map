@@ -3905,7 +3905,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
               </a>
             </div>
           )}
-          {!sel.curated && !sel.biz && !sel.local?.own && !sel.yt?.own && sel.hall?.id !== sel.id && <small className={s.src}>{sel.mich?.own ? t("michSrc") : sel.legacy?.own ? t("legacySrc") : sel.kakao ? t("kakaoSrc") : sel.osmShop ? t("souvenirSrc") : t("tourSrc")}</small>}
+          {!sel.curated && !sel.biz && !sel.local?.own && !sel.yt?.own && sel.hall?.id !== sel.id && <small className={s.src}>{sel.mich?.own ? t("michSrc") : sel.legacy?.own ? t("legacySrc") : sel.kakao ? t("kakaoSrc") : sel.id.startsWith("sh-") ? t("shopRegSrc") : sel.osmShop ? t("souvenirSrc") : t("tourSrc")}</small>}
         </section>
       )}
 

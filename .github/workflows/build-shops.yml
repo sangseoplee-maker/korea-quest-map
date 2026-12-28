@@ -1,4 +1,6 @@
-# 식당·카페가 아직 하는지 확인 (소상공인시장진흥공단 상가정보, 키 없음)
+# 식당·카페가 아직 하는지 확인 (소상공인시장진흥공단 상가정보, 분기마다 새 파일, 키 없음)
+# → scripts/shops-seen.json·shops-closed.json. 문 닫은 곳은 식당·카페·관광공사·유튜버 수집기가 다음에 돌 때 뺌
+# 매주 화요일 새벽(식당·카페 수집 전), 또는 스크립트가 바뀌어 푸시되면 자동.
 name: Build open shops
 
 on:
@@ -9,10 +11,12 @@ on:
       - scripts/lib/shops.mjs
       - scripts/lib/openFile.mjs
       - .github/workflows/build-shops.yml
+  schedule:
+    - cron: "7 18 * * 1" # 화요일 03:07 KST
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-shops
@@ -21,7 +25,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,3 +33,21 @@ jobs:
           node-version: 22
       - name: Check shops
         run: node scripts/build-shops.mjs
+      - name: Preview restaurants and cafes
+        if: github.ref_name != 'main'
+        run: node scripts/build-restaurants.mjs && node scripts/build-cafes.mjs
+      - name: Commit shops
+        if: github.ref_name == 'main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scripts/shops-seen.json scripts/shops-closed.json scripts/shops-report.json
+          if git diff --cached --quiet; then
+            echo "변경 없음"
+          else
+            git commit -m "식당·카페 영업 확인 갱신 (상가정보)"
+            for i in 1 2 3 4 5; do
+              (git pull --rebase -X theirs origin main || git rebase --abort) && git push && break
+              sleep $((i * 10))
+            done
+          fi

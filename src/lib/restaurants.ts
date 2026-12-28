@@ -1,7 +1,7 @@
 import { dataFetch } from "@/lib/offline";
 import type { Locale } from "./i18n";
 
-/** OpenStreetMap에서 모은 식당 (public/restaurants.json — scripts/build-restaurants.mjs가 만듦, 외국어 이름은 번역) */
+/** OpenStreetMap에서 모은 식당 (public/restaurants.json — scripts/build-restaurants.mjs가 만듦, 외국어 이름은 번역). id가 sh- 면 상가정보에서 채운 곳 */
 export interface OsmRestaurant {
   id: string;
   area: string;
