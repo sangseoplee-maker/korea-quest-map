@@ -9,6 +9,7 @@ import { buildGwanganMap, gwanganFrame, type GwanganFrame } from "./gwanganBridg
 import { banpoFrame, buildBanpoMap, type BanpoFrame } from "./banpoBridge";
 import { dioCtx } from "./dioramaKit";
 import { buildTerrain, demHeight, demSlope, makeDem, type Dem } from "./terrain";
+import { TrailLayer } from "./trailLayer";
 import { shapeSites } from "./terrainSites";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -291,6 +292,41 @@ function disposeTree(o: THREE.Object3D) {
       mat?.dispose();
     }
   });
+}
+
+/** [위도, 경도 …] 줄 → 지도 네모 안의 [x, z …] 줄들 (지도 끝에서 자름) */
+function insideLines(q: number[], to: (lat: number, lon: number) => [number, number], hw: number, hd: number): number[][] {
+  const out: number[][] = [];
+  let cur: number[] = [];
+  const cut = () => {
+    if (cur.length > 2) out.push(cur);
+    cur = [];
+  };
+  for (let i = 0; i + 3 < q.length; i += 2) {
+    const [x1, z1] = to(q[i], q[i + 1]), [x2, z2] = to(q[i + 2], q[i + 3]);
+    let a = 0, b = 1;
+    for (const [p, d, h] of [[x1, x2 - x1, hw], [z1, z2 - z1, hd]] as const) {
+      if (Math.abs(d) < 1e-9) {
+        if (Math.abs(p) > h) b = -1;
+        continue;
+      }
+      const u = (-h - p) / d, v = (h - p) / d;
+      a = Math.max(a, Math.min(u, v));
+      b = Math.min(b, Math.max(u, v));
+    }
+    if (b <= a) {
+      cut();
+      continue;
+    }
+    if (!cur.length || a > 0) {
+      cut();
+      cur.push(x1 + (x2 - x1) * a, z1 + (z2 - z1) * a);
+    }
+    cur.push(x1 + (x2 - x1) * b, z1 + (z2 - z1) * b);
+    if (b < 1) cut();
+  }
+  cut();
+  return out;
 }
 
 export class SceneController {
@@ -589,6 +625,7 @@ export class SceneController {
     this.sun.castShadow = this.opts.shadows;
     if (this.bikeMesh) this.bikeMesh.visible = this.opts.bike;
     if (this.trailMesh) this.trailMesh.visible = this.opts.trails;
+    if (this.trailLayer) this.trailLayer.group.visible = this.opts.trails;
   }
 
   /** 화면 효과 켜고 끄기 */
@@ -670,8 +707,8 @@ export class SceneController {
     this.viewHGoal = this.clampH(Math.min(this.viewHGoal, 600));
   }
 
-  /** 여러 지점이 한 화면에 들어오게 (코스 전체 보기) */
-  fitPoints(list: { lat: number; lon: number }[]) {
+  /** 여러 지점이 한 화면에 들어오게 (코스 전체 보기). up = 화면 높이의 얼마만큼 위로 올릴지 */
+  fitPoints(list: { lat: number; lon: number }[], up = 0) {
     if (!this.meta || !list.length) return;
     const o = areaOrigin(this.meta);
     const xs: number[] = [], zs: number[] = [];
@@ -685,6 +722,13 @@ export class SceneController {
     const span = Math.hypot(x1 - x0, z1 - z0);
     const aspect = this.w && this.h ? Math.max(1, this.h / this.w) : 1;
     this.viewHGoal = this.clampH(Math.max(400, span * 1.25 * aspect));
+    if (up) {
+      // 아래쪽을 창이 덮을 때: 그만큼 위로 올려 보이게
+      this.camera.getWorldDirection(tmpDir);
+      const d = Math.hypot(tmpDir.x, tmpDir.z) || 1;
+      this.targetGoal.x -= (tmpDir.x / d) * up * this.viewHGoal;
+      this.targetGoal.z -= (tmpDir.z / d) * up * this.viewHGoal;
+    }
   }
 
   /** 화면 세로에 보이는 범위(미터). 작을수록 확대된 상태 */
@@ -884,6 +928,46 @@ export class SceneController {
       const [x, z] = toLocal(p.lat, p.lon, o);
       this.anchors.set(p.id, new THREE.Vector3(x, 4, z));
     }
+  }
+
+  // ───────────────────────── 둘레길·등산로 (선 map/trailLayer.ts, 이름표 자리)
+
+  private trailList: { id: string; color: string; dash: boolean; p: number[][]; lat: number; lon: number }[] = [];
+  private trailMarks: { id: string; lat: number; lon: number }[] = [];
+  private trailLayer?: TrailLayer;
+  private trailPick: string | null = null;
+  /** 길과 봉우리 이름표. 지역이 바뀌거나 자료를 받으면 부름 */
+  setTrails(list: { id: string; color: string; dash: boolean; p: number[][]; lat: number; lon: number }[], peaks: { id: string; lat: number; lon: number }[]) {
+    for (const p of this.trailMarks) this.anchors.delete(p.id);
+    this.trailList = list;
+    this.trailMarks = [...list.map((t) => ({ id: `t-${t.id}`, lat: t.lat, lon: t.lon })), ...peaks];
+    this.placeTrails();
+    this.wake();
+  }
+  pickTrail(id: string | null) {
+    this.trailPick = id;
+    this.trailLayer?.select(id);
+    this.wake();
+  }
+  private placeTrails() {
+    if (this.trailLayer) {
+      disposeTree(this.trailLayer.group);
+      this.trailLayer.group.removeFromParent();
+      this.trailLayer = undefined;
+    }
+    if (!this.meta || !this.data) return;
+    const o = areaOrigin(this.meta);
+    for (const p of this.trailMarks) {
+      const [x, z] = toLocal(p.lat, p.lon, o);
+      this.anchors.set(p.id, new THREE.Vector3(x, this.heightAt(x, z) + 5, z));
+    }
+    if (!this.trailList.length) return;
+    const { hw, hd } = this.extent;
+    const draw = this.trailList.map((t) => ({ id: t.id, color: t.color, dash: t.dash, lines: t.p.flatMap((q) => insideLines(q, (la, lo) => toLocal(la, lo, o), hw, hd)) }));
+    this.trailLayer = new TrailLayer(draw, { heightAt: (x, z) => this.heightAt(x, z), relief: !!this.dem || this.hills.length > 0 });
+    this.trailLayer.group.visible = this.opts.trails;
+    this.trailLayer.select(this.trailPick);
+    this.world.add(this.trailLayer.group);
   }
 
   setSocial(list: { id: string; lat: number; lon: number }[]) {
@@ -1522,6 +1606,8 @@ export class SceneController {
     this.placeDrops();
     this.placeSocial();
     this.placeEdgeTags();
+    this.trailLayer = undefined; // clearWorld 가 이미 비움
+    this.placeTrails();
     this.placeExtra();
     this.setOptions({});
     this.animGroup.visible = this.view === "anim";
@@ -3827,6 +3913,7 @@ export class SceneController {
     const t = now / 1000;
     for (const a of this.animators) a(t, dt);
     for (const a of this.worldAnimators) a(t);
+    if (this.trailLayer) this.trailLayer.update(1 / (this.pxPerMeter() ?? 1), this.look.dayF);
     this.updateAvatar(t, dt);
     this.updateOthers(t, dt);
     this.updateDrops(t, dt);

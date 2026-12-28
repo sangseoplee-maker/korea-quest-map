@@ -541,6 +541,8 @@ export function convert(area, osm) {
           const s = simplify(run, 1.5);
           if (s.length > 1) out.c.push(flat(s));
         }
+      } else if (TRAIL.has(tags.highway) && (/비법정|폐쇄|출입\s*금지/.test(tags.name ?? "") || (/^(no|private)$/.test(tags.access ?? "") && !/^(yes|designated|permissive)$/.test(tags.foot ?? "")))) {
+        // 국립공원 출입 금지 길(비법정탐방로)·막힌 길은 등산로로 그리지 않음
       } else if (TRAIL.has(tags.highway)) {
         // 등산로·산책로
         for (const run of clipLine(ring(el.geometry), box)) {

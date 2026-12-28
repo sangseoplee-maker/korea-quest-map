@@ -83,6 +83,9 @@ import { catOfKind, hasKind, KIND_TEXT, kindIcon, kindSay, loadFoodKinds, type F
 import FoodChips, { PinDish } from "./FoodChips";
 import LiveTicker, { type FeedItem } from "./LiveTicker";
 import { PlanBubble, PlanPanel, type PlanLib } from "./DayPlan";
+import TrailPanel, { TRAIL_T } from "./TrailPanel";
+import ts from "./Trail.module.css";
+import { loadTrails, trailLines, type TrailData, type TrailLine } from "@/lib/trails";
 import ps from "./DayPlan.module.css";
 import { markPlanSeen, planFresh, planSeenToday } from "@/lib/planSeen";
 import FestivalPanel from "./FestivalPanel";
@@ -412,7 +415,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const [stamps, setStamps] = useState<string[]>([]);
   const [dio, setDio] = useState<{ id: string; name: string; nameKo: string; night: boolean } | null>(null); // 카드의 '디오라마로 보기' 창
   const [stampLog, setStampLog] = useState<StampLogMap>({}); // 스탬프 찍은 때·곳 (내 정보에서 보기)
-  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account" | "wallet" | "community" | "report" | "search" | "hot" | "fest" | "plan">("none");
+  const [panel, setPanel] = useState<"none" | "settings" | "areas" | "dex" | "events" | "avatar" | "account" | "wallet" | "community" | "report" | "search" | "hot" | "fest" | "plan" | "trail">("none");
   /** 회원·아바타 화면 열기: 탭 화면에선 내 정보 탭, 예전 화면·탭 없는 지도에선 지도 위 창 */
   const showMe = (what: "account" | "avatar") => (meRef.current ? meRef.current.open(what === "avatar" ? "look" : "account") : setPanel(what));
   // 도시 대형 축제 (예: 서울윈터페스티벌): 기간 중에만 칩·패널·지도 연출
@@ -1168,6 +1171,18 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           const sc = a && c.project(a);
           el.style.visibility = sc ? "visible" : "hidden";
           if (sc) el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -50%)`;
+        }
+        // 둘레길·봉우리 이름표: 서로 겹치면 뒤엣것을 숨김
+        const trailBoxes: [number, number, number, number][] = [];
+        for (const [id, el] of trailRefs.current) {
+          const a = c.getAnchor(id);
+          const sc = a && c.project(a);
+          const w2 = el.offsetWidth / 2, h2 = el.offsetHeight / 2;
+          const hit = !!sc && el.dataset.on !== "1" && trailBoxes.some((o) => sc.x - w2 < o[2] && sc.x + w2 > o[0] && sc.y - h2 < o[3] && sc.y + h2 > o[1]);
+          el.style.visibility = sc && !hit ? "visible" : "hidden";
+          if (!sc) continue;
+          el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -50%)`;
+          if (!hit) trailBoxes.push([sc.x - w2 - 3, sc.y - h2 - 2, sc.x + w2 + 3, sc.y + h2 + 2]);
         }
         // 커뮤니티 핀 (모임·장소 글)
         for (const [id, el] of socialRefs.current) {
@@ -2219,6 +2234,32 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     ctrlRef.current?.setEdgeTags(edgeTags.map(({ id, lat, lon }) => ({ id, lat, lon })));
   }, [edgeTags, ready]);
 
+  // ───────── 둘레길·등산로: 이 지역을 지나는 길을 색 띠와 이름표로, 목록은 TrailPanel
+  const [trailData, setTrailData] = useState<TrailData | null>(null);
+  const [trailPick, setTrailPick] = useState<{ area: string; id: string } | null>(null);
+  const trailRefs = useRef(new Map<string, HTMLButtonElement>());
+  useEffect(() => {
+    if (!ready) return;
+    let stop = false;
+    void loadTrails().then((d) => !stop && setTrailData(d));
+    return () => {
+      stop = true;
+    };
+  }, [ready]);
+  const trails = useMemo(() => (trailData ? trailLines(trailData, area.id) : []), [trailData, area.id]);
+  const trailPeaks = useMemo(() => (trailData?.areas[area.id]?.peaks ?? []).map((p, i) => ({ ...p, id: `k-${i}` })), [trailData, area.id]);
+  const trailOn = trailPick?.area === area.id ? trailPick.id : null;
+  useEffect(() => {
+    ctrlRef.current?.setTrails(trails.map((x) => ({ id: x.id, color: x.color, dash: x.dash, p: x.p, ...x.at })), trailPeaks);
+  }, [trails, trailPeaks, ready]);
+  useEffect(() => {
+    ctrlRef.current?.pickTrail(trailOn);
+  }, [trailOn, trails, ready]);
+  const pickTrail = (x: TrailLine | null) => {
+    setTrailPick(x ? { area: area.id, id: x.id } : null);
+    if (x) ctrlRef.current?.fitPoints(x.p.flatMap((q) => q.flatMap((v, i) => (i % 2 ? [] : [{ lat: Math.min(area.bbox[2], Math.max(area.bbox[0], v)), lon: Math.min(area.bbox[3], Math.max(area.bbox[1], q[i + 1])) }]))), window.innerWidth < 900 ? 0.3 : 0);
+  };
+
   // ───────── 서울시 실시간 도시데이터: 켜져 있으면 5분마다 새로
   useEffect(() => {
     if (!ready || !cityOn) return;
@@ -2953,6 +2994,44 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
             {e.name} <i>›</i>
           </button>
         ))}
+        {!walking &&
+          settings.trails &&
+          [...trails]
+            .sort((x, y) => Number(y.id === trailOn) - Number(x.id === trailOn))
+            .filter((x, i) => x.id === trailOn || panel === "trail" || (x.kind !== "path" ? i < 4 : i < 2))
+            .map((x) => (
+              <button
+                key={`${area.id}${x.id}`}
+                className={ts.tag}
+                data-on={x.id === trailOn ? "1" : ""}
+                style={{ "--c": x.color } as React.CSSProperties}
+                ref={(el) => {
+                  if (el) trailRefs.current.set(`t-${x.id}`, el);
+                  else trailRefs.current.delete(`t-${x.id}`);
+                }}
+                onClick={() => {
+                  setTrailPick({ area: area.id, id: x.id });
+                  setPanel("trail");
+                }}
+              >
+                {x.tag[L]}
+              </button>
+            ))}
+        {!walking &&
+          settings.trails &&
+          trailPeaks.filter((p, i) => panel === "trail" || (i < 3 && (p.m ?? 0) > 200)).map((p) => (
+            <button
+              key={`${area.id}${p.id}`}
+              className={ts.peak}
+              ref={(el) => {
+                if (el) trailRefs.current.set(p.id, el);
+                else trailRefs.current.delete(p.id);
+              }}
+              onClick={() => setPanel("trail")}
+            >
+              ▲ {p.n[L]} {p.m ? <small>{p.m}m</small> : null}
+            </button>
+          ))}
         {social.acts.map((a) => (
           <button
             key={`a${a.id}`}
@@ -3083,6 +3162,11 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           {plans.length > 0 && (
             <button className={`${ps.chip} ${panel === "plan" ? s.on : planPoke ? ps.poke : ""}`} aria-expanded={panel === "plan"} onClick={() => setPanel(panel === "plan" ? "none" : "plan")}>
               🧭 {t("dayPlan")}
+            </button>
+          )}
+          {(trails.length > 0 || trailPeaks.length > 2) && (
+            <button className={panel === "trail" ? s.on : ""} aria-expanded={panel === "trail"} onClick={() => (setSel(null), setPanel(panel === "trail" ? "none" : "trail"))}>
+              🥾 {TRAIL_T.chip[L]}
             </button>
           )}
           {CATS.map((c) => (
@@ -3590,6 +3674,23 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
             if (p) pick(p);
           }}
           onClose={() => setPanel("none")}
+        />
+      )}
+      {panel === "trail" && trailData && !walking && (
+        <TrailPanel
+          key={area.id}
+          data={trailData}
+          lines={trails}
+          area={area.id}
+          locale={L}
+          pick={trailOn}
+          onPick={pickTrail}
+          onPeak={(la, lo) => ctrlRef.current?.focusAt(la, lo)}
+          onArea={(id) => flyTo(id)}
+          onClose={() => {
+            setPanel("none");
+            setTrailPick(null);
+          }}
         />
       )}
       {panel === "fest" && fest && (

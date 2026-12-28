@@ -1,0 +1,227 @@
+/* 둘레길·등산로 목록: 지도가 보이게 아래쪽 절반만 */
+.panel {
+  left: 50%;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(460px, calc(100% - 20px));
+  max-height: min(46%, 420px);
+  padding: 0;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: up 0.28s cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes up {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 18px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}
+@media (min-width: 900px) {
+  .panel {
+    left: 14px;
+    transform: none;
+    width: 360px;
+    max-height: calc(100% - 210px);
+    animation: none;
+  }
+}
+.panel header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 6px 6px 14px;
+  border-bottom: 1px solid var(--bd);
+}
+.panel header > b {
+  flex: 1;
+  font-size: var(--fs-base);
+}
+.panel header > button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--tx);
+  font-size: var(--fs-sm);
+}
+.panel header > .x {
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tx);
+  font-size: 15px;
+}
+.body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px 14px 12px;
+}
+.body h5 {
+  margin: 10px 0 2px;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-b);
+  color: var(--mu);
+}
+.body ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.body li + li {
+  border-top: 1px solid var(--bd);
+}
+.row {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--tx);
+  text-align: left;
+}
+.row b {
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+}
+.row small {
+  color: var(--mu);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+.on > .row b {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+.line,
+.dash {
+  height: 6px;
+  border-radius: 3px;
+  background: currentColor;
+  box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px rgba(0, 0, 0, 0.16);
+}
+.dash {
+  border-radius: 1px;
+  background: repeating-linear-gradient(90deg, currentColor 0 7px, #fff 7px 10px);
+}
+.also {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 10px 36px;
+}
+.also small {
+  color: var(--mu);
+  font-size: var(--fs-xs);
+}
+.also button,
+.also a,
+.peaks button,
+.course button {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--tx);
+  font-size: var(--fs-xs);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.peaks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 0;
+}
+.peaks small {
+  color: var(--mu);
+}
+.more {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 10px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--tx);
+  font-size: var(--fs-sm);
+}
+.course {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+}
+.course b {
+  flex: 1 1 100%;
+  font-size: var(--fs-sm);
+}
+.course button:disabled {
+  opacity: 0.55;
+}
+.note {
+  margin: 12px 0 0;
+  font-size: var(--fs-xs);
+  line-height: 1.55;
+  color: var(--mu);
+}
+
+/* 지도 위 길 이름표·봉우리 */
+.tag,
+.peak {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  pointer-events: auto;
+  white-space: nowrap;
+  line-height: 1;
+  cursor: pointer;
+}
+.tag {
+  border: 1.5px solid #fff;
+  border-radius: 5px;
+  padding: 4px 7px;
+  background: var(--c);
+  color: #fff;
+  font-size: calc(11px * max(var(--zs, 1), 0.85));
+  font-weight: var(--fw-b);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+.tag[data-on="1"] {
+  outline: 2.5px solid var(--c);
+  outline-offset: 1.5px;
+}
+.peak {
+  border: 0;
+  background: transparent;
+  padding: 3px;
+  color: #fff;
+  font-size: calc(11.5px * max(var(--zs, 1), 0.85));
+  font-weight: var(--fw-b);
+  text-shadow: 0 0 3px rgba(20, 30, 24, 0.95), 0 1px 3px rgba(20, 30, 24, 0.9);
+}
+.peak small {
+  font-weight: 600;
+  opacity: 0.9;
+}

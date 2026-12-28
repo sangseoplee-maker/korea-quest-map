@@ -13,6 +13,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { nameRoute, skipRoute } from "../src/data/trailNames.mjs";
+import { tidy } from "./lib/trailTidy.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "public", "trails.json");
@@ -105,16 +106,13 @@ function thin(p, tol = 2) {
 }
 const flat = (p) => thin(p).flatMap(([a, b]) => [+a.toFixed(5), +b.toFixed(5)]);
 
-const PREV = await read(OUT, { routes: {}, areas: {} });
+const old = await read(OUT, {});
+const PREV = old.v === 2 ? old : { routes: {}, areas: {} };
 const report = { at: new Date().toISOString(), failed: {}, relations: {}, areas: {} };
 const routes = {}, areas = {};
 
-for (const A of AREAS) {
+async function one(A) {
   const [s, w, n, e] = A.bbox, bb = `${s},${w},${n},${e}`;
-  if (only.length && !only.includes(A.id)) {
-    if (PREV.areas[A.id]) areas[A.id] = PREV.areas[A.id];
-    continue;
-  }
   let els;
   try {
     els = await overpass(`[out:json][timeout:90];
@@ -125,10 +123,10 @@ way["highway"~"^(path|footway|steps|track)$"]["name"](${bb});out tags geom;
 node["natural"="peak"]["name"](${bb});out;`);
   } catch (err) {
     report.failed[A.id] = err.message;
-    if (PREV.areas[A.id]) areas[A.id] = PREV.areas[A.id]; // 지난번 결과 유지
     await sleep(2000);
-    continue;
+    return;
   }
+  delete report.failed[A.id];
   const ways = new Map(), named = [], peaks = [], rels = [];
   for (const el of els) {
     if (el.type === "relation") rels.push(el);
@@ -179,12 +177,19 @@ node["natural"="peak"]["name"](${bb});out;`);
   console.log(A.id, "길", lines.length, "산길", paths.length, "봉우리", top.length);
   await sleep(1200);
 }
-for (const a of Object.values(areas)) for (const l of a.routes) routes[l.r] ??= PREV.routes[l.r];
+for (const A of AREAS) if (!only.length || only.includes(A.id)) await one(A);
+// 바쁜 서버에 걸린 지역은 한 번 더
+for (const A of AREAS) if (report.failed[A.id]) await one(A);
+// 이름·겹침 정리. 못 받은 지역은 지난번 결과 유지
+const T = tidy({ routes, areas }, report.relations);
+const done = Object.fromEntries(AREAS.flatMap((A) => (T.areas[A.id] ?? PREV.areas[A.id] ? [[A.id, T.areas[A.id] ?? PREV.areas[A.id]]] : [])));
+const names = {};
+for (const a of Object.values(done)) for (const l of a.routes) names[l.r] ??= T.routes[l.r] ?? PREV.routes[l.r];
 const line = (o) => Object.entries(o).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(",\n");
 if (Object.keys(report.failed).length > AREAS.length / 2 && !only.length) {
   console.error("절반 넘게 실패 — 그대로 둠");
   process.exit(1);
 }
-await writeFile(OUT, `{"v":1,"at":${JSON.stringify(report.at)},"routes":{\n${line(routes)}\n},"areas":{\n${line(areas)}\n}}\n`);
+await writeFile(OUT, `{"v":2,"at":${JSON.stringify(report.at)},"routes":{\n${line(names)}\n},"areas":{\n${line(done)}\n}}\n`);
 await writeFile(REPORT, JSON.stringify(report, null, 1) + "\n");
-console.log("길", Object.keys(routes).length, "· 실패", Object.keys(report.failed).length);
+console.log("길", Object.keys(names).length, "· 실패", Object.keys(report.failed).length);
