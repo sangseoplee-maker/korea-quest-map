@@ -6,12 +6,12 @@ import * as THREE from "three";
 import { patched, rockMaterial, waterMaterial } from "./dioramaLook";
 import { canvasTex, nightSky, skyTex } from "./glbModel";
 
-type Ctx = CanvasRenderingContext2D;
-const rand = (s: number) => () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
-const mixHex = (a: string, b: string, t: number) => "#" + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
+export type Ctx = CanvasRenderingContext2D;
+export const rand = (s: number) => () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
+export const mixHex = (a: string, b: string, t: number) => "#" + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
 
 /** 나뭇결: 가로(u)가 결 방향 */
-function grainTex(base: string, dark: string, light: string, o: { seed: number; lines?: number; knots?: number; plank?: number; gray?: number }) {
+export function grainTex(base: string, dark: string, light: string, o: { seed: number; lines?: number; knots?: number; plank?: number; gray?: number }) {
   return canvasTex(512, 256, (x) => {
     const r = rand(o.seed), W = 512, H = 256;
     x.fillStyle = base;
@@ -58,7 +58,7 @@ function grainTex(base: string, dark: string, light: string, o: { seed: number; 
 }
 
 /** 전벽돌: 검은 회색 + 흰 줄눈 (8장 × 10켜 = 1.76 × 0.68m) */
-function brickCourse(x: Ctx, x0: number, y0: number, w: number, h: number, cols: number, rows: number, r: () => number, tones: string[], joint: string, jw = 3) {
+export function brickCourse(x: Ctx, x0: number, y0: number, w: number, h: number, cols: number, rows: number, r: () => number, tones: string[], joint: string, jw = 3) {
   x.fillStyle = joint;
   x.fillRect(x0, y0, w, h);
   const bw = w / cols, bh = h / rows;
@@ -87,7 +87,7 @@ function brickCourse(x: Ctx, x0: number, y0: number, w: number, h: number, cols:
 const DARK = ["#3b3d42", "#44464b", "#33353a", "#4c4e52", "#3f4146", "#515256", "#393a3e"];
 
 /** 화강석: 자잘한 알갱이 */
-function graniteTex(base: string, seed: number, seams?: [number, number]) {
+export function graniteTex(base: string, seed: number, seams?: [number, number]) {
   return canvasTex(256, 256, (x) => {
     const r = rand(seed);
     x.fillStyle = base;
@@ -115,7 +115,7 @@ function graniteTex(base: string, seed: number, seams?: [number, number]) {
 }
 
 /** 허튼층 돌담: 크고 작은 막돌 + 어두운 틈 */
-function rubbleTex(seed: number) {
+export function rubbleTex(seed: number) {
   return canvasTex(512, 512, (x) => {
     const r = rand(seed), S = 512;
     x.fillStyle = "#4c4941";
@@ -256,7 +256,7 @@ function gableTex() {
 }
 
 /** 막새·망와 무늬: 연꽃 둘레에 구슬띠 */
-function makTex() {
+export function makTex() {
   return canvasTex(256, 256, (x) => {
     x.fillStyle = "#94918b";
     x.fillRect(0, 0, 256, 256);

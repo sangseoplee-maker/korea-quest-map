@@ -66,6 +66,8 @@ export interface TileOpt {
   len?: number;
   /** 기와 빛깔 (낮) */
   tones?: string[];
+  /** 암키와를 수키와보다 얼마나 어둡게 (골이 또렷해짐) */
+  valley?: number;
   mats: { tile: THREE.Material; mak: THREE.Material };
 }
 
@@ -106,7 +108,7 @@ export function tileRoof(name: RoofName, parts: GlbPart[], o: TileOpt): THREE.Gr
       const jx = (rnd() - 0.5) * 0.014, lie = su ? 0.03 : 0.012;
       const m = new THREE.Matrix4().makeBasis(X, Y.clone(), Z.clone().multiplyScalar(step));
       m.setPosition(a.v.x + X.x * jx + Y.x * lie, a.v.y + X.y * jx + Y.y * lie, a.v.z + X.z * jx + Y.z * lie);
-      const c = c0.clone().copy(tones[Math.floor((line * 0.35 + rnd() * 0.65) * tones.length) % tones.length]).multiplyScalar(0.86 + rnd() * 0.24 - (su ? 0 : 0.12));
+      const c = c0.clone().copy(tones[Math.floor((line * 0.35 + rnd() * 0.65) * tones.length) % tones.length]).multiplyScalar(0.86 + rnd() * 0.24 - (su ? 0 : (o.valley ?? 0.12)));
       out[su ? "TileSu" : "TileAm"].push({ m, c });
       if (i === 0) {
         const q = new THREE.Matrix4().makeBasis(X, Y.clone(), Z.clone());

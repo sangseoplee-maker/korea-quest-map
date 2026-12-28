@@ -46,7 +46,7 @@ import AskAI from "./AskAI";
 import type { AppLinks, PlaceRef } from "./app/links";
 import { cityOf, cityShape } from "@/lib/cities";
 import dynamic from "next/dynamic";
-import { DIORAMA_PLACES } from "@/lib/diorama";
+import { DIORAMA_PLACES, DISTRICT_TOO } from "@/lib/diorama";
 import { DISTRICT_OPEN, districtAt } from "@/lib/district";
 const DistrictView = dynamic(() => import("./DistrictView"), { ssr: false }); // 동네 디오라마 (열 때만 받음)
 import AreaFlyIn from "./AreaFlyIn";
@@ -3834,7 +3834,18 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
                 <button className={s.walkAt} onClick={() => walkAtPlace({ lat: sel.lat, lon: sel.lon, name: sel.name })}>
                   {t("walkAt")}
                 </button>
-                {d ? (
+                {DIORAMA_PLACES.has(sel.id) && (!d || DISTRICT_TOO.has(sel.id)) && (
+                  <button
+                    className={s.dioBtn}
+                    onClick={() => {
+                      ctrlRef.current?.setPaused(true); // 디오라마 보는 동안 지도는 멈춤
+                      setDio({ id: sel.id, name: sel.name, nameKo: sel.nameKo, night });
+                    }}
+                  >
+                    🏝️ {t("dioOpen")}
+                  </button>
+                )}
+                {d && (
                   <button
                     className={s.dioBtn}
                     onClick={() => {
@@ -3844,18 +3855,6 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
                   >
                     {DISTRICT_OPEN[L]}
                   </button>
-                ) : (
-                  DIORAMA_PLACES.has(sel.id) && (
-                    <button
-                      className={s.dioBtn}
-                      onClick={() => {
-                        ctrlRef.current?.setPaused(true); // 디오라마 보는 동안 지도는 멈춤
-                        setDio({ id: sel.id, name: sel.name, nameKo: sel.nameKo, night });
-                      }}
-                    >
-                      🏝️ {t("dioOpen")}
-                    </button>
-                  )
                 )}
                 {!sel.street && !sel.biz && <GoogleRating name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} fallbackUrl={mapLinks(sel).google} />}
               </div>
