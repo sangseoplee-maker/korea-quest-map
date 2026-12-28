@@ -36,8 +36,9 @@ export function rng(seed: number) {
 /**
  * map: 지금 짓는 모형이 지도(디오라마 보기)에 놓일 것인지 — 지도엔 실물 크기 광안대교가 따로 있어 모형 속 줄인 실루엣은 빼야 함.
  * kit: '디오라마로 보기' 창에서 거리용 나무·사람 모형(public/street/kit.pack)을 받아 둔 상태 — 각진 나무·막대 사람 대신 자리만 적어 둠
+ * land: 지도에 놓을 때 그 지역의 실제 건물·길 자료와 핀 자리(지역 좌표) — 실제 집 윤곽 위에 짓는 동네(북촌)가 씀
  */
-export const dioCtx: { map: boolean; kit: boolean; H?: (dx: number, dz: number) => number } = { map: false, kit: false };
+export const dioCtx: { map: boolean; kit: boolean; H?: (dx: number, dz: number) => number; land?: { b: number[][]; r: number[][]; off: [number, number] } } = { map: false, kit: false };
 
 /** 창에서 진짜 나무·사람으로 심을 자리 (그룹 안 좌표): 나무 [x, y, z, 키, 종류], 사람 [x, y, z, 방향, 앉음] */
 export type TreeKind = "leaf" | "pine" | "palm" | "blossom" | "yellow" | "bush";
@@ -48,12 +49,13 @@ export interface DioSpots {
   walks?: DioPath[];
   cars?: DioPath[];
 }
-/** p: [x, y, z, …] 선, sp: m/초, s: 처음 자리(m), v: 생김새 씨앗 */
+/** p: [x, y, z, …] 선, sp: m/초 (사람은 0이면 제자리에 섬), s: 처음 자리(m), v: 생김새 씨앗, who: 정한 옷차림 (한복 p_hanbok_f·p_robe_m 등, 없으면 v로 고름) */
 export interface DioPath {
   p: number[];
   sp: number;
   s: number;
   v: number;
+  who?: string;
 }
 
 /** 같은 재질 조각을 모아 한 메시로 */

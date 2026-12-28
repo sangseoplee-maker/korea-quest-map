@@ -36,6 +36,8 @@ export interface DioModel {
   /** 지도(디오라마 보기)에는 놓지 않음: 거리를 압축해 지은 모형(명동·홍대·성수)은 실제 지도엔 OSM 건물·길이 이미 있어
    *  큰 길 위에 엉뚱한 블록으로 얹힘 → 지도엔 작은 랜드마크만, 모형은 '디오라마로 보기' 창에서만 */
   noMap?: boolean;
+  /** 실제 집들을 제자리에 다시 지은 동네: 걸어보기에서는 거리 장면이 같은 집을 제 방식으로 짓고 막으니 이 모형은 숨김 */
+  homes?: boolean;
   /** 지도에서 지울 OSM 건물·나무 자리 [x, z, 반지름] (모형 좌표) — 없으면 모형 둘레 전체 원. 궁궐처럼 넓은 모형은 전각마다 */
   clears?: [number, number, number][];
   /** 모형이 실제로 차지하는 바닥 네모들 [서, 북, 동, 남] m — 핀이 건물 가운데가 아니거나 바닥이 ㄱ자·여럿일 때.
@@ -54,7 +56,8 @@ export interface DioModel {
   pin?: number;
   /** 첫 시점: yaw(+z에서 +x쪽 각, 기본 π/4) · dist(기본 거리의 배수) · lift(높이 비율) */
   /** at = 처음 바라보는 곳 [동, 남] m */
-  cam?: { yaw?: number; dist?: number; lift?: number; at?: [number, number, number?] };
+  /** m = 화면 모양에 상관없이 이 거리(m)에서 시작하고 가까이까지 다가갈 수 있게 (골목처럼 안으로 들어가 봐야 하는 곳) */
+  cam?: { yaw?: number; dist?: number; m?: number; lift?: number; at?: [number, number, number?] };
   /** 모형 파일(glb)을 받아 채운 뒤 (그 전엔 보이지 않는 크기 상자만) */
   ready?: Promise<void>;
   /** 창을 닫을 때 (모형이 따로 받은 그림 비우기) */

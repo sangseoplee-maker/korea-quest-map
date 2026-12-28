@@ -119,6 +119,8 @@ const NAMES: Record<string, SolidKind> = {
   grass: 1, bed: 1, water: 1, foam: 1, fall: 1, rock: 1, reed: -1, bush: -1, crown: -1, railG: 2, railW: 2, railS: 2, bridge: 3,
   GB_water: 1, GB_grass: 0,
 };
+/** 지도에서만 보이는 모형인가: 축제 장식, 거리가 같은 집을 따로 짓는 동네(북촌). 걷는 동안 안 그리고 부딪히지도 않음 */
+const mapOnly = (c: THREE.Object3D) => c.name === "festival" || !!c.userData.mapOnly;
 /** 모형 조각이 벽인가 물인가 잎인가 */
 const solidKind = (m: THREE.Mesh): SolidKind => {
   if (!m.visible) return -1;
@@ -652,7 +654,7 @@ export class StreetWorld {
           c.traverse(() => n++);
           c.userData.streetFar = n > 200 ? 230 : n > 80 ? 420 : 800; // 조각이 많은 모형일수록 가까이서만
         }
-        c.visible = c.name !== "festival" && !(this.market && MARKET_MODELS.some((id) => c.name === `dio:${id}`)) && Math.hypot(b.center.x - x, b.center.z - z) - b.radius < c.userData.streetFar * (1 + Math.min(1.6, this.alt / 40)) && !this.swaps.some((s) => s.src === c);
+        c.visible = !mapOnly(c) && !(this.market && MARKET_MODELS.some((id) => c.name === `dio:${id}`)) && Math.hypot(b.center.x - x, b.center.z - z) - b.radius < c.userData.streetFar * (1 + Math.min(1.6, this.alt / 40)) && !this.swaps.some((s) => s.src === c);
       }
     for (const s of this.small) s.o.visible = Math.hypot(s.x - x, s.z - z) < s.d + TILE * 0.7;
     // 밤 가로등 8개
@@ -959,7 +961,7 @@ export class StreetWorld {
   private roots() {
     const off = new Set(this.swaps.map((s) => s.src)), l: THREE.Object3D[] = this.swaps.map((s) => s.g);
     for (const { rest } of this.regrown.meshes) if (rest) l.push(rest);
-    for (const g of this.home.keys()) l.push(...g.children.filter((c) => !off.has(c) && c.name !== "festival")); // 축제 장식은 걷는 동안 숨겨 둠
+    for (const g of this.home.keys()) l.push(...g.children.filter((c) => !off.has(c) && !mapOnly(c)));
     for (const g of [...this.home.keys(), ...l]) g.updateMatrixWorld(true);
     return l;
   }
@@ -1344,7 +1346,7 @@ export class StreetWorld {
     roots: () => [
       ...this.tall,
       ...(this.market ? this.market.group.children.filter((c) => !(c as THREE.InstancedMesh).isInstancedMesh) : []),
-      ...(this.firm ? this.roots() : [...this.home.keys()].flatMap((g) => (g.updateMatrixWorld(true), g.children.filter((c) => c.name !== "festival")))),
+      ...(this.firm ? this.roots() : [...this.home.keys()].flatMap((g) => (g.updateMatrixWorld(true), g.children.filter((c) => !mapOnly(c))))),
     ],
     kind: (m) => (this.own.has(m.material as THREE.Material) ? 0 : solidKind(m)),
     land: (x, z) => Y0 + this.h.heightAt(x, z),
@@ -1414,7 +1416,7 @@ export class StreetWorld {
       let y = 0;
       for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12; j++) y = Math.max(y, this.h.heightAt((i / 6 - 1) * this.h.hw * 0.98, (j / 6 - 1) * this.h.hd * 0.98));
       y += CEIL;
-      for (const g of this.home.keys()) for (const c of g.children) if (c.name !== "festival") y = Math.max(y, Math.min(700, tmpB.setFromObject(c).max.y) + 45);
+      for (const g of this.home.keys()) for (const c of g.children) if (!mapOnly(c)) y = Math.max(y, Math.min(700, tmpB.setFromObject(c).max.y) + 45);
       this.heaven.ceil = Y0 + y;
     }
     return new Flight(p, vx, vy, vz, this.lead, launched);

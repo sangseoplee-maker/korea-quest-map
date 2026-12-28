@@ -1757,12 +1757,14 @@ export class SceneController {
     try {
       dioCtx.map = true;
       dioCtx.H = p.heading ? undefined : (dx, dz) => this.heightAt(x + dx, z + dz) - base;
+      dioCtx.land = this.data ? { b: this.data.b, r: this.data.r, off: [x, z] } : undefined;
       lm = this.dioBuild(p.id, night);
     } catch {
       lm = null;
     } finally {
       dioCtx.map = false;
       dioCtx.H = undefined;
+      dioCtx.land = undefined;
     }
     if (!lm) return false;
     // 모형의 밤 조명(SpotLight)은 지도에선 뺌: 경복궁 지역만 해도 47개라, 조명마다 셰이더 uniform이 늘어
@@ -1873,13 +1875,18 @@ export class SceneController {
       });
     }
     g.name ||= "dio:" + p.id;
+    if (lm.homes) {
+      this.dioHomes.push(g);
+      g.userData.mapOnly = true;
+      g.visible = !this.walk;
+    }
     this.landmarksGroup.add(g);
     if (lm.clears) {
       // 넓은 모형(궁궐 등): 전각 자리만 지움 — 둘레 전체 원이면 궁 밖 건물까지 지워짐
       const up = new THREE.Vector3(0, 1, 0);
       for (const [cx, cz, r] of lm.clears) {
         const v = new THREE.Vector3(cx, 0, cz).applyAxisAngle(up, ry);
-        this.landmarkClears.push({ x: x + v.x, z: z + v.z, r });
+        this.landmarkClears.push({ x: x + v.x, z: z + v.z, r, homes: lm.homes });
       }
     } else this.landmarkClears.push({ x, z, r: Math.hypot(hx, hz) * 0.92 + 4 });
     const fc = Math.cos(ry), fs = Math.sin(ry), fly = { x, z, r: Math.max(hx, hz) };
@@ -1951,6 +1958,7 @@ export class SceneController {
     if (!on) {
       const w = this.walk!;
       this.walk = null;
+      for (const g of this.dioHomes) g.visible = true;
       this.freed = null;
       this.leap = null;
       if (this.flight) this.onFly?.(false);
@@ -1992,6 +2000,7 @@ export class SceneController {
     this.walk = { pos: new THREE.Vector3(start[0], this.floorAt(start[0], start[1], this.heightAt(start[0], start[1])), start[1]), face, camYaw: face, pitch: 0.12, dist: 5, moving: 0, vx: 0, vz: 0 };
     this.walk.at = at?.market && at0 ? at0 : undefined;
     this.walk.fly = at?.fly && at0 ? [at0[0], at0[1], at.fly] : undefined;
+    for (const g of this.dioHomes) g.visible = false;
     this.camera = this.persp;
     this.renderPass.camera = this.avPass.camera = this.camera;
     this.syncAO();
@@ -2051,7 +2060,7 @@ export class SceneController {
     if (this.street) return go(this.street);
     const { hw, hd } = this.extent;
     const data = this.data;
-    const rounds = this.landmarkClears.filter((c) => !this.dioFeet.some((f) => Math.hypot(f.x - c.x, f.z - c.z) < 1));
+    const rounds = this.landmarkClears.filter((c) => !c.homes && !this.dioFeet.some((f) => Math.hypot(f.x - c.x, f.z - c.z) < 1));
     void import("./street")
       .then((m) =>
         m.StreetWorld.create({
@@ -2284,7 +2293,7 @@ export class SceneController {
   private buildWalkGrid() {
     this.walkGrid.clear();
     const b = this.data?.b ?? [];
-    const clears = this.landmarkClears;
+    const clears = this.landmarkClears.filter((c) => !c.homes);
     b.forEach((f, i) => {
       if (f[1] === 2) return; // 차양 밑은 지나다님
       let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
@@ -2850,7 +2859,9 @@ export class SceneController {
 
   private festGroup: THREE.Object3D | null = null;
   /** 랜드마크 (밤에는 조명이 켜진 모델로 교체) */
-  private landmarkClears: { x: number; z: number; r: number }[] = [];
+  private landmarkClears: { x: number; z: number; r: number; homes?: boolean }[] = [];
+  /** 실제 집 자리에 지은 동네 (걸어보기에서는 숨기고 거리 장면의 집을 씀) */
+  private dioHomes: THREE.Object3D[] = [];
   private buildLandmarks() {
     if (!this.meta) return;
     disposeTree(this.landmarksGroup);
@@ -2863,6 +2874,7 @@ export class SceneController {
     this.landmarkClears = [...this.sightClears, ...(this.gwangan?.clears ?? []), ...(this.stream?.clears ?? [])];
     this.stream?.setNight(night);
     this.dioFeet = [];
+    this.dioHomes = [];
     const at = new Map<string, THREE.Vector3>();
     for (const p of this.places) {
       const [x, z] = toLocal(p.lat, p.lon, o);

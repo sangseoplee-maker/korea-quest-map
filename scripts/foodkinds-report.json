@@ -44,9 +44,9 @@
  },
  "byGroup": {
   "korean": 5106,
-  "coffee": 1794,
-  "bakery": 547,
-  "dessert": 410,
+  "coffee": 1788,
+  "bakery": 544,
+  "dessert": 409,
   "japanese": 401,
   "tavern": 345,
   "beer": 270,
@@ -74,10 +74,10 @@
   "spanish": 2
  },
  "byDish": {
-  "coffee": 1758,
+  "coffee": 1752,
   "hoe": 731,
   "baekban": 728,
-  "bakery": 513,
+  "bakery": 510,
   "tavern": 345,
   "porkbbq": 266,
   "korean": 244,
