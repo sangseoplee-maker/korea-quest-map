@@ -33,6 +33,7 @@ const SC=[
  {a:930,b:1110,kind:'win',k:'coup',h:T([['걷다가',5],['쿠폰을 주워요',10]],[['Walk around,',5],['pick up coupons',10]]),s:T('가게가 뿌린 쿠폰을 찾아\n가방에 쏙 담으세요','Shops drop them.\nYou find them and bag them'),n:T('참여 가게가 뿌렸을 때 그 근처에서 받아요. 화면 속 쿠폰은 예시입니다','Coupons appear near participating shops. The one shown is a sample'),clip:(f)=>['pick',Math.min(209,f+16),1]},
  {a:1110,b:1380,kind:'land'},
  {a:1380,b:1530,kind:'end',c:'#2c6be0'}];
+const CITY=[['gyeongbokgung','서울','Seoul'],['haeundae-beach','부산','Busan'],['seongsan-ilchulbong','제주','Jeju']];
 const SPIN=[['gyeongbokgung','#ffcc33','경복궁','서울','Gyeongbokgung','Seoul'],['haeundae-beach','#8ecbff','해운대','부산','Haeundae','Busan'],['seongsan-ilchulbong','#ffa48c','성산일출봉','제주','Seongsan Ilchulbong','Jeju'],['ulsanbawi','#a5dd85','울산바위','강원','Ulsanbawi Rock','Gangwon']];
 const LD=[['Seoul','서울','#ffcc33',[['lotte-tower','롯데월드타워','Lotte World Tower'],['sungnyemun','숭례문','Sungnyemun Gate'],['@banpo','반포 달빛무지개분수','Banpo Rainbow Fountain']]],['Busan','부산','#8ecbff',[['yonggungsa','해동용궁사','Haedong Yonggungsa'],['gamcheon','감천문화마을','Gamcheon Village'],['@gwangan','광안대교','Gwangan Bridge']]],['Jeju','제주','#ffa48c',[['iho-horse-lighthouse','이호테우 말등대','Iho Horse Lighthouses'],['jusangjeolli','주상절리','Jusangjeolli Cliffs'],['saeyeongyo','새연교','Saeyeongyo Bridge']]]];
 // 손가락: 장면마다 [장, 가로, 세로] (앱 화면 안 비율)
@@ -71,11 +72,10 @@ function page(s,f,L){let o='',bg='#fff';
   if(!full){const tw=m[0]==='lotte-tower',q=tw?1.3:1.22,s0=V?(tw?1120:1460):(tw?940:1400),x0=V?(tw?20:-190):(tw?870:700),y0=V?(tw?110:560):(tw?-110:-60),sz=s0*q,hh=tw?1.3:1100/1300,z=mix(1.1,1,out(t/14));o+=img(L,`spin/${m[0]}/${pad(t+2)}.webp`,`left:${x0-(sz-s0)/2}px;top:${y0-(sz-s0)*hh/2}px;width:${sz}px;transform:scale(${z});transform-origin:50% 60%`)}
   o+=`<div class="tx" style="color:${fg};left:${V?62:92}px;bottom:${V?120:92}px;width:1500px"><div class="nm" data-fit="${V?940:(full?1300:640)}" style="font-size:${V?92:80}px"><span class="ln"><span style="transform:translateY(${(1-out((t+1)/8))*112}%)">${T(m[1],m[2])}</span></span></div></div>`;
   if(!full)o+=tabs('land',f);
- }else{bg=s.c;const i=Math.floor(f/38)%4,g=f%38,m=SPIN[i];
-  const D=[34,54,54,68][i],n=Math.min(D-1,(i?18:0)+Math.round(g*.55)),sz=V?1200:1240;
-  o+=img(L,`spin/${m[0]}/${pad(n)}.webp`,V?`left:${(1080-sz)/2}px;top:890px;width:${sz}px`:`left:790px;top:90px;width:${sz}px`);
+ }else{bg=s.c;const i=Math.min(2,Math.floor(f/50)),g=f-i*50,sz=V?1240:1300; // 서울·부산·제주를 한 곳씩, 글에서도 그 도시를 밝힘
+  o+=img(L,`city/${CITY[i][0]}/${pad(g+2)}.webp`,V?`left:${(1080-sz)/2}px;top:840px;width:${sz}px`:`left:750px;top:30px;width:${sz}px`);
   const one=T([['이제 떠나기만',4],['하세요',10]],[['All that’s left',4],['is to go',10]]),k=out((f-54)/12);
-  o+=`<div class="tx" style="color:#fff;left:${V?62:92}px;top:${V?150:130}px"><div class="hd" data-fit="${V?960:880}" style="font-size:${V?150:(KO?124:130)}px">${lines(one,f)}</div><div style="margin-top:${V?72:76}px">${LOGO(LG,V?(KO?176:130):(KO?132:92),cl((f-22)/30),out((f-44)/12))}</div><div class="sb" style="opacity:${k};margin-top:${V?40:42}px;font-size:${V?40:34}px">${T('서울, 부산, 강원 동해안, 제주를 입체 지도로',V?'<span style="font-size:1.28em">Walk Korea in 3D</span>\nSeoul, Busan, the East Coast and Jeju':'<span style="font-size:1.28em">Walk Korea in 3D</span>\nSeoul, Busan, East Coast, Jeju')}\n한국어, English, 中文, 日本語</div></div>`;
+  o+=`<div class="tx" style="color:#fff;left:${V?62:92}px;top:${V?130:130}px"><div class="hd" data-fit="${V?960:880}" style="font-size:${V?150:(KO?124:130)}px">${lines(one,f)}</div><div style="margin-top:${V?60:70}px">${LOGO(LG,V?(KO?176:130):(KO?132:92),cl((f-22)/30),out((f-44)/12))}</div><div class="sb" style="opacity:${k};margin-top:${V?34:38}px;font-size:${V?40:34}px">${T('입체 지도로 걷는 한국 여행','Walk Korea in 3D')}</div><div class="sb" style="margin-top:${V?4:6}px;font-size:${V?64:54}px;opacity:${out((f-6)/10)}">${CITY.map((c,n)=>`<span style="opacity:${n===i||f>128?1:.42}">${T(c[1],c[2])}${n<2?', ':''}</span>`).join('')}</div><div class="sb" style="opacity:${k};margin-top:${V?4:8}px;font-size:${V?34:29}px">한국어, English, 中文, 日本語</div></div>`;
   o+=`<div class="fine" style="color:#fff;left:${V?62:92}px;bottom:${V?46:40}px;font-size:${V?(KO?24:22):21}px;opacity:${out((f-56)/12)}">${T('실제 앱 화면입니다. 길에서 만나는 사람은 가상 인물입니다.\n관광 정보와 사진 ⓒ한국관광공사, 지도 ⓒ OpenStreetMap 기여자','Real app footage. People on the street are virtual.\nTravel info and photos © Korea Tourism Organization, map © OpenStreetMap contributors')}</div>`;
  }
  return[o,bg]}

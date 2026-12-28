@@ -32,9 +32,12 @@ const SC=[
  {a:720,b:864,c:'#5b3fa8',t:'#fff',ui:1,clips:[[0,'talk',4]],h:T([['궁금하면 길에서',6],['물어보세요',12]],[['Not sure?',6],['Ask on the street',12]]),s:T('지도 속 사람들이 가 볼 곳과\n맛집, 축제를 알려 줘요','People in the map point you to\nsights, food and festivals'),sa:40},
  {a:864,b:936,c:'#cb3a24',t:'#fff',clips:[[0,'market',4]],h:T([['시장 60곳은',5],['안까지 걸어요',10]],[['Walk right inside',5],['60 markets',10]])},
  {a:936,b:1008,c:'#8fd0f5',t:'#000',clips:[[0,'gyeonghoe',2],[36,'haeundae',2]],h:T([['궁궐 연못에서',5],['부산 바다까지',36]],[['From palace ponds',5],['to Busan’s beach',36]])},
- {a:1008,b:1152,kind:'models'},
- {a:1152,b:1332,c:BR,t:'#fff',kind:'end'}];
-const MO=[['lotte-tower','#bcd04a','#000','서울','Seoul','롯데월드타워','Lotte World Tower'],['nseoultower','#8c2f5a','#fff','서울','Seoul','N서울타워','N Seoul Tower'],['gamcheon','#7a2e22','#fff','부산','Busan','감천문화마을','Gamcheon Culture Village'],['busan-x-the-sky','#ff9d8a','#000','부산','Busan','해운대 엑스더스카이','Busan X the SKY'],['ulsanbawi','#a9d9d0','#000','강원','Gangwon','울산바위','Ulsanbawi Rock'],['naksansa','#f2b705','#000','강원','Gangwon','낙산사','Naksansa Temple'],['seongsan-ilchulbong','#2f4a86','#fff','제주','Jeju','성산일출봉','Seongsan Ilchulbong'],['bangju-church','#8fd0f5','#000','제주','Jeju','방주교회','Bangju Church']];
+ {a:1008,b:1080,c:'#ffc21a',t:'#000',kind:'city',i:0},
+ {a:1080,b:1152,c:'#ff9d8a',t:'#000',kind:'city',i:1},
+ {a:1152,b:1224,c:'#bcd04a',t:'#000',kind:'city',i:2},
+ {a:1224,b:1404,c:BR,t:'#fff',kind:'end'}];
+// 마지막: 도시마다 랜드마크 하나 [모형, 큰 글(한), (영), 랜드마크 이름(한), (영)]
+const CT=[['gyeongbokgung','서울을','Seoul','경복궁','Gyeongbokgung Palace'],['haeundae-beach','부산을','Busan','해운대','Haeundae Beach'],['seongsan-ilchulbong','제주를','Jeju','성산일출봉','Seongsan Ilchulbong']];
 const PILL=T(['성수 맛집 웨이팅','3박 4일 서울 일정','기념품 뭐 사지','경복궁 쉬는 날','비 오면 어디 가지','광장시장 뭐 먹지','공항에서 시내 가는 법','홍대 쇼핑 어디','12월 축제 일정','한옥 카페 추천','부산 당일치기 되나','제주 버스 노선'],['seoul food near me','4 day seoul itinerary','what to buy in korea','palace closed on tuesday?','rainy day in seoul','market food what to order','airport to city','hongdae shopping','december festivals','hanok cafe','busan day trip?','jeju bus route']);
 const ROT=[-5,4,-3,6,-7,3,5,-4,7,-6,2,-3];
 let cur=null;
@@ -62,26 +65,29 @@ window.render=async(F)=>{
   if(f>=78){const k=back((f-78)/12),sz=V?640:500;html+=`<div style="position:absolute;left:${cx-sz/2+(V?0:380)}px;top:${cy-sz/2+(V?0:-40)}px;width:${sz}px;height:${sz}px;transform:scale(${k})">${PIN}</div>`}
   const h=f<74?T([['몇 달 전부터',4],['찾아보던 것들',10]],[['Months of',4],['searching?',10]]):T([['이 지도 하나로',80],['끝내세요',86]],[['Do it all',80],['on one map',86]]);
   html+=`<div style="position:absolute;color:#000;${V?'left:68px;top:190px':`left:88px;top:${f<74?90:400}px`}"><div class="hd" style="font-size:${V?hs+8:104}px">${lines(h,f)}</div></div>`;
- }else if(s.kind==='models'){
-  const i=Math.min(7,Math.floor(f/18)),g=f-i*18,m=MO[i];bg=m[1];pl.style.background=bg;const z=mix(1.07,1,out(g/12)),sz=V?1300:1100;
-  html=`<div id="big" style="position:absolute;color:${m[2]};left:${V?60:84}px;top:${V?200:150}px;font-size:${KO?(V?330:290):(V?(m[4].length>6?172:280):(m[4].length>6?176:230))}px">${KO?m[3]:m[4]}</div><div class="sb" style="position:absolute;color:${m[2]};left:${V?72:96}px;top:${V?(KO?560:510):(KO?470:410)}px;font-size:${V?56:46}px">${KO?m[5]:m[6]}</div>`;
-  $('gl').style.filter='none';ft.style.cssText=V?`display:block;left:-110px;top:620px;width:${sz}px;height:${sz}px;overflow:visible;transform:scale(${z});transform-origin:50% 70%`:`display:block;left:430px;top:30px;width:1770px;height:1025px;overflow:visible;transform:scale(${z});transform-origin:50% 70%`;
-  await put($('gl'),`${V?'m':'mw'}/${m[0]}/${pad(g)}.webp`);await put($('ui'),'');
+ }else if(s.kind==='city'){
+  const m=CT[s.i],up=(at)=>`transform:translateY(${(1-out((f-at)/12))*112}%)`,ln=(t,at,z,mt)=>`<div class="hd" style="font-size:${z}px;margin-top:${mt||0}px"><span class="ln"><span style="${s.i&&at===2?'':up(at)}">${t}</span></span></div>`;
+  // 도시가 바뀌어도 '오롯이 … 즐기세요'는 그대로 두고 도시 이름만 갈아 끼움
+  html=`<div style="position:absolute;color:${fg};left:${V?66:92}px;top:${V?130:130}px">${ln(T('오롯이','Just enjoy'),2,V?104:88)}${ln(T(m[1],m[2]),5,V?(KO?270:284):(KO?210:224),V?-14:-10)}${KO?ln('즐기세요',2,V?104:88,V?-8:-6):''}</div>
+  <div class="sb" style="position:absolute;color:${fg};left:${V?70:96}px;bottom:${V?84:84}px;font-size:${V?50:42}px;opacity:${out((f-14)/10)}">${T(m[3],m[4])}</div>`;
+  $('gl').style.filter='none';const z=mix(1.08,1,out(f/16));
+  ft.style.cssText=V?`display:block;left:-220px;top:560px;width:1520px;height:1286px;overflow:visible;transform:scale(${z});transform-origin:50% 60%`:`display:block;left:690px;top:-40px;width:1390px;height:1176px;overflow:visible;transform:scale(${z});transform-origin:50% 60%`;
+  await put($('gl'),`city/${m[0]}/${pad(f)}.webp`);await put($('ui'),'');
  }else{
-  $('gl').style.filter='none';ft.style.cssText=V?`display:block;left:-110px;top:780px;width:1300px;height:1070px;overflow:visible`:`display:block;left:445px;top:50px;width:1810px;height:1020px;overflow:visible`;
-  await put($('gl'),`${V?'m':'mw'}/gyeonghoeru/${pad(Math.min(f,179))}.webp`);await put($('ui'),'');
-  const one=T([['오롯이',4],['서울을 즐기세요',10]],[['Just enjoy',4],['Seoul',10]]),k=out((f-66)/12);
-  html=`<div style="position:absolute;color:#fff;left:${V?68:88}px;top:${V?180:120}px"><div class="hd" style="font-size:${V?(KO?128:150):(KO?108:128)}px">${lines(one,f)}</div>
-  <div style="margin-top:${V?60:62}px">${LOGO(KO?'ko':'en',V?(KO?170:130):(KO?140:92),cl((f-40)/32),out((f-62)/12))}</div><div class="sb" style="margin-top:${V?34:32}px;font-size:${V?38:32}px;opacity:${out((f-74)/12)}">${T('설치 없이 링크로 바로 열려요','<span style="font-size:1.28em">Walk Korea in 3D</span>\nOpens from a link, nothing to install')}</div>
-  <div class="sb" style="margin-top:${V?26:30}px;font-size:${V?34:29}px;opacity:${out((f-84)/12)}">한국어, English, 中文, 日本語</div></div>
+  await put($('gl'),'');await put($('ui'),'');
+  const one=[[T('서울, 부산, 제주','Seoul, Busan, Jeju'),4]],P=V?[[-30,800,590],[500,810,610],[130,1130,820]]:[[850,20,570],[1330,40,590],[950,360,820]];
+  html=P.map(([x,y,w],i)=>{const k=out((f-2-i*9)/16);return k?`<img src="cityend/${CT[i][0]}/${pad(Math.min(179,f))}.webp" style="position:absolute;left:${x}px;top:${y+(1-k)*150}px;width:${w}px;opacity:${Math.min(1,k*1.6)}">`:''}).join('')+`<div style="position:absolute;color:#fff;left:${V?68:88}px;top:${V?150:150}px"><div class="hd" data-fit="${V?944:710}" style="font-size:${V?140:120}px">${lines(one,f)}</div>
+  <div style="margin-top:${V?52:62}px">${LOGO(KO?'ko':'en',V?(KO?170:130):(KO?140:92),cl((f-40)/32),out((f-62)/12))}</div><div class="sb" style="margin-top:${V?34:32}px;font-size:${V?38:32}px;opacity:${out((f-74)/12)}">${T('설치 없이 링크로 바로 열려요','<span style="font-size:1.28em">Walk Korea in 3D</span>\nOpens from a link, nothing to install')}</div>
+  <div class="sb" style="margin-top:${V?14:24}px;font-size:${V?34:29}px;opacity:${out((f-84)/12)}">한국어, English, 中文, 日本語</div></div>
   <div style="position:absolute;color:#fff;font-weight:500;font-size:${V?23:20}px;line-height:1.5;left:${V?68:88}px;bottom:${V?46:40}px;opacity:${out((f-84)/12)}">${T('실제 앱 화면입니다. 길에서 만나는 사람은 가상 인물입니다.<br>지도 자료 © OpenStreetMap 기여자. 관광 정보 한국관광공사','Real app footage. The people you meet are virtual.<br>Map data © OpenStreetMap contributors. Tourism data: Korea Tourism Organization')}</div>`;
  }
- tx.style.cssText=`left:0;top:0;width:${W}px;height:${H}px`;tx.innerHTML=html;
+ tx.style.cssText=`left:0;top:0;width:${W}px;height:${H}px`;tx.innerHTML=html;await Promise.all([...tx.querySelectorAll('img')].map((i)=>i.decode().catch(()=>{i.style.display='none';window.miss=(window.miss||new Set).add(i.src)})));
+ for(const h of tx.querySelectorAll('[data-fit]')){let w=0;h.querySelectorAll('.ln>span').forEach((e)=>w=Math.max(w,e.offsetWidth));const k=+h.dataset.fit;if(w>k)h.style.fontSize=parseFloat(h.style.fontSize)*k/w+'px'}
  // 판 너비를 넘으면 글자를 줄임
  if(!s.kind){const h=tx.querySelector('.hd'),room=V?W-68-40:(s.ui?1052:720)-72-40;let w=0;h.querySelectorAll('.ln>span').forEach(e=>w=Math.max(w,e.offsetWidth));if(w>room)h.style.fontSize=parseFloat(h.style.fontSize)*room/w+'px'}
  // 장면 바뀜: 다음 장면 색이 위(가로는 왼쪽)에서 덮었다가 걷힘
  wp.style.cssText='display:none';
- const nx=SC.find((x)=>x.a>F&&x.a-F<=7),big=(x)=>x&&x.a>0&&x.kind!=='models'&&!(SC[SC.indexOf(x)-1]?.kind==='models');
+ const nx=SC.find((x)=>x.a>F&&x.a-F<=7),big=(x)=>x&&x.a>0;
  const col=(x)=>x.c;
  if(big(nx)){const k=io((7-(nx.a-F))/7);wp.style.cssText=`left:0;top:0;width:${W}px;height:${H}px;background:${col(nx)};transform:${V?`translateY(${(k-1)*100}%)`:`translateX(${(k-1)*100}%)`}`}
  else if(big(s)&&!s.kind&&f<9){const k=io((f+1)/9),[x,y]=V?[0,576]:[s.ui?1052:720,0];wp.style.cssText=`left:${x}px;top:${y}px;width:${W-x}px;height:${H-y}px;background:${s.c};transform-origin:${V?'0 0':'0 0'};transform:${V?`scaleY(${1-k})`:`scaleX(${1-k})`}`}

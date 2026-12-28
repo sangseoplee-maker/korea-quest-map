@@ -5,7 +5,7 @@ const [,, fmt, lang, a, z, step, list] = process.argv; const still = !!step, W =
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   p.on('pageerror', (e) => console.log('ERR', e.message));
   await p.goto(`http://localhost:8766/${process.env.AD || 'ad'}.html?f=${fmt}&l=${lang}`); await p.evaluate(() => window.go);
-  const A = +(a ?? 0), Z = +(z ?? (process.env.AD === 'ad2' ? 1530 : 1332)); let ff; fs.mkdirSync('c', { recursive: true });
+  const A = +(a ?? 0), Z = +(z ?? (process.env.AD === 'ad2' ? 1530 : 1404)); let ff; fs.mkdirSync('c', { recursive: true });
   if (!still) ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-preset', 'medium', '-crf', '15', '-pix_fmt', 'yuv420p', `c/${fmt}-${lang}-${A}.mp4`], { stdio: ['pipe', 'inherit', 'inherit'] });
   for (const i of list ? list.split(',').map(Number) : Array.from({ length: Math.ceil((Z - A) / +(step || 1)) }, (_, k) => A + k * +(step || 1))) {
     await p.evaluate((i) => window.render(i), i); const j = await p.screenshot({ type: 'jpeg', quality: still ? 80 : 97 });

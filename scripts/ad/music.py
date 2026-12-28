@@ -1,6 +1,6 @@
 # 광고 음악·효과음: 모두 직접 합성 (100BPM, 오음계 뜯는 소리 + 장구 느낌 북 + 베이스)
 import numpy as np, wave
-SR=48000; BPM=100; B=60/BPM; BAR=4*B; TOTAL=44.4; rng=np.random.default_rng(3)
+SR=48000; BPM=100; B=60/BPM; BAR=4*B; TOTAL=46.8; rng=np.random.default_rng(3)
 N=int((TOTAL+1.5)*SR); L=np.zeros(N); R=np.zeros(N); SEND=np.zeros(N)
 def add(x,t,g=1,pan=0,send=0):
     i=int(t*SR); 
@@ -40,9 +40,9 @@ ROOT=[38,35,31,33]; CH=[[62,66,69,74],[59,62,66,71],[55,62,67,71],[57,61,64,69]]
 MEL=[ # 마디마다 (박, 음)
  [(0,74),(.75,76),(1.5,78),(2.5,81),(3.25,78)],[(0,76),(1,74),(1.75,71),(2.5,74)],[(0,69),(.75,71),(1.5,74),(2.5,76),(3,78)],[(0,76),(1.5,81),(2.5,78),(3.5,76)]]
 S=lambda bar,beat=0: bar*BAR+beat*B
-nb=18
+nb=19
 for b in range(nb):
-    r,c=ROOT[b%4],CH[b%4]; quiet=b in(4,); full=b>=2 and not quiet; mont=b in(14,15); end=b>=16
+    h={14:2,15:0,16:3}.get(b,b%4); r,c=ROOT[h],CH[h]; quiet=b in(4,); full=b>=2 and not quiet; mont=b in(14,15,16); end=b>=17
     if b<2: # 첫 두 마디: 북과 뜯는 소리만
         for q in(0,1.5,2.5): add(kick(),S(b,q),.4)
         for q in(1,3): add(drum(),S(b,q),.3,.2,.15)
@@ -63,14 +63,16 @@ for b in range(nb):
         for q in np.arange(0,4,.5): add(tick(),S(b,q),.16)
         for q in(0,2): add(kick(),S(b,q),.45)
 # 끝: 넓은 화음 + 마지막 가락
-for i,m in enumerate([50,57,62,66,69,74,78]): add(pluck(m,3.6,.6,1),S(16)+i*.055,.8,(i-3)*.15,.5)
-add(kick(),S(16),.5); add(bass(38,2.2),S(16),.24); add(pad([62,66,69],6.6),S(16),.15,0,.5)
-for q,m in((2,81),(2.75,83),(3.5,86)): add(pluck(m,2.4,.6,1),S(16,q),.8,.1,.6)
-for i,m in enumerate([62,69,74,81]): add(pluck(m,3,.6,1),S(17,1)+i*.09,.7,(i-1.5)*.2,.6)
-add(kick(),S(17,1),.3)
+for i,m in enumerate([50,57,62,66,69,74,78]): add(pluck(m,3.6,.6,1),S(17)+i*.055,.8,(i-3)*.15,.5)
+add(kick(),S(17),.5); add(bass(38,2.2),S(17),.24); add(pad([62,66,69],6.6),S(17),.15,0,.5)
+for q,m in((2,81),(2.75,83),(3.5,86)): add(pluck(m,2.4,.6,1),S(17,q),.8,.1,.6)
+for i,m in enumerate([62,69,74,81]): add(pluck(m,3,.6,1),S(18,1)+i*.09,.7,(i-1.5)*.2,.6)
+add(kick(),S(18,1),.3)
 # 효과음: 장면 바뀜
-for t in(S(1),S(2),S(4)-.05,S(6),S(8),S(10),S(12),S(13),S(14),S(16)): add(whoosh(),t-.3,.22,0,.15)
-for i in range(8): add(drum(.8+.05*i),S(14)+i*.6,.34,(-1)**i*.2,.2)
+for t in(S(1),S(2),S(4)-.05,S(6),S(8),S(10),S(12),S(13),S(14),S(15),S(16),S(17)): add(whoosh(),t-.3,.22,0,.15)
+for i in range(12): add(drum(.8+.05*(i%4)),S(14)+i*.6,.34 if i%4 else .5,(-1)**i*.2,.2)   # 서울·부산·제주, 한 마디에 한 도시
+for b,ms in((14,[55,62,67,71,74]),(15,[57,62,66,69,74]),(16,[57,61,64,69,76])):
+    for k,x in enumerate(ms): add(pluck(x+12,2.2,.6,1),S(b)+k*.03,.5,(k-2)*.2,.45)
 add(tick(),S(6)+62/30,.5); add(pop(760),S(6)+62/30,.4)            # 지도에 그리기 누름
 for i in range(5): add(pop(520+i*90),S(6)+(74+i*9)/30,.3,(i-2)*.2,.2)  # 코스 번호
 for i in range(9): add(pop(480+(i*53)%260),S(8)+i*.07,.2,(i-4)*.1,.1); add(pop(600+(i*61)%260),S(8)+84/30+i*.07,.2,(4-i)*.1,.1)

@@ -8,5 +8,5 @@ def one(a):
 if __name__=='__main__':
     J=[]
     for d in sys.argv[1:]:
-        n=os.path.basename(d); os.makedirs('spin/'+n,exist_ok=True); J+=[(f,f'spin/{n}/'+os.path.basename(f)) for f in sorted(glob.glob(d+'/*.webp'))]
+        n=os.path.basename(d); O=os.environ.get('OUT','spin'); os.makedirs(O+'/'+n,exist_ok=True); J+=[(f,f'{O}/{n}/'+os.path.basename(f)) for f in sorted(glob.glob(d+'/*.webp'))]
     with ProcessPoolExecutor(2) as p: list(p.map(one,J,chunksize=8)); print(len(J))
