@@ -13,6 +13,7 @@ const T = {
   alt: { ko: (m: number) => `높이 ${m}m`, en: (m: number) => `${m} m up`, zh: (m: number) => `高度${m}米`, ja: (m: number) => `高さ${m}m` },
   sea: { ko: "이 아래에는 내릴 땅이 없어요. 땅 위로 옮겨 가서 내려 주세요", en: "There is nowhere to land below. Fly over solid ground first", zh: "下面没有可以降落的地方，请先飞到陆地上方", ja: "この下には降りられる場所がありません。陸の上へ移動してください" },
   roof: { ko: "머리 위가 막혀 있어요. 하늘이 트인 곳에서 날아올라 주세요", en: "There is a roof overhead. Take off where the sky is open", zh: "头顶被挡住了，请到露天的地方再起飞", ja: "頭上がふさがっています。空が開けた場所から飛び立ってください" },
+  end: { ko: "이 지도는 여기까지예요", en: "This is the edge of the map", zh: "地图到这里为止", ja: "この地図はここまでです" },
 };
 export interface FlyState {
   /** 내려가는 중 */
@@ -21,8 +22,8 @@ export interface FlyState {
   alt: number;
 }
 
-export default function FlyPad({ locale, state, hint, onFly, onLift, hidden, slim }: { locale: L; state: () => FlyState | null; hint: () => 0 | 1 | 2; onFly: () => void; onLift: (v: -1 | 0 | 1) => void; hidden?: boolean; slim?: boolean }) {
-  const [v, setV] = useState<{ on: boolean; land: boolean; alt: number; note: 0 | 1 | 2 }>({ on: false, land: false, alt: 0, note: 0 });
+export default function FlyPad({ locale, state, hint, onFly, onLift, hidden, slim }: { locale: L; state: () => FlyState | null; hint: () => 0 | 1 | 2 | 3; onFly: () => void; onLift: (v: -1 | 0 | 1) => void; hidden?: boolean; slim?: boolean }) {
+  const [v, setV] = useState<{ on: boolean; land: boolean; alt: number; note: 0 | 1 | 2 | 3 }>({ on: false, land: false, alt: 0, note: 0 });
   const see = useRef({ state, hint });
   useEffect(() => {
     see.current = { state, hint };
@@ -91,7 +92,7 @@ export default function FlyPad({ locale, state, hint, onFly, onLift, hidden, sli
       )}
       {!!v.note && !hidden && (
         <p className={s.note} role="status">
-          {T[v.note === 1 ? "sea" : "roof"][locale]}
+          {T[(["sea", "roof", "end"] as const)[v.note - 1]][locale]}
         </p>
       )}
     </>

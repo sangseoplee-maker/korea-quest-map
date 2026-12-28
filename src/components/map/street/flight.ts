@@ -70,6 +70,8 @@ export class Flight {
   site: Site | null = null;
   /** 알려 줄 말: 1 내릴 곳이 없음, 2 머리 위가 막혀 못 날아오름 */
   note: 0 | 1 | 2 = 0;
+  /** 지도 끝에 닿아 더 못 나아가는 중 */
+  wall = false;
   /** 발로 디뎠는가 (자리와 지붕 여부는 site) */
   landed = false;
   private t = 0;
@@ -147,6 +149,7 @@ export class Flight {
       }
     }
     if (this.mode === "rise" && this.t > PRE + RISE) this.mode = "fly";
+    this.wall = this.mode === "fly" && ((Math.abs(p.x) > sky.hw - 1.5 && k.x * p.x > 0.3 * sky.hw) || (Math.abs(p.z) > sky.hd - 1.5 && k.z * p.z > 0.3 * sky.hd));
     const v = this.v, far = this.agl > 0 ? this.agl : 0;
     let push = Math.min(1, Math.hypot(k.x, k.z));
     const hi = sm(5, 85, far);

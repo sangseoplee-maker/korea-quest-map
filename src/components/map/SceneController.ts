@@ -1939,6 +1939,7 @@ export class SceneController {
   /** 걷다가 지도 끝에 닿으면 그 바깥 점(이웃 지역 찾기용)과 걷던 방향, 떨어지면 null */
   onWalkEdge?: (p: { lat: number; lon: number; face: number; fly?: number } | null, areaId: string) => void;
   private walkEdge = false;
+  private edgeAt = { x: 0, z: 0 };
 
   get walking() {
     return !!this.walk;
@@ -2159,13 +2160,13 @@ export class SceneController {
   // ───────── 날기 (street/flight.ts): 단추·F로 날아오르고, 다시 누르면 내려앉음 (내려가는 중이면 그만둠)
   private flight: Flight | null = null;
   private lift = 0; // 위·아래 단추 (1 ~ -1)
-  private flyNote = { k: 0 as 0 | 1 | 2, at: -1e9 };
+  private flyNote = { k: 0 as 0 | 1 | 2 | 3, at: -1e9 };
   /** 지금 나는 모습 (단추·높이 표시): 걷는 중이면 null */
   get flyState(): { land: boolean; alt: number } | null {
     const F = this.flight;
     return F && F.up ? { land: F.mode === "land", alt: Math.max(0, F.agl) } : null;
   }
-  /** 알려 줄 말: 1 내릴 땅이 없음, 2 머리 위가 막힘 (3초 동안) */
+  /** 알려 줄 말: 1 내릴 땅이 없음, 2 머리 위가 막힘, 3 지도 끝 (3초 동안) */
   get flyHint() {
     return performance.now() - this.flyNote.at < 3200 ? this.flyNote.k : 0;
   }
@@ -2212,6 +2213,7 @@ export class SceneController {
       this.flyNote = { k: F.note, at: performance.now() };
       F.note = 0;
     }
+    if (F.wall) this.flyNote = { k: 3, at: performance.now() };
     if (this.pitchTo !== null) {
       w.pitch += (this.pitchTo - w.pitch) * (1 - Math.exp(-dt * 2.6));
       if (Math.abs(this.pitchTo - w.pitch) < 0.01) this.pitchTo = null;
@@ -2498,8 +2500,10 @@ export class SceneController {
   private edge(m: number) {
     const w = this.walk!, { hw, hd } = this.extent, x = w.pos.x, z = w.pos.z;
     const ex = x > hw - m ? 1 : x < -hw + m ? -1 : 0, ez = z > hd - m ? 1 : z < -hd + m ? -1 : 0, on = !!(ex || ez);
-    if (on === this.walkEdge || !this.meta) return;
+    // 날 때는 지도 끝을 따라 멀리 갈 수 있어, 120m마다 이웃 지역을 다시 찾음
+    if ((on === this.walkEdge && !(on && this.flight && Math.hypot(x - this.edgeAt.x, z - this.edgeAt.z) > 120)) || !this.meta) return;
     this.walkEdge = on;
+    this.edgeAt = { x, z };
     if (!on) return this.onWalkEdge?.(null, this.meta.id);
     const [lat, lon] = fromLocal(ex ? ex * (hw + 40) : x, ez ? ez * (hd + 40) : z, areaOrigin(this.meta));
     this.onWalkEdge?.({ lat, lon, face: w.face, fly: this.flight ? Math.max(8, this.flight.agl) : undefined }, this.meta.id);
