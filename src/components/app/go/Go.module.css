@@ -93,6 +93,7 @@
 /* 일본어 제목은 말마디에서 줄을 바꿈 (모르는 브라우저는 그대로) */
 .go:lang(ja) :is(h2, h3),
 .rows:lang(ja) dt,
+.cmp:lang(ja) b,
 .list small:lang(ja) {
   word-break: auto-phrase;
 }
@@ -149,7 +150,7 @@
   min-height: 64px;
 }
 .cmp:is(:lang(zh), :lang(ja)) button {
-  grid-template-columns: 1fr 150px;
+  grid-template-columns: 1fr 162px;
 }
 .cmp b {
   line-height: 1.35;
@@ -190,6 +191,10 @@
 }
 [data-go="airport"] .way {
   scroll-margin-top: calc(56px + var(--safe));
+}
+/* 글쇠로 옮겨 갈 때 위에 붙은 터미널 줄에 가리지 않게 */
+.go[data-go="airport"] :is(button, a, summary) {
+  scroll-margin-top: calc(76px + var(--safe));
 }
 .big {
   display: flex;
