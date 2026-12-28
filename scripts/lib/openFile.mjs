@@ -12,10 +12,24 @@ import { createInflateRaw } from "node:zlib";
 
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const get = (url, ms) => fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(ms) });
+/** GitHub 서버에서 첫 연결이 자주 끊겨 요청마다 네 번까지. 어느 단계가 왜 안 됐는지 남김 */
+async function get(url, ms, step) {
+  for (let i = 0; ; i++) {
+    try {
+      const res = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(ms) });
+      if (!res.ok) throw new Error(`응답 ${res.status}`);
+      return res;
+    } catch (e) {
+      const why = `${step}: ${e.message}${e.cause ? ` (${e.cause.code ?? ""} ${e.cause.message ?? ""})` : ""}`;
+      if (i >= 3) throw new Error(why);
+      console.warn(`다시 — ${why}`);
+      await sleep(4000 * (i + 1));
+    }
+  }
+}
 
 async function once(pk, dir) {
-  const page = await (await get(`https://www.data.go.kr/data/${pk}/fileData.do`, 60000)).text();
+  const page = await (await get(`https://www.data.go.kr/data/${pk}/fileData.do`, 60000, "자료 쪽")).text();
   const uddi = page.match(/fn_fileDataDown\('\d+',\s*'(uddi:[^']+)'/)?.[1];
   if (!uddi) {
     const e = new Error(`파일 id를 못 찾음 (쪽 크기 ${page.length})`);
@@ -23,12 +37,12 @@ async function once(pk, dir) {
     e.links = [...new Set(page.match(/https?:\/\/[^"'\s<>]*(?:localdata|download|file)[^"'\s<>]*/gi) ?? [])].slice(0, 12);
     throw e;
   }
-  const info = await (await get(`https://www.data.go.kr/tcs/dss/selectFileDataDownload.do?publicDataPk=${pk}&fileDetailSn=1&publicDataDetailPk=${uddi}`, 60000)).json();
+  const info = await (await get(`https://www.data.go.kr/tcs/dss/selectFileDataDownload.do?publicDataPk=${pk}&fileDetailSn=1&publicDataDetailPk=${uddi}`, 60000, "파일 정보")).json();
   const v = info.fileDataRegistVO ?? info.dataSetFileDetailInfo ?? info;
   const atch = v.atchFileId ?? JSON.stringify(info).match(/"atchFileId":"([^"]+)"/)?.[1];
   if (!atch) throw new Error("첨부 파일 id를 못 찾음");
-  const res = await get(`https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=${atch}&fileDetailSn=${v.fileDetailSn ?? 1}&insertDataPrcus=N`, 15 * 60000);
-  if (!res.ok || !res.body) throw new Error(`파일 ${res.status}`);
+  const res = await get(`https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=${atch}&fileDetailSn=${v.fileDetailSn ?? 1}&insertDataPrcus=N`, 15 * 60000, "파일");
+  console.log(`${pk} 받는 중: ${v.orginlFileNm ?? v.dataNm ?? ""} ${res.headers.get("content-type")} ${res.headers.get("content-length") ?? "길이 모름"}`);
   const path = join(dir, `${pk}.bin`);
   await pipeline(Readable.fromWeb(res.body), createWriteStream(path));
   return { path, name: v.orginlFileNm ?? v.dataNm ?? "", size: (await stat(path)).size };
