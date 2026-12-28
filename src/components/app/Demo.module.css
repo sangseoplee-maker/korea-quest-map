@@ -46,3 +46,9 @@
   margin: 30vh 20px 0;
   text-align: center;
 }
+:global(html[data-kqm-look="clean"]) {
+  .bar {
+    background: #333338;
+    font-family: inherit;
+  }
+}

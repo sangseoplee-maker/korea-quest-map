@@ -225,3 +225,18 @@
   font-weight: 600;
   opacity: 0.9;
 }
+
+:global(html[data-kqm-look="clean"]) {
+  .panel header > button {
+    border-color: transparent;
+    background: var(--soft);
+  }
+  .panel header > .x {
+    background: none;
+    color: #85858b;
+  }
+  .on > .row b {
+    color: var(--ac);
+    text-decoration: none;
+  }
+}

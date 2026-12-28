@@ -215,3 +215,36 @@
     background: rgba(55, 178, 77, 0.45);
   }
 }
+
+/* 깔끔 디자인: 초록 대신 파랑과 옅은 회색 (값은 QuestMap.module.css .root) */
+:global(html[data-kqm-look="clean"]) {
+  .theme {
+    background: var(--soft);
+    font-weight: 400;
+  }
+  .warn {
+    font-weight: 400;
+    color: #a55a1c;
+  }
+  .acts button {
+    border-color: transparent;
+    border-radius: 10px;
+    background: var(--soft);
+    font-weight: 400;
+  }
+  .acts .main {
+    background: var(--ac);
+    font-weight: 500;
+  }
+  .list > li.on {
+    border-color: #b9cdf3;
+  }
+  .step > em {
+    background: var(--pick);
+    color: var(--pickT);
+    font-weight: 500;
+  }
+  .step i {
+    color: var(--mu);
+  }
+}

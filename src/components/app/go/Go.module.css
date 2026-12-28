@@ -1,0 +1,641 @@
+/* '가는 방법' 목록과 안내. 색은 아래 네 값으로만 갈아입힘
+   --gbg 바탕, --on/--onT 고른 것의 바탕과 글자, --soft 옅은 판, --rule 줄, --ac 강조 */
+.list,
+.go {
+  --gbg: #fff;
+  --on: var(--ink);
+  --onT: #fff;
+  --soft: #eef1f6;
+  --rule: var(--line);
+  --ac: var(--jjok);
+}
+
+/* ── 관광정보 탭의 네 줄 ── */
+.list {
+  padding-inline: var(--side);
+  display: grid;
+  gap: 4px;
+}
+.list button {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  padding: 7px 0;
+}
+.im {
+  display: block;
+  height: 64px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.im img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.im [data-plate] {
+  font-size: 12px;
+  padding: 8px;
+}
+.list b {
+  display: block;
+  font-size: 18px;
+  line-height: 1.35;
+}
+.list small {
+  display: block;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--mu);
+}
+
+/* ── 안내 ── */
+.go {
+  display: grid;
+  gap: 14px;
+}
+.wait {
+  height: 70cqh;
+}
+.go > h2 {
+  padding-right: 8px;
+}
+.go .h {
+  font: 700 22px/1.28 var(--head);
+  margin-top: 26px;
+}
+.go .h + p {
+  margin-top: -6px;
+}
+
+/* 터미널: 내려가도 위에 붙어 어느 쪽 안내인지 보임. 오른쪽은 닫기 단추 자리 */
+.term {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: -8px calc(var(--side) * -1) 0;
+  padding: calc(10px + var(--safe)) 70px 8px var(--side);
+  background: var(--gbg);
+}
+
+.term button,
+.term b {
+  min-height: 44px;
+}
+.go :is(p, dd, li) {
+  text-wrap: pretty;
+}
+.go :is(h2, h3) {
+  text-wrap: balance;
+}
+/* 일본어 제목은 말마디에서 줄을 바꿈 (모르는 브라우저는 그대로) */
+.go:lang(ja) :is(h2, h3),
+.rows:lang(ja) dt,
+.cmp:lang(ja) b,
+.list small:lang(ja) {
+  word-break: auto-phrase;
+}
+
+/* 동네 고르기 */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chips button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
+  box-shadow: inset 0 0 0 1.5px var(--rule);
+  font-size: 15px;
+  font-weight: 600;
+}
+.chips button[aria-pressed="true"] {
+  background: var(--on);
+  color: var(--onT);
+  box-shadow: none;
+}
+.rides {
+  display: grid;
+  gap: 18px;
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+.rides h4 {
+  margin: 4px 0 -8px;
+  font: 700 17px/1.3 var(--head);
+}
+.ride {
+  display: grid;
+  gap: 2px;
+}
+.ride b {
+  font-size: 18px;
+}
+
+/* 한눈에 견주기: 막대는 가장 오래 걸리는 방법이 끝까지. 진한 곳은 가장 빠를 때, 옅은 곳은 늦어질 때 */
+.cmp li + li {
+  border-top: 1px solid var(--rule);
+}
+.cmp button {
+  display: grid;
+  grid-template-columns: 1fr 134px;
+  gap: 4px 14px;
+  align-items: center;
+  width: 100%;
+  padding: 12px 0;
+  min-height: 64px;
+}
+.cmp:is(:lang(zh), :lang(ja)) button {
+  grid-template-columns: 1fr 162px;
+}
+.cmp b {
+  line-height: 1.35;
+}
+.cmp span {
+  text-align: right;
+  font-size: 15px;
+}
+.cmp b + span {
+  font-weight: 700;
+}
+.cmp i {
+  position: relative;
+  height: 8px;
+}
+.cmp i::before,
+.cmp i::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+  background: var(--ac);
+}
+.cmp i::before {
+  width: calc(var(--b) * 100%);
+  opacity: 0.35;
+}
+.cmp i::after {
+  width: calc(var(--a) * 100%);
+}
+
+/* 방법 하나씩 */
+.way {
+  display: grid;
+  gap: 14px;
+  scroll-margin-top: 12px;
+  outline: none;
+}
+[data-go="airport"] .way {
+  scroll-margin-top: calc(56px + var(--safe));
+}
+/* 글쇠로 옮겨 갈 때 위에 붙은 터미널 줄에 가리지 않게 */
+.go[data-go="airport"] :is(button, a, summary) {
+  scroll-margin-top: calc(76px + var(--safe));
+}
+.big {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  font-size: 18px;
+  line-height: 1.3;
+}
+.big b {
+  font: 700 26px/1.25 var(--head);
+  color: var(--ac);
+}
+.rows > div {
+  display: grid;
+  grid-template-columns: minmax(102px, 29%) 1fr;
+  gap: 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+}
+.rows > div:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.rows:lang(en) > div {
+  grid-template-columns: 122px 1fr;
+}
+.rows dt {
+  font-weight: 700;
+}
+.wide > div {
+  grid-template-columns: minmax(96px, 36%) 1fr;
+}
+
+/* 차례: 번호를 줄 하나로 이음 */
+.steps {
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: s;
+}
+.steps li {
+  position: relative;
+  counter-increment: s;
+  padding: 2px 0 18px 44px;
+}
+.steps li:last-child {
+  padding-bottom: 0;
+}
+.steps li::before {
+  content: counter(s);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--on);
+  color: var(--onT);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+.steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 14px;
+  bottom: -14px;
+  width: 2px;
+  background: var(--rule);
+}
+.note {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--soft);
+  font-size: 15px;
+}
+.sites {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  font-size: 15px;
+}
+.sites span {
+  color: var(--mu);
+}
+.sites a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+
+/* 택시 구간요금 */
+.zones {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.zones caption {
+  padding-bottom: 6px;
+  text-align: left;
+  font-weight: 700;
+  font-size: 16px;
+}
+.zones th,
+.zones td {
+  padding: 9px 0;
+  text-align: right;
+  vertical-align: top;
+  font-weight: 400;
+}
+.zones td,
+.zones th[scope="col"] {
+  padding-left: 12px;
+  white-space: nowrap;
+}
+.zones th[scope="row"] {
+  text-align: left;
+}
+.zones thead th {
+  color: var(--mu);
+}
+.zones tbody tr {
+  border-top: 1px solid var(--rule);
+}
+
+/* 공항버스 모든 노선 */
+.all summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.all li {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+}
+.all small {
+  display: block;
+  font-size: 14px;
+  color: var(--mu);
+}
+
+.go .acts {
+  margin-top: 22px;
+}
+.others li {
+  border-top: 1px solid var(--rule);
+}
+.others li:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.others li > * {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 13px 0;
+  text-decoration: none;
+}
+.others b {
+  font-size: 17px;
+}
+.others span {
+  font-size: 15px;
+  color: var(--mu);
+}
+
+/* ── 따로 여는 쪽 ── */
+.page > :first-child {
+  cursor: default;
+  touch-action: auto;
+}
+.home {
+  position: absolute;
+  z-index: 2;
+  right: 14px;
+  top: calc(14px + var(--safe));
+  min-height: 46px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .list button:hover b,
+  .cmp button:hover b,
+  .others li > :hover b {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .chips button:not([aria-pressed="true"]):hover {
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+}
+@container (min-width: 760px) {
+  .list {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 40px;
+  }
+  .list button {
+    grid-template-columns: 132px 1fr;
+    gap: 20px;
+  }
+  .im {
+    height: 92px;
+  }
+  .go .h {
+    font-size: 26px;
+    margin-top: 32px;
+  }
+  /* 글 상자의 위 여백(84px)까지 올라가 붙음 */
+  .term {
+    top: -84px;
+    margin-inline: -48px;
+    padding-left: 48px;
+  }
+}
+
+/* ════ 고른 화면 디자인 ════ */
+:global(html[data-kqm-look="mix"]) {
+  .go {
+    --gbg: var(--c, #fff);
+    --on: var(--t, #000);
+    --onT: var(--c, #fff);
+    --soft: color-mix(in srgb, currentColor 12%, transparent);
+    --rule: color-mix(in srgb, currentColor 42%, transparent);
+    --ac: currentColor;
+  }
+  .im,
+  .note,
+  .rides,
+  .chips button {
+    border-radius: 0;
+  }
+  .list b {
+    font-weight: 900;
+  }
+  .go .h {
+    font-size: 27px;
+    font-weight: var(--hw, 400);
+    margin-top: 34px;
+  }
+  .rides h4,
+  .big b {
+    font-weight: var(--hw, 400);
+  }
+  .big b {
+    font-size: 32px;
+  }
+  .term button {
+    font-size: 18px;
+  }
+  .cmp i,
+  .cmp i::before,
+  .cmp i::after {
+    height: 12px;
+    border-radius: 0;
+  }
+  .steps li::before {
+    border-radius: 0;
+  }
+  .cmp b,
+  .ride b,
+  .others b,
+  .rows dt {
+    font-weight: 900;
+  }
+}
+/* 노선: 견줄 막대와 차례가 노선이 되고, 번호는 역이 됨 */
+:global(html[data-kqm-look="line"]) {
+  .list,
+  .go {
+    --soft: #f3f3f3;
+    --ac: #0a5cc0;
+  }
+  .im {
+    border-radius: 14px;
+  }
+  .go .h {
+    font-size: 27px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    margin-top: 34px;
+  }
+  .rides h4,
+  .big b,
+  .list b,
+  .cmp b,
+  .ride b,
+  .others b {
+    font-weight: 900;
+  }
+  .big b {
+    font-size: 32px;
+    letter-spacing: -0.04em;
+  }
+  .steps li {
+    padding-left: 48px;
+  }
+  .steps li::before {
+    box-sizing: border-box;
+    top: -3px;
+    width: 34px;
+    height: 34px;
+    background: #fff;
+    color: #000;
+    border: 5px solid var(--ac);
+    font-size: 14px;
+    font-weight: 900;
+  }
+  .steps li:not(:last-child)::after {
+    left: 13px;
+    width: 8px;
+    background: var(--ac);
+  }
+}
+:global(html[data-kqm-look="sky"]) {
+  .list,
+  .go {
+    --gbg: var(--g);
+    --on: #fff;
+    --onT: #000;
+    --soft: rgb(255 255 255 / 0.14);
+    --ac: #ffe9b0;
+  }
+  .im {
+    border-radius: 6px 6px 26px 6px;
+  }
+  .list b,
+  .cmp b,
+  .ride b,
+  .others b {
+    font: 700 18px/1.36 var(--head);
+  }
+  .go .h {
+    font-size: 26px;
+  }
+  .big b {
+    font-size: 30px;
+  }
+}
+/* 깔끔: 흰 바탕에 옅은 판, 파랑은 막대와 고른 것에만 */
+:global(html[data-kqm-look="clean"]) {
+  .list,
+  .go {
+    --on: #e8effc;
+    --onT: #1f56bd;
+    --soft: #f6f6f5;
+  }
+  .im {
+    border-radius: 9px;
+  }
+  .list b,
+  .others b,
+  .ride b {
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .go .h {
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    margin-top: 34px;
+  }
+  .chips button {
+    min-height: 40px;
+    padding: 0 13px;
+    border-radius: 10px;
+    background: #f4f4f3;
+    box-shadow: none;
+    font-size: 14.5px;
+    font-weight: 400;
+  }
+  .chips button[aria-pressed="true"] {
+    background: var(--on);
+    font-weight: 500;
+  }
+  .rides h4 {
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--mu);
+  }
+  .cmp b,
+  .rows dt {
+    font-weight: 400;
+  }
+  .rows dt {
+    color: var(--mu);
+  }
+  .cmp b + span {
+    font-weight: 500;
+  }
+  .cmp i {
+    height: 5px;
+  }
+  .big b {
+    font-size: 23px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .big {
+    font-size: 16px;
+    color: var(--mu);
+  }
+  .steps li {
+    padding-left: 38px;
+  }
+  .steps li::before {
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .steps li:not(:last-child)::after {
+    left: 11.5px;
+    width: 1px;
+  }
+  .sites a,
+  .all summary {
+    font-weight: 400;
+    color: var(--inju);
+    text-decoration: none;
+  }
+  .zones caption {
+    font-size: 15px;
+    font-weight: 500;
+  }
+}
+@container (min-width: 760px) {
+  :global(html[data-kqm-look="clean"]) .go .h {
+    font-size: 21px;
+  }
+}

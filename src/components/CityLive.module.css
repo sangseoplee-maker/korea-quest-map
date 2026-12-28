@@ -288,3 +288,7 @@
     display: none;
   }
 }
+
+:global(html[data-kqm-look="clean"]) .toggle[aria-checked="true"] .track {
+  background: #2c6be0;
+}

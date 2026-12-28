@@ -48,7 +48,34 @@
 }
 @container (min-width: 760px) {
   .pick > div {
-    grid-template-columns: repeat(4, 1fr);
-    max-width: 860px;
+    grid-template-columns: repeat(5, 1fr);
+    max-width: 1040px;
+  }
+}
+
+:global(html[data-kqm-look="clean"]) {
+  .pick h2 {
+    font-size: 19px;
+    font-weight: 500;
+  }
+  .pick > p,
+  .pick span {
+    font-size: 14.5px;
+    color: var(--mu);
+  }
+  .pick img {
+    outline-color: #e2e2e3;
+  }
+  .pick button[aria-pressed="true"] img {
+    outline: 2px solid var(--inju);
+    outline-offset: 3px;
+  }
+  .pick b {
+    font-size: 16px;
+  }
+  .pick em {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--inju);
   }
 }

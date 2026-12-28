@@ -799,3 +799,199 @@
     padding-top: 30px;
   }
 }
+
+/* 깔끔: 색판 대신 옅은 회색 판과 여백, 색은 고른 것과 숫자에만 */
+:global(html[data-kqm-look="clean"]) {
+  .where svg {
+    width: 0.5em;
+    height: 0.5em;
+    stroke: #9a9aa0;
+    stroke-width: 1.8;
+  }
+  .wx {
+    font-size: 13.5px;
+  }
+  .planH h2 {
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  .im {
+    border-radius: 12px;
+  }
+  .im :global([data-plate]) {
+    font-size: 20px;
+  }
+  .stop > b {
+    font-size: 18px;
+    font-weight: 500;
+  }
+  .does {
+    font-size: 15px;
+  }
+  .stop time {
+    left: 18px;
+    font-weight: 400;
+    font-size: 14.5px;
+    color: var(--mu);
+  }
+  .dot {
+    top: 5px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    box-shadow: inset 0 0 0 1.5px #c4c4c8;
+  }
+  .stop[data-on] .dot {
+    box-shadow: inset 0 0 0 4px var(--inju);
+    transform: none;
+  }
+  .bar {
+    top: 10px;
+    height: 2px;
+    background: #e4e4e5;
+  }
+  .planNote b {
+    font-weight: 500;
+  }
+  .near {
+    margin-inline: var(--side);
+    padding: 18px 16px;
+    --side: 16px;
+    border-radius: 14px;
+    background: var(--soft);
+    color: var(--ink);
+  }
+  .near h2 {
+    font-size: 18px;
+    font-weight: 500;
+  }
+  .nearIm {
+    border-radius: 8px;
+  }
+  .nearRail button > span:last-child {
+    color: var(--mu);
+  }
+  .white {
+    background: var(--inju);
+    color: #fff;
+  }
+  .poster,
+  .shot {
+    border-radius: 10px;
+  }
+  .poster {
+    background: var(--soft);
+  }
+  .ev b,
+  .places b,
+  .freshPic b {
+    font-size: 15.5px;
+    font-weight: 500;
+  }
+  .ev button > .soon {
+    color: #c2482a;
+    font-weight: 500;
+  }
+  .lv {
+    gap: 3px;
+  }
+  .lv i {
+    width: 18px;
+    height: 5px;
+    border-radius: 3px;
+    background: #e6e6e7;
+  }
+  .lv[data-lv="0"] i:nth-child(-n + 1),
+  .lv[data-lv="1"] i:nth-child(-n + 2) {
+    background: #4d9a6a;
+  }
+  .lv[data-lv="2"] i:nth-child(-n + 3),
+  .lv[data-lv="3"] i {
+    background: #e0803c;
+  }
+  .old li:first-child {
+    border-top: 0;
+  }
+  .old li:last-child {
+    border-bottom: 0;
+  }
+  .old button {
+    grid-template-columns: 64px 1fr;
+    min-height: 66px;
+  }
+  .old em {
+    font-size: 17px;
+    font-weight: 400;
+    color: var(--inju);
+    font-variant-numeric: tabular-nums;
+  }
+  .old b {
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .named button {
+    grid-template-columns: 1fr;
+  }
+  .named button:has(em) {
+    grid-template-columns: 92px 1fr;
+  }
+  .named em {
+    font-size: 14.5px;
+  }
+  .world {
+    margin-top: 44px;
+    padding-block: 34px 30px;
+    background: var(--soft);
+    color: var(--ink);
+  }
+  .world h2,
+  .tips h2 {
+    font-size: 19px;
+    font-weight: 500;
+  }
+  .worldSeg {
+    margin-left: 0;
+    background: #eaeae9;
+  }
+  .worldSeg button {
+    color: var(--mu);
+  }
+  .sites a {
+    border-color: #e2e2e2;
+  }
+  .sites b {
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .sites span,
+  .note {
+    color: var(--mu);
+  }
+  .tips {
+    background: #fff;
+    padding-top: 36px;
+  }
+  .world + .tips,
+  .out {
+    font-weight: 500;
+  }
+  .out {
+    color: var(--inju);
+  }
+}
+@container (min-width: 760px) {
+  :global(html[data-kqm-look="clean"]) {
+    .where {
+      font-size: 32px;
+    }
+    .duo .world {
+      border-radius: 16px;
+      margin-right: var(--side);
+      padding-inline: 32px;
+    }
+    .old button {
+      grid-template-columns: 72px 1fr;
+    }
+  }
+}

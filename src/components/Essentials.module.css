@@ -265,3 +265,47 @@
     border-radius: 22px;
   }
 }
+
+:global(html[data-kqm-look="clean"]) {
+  .sheet {
+    color: #26262a;
+  }
+  .close {
+    background: #f4f4f3;
+    color: #6c6c72;
+  }
+  .backdrop {
+    font-family: inherit;
+    background: rgba(30, 30, 34, 0.36);
+  }
+  .place {
+    border-color: transparent;
+    background: #f6f6f5;
+  }
+  .taxiBtn {
+    background: #2c6be0;
+    color: #fff;
+  }
+  .row a,
+  .sec {
+    border: 1px solid #e8e8e9;
+    color: #26262a;
+  }
+  .tel {
+    background: #e8effc;
+    color: #1f56bd;
+  }
+  .toast {
+    background: #333338;
+  }
+  .taxiClose {
+    background: #f4f4f3;
+    color: #26262a;
+  }
+  .chip,
+  .chip.chip {
+    border-color: transparent;
+    background: #f4f4f3;
+    color: #26262a;
+  }
+}

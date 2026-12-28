@@ -254,3 +254,105 @@
     padding: 0;
   }
 }
+
+/* 깔끔: 그림은 위쪽에만, 글은 흰 바탕에 */
+:global(html[data-kqm-look="clean"]) {
+  .first {
+    --shead: var(--head);
+    --sbody: var(--body);
+    --card: 274px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 16px;
+  }
+  .scene {
+    bottom: calc(var(--card) + env(safe-area-inset-bottom, 0px));
+    height: auto;
+    overflow: hidden;
+  }
+  .scene > i {
+    display: none;
+  }
+  /* 아래쪽 빈 길바닥보다 광화문이 보이게 */
+  .scene img {
+    object-position: 50% 32%;
+  }
+  .hint {
+    color: #fff;
+  }
+  .lang.lang {
+    background: rgb(20 22 30 / 0.34);
+  }
+  .lang button {
+    color: #fff;
+  }
+  .talk h1 {
+    min-height: 2.8em;
+    font-size: min(26px, 6.8cqw);
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  .first:lang(en) .talk h1 {
+    font-size: min(24px, 6.2cqw);
+  }
+  .talk > p {
+    margin: 8px 0 18px;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--mu);
+  }
+  .talk > div button {
+    min-height: 50px;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 500;
+    background: var(--inju);
+    color: #fff;
+  }
+  .talk > div button + button {
+    background: #f1f1f0;
+    color: var(--ink);
+    box-shadow: none;
+  }
+  .talk > button {
+    min-height: 46px;
+    font-size: 15px;
+  }
+  .lang button,
+  .lang b {
+    font-size: 13.5px;
+  }
+}
+@container (min-width: 760px) {
+  :global(html[data-kqm-look="clean"]) {
+    .first {
+      --card: min(320px, 44cqh);
+    }
+    .talk h1,
+    .first:lang(en) .talk h1 {
+      min-height: 0;
+      font-size: 32px;
+    }
+    .talk h1 {
+      white-space: normal;
+    }
+    .talk > div button,
+    .first:lang(en) .talk > div button {
+      min-height: 52px;
+      border-radius: 12px;
+      font-size: 17px;
+    }
+    .talk > p {
+      font-size: 17px;
+    }
+    .talk {
+      bottom: 26px;
+    }
+  }
+}
+/* 낮은 화면: 안내 글이 시각과 겹치지 않게 */
+@container (max-height: 700px) {
+  :global(html[data-kqm-look="clean"]) .hint {
+    display: none;
+  }
+}

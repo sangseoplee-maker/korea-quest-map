@@ -1,5 +1,5 @@
 "use client";
-// 관광정보 탭: 하루 노선 → 지금(붐빔·행사) → 가 볼 곳 → 이름난 식당 → 세계 게시판 → 동네 사람 → 새로 생긴 곳
+// 관광정보 탭: 하루 노선 → 가는 방법(go/) → 지금(붐빔·행사) → 가 볼 곳 → 이름난 식당 → 세계 게시판 → 동네 사람 → 새로 생긴 곳
 // 실제 자료만 씀. 사진은 lib/photos.ts(관광공사 주소 + 자유 이용 사진)
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { loadTourPlaces, newSince, type TourPlace } from "@/components/map/areaData";
@@ -21,6 +21,7 @@ import { DirectionsChip } from "../Directions";
 import { pickL, placeNameL } from "./appText";
 import { DayRoute } from "./DayRoute";
 import { useDetail } from "./Detail";
+import { GoList } from "./go/GoList";
 import type { PlaceRef } from "./links";
 import { LocalTipsBox } from "./LocalTipsBox";
 import { AreaSelect } from "./look/AreaSelect";
@@ -306,6 +307,8 @@ export default function InfoTab({
       )}
 
       <DayRoute key={`${area}-${w ? 1 : 0}`} area={area} wet={w?.weather === "rain" || w?.weather === "snow"} onDraw={goRoute} acts={acts} />
+
+      <GoList area={area} goMap={goMap} />
 
       <section>
         <h2 className={u.sec}>{!evs.length || on ? v.evH : v.evSoonH}</h2>

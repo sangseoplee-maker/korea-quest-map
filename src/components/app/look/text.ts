@@ -8,9 +8,9 @@ const h12 = (t: number) => Math.floor(t / 60) % 12 || 12, mm = (t: number) => St
 const ko = {
   // 고르기
   designH: "화면 디자인",
-  designP: "마음에 드는 모습으로 바꿔 보세요. 지도는 그대로예요.",
-  look: { mix: "모형", line: "노선", sky: "하늘", basic: "기본" } as Record<Look, string>,
-  lookD: { mix: "장소마다 색 하나, 모으는 모형", line: "하루가 역으로 이어진 노선도", sky: "지금 서울 시각을 따라 바뀌는 하늘빛", basic: "쪽빛과 붉은 도장" } as Record<Look, string>,
+  designP: "마음에 드는 모습으로 바꿔 보세요. 3D 지도의 모습은 그대로예요.",
+  look: { clean: "깔끔", mix: "모형", line: "노선", sky: "하늘", basic: "기본" } as Record<Look, string>,
+  lookD: { clean: "흰 바탕에 가벼운 글자", mix: "장소마다 색 하나, 모으는 모형", line: "하루가 역으로 이어진 노선도", sky: "지금 서울 시각을 따라 바뀌는 하늘빛", basic: "쪽빛과 붉은 도장" } as Record<Look, string>,
   best: "추천",
   chosen: (n: string) => `'${n}' 디자인으로 바꿨어요`,
   // 첫 화면
@@ -63,9 +63,9 @@ const ko = {
 type T = typeof ko;
 const en: T = {
   designH: "Screen design",
-  designP: "Pick the look you like. The map stays the same.",
-  look: { mix: "Models", line: "Lines", sky: "Sky", basic: "Original" },
-  lookD: { mix: "One color per place, models to collect", line: "Your day as stops on a transit line", sky: "Sky colors that follow the time in Seoul", basic: "Deep blue and red stamps" },
+  designP: "Pick the look you like. The 3D map itself stays the same.",
+  look: { clean: "Clean", mix: "Models", line: "Lines", sky: "Sky", basic: "Original" },
+  lookD: { clean: "White background, light type", mix: "One color per place, models to collect", line: "Your day as stops on a transit line", sky: "Sky colors that follow the time in Seoul", basic: "Deep blue and red stamps" },
   best: "Our pick",
   chosen: (n) => `Now using the ${n} design`,
   firstLabel: "First screen. Drag the sun sideways to change the time of day",
@@ -113,9 +113,9 @@ const en: T = {
 };
 const zh: T = {
   designH: "界面设计",
-  designP: "换成你喜欢的样子吧，地图不会变。",
-  look: { mix: "模型", line: "线路", sky: "天空", basic: "最初设计" },
-  lookD: { mix: "一地一色，收集模型", line: "把一天连成一条线路", sky: "随首尔时间变化的天色", basic: "靛蓝与红色印章" },
+  designP: "换成你喜欢的样子吧，3D 地图本身不会变。",
+  look: { clean: "清爽", mix: "模型", line: "线路", sky: "天空", basic: "最初设计" },
+  lookD: { clean: "白底，轻盈的文字", mix: "一地一色，收集模型", line: "把一天连成一条线路", sky: "随首尔时间变化的天色", basic: "靛蓝与红色印章" },
   best: "推荐",
   chosen: (n) => `已换成“${n}”设计`,
   firstLabel: "首屏。左右拖动太阳可以改变时间",
@@ -163,9 +163,9 @@ const zh: T = {
 };
 const ja: T = {
   designH: "画面デザイン",
-  designP: "好きな見た目に替えられます。地図はそのままです。",
-  look: { mix: "模型", line: "路線", sky: "空", basic: "はじめのデザイン" },
-  lookD: { mix: "場所ごとにひとつの色、集める模型", line: "一日が駅でつながる路線図", sky: "ソウルの時刻で変わる空の色", basic: "藍色と赤いスタンプ" },
+  designP: "好きな見た目に替えられます。3D地図そのものは変わりません。",
+  look: { clean: "すっきり", mix: "模型", line: "路線", sky: "空", basic: "はじめのデザイン" },
+  lookD: { clean: "白い背景に軽やかな文字", mix: "場所ごとにひとつの色、集める模型", line: "一日が駅でつながる路線図", sky: "ソウルの時刻で変わる空の色", basic: "藍色と赤いスタンプ" },
   best: "おすすめ",
   chosen: (n) => `「${n}」に替えました`,
   firstLabel: "最初の画面。太陽を横に動かすと時刻が変わります",

@@ -20,6 +20,7 @@ import { eventPlace, eventTitle, isOn, loadEvents, todayKST, VENUE_ICON, VENUES,
 import AvatarEditor from "./AvatarEditor";
 import AvatarStudio from "./AvatarStudio";
 import { cleanDeco } from "@/lib/shopDeco";
+import { useLook } from "@/lib/look";
 import { BIZ_ICON, publicMerchants, type BizCat, type Coupon, type PublicMerchant } from "@/lib/biz";
 import AccountPanel, { type SignedUp } from "./AccountPanel";
 import { applyPush, couponSeen, loadPrefs, pushSupport, recentNotices, updatePushArea, updatePushCell, type Notice, type PushPrefs } from "@/lib/push";
@@ -581,6 +582,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   // 한강공원 모이는 곳 배지: 공원 코드 → 실시간 붐빔 단계 (0 여유 ~ 3 붐빔)
   const crowdLv = useMemo(() => new Map(city.map((x) => [x.code, x] as const)), [city]);
   const night = dayF < 0.35;
+  // 깔끔 디자인(새 탭 화면)에서는 밤에도 지도 위 메뉴와 카드가 흰 바탕. 지도에 바로 적은 글씨(출처·축척)만 밤 색
+  const clean = useLook(!!me) === "clean", dark = night && !clean;
   // 날씨·미세먼지: 설정이 '자동'이면 매일 받아 둔 예보에서 지금 시각 값을 씀
   const fc = useMemo(() => currentWeather(wx, clock ? new Date(clock) : undefined, area.city), [wx, clock, area.city]);
   const weatherNow: Weather = settings.weather === "auto" ? (fc?.weather ?? "clear") : settings.weather;
@@ -2875,7 +2878,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   );
 
   return (
-    <div className={`${s.root} ${night ? s.night : ""} ${hudOn ? "" : s.hudOff} ${walking && !hudOn ? s.walkOff : ""}`}>
+    <div className={`${s.root} ${dark ? s.night : ""} ${night && clean ? s.nightMap : ""} ${hudOn ? "" : s.hudOff} ${walking && !hudOn ? s.walkOff : ""}`}>
       <div ref={hostRef} className={s.canvasHost} />
       {!online && <div className={ax.offline}>📴 {t("offNow")}</div>}
       {permAsk && (
@@ -3358,7 +3361,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         <div className={`${s.locTools} ${s.keep}`}>
         {walking ? <WalkMap info={walkInfo} spot={() => { const w = ctrlRef.current?.walkSpot(); return w ? { ...w, goal: walkGoal?.area === area.id ? toLocal(walkGoal.lat, walkGoal.lon, areaOrigin(area)) : undefined } : null; }} locale={L} night={night} /> : <SeoulLocator area={area} locale={L} onOpen={() => setPanel(panel === "areas" ? "none" : "areas")} />}
         <button className={`${s.hud} ${s.compass}`} onClick={() => ctrlRef.current?.faceNorth()} title={t("north")} aria-label={t("north")}>
-          <MapCompass roseRef={compassRef} roseClass={s.rose} night={night} />
+          <MapCompass roseRef={compassRef} roseClass={s.rose} night={dark} />
         </button>
         </div>
         </div>
@@ -4116,14 +4119,14 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         />
       )}
       {selCity && cityOn && !sel && !selReport && <CityLiveCard code={selCity} locale={L} onClose={() => setSelCity(null)} />}
-      {guide && <MapGuide locale={L} tab={guide} onClose={closeGuide} night={night} />}
+      {guide && <MapGuide locale={L} tab={guide} onClose={closeGuide} night={dark} />}
       {ytOpen && (
         <YoutuberPanel
           data={yts}
           locale={L}
           areaId={area.id}
           areaName={(id) => AREAS.find((a) => a.id === id)?.name[L] ?? ""}
-          night={night}
+          night={dark}
           T={{ title: t("ytTitle"), note: t("ytSrc"), here: t("ytHere"), all: t("ytAll"), video: t("ytVideo"), channel: t("ytChannel"), close: t("close"), every: t("ytEvery") }}
           who={ytWho}
           onWho={setYtWho}
@@ -4139,7 +4142,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           areaName={area.name[L]}
           box={area.bbox}
           streets={FOOD_STREETS.filter((f) => inBbox(f, area.bbox)).map((f) => ({ name: f.name.ko, lat: f.lat, lon: f.lon }))}
-          night={night}
+          night={dark}
           onClose={() => setGTop(false)}
         />
       )}

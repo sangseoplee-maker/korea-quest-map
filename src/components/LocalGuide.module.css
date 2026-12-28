@@ -212,3 +212,44 @@ select.field option {
   font-size: 11px;
   font-weight: 700;
 }
+
+:global(html[data-kqm-look="clean"]) {
+  .box {
+    border-color: transparent;
+    background: #f6f6f5;
+  }
+  .role input {
+    accent-color: #2c6be0;
+  }
+  .role {
+    border-width: 1px;
+    background: #fff;
+  }
+  .roleOn {
+    border-color: #b9cdf3;
+    background: #f3f7fe;
+  }
+  .chips button {
+    border-color: transparent;
+    background: #f4f4f3;
+  }
+  .chips button.on {
+    border-color: transparent;
+    background: #e8effc;
+    color: #1f56bd;
+  }
+  .go {
+    background: #2c6be0;
+  }
+  .ghost {
+    border-color: transparent;
+    background: #f4f4f3;
+  }
+  .ok {
+    background: #eaf3ee;
+  }
+  .badge {
+    background: #e8effc;
+    color: #1f56bd;
+  }
+}

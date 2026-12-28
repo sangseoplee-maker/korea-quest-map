@@ -65,7 +65,7 @@ export interface MeProps {
 export default function MeScreen(p: MeProps) {
   const { l, v } = useUi(), look = useLook(), T = useSt();
   const { me } = p;
-  const Trail = { mix: Shelf, line: Net, sky: Week, basic: Book }[look];
+  const Trail = { mix: Shelf, line: Net, sky: Week, clean: Book, basic: Book }[look];
   const [code, setCode] = useState<MyCoupon | null>(null);
   const title: Record<MeSheet, string> = { account: p.signedIn ? v.accountIn : v.accountH, helper: v.helper, look: v.dress, trip: v.trip, style: T.h };
   return (
