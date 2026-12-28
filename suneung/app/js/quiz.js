@@ -185,16 +185,18 @@ export async function grade() {
 }
 /** 단계별 풀이. st: [[제목, 글, 그림?], …] */
 const stepsHtml = (st) => `<ol class="stp">${st.map(([t, b, g]) => `<li><h4><span>${rich(t)}</span></h4><div class="btx">${rich(b)}</div>${g ? `<div class="fig-w">${rich(g)}</div>` : ''}</li>`).join('')}</ol>`;
+/** [구분, 글, 소제목] 줄들. 구분이 모두 짧으면(1문단, (가), 갑) 왼쪽에 붙인다 */
+const parHtml = (R, sh = R.every(([t, b]) => b == null || t.length < 6)) => `<dl class="par ${sh ? 'pn' : ''}">${R.map(([t, b, h]) => (b == null ? `<div class="ttl"><dt>${rich(t)}</dt></div>` : `<div><dt>${rich(t)}</dt><dd>${h ? `<b>${rich(h)}</b>` : ''}${rich(b)}</dd></div>`)).join('')}</dl>`;
 /** 지문 풀이. 영어는 문장마다 번호를 붙여 해석을 단다(풀이의 'n번 문장'이 이 번호다). 국어 줄은 [구분, 글, 소제목], 한 칸짜리는 (가)·(나)의 제목 */
 function readHtml(q, a) {
-  if (!a.rd) return '';
+  if (!a.rd || ['soc', 'sci'].includes(q.s)) return ''; // 사회·과학의 자료 풀이는 풀이 단계 안에 있다
   if (q.scr) { // 듣기: 담화는 문장마다, 대화는 말한 차례마다 해석을 단다. rd는 대본의 줄마다 [문장별 우리말]
     const row = q.scr.length > 1 ? q.scr.map(([w, t], i) => [t, a.rd[i].join(' '), w]) : cutEn(q.scr[0][1]).map((t, i) => [t, a.rd[0][i]]);
     return `<details class="rd" open><summary>${q.scr.length > 1 ? '대본과 해석' : '문장별 해석'}</summary><ol class="sen ${q.scr.length > 1 ? 'dlg' : ''}">${row.map(([e, k, w]) => `<li ${w ? `data-w="${w}"` : ''}><span class="en" lang="en">${rich(e)}</span><span>${rich(k)}</span></li>`).join('')}</ol></details>`;
   }
   if (q.s === 'eng') return `<details class="rd" open><summary>문장별 해석</summary><ol class="sen">${a.rd.map(([e, k]) => `<li><span class="en" lang="en">${rich(e)}</span><span>${rich(k)}</span></li>`).join('')}</ol></details>`;
   const pn = a.rd.some(([t]) => /^\d+문단/.test(t)), tk = ['화법', '작문'].includes(q.area), sh = a.rd.every(([t, b]) => b == null || t.length < 6);
-  return `<details class="rd" open><summary>${pn ? '문단별 핵심' : tk ? '글 한눈에 보기' : '작품 이해'}</summary><dl class="par ${sh ? 'pn' : ''}">${a.rd.map(([t, b, h]) => (b == null ? `<div class="ttl"><dt>${rich(t)}</dt></div>` : `<div><dt>${rich(t)}</dt><dd>${h ? `<b>${rich(h)}</b>` : ''}${rich(b)}</dd></div>`)).join('')}</dl></details>`;
+  return `<details class="rd" open><summary>${pn ? '문단별 핵심' : tk ? '글 한눈에 보기' : '작품 이해'}</summary>${parHtml(a.rd, sh)}</details>`;
 }
 /** 영어 선택지의 우리말 뜻 */
 const mean = (a, i) => (a.ck ? `<p class="ck">뜻: ${rich(a.ck[i])}</p>` : '');
@@ -210,7 +212,10 @@ function expHtml(q, a, res) {
   if (mine && q.sa) { const w = a.wr.find(([v]) => v === Number(my)); h += `<div class="mine"><h3>내가 적은 ${esc(my)}${iga(my)} 답이 아닌 까닭</h3><p>${w && !isFill(w[1]) ? rich(w[1]) : '자주 나오는 오답은 아닙니다. 아래 풀이와 한 줄씩 견주어 처음 달라지는 곳을 찾아보세요.'}</p></div>`; }
   const ans = `<h3>정답은 ${q.sa ? a.ans : `${CIRC[a.ans]}${J ? ` ${esc(q.ch[a.ans].replace(head, ''))}` : ''}`}</h3>${q.sa ? '' : mean(a, a.ans)}`, sol = String(a.sol).replace(/^[①-⑤]\s+/, '').replace(/^([①-⑤])[은는](?= )/, (_, c) => c + ('①③'.includes(c) ? '은' : '는')); // ‘⑤는 …’처럼 번호가 주어이면 남긴다
   if (a.st) h += `<div>${ans}${J && told ? '' : `<p>${rich(sol)}</p>`}</div>${a.hd ? `<div class="why-h"><h3>이 문제가 어려운 까닭</h3><p>${rich(a.hd)}</p></div>` : ''}<div><h3>${touch.word('차근차근 풀기')}</h3>${stepsHtml(a.st)}</div>`;
-  else h += `<div>${ans}<ol class="stp">${[[touch.word('어디서 시작할까'), `<p>${rich(a.app)}</p>`], ...(a.gd ? [['왜 이렇게 풀까', paras(a.gd)]] : []), [J ? (q.box ? '〈보기〉 하나씩 판정하기' : '하나씩 판정하기') : '풀이', J ? judgeHtml(q, J) : paras(sol)], ['기억할 것', paras(a.key)]].map(([t, b]) => `<li><h4>${t}</h4><div class="btx">${b}</div></li>`).join('')}</ol></div>`;
+  else {
+    const ex = ['soc', 'sci'].includes(q.s), judge = [J ? (q.box ? '〈보기〉 하나씩 판정하기' : '하나씩 판정하기') : '풀이', J ? judgeHtml(q, J) : paras(sol)]; // 사회·과학은 개념 → 자료 → 판정 차례로 푼다
+    h += `<div>${ans}<ol class="stp">${[[touch.word('어디서 시작할까'), `<p>${rich(a.app)}</p>`], ...(a.gd ? [[ex ? '개념부터 이해하기' : '왜 이렇게 풀까', String(a.gd).split('\n').map(paras).join('')]] : []), ...(ex && a.rd ? [[q.pas || q.fig ? '자료에서 단서 찾기' : '문제 읽는 법', parHtml(a.rd)]] : []), judge, ['기억할 것', (ex ? String(a.key).split(' / ') : [a.key]).map(paras).join('')], ...(ex && a.hd ? [['헷갈리기 쉬운 곳', paras(a.hd)]] : [])].map(([t, b]) => `<li><h4>${t}</h4><div class="btx">${b}</div></li>`).join('')}</ol></div>`;
+  }
   if (q.sa) { const W = a.wr.filter(([, w]) => !isFill(w)); if (W.length) h += `<div><h3>${touch.word('자주 나오는 오답')}</h3><ul class="whys num">${W.map(([v, w]) => `<li><b>${v}</b><div>${rich(w)}</div></li>`).join('')}</ul></div>`; }
   else {
     const rest = a.why.map((w, i) => [i, w]).filter(([i]) => i !== a.ans && !(mine && i === my)), F = rest.filter(([, w]) => isFill(w));

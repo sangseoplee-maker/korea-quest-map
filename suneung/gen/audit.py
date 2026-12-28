@@ -30,7 +30,7 @@ def josa(texts):
                 if wrong and w[-1] not in ok and w not in ok: k = (name, w[-3:] + m[2]); bad[k] += 1; ex.setdefault(k, t[max(0, m.start() - 14):m.end() + 8])
         for u in [t]:
             v = fixjosa(u)
-            if v != u: i = next(i for i, (p, q) in enumerate(zip(u, v)) if p != q); k = ('기호 뒤', u[max(0, i - 6):i + 1]); bad[k] += 1; ex.setdefault(k, u[max(0, i - 20):i + 10])
+            if v != u and not re.search(r'(?:^|[^A-Za-z])(?:[kc]?m|k?g|J)$', u[:next(i for i, (p, q) in enumerate(zip(u, v)) if p != q)]): i = next(i for i, (p, q) in enumerate(zip(u, v)) if p != q); k = ('기호 뒤', u[max(0, i - 6):i + 1]); bad[k] += 1; ex.setdefault(k, u[max(0, i - 20):i + 10])
     return bad, ex
 
 
@@ -80,6 +80,10 @@ if __name__ == '__main__':
             P(f'- 영어 듣기: 대본 해석 {sum(1 for x in L if x.get("rd")):,}문항, 선택지 뜻 {sum(1 for x in L if x.get("ck")):,}문항')
             P(f'- 영어 읽기: 문장별 해석 {sum(1 for x in D if x.get("rd")):,}문항, 낱말 {sum(1 for x in D if x.get("vo")):,}문항, 선택지 뜻 {sum(1 for x in D if x.get("ck")):,}문항')
             P(f'- 영어 읽기 오답의 까닭에 글의 문장을 옮긴 곳: {sum(bool(re.search("글(에는|에) “.+”라", w)) for x in D for w in x["why"]):,}곳')
+    for s in ('soc', 'sci'):
+        X = json.load(open(os.path.join(RAW, f'{s}.json'), encoding='utf8')); explain.run(s, X)
+        P(f'- {NM[s]}: 개념 글 {sum(1 for x in X if x.get("gd")):,}문항({len({x.get("gd") for x in X})}가지), 자료·단서 풀이 {sum(1 for x in X if x.get("rd")):,}문항, 헷갈리기 쉬운 곳 {sum(1 for x in X if x.get("hd")):,}문항')
+        for x in X: allT.update(t for t in [x.get('gd'), x.get('hd'), x['sol'], *x['why'], *(c for r in x.get('rd', []) for c in r)] if t)
     bad, ex = josa(allT); P(''); P(f'## 조사 검사\n- 의심 {len(bad)}가지, {sum(bad.values())}곳')
     open(os.path.join(HERE, '..', 'REPORT.md'), 'w', encoding='utf8').write('\n'.join(R) + '\n')
     print('\n'.join(R)); n = int(sys.argv[1]) if len(sys.argv) > 1 else 60

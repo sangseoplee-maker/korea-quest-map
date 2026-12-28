@@ -128,7 +128,7 @@ def kor(X):
 def math(X):
     """유형마다 ‘왜 이렇게 풀까’ 글(gd)을 붙인다. 글은 math_gd.txt: 물음에 맞는 정규식(?…)이 먼저, 없으면 ‘기억할 것’이 같거나 가장 비슷한 글"""
     R, K, n = {}, {}, 0
-    for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'math_gd.txt'), encoding='utf8'):
+    for l in open(os.path.join(HERE, 'math_gd.txt'), encoding='utf8'):
         if l[0] == '#': continue
         t, k, g = l.rstrip('\n').split('\t')
         if k[0] == '?': R.setdefault(t, []).append((re.compile(k[1:]), g))
@@ -144,7 +144,101 @@ def math(X):
     return n
 
 
-FN = dict(eng=eng, kor=kor, math=math)
+def exdata(f):
+    """data_ex.txt(사회)·sci_ex.txt(과학): 자료 문항 틀마다 개념 글(gd)·자료 읽는 법(rd)·헷갈리기 쉬운 곳(hd)·이름마다의 풀이(nm). 정규식이 있는 글이 먼저다"""
+    D, c = {}, None
+    for l in open(os.path.join(HERE, f), encoding='utf8'):
+        l = l.rstrip('\n')
+        if l[:2] == '# ' or not l: continue
+        if l[:3] == '## ': c = dict(re=None, gd='', rd=[], hd='', nm={}); D.setdefault(l[3:], []).append(c)
+        elif l[0] == '?': c['re'] = re.compile(l[2:])
+        elif l[0] == '@': c['gd'] = l[2:]
+        elif l[0] == 'r': c['rd'].append(l[2:].split('|', 1))
+        elif l[0] == '=': k, v = l[2:].split('|', 1); c['nm'][k] = v
+        elif l[0] == '!': c['hd'] = l[2:]
+    return D
+
+
+def asof(x):
+    """자료에 나온 (가)·(나)나 A·B가 무엇인지 [표지, 이름, 덧붙일 말]"""
+    t, P = x['tpl'], re.findall(r'<p>\((.)\) (.+?)\.</p>', x.get('pas') or '')
+    if t == 's_climate':
+        two = re.match(r's_climate_(.+?)-(.+?)_', x['fam']).groups(); s = ' '.join(x['why']) + x['sol']; hit = next((l, n) for l in 'AB' for n in two if f'{l}는 {n}이다' in s)
+        oth = two[1 - two.index(hit[1])]; return sorted([(*hit, ''), ('AB'.replace(hit[0], ''), oth, '')])
+    if t == 's_hazard':
+        from soc2 import HZ
+        return [(f'({l})', next(n for n, h in HZ.items() if h['a'] in a), '') for l, a in re.findall(r'\((가|나)\)는 (.+?)\.', x['pas'])]
+    if t == 's_rightcase':
+        from soc2 import CASES
+        return [(f'({l})', next(r for c, r, _ in CASES if c == a), '') for l, a in P]
+    if t == 's_lens':
+        from soc2 import TOPIC, VIEWP
+        V = {q: VIEWP[i] + ' 관점' for T in TOPIC.values() for i, q in enumerate(T)}; return [(l, V[q], '') for l, q in re.findall(r'<td>(.)</td><td>(.+?)</td>', x['fig'])]
+    if t == 's_faith':
+        R = [re.findall(r'<td>(.+?)</td>', r) for r in re.findall(r'<tr>(.+?)</tr>', x['fig'])]; R = [r for r in R if len(r) == 4 and re.search('교$', r[0])]; V = lambda s: int(s) if s.isdigit() else 0
+        return [(f'{l}국', *(lambda m: (m[0], f'{m[0]} 신자가 {m[i + 1]}%로 가장 많다. '))(max(R, key=lambda r: V(r[i + 1])))) for i, l in enumerate('ABC')]
+
+
+def data(X, f='sci_ex.txt'):
+    """사회의 자료 문항과 과학 문항(s_*)에 개념·자료 읽는 법·헷갈리기 쉬운 곳을 붙인다"""
+    D, n = exdata(f), 0
+    for x in X:
+        B = D.get(x['tpl'])
+        if not B: continue
+        z = f"{x['q']} ¦ {x['key']} ¦ {x.get('pas') or ''}"; c = next((b for b in B if not b['re'] or b['re'].search(z)), None)
+        if not c: continue
+        x['gd'], x['rd'] = c['gd'], ([[l, h + c['nm'][m], m] for l, m, h in asof(x)] if c['nm'] else []) + [list(r) for r in c['rd']]; n += 1
+        if c['hd']: x['hd'] = c['hd']
+        if not x['rd']: del x['rd']
+    return n
+
+
+def soc(X):
+    """사회: 자료 문항은 data(), 개념 문항은 soc_ex.txt로 단서 풀이(rd)·개념들의 차이(gd)를 붙이고, 선택지 까닭은 ‘왜 그 개념의 특징인지’로 바꾼다"""
+    from core import J
+    from soc_db import GROUPS
+    E, g = {}, None
+    for l in open(os.path.join(HERE, 'soc_ex.txt'), encoding='utf8'):
+        l = l.rstrip('\n')
+        if l[:2] == '# ' or not l: continue
+        if l[:3] == '## ': g = E[l[3:]] = dict(gd='', m={})
+        elif l[0] == '@': g['gd'] = l[2:]
+        elif l[0] == '=': c = g['m'][l[2:]] = dict(e='', c=[], a=[])
+        elif l[0] == 'e': c['e'] = l[2:]
+        elif l[0] == 'c': c['c'].append(l[2:].split('|', 1))
+        elif l[0] == 'a': c['a'].append(l[2:])
+    K = {(gi, m): d['k'] if d['k'].endswith('.') else J(d['k'], '을/를') + ' 뜻한다.' for gi, D in GROUPS.items() for m, d in D['m'].items()}
+    AT = {c: (gi, m, i) for gi, D in GROUPS.items() for m, d in D['m'].items() for i, c in enumerate(d['c'])}
+    clue = lambda k: J(f'“{k}”', '이라는/라는') + ' 말을 눈여겨본다.'; n = data(X, 'data_ex.txt')
+    for x in X:
+        if not x['tpl'].startswith('c_'): continue
+        P = [re.match(r'(?:(\([가-다]\)|[갑을병]|[ABC])(?::| ) ?)?(.+)$', p).groups() for p in re.findall(r'<p>(.+?)</p>', x['pas'])]
+        P = [(l if c in AT else '', c if c in AT else f'{l} {c}') for l, c in P]; H = [(l, *AT[c]) for l, c in P]; gs = list(dict.fromkeys(h[1] for h in H)); kind = x['tpl'].rsplit('_', 1)[1]
+        x['gd'] = '\n'.join(E[gi]['gd'] for gi in gs); x['rd'] = []
+        for l, gi, m, i in H: k, w = E[gi]['m'][m]['c'][i]; x['rd'].append([l or ('주장' if GROUPS[gi].get('who') == 'thinker' else '자료'), f'{clue(k)} {w} {E[gi]["m"][m]["e"]}', m])
+        S = []
+        for l, gi, m, i in H:
+            is_ = [f'{J(l, "은/는")} {m}이다.', f'{J(l, "은/는")} {J(m, "과/와")} 관련된다.'] if l else []
+            k, w = E[gi]['m'][m]['c'][i]
+            for s in is_:
+                for a, r in zip(GROUPS[gi]['m'][m]['a'], E[gi]['m'][m]['a']): S.append((f'{s} {J(m, "은/는")} {a}.', f'{s} {J(m, "은/는")} {a}. {r}'))
+                for m2, d in GROUPS[gi]['m'].items():
+                    if m2 != m: S += [(f'“{a}”는 {m2}에 대한 설명이다. {s} {K[(gi, m)]}', f'“{a}”는 {m2}에 대한 설명이다. {r} {s[:-2] + "므로" if s.endswith("이다.") else s[:-3] + "되므로"} 맞지 않는다.') for a, r in zip(d['a'], E[gi]['m'][m2]['a'])]
+            if kind == 'match': S += [(f'{J(m2, "이/가")} 아니라 {m}이다. {K[(gi, m)]}', f'{J(m2, "이/가")} 아니라 {m}이다. {l}의 {clue(k)} {w}') for m2 in GROUPS[gi]['m']]
+        def sub(t):
+            for a, b in S: t = t.replace(a, b)
+            return t
+        if kind == 'which':
+            _, gi, m, i = H[0]; k, w = E[gi]['m'][m]['c'][i]; own = f'{clue(k)} {w}'
+            for j, c in enumerate(x['ch']):
+                if j == x['ans']: x['why'][j] = x['sol'] = f'{own} {K[(gi, m)]}'
+                else: x['why'][j] = f'{x["why"][j]} {J(c, "이라면/라면")} “{E[gi]["m"][c]["c"][0][0]}” 같은 말이 나온다.'
+        else: x['why'] = [sub(w) for w in x['why']]; x['sol'] = sub(x['sol'])
+        n += 1
+    return n
+
+
+FN = dict(eng=eng, kor=kor, math=math, soc=soc, sci=data)
 
 
 def run(s, X):

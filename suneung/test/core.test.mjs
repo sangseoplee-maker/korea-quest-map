@@ -174,6 +174,20 @@ test('강의 대본: 5단계이고 길이가 알맞으며 기호가 남지 않�
   console.log(`   강의 ${n}개 가운데 450~650자 안팎 ${(mid / n * 100).toFixed(1)}%`); assert(mid / n > 0.93); assert.deepEqual(bad.slice(0, 5), []);
 });
 // ── 미니테스트·실력 맞춤 테스트 ─────────
+test('사회·과학 해설: 모든 문항에 개념 글과 자료 풀이가 있고, 눈여겨보라는 말은 그 문항의 글에 있다', () => {
+  const un = (v) => v.replace(/<[^>]+>/g, ''), kinds = { soc: new Set(), sci: new Set() }; let n = 0, clue = 0;
+  for (const s of ['soc', 'sci']) for (const g of [1, 2, 3]) metas[s + g].size.forEach((_, c) => {
+    const a = J(`a-${s}${g}-${c}.json`), q = J(`q-${s}${g}-${c}.json`);
+    a.I.forEach((y, k) => {
+      if (y.st) return; // 킬러 문항은 단계별 풀이가 따로 있다
+      n++; const x = q.I[k], gd = a.S[y.gd]; assert(gd && gd.length >= 50, y.id); kinds[s].add(gd); assert(y.rd?.length, `${y.id} 자료 풀이`);
+      const R = y.rd.map((r) => r.map((v) => a.S[v])); for (const t of [gd, y.hd != null ? a.S[y.hd] : '', ...R.flat()]) assert(!/undefined|None|\$|[{}]/.test(t), t);
+      const all = un([x.pas, x.fig, x.box, x.q].filter((v) => v != null).map((v) => (typeof v === 'number' ? q.S[v] : JSON.stringify(v))).join(' '));
+      for (const [, t] of R) for (const [, w] of t.matchAll(/“([^”]+)”(?:이)?라는 말을 눈여겨본다/g)) { clue++; assert(all.includes(w), `${y.id}: ${w} / ${all.slice(0, 200)}`); }
+    });
+  });
+  assert.equal(n, 2941 * 2); assert(clue > 2000, clue); assert(kinds.soc.size >= 80 && kinds.sci.size >= 190, `${kinds.soc.size} ${kinds.sci.size}`);
+});
 const part = (s, g, sc = {}, seen = {}) => ({ s, meta: metas[s + g], sc, seen, used: new Set(), level: 3 });
 test('수학 해설: 모든 문항에 ‘왜 이렇게 풀까’가 있고 수식 표기가 깨지지 않는다', () => {
   const katex = createRequire(import.meta.url)('../app/vendor/katex/katex.min.js'), seen = new Set(), bad = []; let n = 0;
