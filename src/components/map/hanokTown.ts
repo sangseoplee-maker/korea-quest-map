@@ -472,6 +472,14 @@ function toBlocks(pl: Plan, rnd: () => number, streetEnd: (x: number, z: number)
       }
       if (b.ends[e] === "cut") b.free[e] = [false, false];
     }
+    // 파묻힌 끝이라도 제 마루가 옆 지붕보다 높이 솟으면 박공으로 막음 (뚫려 보이지 않게)
+    for (const e of [0, 1] as const) {
+      if (b.ends[e] !== "cut") continue;
+      const [x, z] = tmp.xz(b, (e ? 1 : -1) * (b.L - 0.02), 0);
+      let m = NONE;
+      for (const o of bl) if (o !== b) m = Math.max(m, tmp.at(o, ...tmp.loc(o, x, z))[0]);
+      if (tmp.prof(b.B) > m + 0.12) b.ends[e] = "gable";
+    }
     b.n = Math.max(2, Math.round((2 * b.L) / PITCH));
     const pit = (2 * b.L) / b.n;
     for (const e of [0, 1] as const) b.g[e] = Math.max(2, Math.round(Math.min(1.25, b.B * 0.46) / pit)) * pit;
@@ -952,12 +960,13 @@ function roofBlock(A: Record<string, Acc>, R: Roof, b: Block, k: number, lod: Lo
       const mid = (t0 + t1) / 2, tn = tone * (0.9 + 0.2 * rnd());
       // 바닥(암키와)
       const G = lod === 2 ? A.far : A.bed, uv = (t: number, d: number) => (lod === 2 ? [(t + half) / p / 2, d / LAP] : [(t + half) / p, d / LAP]);
-      // 통째로 가려진 줄은 건너뜀
-      const probe = [0.02, 0.5, 0.98].map((q) => {
-        const d = q * Math.max(r0, r1) * 0.98, m = at(mid, Math.min(d, Math.max(0.01, reach(f, e, mid, 1))));
-        return R.hid(k, m[0], m[2], m[1], f);
-      });
-      if (!(probe[0] && probe[1] && probe[2])) {
+      // 통째로 가려진 줄은 건너뜀 (한 군데라도 보이면 그림)
+      let seen = false;
+      for (const [t, r] of [[mid, (r0 + r1) / 2], [t0 + 0.02, r0], [t1 - 0.02, r1]]) for (let q = 0; q < 6 && !seen && r > 0.02; q++) {
+        const m = at(t, Math.max(0.01, (r * 0.98 * q) / 5));
+        if (!R.hid(k, m[0], m[2], m[1], f)) seen = true;
+      }
+      if (seen) {
         // 처마에서 같은 거리마다 꺾음 (이웃한 판과 휘어진 면이 어긋나지 않게)
         for (let j = 0; j < segs && lv[j] < Math.max(r0, r1) - 1e-3; j++) {
           const a0 = Math.min(r0, lv[j]), a1 = Math.min(r1, lv[j]), b0 = Math.min(r0, lv[j + 1]), b1 = Math.min(r1, lv[j + 1]);
