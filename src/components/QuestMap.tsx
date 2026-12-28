@@ -153,6 +153,7 @@ const WalkMap = dynamic(() => import("./WalkHud").then((m) => m.WalkMap), { ssr:
 const WalkPick = dynamic(() => import("./WalkHud").then((m) => m.WalkPick), { ssr: false });
 const WalkTalk = dynamic(() => import("./WalkTalk").then((m) => m.WalkTalk), { ssr: false }); // 거리 사람에게 말 걸기
 const WalkGoal = dynamic(() => import("./WalkTalk").then((m) => m.WalkGoal), { ssr: false });
+const FlyPad = dynamic(() => import("./FlyPad"), { ssr: false }); // 걸어보기에서 날기
 const WalkStart = dynamic(() => import("./WalkPad").then((m) => m.WalkStart), { ssr: false });
 const WalkNext = dynamic(() => import("./WalkPad").then((m) => m.WalkNext), { ssr: false });
 const VIEW_ORDER: ViewMode[] = ["dio", "iso", "bird", "anim"]; // 디오라마가 기본(맨 앞), 미니어처는 디오라마로 대신함
@@ -381,10 +382,11 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const [kindPick, setKind] = useState<{ cat: CatFilter; id: string } | null>(null); // 요리 종류 칩: 고른 칸(먹거리·카페)에서만
   const kind = kindPick?.cat === cat ? kindPick.id : null;
   const [sel, setSel] = useState<Pin | null>(null);
+  const [flying, setFlying] = useState(false); // 걸어보기에서 나는 중
   const [walking, setWalking] = useState(false); // 디오라마 보기: 골목 걷기 (거리 높이 3인칭)
   const [streetLoad, setStreetLoad] = useState<number | null>(null); // 걸어보기 거리를 준비하는 중 0~1 (null = 다 됨)
-  const [walkEdge, setWalkEdge] = useState<{ id: string; lat: number; lon: number; face: number } | null>(null); // 지도 끝 → 이웃 지역
-  const walkNext = useRef<{ lat: number; lon: number; face?: number; look?: boolean; market?: boolean } | null>(null); // 이어 걷기: 새 지역이 뜨면 이 자리에서 걷기 시작
+  const [walkEdge, setWalkEdge] = useState<{ id: string; lat: number; lon: number; face: number; fly?: number } | null>(null); // 지도 끝 → 이웃 지역
+  const walkNext = useRef<{ lat: number; lon: number; face?: number; look?: boolean; market?: boolean; fly?: number } | null>(null); // 이어 걷기: 새 지역이 뜨면 이 자리에서 걷기 시작
   const [dist, setDist] = useState<{ id: string; place: { name: string; lat: number; lon: number }; night: boolean } | null>(null);
   const [tour, setTour] = useState<TourPlace[]>([]);
   const [shops, setShops] = useState<{ list: PublicMerchant[]; coupons: Coupon[] }>({ list: [], coupons: [] });
@@ -1072,8 +1074,9 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       c.onStreetFail = () => failRef.current();
       c.onWalkEdge = (p, cur) => {
         const nb = p ? AREAS.find((a) => a.id !== cur && inBbox(p, a.bbox)) : undefined;
-        setWalkEdge(p && nb ? { id: nb.id, lat: p.lat, lon: p.lon, face: p.face } : null);
+        setWalkEdge(p && nb ? { id: nb.id, lat: p.lat, lon: p.lon, face: p.face, fly: p.fly } : null);
       };
+      c.onFly = setFlying;
       c.onDaylight = (d) => setDayF((prev) => (Math.abs(prev - d) > 0.05 ? d : prev));
       c.onTap = () => tapRef.current();
       c.onBearing = (deg) => {
@@ -3738,8 +3741,9 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         <WalkNext
           locale={L}
           name={getArea(walkEdge.id).name[L]}
+          fly={!!walkEdge.fly}
           onGo={() => {
-            walkNext.current = { lat: walkEdge.lat, lon: walkEdge.lon, face: walkEdge.face };
+            walkNext.current = { lat: walkEdge.lat, lon: walkEdge.lon, face: walkEdge.face, fly: walkEdge.fly && Math.max(8, ctrlRef.current?.flyState?.alt ?? walkEdge.fly) };
             setWalkEdge(null);
             setAreaId(walkEdge.id);
           }}
@@ -3758,7 +3762,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           }}
         />
       )}
-      {walking && <WalkPad locale={L} onMove={(x, y, run) => ctrlRef.current?.setWalkInput(x, y, run)} onStop={() => ctrlRef.current?.setWalk(false)} onJump={(on) => ctrlRef.current?.jump(on)} hint={() => ctrlRef.current?.jumpHint ?? 0} hidden={picking || talking || !!sel} slim={!hudOn} />}
+      {walking && <WalkPad locale={L} onMove={(x, y, run) => ctrlRef.current?.setWalkInput(x, y, run)} onStop={() => ctrlRef.current?.setWalk(false)} onJump={(on) => ctrlRef.current?.jump(on)} hint={() => ctrlRef.current?.jumpHint ?? 0} hidden={picking || talking || !!sel} slim={!hudOn} flying={flying} />}
+      {walking && streetLoad === null && <FlyPad locale={L} state={() => ctrlRef.current?.flyState ?? null} hint={() => ctrlRef.current?.flyHint ?? 0} onFly={() => ctrlRef.current?.fly()} onLift={(v) => ctrlRef.current?.setLift(v)} hidden={picking || talking || !!sel} slim={!hudOn} />}
       {walking && streetLoad === null && !sel && panel === "none" && (hudOn || talking) && (
         <WalkTalk
           locale={L}

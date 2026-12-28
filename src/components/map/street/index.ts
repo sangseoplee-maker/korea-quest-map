@@ -35,6 +35,8 @@ import { itemTop, Leap, LEAP, planLeap, SOFT, type Plan, type Terrain } from "./
 import type { Air } from "./air";
 import { Aloft } from "./aloft";
 import { High } from "./high";
+import { CEIL, Flight, type Site, type Sky } from "./flight";
+import { SkyMap } from "./skymap";
 import { KINDS, stepOn, WALK } from "./walkers";
 import { billboardMaterial, crowdDepth, crowdMaterial, objectMaterial, Pool, treeDepth, treeMaterial, mirrorX } from "./kitmat";
 import type { Folk } from "./market/stalls";
@@ -56,6 +58,7 @@ import { buildFences, fenceMaterial, rockMaterial } from "./stonewall";
 import { buildVillage, villageMaterial } from "./village";
 
 export type { Leap } from "./leap";
+export type { Flight } from "./flight";
 /** 말을 걸 수 있는 사람 */
 export interface Talker {
   ped: Ped | null;
@@ -228,6 +231,7 @@ export class StreetWorld {
     goods: MarketAssets | null,
   ) {
     if (lanes) this.h = h = { ...h, data: lanes.data };
+    this.heaven = { top: (x, z) => this.top(x, z), ceil: 0, hw: h.hw - 3, hd: h.hd - 3, site: (x, z, y) => this.landing(x, z, y) };
     holdAssets();
     this.look = isRural(h.area) ? coastLook(cityOf(h.area), h.area.id) : null;
     this.tint = new Tint(h.season);
@@ -604,7 +608,7 @@ export class StreetWorld {
     if (this.market) this.life.solid.push(...this.market.solid);
     this.propHits.push(...this.life.solid);
     const W = this.leafSet();
-    const nearR = this.q >= 2 ? 34 : 52;
+    const nearR = (this.q >= 2 ? 34 : 52) * (1 - 0.8 * Math.min(1, this.alt / 60));
     this.woods(x, z);
     const farT: { i: Item; d: number }[] = [];
     const tree = (i: Item, d: number) => {
@@ -650,7 +654,7 @@ export class StreetWorld {
           c.traverse(() => n++);
           c.userData.streetFar = n > 200 ? 230 : n > 80 ? 420 : 800; // 조각이 많은 모형일수록 가까이서만
         }
-        c.visible = !mapOnly(c) && !(this.market && MARKET_MODELS.some((id) => c.name === `dio:${id}`)) && Math.hypot(b.center.x - x, b.center.z - z) - b.radius < c.userData.streetFar && !this.swaps.some((s) => s.src === c);
+        c.visible = !mapOnly(c) && !(this.market && MARKET_MODELS.some((id) => c.name === `dio:${id}`)) && Math.hypot(b.center.x - x, b.center.z - z) - b.radius < c.userData.streetFar * (1 + Math.min(1.6, this.alt / 40)) && !this.swaps.some((s) => s.src === c);
       }
     for (const s of this.small) s.o.visible = Math.hypot(s.x - x, s.z - z) < s.d + TILE * 0.7;
     // 밤 가로등 8개
@@ -724,6 +728,9 @@ export class StreetWorld {
     }
     this.home.clear();
     this.solid = this.next = null;
+    this.skymap?.dispose();
+    this.skymap = null;
+    this.alt = this.rush = 0;
     this.unswap();
     this.tint.off();
     this.crags.forEach((r, m) => (m.material = r));
@@ -1072,7 +1079,7 @@ export class StreetWorld {
     const s = this.surface(x, z, y);
     if (s.wall) return true;
     if (!s.on && (this.field.building(x, z) >= 0 || (!this.firm && this.field.ghost(x, z)) || this.field.wall(x, z) < 0.3 || !this.field.open(x, z, 0.35, !this.solid))) return true;
-    if (this.solid) {
+    if (this.solid && !s.on) { // 다리 상판에 서 있으면 상판이 바닥
       const h = this.under(x, z, y ?? s.y);
       if (h === -Infinity || this.footKind === 1 || !this.solid.free(x, z, h)) return true;
     }
@@ -1369,10 +1376,106 @@ export class StreetWorld {
   /** 높은 점프 (high.ts) */
   readonly high = new High(this.aloft);
   private own = new Set<THREE.Material>();
+
+  // ───────── 날기 (flight.ts): 부딪힘은 위에서 내려다본 높이(skymap.ts), 내려설 자리는 aloft.ts로
+  private skymap: SkyMap | null = null;
+  private mapped = 0; // 높이 지도를 그렸을 때 지어 둔 것의 수
+  /** 나는 동안 발밑에서 잰 높이와 빠르기 (걷는 동안은 0) */
+  private alt = 0;
+  private rush = 0;
+  private solidOf = new Map<THREE.Object3D, boolean>();
+  /** 날 때 묻는 것들: 자리마다의 높이, 내려설 자리 */
+  readonly heaven: Sky;
+  /** 그 자리에서 가장 높은 겉: 높이 지도 + (아직 못 읽었을 때를 위해) 지도 자료의 땅·건물 */
+  private top(x: number, z: number) {
+    const f = this.field, i = f.building(x, z, true); // 건물 밑 통로도 하늘에서는 막힌 것으로
+    let y = Y0 + this.H(x, z);
+    if (i >= 0) y = Math.max(y, Y0 + f.base(i, this.H) + Math.max(3.4, f.data.b[i][0]));
+    return Math.max(y, this.skymap?.at(x, z) ?? -Infinity);
+  }
+  /** 날기 시작. launched = 이미 떠 있음 */
+  takeoff(p: { x: number; y: number; z: number }, vx: number, vy: number, vz: number, launched: boolean) {
+    this.unhold();
+    this.high.stop();
+    this.skymap ??= new SkyMap(this.h.renderer, this.scene, (mark) => {
+      const go = (o: THREE.Object3D) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) {
+          let k = this.solidOf.get(m);
+          if (k === undefined) this.solidOf.set(m, (k = this.own.has(m.material as THREE.Material) || solidKind(m) >= 0));
+          if (k) mark(m);
+        }
+        for (const c of o.children) go(c);
+      };
+      for (const o of this.aloft.roots) go(o);
+    });
+    this.mapped = -1;
+    this.skymap.keep(p.x, p.z, 0, 0, true);
+    if (!this.heaven.ceil) {
+      // 가장 높은 땅에서 CEIL까지. 더 높은 탑이 있으면 그 위까지
+      let y = 0;
+      for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12; j++) y = Math.max(y, this.h.heightAt((i / 6 - 1) * this.h.hw * 0.98, (j / 6 - 1) * this.h.hd * 0.98));
+      y += CEIL;
+      for (const g of this.home.keys()) for (const c of g.children) if (!mapOnly(c)) y = Math.max(y, Math.min(700, tmpB.setFromObject(c).max.y) + 45);
+      this.heaven.ceil = Y0 + y;
+    }
+    return new Flight(p, vx, vy, vz, this.lead, launched);
+  }
+  /** 나는 동안 매 프레임: 높이 지도를 따라 옮기고, 내려갈 때는 내려설 자리 둘레의 모양을 담음 */
+  soarOn(F: Flight, p: THREE.Vector3) {
+    const n = this.tall.length;
+    this.skymap?.keep(p.x, p.z, F.v.x, F.v.z, n !== this.mapped && (this.mapped < 0 || n - this.mapped > 12 || !this.jobs.length));
+    if (this.skymap && this.mapped !== n) this.mapped = n;
+    if (F.mode === "land" || this.alt < 12) this.aloft.keep(p.x, p.z, F.mode === "land" ? 9 : 2, p.y);
+    return this.heaven;
+  }
+  /** 내려섬: 지붕이면 지붕 걷기로 이어 줌 */
+  alightAt(S: Site) {
+    this.unhold();
+    if (S.roof) this.high.perch(S);
+    this.alt = this.rush = 0;
+    this.propsAt.set(1e9, 0);
+  }
+  /** (x, z)에서 가장 가까운 내려설 자리: 하늘이 트인 땅이나 판판한 지붕 */
+  private landing(x: number, z: number, y: number): Site | null | undefined {
+    const a = this.aloft;
+    if (!a.ready(x, z) || (this.firm && !(this.solid && Math.hypot(this.solid.x - x, this.solid.z - z) < 34))) return undefined;
+    const flat = (px: number, pz: number, f: number) => {
+      let wide = 0;
+      for (let k = 0; k < 8; k++) {
+        const c = Math.cos(k * 0.7854), s = Math.sin(k * 0.7854);
+        if (!(Math.abs(a.floor(px + c * 0.5, pz + s * 0.5, f) - f) < 0.24)) return false;
+        if (Math.abs(a.floor(px + c * 1.05, pz + s * 1.05, f) - f) < 0.3) wide++;
+      }
+      return wide > 4 && a.free(px, pz, f);
+    };
+    for (const r of [0, 0.5, 1, 1.6, 2.4, 3.4, 4.6, 6, 8, 11, 15, 20, 26, 32])
+      for (let k = 0, n = r ? (r < 3 ? 8 : 14) : 1; k < n; k++) {
+        const px = x + Math.cos((k / n) * 6.2832 + r) * r, pz = z + Math.sin((k / n) * 6.2832 + r) * r;
+        if (Math.abs(px) > this.h.hw - 6 || Math.abs(pz) > this.h.hd - 6) continue;
+        const h = this.top(px, pz);
+        if (h > y + 1.5) continue; // 나보다 높은 곳으로는 안 감
+        const f = a.floor(px, pz, h + 0.3);
+        if (f === -Infinity || f < h - 0.8) continue; // 물이거나, 그 위에 덮인 것이 있음
+        if (a.grounded(px, pz, f)) {
+          const q = a.spot(px, pz, f + 0.1, 0);
+          if (q) return { x: px, y: q[1], z: pz, roof: false };
+        } else if (flat(px, pz, f)) return { x: px, y: f, z: pz, roof: true };
+      }
+    // 둘레 32m가 다 물이면 가장 가까운 땅 (거기까지 날아가 다시 찾음)
+    for (let r = 36; r <= 120; r += 6)
+      for (let k = 0; k < 24; k++) {
+        const px = x + Math.cos(k * 0.2618) * r, pz = z + Math.sin(k * 0.2618) * r;
+        if (Math.abs(px) < this.h.hw - 10 && Math.abs(pz) < this.h.hd - 10 && this.field.land(px, pz, false) > 5 && this.field.building(px, pz, true) < 0 && this.top(px, pz) < y) return { x: px, y: this.top(px, pz), z: pz, roof: false, far: true };
+      }
+    return null;
+  }
   /** 높이 떠 있을 때 바로 아래 바닥에 비추는 동그라미 (내려설 곳이 보이게) */
   private spotMark: THREE.Mesh | null = null;
-  private markSpot(p: { x: number; y: number; z: number }) {
-    const h = this.high, up = h.on && h.fly ? p.y - h.under : 0;
+  private markSpot(p: { x: number; y: number; z: number }, F?: Flight | null) {
+    // 나는 동안: 내려가는 중이면 정한 자리에, 낮게 떠 있으면 바로 아래에
+    const h = this.high, S = F?.up ? (F.site ?? (F.agl < 70 ? { x: p.x, y: F.ground, z: p.z } : null)) : null;
+    const on = S ?? { x: p.x, y: h.under, z: p.z }, up = S || (h.on && h.fly) ? p.y - on.y : 0;
     if (!this.spotMark) {
       if (up < 1) return;
       const m = new THREE.MeshBasicMaterial({ color: 0x0b0f16, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
@@ -1382,7 +1485,7 @@ export class StreetWorld {
     }
     const o = this.spotMark, k = Math.min(1, Math.max(0, (up - 0.8) / 2.5));
     o.visible = k > 0;
-    o.position.set(p.x, h.under + 0.04, p.z);
+    o.position.set(on.x, on.y + 0.04, on.z);
     o.scale.setScalar(1 + up * 0.06);
     (o.material as THREE.MeshBasicMaterial).opacity = 0.5 * k;
   }
@@ -1436,18 +1539,19 @@ export class StreetWorld {
 
   // ───────── 프레임
   /** foot = 발밑 땅 높이 (점프해 떠 있으면 y와 다름), air = 공중 몸짓 */
-  update(t: number, dt: number, p: { x: number; y: number; z: number; face: number; speed: number; camYaw: number; hide?: boolean; foot?: number; air?: Air | null; rise?: number }, cam: THREE.PerspectiveCamera) {
+  update(t: number, dt: number, p: { x: number; y: number; z: number; face: number; speed: number; camYaw: number; hide?: boolean; foot?: number; air?: Air | null; rise?: number; fly?: Flight | null }, cam: THREE.PerspectiveCamera) {
     this.t0 += dt;
     U.uTime.value = t;
-    if (this.firm) this.solids(p.x, p.z, this.solid ? 2.5 : 8);
-    this.stand.x = p.x;
+    const F = p.fly, alt = (this.alt = F ? Math.max(0, F.agl) : 0), rush = (this.rush = F ? F.speed : 0);
+    if (this.firm && alt < 60) this.solids(p.x, p.z, F?.mode === "land" ? 7 : this.solid ? 2.5 : 8);
+    this.stand.x = F?.up ? 1e9 : p.x;
     this.stand.y = p.foot ?? p.y;
     this.stand.z = p.z;
     this.fences(p.x, p.z, 3);
-    this.nearGround(p.x, p.z, this.hurry ? 40 : 4);
-    this.work(p.x, p.z, this.hurry ? 60 : this.t0 < 1 ? 14 : 4);
+    if (alt < 45 || F?.mode === "land") this.nearGround(p.x, p.z, this.hurry ? 40 : 4); // 높이 뜨면 촘촘한 땅은 안 보임
+    this.work(p.x, p.z, this.hurry ? 60 : this.t0 < 1 ? 14 : F ? 7 : 4);
     if (!this.far) this.bakeTrees();
-    if (Math.hypot(this.propsAt.x - p.x, this.propsAt.y - p.z) > 7 || (this.jobs.length && this.built.walls !== this.lastWalls)) {
+    if (Math.hypot(this.propsAt.x - p.x, this.propsAt.y - p.z) > 7 + alt * 0.12 + rush * 0.3 || (this.jobs.length && this.built.walls !== this.lastWalls)) {
       this.lastWalls = this.built.walls;
       this.fillProps(p.x, p.z);
     }
@@ -1478,17 +1582,18 @@ export class StreetWorld {
     this.life.reach = mk ? 46 : 88;
     this.life.shadow(!mk || !this.market!.covered(p.x, p.z));
     this.life.maxPeds = (mk ? [96, 72, 50, 32] : [120, 90, 64, 44])[Math.min(3, this.q)];
+    if (alt > 30) this.life.maxPeds = Math.round(this.life.maxPeds * (alt > 70 ? 0.2 : 0.5)); // 높은 데서는 사람이 점으로 보임
     this.life.umbrella = U.uWet.value > 0.5;
     this.life.maxCars = [36, 28, 20, 14][Math.min(3, this.q)];
     const me = this.human;
     if (me) {
       me.gait.rise = p.rise ?? 0;
       const roof = this.high.on && !this.high.fly;
-      me.update(dt, p, (x, z) => (roof ? Math.max(p.y - 0.4, this.aloft.floor(x, z, p.y)) : this.firm ? this.foot(x, z, p.y + 0.3) : this.floor(x, z, p.y)), this.life.umbrella, this.sunDir);
+      me.update(dt, p, (x, z) => (roof ? Math.max(p.y - 0.4, this.aloft.floor(x, z, p.y)) : this.firm ? this.foot(x, z, p.y + 0.3) : this.floor(x, z, p.y)), this.life.umbrella && !F, this.sunDir);
       const c = Math.cos(p.face), s = Math.sin(p.face), q = me.hand;
-      this.life.held = this.life.umbrella && !p.hide ? [p.x + c * q.x + s * q.z, p.y + q.y - GRIP, p.z - s * q.x + c * q.z, p.face] : null;
+      this.life.held = this.life.umbrella && !p.hide && !F ? [p.x + c * q.x + s * q.z, p.y + q.y - GRIP, p.z - s * q.x + c * q.z, p.face] : null;
     }
-    this.markSpot(p);
+    this.markSpot(p, F);
     this.market?.update(p.x, p.z, cam.position, p.camYaw, this.q);
     this.pickStep(p);
     this.coupons.update(t, dt, p.x, p.z, this.act?.id);
@@ -1506,7 +1611,7 @@ export class StreetWorld {
     this.sky.dome.position.copy(cam.position);
     this.sky.dome.updateMatrixWorld();
     // 둘레 반사: 첫 프레임은 하늘만으로, 그다음 실제 거리까지 찍음. 70m 옮기면 다시
-    const far = this.envAt.distanceTo(cam.position) > 70;
+    const far = !this.alt && this.envAt.distanceTo(cam.position) > 70; // 나는 동안은 다시 찍지 않음
     if (this.envDirty || far) {
       const at = tmpV.set(cam.position.x, cam.position.y + (this.market?.covered(cam.position.x, cam.position.z) ? 15 : 7), cam.position.z); // 시장 지붕 밑이면 지붕 위에서
       const sh = r.shadowMap.autoUpdate;
@@ -1580,7 +1685,8 @@ export class StreetWorld {
     this.post.scale = cap * [1, 0.9, 0.78, 0.68, 0.58][this.q];
     this.post.samples = this.q >= 3 ? 2 : 4;
     this.post.useAO = this.q < 4;
-    const far = [150, 130, 100, 80, 60][this.q];
+    // 높이 뜰수록 그림자를 멀리까지 (안 그러면 도시가 그림자 없이 떠 보임)
+    const far = Math.round(([150, 130, 100, 80, 60][this.q] + Math.min(300, this.alt * 2.2)) / 10) * 10;
     if (this.sun.shadow.camera.far !== far) this.sun.shadow.camera.far = far;
   }
   private good = 0;

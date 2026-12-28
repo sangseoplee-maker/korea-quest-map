@@ -87,6 +87,12 @@ export class High {
       this.top = Math.min(this.top, this.y + (CUT * CUT) / (2 * RISE));
     }
   }
+  /** 이미 지붕 위에 내려서 있음 (날아서 옴): 여기서부터 걷기 */
+  perch(p: P) {
+    this.stop();
+    this.on = true;
+    this.under = this.cam = this.y = p.y;
+  }
   stop() {
     this.on = this.fly = this.held = false;
     this.air.w = this.air.dip = 0;

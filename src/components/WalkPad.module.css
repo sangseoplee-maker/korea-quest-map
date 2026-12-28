@@ -64,6 +64,10 @@
   color: #fff;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
 }
+/* 나는 동안엔 오른쪽 단추가 두 줄이라 더 비켜 */
+.hintFly {
+  max-width: min(420px, calc(100vw - 190px));
+}
 /* 점프: 오른손 엄지 자리 (☰·내 위치 단추 바로 위) */
 .jump {
   position: absolute;

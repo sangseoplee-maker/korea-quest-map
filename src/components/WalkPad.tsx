@@ -5,7 +5,9 @@ import s from "./WalkPad.module.css";
 
 type L = "ko" | "en" | "zh" | "ja";
 const T = {
-  hint: { ko: "끌면 둘러보기 · 화면을 톡 누르면 메뉴 숨기기 · PC: WASD/화살표, Shift 달리기, Space 점프, Esc 끝", en: "Drag to look around · Tap the screen to hide menus · PC: WASD/arrows, Shift run, Space jump, Esc exit", zh: "拖动环顾 · 点一下画面隐藏菜单 · 电脑: WASD/方向键, Shift 跑步, 空格 跳跃, Esc 结束", ja: "ドラッグで見回す · 画面をタップでメニューを隠す · PC: WASD/矢印, Shiftで走る, Spaceでジャンプ, Escで終了" },
+  hint: { ko: "끌면 둘러보기 · 화면을 톡 누르면 메뉴 숨기기 · PC: WASD/화살표, Shift 달리기, Space 점프, F 날기, Esc 끝", en: "Drag to look around · Tap the screen to hide menus · PC: WASD/arrows, Shift run, Space jump, F fly, Esc exit", zh: "拖动环顾 · 点一下画面隐藏菜单 · 电脑: WASD/方向键, Shift 跑步, 空格 跳跃, F 飞行, Esc 结束", ja: "ドラッグで見回す · 画面をタップでメニューを隠す · PC: WASD/矢印, Shiftで走る, Spaceでジャンプ, Fで飛ぶ, Escで終了" },
+  fly: { ko: "조이스틱으로 방향, 오른쪽 단추로 높이 · PC: WASD, E 위로, Q 아래로, Shift 빠르게, F 착륙", en: "Joystick to steer, right buttons for height · PC: WASD, E up, Q down, Shift faster, F land", zh: "摇杆控制方向，右侧按钮控制高度 · 电脑: WASD, E 上升, Q 下降, Shift 加速, F 降落", ja: "スティックで方向、右のボタンで高さ · PC: WASD, Eで上昇, Qで下降, Shiftで速く, Fで着陸" },
+  fast: { ko: "빠르게", en: "Faster", zh: "加速", ja: "速く" },
   run: { ko: "달리기", en: "Run", zh: "跑步", ja: "走る" },
   jump: { ko: "점프", en: "Jump", zh: "跳跃", ja: "ジャンプ" },
   over: { ko: "뛰어넘기", en: "Leap over", zh: "跃过", ja: "飛び越える" },
@@ -14,7 +16,7 @@ const T = {
 };
 
 /** 골목 걷기 조작판: 왼쪽 아래 조이스틱(손가락으로 밀기) + 달리기 + 끝, 오른쪽 아래 점프. slim = 메뉴를 숨긴 동안 (조이스틱·달리기·점프만 옅게) */
-export default function WalkPad({ locale, onMove, onStop, onJump, hint, hidden, slim }: { locale: L; onMove: (x: number, y: number, run: boolean) => void; onStop: () => void; onJump: (on: boolean) => void; hint: () => 0 | 1 | 2; hidden?: boolean; slim?: boolean }) {
+export default function WalkPad({ locale, onMove, onStop, onJump, hint, hidden, slim, flying }: { locale: L; onMove: (x: number, y: number, run: boolean) => void; onStop: () => void; onJump: (on: boolean) => void; hint: () => 0 | 1 | 2; hidden?: boolean; slim?: boolean; flying?: boolean }) {
   const base = useRef<HTMLDivElement>(null);
   const [knob, setKnob] = useState<[number, number]>([0, 0]);
   const [run, setRun] = useState(false);
@@ -42,7 +44,7 @@ export default function WalkPad({ locale, onMove, onStop, onJump, hint, hidden, 
 
   return (
     <>
-    <JumpBtn locale={locale} onJump={onJump} hint={hint} hidden={hidden} slim={slim} />
+    {!flying && <JumpBtn locale={locale} onJump={onJump} hint={hint} hidden={hidden} slim={slim} />}
     <div className={`${s.wrap} ${slim ? s.slim : ""}`} style={hidden ? { visibility: "hidden" } : undefined}>
       <div
         ref={base}
@@ -67,7 +69,7 @@ export default function WalkPad({ locale, onMove, onStop, onJump, hint, hidden, 
             onMove(knob[0] / R, -knob[1] / R, !run);
           }}
         >
-          🏃 {T.run[locale]}
+          {flying ? "💨" : "🏃"} {T[flying ? "fast" : "run"][locale]}
         </button>
         {!slim && (
           <button className={s.btn} onClick={onStop}>
@@ -75,7 +77,7 @@ export default function WalkPad({ locale, onMove, onStop, onJump, hint, hidden, 
           </button>
         )}
       </div>
-      {!slim && <p className={s.hint}>{T.hint[locale]}</p>}
+      {!slim && <p className={`${s.hint} ${flying ? s.hintFly : ""}`}>{T[flying ? "fly" : "hint"][locale]}</p>}
     </div>
     </>
   );
@@ -139,11 +141,12 @@ export function WalkStart({ locale, onStart }: { locale: L; onStart: () => void 
 }
 
 const NEXT = { ko: (n: string) => `→ ${josaRo(n)} 계속 걷기`, en: (n: string) => `→ Keep walking to ${n}`, zh: (n: string) => `→ 继续走到${n}`, ja: (n: string) => `→ ${n}へ歩き続ける` };
-/** 걷다가 지도 끝에 닿았을 때: 이웃 지역으로 이어 걷기 */
-export function WalkNext({ locale, name, onGo }: { locale: L; name: string; onGo: () => void }) {
+const NEXT_FLY = { ko: (n: string) => `→ ${josaRo(n)} 계속 날기`, en: (n: string) => `→ Keep flying to ${n}`, zh: (n: string) => `→ 继续飞往${n}`, ja: (n: string) => `→ ${n}へ飛び続ける` };
+/** 걷거나 날다가 지도 끝에 닿았을 때: 이웃 지역으로 이어 가기 */
+export function WalkNext({ locale, name, fly, onGo }: { locale: L; name: string; fly?: boolean; onGo: () => void }) {
   return (
     <button className={`${s.start} ${s.next}`} onClick={onGo}>
-      {NEXT[locale](name)}
+      {(fly ? NEXT_FLY : NEXT)[locale](name)}
     </button>
   );
 }
