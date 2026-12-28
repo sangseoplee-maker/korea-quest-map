@@ -226,6 +226,7 @@ export class High {
       a.w = sm(0, 0.12, this.t) * (1 - 0.35 * (1 - sm(0, 0.09, left)));
       a.dip = 0.2 * (1 - sm(0, 0.1, this.t));
       this.cam += (p.y - this.cam) * Math.min(1, dt * 16);
+      this.cam = Math.min(p.y + 0.3, Math.max(p.y - 0.6, this.cam)); // 빨리 떨어질 때도 화면 밖으로 안 벗어나게
       return;
     }
     this.down += dt;
