@@ -1,8 +1,8 @@
 {
- "at": "2026-12-28T05:39:47.305Z",
+ "at": "2026-12-28T05:43:13.390Z",
  "osm": "2779개 받음",
  "translator": "없음 (저장된 번역만)",
- "kept": 1267,
+ "kept": 1256,
  "byArea": {
   "gyeongbok": 45,
   "jongno": 45,
@@ -14,7 +14,7 @@
   "yeouido": 36,
   "yongsan": 45,
   "sac": 10,
-  "olympic": 10,
+  "olympic": 8,
   "inwangsan": 45,
   "bukhansan": 23,
   "eunpyeong": 9,
@@ -22,7 +22,7 @@
   "ttukseom": 13,
   "mangwon": 45,
   "coex": 37,
-  "haebangchon": 10,
+  "haebangchon": 5,
   "cheongdam": 45,
   "hannam": 8,
   "jamwon": 9,
@@ -33,7 +33,7 @@
   "haeundae": 18,
   "dalmaji": 10,
   "songjeong": 10,
-  "osiria": 10,
+  "osiria": 6,
   "gwangalli": 13,
   "centum": 10,
   "igidae": 10,
@@ -100,15 +100,15 @@
  },
  "translate": {
   "en": {
-   "waiting": 425,
+   "waiting": 420,
    "done": 0
   },
   "zh": {
-   "waiting": 425,
+   "waiting": 420,
    "done": 0
   },
   "ja": {
-   "waiting": 425,
+   "waiting": 420,
    "done": 0
   }
  },
@@ -286,9 +286,7 @@
    "티피와이보사노바커피로스터스 / TPY Bossa Nova Coffee Roasters",
    "기투커피로스터스 / Gitu Coffee Roasters",
    "온온커피(溫穩) / Onon Coffee",
-   "애크로매틱커피파트너스 / Achromatic Coffee Partners",
-   "카페소피아 / Cafe Sophia",
-   "우분트커피룸 / Ubuntu Coffee Room"
+   "애크로매틱커피파트너스 / Achromatic Coffee Partners"
   ],
   "inwangsan": [
    "클럽 에스프레소 / Club Espresso",
@@ -345,7 +343,7 @@
    "파크카페 / Park Cafe",
    "스탠딩커피 / Standing Coffee",
    "공간커피 / Gonggan Coffee",
-   "인텔리젠시아커피강남 / Intellijensia Coffee Gangnam"
+   "인텔리젠시아커피강남 / Intelligentsia Coffee Gangnam"
   ],
   "ttukseom": [
    "카페온 / Cafe On",
@@ -401,12 +399,7 @@
    "오랑오랑 / Orang Orang",
    "빌라커피바 / Villa Coffee Bar",
    "널담은공간 / Space That Holds You",
-   "카페올리버 / Cafe Oliver",
-   "로미스베이커리 / Romi's Bakery",
-   "콩밭커피로스터 / Kongbat Coffee Roaster",
-   "베이커리오월의종 / Bakery May Bell (Owol-ui Jong)",
-   "쌀람베이커리 / Salam Bakery",
-   "히트커피로스터스이태원 / Hit Coffee Roasters Itaewon"
+   "카페올리버 / Cafe Oliver"
   ],
   "cheongdam": [
    "뉴스틸페이퍼커피 newsteelpapercoffee / New Steel Paper Coffee",
@@ -532,14 +525,10 @@
   "osiria": [
    "Kind Uncle / Kind Uncle",
    "스타카토로스터스 / Staccato Roasters",
-   "카페공수 / Cafe Gongsu",
-   "더명인CNF로브커피 / CNF",
+   "더명인CNF로브커피 / The Myeongin CNF Rob Coffee",
    "빵굽 / Ppanggup Bakery",
    "카페아이덴티티 / Cafe Identity",
-   "고영카페 / Goyeong Cafe",
-   "카페로코 / Cafe Loco",
-   "시랑대카페 / Sirangdae Cafe",
-   "더까페오시리아 / Deo Cafe Osiria"
+   "고영카페 / Goyeong Cafe"
   ],
   "gwangalli": [
    "까사 부사노 / Casa Busano",
@@ -639,7 +628,7 @@
    "카페아뽕 / Cafe Appong",
    "커피있집 / Coffee Itjip",
    "감내까페 / Gamnae Cafe",
-   "포스트까페 / Poseuteu Cafe"
+   "포스트까페 / Post Cafe"
   ],
   "songdo": [
    "가온커피 / Gaon Coffee",
@@ -1058,7 +1047,7 @@
   "jeolmul": [
    "돌하르방 카페 / Dolhareubang Cafe",
    "여누카페 / Yeonu Cafe",
-   "방탄카페영포에버 / Bangtan Cafe Yeongpoebeo",
+   "방탄카페영포에버 / Bangtan Cafe Young Forever",
    "숲카페동천 / Forest Cafe Dongcheon"
   ],
   "hamdeok": [
@@ -1072,13 +1061,13 @@
   ]
  },
  "shops": {
-  "file": "소상공인시장진흥공단_상가(상권)정보_20260930.zip",
+  "file": "15083033_20260930.zip",
   "mb": 349,
-  "got": 38,
+  "got": 0,
   "rows": 878336,
   "bad": 0,
   "food": 78467,
-  "took": 44,
+  "took": 4,
   "q": "202609"
  },
  "confirmed": 463,
@@ -1091,9 +1080,7 @@
    "티피와이보사노바커피로스터스 [카페] 송파구 백제고분로51길 7",
    "기투커피로스터스 [카페] 송파구 백제고분로48가길 13",
    "온온커피(溫穩) [카페] 강동구 성내로18길 34",
-   "애크로매틱커피파트너스 [카페] 강동구 성내로14길 37",
-   "카페소피아 [카페] 송파구 양재대로 1222",
-   "우분트커피룸 [카페] 송파구 올림픽로32길 59"
+   "애크로매틱커피파트너스 [카페] 강동구 성내로14길 37"
   ],
   "eunpyeong": [
    "웬디베이커리 [빵/도넛] 은평구 연서로48길 11",
@@ -1113,13 +1100,6 @@
    "스탠딩커피 [카페] 용산구 서빙고로59길 7-4",
    "공간커피 [카페] 서초구 반포대로 287",
    "인텔리젠시아커피강남 [카페] 서초구 신반포로 176"
-  ],
-  "haebangchon": [
-   "로미스베이커리 [카페] 용산구 녹사평대로40길 43-6",
-   "콩밭커피로스터 [카페] 용산구 신흥로 95",
-   "베이커리오월의종 [빵/도넛] 용산구 이태원로49길 24",
-   "쌀람베이커리 [빵/도넛] 용산구 우사단로10길 39",
-   "히트커피로스터스이태원 [카페] 용산구 이태원로 182"
   ],
   "gwangnaru": [
    "그랑프리베이커리 [빵/도넛] 강동구 구천면로34길 37",
@@ -1163,14 +1143,10 @@
   ],
   "osiria": [
    "스타카토로스터스 [카페] 기장군 기장해안로 147",
-   "카페공수 [카페] 기장군 공수해안길 25",
    "더명인CNF로브커피 [카페] 기장군 기장해안로 147",
    "빵굽 [빵/도넛] 기장군 기장해안로 147",
    "카페아이덴티티 [카페] 기장군 동부산관광7로 17",
-   "고영카페 [카페] 기장군 동부산관광7로 17",
-   "카페로코 [카페] 해운대구 송정중앙로36번길 2",
-   "시랑대카페 [카페] 기장군 동부산관광7로 31",
-   "더까페오시리아 [카페] 기장군 동부산관광로 34"
+   "고영카페 [카페] 기장군 동부산관광7로 17"
   ],
   "igidae": [
    "가로등로스터 [카페] 남구 동명로125번길 31",
@@ -1438,7 +1414,6 @@
   "디저트카페 낙타",
   "레커베이크하우스",
   "베이크드뮬란",
-  "인텔리젠시아커피강남",
   "머그포래빗",
   "카베하네커피공방",
   "트키도산",
@@ -1452,8 +1427,6 @@
   "추리문학관",
   "시랑이랑",
   "코랄라니",
-  "더명인CNF로브커피",
-  "더까페오시리아",
   "고래당",
   "라프광안리점",
   "러브얼스",
@@ -1482,7 +1455,6 @@
   "티앤북스 남포점",
   "정원이 있는 카페",
   "콩밭",
-  "포스트까페",
   "타르틀레트",
   "리즈커피클럽",
   "쿠루미과자점",
@@ -1690,7 +1662,6 @@
   "해난디아장 카페",
   "월정리로와",
   "돌하르방 카페",
-  "방탄카페영포에버",
   "귤꽃카페",
   "델문도"
  ]
