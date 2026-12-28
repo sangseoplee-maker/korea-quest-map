@@ -163,10 +163,249 @@ const RAW = `
 넝쿨담쟁이|Neongkul Damjaengi (Ivy)|藤蔓常春藤|ツタの家
 `;
 
+/**
+ * 사람이 고른 식당(src/data/foodPicks.json)의 이름 — 그 가게에만 씀 (같은 상호가 다른 동네에도 있어서)
+ * 한 줄에 "상가정보 상호|영어|중국어|일본어|화면에 보일 한국어 이름(상호가 어색하게 적힌 곳만)"
+ */
+const PICKED = `
+잡방|Ikseon Jabbang|益善杂房|益善チャッパン|익선잡방
+고가빈커리하우스|Goga Bin Curry House|高家Bin咖喱屋|コガビン カレーハウス
+멜팅샵|Melting Shop|Melting Shop|メルティングショップ
+오레노야끼|Oreno Yaki|Oreno Yaki|オレノヤキ|오레노 야끼
+다운타우너|Downtowner Anguk|Downtowner 安国店|ダウンタウナー 安国|다운타우너 안국
+후라토|Furato Restaurant|Furato食堂|フラト食堂|후라토식당
+금성회관시청 직영점|Geumseong Hoegwan City Hall|金星会馆 市厅店|金星会館 市庁店|금성회관 시청직영점
+청와옥 을지로점|Cheongwaok Euljiro (Sundae Soup)|青瓦屋 乙支路店|青瓦屋 乙支路店
+떼르세로코스테스|Tercero Costes|Tercero Costes|テルセロ コステス|떼르세로 코스테스
+알에프디란주칼면|Lanzhou Knife-Cut Noodles|兰州刀削面|蘭州刀削麺|란주칼면
+이태리국시한남|Itaeri Guksi Hannam (Pasta)|意大利面馆 汉南|イタリククシ 漢南|이태리국시 한남
+능동미나리|Neungdong Minari|陵洞水芹|ヌンドンミナリ（セリ）
+르번미 이촌점|Le Banh Mi Ichon|Le Banh Mi 二村店|ル・バインミー 二村店
+도야집|Doyajip (Pork BBQ)|都亚家烤猪肉|トヤジプ（豚焼肉）
+어번그룹바토스이태원점|Vatos Urban Tacos Itaewon|Vatos墨西哥卷饼 梨泰院店|バトス アーバンタコス 梨泰院|바토스 이태원점
+르미야|Lemiya|Lemiya|ルミヤ
+페레힐|Pere Hill|Pere Hill|ペレヒル
+청류|Cheongryu Eunpyeong Hanok Village|清流|清流（チョンニュ）
+카츠업|Katsu Up|Katsu Up炸猪排|カツアップ
+카라멘야|Karamenya|辛拉面屋|カラメンヤ
+중국연경연희점|Yanjing Chinese Restaurant Yeonhui|燕京 延禧店|燕京 延禧店|연경 연희점
+목란|Mokran (Chinese)|木兰|木蘭（モクラン）
+연희김밥|Yeonhui Gimbap|延禧紫菜包饭|延禧キンパ
+미쁘동|Mippeudong (Rice Bowls)|Mippeudong盖饭|ミップ丼
+우이락망원 본점|Uirak Mangwon (Jeon & Makgeolli)|雨而乐 望远总店|ウイラク 望遠本店|우이락 망원본점
+육지|Yukji|陆地|ユクチ
+츠케루|Tsukeru|Tsukeru沾面|つける
+연하동|Yeonhadong|Yeonhadong|ヨンハドン
+셔우드|Sherwood Pizza|Sherwood披萨|シャーウッド
+뉴욕아파트먼트|New York Apartment|New York Apartment|ニューヨークアパートメント|뉴욕 아파트먼트
+테이커테이블|Taker Table|Taker Table|テイカーテーブル
+전원짚불뼈구이|Jeonwon Straw-Fire Grilled Pork Ribs|田园稻草火烤骨|チョンウォン 藁火焼き骨付き肉
+무탄코엑스몰 본점|Mutan COEX Mall|Mutan COEX店|ムタン COEXモール|무탄 코엑스몰점
+류몽민|Ryumongmin|柳梦民|リュモンミン
+동경산책|Tokyo Sanchaek Seokchon Lake|东京散步|東京散策
+고든램지버거롯데월드몰점|Gordon Ramsay Burger Lotte World Mall|戈登·拉姆齐汉堡 乐天世界购物中心店|ゴードン・ラムゼイ・バーガー ロッテワールドモール|고든램지버거 롯데월드몰점
+배키|Baeki Yonbang|Baeki Yonbang|ベキヨンバン|배키욘방
+해목|Haemok Lotte World Mall|海木 乐天世界购物中心店|海木 ロッテワールドモール|해목 롯데월드몰점
+표현식당 방이점|Pyohyeon Sikdang Bangi|表现食堂 芳荑店|ピョヒョン食堂 芳荑店
+대팔이네|Daepal's Gopchang|大八家烤牛肠|テパリネ コプチャン|대팔이네곱창
+더식당|The Sikdang|The食堂|ザ・シクタン
+스시야미|Sushi Yami|Sushi Yami寿司|スシヤミ
+미친막창|Michin Makchang (Grilled Offal)|疯狂烤猪大肠|ミチン マクチャン
+장인닭갈비남포|Jangin Dakgalbi Nampo|匠人铁板鸡 南浦|匠人タッカルビ 南浦|장인닭갈비 남포점
+안쪽집|Anjjokjip|里屋|アンチョクチプ
+깡통사거리분식|Kkangtong Sageori Bunsik|罐头市场路口小吃|カントン四つ角粉食
+뽕사시미|Ppong Sashimi|Ppong生鱼片|ポン刺身
+모시모시|Moshi Moshi Sushi|Moshi Moshi寿司|もしもし寿司|모시모시 스시
+한월횟집|Hanwol Raw Fish Restaurant|汉月生鱼片店|ハンウォル刺身店
+1969부원동칼국수부 산본점|1969 Buwon-dong Kalguksu|1969富原洞刀削面|1969 富院洞カルグクス|1969부원동칼국수
+깡돼후야시장|Kkangdwaehu|Kkangdwaehu夜市|カンデフ|깡돼후
+이승학돈까스|Lee Seung-hak Donkatsu|李承鹤炸猪排|イ・スンハクとんかつ
+그집|Geujip Gop-dori-tang (Spicy Chicken & Tripe)|那家牛肠炖鸡|クジプ コプトリタン|그집곱도리탕
+부엉이마을|Buengi Maeul|猫头鹰村|プオンイマウル
+종각집|Jonggakjip (Noodles)|钟阁家面馆|鐘閣チプ
+최고밀양돼지국밥|Choego Miryang Pork Soup|最高密阳猪肉汤饭|チェゴ密陽テジクッパ
+무신명품민물장어|Musin Premium Freshwater Eel|武信名品河鳗|ムシン名品うなぎ
+남도갈비|Namdo Galbi|南道排骨|南道カルビ
+참새방앗간|Chamsae Bangatgan|麻雀磨坊|チャムセパンアッカン
+우연지|Uyeonji|Uyeonji|ウヨンジ
+명품물회 송도점|Myeongpum Mulhoe Songdo|名品凉拌生鱼片汤 松岛店|名品ムルフェ 松島店
+코리태리|Koritaly|Koritaly|コリタリー
+경북산꼼장어|Gyeongbuk Grilled Hagfish|庆北活盲鳗|慶北コムジャンオ（ヌタウナギ）
+주렁박|Jureongbak|葫芦家|チュロンバク
+소문난불백|Somunnan Bulbaek (Pork Bulgogi Set)|有名烤肉套餐|ソムンナン プルベク
+또시아|Ttosia|Ttosia越南菜|トシア
+도날드즉석떡뽁기|Donald Instant Tteokbokki|Donald即煮炒年糕|ドナルド即席トッポッキ|도날드 즉석떡볶이
+빨간등대|Ppalgan Deungdae (Raw Fish)|红灯塔生鱼片|赤い灯台 刺身
+올리버다이너|Oliver Diner|Oliver Diner|オリバーダイナー|올리버 다이너
+톤섬|Tonsum|Tonsum|トンソム
+제주할매순대국밥|Jeju Halmae Sundae Gukbap|济州奶奶血肠汤饭|チェジュハルメ スンデクッパ
+도우개러지|Dough Garage Pizza|Dough Garage披萨|ドウガレージ ピザ|도우개러지 피자
+수라상|Surasang (Private-Room BBQ)|御膳烤肉|スラサン
+피클스|Pickles|Pickles|ピクルス
+한끼맛있다|Hankki Masitda|一顿美味|ハンキマシッタ
+라멘야|Ramenya|拉面屋|ラーメン屋
+프리윌피자|Free Will Pizza|Free Will披萨|フリーウィルピザ
+판나|Panna|Panna|パンナ
+서면페이센동 본점|Peisen-dong Seomyeon (Seafood Rice Bowl)|西面海鲜盖饭|西面ペイセン丼|페이센동 서면본점
+물찬제비|Mulchan Jebi|Mulchan Jebi|ムルチャンチェビ
+이또이스시|Itoi Sushi|Itoi寿司|イトイ寿司
+카츠키친|Katsu Kitchen|Katsu Kitchen炸猪排|カツキッチン
+신촌양푼이|Sinchon Yangpuni|新村铜盆料理|シンチョン ヤンプニ
+반핀|Banpin (Vietnamese)|Banpin越南菜|バンピン
+후발대|Hubaldae|后发队|フバルデ
+하루우동|Haru Udon|Haru乌冬|ハルうどん
+스시이안앤서면전포 직영점|Sushi Ian Seomyeon Jeonpo|Sushi Ian 西面田浦店|寿司イアン 西面田浦店|스시이안앤 서면전포점
+하선옥|Haseonok|河善屋|ハソノク
+몽뜰|Mongtteul|Mongtteul|モントゥル
+낙불집|Nakbuljip (Spicy Octopus & Bulgogi)|章鱼烤肉家|ナクプルチプ（タコプルコギ）
+도희네|Dohee's Grilled Clams|道熙家烤贝|トヒネ 貝焼き|도희네 조개구이
+달인막창|Darin Makchang (Grilled Offal)|达人烤猪大肠|達人マクチャン
+승한막창|Seunghan Makchang|胜汉烤猪大肠|スンハン マクチャン
+루아앤티그리|Lua & Tigri|Lua & Tigri|ルア＆ティグリ
+극동돼지국밥|Geukdong Pork Soup|极东猪肉汤饭|極東テジクッパ
+미포집엔구덕포|Mipojip Songjeong|尾浦家 松亭店|ミポチプ 松亭店|미포집 송정점
+디지컴퍼니한다솥|Handasot Haeridan-gil (Pot Rice)|Handasot锅饭 海理团路店|ハンダソッ 海理団キル|한다솥 해리단길점
+삼도축산식육식당|Samdo Butcher's BBQ|三道畜产烤肉店|三道畜産 焼肉食堂|삼도축산
+다대포돌짜장|Dadaepo Stone-Plate Jjajang|多大浦石板炸酱面|多大浦 石焼きジャージャー麺
+불쭈왕쭈꾸미|Buljju King Jjukkumi (Spicy Webfoot Octopus)|王牌辣炒短蛸|プルチュ王チュクミ
+참숯왕소금구이|Jidaeru Charcoal Salt-Grilled Pork|炭火盐烤猪肉|炭火 王塩焼き|지대루참숯왕소금구이
+만서리이가네막국수|Lee's Makguksu|李家荞麦凉面|イさんちのマックッス|만서리 이가네막국수
+갓지동부산장전점|Gatjidong Busan Jangjeon|Gatjidong寿司 釜山长箭店|カッチドン 釜山長箭店|갓지동 부산장전점
+광안리진양호횟집|Jinyangho Raw Fish Gwangalli|晋阳湖生鱼片 广安里|チニャンホ刺身店 広安里|광안리 진양호횟집
+청춘조개포차광안 직영점|Cheongchun Clam Pocha Gwangalli|青春贝类大排档 广安店|青春貝ポチャ 広安店|청춘조개 광안점
+조개뷰광안 본점|Jogae View Gwangalli (Grilled Clams)|贝景烤贝 广安总店|チョゲビュー 広安本店|조개뷰 광안본점
+청산1954|Cheongsan 1954|青山1954|青山1954
+돌닭|Doldak (Stone-Grilled Chicken)|石板烤鸡|トルダク
+톤쇼우|Tonshou|豚照炸猪排|とんしょう
+조개남바완|Jogae Number One (Grilled Clams)|贝类No.1|貝ナンバーワン
+광안리해린횟집|Haerin Raw Fish Gwangalli|海麟生鱼片 广安里|ヘリン刺身店 広安里|광안리 해린횟집
+용이초밥|Yongi Sushi|龙伊寿司|ヨンイ寿司
+조개한상광안 본점|Jogae Hansang Gwangalli (Clam Feast)|贝类一桌 广安总店|貝ハンサン 広安本店|조개한상 광안본점
+광안다찌광안리 본점|Gwangan Datchi|广安Datchi|広安タッチ 広安里本店|광안다찌
+이낙에산다|Inage Sanda|Inage Sanda|イナゲサンダ
+동화집|Donghwajip|童话屋|童話チプ
+플렌터|Planter|Planter|プランター
+강산푸드바보낙지 기장점|Babo Nakji Gijang (Spicy Octopus)|傻瓜辣章鱼 机张店|パボナクチ 機張店|바보낙지 기장점
+파도정원|Pado Garden (Oven-Grilled Fish)|波涛庭园烤鱼|波の庭園 かまど焼き魚|파도정원 화덕생선구이
+갈치음식점궁서체|Gungseoche Galchi (Cutlassfish)|宫书体带鱼料理|宮書体 タチウオ料理|갈치음식점 궁서체
+금돈상회|Geumdon Sanghoe (Black Pork)|金豚商会|金豚商会
+서울분식|Seoul Bunsik|首尔小吃店|ソウル粉食
+스스럼|Seuseureom|Seuseureom|ススロム
+매콤달콤오일장떡볶이|Five-Day Market Tteokbokki|五日集市炒年糕|五日市トッポッキ|오일장떡볶이
+제주라면 2호점|Jeju Ramyeon No. 2|济州拉面 2号店|チェジュラーメン 2号店
+대춘해장국이호점|Daechun Haejangguk Iho|大春醒酒汤 梨湖店|テチュン ヘジャングク 梨湖店|대춘해장국 이호점
+제주곶서귀포해물라면|Jeju Got Seafood Ramyeon|济州串海鲜拉面|チェジュゴッ 海鮮ラーメン|제주곶 해물라면
+남매네흑돼지|Nammaene Black Pork|兄妹家黑猪肉|ナムメネ黒豚
+먹고정|Meokgojeong|Meokgojeong|モッコジョン
+국수바다 본점|Guksu Bada|面之海 总店|ククスパダ 本店
+까망돼지|Kkamang Black Pork|黑黑猪肉|カマン黒豚
+돌담흑돼지중문|Doldam Black Pork Jungmun|石墙黑猪肉 中文|石垣黒豚 中文|돌담흑돼지 중문점
+궤네깃도중문흑돼지제주 본점|Gwenegitdo Black Pork Jungmun|Gwenegitdo黑猪肉 中文总店|クェネギット黒豚 中文本店|궤네깃도 중문흑돼지
+서귀포중문마리조아|Marijoa Jungmun|Marijoa 中文店|マリジョア 中文店|마리조아 중문점
+제주훈도애월흑돼지|Hundo Aewol Black Pork|薰道涯月黑猪肉|フンド 涯月黒豚|훈도 애월흑돼지
+애월온기|Aewol Ongi|涯月温气|涯月オンギ
+애월해송횟집|Haesong Raw Fish Aewol|海松生鱼片 涯月|涯月 海松刺身店
+어박사|Eobaksa (Dr. Fish)|鱼博士|魚博士
+제주정직한돈협재한림점|Honest Pork Hyeopjae|济州正直猪肉 挟才店|チェジュ正直な豚 挟才店|제주정직한돈 협재점
+제주협재리식당|Hyeopjae-ri Restaurant|挟才里食堂|挟才里食堂|협재리식당
+갈치도|Galchido (Cutlassfish)|带鱼岛|カルチド
+제주흑돼지감성돈협재 본점|Gamseongdon Black Pork Hyeopjae|感性豚黑猪肉 挟才总店|カムソンドン黒豚 挟才本店|감성돈 협재본점
+오만정성|Oman Jeongseong|五万诚心|オマンジョンソン
+도돈|Dodon Black Pork|道豚|トドン
+한경가든|Hangyeong Garden|翰京花园|翰京ガーデン
+제주베지스|Jeju Veggies|Jeju Veggies|チェジュベジーズ
+저지면옥|Jeoji Myeonok (Cold Noodles)|楮旨冷面屋|楮旨麺屋
+그린사이공|Green Saigon|Green Saigon|グリーンサイゴン
+더애월김치찌개저지점 전문점|The Aewol Kimchi-jjigae Jeoji|The涯月泡菜汤 楮旨店|ザ・エウォル キムチチゲ 楮旨店|더애월 저지점
+릇|Reut|Reut|ルッ
+청수미방|Cheongsu Mibang|清水味房|清水味房
+큰돈가서쪽대표 본점|Keundonga (Black Pork)|大豚家 总店|クンドンガ 本店|큰돈가 본점
+송악산해물라면오빠네본가|Oppane Seafood Ramyeon Songaksan|松岳山哥哥家海鲜拉面|松岳山 オッパネ海鮮ラーメン|송악산 해물라면오빠네
+산방산흑돼지|Sanbangsan Black Pork|山房山黑猪肉|山房山黒豚
+산방산나들목|Sanbangsan Nadeulmok|山房山路口食堂|山房山ナドゥルモク
+사계흑돼지산방 산본점|Sagye Black Pork Sanbangsan|沙溪黑猪肉 山房山总店|沙渓黒豚 山房山本店|사계흑돼지 산방산본점
+고은물식당|Goeunmul Restaurant|Goeunmul食堂|コウンムル食堂
+더비치크랩|The Beach Crab|The Beach Crab螃蟹|ザ・ビーチクラブ（カニ）
+모먼트게스트하우스;팔미돈가|Palmi Donga (Pork BBQ)|八味豚家|八味豚家|팔미돈가
+산방도감|Sanbang Dogam|山房图鉴|山房図鑑
+표선흑돼지삼형제|Three Brothers Black Pork Pyoseon|表善黑猪肉三兄弟|表善 黒豚三兄弟|흑돼지삼형제
+표선어로횟집서귀포시 본점|Eoro Raw Fish Pyoseon|表善渔捞生鱼片|表善 オロ刺身店|표선어로횟집
+검은여식당 본점|Geomeunnyeo Restaurant|黑礁食堂 总店|コムンニョ食堂 本店|검은여식당
+돌담칼국수|Doldam Kalguksu Pyoseon|石墙刀削面 表善|石垣カルグクス 表善|표선 돌담칼국수
+삼신할망밥상|Samsin Halmang Bapsang|三神奶奶饭桌|サムシンハルマン食卓
+황금뱃지|Golden Badge Pyoseon|黄金徽章 表善店|黄金バッジ 表善店
+표선해비치에갓더라면|Gatdeo Ramyeon Pyoseon Haevichi|表善Haevichi海鲜拉面|カットラーメン 表善ヘビチ|표선 해비치에 갓더라면
+흑돼지브라더스 본점|Black Pork Brothers|黑猪肉兄弟 总店|黒豚ブラザーズ 本店
+남돈가|Namdonga (Pork BBQ)|南豚家|南豚家
+비스트로유오|Bistro Yuo|Bistro Yuo|ビストロ ユオ|비스트로 유오
+주원푸드서비스성산봄죽칼국수|Seongsan Bomjuk Kalguksu|城山春粥刀削面|城山ポムジュクカルグクス|성산봄죽칼국수
+성산바다풍경회포장|Seongsan Bada Punggyeong (Raw Fish)|城山海景生鱼片|城山 海の風景 刺身|성산바다풍경
+성산흑돈쭐|Seongsan Heukdonjjul (Black Pork)|城山黑猪肉Heukdonjjul|城山フクドンチュル
+어물전|Jeju Eomuljeon (Seafood)|济州鱼物廛|チェジュ魚物廛|제주어물전
+중앙식당반값흑돼지성 산본점|Jungang Restaurant Black Pork Seongsan|中央食堂黑猪肉 城山总店|中央食堂 黒豚 城山本店|중앙식당 흑돼지 성산본점
+칠돈가seongsanagain|Childonga Seongsan (Black Pork)|七豚家 城山|七豚家 城山|칠돈가 성산
+육성가|Yukseongga Black Pork|肉城家黑猪肉|ユクソンガ黒豚|성산흑돼지 육성가
+몰마농|Molmanong (Seafood Ramyeon)|Molmanong海鲜拉面|モルマノン 海鮮ラーメン
+도민상회월정점|Domin Sanghoe Woljeong|岛民商会 月汀店|島民商会 月汀店|도민상회 월정점
+숙자네숟가락젓가락|Sukja's Spoon & Chopsticks|淑子家勺子筷子|スクチャネ スプーンと箸
+정민이네갈치월정 본점|Jeongmin's Galchi Woljeong (Cutlassfish)|正民家带鱼 月汀总店|チョンミニネ タチウオ 月汀本店|정민이네갈치 월정본점
+제주로움|Jejuroum|Jejuroum|チェジュロウム
+영희네우럭명가|Yeonghui's Fried Rockfish|英姬家炸石斑鱼|ヨンヒネ メバル唐揚げ
+제주순풍해장국 함덕점|Sunpung Haejangguk Hamdeok|顺风醒酒汤 咸德店|順風ヘジャングク 咸徳店|제주순풍해장국 함덕점
+화로위함덕흑돼지보리짚불구이|Hwarowi Straw-Fire Black Pork Hamdeok|炉上咸德黑猪肉麦秆火烤|ファロウィ 咸徳黒豚 藁火焼き|화로위 함덕흑돼지
+함덕고등어쌈밥|Hamdeok Mackerel Ssambap|咸德青花鱼包饭|咸徳 サバのサムパプ
+여기고씨네제주 함덕점|Yeogi Gossine Hamdeok|高氏家 咸德店|ヨギコシネ 咸徳店|여기고씨네 함덕점
+계절식탁 함덕점|Seasonal Table Hamdeok|季节餐桌 咸德店|季節の食卓 咸徳店
+함덕흑돼지우돈향|Udonhyang Black Pork Hamdeok|牛豚香黑猪肉 咸德|牛豚香 咸徳黒豚|함덕흑돼지 우돈향
+갈치옥|Galchiok (Cutlassfish)|带鱼屋|カルチオク
+함덕연옥|Hamdeok Yeonok|咸德莲玉|咸徳ヨノク
+할매고등어쌈밥반값할인|Halmae Mackerel Ssambap|奶奶青花鱼包饭|ハルメ サバのサムパプ|할매고등어쌈밥
+이어돈함덕그첫번째이야기|Ieodon Hamdeok (Black Pork)|Ieodon黑猪肉 咸德|イオドン 咸徳|이어돈 함덕
+불차돌해장국함덕|Bul Chadol Haejangguk Hamdeok|火牛胸肉醒酒汤 咸德|プルチャドル ヘジャングク 咸徳|불차돌해장국 함덕
+해안로|Haeanro Bomal Kalguksu|海岸路海螺刀削面|海岸路 ボマルカルグクス|해안로 보말칼국수
+해장살롱|Haejang Salon|醒酒沙龙|ヘジャンサロン
+제주갈치명가|Jeju Galchi Myeongga (Cutlassfish)|济州带鱼名家|チェジュ タチウオ名家
+제주흑돼지함덕그때그집|Geuttae Geujip Black Pork Hamdeok|那时那家黑猪肉 咸德|クッテクジプ黒豚 咸徳|그때그집 함덕
+우도물들이|Udo Muldeuri|牛岛Muldeuri|牛島ムルドゥリ
+해신짬뽕|Haesin Jjamppong|海神炒码面|海神チャンポン
+톨칸이|Tolkani|Tolkani|トルカニ
+피넛아일랜드|Peanut Island|花生岛|ピーナッツアイランド|피넛 아일랜드
+우도돌담집|Udo Doldamjip|牛岛石墙屋|牛島 石垣の家
+검멀레슈퍼|Geommeolle Super|黑沙海滩小店|コムモルレ スーパー
+로카츠|Rokatsu|Rokatsu炸猪排|ロカツ
+우도짜장면집|Udo Jajangmyeon House|牛岛炸酱面馆|牛島ジャージャー麺の店
+제주산방식당우도점|Sanbang Restaurant Udo (Wheat Noodles)|山房食堂 牛岛店|山房食堂 牛島店|제주산방식당 우도점
+제주삼춘네우도점|Jeju Samchunne Udo|济州三春家 牛岛店|チェジュサムチュンネ 牛島店|제주삼춘네 우도점
+봉추반점|Bongchu Chinese Restaurant|凤雏饭店|鳳雛飯店
+소섬바라기|Soseom Baragi|Soseom Baragi|ソソムパラギ
+우육면관|Niroumianguan (Beef Noodle Soup)|牛肉面馆|牛肉麺館
+삼겹살 전문점 대통령|Daetongnyeong Samgyeopsal|总统五花肉专门店|サムギョプサル専門店 テトンニョン
+필동함박 본점|Pildong Hambak (Hamburg Steak)|笔洞汉堡排 总店|筆洞ハンバーグ 本店
+이태리국시성수 주식회사|Itaeri Guksi Seongsu (Pasta)|意大利面馆 圣水|イタリククシ 聖水|이태리국시 성수
+연희동칼국수|Yeonhui-dong Kalguksu|延禧洞刀削面|延禧洞カルグクス
+연남동 베르데|Verde Yeonnam-dong|Verde 延南洞|ベルデ 延南洞
+빌라더다이닝(Villa The Dining)|Villa The Dining|Villa The Dining|ヴィラ・ザ・ダイニング|빌라 더 다이닝
+육몽|Yukmong (Pork BBQ)|肉梦|ユンモン
+호우섬|Howoo Seom The Hyundai Seoul (Chinese)|Howoo Seom中餐|ホウソム（中華）
+이태리국시 도산공원|Itaeri Guksi Dosan Park (Pasta)|意大利面馆 岛山公园|イタリククシ 島山公園
+군스빽립|Gun's Back Ribs|Gun's猪肋排|グンズ バックリブ
+본참치|Bon Chamchi (Tuna)|本金枪鱼|ボンチャムチ（まぐろ）
+칸다소바|Kanda Soba|神田荞麦面|神田そば
+고결|Gogyeol|高洁|コギョル
+돈바당|Donbadang (Black Pork)|豚海|トンバダン
+문개|Mungae (Octopus Seafood Ramyeon)|Mungae章鱼海鲜拉面|ムンゲ（タコ海鮮ラーメン）
+`;
+
 export const RESTAURANT_NAMES = Object.fromEntries(
   RAW.trim()
     .split("\n")
     .map((l) => l.split("|").map((x) => x.trim()))
     .filter((p) => p.length === 4)
     .map(([ko, en, zh, ja]) => [ko, { en, zh, ja }]),
+);
+export const PICK_NAMES = Object.fromEntries(
+  PICKED.trim()
+    .split("\n")
+    .map((l) => l.split("|").map((x) => x.trim()))
+    .map(([key, en, zh, ja, ko]) => [key, { ko, en, zh, ja }]),
 );

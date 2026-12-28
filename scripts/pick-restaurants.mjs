@@ -89,7 +89,7 @@ list.forEach(([name, addr], i) => {
   got.push([i, r.id, r.n, r.kind, AREAS.find((a) => inBox(r, a.bbox)).id, many.get(brand(r.n))]);
 });
 
-await writeFile(OUT, `{\n "src": "소상공인시장진흥공단 상가(상권)정보의 상가업소번호·상호 (scripts/pick-restaurants.mjs)",\n "picks": {\n${Object.entries(picks).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n")}\n }\n}\n`);
+await writeFile(OUT, `{\n "src": "소상공인시장진흥공단 상가(상권)정보의 상가업소번호·상호, rs-로 시작하면 OpenStreetMap (scripts/pick-restaurants.mjs)",\n "picks": {\n${Object.entries(picks).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n")}\n }\n}\n`);
 console.log(`OSM 식당 ${osm.length}곳`);
 console.log(`목록 ${list.length}곳 → 상가정보에서 찾음 ${got.length} · 프랜차이즈 등 ${out.chain.length} · 우리 지도 밖 ${out.area.length} · 지도 안인데 못 찾음 ${out.none.length}`);
 console.log(`찾음 ${JSON.stringify(got)}`);

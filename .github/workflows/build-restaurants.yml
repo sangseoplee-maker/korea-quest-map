@@ -8,6 +8,8 @@ on:
     paths:
       - scripts/build-restaurants.mjs
       - scripts/lib/shops.mjs
+      - scripts/lib/foodRules.mjs
+      - src/data/foodPicks.json
       - scripts/romanize.mjs
       - src/data/restaurantNames.mjs
       - src/data/areas.json
