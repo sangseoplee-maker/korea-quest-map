@@ -472,6 +472,184 @@ Twnty 압구정|Twnty Apgujeong|Twnty 狎鸥亭店|トゥエンティ 狎鴎亭
 알페도 베이커리|Alpedo Bakery|Alpedo 面包店|アルペド ベーカリー
 카페 마조앤새디 동대문역사문화공원점|Cafe Majo & Sady DDP|Majo & Sady 咖啡 东大门历史文化公园店|カフェ マジョ＆セディ 東大門歴史文化公園店
 플레이스케이프|Placescape|Placescape 咖啡|プレイスケープ
+해피클럽로스터스|Happy Club Roasters|Happy Club 烘焙咖啡|ハッピークラブ ロースターズ
+골든커피로스터스|Golden Coffee Roasters|Golden 烘焙咖啡|ゴールデンコーヒー ロースターズ
+티피와이보사노바커피로스터스|TPY Bossa Nova Coffee Roasters|TPY Bossa Nova 烘焙咖啡|TPY ボサノバコーヒー ロースターズ
+기투커피로스터스|Gitu Coffee Roasters|Gitu 烘焙咖啡|キトゥコーヒー ロースターズ
+온온커피(溫穩)|Onon Coffee|温稳咖啡|オンオン コーヒー（温穏）
+애크로매틱커피파트너스|Achromatic Coffee Partners|Achromatic 咖啡|アクロマティック コーヒーパートナーズ
+카페소피아|Cafe Sophia|索菲亚咖啡|カフェ ソフィア
+우분트커피룸|Ubuntu Coffee Room|Ubuntu 咖啡屋|ウブントゥ コーヒールーム
+웬디베이커리|Wendy Bakery|温蒂面包店|ウェンディ ベーカリー
+커피산책|Coffee Walk|咖啡散步|コーヒー散歩
+카페라또|Cafe Latto|Latto 咖啡|カフェ ラット
+카페사비나|Cafe Savina|Savina 咖啡|カフェ サビナ
+카페밤비|Cafe Bambi|小鹿咖啡|カフェ バンビ
+밀리커피|Milly Coffee|Milly 咖啡|ミリー コーヒー
+타임투카페|Time to Cafe|Time to 咖啡|タイムトゥカフェ
+카페떠리|Cafe Tteori|Tteori 咖啡|カフェ トリ
+크림푸커피|Creampu Coffee|Creampu 咖啡|クリームプ コーヒー
+카페연|Cafe Yeon|妍咖啡|カフェ ヨン
+카페라움|Cafe Raum|Raum 咖啡|カフェ ラウム
+파크카페|Park Cafe|公园咖啡|パークカフェ
+공간커피|Gonggan Coffee|空间咖啡|空間コーヒー
+로미스베이커리|Romi's Bakery|罗米面包店|ロミーズ ベーカリー
+콩밭커피로스터|Kongbat Coffee Roaster|豆田烘焙咖啡|コンバッ コーヒーロースター（豆畑）
+베이커리오월의종|Bakery May Bell (Owol-ui Jong)|五月之钟面包店|五月の鐘ベーカリー
+히트커피로스터스이태원|Hit Coffee Roasters Itaewon|Hit 烘焙咖啡 梨泰院|ヒットコーヒー ロースターズ 梨泰院
+그랑프리베이커리|Grand Prix Bakery|Grand Prix 面包店|グランプリ ベーカリー
+뉴델리베이커리|New Delhi Bakery|新德里面包店|ニューデリー ベーカリー
+바른종베이커리|Bareunjong Bakery|Bareunjong 面包店|パルンジョン ベーカリー
+솜솜베이커리|Somsom Bakery|棉棉面包店|ソムソム ベーカリー
+바이더스커피|Bydus Coffee|Bydus 咖啡|バイダス コーヒー
+카페선사|Cafe Seonsa|先史咖啡|カフェ 先史
+커피마마퀸|Coffee Mama Queen|Mama Queen 咖啡|コーヒー ママクイーン
+베베커피로스터즈|Bebe Coffee Roasters|Bebe 烘焙咖啡|ベベコーヒー ロースターズ
+노슬립커피로스터즈|No Sleep Coffee Roasters|No Sleep 烘焙咖啡|ノースリープ コーヒーロースターズ
+카페미도|Cafe Mido|Mido 咖啡|カフェ ミド
+카페본주르유나이티드|Cafe Bonjour United|Bonjour United 咖啡|カフェ ボンジュール ユナイテッド
+잼카페 코리아|Jam Cafe Korea|Jam 咖啡|ジャムカフェ コリア
+카페그로잉업|Cafe Growing Up|Growing Up 咖啡|カフェ グローイングアップ
+딜리카페|Dilly Cafe|Dilly 咖啡|ディリー カフェ
+플랜티커피상암|Planty Coffee Sangam|Planty 咖啡 上岩|プランティ コーヒー 上岩
+두루카페|Duru Cafe|Duru 咖啡|トゥル カフェ
+행복한커피상점커피정|Happy Coffee Shop Jeong|幸福咖啡店|幸せなコーヒー店 コーヒージョン
+커피이레|Coffee Ire|Ire 咖啡|コーヒー イレ
+나인투식스베이커리|Nine to Six Bakery|Nine to Six 面包店|ナイントゥシックス ベーカリー
+깅꼬커피|Ginkgo Coffee|银杏咖啡|ギンコー コーヒー
+라비앙로즈카페|La Vie en Rose Cafe|玫瑰人生咖啡|ラヴィアンローズ カフェ
+우리동네식빵|Our Town Bread|我们社区吐司面包|わが町の食パン
+달맞이찻집|Dalmaji Teahouse|迎月茶馆|タルマジ茶屋
+버터린베이커리|Butterin Bakery|Butterin 面包店|バターリン ベーカリー
+카페공수|Cafe Gongsu|公须咖啡|カフェ コンス
+카페윤|Cafe Yun|Yun 咖啡|カフェ ユン
+카페마루|Cafe Maru|Maru 咖啡|カフェ マル
+다다커피|Dada Coffee|达达咖啡|ダダ コーヒー
+스타카토로스터스|Staccato Roasters|Staccato 烘焙咖啡|スタッカート ロースターズ
+빵굽|Ppanggup Bakery|烤面包店|パングプ（パン焼き）
+카페아이덴티티|Cafe Identity|Identity 咖啡|カフェ アイデンティティ
+고영카페|Goyeong Cafe|Goyeong 咖啡|コヨン カフェ
+카페로코|Cafe Loco|Loco 咖啡|カフェ ロコ
+시랑대카페|Sirangdae Cafe|侍郎台咖啡|侍郎台カフェ
+가로등로스터|Garodeung (Streetlight) Roaster|路灯烘焙咖啡|街灯ロースター
+김현태베이커리|Kim Hyeon-tae Bakery|金贤泰面包店|キム・ヒョンテ ベーカリー
+장명환베이커리|Jang Myeong-hwan Bakery|张明焕面包店|チャン・ミョンファン ベーカリー
+커피공방청정구역|Coffee Workshop Clean Zone|清净区咖啡工坊|コーヒー工房 清浄区域
+카페오륙도|Cafe Oryukdo|五六岛咖啡|カフェ 五六島
+끄레몽커피|Cremont Coffee|Cremont 咖啡|クレモン コーヒー
+카페마이쏭|Cafe My Song|My Song 咖啡|カフェ マイソング
+카페아뽕|Cafe Appong|Appong 咖啡|カフェ アポン
+커피있집|Coffee Itjip|有咖啡的家|コーヒー イッチプ
+감내까페|Gamnae Cafe|甘川咖啡|カムネ カフェ
+가온커피|Gaon Coffee|Gaon 咖啡|カオン コーヒー
+카페젤라또|Cafe Gelato|意式冰淇淋咖啡|カフェ ジェラート
+커피보이스|Coffee Voice|Voice 咖啡|コーヒー ボイス
+조선커피|Joseon Coffee|Joseon 咖啡|チョソン コーヒー
+투고베이커리|To Go Bakery|To Go 面包店|トゥーゴー ベーカリー
+빵내음풍기는베이커리|Ppangnaeeum (Smell of Bread) Bakery|飘香面包店|パンの香りベーカリー
+프로방스베이커리|Provence Bakery|普罗旺斯面包店|プロヴァンス ベーカリー
+원베이커리|One Bakery|One 面包店|ワン ベーカリー
+프리템포커피로스터리|Free Tempo Coffee Roastery|Free Tempo 烘焙咖啡|フリーテンポ コーヒーロースタリー
+복커피숍|Bok Coffee Shop|福咖啡店|ポク コーヒーショップ
+카페클라츠|Cafe Klatsch|Klatsch 咖啡|カフェ クラッチュ
+카페아이빌|Cafe Ivill|Ivill 咖啡|カフェ アイヴィル
+코코카페|Coco Cafe|Coco 咖啡|ココ カフェ
+카페하리컨테이너|Cafe Hari Container|Hari 集装箱咖啡|カフェ ハリ コンテナ
+쉬프렘베이커리|Supreme Bakery|Supreme 面包店|シュプレーム ベーカリー
+콜프로스터스|Colf Roasters|Colf 烘焙咖啡|コルフ ロースターズ
+카페C-three|Cafe C-three|C-three 咖啡|カフェ C-three
+까페숲|Cafe Forest (Sup)|森林咖啡|カフェ 森
+3.14카페|3.14 Cafe|3.14 咖啡|3.14カフェ
+이나커피|Ina Coffee|Ina 咖啡|イナ コーヒー
+카페다대포여기|Cafe Dadaepo Yeogi|多大浦这里咖啡|カフェ 多大浦ヨギ
+카페우|Cafe U|U 咖啡|カフェ ウ
+모찌커피|Mochi Coffee|麻糬咖啡|もちコーヒー
+커피가배|Coffee Gabae|咖啡珈琲|コーヒー カベ
+오늘도디저트|Oneuldo Dessert|今天也甜点|今日もデザート
+화진포커피숍|Hwajinpo Coffee Shop|花津浦咖啡店|花津浦コーヒーショップ
+뉴욕제과|New York Bakery|纽约面包店|ニューヨーク製菓
+송지호관망타워카페|Songjiho Observatory Cafe|松池湖观景塔咖啡|松池湖 展望タワーカフェ
+61카페|61 Cafe|61 咖啡|61カフェ
+카페해변길|Cafe Beach Road|海边路咖啡|カフェ 海辺の道
+파라다이스코브비치카페|Paradise Cove Beach Cafe|Paradise Cove 海滩咖啡|パラダイスコーブ ビーチカフェ
+네르하카페|Nerja Cafe|内尔哈咖啡|ネルハ カフェ
+레드인블루커피|Red in Blue Coffee|Red in Blue 咖啡|レッドインブルー コーヒー
+카페아야진|Cafe Ayajin|我也津咖啡|カフェ 我也津
+카페올라|Cafe Ola|Ola 咖啡|カフェ オラ
+카페달홀|Cafe Dalhol|达忽咖啡|カフェ タルホル
+카페모노톤|Cafe Monotone|Monotone 咖啡|カフェ モノトーン
+카페청간정|Cafe Cheongganjeong|清涧亭咖啡|カフェ 清澗亭
+카페라오라나|Cafe La Orana|La Orana 咖啡|カフェ ラ・オラナ
+커피비밀단1275|Coffee Bimildan 1275|秘密团咖啡 1275|コーヒー秘密団1275
+워터프런트커피|Waterfront Coffee|Waterfront 咖啡|ウォーターフロント コーヒー
+커피죤|Coffee Zone|Coffee Zone 咖啡|コーヒーゾーン
+카페와봄|Cafe Wabom|春日咖啡|カフェ ワボム
+하조대커피|Hajodae Coffee|河赵台咖啡|河趙台コーヒー
+에이쓰리커피|A3 Coffee|A3 咖啡|A3コーヒー
+나나브런치카페|Nana Brunch Cafe|Nana 早午餐咖啡|ナナ ブランチカフェ
+카페에픽|Cafe Epic|Epic 咖啡|カフェ エピック
+카페누사|Cafe Nusa|Nusa 咖啡|カフェ ヌサ
+커피티모르|Coffee Timor|帝汶咖啡|コーヒー ティモール
+카페맬굼|Cafe Maelgum|Maelgum 咖啡|カフェ メルグム
+커피1901|Coffee 1901|咖啡1901|コーヒー1901
+카페연주로|Cafe Yeonju-ro|连珠路咖啡|カフェ 連珠路
+엔젤제과|Angel Bakery|天使面包店|エンジェル製菓
+카페하월지|Cafe Hawolji|Hawolji 咖啡|カフェ ハウォルジ
+오엔카페|ON Cafe|ON 咖啡|オーエヌ カフェ
+유원카페제니엘|Yuwon Cafe Jeniel|Jeniel 咖啡|ユウォンカフェ ジェニエル
+커피하버|Coffee Harbor|港湾咖啡|コーヒーハーバー
+혼디커피|Hondi Coffee|Hondi 咖啡|ホンディ コーヒー
+작은공간커피|Small Space Coffee|小空间咖啡|小さな空間コーヒー
+바다카페원조|Bada (Sea) Cafe Wonjo|元祖大海咖啡|海カフェ 元祖
+초당커피정미소|Chodang Coffee Rice Mill|草堂咖啡碾米坊|草堂コーヒー精米所
+카페덕덕|Cafe Deokdeok|德德咖啡|カフェ トクトク
+카페우수|Cafe Usu|Usu 咖啡|カフェ ウス
+카페동화|Cafe Donghwa (Fairy Tale)|童话咖啡|カフェ 童話
+안목카페|Anmok Cafe|安木咖啡|安木カフェ
+꿈앤카페해밀|Dream & Cafe Haemil|梦与咖啡 Haemil|夢＆カフェ ヘミル
+커피아메리카|Coffee America|美国咖啡|コーヒー アメリカ
+치즈카페에덴|Cheese Cafe Eden|伊甸芝士咖啡|チーズカフェ エデン
+카페밀|Cafe Mil|小麦咖啡|カフェ ミル
+어쿠커피|Aku Coffee|Aku 咖啡|アク コーヒー
+카페프루스트|Cafe Proust|普鲁斯特咖啡|カフェ プルースト
+정동커피|Jeongdong Coffee|正东咖啡|正東コーヒー
+어게인디엠카페|Again DM Cafe|Again DM 咖啡|アゲインDMカフェ
+강릉커피찐빵박종주반죽소|Gangneung Coffee Steamed Buns|江陵咖啡蒸包|江陵コーヒー蒸しパン
+카페몽몽|Cafe Mongmong|梦梦咖啡|カフェ モンモン
+카페희스토리|Cafe Heestory|Heestory 咖啡|カフェ ヒストーリー
+테이크타임커피로스터스|Take Time Coffee Roasters|Take Time 烘焙咖啡|テイクタイム コーヒーロースターズ
+카페사분의이|Cafe Two Quarters|四分之二咖啡|カフェ 四分の二
+파파카페테리아|Papa Cafeteria|Papa 咖啡餐厅|パパ カフェテリア
+이층빵집|Second-Floor Bakery|二楼面包店|二階のパン屋
+이층빵집굽는아방|Second-Floor Bakery Abang|二楼面包店 Abang|二階のパン屋 アバン
+까페노을숲|Cafe Sunset Forest (Noeulsup)|晚霞森林咖啡|カフェ 夕焼けの森
+차귀도베이커리|Chagwido Bakery|遮归岛面包店|遮帰島ベーカリー
+금성베이커리|Geumseong Bakery|金星面包店|クムソン ベーカリー
+유명제과|Yumyeong Bakery|有名面包店|有名製菓
+차귀도노을족욕카페|Chagwido Sunset Foot-bath Cafe|遮归岛晚霞足浴咖啡|遮帰島 夕焼け足湯カフェ
+카페리나|Cafe Rina|Rina 咖啡|カフェ リナ
+카페연우|Cafe Yeonu|烟雨咖啡|カフェ ヨヌ
+미술카페쌤|Art Cafe Ssaem|美术咖啡 Ssaem|美術カフェ セム
+카페기지|Cafe Giji (Base)|基地咖啡|カフェ 基地
+기분존카페|Gibunjon Cafe|好心情咖啡|キブンジョン カフェ
+강철카페|Gangcheol Cafe|钢铁咖啡|カンチョル カフェ
+커피맛이멜로|Coffee Masi Mello|Mello 咖啡|コーヒーマシ メロ
+세븐카페|Seven Cafe|Seven 咖啡|セブン カフェ
+위미2리새마을문고북카페|Wimi 2-ri Village Book Cafe|为美2里村书咖啡|為美2里 村のブックカフェ
+율커피|Yul Coffee|律咖啡|ユル コーヒー
+에이드롭커피|A Drop Coffee|A Drop 咖啡|エードロップ コーヒー
+카페엔이오|Cafe NEO|NEO 咖啡|カフェ NEO
+르브아커피|Le Bois Coffee|Le Bois 咖啡|ルボア コーヒー
+백한철꽈배기&식빵|Baek Han-cheol Twisted Doughnuts & Bread|白汉哲麻花&吐司|ペク・ハンチョル ねじりドーナツ＆食パン
+툇마루커피|Toenmaru Coffee|廊台咖啡|縁側コーヒー
+하나커피|Hana Coffee|Hana 咖啡|ハナ コーヒー
+카페다온99.9|Cafe Daon 99.9|Daon 99.9 咖啡|カフェ ダオン99.9
+여누카페|Yeonu Cafe|Yeonu 咖啡|ヨヌ カフェ
+숲카페동천|Forest Cafe Dongcheon|洞天森林咖啡|森カフェ 洞天
+킹베이커리|King Bakery|King 面包店|キング ベーカリー
+한지섭베이커리|Han Ji-seop Bakery|韩智燮面包店|ハン・ジソプ ベーカリー
+진명북카페|Jinmyeong Book Cafe|真明书咖啡|ジンミョン ブックカフェ
+카페요디|Cafe Yodi|Yodi 咖啡|カフェ ヨディ
 `;
 
 export const CAFE_NAMES = Object.fromEntries(

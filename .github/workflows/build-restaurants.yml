@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - scripts/build-restaurants.mjs
+      - scripts/lib/shops.mjs
       - scripts/romanize.mjs
       - src/data/restaurantNames.mjs
       - src/data/areas.json

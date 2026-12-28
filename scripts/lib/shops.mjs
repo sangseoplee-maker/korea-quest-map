@@ -131,6 +131,7 @@ export async function tryShops(areas, report) {
   }
 }
 
+const ODD = /\/|^[^(]*\)|\([^)]*$/; // 업종을 이름 칸에 적었거나 괄호가 깨진 것
 /**
  * 가게가 드문 지역 채우기: 영업 중인 곳 가운데 고를 만한 곳을 점수(score, 0보다 작으면 안 씀) 순으로 need곳.
  * 이미 있는 가게(have: 이름·자리)와 같은 곳은 빼고, 한 건물·골목에 몰리지 않게 100m 안에는 셋까지.
@@ -141,7 +142,7 @@ export function fillArea(shops, area, have, need, score) {
   // 여러 곳에 같은 이름이 있으면 체인이거나 흔한 이름이라 찾아가기 어려움
   shops.many ??= shops.rows.reduce((m, r) => m.set(nameKey(r.n), (m.get(nameKey(r.n)) ?? 0) + 1), new Map());
   const cand = shops.rows
-    .filter((r) => inBox(r, area.bbox) && shops.many.get(nameKey(r.n)) <= 3 && /[가-힣]{2}/.test(r.n))
+    .filter((r) => inBox(r, area.bbox) && shops.many.get(nameKey(r.n)) <= 3 && /[가-힣]{2}/.test(r.n) && !ODD.test(r.n) && !TOWN.test(nameKey(r.n)))
     .map((r) => ({ r, s: score(r) + (r.id.slice(6, 14) <= "20220831" ? 1 : 0) }))
     .filter((c) => c.s > 0 && !near.some((h) => distM(h, c.r) < 200 && h.names.some((n) => likeName(n, c.r.n, distM(h, c.r) < 40))))
     .sort((a, b) => b.s - a.s || (a.r.id < b.r.id ? -1 : 1));

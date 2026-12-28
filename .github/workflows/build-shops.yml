@@ -5,7 +5,7 @@ name: Build open shops
 
 on:
   push:
-    branches: [main, claude/magical-euler-pxeq06]
+    branches: [main]
     paths:
       - scripts/build-shops.mjs
       - scripts/lib/shops.mjs
@@ -33,11 +33,7 @@ jobs:
           node-version: 22
       - name: Check shops
         run: node scripts/build-shops.mjs
-      - name: Preview restaurants and cafes
-        if: github.ref_name != 'main'
-        run: node scripts/build-restaurants.mjs && node scripts/build-cafes.mjs
       - name: Commit shops
-        if: github.ref_name == 'main'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
