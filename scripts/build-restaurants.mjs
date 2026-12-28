@@ -19,7 +19,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lookup, translateMissing, translatorName } from "./translate.mjs";
-import { romanize } from "./romanize.mjs";
+import { fillNames } from "./lib/shopNames.mjs";
 import { CHAIN, NOT_FOOD } from "./lib/foodRules.mjs";
 import { closedIds, distM as metres, fillArea, foodPins, likeName, saveShopKinds, seenIds, SHOPS_SRC, tryShops } from "./lib/shops.mjs";
 import { PICK_NAMES, RESTAURANT_NAMES } from "../src/data/restaurantNames.mjs";
@@ -94,17 +94,6 @@ const mealScore = (r) => (r.mid !== "한식" && r.mid !== "중식") || !(r.kind 
 
 /** OSM cuisine 태그 (셋까지) — 요리 분류는 scripts/build-foodkinds.mjs가 이름·업종과 함께 보고 정함 */
 const cuisineOf = (t) => String(t.cuisine || "").toLowerCase().split(/[;,]/).map((x) => x.trim()).filter(Boolean).slice(0, 3).join(";") || undefined;
-
-// 번역기가 없을 때: 흔한 말은 영어로, 나머지는 로마자 ("카페 달" → "Cafe Dal", "○○점" 지점 표시는 뺌)
-const WORDS = [[/식당/g, " Restaurant "], [/막국수/g, " Makguksu "], [/고기국수/g, " Gogi-guksu "], [/물회/g, " Mulhoe "], [/순두부/g, " Sundubu "], [/손두부|두부/g, " Tofu "], [/해장국/g, " Haejangguk "], [/생선구이/g, " Grilled Fish "], [/해물탕|해물/g, " Seafood "], [/장칼국수/g, " Jang-kalguksu "], [/흑돼지/g, " Black Pork "], [/밀면/g, " Milmyeon "], [/전복죽/g, " Abalone Porridge "], [/전복/g, " Abalone "], [/갈치/g, " Galchi "], [/회관/g, " Hoegwan "], [/가든/g, " Garden "], [/밥상/g, " Bapsang "], [/분식/g, " Bunsik "], [/한정식/g, " Hanjeongsik "], [/칼국수/g, " Kalguksu "], [/냉면/g, " Naengmyeon "], [/국수/g, " Noodles "], [/갈비/g, " Galbi "], [/삼겹살/g, " Samgyeopsal "], [/곱창/g, " Gopchang "], [/국밥/g, " Gukbap "], [/치킨/g, " Chicken "], [/김밥/g, " Gimbap "], [/떡볶이/g, " Tteokbokki "], [/만두/g, " Dumplings "], [/족발/g, " Jokbal "], [/보쌈/g, " Bossam "], [/횟집/g, " Sashimi "], [/초밥|스시/g, " Sushi "], [/돈까스|돈가스/g, " Tonkatsu "], [/라멘/g, " Ramen "], [/우동/g, " Udon "], [/반점/g, " Chinese Restaurant "], [/피자/g, " Pizza "], [/파스타/g, " Pasta "], [/버거/g, " Burger "]];
-function latinName(ko) {
-  // 이름 안에 영문 표기가 있으면 그것을 씀 ("도바(DOBA)" → "DOBA")
-  const lat = String(ko).match(/[A-Za-z][A-Za-z0-9 .&'’-]{2,}/g)?.sort((a, b) => b.length - a.length)[0]?.trim();
-  if (lat && lat.length >= 3) return lat;
-  let s = String(ko).replace(/\s+\S*점$/, "");
-  for (const [re, w] of WORDS) s = s.replace(re, w);
-  return romanize(s.replace(/\s{2,}/g, " ").trim());
-}
 
 async function main() {
   let prev = {};
@@ -226,10 +215,7 @@ async function main() {
   report.romanized = [];
   for (const c of out) {
     for (const l of ["en", "zh", "ja"]) if (!c.n[l]) c.n[l] = lookup(c.n.ko, l) || undefined;
-    if (!c.n.en && /[가-힣]/.test(c.n.ko)) {
-      c.n.en = latinName(c.n.ko);
-      report.romanized.push(c.n.ko);
-    }
+    if (/[가-힣]/.test(c.n.ko) && ["en", "zh", "ja"].some((l) => !c.n[l]) && fillNames(c.n)) report.romanized.push(c.n.ko); // 번역기 없이 짓기
   }
 
   for (const c of out) c.n.ko = c.nm?.ko ?? c.n.ko; // 상가정보에 어색하게 적힌 상호는 간판 이름으로

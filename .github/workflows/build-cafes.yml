@@ -9,6 +9,7 @@ on:
       - scripts/build-cafes.mjs
       - scripts/lib/shops.mjs
       - scripts/romanize.mjs
+      - scripts/lib/shopNames.mjs
       - src/data/cafeNames.mjs
       - src/data/cafePicks.mjs
       - src/data/areas.json

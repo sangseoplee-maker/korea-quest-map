@@ -18,7 +18,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lookup, translateMissing, translatorName } from "./translate.mjs";
-import { romanize } from "./romanize.mjs";
+import { fillNames } from "./lib/shopNames.mjs";
 import { closedIds, fillArea, foodPins, nameKey, saveShopKinds, seenIds, SHOPS_SRC, tryShops } from "./lib/shops.mjs";
 import { foodKinds, groupOf } from "./lib/foodKinds.mjs";
 import { CAFE_NAMES } from "../src/data/cafeNames.mjs";
@@ -42,7 +42,7 @@ const r6 = (v) => +Number(v).toFixed(6);
 const CHAIN =
   /메머드|cafe ?bene|고망고|커피니$|스타벅스|starbucks|투썸|twosome|이디야|ediya|메가\s?(mgc\s?)?커피|mega\s?coffee|컴포즈|compose|빽다방|paik|할리스|hollys|커피빈|coffee\s?bean|파스쿠찌|pascucci|엔제리너스|angel-?in-?us|탐앤탐스|tom\s?n\s?toms|폴바셋|paul\s?bassett|더벤티|the\s?venti|매머드|mammoth|공차|gong\s?cha|커피에반하다|요거프레소|카페베네|caffe\s?bene|드롭탑|dropttop|파리바게[뜨트]|paris\s?baguette|뚜레쥬르|tous\s?les\s?jours|던킨|dunkin|크리스피|krispy|배스킨|baskin|설빙|sulbing|하삼동|더리터|the\s?liter|감성커피|만랩|텐퍼센트|10%|커피나무|토프레소|셀렉토|selecto|달콤커피|dal\.?komm|커피스미스|coffeesmith|블루샥|bluesharck|읍천리|청년다방|우지커피|빈스빈스|카페\s?일분|나이스카페|백억커피|팔공티|쥬씨|juicy|와플대학|요아정|벤티프레소|더착한커피|그라찌에|grazie|커피온리|매머드익스프레스|이디아|메가\s?엠지씨|mgc\s?coffee|con?pose\s?coffee|더착한\s?커피|zoo\s?coffee|주커피|파리\s?ㄱ?\s?크라상|paris\s?croissant|카페\s?드림|아이엠티|조앤더주스|joe\s?(&|and)?\s?the\s?juice|커피나인|빵어니스타|베스킨|배스킨|baskin|앤티\s?앤|auntie\s?anne|고디바|godiva|디저트\s?39|dessert\s?39|빚은|요거트\s?월드|하겐다즈|h[aä]+gen|나뚜루|파스퇴르/i;
 // 관광객이 찾는 카페가 아닌 곳
-const NOT_CAFE = /치킨|souvenir|족욕|자활|이벤트홀|야놀자|지원센터|협회|지회|트레이딩|trading|할인|벌툰|호프|(?<!제)주점|카지노|casino|더진국|스터디|study|독서실|키즈|kids|룸\s?카페|멀티방|pc\s?방|피시방|보드\s?게임|board\s?game|만화|코믹|무인|셀프|self|인형|오락|노래|사주|타로|tarot|꽃집|플라워|플로리스트|편의점|마트|약국|병원|교회|성당|학원|대학교|구내|매점|사내|휴게소|연습실|홈스테이|게스트\s?하우스|사무소|건축|버거|반미|타코|스타일난다|플레이존|시니어|주식회사|\(주\)|㈜|델리\s?마켓|은행|전산센터|금융타워|롯데호텔|고로케|명상/i;
+const NOT_CAFE = /치킨|찜닭|돈까스|돈가스|cgv|인터내셔널|포차|먹거리$|이벤트|^카페$|souvenir|족욕|자활|이벤트홀|야놀자|지원센터|협회|지회|트레이딩|trading|할인|벌툰|호프|(?<!제)주점|카지노|casino|더진국|스터디|study|독서실|키즈|kids|룸\s?카페|멀티방|pc\s?방|피시방|보드\s?게임|board\s?game|만화|코믹|무인|셀프|self|인형|오락|노래|사주|타로|tarot|꽃집|플라워|플로리스트|편의점|마트|약국|병원|교회|성당|학원|대학교|구내|매점|사내|휴게소|연습실|홈스테이|게스트\s?하우스|사무소|건축|버거|반미|타코|스타일난다|플레이존|시니어|주식회사|\(주\)|㈜|델리\s?마켓|은행|전산센터|금융타워|롯데호텔|고로케|명상/i;
 
 async function get(url, opt = {}) {
   const res = await fetch(url, { ...opt, headers: { "User-Agent": UA, ...(opt.headers || {}) }, signal: AbortSignal.timeout(120000) });
@@ -87,17 +87,6 @@ function score(t, n) {
   if (t["addr:street"] || t["addr:full"]) s += 1;
   if (t.cuisine === "coffee_shop" || /로스터|roaster|베이커리|bakery|티하우스|찻집|한옥/i.test(Object.values(n).join(" "))) s += 1;
   return s;
-}
-
-// 번역기가 없을 때: 흔한 말은 영어로, 나머지는 로마자 ("카페 달" → "Cafe Dal", "○○점" 지점 표시는 뺌)
-const WORDS = [[/커피/g, " Coffee "], [/[카까]페/g, " Cafe "], [/베이커리/g, " Bakery "], [/로스터스|로스터리/g, " Roasters "], [/다방/g, " Dabang "], [/찻집/g, " Teahouse "], [/빵집/g, " Bakery "], [/제과(점)?/g, " Bakery "], [/디저트/g, " Dessert "], [/라운지/g, " Lounge "]];
-function latinName(ko) {
-  // 이름 안에 영문 표기가 있으면 그것을 씀 ("도바(DOBA)" → "DOBA")
-  const lat = String(ko).match(/[A-Za-z][A-Za-z0-9 .&'’-]{2,}/g)?.sort((a, b) => b.length - a.length)[0]?.trim();
-  if (lat && lat.length >= 3) return lat;
-  let s = String(ko).replace(/\s+\S*점$/, "");
-  for (const [re, w] of WORDS) s = s.replace(re, w);
-  return romanize(s.replace(/\s{2,}/g, " ").trim());
 }
 
 // 카페가 드문 지역을 채울 때: 이름에 카페·커피·빵집이라고 적힌 곳만 (업종만 카페인 곳은 무엇인지 알 수 없어서)
@@ -172,7 +161,9 @@ async function main() {
       report.dropped.chain++;
       continue;
     }
-    if (!pick && NOT_CAFE.test(all)) {
+    // 시골 읍내의 옛 '○○다방'은 배달 위주라 여행자가 들를 곳이 아님: 알려진 곳(명단·직접 옮긴 이름·영어 이름)만
+    const oldDabang = /\S다방$/.test(n.ko.trim()) && !CAFE_NAMES[n.ko] && !n.en;
+    if (!pick && (NOT_CAFE.test(all) || oldDabang)) {
       report.dropped.notCafe++;
       continue;
     }
@@ -250,10 +241,7 @@ async function main() {
   report.romanized = [];
   for (const c of out) {
     for (const l of ["en", "zh", "ja"]) if (!c.n[l]) c.n[l] = lookup(c.n.ko, l) || undefined;
-    if (!c.n.en && /[가-힣]/.test(c.n.ko)) {
-      c.n.en = latinName(c.n.ko);
-      report.romanized.push(c.n.ko);
-    }
+    if (/[가-힣]/.test(c.n.ko) && ["en", "zh", "ja"].some((l) => !c.n[l]) && fillNames(c.n)) report.romanized.push(c.n.ko); // 번역기 없이 짓기
   }
 
   if (shops) await saveShopKinds(Object.fromEntries(out.map((c) => [c.id, c.kind])));

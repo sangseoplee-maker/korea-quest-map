@@ -11,6 +11,7 @@ on:
       - scripts/lib/foodRules.mjs
       - src/data/foodPicks.json
       - scripts/romanize.mjs
+      - scripts/lib/shopNames.mjs
       - src/data/restaurantNames.mjs
       - src/data/areas.json
       - .github/workflows/build-restaurants.yml
