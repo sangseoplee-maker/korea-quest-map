@@ -156,6 +156,11 @@ const RAW = `
 삼다온|Samdaon|三多温|サムダオン
 설문대할망큘라3|Seolmundae Halmang Cula 3|雪门台奶奶3|ソルムンデハルマン キュラ3
 지안이네순대국|Jian's Sundae Soup|智安家血肠汤|ジアンさんちのスンデクク
+송이와국진이네|Songi & Gukjin's|松伊与国真家|ソンイとククジンの店
+양리단길라운지|Yangridan-gil Lounge|襄里团路 Lounge|ヤンリダンギル ラウンジ
+바다한그릇|Bada Hangeureut (A Bowl of the Sea)|一碗大海|海の一杯
+시옫시옫|Siot Siot|Siot Siot|シオッシオッ
+넝쿨담쟁이|Neongkul Damjaengi (Ivy)|藤蔓常春藤|ツタの家
 `;
 
 export const RESTAURANT_NAMES = Object.fromEntries(

@@ -4,7 +4,7 @@
  *  - 상호·업종·주소·좌표만 있고 폐업 표시는 없음 → 지난 분기에 있던 가게가 이번에 없으면 문 닫은 것으로 봄
  * 지역 네모(src/data/areas.json) 둘레의 '음식' 업종만 남김.
  */
-import { readFile, readdir } from "node:fs/promises";
+import { copyFile, mkdir, readFile, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -81,7 +81,7 @@ export async function loadShops(areas, { dir, from, nth = 0, report = {} }) {
   }
   report.took = Math.round((Date.now() - t0) / 1000);
   report.q = file.name.match(/20\d{4}/)?.[0] ?? "";
-  return new Shops(rows, report.q);
+  return Object.assign(new Shops(rows, report.q), { file });
 }
 
 const CELL = 0.002;
@@ -119,16 +119,34 @@ export const closedIds = async () => new Set(Object.keys((await read("shops-clos
 /** 지난번에 영업을 확인한 곳 { 장소 id: 상가업소번호 } */
 export const seenIds = async () => (await read("shops-seen.json", {})).ids ?? {};
 
-/** 수집기용: 받지 못하면 null (그때는 지난번에 확인한 것으로) */
-export async function tryShops(areas, report) {
-  const from = process.argv.includes("--shops") ? process.argv[process.argv.indexOf("--shops") + 1] : undefined;
+/**
+ * 수집기용: 받지 못하면 null (그때는 지난번에 확인한 것으로).
+ * GitHub에서는 build-shops가 받은 파일을 SHOPS_KEEP 폴더(작업끼리 나눠 쓰는 캐시)에 두고, 식당·카페 수집기는 그것을 씀 —
+ * 자료 사이트에 아예 연결이 안 되는 서버가 걸릴 때가 있어서. fresh = 새로 받아 보고, 안 되면 둔 파일로
+ */
+export async function tryShops(areas, report, { fresh = false } = {}) {
+  const arg = process.argv.indexOf("--shops"), from = arg > 0 ? process.argv[arg + 1] : undefined, keep = process.env.SHOPS_KEEP;
   if (process.argv.includes("--input") && !from) return null; // 오프라인 시험
-  try {
-    return await loadShops(areas, { dir: join(tmpdir(), "shops"), from, report });
-  } catch (e) {
-    report.error = `상가정보를 못 받음: ${String(e.message).slice(0, 160)}`;
-    return null;
+  const kept = !from && keep && (await readdir(keep).catch(() => [])).some((f) => f.startsWith(SHOPS_PK)) ? keep : undefined;
+  const why = [];
+  for (const use of from ? [from] : !kept ? ["new"] : fresh ? ["new", kept] : [kept, "new"]) {
+    try {
+      const shops = await loadShops(areas, { dir: join(tmpdir(), "shops"), from: use === "new" ? undefined : use, report });
+      if (keep && use === "new") await keepFile(keep, shops.file);
+      return shops;
+    } catch (e) {
+      why.push(String(e.message).slice(0, 160));
+      report.error = `상가정보를 못 받음: ${why.join(" / ")}`;
+    }
   }
+  return null;
+}
+async function keepFile(dir, file) {
+  const day = file.name.match(/20\d{6}/)?.[0];
+  if (!day) return;
+  await rm(dir, { recursive: true, force: true }); // 지난 판
+  await mkdir(dir, { recursive: true });
+  await copyFile(file.path, join(dir, `${SHOPS_PK}_${day}.zip`));
 }
 
 const ODD = /\/|^[^(]*\)|\([^)]*$/; // 업종을 이름 칸에 적었거나 괄호가 깨진 것

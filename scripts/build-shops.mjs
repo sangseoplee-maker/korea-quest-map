@@ -22,7 +22,7 @@ const json = async (f, d) => JSON.parse((await readFile(join(ROOT, f), "utf8").c
 const AREAS = await json("src/data/areas.json");
 
 const report = { at: new Date().toISOString(), file: {}, groups: {}, closed: [], listed: [] };
-const shops = await tryShops(AREAS, report.file);
+const shops = await tryShops(AREAS, report.file, { fresh: true });
 if (!shops) {
   console.log(JSON.stringify(report, null, 1));
   console.log("지난 결과 유지");

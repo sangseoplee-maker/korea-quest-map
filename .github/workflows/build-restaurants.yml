@@ -32,8 +32,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # 상가정보 파일(349MB): build-shops가 받아 둔 것을 같이 씀
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/shops
+          key: shops-${{ github.run_id }}
+          restore-keys: shops-
       - name: Collect restaurants
         env:
+          SHOPS_KEEP: /home/runner/shops
           DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
           GOOGLE_TRANSLATE_KEY: ${{ secrets.GOOGLE_TRANSLATE_KEY }}
         run: node scripts/build-restaurants.mjs

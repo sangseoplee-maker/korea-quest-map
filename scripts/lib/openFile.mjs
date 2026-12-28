@@ -21,7 +21,7 @@ async function get(url, ms, step) {
       return res;
     } catch (e) {
       const why = `${step}: ${e.message}${e.cause ? ` (${e.cause.code ?? ""} ${e.cause.message ?? ""})` : ""}`;
-      if (i >= 7 || e.refused) throw Object.assign(new Error(why), { refused: e.refused }); // 거절이면 더 두드리지 않음
+      if (i >= 7 || e.refused) throw Object.assign(new Error(why), { refused: e.refused, down: e.cause?.code === "UND_ERR_CONNECT_TIMEOUT" }); // 거절이면 더 두드리지 않음
       console.warn(`다시 — ${why}`);
       await sleep(8000 * (i + 1));
     }
@@ -50,7 +50,7 @@ async function once(pk, dir, nth) {
   return { path, name: v.orginlFileNm ?? v.dataNm ?? "", size: (await stat(path)).size };
 }
 
-/** 받기 (끊기면 세 번까지). nth = 몇 번째 판(0 = 최신), from = 시험용 폴더: <번호>.csv·.zip이 있으면 그것을 씀 */
+/** 받기 (받다가 끊기면 세 번까지. 연결 자체가 안 되는 서버면 바로 포기). nth = 몇 번째 판(0 = 최신), from = 시험용 폴더: <번호>.csv·.zip이 있으면 그것을 씀 */
 export async function openFile(pk, dir, { from, nth = 0 } = {}) {
   if (from) {
     const f = (await readdir(from)).find((x) => x.startsWith(pk));
@@ -62,7 +62,7 @@ export async function openFile(pk, dir, { from, nth = 0 } = {}) {
     try {
       return await once(pk, dir, nth);
     } catch (e) {
-      if (i >= 2 || e.none || e.refused) throw e;
+      if (i >= 2 || e.none || e.refused || e.down) throw e;
       console.warn(`${pk} 다시 받기 (${e.message})`);
       await sleep(15000 * (i + 1));
     }
