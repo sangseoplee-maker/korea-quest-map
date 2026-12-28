@@ -12,7 +12,7 @@ import { createInflateRaw } from "node:zlib";
 
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-/** GitHub 서버에서 첫 연결이 자주 끊겨 요청마다 네 번까지. 어느 단계가 왜 안 됐는지 남김 */
+/** GitHub 서버에서 첫 연결이 자주 끊겨 요청마다 여덟 번까지 (그 서버가 끝내 안 되면 다음 회차에). 어느 단계가 왜 안 됐는지 남김 */
 async function get(url, ms, step) {
   for (let i = 0; ; i++) {
     try {
@@ -21,9 +21,9 @@ async function get(url, ms, step) {
       return res;
     } catch (e) {
       const why = `${step}: ${e.message}${e.cause ? ` (${e.cause.code ?? ""} ${e.cause.message ?? ""})` : ""}`;
-      if (i >= 3 || e.refused) throw Object.assign(new Error(why), { refused: e.refused }); // 거절이면 더 두드리지 않음
+      if (i >= 7 || e.refused) throw Object.assign(new Error(why), { refused: e.refused }); // 거절이면 더 두드리지 않음
       console.warn(`다시 — ${why}`);
-      await sleep(4000 * (i + 1));
+      await sleep(8000 * (i + 1));
     }
   }
 }
