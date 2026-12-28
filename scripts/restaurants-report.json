@@ -1,8 +1,8 @@
 {
- "at": "2026-12-28T11:20:58.129Z",
+ "at": "2026-12-28T11:36:39.634Z",
  "osm": "19016개 받음",
  "translator": "없음 (저장된 번역만)",
- "kept": 3344,
+ "kept": 3343,
  "byArea": {
   "gyeongbok": 67,
   "jongno": 64,
@@ -62,7 +62,7 @@
   "jumunjin": 62,
   "gyeongpo": 32,
   "anmok": 43,
-  "gangneung": 50,
+  "gangneung": 49,
   "jeongdongjin": 15,
   "jeju-oldtown": 65,
   "iho": 18,
@@ -92,23 +92,23 @@
   "hamdeok": 35
  },
  "dropped": {
-  "chain": 556,
+  "chain": 580,
   "notFood": 733,
   "closed": 0,
   "dup": 174,
-  "cap": 14658
+  "cap": 14635
  },
  "translate": {
   "en": {
-   "waiting": 2725,
+   "waiting": 2724,
    "done": 0
   },
   "zh": {
-   "waiting": 2725,
+   "waiting": 2724,
    "done": 0
   },
   "ja": {
-   "waiting": 2725,
+   "waiting": 2724,
    "done": 0
   }
  },
@@ -1025,7 +1025,6 @@
    "은대봉 / Eundaebong",
    "형제횟집 / Hyeongje Fish Restaurant",
    "별주부횟집 / Byeoljubu Fish Restaurant",
-   "투다리 / Tudari",
    "엄지네포장마차 (꼬막비빔밥) / Eomjine Pojangmacha",
    "명품한우숯불갈비 / Myeongpum Hanwoo Beef Charcoal Galbi",
    "강릉순두부장칼국수 / Gangneung Sundubu & Jang Kalguksu",
@@ -1033,7 +1032,8 @@
    "이삭 토스트 / Isak Toast",
    "싸면돼지 / Ssamyeon Pork",
    "강릉일번가짬뽕 / Gangneung Ilbeonga Jjamppong",
-   "강릉김밥 / Gangneung Gimbap"
+   "강릉김밥 / Gangneung Gimbap",
+   "스시후 / Sushi Hu"
   ],
   "jeongdongjin": [
    "정동횟집 / Jeongdong Fish Restaurant",
@@ -1444,10 +1444,10 @@
   "rows": 878336,
   "bad": 0,
   "food": 78467,
-  "took": 3,
+  "took": 5,
   "q": "202609"
  },
- "confirmed": 2056,
+ "confirmed": 2055,
  "filled": {
   "nanji": [
    "고향해장국 [국/탕/찌개류] 강서구 허준로 209",
@@ -2213,7 +2213,6 @@
   "고슬담브라이튼",
   "희정식당",
   "원바이트",
-  "생활맥주여의도점",
   "육대장 여의도점",
   "리도멘",
   "초콜렛",
@@ -2232,6 +2231,7 @@
   "둘둘치킨",
   "해담채여의도",
   "우미관",
+  "소도수사",
   "갓잇",
   "샤브인서울",
   "도그도그도그 dogdogdog",
@@ -3797,12 +3797,12 @@
   "네그루식당",
   "날목동산",
   "낭구지횟집",
-  "투다리표선점",
   "국수마당",
-  "까투리표선점",
   "표선어촌식당",
   "은성가든",
   "희동이네본점",
+  "미성원",
+  "대양회초밥",
   "오라방식당",
   "돌집식당",
   "팔도강산성읍1리복지타운",
