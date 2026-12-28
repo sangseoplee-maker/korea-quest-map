@@ -15,7 +15,7 @@ export const isDish = (id) => id in DISHES;
 // 위에서부터 찾고, 찾은 글자는 지움 (돼지국밥을 찾으면 '돼지'로는 다시 세지 않음)
 const R = [
   // 다른 말 속에 숨는 것 먼저 (탕수육 속 '수육', 속초코다리 속 '초코')
-  ["tangsuyuk", /탕수육|꿔바로우|궈바로우|궈보러우|동파육|깐풍|유린기/], ["hwangtae", /황태|북[엇어]국|북어|명태|코다리|먹태/], ["hanwoo", /한우\s?오마카세|본앤브레드/], ["dwaejigalbi", /돼지갈비\s?강정/], ["indian", /탄두리(?:\s?치킨)?|치킨\s?(?:마카니|마살라|티카)/], ["lamb", /양꼬치|(?<![가-힣])양\s?(?:갈비|고기|다리)|프렌치\s?랙|lamb/i], ["brunch", /프렌치\s?토스트|브런치|에그\s?베네|팬케이크|brunch|pancake/i],
+  ["tangsuyuk", /탕수육|꿔바로우|궈바로우|궈보러우|동파육|깐풍|유린기/], ["hwangtae", /황태|북[엇어]국|북어|명태|코다리|먹태/], ["hanwoo", /한우\s?오마카세|본앤브레드/], ["dwaejigalbi", /돼지갈비\s?강정/], ["buffet", /애슐리|마키노차야|다이닝원|토다이|쿠우쿠우|자연별곡/], ["dakbokkeum", /도리탕/], ["sotbap", /냄비밥/], ["tteokbokki", /[가-힣]볶이(?=\s|$)|즉떡/], ["seafood", /과메기/, 1], ["japanese", /갓포/, 2], ["indian", /탄두리(?:\s?치킨)?|치킨\s?(?:마카니|마살라|티카)/], ["lamb", /양꼬치|(?<![가-힣])양\s?(?:갈비|고기|다리)|프렌치\s?랙|lamb/i], ["brunch", /프렌치\s?토스트|브런치|에그\s?베네|팬케이크|brunch|pancake/i],
   // 카페 쪽
   ["patjuk", /단팥죽|팥죽/],
   ["salted", /소금빵|salt bread/i], ["bagel", /베이글|bagel/i], ["croissant", /크[로루][와아]상|크로플|크루키|croissant/i], ["scone", /스콘|scone/i],
@@ -113,9 +113,15 @@ const OSM = [
   [/^(bakery|bread)$/, "bakery"], [/^bagel$/, "bagel"], [/^(pastry|confectionery|dessert)$/, "dessert"], [/ice_cream|frozen_yogurt/, "gelato"], [/^cake$/, "cake"], [/donut/, "donut"], [/waffle/, "waffle"], [/^chocolate$/, "choco"], [/bubble_tea/, "milktea"], [/^tea$/, "tea"], [/^(coffee_shop|cafe|coffee)$/, "coffee"],
   [/sushi/, "sushi"], [/ramen/, "ramen"], [/udon/, "udon"], [/soba/, "soba"], [/tonkatsu/, "tonkatsu"], [/donburi|beef_bowl/, "donburi"], [/yakitori/, "yakitori"], [/japanese|teppan/, "japanese"], [/dumpling/, "mandu"], [/hot_?pot/, "hotpot"], [/chinese|mala|taiwan|cantonese/, "chinese"],
   [/vietnam/, "vietnamese"], [/thai/, "thai"], [/indian(?!oc)|nepal|curry/, "indian"], [/kebab/, "kebab"], [/turkish|arab|leban|jordan|middle_east|syrian|egypt|morocc|persian|falafel/, "mideast"], [/taco/, "taco"], [/mexic|tex-mex/, "mexican"],
-  [/pizza/, "pizza"], [/pasta/, "pasta"], [/italian/, "italian"], [/crepe/, "crepe"], [/french|bistro/, "french"], [/spanish|tapas/, "spanish"], [/burger/, "burger"], [/steak/, "steak"], [/hot_dog/, "hotdog"], [/american|diner/, "american"], [/fine_dining/, "fine"], [/sandwich/, "sandwich"], [/brunch|breakfast/, "brunch"], [/salad/, "salad"], [/western|european|mediterr|british/, "western"],
+  [/buffet/, "buffet"], [/pizza/, "pizza"], [/pasta/, "pasta"], [/italian/, "italian"], [/crepe/, "crepe"], [/french|bistro/, "french"], [/spanish|tapas/, "spanish"], [/burger/, "burger"], [/steak/, "steak"], [/hot_dog/, "hotdog"], [/american|diner/, "american"], [/fine_dining/, "fine"], [/sandwich/, "sandwich"], [/brunch|breakfast/, "brunch"], [/salad/, "salad"], [/western|european|mediterr|british/, "western"],
   [/asian|african|nigeri|german|greek|uzbek|russian|indones|brazil|australian/, "world"], [/fried_chicken/, "chicken"], [/chicken|duck/, "poultry"], [/gopchang/, "gopchang"], [/barbecue|bbq|grill/, "bbq"], [/seafood|fish|sashimi|crab|oyster/, "seafood"], [/gukbap/, "gukbap"], [/soup|stew/, "soup"], [/noodle|naengmyeon|guksu/, "noodle"], [/snack|bunsik|fast_food/, "bunsik"], [/korean|regional|local/, "korean"],
 ];
+/** 이름만으로는 알 수 없는 이름난 집 (띄어쓴 '○○점'은 떼고 견줌) */
+const KNOWN = {
+  계향각: "chinese", 진진: "chinese", 팔선: "chinese", 호빈: "chinese", 송죽장: "chinese", 한일관: "bulgogi", "㈜한일관": "bulgogi", 남영돈: "porkbbq", 신안촌: "nakji", 애플하우스: "tteokbokki", 은행골: "sushi",
+};
+/** 요리는 몰라도 상호가 한식집인 곳 (부산식당·하동집·용금옥·할매…). 중국집일 수 있는 ○○장·○○루·○○각은 넣지 않음 */
+const KOREAN_NAME = /식당|밥상|밥집|회관|가든|할매|할머니|할머님|원조|가마솥|시골|토속|향토|고향|주막|종가|[가-힣]{2}(집|옥|네)(?=\s|$|[가-힣]*점$)/;
 /** 명단의 메뉴 글자에만: 나라를 못 정하는 고급 요리 */
 const FINE = /^(컨템퍼러리|이노베이티브|모던 퀴진)/;
 
@@ -141,6 +147,8 @@ export function foodKinds({ names = [], menu = "", cu = "", shop = "", code = ""
       return [...new Set([...said.map((x) => x.id).filter(isDish), ...own])].slice(0, 3).join(",") || said[0].id;
     }
   }
+  const known1 = KNOWN[String(names[0] ?? "").replace(/\s+\S+점$/, "").trim()];
+  if (known1) return known1;
   const byCode = tourKind(code);
   if (isCafe(byCode)) cafe = true;
   const ok = cafe ? isCafe : undefined;
@@ -155,7 +163,7 @@ export function foodKinds({ names = [], menu = "", cu = "", shop = "", code = ""
     ? [...name.filter((x) => x.lv === 0), ...m].map((x) => x.id)
     : [...m.filter((x) => x.lv < 2), ...name, ...m].map((x) => x.id).concat(rest); // 재료·나라 이름뿐이면 메뉴·업종으로 더 또렷하게
   if (cafe) all.push("coffee");
-  if (!all.length) return undefined;
+  if (!all.length) return KOREAN_NAME.test(ko ?? "") ? "korean" : undefined;
 
   // 어느 나라(카페면 카페의 어느 갈래)인지
   let g = groupOf(sure || (top && top.lv < 3) ? top.id : all[0]);
