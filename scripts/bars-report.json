@@ -1,0 +1,864 @@
+{
+ "at": "2026-12-28T11:36:46.670Z",
+ "osm": "1009개 받음",
+ "translator": "없음 (저장된 번역만)",
+ "kept": 852,
+ "byKind": {
+  "craft": 42,
+  "hof": 126,
+  "wine": 34,
+  "lp": 20,
+  "jazz": 13,
+  "tradliquor": 4,
+  "cocktailbar": 14,
+  "pocha": 125,
+  "tavern": 288,
+  "whisky": 24,
+  "makgeolli": 34,
+  "pub": 85,
+  "izakaya": 31,
+  "rooftop": 7,
+  "sake": 5
+ },
+ "byArea": {
+  "gyeongbok": 58,
+  "jongno": 50,
+  "myeongdong": 49,
+  "dongdaemun": 47,
+  "hongdae": 57,
+  "seongsu": 19,
+  "jamsil": 17,
+  "yeouido": 18,
+  "yongsan": 59,
+  "sac": 3,
+  "olympic": 6,
+  "inwangsan": 11,
+  "bukhansan": 9,
+  "eunpyeong": 4,
+  "banpo": 1,
+  "ttukseom": 45,
+  "mangwon": 16,
+  "coex": 16,
+  "haebangchon": 3,
+  "cheongdam": 54,
+  "hannam": 12,
+  "jamwon": 14,
+  "gwangnaru": 9,
+  "yanghwa": 9,
+  "nanji": 1,
+  "gangseo": 1,
+  "haeundae": 10,
+  "dalmaji": 5,
+  "songjeong": 2,
+  "osiria": 1,
+  "gwangalli": 26,
+  "centum": 6,
+  "igidae": 7,
+  "seomyeon": 25,
+  "busanstation": 6,
+  "nampo": 15,
+  "gamcheon": 5,
+  "songdo": 1,
+  "yeongdo": 6,
+  "taejongdae": 0,
+  "dongnae": 9,
+  "beomeosa": 0,
+  "dadaepo": 7,
+  "hwajinpo": 0,
+  "songjiho": 0,
+  "cheonggan": 2,
+  "abai": 7,
+  "sokcho": 9,
+  "ulsanbawi": 0,
+  "seorak": 0,
+  "gongryong": 0,
+  "osaek": 0,
+  "naksan": 0,
+  "hajodae": 2,
+  "jukdo": 0,
+  "jumunjin": 5,
+  "gyeongpo": 3,
+  "anmok": 5,
+  "gangneung": 10,
+  "jeongdongjin": 0,
+  "jeju-oldtown": 51,
+  "iho": 4,
+  "aewol": 1,
+  "hyeopjae": 7,
+  "sinchang": 0,
+  "suwolbong": 0,
+  "jeoji": 0,
+  "osulloc": 0,
+  "bangju": 0,
+  "sanbang": 1,
+  "songaksan": 0,
+  "jungmun": 6,
+  "hallasan": 0,
+  "seogwipo": 10,
+  "soesokkak": 0,
+  "namwon": 1,
+  "pyoseon": 0,
+  "seongeup": 0,
+  "seopjikoji": 0,
+  "seongsan": 2,
+  "udo": 1,
+  "sehwa": 1,
+  "woljeong": 2,
+  "bijarim": 0,
+  "jeolmul": 0,
+  "hamdeok": 3
+ },
+ "dropped": {
+  "chain": 46,
+  "bad": 57,
+  "closed": 0,
+  "dup": 5,
+  "cap": 344,
+  "here": 20
+ },
+ "translate": {
+  "en": {
+   "waiting": 784,
+   "done": 0
+  },
+  "zh": {
+   "waiting": 784,
+   "done": 0
+  },
+  "ja": {
+   "waiting": 784,
+   "done": 0
+  }
+ },
+ "shops": {
+  "file": "15083033_20260930.zip",
+  "mb": 349,
+  "got": 0,
+  "rows": 878336,
+  "bad": 0,
+  "food": 78467,
+  "took": 4,
+  "q": "202609"
+ },
+ "picks": {
+  "all": 167,
+  "osm": 27,
+  "already": 12,
+  "added": 27,
+  "none": [
+   "바참",
+   "코블러 ← 코블러앤컴퍼니",
+   "바티센트",
+   "오울",
+   "내외주가",
+   "주유별장",
+   "OB베어",
+   "푸시풋살룬",
+   "에이커",
+   "이박사의신동막걸리",
+   "스트레인지프룻",
+   "피터폴앤메리",
+   "비틀즈 ← 공간비틀즈",
+   "미스터리브루잉",
+   "크래프트원",
+   "산울림1992",
+   "월향",
+   "막걸리싸롱",
+   "이박사의신동막걸리",
+   "로빈스스퀘어",
+   "위키드와이프",
+   "사이드노트클럽",
+   "끽비어컴퍼니",
+   "포지티브제로라운지",
+   "더부스",
+   "크래프트웍스",
+   "메이드인퐁당",
+   "사계",
+   "필리스펍",
+   "울프하운드",
+   "로키마운틴태번",
+   "스피크이지몰타르",
+   "소코바",
+   "커피바케이",
+   "더디스틸러스",
+   "볼트82",
+   "윤주당",
+   "디바야누스",
+   "트래픽",
+   "바라붐",
+   "콤팩트레코드바",
+   "오리올",
+   "피피서울",
+   "프리빌리지바",
+   "르챔버",
+   "앨리스청담",
+   "키퍼스",
+   "커피바케이",
+   "믹솔로지",
+   "루팡",
+   "테누토",
+   "장생건강원",
+   "원스인어블루문",
+   "트래픽",
+   "데블스도어",
+   "구스아일랜드브루하우스",
+   "탭퍼블릭",
+   "크래프트브로스",
+   "세븐브로이펍",
+   "옥토버훼스트",
+   "백곰막걸리",
+   "느린마을양조장",
+   "월향",
+   "백세주마을",
+   "뱅가",
+   "와인북카페",
+   "까사델비노",
+   "탭샵바",
+   "맘마키키",
+   "비어바나",
+   "올드문래",
+   "데블스도어",
+   "슈퍼스티션브루어리",
+   "서울브루어리",
+   "어메이징브루잉컴퍼니",
+   "바81",
+   "울프하운드",
+   "샤키스",
+   "갈매기브루잉 ← 갈매기슈퍼",
+   "오울앤푸시캣",
+   "핑거크래프트",
+   "프라하993",
+   "부산프라이드브루잉",
+   "툼브로이",
+   "에이치큐바",
+   "버저비터",
+   "몽크",
+   "바이닐언더그라운드",
+   "꿀꺽하우스",
+   "갈매기브루잉",
+   "모티",
+   "금정산성막걸리",
+   "문베어브루잉",
+   "크래프트루트",
+   "몽트비어",
+   "서피비치",
+   "싱글핀에일웍스",
+   "탐라에일",
+   "제스피",
+   "지스비어",
+   "술도가제주바당",
+   "제주맥주양조장",
+   "탐라에일",
+   "빠블릭",
+   "더클리프",
+   "사우스바운더",
+   "제주고소리술익는집",
+   "제주술익는집",
+   "스피닝울프",
+   "마틸다"
+  ]
+ },
+ "confirmed": 332,
+ "filled": {
+  "gyeongbok sool": [
+   "이화주막",
+   "전과막걸리"
+  ],
+  "gyeongbok pocha": [
+   "종로포차생맥주",
+   "국민포차",
+   "옥상포차 광화문"
+  ],
+  "gyeongbok izakaya": [
+   "오뎅사케",
+   "사케 광화문"
+  ],
+  "gyeongbok tunes": [
+   "서울레코드펍"
+  ],
+  "gyeongbok rooftop": [
+   "스카이라운지"
+  ],
+  "jongno sool": [
+   "막걸리데이"
+  ],
+  "jongno cocktail": [
+   "을지로딜런위스키하이볼혼술LP"
+  ],
+  "myeongdong sool": [
+   "막리단길주막집"
+  ],
+  "myeongdong izakaya": [
+   "야키토리혼바"
+  ],
+  "myeongdong wine": [
+   "금토일샴페인빠",
+   "소규모와인bar"
+  ],
+  "dongdaemun sool": [
+   "동강주막"
+  ],
+  "dongdaemun cocktail": [
+   "신당동딜런위스키하이볼혼술LP"
+  ],
+  "hongdae sool": [
+   "뉴욕막걸리"
+  ],
+  "hongdae izakaya": [
+   "멜드오뎅바",
+   "이자카야연정"
+  ],
+  "hongdae wine": [
+   "와인주택",
+   "와인바별채",
+   "와인&파스타블랑누아",
+   "와빠파와인빠&파스타"
+  ],
+  "seongsu pocha": [
+   "성수동골룸서울숲해산물포장마차"
+  ],
+  "seongsu wine": [
+   "보또비노"
+  ],
+  "jamsil beer": [
+   "크래프트한스",
+   "나나호프",
+   "윤호프"
+  ],
+  "jamsil sool": [
+   "고구려민속주막"
+  ],
+  "jamsil pocha": [
+   "백제포차",
+   "복도리포차",
+   "포차시대"
+  ],
+  "jamsil izakaya": [
+   "야키토리마타",
+   "사케쇼프"
+  ],
+  "jamsil wine": [
+   "마케마케삐에로와인",
+   "와인시스터즈"
+  ],
+  "jamsil cocktail": [
+   "빅풋하이볼바",
+   "맨션위스키"
+  ],
+  "jamsil tunes": [
+   "코르크서울레코드바"
+  ],
+  "yeouido beer": [
+   "고려호프",
+   "코펜호프",
+   "카이저호프"
+  ],
+  "yeouido pocha": [
+   "육회관포차"
+  ],
+  "yeouido izakaya": [
+   "이자카야여의도"
+  ],
+  "yeouido cocktail": [
+   "불독위스키",
+   "위스키글로우"
+  ],
+  "yongsan sool": [
+   "김주막"
+  ],
+  "yongsan pocha": [
+   "동촌이모네포장마차",
+   "브라더포차"
+  ],
+  "yongsan izakaya": [
+   "이자카야정",
+   "야키토리유다",
+   "이자카야지요"
+  ],
+  "yongsan cocktail": [
+   "위스키서울"
+  ],
+  "sac beer": [
+   "을지로골뱅이와꼬까닦치킨진짜생맥주"
+  ],
+  "sac pocha": [
+   "김봉남포장마차",
+   "왕언니네포장마차"
+  ],
+  "olympic beer": [
+   "사운드예술펍",
+   "나루호프",
+   "발리&발리비어",
+   "불공장The하우스호프"
+  ],
+  "olympic pocha": [
+   "방이골포차",
+   "은술포차"
+  ],
+  "inwangsan pocha": [
+   "우리동네포차",
+   "피터팬퓨전포차"
+  ],
+  "inwangsan tunes": [
+   "서촌블루스",
+   "재즈레터"
+  ],
+  "bukhansan beer": [
+   "광장호프치킨"
+  ],
+  "bukhansan pocha": [
+   "천냥포차",
+   "수민이포차",
+   "둘리포차"
+  ],
+  "bukhansan izakaya": [
+   "이자카야연화리"
+  ],
+  "eunpyeong cocktail": [
+   "데이롱은평뉴타운점커피&하이볼"
+  ],
+  "mangwon beer": [
+   "커피호프",
+   "엔젤호프",
+   "노가리와호프"
+  ],
+  "mangwon pocha": [
+   "즐거운포차",
+   "달려라포차",
+   "말쑥이전포차"
+  ],
+  "mangwon izakaya": [
+   "오뎅바"
+  ],
+  "mangwon wine": [
+   "와인동산"
+  ],
+  "mangwon cocktail": [
+   "더몰트"
+  ],
+  "mangwon tunes": [
+   "블루스하우스"
+  ],
+  "coex beer": [
+   "펀앤드펍&스파게티스토리",
+   "비어팩토리"
+  ],
+  "coex sool": [
+   "월매네주막"
+  ],
+  "coex pocha": [
+   "길포차"
+  ],
+  "coex wine": [
+   "엘리스와인"
+  ],
+  "coex cocktail": [
+   "위스키디에이",
+   "그랜드위스키서울",
+   "뉴스타하이볼"
+  ],
+  "coex rooftop": [
+   "루프탑2018"
+  ],
+  "haebangchon pocha": [
+   "오거리포차",
+   "해장촌포장마차"
+  ],
+  "haebangchon cocktail": [
+   "이태원딜런위스키하이볼혼술LP"
+  ],
+  "cheongdam pocha": [
+   "청담이화포차",
+   "돼지네포장마차",
+   "밀크포차"
+  ],
+  "cheongdam izakaya": [
+   "야키토리요이야마",
+   "로바타라이브라"
+  ],
+  "cheongdam wine": [
+   "에이미와인하우스"
+  ],
+  "cheongdam cocktail": [
+   "첼시스하이볼"
+  ],
+  "cheongdam tunes": [
+   "재즈잇업",
+   "빌라레코드"
+  ],
+  "hannam pocha": [
+   "강가네포차"
+  ],
+  "hannam cocktail": [
+   "더위스키바이로이"
+  ],
+  "hannam tunes": [
+   "엘피"
+  ],
+  "hannam rooftop": [
+   "라인드한남루프탑"
+  ],
+  "jamwon sool": [
+   "막걸리너리"
+  ],
+  "jamwon pocha": [
+   "별장포장마차",
+   "가와사끼쉐맘꼰대포차"
+  ],
+  "jamwon wine": [
+   "루비노"
+  ],
+  "jamwon cocktail": [
+   "라이언스위스키신사",
+   "플럼위스키하우스"
+  ],
+  "jamwon tunes": [
+   "콤팩트레코드바"
+  ],
+  "gwangnaru beer": [
+   "공원호프",
+   "아리랑호프",
+   "돈쥬앙호프",
+   "명성커피호프"
+  ],
+  "gwangnaru pocha": [
+   "로데오포차7080",
+   "암사호프포차",
+   "끌어와포차"
+  ],
+  "yanghwa beer": [
+   "호프와노가리",
+   "맥주인",
+   "노가리랑맥주한박스"
+  ],
+  "yanghwa pocha": [
+   "당산퓨전포차",
+   "양화포차"
+  ],
+  "yanghwa cocktail": [
+   "청년나침반당산;위스키"
+  ],
+  "nanji beer": [
+   "88치킨호프"
+  ],
+  "gangseo pocha": [
+   "주윤발포차"
+  ],
+  "haeundae pocha": [
+   "포차 해운대",
+   "해변포차"
+  ],
+  "dalmaji beer": [
+   "부산맥주달바당",
+   "오늘은맥주",
+   "대승호프",
+   "무지개맥주로데오점 해운대"
+  ],
+  "songjeong beer": [
+   "아미펍"
+  ],
+  "osiria pocha": [
+   "토끼포차"
+  ],
+  "gwangalli beer": [
+   "네이키드에이프브루잉",
+   "크래프트브루어"
+  ],
+  "gwangalli sool": [
+   "탁주",
+   "소담막걸리",
+   "파전막걸리"
+  ],
+  "gwangalli pocha": [
+   "골목포차",
+   "호암포차",
+   "금송포차"
+  ],
+  "gwangalli izakaya": [
+   "카이루이자까야",
+   "선오뎅바"
+  ],
+  "gwangalli cocktail": [
+   "위스키릴"
+  ],
+  "gwangalli tunes": [
+   "도파민레코드",
+   "루츠레코드바"
+  ],
+  "centum tunes": [
+   "구프레코드"
+  ],
+  "igidae beer": [
+   "별펍",
+   "골목비어",
+   "그집맥주"
+  ],
+  "igidae sool": [
+   "주막촌",
+   "주막집"
+  ],
+  "igidae pocha": [
+   "모모포차",
+   "깨비포차"
+  ],
+  "seomyeon sool": [
+   "이리오너라주막",
+   "바보주막",
+   "사또주막"
+  ],
+  "seomyeon pocha": [
+   "공가포차",
+   "하이라이트뷰직포차",
+   "영광포차"
+  ],
+  "seomyeon izakaya": [
+   "야키토리세이고",
+   "우세이자카야",
+   "이자카야타비타비"
+  ],
+  "seomyeon tunes": [
+   "딜라이트뮤직바",
+   "바이닐하우스"
+  ],
+  "busanstation beer": [
+   "초량비어",
+   "독도&호프"
+  ],
+  "busanstation sool": [
+   "광장막걸리",
+   "625막걸리"
+  ],
+  "busanstation pocha": [
+   "정운포차"
+  ],
+  "busanstation izakaya": [
+   "야키토리초량"
+  ],
+  "nampo beer": [
+   "하나비어",
+   "생맥주마을"
+  ],
+  "nampo sool": [
+   "봉래나루주막",
+   "바보주막",
+   "산골주막집"
+  ],
+  "nampo pocha": [
+   "이십칠번포차",
+   "골목포차",
+   "친구포차"
+  ],
+  "nampo izakaya": [
+   "십이오뎅바",
+   "학이자카야",
+   "이자카야별하"
+  ],
+  "nampo wine": [
+   "하프와인"
+  ],
+  "gamcheon beer": [
+   "뺑코비어",
+   "맛있는치킨&호프",
+   "맥주마실"
+  ],
+  "gamcheon sool": [
+   "대마막걸리",
+   "창원북면막걸리"
+  ],
+  "songdo sool": [
+   "민속주막"
+  ],
+  "yeongdo beer": [
+   "백스비어",
+   "꼴깍비어",
+   "늘봄호프"
+  ],
+  "yeongdo sool": [
+   "우리터우리술"
+  ],
+  "yeongdo pocha": [
+   "덩굴포차"
+  ],
+  "dongnae beer": [
+   "오시게브루어리",
+   "수제맥주집",
+   "꺼꺼비어"
+  ],
+  "dongnae pocha": [
+   "포차애반하다",
+   "멍석포차"
+  ],
+  "dongnae izakaya": [
+   "이십사케이"
+  ],
+  "dongnae cocktail": [
+   "위스키힙"
+  ],
+  "dadaepo beer": [
+   "열린호프",
+   "파크비어",
+   "바다가맥주라면",
+   "돌섬생맥주"
+  ],
+  "dadaepo pocha": [
+   "안동포차",
+   "선심포차",
+   "미야네포차"
+  ],
+  "cheonggan beer": [
+   "더웨이브앤호프"
+  ],
+  "cheonggan pocha": [
+   "천진포차"
+  ],
+  "abai beer": [
+   "솔향호프",
+   "영선이네호프",
+   "맥주터",
+   "킹호프"
+  ],
+  "abai pocha": [
+   "유일한포차",
+   "해바라기포장마차",
+   "은경이네포차"
+  ],
+  "sokcho beer": [
+   "박꽃호프"
+  ],
+  "sokcho pocha": [
+   "홍포차",
+   "싸게마니회포차"
+  ],
+  "sokcho izakaya": [
+   "이자카야소량"
+  ],
+  "hajodae pocha": [
+   "춘자포차"
+  ],
+  "jumunjin beer": [
+   "때때로호프",
+   "사거리호프"
+  ],
+  "jumunjin pocha": [
+   "우정포장마차",
+   "호박포차",
+   "반지포차"
+  ],
+  "gyeongpo pocha": [
+   "연주포차",
+   "기둥오빠포장마차",
+   "바다포차"
+  ],
+  "anmok pocha": [
+   "미래포차",
+   "꽃길포차",
+   "태인네포차"
+  ],
+  "gangneung beer": [
+   "선아치맥",
+   "잉카비어",
+   "호프짱.소주짱"
+  ],
+  "gangneung sool": [
+   "등불민속주점식당",
+   "주막다리"
+  ],
+  "gangneung pocha": [
+   "늘벗포차",
+   "새벽포차",
+   "효주실내마차"
+  ],
+  "gangneung wine": [
+   "비노에올리바"
+  ],
+  "jeju-oldtown izakaya": [
+   "이자카야일월",
+   "야키토리6126",
+   "67이자카야"
+  ],
+  "jeju-oldtown tunes": [
+   "올드레코드",
+   "재즈포니아",
+   "저스트블루스"
+  ],
+  "iho beer": [
+   "191비어"
+  ],
+  "iho pocha": [
+   "도두포차"
+  ],
+  "iho izakaya": [
+   "공항1등이자카야도"
+  ],
+  "aewol wine": [
+   "첫선제주애월와인바"
+  ],
+  "hyeopjae beer": [
+   "생방송호프",
+   "한림호프육구삼",
+   "오늘도치킨과맥주가좋다"
+  ],
+  "hyeopjae pocha": [
+   "풍자네포차",
+   "2010홍포차",
+   "옴막카세포차"
+  ],
+  "sanbang beer": [
+   "호프501"
+  ],
+  "jungmun beer": [
+   "샬레맥주"
+  ],
+  "jungmun pocha": [
+   "중문쌍둥이회포차",
+   "제주달빛좋은밤이태리포차"
+  ],
+  "jungmun izakaya": [
+   "야키토리타키비"
+  ],
+  "seogwipo sool": [
+   "천가주막"
+  ],
+  "seogwipo pocha": [
+   "괸당포차",
+   "꼬꼬실내포장마차",
+   "서귀포단밤포차카페"
+  ],
+  "seogwipo izakaya": [
+   "이자카야쉼"
+  ],
+  "seogwipo wine": [
+   "와인다인"
+  ],
+  "namwon beer": [
+   "올레치킨호프"
+  ],
+  "seongsan beer": [
+   "체리펍"
+  ],
+  "seongsan tunes": [
+   "제주뮤직바튠"
+  ],
+  "udo sool": [
+   "우도주막;우도땅콩막걸리카페펍"
+  ],
+  "sehwa pocha": [
+   "세화포차"
+  ],
+  "woljeong wine": [
+   "피크닉앤와인월정"
+  ],
+  "woljeong cocktail": [
+   "하이하이볼"
+  ],
+  "hamdeok beer": [
+   "슈퍼두펍",
+   "조아서호프"
+  ],
+  "hamdeok pocha": [
+   "우리들의별포차"
+  ]
+ },
+ "named": 728,
+ "same": 16
+}
