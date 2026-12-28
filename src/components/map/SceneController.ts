@@ -29,7 +29,7 @@ import { buildLandmark, LANDMARK_SCALE } from "./landmarks";
 import { buildGyeongbokHallsMap, GB_SPOTS } from "./gyeongbokHalls";
 import { DEFAULT_ENV, envLook, palette, season, type EnvLook, type EnvState } from "./environment";
 import { FACADE, Fireworks, patchFacade, Precipitation, SkyBackground, treeSpots } from "./effects";
-import { buildAvatar, type AvatarModel } from "./avatar3d";
+import type { MapPerson, Stage } from "./mapPeople";
 import { safeBloom } from "./safeShader";
 import type { Traffic } from "./traffic"; // 지도 위 차·사람 — 지도가 뜬 뒤 받아 옴 (syncTraffic)
 import type { StreetWorld, Talker } from "./street"; // 걸어보기 거리 세계 — 걷기 시작할 때만 받아 옴 (startStreet)
@@ -121,6 +121,8 @@ const tmpV = new THREE.Vector3();
 const tmpA = new THREE.Vector3();
 const tmpB = new THREE.Vector3();
 const tmpDir = new THREE.Vector3();
+/** 지도 위 사람 키: 화면 크기 단위 하나에 실제 몇 배 (키 1.75m가 2.8단위쯤) */
+const TALL = 1.6;
 const tmpNdc = new THREE.Vector2();
 
 function hash(i: number) {
@@ -310,7 +312,7 @@ export class SceneController {
   private sparkleMesh: THREE.Mesh | null = null;
   private cloudMesh: THREE.Mesh | null = null;
   // 내 아바타
-  private avatar?: AvatarModel;
+  private avatar?: MapPerson;
   private avatarLook?: AvatarLook;
   private walkLook?: AvatarLook;
   private avatarRoot = new THREE.Group();
@@ -323,11 +325,12 @@ export class SceneController {
   private me?: { lat: number; lon: number; acc: number };
   private mePos = new THREE.Vector3();
   private meGoal = new THREE.Vector3();
-  private meMoving = 0;
+  private meMoving = false;
   private meFace = 0;
+  private meTurn = 0;
   // 주변 여행자 (동네 가운데 근처를 어슬렁)
   private othersRoot = new THREE.Group();
-  private others = new Map<string, { model: AvatarModel; lat: number; lon: number; key: string; home: THREE.Vector3; seed: number; face: number }>();
+  private others = new Map<string, { model?: MapPerson; lat: number; lon: number; key: string; home: THREE.Vector3; pos: THREE.Vector3; seed: number; face: number; wait: number }>();
   // 지도에 뿌려진 쿠폰 (선물 상자)
   private dropsRoot = new THREE.Group();
   private routeRoot = new THREE.Group();
@@ -759,22 +762,53 @@ export class SceneController {
         continue;
       }
       if (cur) this.dropOther(o.id);
-      const model = buildAvatar(o.look);
-      if (this.toon) toonify(model.group, this.toonPairs, "others");
-      this.othersRoot.add(model.group);
       let seed = 0;
       for (const ch of o.id) seed = (seed * 31 + ch.charCodeAt(0)) % 100000;
-      this.others.set(o.id, { model, lat: o.lat, lon: o.lon, key, home: new THREE.Vector3(), seed, face: 0 });
+      this.others.set(o.id, { lat: o.lat, lon: o.lon, key, home: new THREE.Vector3(), pos: new THREE.Vector3(), seed, face: 0, wait: 0 });
     }
     for (const id of [...this.others.keys()]) if (!keep.has(id)) this.dropOther(id);
     this.placeOthers();
+    void this.dressOthers();
+  }
+
+  /** 주변 여행자 모습을 한 사람씩 받아 세움 (휴대폰에서도 가볍게 여덟 명까지, 나머지는 이름표만) */
+  private dressing = false;
+  private async dressOthers() {
+    if (this.dressing) return;
+    this.dressing = true;
+    try {
+      for (const [id, p] of [...this.others].slice(0, 8)) {
+        if (p.model || this.others.get(id) !== p) continue;
+        const m = await this.person(JSON.parse(p.key));
+        if (this.disposed || this.others.get(id) !== p) {
+          m.dispose();
+          continue;
+        }
+        p.model = m;
+        this.othersRoot.add(m.group);
+      }
+    } catch {
+      // 못 받으면 이름표만 (1분 뒤 목록을 새로 읽을 때 다시)
+    } finally {
+      this.dressing = false;
+    }
+  }
+  /** 걸어보기·내 정보와 같은 사람을 지도에 세울 모습으로 (mapPeople.ts, 처음 쓸 때 받음) */
+  private stage?: Stage;
+  private async person(look: AvatarLook) {
+    const { MapPerson, Stage } = await import("./mapPeople");
+    this.stage ??= new Stage(this.renderer);
+    return MapPerson.load(this.stage, look);
+  }
+  /** 지도 노출이 달라져도 사람 밝기는 사진관과 비슷하게, 밤에는 조금만 어둡게 */
+  private get gain() {
+    return ((0.86 / this.renderer.toneMappingExposure) * (0.78 + 0.22 * this.look.dayF)) / (this.toon ? 1.15 : 1);
   }
 
   private dropOther(id: string) {
     const o = this.others.get(id);
     if (!o) return;
-    disposeTree(o.model.group);
-    this.othersRoot.remove(o.model.group);
+    o.model?.dispose();
     this.others.delete(id);
     this.anchors.delete(`o-${id}`);
   }
@@ -790,36 +824,45 @@ export class SceneController {
       const x = Math.max(-hw + 20, Math.min(hw - 20, x0 + Math.cos(a) * r));
       const z = Math.max(-hd + 20, Math.min(hd - 20, z0 + Math.sin(a) * r));
       p.home.set(x, this.heightAt(x, z), z);
-      p.model.group.position.copy(p.home);
+      p.pos.copy(p.home);
       this.anchors.set(`o-${id}`, p.home.clone());
     }
   }
 
-  private updateOthers(t: number) {
+  private updateOthers(t: number, dt: number) {
     if (!this.others.size) return;
-    const sc = Math.min(46, Math.max(8, this.viewH * 0.034));
+    // 지도에서는 명소처럼 크게, 걸어보기 중에는 실제 키로
+    const scale = this.walk ? 1 : Math.min(46, Math.max(8, this.viewH * 0.034)) * TALL;
+    let i = 0;
     for (const [id, p] of this.others) {
       // 집 주변을 천천히 어슬렁: 걷다 멈췄다
       const ph = t * 0.12 + p.seed;
       const walk = Math.max(0, Math.sin(ph * 1.7));
       const x = p.home.x + Math.cos(ph) * 25, z = p.home.z + Math.sin(ph * 0.8) * 25;
-      const g = p.model.group;
-      const dx = x - g.position.x, dz = z - g.position.z;
+      const dx = x - p.pos.x, dz = z - p.pos.z;
+      let v = 0;
       if (walk > 0.15) {
-        g.position.x += dx * 0.02 * walk;
-        g.position.z += dz * 0.02 * walk;
-        if (Math.hypot(dx, dz) > 0.5) p.face = Math.atan2(dx, dz);
+        const k = Math.min(1, dt * 1.2 * walk);
+        p.pos.x += dx * k;
+        p.pos.z += dz * k;
+        v = dt > 0 ? (Math.hypot(dx, dz) * k) / dt : 0;
+        if (Math.hypot(dx, dz) > 0.5) {
+          const dr = Math.atan2(dx, dz) - p.face;
+          p.face += Math.atan2(Math.sin(dr), Math.cos(dr)) * Math.min(1, dt * 4);
+        }
       }
-      g.position.y = this.heightAt(g.position.x, g.position.z);
-      let dr = p.face - g.rotation.y;
-      dr = Math.atan2(Math.sin(dr), Math.cos(dr));
-      g.rotation.y += dr * 0.08;
-      g.scale.setScalar(sc);
-      p.model.update(t + p.seed, walk > 0.15 ? walk : 0);
+      p.pos.y = this.heightAt(p.pos.x, p.pos.z);
+      p.wait += dt;
       const a = this.anchors.get(`o-${id}`);
-      if (a) a.set(g.position.x, g.position.y + p.model.height * sc + 3, g.position.z);
+      if (p.model && (this.drawn + i++) % 3 === 0) {
+        // 그림은 사람마다 돌아가며 세 번에 한 번 새로
+        p.model.update(Math.min(0.12, p.wait), this.camera, this.h * this.renderer.getPixelRatio(), { at: p.pos, face: p.face, speed: v, scale, greet: false, gain: this.gain }, a);
+        p.wait = 0;
+      } else if (!p.model) a?.set(p.pos.x, p.pos.y + 4, p.pos.z);
     }
+    this.drawn++;
   }
+  private drawn = 0;
 
   // ───────────────────────── 커뮤니티 (모임·장소 글) 핀 자리
 
@@ -1201,26 +1244,22 @@ export class SceneController {
   /** 아바타 기쁨 점프 (스탬프 받을 때) */
   cheer() {
     this.avatar?.hop();
+    this.wake();
   }
 
+  /** 지도 위 내 아바타: 고른 모습이 바뀔 때만 새로 받음 (받는 동안은 위치 원과 이름표만 — 예전 모습을 잠깐 보이지 않게) */
+  private avatarKey = "";
+  private avatarGen = 0;
   private buildAvatarModel() {
-    if (this.avatar) {
-      disposeTree(this.avatar.group);
-      this.avatarRoot.remove(this.avatar.group);
-      this.avatar = undefined;
-    }
     if (this.accRing) {
       disposeTree(this.accRing);
       this.avatarRoot.remove(this.accRing);
       this.accRing = undefined;
     }
-    this.toonPairs = this.toonPairs.filter((p) => p.tag !== "avatar");
     if (!this.avatarLook) {
       this.avatarRoot.visible = false;
       return;
     }
-    this.avatar = buildAvatar(this.avatarLook);
-    this.avatarRoot.add(this.avatar.group);
     // 위치 정확도 원 (GPS 오차 범위)
     this.accRing = new THREE.Mesh(
       new THREE.CircleGeometry(1, 48),
@@ -1228,12 +1267,30 @@ export class SceneController {
     );
     this.accRing.rotation.x = -Math.PI / 2;
     this.avatarRoot.add(this.accRing);
-    if (this.toon) toonify(this.avatar.group, this.toonPairs, "avatar");
     this.placeMe(true);
+    this.dressMe();
+  }
+  private dressMe(again = 0) {
+    const look = this.avatarLook, key = JSON.stringify({ ...look, name: "", flag: "", pet: "" }); // 이름·국기는 이름표에만
+    if (!look || !this.me || (key === this.avatarKey && !again)) return; // 위치를 켤 때 비로소 받음
+    this.avatarKey = key;
+    const gen = ++this.avatarGen;
+    this.person(look).then(
+      (m) => {
+        if (gen !== this.avatarGen || this.disposed) return m.dispose();
+        this.avatar?.dispose();
+        this.avatar = m;
+        this.avatarRoot.add(m.group);
+        this.wake();
+      },
+      () => {
+        if (gen === this.avatarGen && !this.disposed) setTimeout(() => gen === this.avatarGen && this.dressMe(again + 1), Math.min(60, 4 * 2 ** again) * 1000);
+      },
+    );
   }
 
   private placeMe(instant: boolean) {
-    if (!this.me || !this.meta || !this.avatar) {
+    if (!this.me || !this.meta || !this.avatarLook) {
       this.avatarRoot.visible = false;
       this.anchors.delete("me");
       return;
@@ -1243,12 +1300,13 @@ export class SceneController {
     if (instant || !this.avatarRoot.visible) this.mePos.copy(this.meGoal);
     this.avatarRoot.visible = true;
     this.anchors.set("me", this.mePos.clone());
+    this.dressMe();
   }
 
   private updateAvatar(t: number, dt: number) {
-    if (!this.avatar || !this.avatarRoot.visible) return;
+    if (!this.avatarRoot.visible) return;
     const d = Math.hypot(this.meGoal.x - this.mePos.x, this.meGoal.z - this.mePos.z);
-    let movingNow = 0;
+    let speed = 0;
     if (d > 0.5) {
       // 먼 곳은 빨리, 가까운 곳은 천천히 걸어감
       const sp = Math.min(Math.max(d * 1.3, 30), 420) * dt;
@@ -1258,29 +1316,25 @@ export class SceneController {
       this.mePos.z += dz * k;
       this.mePos.y = this.heightAt(this.mePos.x, this.mePos.z);
       this.meFace = Math.atan2(dx, dz);
-      movingNow = 1;
+      speed = dt > 0 ? (d * k) / dt : 0;
     } else {
-      // 가만히 있으면 카메라 쪽을 봄
-      const c = this.camera.position;
-      this.meFace = Math.atan2(c.x - this.mePos.x, c.z - this.mePos.z);
+      // 가만히 있으면 살짝 비스듬히 카메라 쪽을 봄
+      this.camera.getWorldDirection(tmpDir);
+      this.meFace = Math.atan2(-tmpDir.x, -tmpDir.z) + 0.24;
     }
-    this.meMoving += (movingNow - this.meMoving) * Math.min(1, dt * 6);
-    const g = this.avatar.group;
-    let dr = this.meFace - g.rotation.y;
-    dr = Math.atan2(Math.sin(dr), Math.cos(dr));
-    g.rotation.y += dr * Math.min(1, dt * 8);
+    this.meMoving = speed > 0;
+    const dr = this.meFace - this.meTurn;
+    this.meTurn += Math.atan2(Math.sin(dr), Math.cos(dr)) * Math.min(1, dt * 8);
     // 확대·축소해도 화면에서 비슷한 크기로 (명소처럼 과장)
     const sc = Math.min(60, Math.max(10, this.viewH * 0.045));
-    g.scale.setScalar(sc);
-    g.position.copy(this.mePos);
-    this.avatar.update(t, this.meMoving);
     if (this.accRing && this.me) {
       const r = Math.min(160, Math.max(sc * 1.4, this.me.acc));
       this.accRing.scale.setScalar(r * (1 + Math.sin(t * 2.5) * 0.04));
       this.accRing.position.set(this.mePos.x, this.mePos.y + 0.6, this.mePos.z);
     }
     const a = this.anchors.get("me");
-    if (a) a.set(this.mePos.x, this.mePos.y + this.avatar.height * sc + 4, this.mePos.z);
+    if (this.avatar) this.avatar.update(dt, this.camera, this.h * this.renderer.getPixelRatio(), { at: this.mePos, face: this.meTurn, speed, scale: sc * TALL, greet: !speed, gain: this.gain }, a);
+    else a?.set(this.mePos.x, this.mePos.y + 4, this.mePos.z);
   }
 
   private disposed = false;
@@ -1290,6 +1344,9 @@ export class SceneController {
     cancelAnimationFrame(this.raf);
     this.ro.disconnect();
     disposeTree(this.world);
+    this.avatar?.dispose();
+    for (const id of [...this.others.keys()]) this.dropOther(id);
+    this.stage?.dispose();
     this.precip.dispose();
     this.composer.dispose();
     this.renderer.dispose();
@@ -1457,14 +1514,6 @@ export class SceneController {
       for (const c of this.world.children) if (c !== this.landmarksGroup && c !== this.outerCity?.group) toonify(c, this.toonPairs, "world");
     }
     this.buildAvatarModel();
-    for (const p of this.others.values()) {
-      // 스타일이 바뀌었을 수 있으니 다시 만듦
-      disposeTree(p.model.group);
-      this.othersRoot.remove(p.model.group);
-      p.model = buildAvatar(JSON.parse(p.key));
-      if (this.toon) toonify(p.model.group, this.toonPairs, "others");
-      this.othersRoot.add(p.model.group);
-    }
     this.placeOthers();
     this.placeDrops();
     this.placeSocial();
@@ -3728,7 +3777,7 @@ export class SceneController {
   }
   /** 매 프레임 그려야 매끄러운 움직임이 있는지 (자동 회전·아바타 걷기·불꽃놀이·선물 터짐·미끄러짐·손가락) */
   private busy() {
-    return this.view === "anim" || !!this.walk || this.meMoving > 0.02 || this.bursts.length > 0 || !!this.fireworks?.showing || !!(this.fling.vx || this.fling.vy) || this.pointers.size > 0;
+    return this.view === "anim" || !!this.walk || this.meMoving || this.bursts.length > 0 || !!this.fireworks?.showing || !!(this.fling.vx || this.fling.vy) || this.pointers.size > 0;
   }
   /** 카메라가 지난 프레임과 달라졌으면 깨움 (부드럽게 따라가기·날아들기·focus 등 모든 카메라 이동) */
   private watchCamera(now: number) {
@@ -3775,7 +3824,7 @@ export class SceneController {
     for (const a of this.animators) a(t, dt);
     for (const a of this.worldAnimators) a(t);
     this.updateAvatar(t, dt);
-    this.updateOthers(t);
+    this.updateOthers(t, dt);
     this.updateDrops(t, dt);
     this.fireworks?.update(dt, this.look.dayF < 0.45 || this.view === "anim");
     if (this.street && this.walk) {

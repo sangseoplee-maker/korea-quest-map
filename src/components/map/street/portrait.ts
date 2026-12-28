@@ -11,7 +11,7 @@ export type View = "face" | "body";
 const CAM: Record<View, number[]> = { face: [1.32, 1.6, 1.565, 20], body: [5.0, 1.12, 0.9, 23] };
 
 /** 부드러운 조명 상자 셋이 있는 방 — 눈동자에 비치는 빛과 머리 윤기가 여기서 옴 */
-function room(r: THREE.WebGLRenderer) {
+export function room(r: THREE.WebGLRenderer) {
   const s = new THREE.Scene(), g = new THREE.SphereGeometry(20, 32, 16), p = g.attributes.position, c = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
     const y = p.getY(i) / 20, k = y > 0 ? 0.62 + 0.5 * y : 0.62 + 0.35 * y;
