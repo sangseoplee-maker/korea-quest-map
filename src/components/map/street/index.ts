@@ -1077,7 +1077,7 @@ export class StreetWorld {
     const s = this.surface(x, z, y);
     if (s.wall) return true;
     if (!s.on && (this.field.building(x, z) >= 0 || (!this.firm && this.field.ghost(x, z)) || this.field.wall(x, z) < 0.3 || !this.field.open(x, z, 0.35, !this.solid))) return true;
-    if (this.solid) {
+    if (this.solid && !s.on) { // 다리 상판에 서 있으면 상판이 바닥
       const h = this.under(x, z, y ?? s.y);
       if (h === -Infinity || this.footKind === 1 || !this.solid.free(x, z, h)) return true;
     }
@@ -1385,7 +1385,7 @@ export class StreetWorld {
   readonly heaven: Sky;
   /** 그 자리에서 가장 높은 겉: 높이 지도 + (아직 못 읽었을 때를 위해) 지도 자료의 땅·건물 */
   private top(x: number, z: number) {
-    const f = this.field, i = f.building(x, z);
+    const f = this.field, i = f.building(x, z, true); // 건물 밑 통로도 하늘에서는 막힌 것으로
     let y = Y0 + this.H(x, z);
     if (i >= 0) y = Math.max(y, Y0 + f.base(i, this.H) + Math.max(3.4, f.data.b[i][0]));
     return Math.max(y, this.skymap?.at(x, z) ?? -Infinity);

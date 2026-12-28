@@ -81,6 +81,7 @@ export class Flight {
   private hit = 0;
   private lid = false;
   private since = 0;
+  private deny = 0;
 
   /** launched = 이미 떠 있음(점프하다가, 이웃 지역에서 이어 날기): 웅크리지 않고 바로 */
   constructor(p: { x: number; y: number; z: number }, vx: number, vy: number, vz: number, side: 1 | -1, launched = false) {
@@ -169,7 +170,7 @@ export class Flight {
       ty = k.up * CLIMB[k.fast ? 1 : 0];
       if (k.up < 0) {
         ty *= mix(0.3, 1, sm(2, 16, far));
-        if (far < 2.4 && this.mode === "fly") this.land(); // 땅에 닿을 만큼 내려왔으면 내려섬
+        if (far < 2.4 && this.mode === "fly" && push < 0.5 && this.t > this.deny) this.land(); // 땅에 닿을 만큼 내려왔으면 내려섬. 앞으로 미는 동안은 낮게 스쳐 날기
       }
       if (this.mode === "rise") ty = Math.max(ty, 11.5 * (1 - sm(0.45, 1, (this.t - PRE) / RISE)));
     }
@@ -278,16 +279,27 @@ export class Flight {
   private go(p: THREE.Vector3, dx: number, dz: number, sky: Sky) {
     const x = p.x + dx, z = p.z + dz;
     if ((Math.abs(x) > sky.hw && Math.abs(x) >= Math.abs(p.x)) || (Math.abs(z) > sky.hd && Math.abs(z) >= Math.abs(p.z))) return false;
-    if (this.in(x, z, p.y, sky) > Math.max(0, this.in(p.x, p.z, p.y, sky)) + 1e-3) return false;
+    // 몸 가운데는 절대 겉 안으로 들지 않고, 둘레는 이미 닿아 있던 것보다 더 깊거나 더 많이 닿지 않게 (벽에 붙어 떠올랐어도 벽을 뚫지 않음)
+    const y = p.y + 0.1;
+    if (sky.top(x, z) > Math.max(y, sky.top(p.x, p.z)) + 1e-3) return false;
+    const [n, m] = this.in(x, z, y, sky);
+    if (n) {
+      const [n0, m0] = this.in(p.x, p.z, y, sky);
+      if (n > n0 || m > m0 + 1e-3) return false;
+    }
     p.x = x;
     p.z = z;
     return true;
   }
-  /** 몸(반지름 45cm)이 겉에 잠긴 깊이 */
-  private in(x: number, z: number, y: number, sky: Sky) {
-    let m = sky.top(x, z);
-    for (let i = 0; i < 4; i++) m = Math.max(m, sky.top(x + Math.cos(i * 1.571) * 0.45, z + Math.sin(i * 1.571) * 0.45));
-    return m - y - 0.1;
+  /** 몸 둘레(반지름 45cm) 여덟 곳 가운데 y보다 높은 겉에 닿은 수와 가장 높은 겉 */
+  private in(x: number, z: number, y: number, sky: Sky): [number, number] {
+    let n = 0, m = -Infinity;
+    for (let i = 0; i < 8; i++) {
+      const h = sky.top(x + Math.cos(i * 0.7854) * 0.45, z + Math.sin(i * 0.7854) * 0.45);
+      if (h > y) n++;
+      if (h > m) m = h;
+    }
+    return [n, m];
   }
   /** 내려설 자리 고르기: 조이스틱으로 옮기는 동안은 계속 새로, 땅 가까이에서는 그대로 */
   private pick(dt: number, p: THREE.Vector3, k: Stick, sky: Sky) {
@@ -304,6 +316,7 @@ export class Flight {
     if (!q) {
       this.note = 1;
       this.mode = "fly";
+      this.deny = this.t + 1.5; // 아래로를 누르고 있어도 바로 다시 찾지 않음
     }
   }
 
