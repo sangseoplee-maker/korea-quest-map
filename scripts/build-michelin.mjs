@@ -77,7 +77,7 @@ function same(osmName, keys) {
 }
 
 /** 도로명 주소 → 좌표: OSM 주소(도로명+건물번호) → Nominatim (초당 1회 규칙) */
-async function geocode(addr, city = "seoul") {
+async function geocode(addr, city = "seoul", shops = null) {
   const m = addr.match(/([가-힣0-9]+(?:로|길))\s?(\d+(?:-\d+)?)/);
   if (m && !INPUT) {
     try {
@@ -89,10 +89,13 @@ async function geocode(addr, city = "seoul") {
       /* 다음 방법 */
     }
   }
-  if (INPUT) return null;
-  // 건물 번호까지 못 찾으면 '구 + 길 이름'으로 그 길 가운데라도 (번길은 짧아 100m 안팎)
+  // 같은 건물에 있는 가게(상가정보)의 자리 — 건물 번호까지 맞으므로 정확함
   const gu = addr.match(/[가-힣]+구/)?.[0];
-  const tries = [[addr, "nominatim"], ...(m && gu ? [[`${city === "busan" ? "부산" : "서울"} ${gu} ${m[1]}`, "nominatim-street"]] : [])];
+  const nb = m && gu && shops?.rows.find((r) => r.road === `${gu} ${m[1]} ${m[2]}` && inBox(r, BOX[city]));
+  if (nb) return { lat: nb.lat, lon: nb.lon, how: "shops", shop: `같은 건물 · ${nb.road}` };
+  if (INPUT) return null;
+  // 건물 번호까지 못 찾으면 '구 + 길 이름'으로 그 길 가운데라도 (번길은 짧아 100m 안팎. 큰길은 몇 km라 안 씀)
+  const tries = [[addr, "nominatim"], ...(m && gu && /길$/.test(m[1]) ? [[`${city === "busan" ? "부산" : "서울"} ${gu} ${m[1]}`, "nominatim-street"]] : [])];
   for (const [q, how] of tries) {
     try {
       const u = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=kr&accept-language=ko&q=${encodeURIComponent(q)}`;
@@ -118,7 +121,7 @@ async function locate(m, pois, shops, exact) {
   const guAt = (p) => shops.near(p, 150).sort((a, b) => distM(a, p) - distM(b, p)).find((r) => r.road)?.road.split(" ")[0] ?? (exact ? "" : m.gu);
   const hits = scored.filter((x) => x.sc === top && (!m.gu || !shops || guAt(x.p) === m.gu)).map((x) => x.p);
   if (m.at) return { lat: m.at[0], lon: m.at[1], how: "at" };
-  const at = m.addr && (await geocode(m.addr, city));
+  const at = m.addr && (await geocode(m.addr, city, shops));
   if (at) {
     // 주소가 있으면 주소 400m 안의 같은 이름 OSM 점 → 없으면 주소 점 (같은 이름 다른 가게·지점과 헷갈리지 않게)
     const near = hits.filter((h) => distM(h, at) < 400).sort((x, y) => distM(x, at) - distM(y, at))[0];
@@ -130,8 +133,8 @@ async function locate(m, pois, shops, exact) {
     const spread = Math.max(...hits.map((h) => distM(h, hits[0])));
     if (ref ? distM(sorted[0], ref) < 1500 : spread < 300) return { ...sorted[0], how: sorted[0].id };
   }
-  // 상가정보: 이름이 똑같은 식당 (구를 알면 그 구 안). 모두 한자리일 때만
-  const names = keys.filter((k) => /[가-힣]/.test(k));
+  // 상가정보: 이름이 똑같은 식당 (구를 알면 그 구 안). 모두 한자리일 때만. 주소를 아는데 못 찾은 곳은 옮기기 전 자리일 수 있어 안 씀
+  const names = (m.addr ? [] : keys).filter((k) => /[가-힣]/.test(k));
   const rows = (shops?.rows ?? []).filter((r) => names.includes(norm(r.n)) || names.some((k) => norm(r.n) === `${k}본점`)).filter((r) => inBox(r, BOX[city]) && (!m.gu || r.road.startsWith(m.gu)) && (!ref || distM(r, ref) < 1500));
   if (rows.length && Math.max(...rows.map((r) => distM(r, rows[0]))) < 300) {
     const near = hits.filter((h) => distM(h, rows[0]) < 300).sort((x, y) => distM(x, rows[0]) - distM(y, rows[0]))[0];

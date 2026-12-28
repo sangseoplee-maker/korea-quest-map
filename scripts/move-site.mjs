@@ -2,12 +2,14 @@
 /**
  * 본 주소가 바뀐 뒤 예전 주소(GitHub Pages)에 올릴 '이사' 화면을 만듦 (.github/workflows/deploy.yml).
  *
- * 본 주소는 src/data/site.json 한 곳. github.io가 아니면 이사한 것으로 보고, 화면마다 새 주소로 넘기는 작은 쪽만 올림:
+ * 본 주소는 src/data/site.json 한 곳. 다른 서버로 이사했으면(site.json은 github.io가 아닌데 GitHub Pages는 아직 github.io)
+ * 화면마다 새 주소로 넘기는 작은 쪽만 올림. GitHub Pages에 우리 도메인을 직접 붙였으면(Settings › Pages › Custom domain)
+ * 이사한 것이 아니라 그 주소에서 그대로 보여 주는 것이라 평소대로 올리고, 하위 경로만 없앰:
  * - 보던 화면과 ?area= 같은 뒷값을 그대로 이어 줌
  * - 이 기기에 저장된 기록(kqm-*: 도장·일정·아바타·쿠폰·설정)을 #뒤에 실어 새 주소의 /move/가 받게 함 (서버로 안 감). 로그인은 옮기지 않음
  * - 알림: 예전 주소에서 켠 구독은 여기 남은 sw.js가 계속 받음. 새 주소에서 알림을 바꾸면 lib/push.ts가 예전 구독을 지움
  *
- *   node scripts/move-site.mjs --check        # 이사했으면 moved=1 (GITHUB_OUTPUT)
+ *   PAGES_URL=<GitHub Pages가 지금 쓰는 주소> node scripts/move-site.mjs --check   # moved·base (GITHUB_OUTPUT)
  *   node scripts/move-site.mjs <폴더> [새 주소]
  */
 import { appendFileSync, readFileSync } from "node:fs";
@@ -21,8 +23,15 @@ const site = (process.argv[3] ?? JSON.parse(readFileSync(join(ROOT, "src/data/si
 const moved = new URL(site).hostname.endsWith("github.io") ? "" : "1";
 
 if (arg === "--check") {
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `moved=${moved}\n`);
-  console.log(moved ? `본 주소가 ${site} → 넘겨주는 화면만 올림` : "본 주소가 여기 → 평소대로 올림");
+  const pages = process.env.PAGES_URL?.replace(/\/$/, "");
+  // 넘겨주는 화면을 우리 도메인에 올리면 자기에게 끝없이 넘기므로, 어디에 올라가는지 모르면 멈춤
+  if (!pages && moved) throw new Error("GitHub Pages가 지금 어느 주소를 쓰는지 몰라 멈춤 (PAGES_URL 없음)");
+  const own = !!pages && !new URL(pages).hostname.endsWith("github.io"); // 우리 도메인을 GitHub Pages에 붙임
+  const base = pages ? new URL(pages).pathname.replace(/\/$/, "") : new URL(site).pathname.replace(/\/$/, "");
+  const go = own ? "" : moved;
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `moved=${go}\nbase=${base}\n`);
+  console.log(go ? `본 주소가 ${site} → 넘겨주는 화면만 올림` : `${pages || site}에서 평소대로 (하위 경로 '${base}')`);
+  if (own && new URL(pages).host !== new URL(site).host) console.log(`::warning::GitHub Pages 주소가 ${pages}인데 src/data/site.json은 ${site} — site.json을 새 주소로 바꿀 것`);
   process.exit(0);
 }
 if (!arg || !moved) throw new Error("쓰는 법: node scripts/move-site.mjs <폴더> [github.io가 아닌 새 주소]");

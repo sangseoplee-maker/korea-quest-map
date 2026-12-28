@@ -29,9 +29,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # 본 주소를 옮겼으면(src/data/site.json) 새 주소로 넘기는 화면만 올림
+      # GitHub Pages가 지금 쓰는 주소 (우리 도메인을 붙이면 하위 경로가 없어짐 → 빌드가 저절로 맞춤)
+      - id: pages
+        uses: actions/configure-pages@v5
+        continue-on-error: true
+      # 본 주소를 다른 서버로 옮겼으면(src/data/site.json) 새 주소로 넘기는 화면만 올림
       - id: site
         run: node scripts/move-site.mjs --check
+        env:
+          PAGES_URL: ${{ steps.pages.outputs.base_url }}
       - name: Moving pages
         if: steps.site.outputs.moved == '1'
         run: node scripts/move-site.mjs out
@@ -41,7 +47,7 @@ jobs:
         if: steps.site.outputs.moved != '1'
         run: npm run build
         env:
-          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.site.outputs.base }}
           NEXT_PUBLIC_BUILD_ID: ${{ github.sha }}
           # 카카오 장소 실시간 검색 (JavaScript 키, 카카오 개발자 콘솔에 사이트 도메인 등록 필요). 없으면 기능만 꺼짐
           NEXT_PUBLIC_KAKAO_JS_KEY: ${{ secrets.KAKAO_JS_KEY }}
