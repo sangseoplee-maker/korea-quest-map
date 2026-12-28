@@ -28,10 +28,11 @@ GitHub Pages 배포는 새 주소가 확인될 때까지 그대로 둔다(두 �
 ## 1단계: 나란히 올리기 (사용자가 할 일)
 
 1. https://dash.cloudflare.com 에서 무료 가입
-2. **Workers & Pages** 화면을 한 번 열어 `workers.dev` 이름을 정함 → 주소는 `https://live-tourist-map.<정한 이름>.workers.dev`
-3. **내 프로필 › API 토큰 › 토큰 만들기 › 'Edit Cloudflare Workers' 템플릿**으로 토큰을 만듦
-4. GitHub 저장소 **Settings › Secrets and variables › Actions**에 `CLOUDFLARE_API_TOKEN` 하나를 등록 (채팅에 붙이지 말 것). 계정이 여럿일 때만 `CLOUDFLARE_ACCOUNT_ID`도
-5. **Actions › Deploy to Cloudflare › Run workflow** (다음 푸시·데이터 갱신 때 저절로 돌기도 함)
+2. https://dash.cloudflare.com/profile/api-tokens 에서 **토큰 만들기 › 'Edit Cloudflare Workers' 템플릿**으로 토큰을 만듦 (화면 왼쪽 메뉴에서 찾을 필요 없음)
+3. GitHub 저장소 **Settings › Secrets and variables › Actions**에 `CLOUDFLARE_API_TOKEN` 하나를 등록 (채팅에 붙이지 말 것). 계정이 여럿일 때만 `CLOUDFLARE_ACCOUNT_ID`도
+4. **Actions › Deploy to Cloudflare › Run workflow** (다음 푸시·데이터 갱신 때 저절로 돌기도 함)
+
+`workers.dev` 이름은 배포할 때 저절로 정함(`scripts/cloudflare-name.mjs`, 이미 있으면 그대로) → 주소는 `https://live-tourist-map.livetouristmap.workers.dev`. 이름이 이미 쓰이면 다음 후보로. 저절로 안 되면 https://dash.cloudflare.com/?to=/:account/workers/onboarding
 
 ## 1.5단계: 한국에서 정말 빠른지 재기 (본 주소를 바꾸기 전에 꼭)
 
