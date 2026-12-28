@@ -1,8 +1,8 @@
 {
- "at": "2026-12-28T09:06:14.146Z",
- "osm": "19016개 받음",
+ "at": "2026-12-28T09:36:43.408Z",
+ "osm": "19011개 받음",
  "translator": "없음 (저장된 번역만)",
- "kept": 3253,
+ "kept": 3252,
  "byArea": {
   "gyeongbok": 67,
   "jongno": 64,
@@ -51,7 +51,7 @@
   "songjiho": 17,
   "cheonggan": 8,
   "abai": 28,
-  "sokcho": 25,
+  "sokcho": 24,
   "ulsanbawi": 0,
   "seorak": 11,
   "gongryong": 0,
@@ -92,23 +92,23 @@
   "hamdeok": 35
  },
  "dropped": {
-  "chain": 556,
-  "notFood": 733,
+  "chain": 555,
+  "notFood": 734,
   "closed": 0,
   "dup": 174,
-  "cap": 14658
+  "cap": 14654
  },
  "translate": {
   "en": {
-   "waiting": 2722,
+   "waiting": 2720,
    "done": 0
   },
   "zh": {
-   "waiting": 2722,
+   "waiting": 2720,
    "done": 0
   },
   "ja": {
-   "waiting": 2722,
+   "waiting": 2720,
    "done": 0
   }
  },
@@ -358,6 +358,7 @@
    "한식당 / Han Restaurant",
    "백채 김치찌개 반포점 / Baekchae Gimchijjigae",
    "101번지남산돈까스 센트럴시티점 / 101beonjinamsan Tonkatsu",
+   "베이크드뮬란 / Beikeudeumyullan",
    "방배김밥 반포원베일리점 / Bangbae Gimbap",
    "더 퍼스트 서래향 / Deo Peoseuteu Seoraehyang",
    "육갑식당 본점 / Yukgap Restaurant",
@@ -365,8 +366,7 @@
    "상상치스넥 / Sangsangchiseunek",
    "소풍가자 / Sopunggaja",
    "터미날 포차 / Teominal Pocha",
-   "만복국수 / Manbok Noodles",
-   "배부장찌개 고속터미널점 / Baebujangjjigae"
+   "만복국수 / Manbok Noodles"
   ],
   "ttukseom": [
    "장원닭한마리 / Jangwondakhanmari",
@@ -883,9 +883,9 @@
    "피제리아누볼라 / Pijerianubolla",
    "꽃담은갈비 / Kkotdameun Galbi",
    "엄마네 감자탕 / Eommane Gamjatang",
-   "수반 / Suban",
    "달빛돈가 / Dalbitdonga",
-   "대만족 / Daemanjok"
+   "대만족 / Daemanjok",
+   "할매식당 / Halmae Restaurant"
   ],
   "ulsanbawi": [],
   "seorak": [
@@ -1435,10 +1435,10 @@
   "rows": 878336,
   "bad": 0,
   "food": 78467,
-  "took": 6,
+  "took": 4,
   "q": "202609"
  },
- "confirmed": 2056,
+ "confirmed": 2058,
  "filled": {
   "nanji": [
    "고향해장국 [국/탕/찌개류] 강서구 허준로 209",
@@ -1897,6 +1897,8 @@
   "서대문곱창",
   "충무로 전집",
   "신가네갈비",
+  "미자네 칼국수",
+  "을지칼국수",
   "라세느",
   "오다리집",
   "사유의서재남산",
@@ -2470,6 +2472,7 @@
   "한식당",
   "백채 김치찌개 반포점",
   "101번지남산돈까스 센트럴시티점",
+  "베이크드뮬란",
   "방배김밥 반포원베일리점",
   "더 퍼스트 서래향",
   "육갑식당 본점",
@@ -2508,8 +2511,6 @@
   "만복국수집",
   "백미당",
   "북창동 순두부",
-  "동경규동",
-  "한우리",
   "반포면옥",
   "장원닭한마리",
   "대갈집",
@@ -3228,7 +3229,6 @@
   "피제리아누볼라",
   "꽃담은갈비",
   "엄마네 감자탕",
-  "수반",
   "달빛돈가",
   "대만족",
   "할매식당",
@@ -3876,7 +3876,6 @@
   "흥부네장어갈비",
   "삼거리해장국 찜",
   "제주흑돈만두",
-  "듬삭헌국밥집",
   "문화통닭",
   "멕시칸동남체인점",
   "그리운바다성산포",
@@ -3916,6 +3915,7 @@
   "돌산식당",
   "초롱민박식당",
   "빨간맛집성산점",
+  "복자씨연탄구이",
   "금돗",
   "우도아름다운소풍",
   "해녀의 집",
