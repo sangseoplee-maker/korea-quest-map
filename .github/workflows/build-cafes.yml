@@ -10,6 +10,7 @@ on:
       - scripts/lib/shops.mjs
       - scripts/romanize.mjs
       - src/data/cafeNames.mjs
+      - src/data/cafePicks.mjs
       - src/data/areas.json
       - .github/workflows/build-cafes.yml
   schedule:
