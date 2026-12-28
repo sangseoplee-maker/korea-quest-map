@@ -148,7 +148,7 @@ function drawPanels(k: number) {
       const [i, j, h] = CELL[n];
       put(i * W, j * H, W, H * h, f);
     };
-    const GR = ["#8d887d", "#a19b8f", "#7c786f", "#b0a99b", "#938c7e", "#6f6c66", "#a79c8a"].map(hex), WM = ["#a59a86", "#b8ad98", "#958a78", "#c2b7a3", "#a89880", "#8a8172"].map(hex), RD = ["#8a5242", "#98604c", "#7a4a3c", "#a56b55", "#905a48", "#835041"].map(hex), GB = ["#77766f", "#6a6a65", "#86857d", "#5f605d", "#7f7b71"].map(hex);
+    const GR = ["#a49e92", "#b1ab9e", "#968f84", "#bcb5a7", "#aaa28f", "#87837a", "#b6ab98"].map(hex), WM = ["#b0a591", "#c0b5a0", "#a29783", "#c9beaa", "#b3a48c", "#988f7f"].map(hex), RD = ["#8a5242", "#98604c", "#7a4a3c", "#a56b55", "#905a48", "#835041"].map(hex), GB = ["#77766f", "#6a6a65", "#86857d", "#5f605d", "#7f7b71"].map(hex);
     const grey = blocks(3, 11, 6, 0.034, GR), warm = blocks(8, 10, 6, 0.03, WM), brickBand = blocks(5, 12, 7, 0.012, RD, { v0: 0.6, v1: 1, bulge: 0.12, mortar: JOINT });
     at("stoneGrey", grey);
     at("stoneWarm", warm);
@@ -386,7 +386,7 @@ export function townMaterials(night: boolean, small: boolean): TownMats {
   };
   const N = small ? 128 : 256;
   // 암키와: 가운데가 오목한 골, 0.27m마다 겹친 끝
-  const TILE = hex("#5d5f61"), DUST = hex("#7a776f");
+  const TILE = hex("#4b4e51"), DUST = hex("#66645e");
   const bedPx: Px = (u, v) => {
     const c = Math.abs(u - 0.5) * 2, lap = (v * 4) % 1, e = sm(0.14, 0, lap), n = fb(u * 8, v * 32, 8, 32);
     const q = mix(mix(TILE, DUST, n * 0.8), hex("#1f2021"), cl(0.45 * c * c + 0.55 * e)) as RGB;
@@ -394,7 +394,7 @@ export function townMaterials(night: boolean, small: boolean): TownMats {
   };
   const ribPx: Px = (u, v) => {
     const lap = (v * 4) % 1, e = sm(0.1, 0, lap), n = fb(u * 6, v * 36, 6, 36), side = Math.abs(u - 0.5) * 2, moss = sm(0.62, 0.8, fb(u * 3 + 9, v * 7 + 3, 3, 7));
-    const q = mix(mix(mix(hex("#7b7d7e"), hex("#94908a"), n), hex("#6c6e58"), moss * 0.4), hex("#2a2b2c"), cl(0.8 * e + 0.32 * side * side));
+    const q = mix(mix(mix(hex("#606467"), hex("#7b7973"), n), hex("#5d604d"), moss * 0.4), hex("#2a2b2c"), cl(0.8 * e + 0.32 * side * side));
     return [...q, 0.4 + 0.35 * lap];
   };
   const bed = sheet(N / 2, N * 2, (put, c) => put(0, 0, c.canvas.width, c.canvas.height, bedPx)), rib = sheet(N / 2, N * 2, (put, c) => put(0, 0, c.canvas.width, c.canvas.height, ribPx));
@@ -409,8 +409,8 @@ export function townMaterials(night: boolean, small: boolean): TownMats {
   }));
   const ridge = sheet(N * 2, N, (put, c) => put(0, 0, c.canvas.width, c.canvas.height, (u, v) => {
     const k = v * 6, f = k % 1, r = Math.floor(k), n = fb(u * 32, v * 16, 32, 16);
-    if (r >= 5) return [...(mix(hex("#7d7f80"), hex("#94908a"), n).map((q) => q * (0.86 + 0.14 * Math.sin(Math.PI * ((u * 8) % 1)))) as RGB), 0.8];
-    if (f > 0.7) return [...(hex("#cbc5b8").map((q) => q * (0.86 + 0.2 * n)) as RGB), 0.35];
+    if (r >= 5) return [...(mix(hex("#62666a"), hex("#7e7c77"), n).map((q) => q * (0.86 + 0.14 * Math.sin(Math.PI * ((u * 8) % 1)))) as RGB), 0.8];
+    if (f > 0.76) return [...(hex("#b5b0a4").map((q) => q * (0.86 + 0.2 * n)) as RGB), 0.35];
     const j = (u * 8 + (r % 2) * 0.5) % 1;
     return [...mix(mix(TILE, DUST, n), hex("#232425"), sm(0.05, 0, Math.min(j, 1 - j)) * 0.8), 0.7];
   }));

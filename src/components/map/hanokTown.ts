@@ -540,7 +540,8 @@ function house(A: Record<string, Acc>, poly: number[], near: number[][], lanes: 
   const bl = toBlocks(pl, rnd, (x, z) => street(x, z, 2.5)), R = new Roof(bl, eave), tone = 0.86 + rnd() * 0.24, lime = rnd() < 0.78;
 
   // ── 기와
-  bl.forEach((b, k) => roofBlock(A, R, b, k, lod, tone, lime, rnd));
+  const gut = lod < 2 && rnd() < 0.32 ? { at: (x: number, z: number) => street(x, z, 1.1), H: o.H } : undefined;
+  bl.forEach((b, k) => roofBlock(A, R, b, k, lod, tone, lime, rnd, gut));
 
   // ── 벽: 처마에서 OVER 만큼 들어온 선
   const inset = pl.rects.map((r) => ({ u0: r.u0 + OVER, u1: r.u1 - OVER, v0: r.v0 + OVER, v1: r.v1 - OVER })).filter((r) => r.u1 - r.u0 > 0.6 && r.v1 - r.v0 > 0.6);
@@ -591,17 +592,14 @@ function house(A: Record<string, Acc>, poly: number[], near: number[][], lanes: 
   const sideLow = pick(["redBrick", "plasterLow", "greyBrick", "stoneBrick"] as const), court = pick([["aja", "door"], ["glassDoor", "glassDoor"], ["door", "aja"], ["glassDoor", "aja"]] as const);
   let gate = false;
   // ── 마당과 담
-  let area = 0, bu = 0, bv = 0;
+  let area = 0;
   for (const y of pl.yard) {
     const P = [[y.u0, y.v1], [y.u1, y.v1], [y.u1, y.v0], [y.u0, y.v0]].map(([u, v]) => {
       const [x, z] = X(u, v);
       return [x, yardY, z];
     });
     A.yard.flat(P, [[y.u0 / 2.4, y.v1 / 2.4], [y.u1 / 2.4, y.v1 / 2.4], [y.u1 / 2.4, y.v0 / 2.4], [y.u0 / 2.4, y.v0 / 2.4]]);
-    const a = (y.u1 - y.u0) * (y.v1 - y.v0);
-    area += a;
-    bu += ((y.u0 + y.u1) / 2) * a;
-    bv += ((y.v0 + y.v1) / 2) * a;
+    area += (y.u1 - y.u0) * (y.v1 - y.v0);
   }
   if (area > 5) {
     const y = pl.yard.reduce((p, q) => ((q.u1 - q.u0) * (q.v1 - q.v0) > (p.u1 - p.u0) * (p.v1 - p.v0) ? q : p)), [x, z] = X((y.u0 + y.u1) / 2, (y.v0 + y.v1) / 2);
@@ -819,7 +817,8 @@ function yardThings(A: Record<string, Acc>, y: Rect, X: (u: number, v: number) =
     lathe(A.clay, x, h, z, (lod ? [[0.16, 0], [0.31, 0.32], [0.21, 0.62], [0.23, 0.68], [0, 0.76]] : [[0.16, 0], [0.25, 0.14], [0.31, 0.34], [0.28, 0.52], [0.2, 0.62], [0.23, 0.65], [0.23, 0.68], [0.08, 0.73], [0.05, 0.78], [0, 0.79]]).map(([a, b]) => [a * s, b * s]), seg);
   }
 }
-function lathe(A: Acc, x: number, y: number, z: number, p: number[][], seg: number) {
+/** 돌려 깎은 그릇 (장독·화분): p = [반지름, 높이] 아래에서 위로 */
+export function lathe(A: Acc, x: number, y: number, z: number, p: number[][], seg: number) {
   let last: number[] = [];
   p.forEach(([r, h], i) => {
     const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], dr = b[0] - a[0], dh = b[1] - a[1], l = Math.hypot(dr, dh) || 1, row: number[] = [];
@@ -896,13 +895,15 @@ function ridgeRun(A: Record<string, Acc>, path: number[][], h: number, w: number
   }
   // 망와: 끝에 세운 넓적한 기와
   for (const e of [0, 1] as const) {
-    const p = path[e ? path.length - 1 : 0], q = path[e ? path.length - 2 : 1], dx = p[0] - q[0], dz = p[2] - q[2], l = Math.hypot(dx, dz) || 1, ox = dx / l, oz = dz / l, rx = oz, rz = -ox, H = caps[e] ? h + 0.05 : h * 0.98, W2 = caps[e] ? w * 0.6 : w * 0.5;
+    const p = path[e ? path.length - 1 : 0], q = path[e ? path.length - 2 : 1], dx = p[0] - q[0], dz = p[2] - q[2], l = Math.hypot(dx, dz) || 1, ox = dx / l, oz = dz / l, rx = oz, rz = -ox, H = caps[e] ? h + 0.025 : h * 0.98, W2 = caps[e] ? w * 0.56 : w * 0.5;
     const S = [[-1, -0.12], [1, -0.12], [1, H * 0.62], [0.72, H * 0.88], [0, H], [-0.72, H * 0.88], [-1, H * 0.62]].map(([a, y]) => [p[0] + ox * 0.03 + rx * a * W2, p[1] + y, p[2] + oz * 0.03 + rz * a * W2]);
     G.flat(S, S.map((_, i) => [0.3 + (i % 3) * 0.02, 0.91]));
   }
 }
 
-function roofBlock(A: Record<string, Acc>, R: Roof, b: Block, k: number, lod: Lod, tone: number, lime: boolean, rnd: () => number) {
+/** 함석 물받이를 달 처마인가 (길 쪽), 홈통이 내려갈 땅 높이 */
+type Gutter = { at: (x: number, z: number) => boolean; H: (x: number, z: number) => number };
+function roofBlock(A: Record<string, Acc>, R: Roof, b: Block, k: number, lod: Lod, tone: number, lime: boolean, rnd: () => number, gut?: Gutter) {
   const pit = (2 * b.L) / b.n, bx = -b.az, bz = b.ax;
   const pt = (a: number, w: number): number[] => {
     const [x, z] = R.xz(b, a, w);
@@ -940,6 +941,7 @@ function roofBlock(A: Record<string, Acc>, R: Roof, b: Block, k: number, lod: Lo
       cutAt.add(q ? n - c : c);
     }
     if (f) for (const g of b.ends[e] === "hipg" ? [b.g[e], 2 * b.B - b.g[e]] : [b.B]) cutAt.add(Math.round(g / p));
+    let spout = false;
     for (let i = 0, i1 = 0; i < n; i = i1) {
       for (i1 = i + 1; i1 < Math.min(n, i + step) && !cutAt.has(i1); i1++);
       const t0 = -half + i * p, t1 = -half + i1 * p, r0 = reach(f, e, t0, 1), r1 = reach(f, e, t1, -1);
@@ -982,6 +984,20 @@ function roofBlock(A: Record<string, Acc>, R: Roof, b: Block, k: number, lod: Lo
         A.wood.flat([lo(L[0], 0.12), lo(L[1], 0.12), lo(L[1], -0.015), lo(L[0], -0.015)], [[0, 0], [0, t1 - t0], [0.12, t1 - t0], [0.12, 0]]);
         if (lod === 0) A.panel.flat([lo(I[0], 0.12), lo(I[1], 0.12), lo(L[1], 0.12), lo(L[0], 0.12)], cellUV("plasterLow", 0.2, 0.32, 0.4, 0.8));
         else A.soffit.flat([lo(I[0], 0.12), lo(I[1], 0.12), lo(L[1], 0.12), lo(L[0], 0.12)], [[t0 / 1.2, 1], [t1 / 1.2, 1], [t1 / 1.2, 0], [t0 / 1.2, 0]]);
+        // 함석 물받이와 홈통
+        if (gut && Math.min(r0, r1) > 0.2 && gut.at(em[0] + ow[0] * 0.9, em[2] + ow[2] * 0.9)) {
+          const o3 = (q: number[], e: number, y: number) => [q[0] + ow[0] * e, q[1] + y, q[2] + ow[2] * e], [p, q] = L;
+          A.tin.flat([o3(p, 0.12, -0.17), o3(q, 0.12, -0.17), o3(q, 0.14, -0.045), o3(p, 0.14, -0.045)], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+          A.tin.flat([o3(p, 0.0, -0.19), o3(q, 0.0, -0.19), o3(q, 0.12, -0.17), o3(p, 0.12, -0.17)], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+          A.tin.flat([o3(p, 0.14, -0.045), o3(q, 0.14, -0.045), o3(q, 0.02, -0.12), o3(p, 0.02, -0.12)], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+          if (!spout) {
+            spout = true;
+            const w = at(t0, OVER - 0.17), y = gut.H(w[0], w[2]) - 0.1, yt = a[1] - 0.16;
+            boxA(A.tin, [w[0], (y + yt) / 2, w[2]], 0.04, (yt - y) / 2, 0.04, b.ax, b.az);
+            const c0 = [(w[0] + a[0] + ow[0] * 0.06) / 2, yt, (w[2] + a[2] + ow[2] * 0.06) / 2];
+            boxA(A.tin, c0, Math.hypot(w[0] - a[0], w[2] - a[2]) / 2 + 0.05, 0.035, 0.035, ow[0], ow[2]);
+          }
+        }
         // 서까래
         if (lod === 0) for (let h = i; h < i1; h++) {
           const m = -half + (h + 0.5) * p, rm = reach(f, e, m, 1);

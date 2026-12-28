@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { dioCtx } from "./dioramaKit";
 import type { DioModel } from "./dioramaModels";
 import { slice, type SliceCtx } from "./dioramaSlice";
-import { Acc, hanokShaped, hanokTown, laneStrip, polyMid, type Lane, type Lod, type TownOut } from "./hanokTown";
+import { Acc, hanokShaped, hanokTown, laneStrip, lathe, polyMid, type Lane, type Lod, type TownOut } from "./hanokTown";
 import { townMaterials } from "./hanokTownMaterials";
 
 type P2 = [number, number];
@@ -72,7 +72,7 @@ function pave(c: { g: THREE.Object3D; H: SliceCtx["H"]; r: number }, lanes: Lane
 }
 
 /** 골목의 사람·마당의 나무 */
-function life(c: SliceCtx, town: TownOut, line: [P2, P2]) {
+function life(c: SliceCtx, town: TownOut, line: [P2, P2], clay: THREE.Material) {
   const { rnd, spots } = c, [a, b] = line, dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L;
   for (const [x, y, z, ar] of town.yards) {
     if (ar < 8 || rnd() > (small() ? 0.2 : 0.36)) continue;
@@ -81,11 +81,18 @@ function life(c: SliceCtx, town: TownOut, line: [P2, P2]) {
     if (ar > 14 && segD(x, z, line) < 20) c.b.tree(x + 1.1, y, z - 0.9, 0.6 + rnd() * 0.5, "bush");
   }
   // 대문 옆 화분
-  for (const [x, y, z, q] of town.gates) {
+  const pots = new Acc();
+  for (const [x, , z, q] of town.gates) {
     if (segD(x, z, line) > 12 || rnd() > 0.6) continue;
     const s = rnd() < 0.5 ? 1 : -1;
-    c.b.tree(x + Math.cos(q) * s * 1.35 - Math.sin(q) * 0.75, y, z - Math.sin(q) * s * 1.35 - Math.cos(q) * 0.75, 0.55 + rnd() * 0.35, "bush");
+    for (const [k, h] of [[1.35, 0.55 + rnd() * 0.3], [1.78, 0.4 + rnd() * 0.25]] as const) {
+      const a = x + Math.cos(q) * s * k - Math.sin(q) * 0.78, b = z - Math.sin(q) * s * k - Math.cos(q) * 0.78, g = c.H(a, b) + 0.04, r = h * 0.3;
+      lathe(pots, a, g, b, [[r * 0.72, 0], [r, r * 1.5], [r * 1.1, r * 1.55], [r * 1.08, r * 1.75], [r * 0.9, r * 1.7], [0, r * 1.6]], 12);
+      c.b.tree(a, g + r * 1.2, b, h, "bush");
+    }
   }
+  const pm = pots.mesh(clay, "HT_pots");
+  if (pm) c.g.add(pm);
   // 골목을 오르내리는 사람과 서서 사진 찍는 사람
   for (let i = 0; i < 11; i++) {
     const s = (rnd() < 0.5 ? -1 : 1) * (0.35 + rnd() * 0.75), p: number[] = [];
@@ -101,7 +108,7 @@ function life(c: SliceCtx, town: TownOut, line: [P2, P2]) {
     spots.walks!.push({ p, sp: 0.6 + rnd() * 0.4, s: rnd() * L, v: rnd(), who: HANBOK[i % 5] });
   }
   // r = 골목 아래쪽(0)에서 잰 보는 방향
-  for (const [t, s, r, who] of [[0.14, 0.7, 3.0, "p_hanbok_f"], [0.145, 0.05, 3.3, "p_hanbok_f"], [0.185, 0.5, 0.1, ""], [0.36, -1.0, 2.6, ""], [0.5, 0.9, 3.0, "p_hanbok_f"], [0.505, 0.35, 3.2, "p_hanbok_f"], [0.545, 0.6, 0, ""], [0.7, -0.9, 0.2, ""], [0.84, 0.6, 0.1, "p_hanbok_f"], [0.845, 1.2, -0.2, "p_hanbok_f"]] as const) {
+  for (const [t, s, r, who] of [[0.2, 0.95, 3.0, "p_hanbok_f"], [0.205, 0.4, 3.3, "p_hanbok_f"], [0.245, 0.75, 0.1, ""], [0.36, -1.0, 2.6, ""], [0.5, 0.9, 3.0, "p_hanbok_f"], [0.505, 0.35, 3.2, "p_hanbok_f"], [0.545, 0.6, 0, ""], [0.7, -0.9, 0.2, ""], [0.84, 0.6, 0.1, "p_hanbok_f"], [0.845, 1.2, -0.2, "p_hanbok_f"]] as const) {
     const x = a[0] + dx * t + nx * s, z = a[1] + dz * t + nz * s, y = c.H(x, z) + 0.06, q = r + Math.atan2(dx, dz);
     spots.walks!.push({ p: [x, y, z, x + Math.sin(q), y, z + Math.cos(q)], sp: 0, s: 0, v: rnd(), who: who || undefined });
   }
@@ -159,7 +166,7 @@ export function bukchon(night: boolean): DioModel {
       const town = hanokTown({ polys: homes, others, H: c.H, lanes, mats: M, lod, r: c.r });
       c.g.add(town.group);
       pave(c, lanes, solid, M);
-      life(c, town, line);
+      life(c, town, line, M.clay);
     },
   });
   const drop = m.dispose;
