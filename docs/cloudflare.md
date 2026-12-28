@@ -25,7 +25,9 @@ GitHub Pages 배포는 새 주소가 확인될 때까지 그대로 둔다(두 �
 
 로컬 시험: `NEXT_PUBLIC_BASE_PATH="" npm run build` → `cp cloudflare/_headers out/` → `npx wrangler@4.177.0 dev --port 8799` → `node scripts/cloudflare-check.mjs http://127.0.0.1:8799` (`/speed/`는 `cloudflare/speed.html`을 `out/speed/index.html`로 복사해야 열림)
 
-## 1단계: 나란히 올리기 (사용자가 할 일)
+## 1단계: 나란히 올리기 (사용자가 할 일) — 2026-12-28 끝남
+
+새 주소 https://live-tourist-map.livetouristmap.workers.dev (확인 12곳 모두 통과). 다음은 1.5단계 속도 재기.
 
 1. https://dash.cloudflare.com 에서 무료 가입
 2. https://dash.cloudflare.com/profile/api-tokens 에서 **토큰 만들기 › 'Edit Cloudflare Workers' 템플릿**으로 토큰을 만듦 (화면 왼쪽 메뉴에서 찾을 필요 없음)

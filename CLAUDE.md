@@ -70,7 +70,7 @@
 
 ## GitHub Actions
 - deploy.yml: main 푸시·데이터 갱신 후 자동 배포 (수동: Actions › Deploy to GitHub Pages › Run workflow)
-- deploy-cloudflare.yml: 같은 때 Cloudflare Workers(정적 파일, `wrangler.jsonc`·`cloudflare/_headers`)에도 올리고 새 주소에서 화면·자료를 열어 확인(`scripts/cloudflare-check.mjs`). 비밀값 `CLOUDFLARE_API_TOKEN` 하나면 됨(계정이 여럿일 때만 `CLOUDFLARE_ACCOUNT_ID`), 없으면 건너뜀. 새 주소 `/speed/` = 지금 주소와 속도 견주기
+- deploy-cloudflare.yml: 같은 때 Cloudflare Workers(정적 파일, `wrangler.jsonc`·`cloudflare/_headers`)에도 올리고 새 주소에서 화면·자료를 열어 확인(`scripts/cloudflare-check.mjs`). 비밀값 `CLOUDFLARE_API_TOKEN` 하나면 됨(계정이 여럿일 때만 `CLOUDFLARE_ACCOUNT_ID`), 없으면 건너뜀. 새 주소 https://live-tourist-map.livetouristmap.workers.dev (2026-12-28부터 나란히, 본 주소는 아직 GitHub Pages), `/speed/` = 지금 주소와 속도 견주기
 - 본 주소는 `src/data/site.json` 한 곳: github.io가 아닌 주소로 바꾸면 GitHub Pages에는 넘겨주는 화면만 올라가고(`scripts/move-site.mjs`) 기기에 저장된 `kqm-*` 기록이 새 주소의 `/move/`(`public/move/index.html`)로 따라감. 바꾸는 차례(서버 함수 먼저)는 `docs/cloudflare.md`. 새 localStorage 열쇠는 `kqm-`로 시작하게 지을 것(그래야 따라감), 주소마다 따로여야 하면 두 파일의 빼는 목록에
 - build-places(하루 2번, TourAPI) · build-events(3시간) · build-areas(areas.json 바뀌면) · build-venues · build-city-places(주 1회, 서울 실시간 도시데이터 장소 + SEOUL_KEY를 OIDC로 citylive에 전달)
 - 카페(☕)는 먹거리와 따로: 관광공사 cat3 A05020900(build-places), 카카오 CE7, 이름 규칙 `CAFE_NAME`(places.ts). 미쉐린·먹자골목은 먹거리 그대로
