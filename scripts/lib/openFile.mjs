@@ -13,15 +13,15 @@ import { createInflateRaw } from "node:zlib";
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** GitHub 서버에서 첫 연결이 자주 끊겨 요청마다 네 번까지. 어느 단계가 왜 안 됐는지 남김 */
-async function get(url, ms, step) {
+async function get(url, ms, step, from) {
   for (let i = 0; ; i++) {
     try {
-      const res = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(ms) });
-      if (!res.ok) throw new Error(`응답 ${res.status}`);
+      const res = await fetch(url, { headers: { "User-Agent": UA, ...(from ? { Referer: from } : {}) }, signal: AbortSignal.timeout(ms) });
+      if (!res.ok) throw Object.assign(new Error(`응답 ${res.status}`), { refused: res.status === 401 || res.status === 403 });
       return res;
     } catch (e) {
       const why = `${step}: ${e.message}${e.cause ? ` (${e.cause.code ?? ""} ${e.cause.message ?? ""})` : ""}`;
-      if (i >= 3) throw new Error(why);
+      if (i >= 3 || e.refused) throw Object.assign(new Error(why), { refused: e.refused }); // 거절이면 더 두드리지 않음
       console.warn(`다시 — ${why}`);
       await sleep(4000 * (i + 1));
     }
@@ -30,7 +30,7 @@ async function get(url, ms, step) {
 
 /** 인허가 자료는 파일이 행정안전부 사이트(file.localdata.go.kr)에 있음 → 그 쪽의 받기 주소를 찾아 받음 */
 async function localdata(url, pk, dir) {
-  const page = await (await get(url, 60000, "인허가 쪽")).text();
+  const page = await (await get(url, 60000, "인허가 쪽", `https://www.data.go.kr/data/${pk}/fileData.do`)).text();
   const bits = page.split("\n").filter((l) => /download|\.csv|\.zip|fetch\(|\$\.ajax|action=|<script[^>]+src/i.test(l)).map((l) => l.trim().slice(0, 300));
   console.log(`${pk} ${url} (${page.length})`);
   console.log(bits.slice(0, 60).join("\n"));
@@ -73,7 +73,7 @@ export async function openFile(pk, dir, from) {
     try {
       return await once(pk, dir);
     } catch (e) {
-      if (i >= 2 || e.links) throw e;
+      if (i >= 2 || e.links || e.refused) throw e;
       console.warn(`${pk} 다시 받기 (${e.message})`);
       await sleep(15000 * (i + 1));
     }

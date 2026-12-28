@@ -10,11 +10,43 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { distM, loadLicence } from "./lib/licence.mjs";
+import { csvFiles, openFile } from "./lib/openFile.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const FROM = process.argv.includes("--files") ? process.argv[process.argv.indexOf("--files") + 1] : null;
 const json = async (f, d) => JSON.parse((await readFile(join(ROOT, f), "utf8").catch(() => "")) || JSON.stringify(d));
 const AREAS = await json("src/data/areas.json");
+
+// 상가정보(소상공인시장진흥공단, 분기마다) 파일 모양 살펴보기
+if (!FROM) {
+  try {
+    const f = await openFile("15083033", join(tmpdir(), "licence"));
+    console.log(f.name, f.size);
+    for (const c of await csvFiles(f)) {
+      if (!/서울|강원/.test(c.name)) {
+        console.log(c.name);
+        continue;
+      }
+      let n = 0;
+      const t = Date.now(), big = {}, mid = {};
+      let head = [];
+      for await (const r of c.rows()) {
+        if (!n++) {
+          head = r;
+          console.log(c.name, r.join(","));
+          continue;
+        }
+        if (n < 4) console.log(r.join(","));
+        const b = r[head.indexOf("상권업종대분류명")], m = r[head.indexOf("상권업종중분류명")], k = r[head.indexOf("상권업종소분류명")];
+        big[b] = (big[b] ?? 0) + 1;
+        if (b === "음식") mid[`${m}/${k}`] = (mid[`${m}/${k}`] ?? 0) + 1;
+      }
+      console.log(n, Date.now() - t, "ms", JSON.stringify(big), JSON.stringify(mid));
+    }
+  } catch (e) {
+    console.log("상가정보:", e.message, e.links ?? "");
+  }
+}
 
 const report = { at: new Date().toISOString(), files: {}, groups: {} };
 let lic;
