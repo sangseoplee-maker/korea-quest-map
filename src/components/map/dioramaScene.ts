@@ -221,6 +221,9 @@ function farCar() {
 /** 지도에서 멀리 보라고 만든 줄인 광안대교 같은 것 말고, 실제 사람 모형: 옷 빛깔 */
 const TOPS = ["#e6e1d6", "#cfd6dc", "#5f7fa0", "#2f3f57", "#26282c", "#d9c7a2", "#c99b7a", "#a9bfa1", "#b04a42", "#f0e6c0", "#f1efe9", "#d8892f", "#3d7c74"].map((c) => new THREE.Color(c));
 const LEGS = ["#1d2026", "#2a3142", "#35425a", "#4a5b75", "#3c3a37", "#8b8067", "#c2b9a5"].map((c) => new THREE.Color(c));
+/** 한복: 저고리·치마(바지) */
+const JEOGORI = ["#f3efe6", "#e8b7c0", "#cfe0ec", "#f0dba0", "#d8c7e6", "#bcdccd"].map((c) => new THREE.Color(c));
+const CHIMA = ["#b23f58", "#3c5c98", "#6b437c", "#2f7867", "#cf6c80", "#8a3140"].map((c) => new THREE.Color(c));
 const HAIRC = ["#0d0b0a", "#15100d", "#2a1c14"].map((c) => new THREE.Color(c));
 /** 행인의 걸음: 사람 종류·씨앗으로 걸음 유형을, 걸어온 거리로 발 자리를 */
 const stride = (T: WalkTable, k: string, seed: number, d: number, v: number) => {
@@ -597,8 +600,9 @@ export function buildScene(placeId: string, night: boolean, name: string, sub: s
         }
       };
       if (walks.length)
-        group(walks, (w) => WHO[Math.floor(w.v * 997) % WHO.length], (k) => kit.kit.get(k)![lodOf].geo, mats[0], { iA: 4, iG: 4, iT: 3, iB: 3, iH: 3 }, (w, k) => {
-          const T = TOPS[Math.floor(w.v * 7919) % TOPS.length].toArray(), B = LEGS[Math.floor(w.v * 6131) % LEGS.length].toArray(), h = HAIRC[Math.floor(w.v * 3)].toArray();
+        group(walks, (w) => (w.who && kit.kit.has(w.who) ? w.who : WHO[Math.floor(w.v * 997) % WHO.length]), (k) => kit.kit.get(k)![lodOf].geo, mats[0], { iA: 4, iG: 4, iT: 3, iB: 3, iH: 3 }, (w, k) => {
+          const hb = k === "p_hanbok_f" || k === "p_robe_m", ts = hb ? JEOGORI : TOPS, bs = k === "p_hanbok_f" ? CHIMA : hb ? JEOGORI : LEGS;
+          const T = ts[Math.floor(w.v * 7919) % ts.length].toArray(), B = bs[Math.floor(w.v * 6131) % bs.length].toArray(), h = HAIRC[Math.floor(w.v * 3)].toArray();
           return (p, x, y, z, ry, d) => void p.add(x, y, z, ry, 0.96 + w.v * 0.08, { ...stride(kit.walk, k, w.v, d, w.sp), iT: T, iB: B, iH: h });
         }, mats[1]);
       if (cars.length > 70 && R > 95 * ms) {
