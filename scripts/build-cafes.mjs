@@ -40,9 +40,9 @@ const r6 = (v) => +Number(v).toFixed(6);
 
 // 프랜차이즈 (어디서나 볼 수 있어 관광 지도에서는 뺌)
 const CHAIN =
-  /스타벅스|starbucks|투썸|twosome|이디야|ediya|메가\s?(mgc\s?)?커피|mega\s?coffee|컴포즈|compose|빽다방|paik|할리스|hollys|커피빈|coffee\s?bean|파스쿠찌|pascucci|엔제리너스|angel-?in-?us|탐앤탐스|tom\s?n\s?toms|폴바셋|paul\s?bassett|더벤티|the\s?venti|매머드|mammoth|공차|gong\s?cha|커피에반하다|요거프레소|카페베네|caffe\s?bene|드롭탑|dropttop|파리바게[뜨트]|paris\s?baguette|뚜레쥬르|tous\s?les\s?jours|던킨|dunkin|크리스피|krispy|배스킨|baskin|설빙|sulbing|하삼동|더리터|the\s?liter|감성커피|만랩|텐퍼센트|10%|커피나무|토프레소|셀렉토|selecto|달콤커피|dal\.?komm|커피스미스|coffeesmith|블루샥|bluesharck|읍천리|청년다방|우지커피|빈스빈스|카페\s?일분|나이스카페|백억커피|팔공티|쥬씨|juicy|와플대학|요아정|벤티프레소|더착한커피|그라찌에|grazie|커피온리|매머드익스프레스|이디아|메가\s?엠지씨|mgc\s?coffee|con?pose\s?coffee|더착한\s?커피|zoo\s?coffee|주커피|파리\s?ㄱ?\s?크라상|paris\s?croissant|카페\s?드림|아이엠티|조앤더주스|joe\s?(&|and)?\s?the\s?juice|커피나인|빵어니스타|베스킨|배스킨|baskin|앤티\s?앤|auntie\s?anne|고디바|godiva|디저트\s?39|dessert\s?39|빚은|요거트\s?월드|하겐다즈|h[aä]+gen|나뚜루|파스퇴르/i;
+  /메머드|cafe ?bene|고망고|커피니$|스타벅스|starbucks|투썸|twosome|이디야|ediya|메가\s?(mgc\s?)?커피|mega\s?coffee|컴포즈|compose|빽다방|paik|할리스|hollys|커피빈|coffee\s?bean|파스쿠찌|pascucci|엔제리너스|angel-?in-?us|탐앤탐스|tom\s?n\s?toms|폴바셋|paul\s?bassett|더벤티|the\s?venti|매머드|mammoth|공차|gong\s?cha|커피에반하다|요거프레소|카페베네|caffe\s?bene|드롭탑|dropttop|파리바게[뜨트]|paris\s?baguette|뚜레쥬르|tous\s?les\s?jours|던킨|dunkin|크리스피|krispy|배스킨|baskin|설빙|sulbing|하삼동|더리터|the\s?liter|감성커피|만랩|텐퍼센트|10%|커피나무|토프레소|셀렉토|selecto|달콤커피|dal\.?komm|커피스미스|coffeesmith|블루샥|bluesharck|읍천리|청년다방|우지커피|빈스빈스|카페\s?일분|나이스카페|백억커피|팔공티|쥬씨|juicy|와플대학|요아정|벤티프레소|더착한커피|그라찌에|grazie|커피온리|매머드익스프레스|이디아|메가\s?엠지씨|mgc\s?coffee|con?pose\s?coffee|더착한\s?커피|zoo\s?coffee|주커피|파리\s?ㄱ?\s?크라상|paris\s?croissant|카페\s?드림|아이엠티|조앤더주스|joe\s?(&|and)?\s?the\s?juice|커피나인|빵어니스타|베스킨|배스킨|baskin|앤티\s?앤|auntie\s?anne|고디바|godiva|디저트\s?39|dessert\s?39|빚은|요거트\s?월드|하겐다즈|h[aä]+gen|나뚜루|파스퇴르/i;
 // 관광객이 찾는 카페가 아닌 곳
-const NOT_CAFE = /협회|지회|트레이딩|trading|할인|벌툰|호프|(?<!제)주점|카지노|casino|더진국|스터디|study|독서실|키즈|kids|룸\s?카페|멀티방|pc\s?방|피시방|보드\s?게임|board\s?game|만화|코믹|무인|셀프|self|인형|오락|노래|사주|타로|tarot|꽃집|플라워|플로리스트|편의점|마트|약국|병원|교회|성당|학원|대학교|구내|매점|사내|휴게소|연습실|홈스테이|게스트\s?하우스|사무소|건축|버거|반미|타코|스타일난다|플레이존|시니어|주식회사|\(주\)|㈜|델리\s?마켓|은행|전산센터|금융타워|롯데호텔|고로케|명상/i;
+const NOT_CAFE = /치킨|souvenir|족욕|자활|이벤트홀|야놀자|지원센터|협회|지회|트레이딩|trading|할인|벌툰|호프|(?<!제)주점|카지노|casino|더진국|스터디|study|독서실|키즈|kids|룸\s?카페|멀티방|pc\s?방|피시방|보드\s?게임|board\s?game|만화|코믹|무인|셀프|self|인형|오락|노래|사주|타로|tarot|꽃집|플라워|플로리스트|편의점|마트|약국|병원|교회|성당|학원|대학교|구내|매점|사내|휴게소|연습실|홈스테이|게스트\s?하우스|사무소|건축|버거|반미|타코|스타일난다|플레이존|시니어|주식회사|\(주\)|㈜|델리\s?마켓|은행|전산센터|금융타워|롯데호텔|고로케|명상/i;
 
 async function get(url, opt = {}) {
   const res = await fetch(url, { ...opt, headers: { "User-Agent": UA, ...(opt.headers || {}) }, signal: AbortSignal.timeout(120000) });
@@ -119,6 +119,12 @@ const isPick = (n, pick) => pick.names.some((w) => {
 });
 const pickAreas = (p, pick) => AREAS.filter((a) => pick.areas.includes(a.id) && inBox(p, a.bbox)).map((a) => a.id);
 const pickOf = (n, p) => CAFE_PICKS.find((k) => isPick(n, k) && pickAreas(p, k).length);
+/** 보여 줄 이름: 상가정보는 '어니언컴퍼니광장 시장점'처럼 붙어 있어 '명단 이름 + 지점'으로 다듬음 */
+const pickName = (n, pick) => {
+  const a = nameKey(n), w = pick.names.filter((x) => a.includes(nameKey(x))).sort((x, y) => y.length - x.length)[0] ?? pick.names[0];
+  const rest = a.slice(Math.max(0, a.indexOf(nameKey(w))) + nameKey(w).length).replace(/^(컴퍼니|코리아|커피|베이커리|주식회사)(?=.)/, "");
+  return /^[가-힣a-z0-9]+점$/.test(rest) && !/^(본점|직영점)$/.test(rest) ? `${w} ${rest}` : w;
+};
 const PICK_KIND = /카페|빵|떡|아이스크림|토스트|경양식|서양식|간이|파스타|버거|피자/;
 const kindsOf = (r) => foodKinds({ names: [r.n], shop: r.kind, cafe: true });
 
@@ -185,6 +191,12 @@ async function main() {
   }
   // 이름난 집: 상가정보에서 이름이 같은 가게를 그 동네에서 찾음 (지역마다 한 곳, OSM·다른 핀에 이미 있으면 그것으로)
   const picked = [], twinPins = await foodPins();
+  // 못 찾은 집: 그 동네에 이름이 겹치는 가게가 있으면 보고에 두 곳까지 적어 둠 (등록 이름이 다른 집을 사람이 보고 명단에 '='로 이어 줌)
+  const maybe = (pick) => {
+    const key = pick.names.map(ownName).filter((n) => n.length > 1);
+    const near = (shops?.rows ?? []).filter((r) => PICK_KIND.test(r.kind) && key.some((k) => (k.length > 2 ? nameKey(r.n).includes(k) : nameKey(r.n).startsWith(k)) || (ownName(r.n).length > 2 && k.includes(ownName(r.n)))) && pickAreas(r, pick).length);
+    return near.length ? ` ← ${[...new Set(near.map((r) => r.n))].slice(0, 2).join(" / ")}` : "";
+  };
   report.picks = { all: CAFE_PICKS.length, osm: kept.filter((c) => c.pick).length, already: 0, added: 0, other: [], none: [] };
   for (const pick of CAFE_PICKS) {
     const rows = (shops?.rows ?? []).filter((r) => isPick(r.n, pick) && pickAreas(r, pick).length && !closed.has(r.id) && !closed.has(`sh-${r.id}`));
@@ -196,11 +208,11 @@ async function main() {
       const ids = here(r);
       if (ids.some((a) => done.has(a)) || [...kept, ...picked].some((c) => distM(c, r) < 60 && isPick(c.n.ko, { names: [r.n] }))) continue;
       ids.forEach((a) => done.add(a));
-      picked.push({ id: `sh-${r.id}`, area: areaOf(r), n: { ko: r.n }, lat: r.lat, lon: r.lon, addr: r.road || undefined, cu: { "빵/도넛": "bakery", "떡/한과": "confectionery", "아이스크림/빙수": "ice_cream" }[r.kind], kind: r.kind, line: lineOf(kindsOf(r)), pick: true, ok: true });
+      picked.push({ id: `sh-${r.id}`, area: areaOf(r), n: { ko: pickName(r.n, pick) }, lat: r.lat, lon: r.lon, addr: r.road || undefined, cu: { "빵/도넛": "bakery", "떡/한과": "confectionery", "아이스크림/빙수": "ice_cream" }[r.kind], kind: r.kind, line: lineOf(kindsOf(r)), pick: true, ok: true });
       report.picks.added++;
     }
     if (had) report.picks.already++;
-    else if (!good.length) (rows.length ? report.picks.other : report.picks.none).push(pick.names[0] + (rows.length ? ` [${rows[0].kind}]` : ""));
+    else if (!good.length) (rows.length ? report.picks.other : report.picks.none).push(pick.names[0] + (rows.length ? ` [${rows[0].kind}]` : maybe(pick)));
   }
   if (!shops) picked.push(...(prev.cafes ?? []).filter((c) => c.id.startsWith("sh-") && pickOf(c.n.ko, c)).map((c) => ({ ...c, n: { ko: c.n.ko }, pick: true, line: lineOf(foodKinds({ names: [c.n.ko], osm: c.cu ?? "", cafe: true })) })));
 
