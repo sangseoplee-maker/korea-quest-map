@@ -1,21 +1,21 @@
-# 식당·카페가 아직 하는지 확인 (행정안전부 인허가 자료, 키 없음)
-name: Build licence check
+# 식당·카페가 아직 하는지 확인 (소상공인시장진흥공단 상가정보, 키 없음)
+name: Build open shops
 
 on:
   push:
     branches: [main, claude/magical-euler-pxeq06]
     paths:
-      - scripts/build-licence.mjs
-      - scripts/lib/licence.mjs
+      - scripts/build-shops.mjs
+      - scripts/lib/shops.mjs
       - scripts/lib/openFile.mjs
-      - .github/workflows/build-licence.yml
+      - .github/workflows/build-shops.yml
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-licence
+  group: build-shops
   cancel-in-progress: false
 
 jobs:
@@ -27,5 +27,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check licences
-        run: node scripts/build-licence.mjs
+      - name: Check shops
+        run: node scripts/build-shops.mjs

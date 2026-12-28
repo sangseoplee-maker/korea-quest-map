@@ -13,10 +13,10 @@ import { createInflateRaw } from "node:zlib";
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** GitHub 서버에서 첫 연결이 자주 끊겨 요청마다 네 번까지. 어느 단계가 왜 안 됐는지 남김 */
-async function get(url, ms, step, from) {
+async function get(url, ms, step) {
   for (let i = 0; ; i++) {
     try {
-      const res = await fetch(url, { headers: { "User-Agent": UA, ...(from ? { Referer: from } : {}) }, signal: AbortSignal.timeout(ms) });
+      const res = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(ms) });
       if (!res.ok) throw Object.assign(new Error(`응답 ${res.status}`), { refused: res.status === 401 || res.status === 403 });
       return res;
     } catch (e) {
@@ -28,27 +28,16 @@ async function get(url, ms, step, from) {
   }
 }
 
-/** 인허가 자료는 파일이 행정안전부 사이트(file.localdata.go.kr)에 있음 → 그 쪽의 받기 주소를 찾아 받음 */
-async function localdata(url, pk, dir) {
-  const page = await (await get(url, 60000, "인허가 쪽", `https://www.data.go.kr/data/${pk}/fileData.do`)).text();
-  const bits = page.split("\n").filter((l) => /download|\.csv|\.zip|fetch\(|\$\.ajax|action=|<script[^>]+src/i.test(l)).map((l) => l.trim().slice(0, 300));
-  console.log(`${pk} ${url} (${page.length})`);
-  console.log(bits.slice(0, 60).join("\n"));
-  const e = new Error("인허가 쪽에서 받는 주소를 아직 모름");
-  e.links = [...new Set(page.match(/(?:href|src|action)=["'][^"']+["']/gi) ?? [])].slice(0, 60);
-  throw e;
+/** 자료 쪽에 걸린 파일들의 id (맨 앞이 최신, 뒤는 지난 판) */
+export async function fileIds(pk) {
+  const page = await (await get(`https://www.data.go.kr/data/${pk}/fileData.do`, 60000, "자료 쪽")).text();
+  return { page, ids: [...new Set([...page.matchAll(/'(uddi:[^']+)'/g)].map((m) => m[1]))] };
 }
 
-async function once(pk, dir) {
-  const page = await (await get(`https://www.data.go.kr/data/${pk}/fileData.do`, 60000, "자료 쪽")).text();
-  const uddi = page.match(/fn_fileDataDown\('\d+',\s*'(uddi:[^']+)'/)?.[1];
+async function once(pk, dir, nth) {
+  const { page, ids } = await fileIds(pk), uddi = ids[nth];
   if (!uddi) {
-    const e = new Error(`파일 id를 못 찾음 (쪽 크기 ${page.length})`);
-    // 바깥 사이트로 이어지는 자료일 수 있어 어떤 링크가 있는지 남김
-    e.links = [...new Set(page.match(/https?:\/\/[^"'\s<>]*(?:localdata|download|file)[^"'\s<>]*/gi) ?? [])].slice(0, 12);
-    const out = page.match(/https:\/\/file\.localdata\.go\.kr\/file\/[a-z0-9_]+\/info/i)?.[0];
-    if (out) return localdata(out, pk, dir);
-    throw e;
+    throw Object.assign(new Error(`파일 id를 못 찾음 (쪽 크기 ${page.length}, 파일 ${ids.length}개)`), { none: true });
   }
   const info = await (await get(`https://www.data.go.kr/tcs/dss/selectFileDataDownload.do?publicDataPk=${pk}&fileDetailSn=1&publicDataDetailPk=${uddi}`, 60000, "파일 정보")).json();
   const v = info.fileDataRegistVO ?? info.dataSetFileDetailInfo ?? info;
@@ -56,13 +45,13 @@ async function once(pk, dir) {
   if (!atch) throw new Error("첨부 파일 id를 못 찾음");
   const res = await get(`https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=${atch}&fileDetailSn=${v.fileDetailSn ?? 1}&insertDataPrcus=N`, 15 * 60000, "파일");
   console.log(`${pk} 받는 중: ${v.orginlFileNm ?? v.dataNm ?? ""} ${res.headers.get("content-type")} ${res.headers.get("content-length") ?? "길이 모름"}`);
-  const path = join(dir, `${pk}.bin`);
+  const path = join(dir, `${pk}-${nth}.bin`);
   await pipeline(Readable.fromWeb(res.body), createWriteStream(path));
   return { path, name: v.orginlFileNm ?? v.dataNm ?? "", size: (await stat(path)).size };
 }
 
-/** 받기 (끊기면 세 번까지). from = 시험용 폴더: <번호>.csv·.zip이 있으면 그것을 씀 */
-export async function openFile(pk, dir, from) {
+/** 받기 (끊기면 세 번까지). nth = 몇 번째 판(0 = 최신), from = 시험용 폴더: <번호>.csv·.zip이 있으면 그것을 씀 */
+export async function openFile(pk, dir, { from, nth = 0 } = {}) {
   if (from) {
     const f = (await readdir(from)).find((x) => x.startsWith(`${pk}.`));
     if (!f) throw new Error(`${pk} 시험 파일 없음`);
@@ -71,9 +60,9 @@ export async function openFile(pk, dir, from) {
   await mkdir(dir, { recursive: true });
   for (let i = 0; ; i++) {
     try {
-      return await once(pk, dir);
+      return await once(pk, dir, nth);
     } catch (e) {
-      if (i >= 2 || e.links || e.refused) throw e;
+      if (i >= 2 || e.none || e.refused) throw e;
       console.warn(`${pk} 다시 받기 (${e.message})`);
       await sleep(15000 * (i + 1));
     }
@@ -115,11 +104,9 @@ async function* utf8(stream) {
   const first = await it.next();
   if (first.done) return;
   const buf = first.value;
-  let end = Math.min(buf.length, 60000), ok = true;
-  // 잘린 자리에서 글자 가운데면 그 글자 앞까지만 봄
-  for (let k = 0; k < 4 && end > 0 && buf[end - 1] >= 0x80; k++) end--;
+  let ok = true;
   try {
-    new TextDecoder("utf-8", { fatal: true }).decode(buf.subarray(0, end));
+    new TextDecoder("utf-8", { fatal: true }).decode(buf.subarray(0, 60000), { stream: true }); // stream: 끝에서 잘린 글자는 봐줌
   } catch {
     ok = false;
   }
