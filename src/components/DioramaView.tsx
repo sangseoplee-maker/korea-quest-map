@@ -101,14 +101,14 @@ export default function DioramaView({ placeId, name, nameKo, locale, initialNigh
       const dist = Math.max(R * 4.9, H * (tall ? 2.9 : 2.5), (R * (aspect < 1 ? 6.3 : 5.6)) / Math.min(aspect, 1.13)); // 마지막 항: 좁은 화면에서도 받침 양옆이 들어오게
       // 모형이 정한 첫 시점 (긴 다리처럼 옆에서 봐야 하는 것): 방위각·거리·높이 비율
       const cv = built.cam;
-      const yaw = cv?.yaw ?? Math.PI / 4, cd = dist * (cv?.dist ?? 1), hr = cd * 0.877;
+      const yaw = cv?.yaw ?? Math.PI / 4, cd = cv?.m ?? dist * (cv?.dist ?? 1), hr = cd * 0.877;
       const [ax, az] = cv?.at ?? [0, 0];
       controls.target.set(ax, tgtY, az);
       camera.position.set(ax + Math.sin(yaw) * hr, tgtY + cd * 0.5 * (cv?.lift ?? 1), az + Math.cos(yaw) * hr);
       reach = { r: R * 0.72, y: tgtY };
-      controls.minDistance = dist * (cv?.dist && cv.dist < 0.9 ? 0.1 : 0.28);
+      controls.minDistance = cv?.m ? Math.min(14, cv.m * 0.25) : dist * (cv?.dist && cv.dist < 0.9 ? 0.1 : 0.28);
       controls.maxDistance = dist * 1.6;
-      camera.near = dist * 0.01;
+      camera.near = cv?.m ? 1 : dist * 0.01;
       camera.far = dist * 20;
       camera.updateProjectionMatrix();
       controls.update();

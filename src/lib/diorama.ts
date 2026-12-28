@@ -180,15 +180,16 @@ export const DIORAMA_PLACES = new Set([
 ]);
 
 /** 동네 디오라마(lib/district.ts) 안에 있어도 카드에 '디오라마로 보기'를 같이 띄울 곳 — 나머지는 동네 디오라마 단추만 */
-export const DISTRICT_TOO = new Set(["v-mmca"]);
+export const DISTRICT_TOO = new Set(["v-mmca", "bukchon"]);
 
 /**
  * 지도(디오라마 보기)에는 놓지 않고 핀만 두는 장면 모형 — 거리·해변·벼랑을 줄여 꾸민 것이라
  * 실제 지도(OSM 건물·길·바다·지형) 위에 얹으면 아파트가 바다에 서는 등 어긋남. '디오라마로 보기' 창에서만.
+ * bukchon 은 다시 넣지 말 것: 실제 집 윤곽마다 지은 한옥(map/bukchon.ts)이라 지도에도 제자리에 놓임 (이 목록에 들어가 지도에서 사라진 적이 있음)
  */
 export const SCENE_ONLY = new Set(
   (
-    "namsangol bukchon inwangsan haeundae-beach taejongdae oryukdo-skywalk huinnyeoul blueline-park songdo-cablecar jeongdongjin-station abai-village " +
+    "namsangol inwangsan haeundae-beach taejongdae oryukdo-skywalk huinnyeoul blueline-park songdo-cablecar jeongdongjin-station abai-village " +
     "naksan olympic-park mongchon busan-chinatown choryang-ibagu gukje-market wanggok sodol insadong ikseondong gwangjang sewoon-rooftop seoulforest " +
     "yundongju cheongsapo igidae dadaepo-beach molundae songjeong-beach bosu-books heundeulbawi biseondae jumunjin-market anmok-coffee badabuchae namdaemun " +
     "yeontral gyeongui-path dongdaemun-fashion euljiro-alley nogari-alley garosugil seosulla-gil gwangalli-beach bupyeong-market biff-square dongnae-oncheon " +

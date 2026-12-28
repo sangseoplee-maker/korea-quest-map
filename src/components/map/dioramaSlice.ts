@@ -88,6 +88,8 @@ export interface SliceOpt {
   tall?: (h: number, x: number, z: number, area: number, i: number) => number;
   /** 자료에 건물이 빠진 길가 터를 보통 집으로 채움: 층 높이 [낮은, 높은](m), 빽빽함 0~1 */
   fill?: { h: [number, number]; p?: number; w?: [number, number]; ok?: (x: number, z: number) => boolean; shore?: number };
+  /** 모형이 제 윤곽대로 따로 짓는 건물이면 true (조각 좌표 윤곽): 상자로 짓지 않고 자리만 건물로 침 */
+  mine?: (p: number[], b: number[]) => boolean;
   /** 벽·지붕 빛깔 바로잡기 */
   paint?: (x: number, z: number, area: number, h: number, i: number) => [string, string] | null;
   /** 낮고 작은 집에 색 기와·슬레이트 비탈지붕을 얹을 비율 (바닷가·산동네 마을) */
@@ -664,7 +666,7 @@ async function make(night: boolean, o: SliceOpt, group: THREE.Group, live: Live,
 
   // ── 건물
   const cl = (o.clear ?? []).map(([a, b, c]) => [...at(a, b), c]);
-  const list: { p: number[]; b: number[]; i: number }[] = [];
+  const list: { p: number[]; b: number[]; i: number }[] = [], held: number[][] = [];
   data.b.forEach((b, i) => {
     const [cx, cz] = mid(b.slice(2));
     if (Math.abs(cx - ox) > r + 160 || Math.abs(cz - oz) > r + 160) return;
@@ -672,10 +674,11 @@ async function make(night: boolean, o: SliceOpt, group: THREE.Group, live: Live,
     const loc = b.slice(2).map((v, k) => v - (k % 2 ? oz : ox));
     const p = clip(loc, r);
     if (p.length < 6 || areaOf(p) < 9) return;
+    if (o.mine?.(loc, b)) return void held.push(p);
     const h = o.tall ? o.tall(b[0], cx - ox, cz - oz, areaOf(loc), i) : b[0];
     if (h > 0) list.push({ p, b: [h, b[1]], i });
   });
-  const bl = list.map((q) => [0, 0, ...q.p.map((v, k) => v + (k % 2 ? oz : ox))]);
+  const bl = [...list.map((q) => q.p), ...held].map((q) => [0, 0, ...q.map((v, k) => v + (k % 2 ? oz : ox))]);
   if (o.fill) {
     const free = markGround(data, r, ox, oz, bl);
     for (const p of lots(data, r, ox, oz, o.fill, rnd, (x, z) => free(x, z) === 0 && d(x, z) > (o.fill!.shore ?? 5) && sand(x, z) < 0.05)) {
