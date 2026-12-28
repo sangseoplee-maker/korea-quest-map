@@ -240,4 +240,7 @@ export const CURATED_KINDS = {
   "sr-gingerbear": "tart", "sr-pepper": "cake,scone", "sr-godosik": "samgyeop,porkbbq", "sr-tonari": "udon", "sr-seobo": "jokbal,gukbap", "sr-anakne": "cake", "sr-motown": "brunch", "sr-vuclans": "coffee", "sr-bontan": "donut",
   "hs-knickerbocker": "bagel", "hs-nzstory": "brunch", "hs-cafedrawing": "coffee", "hs-mip": "brunch,pasta", "hs-wickerpark": "coffee",
   wegojip: "seolleongtang", gombawi: "gopchang", ayajin: "maeun", "samjeong-bok": "bok",
+  // 강원 동해안: 이름만으로는 알 수 없는 집
+  "rs-n4636649191": "sundubu,jjamppong", "rs-n8692432644": "sundae,naengmyeon", "rs-n11528465969": "jorim", "rs-n11127289623": "sundubu",
+  "sh-MA010120220804750067": "jorim", "sh-MA010120220809770061": "jorim", "sh-MA0101202608A0096058": "snack", "sh-MA0101202604A0041760": "porkbbq", "sh-MA010120220804751855": "sanchae",
 };
