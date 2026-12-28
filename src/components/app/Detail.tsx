@@ -26,6 +26,8 @@ export interface DetailReq {
   poster?: boolean;
   /** 사진 없는 글: 색판을 낮게 */
   low?: boolean;
+  /** 읽을 것이 먼저인 안내: 휴대폰에서 사진을 낮게 */
+  short?: boolean;
   /** 장소마다의 색 (추천 디자인) */
   style?: CSSProperties;
   /** 글 아래에 세울 것 (돌려 보는 모형) */
@@ -251,7 +253,7 @@ function Layer({ req, onLeave, onGone, closerRef }: { req: DetailReq & { n: numb
     <div ref={root} className={`${u.detail} ${u.ui}`} role="dialog" aria-modal="true" aria-label={req.label} style={req.style} data-hue={req.style ? "" : undefined}>
       <div ref={bg} className={u.detailBg} />
       <div ref={dt} className={u.dt}>
-        <div ref={hero} className={`${u.hero} ${fit ? u.heroFit : ""} ${req.low ? u.heroLow : ""}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+        <div ref={hero} className={`${u.hero} ${fit ? u.heroFit : ""} ${req.low ? u.heroLow : ""} ${req.short ? u.heroShort : ""}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
           <Photo src={req.img} back={req.back?.img} onBack={() => setSwapped(true)} name={req.label} alt={req.label} className={req.tone ? u[`tone_${req.tone}`] : ""} />
         </div>
         <div className={u.dtx}>

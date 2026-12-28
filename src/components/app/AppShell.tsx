@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AnyCourse } from "@/lib/courses";
 import type { Locale } from "@/lib/i18n";
-import { useLook, type Look } from "@/lib/look";
+import { useLook } from "@/lib/look";
 import type { Place } from "@/lib/places";
 import { introDone, introReplay, useIntro } from "@/lib/introState";
 import { useFeed, useServerPosts } from "@/lib/boardFeed";
@@ -22,6 +22,7 @@ import InfoTab from "./InfoTab";
 import Intro from "./Intro";
 import { APP_TEXT, AppLocale } from "./appText";
 import First from "./look/First";
+import { FONT, Font } from "./look/fonts";
 import { SkyScene } from "./look/SkyScene";
 import { calm } from "./motion";
 import { postIndex, postsAbout, type AppLinks, type MeSheet, type PlaceRef } from "./links";
@@ -39,17 +40,6 @@ const ICONS: Record<Tab, string> = {
 /** 커뮤니티 탭 보이기 (2026-12-22 사용자 결정: 출시 앱에 남김) */
 const COMMUNITY_ON = true;
 const TABS: Tab[] = COMMUNITY_ON ? ["map", "community", "info", "me"] : ["map", "info", "me"];
-
-/** 디자인·언어마다의 글꼴 (Google Fonts) */
-const F = (...n: string[]) => n.map((x) => `family=${x.replaceAll(" ", "+")}`).join("&");
-const KR = ["Hahmlet:wght@700;800", "IBM Plex Sans KR:wght@400;500;600;700"], MIX = ["Gasoek One", "Noto Sans KR:wght@400;500;700;900"], LINE = ["Gothic A1:wght@400;600;900"], SKY = ["Gowun Batang:wght@400;700", "Gowun Dodum"];
-const FONT: Record<Look, Record<Locale, string>> = {
-  basic: { ko: F(...KR), en: F(...KR), zh: F("Noto Serif SC:wght@700;800"), ja: F("Shippori Mincho:wght@700;800", "IBM Plex Sans JP:wght@400;500;600;700") },
-  mix: { ko: F(...MIX), en: F(...MIX), zh: F("Noto Sans SC:wght@400;500;700;900"), ja: F("Dela Gothic One", "Noto Sans JP:wght@400;500;700;900") },
-  line: { ko: F(...LINE), en: F(...LINE), zh: F("Noto Sans SC:wght@400;600;900"), ja: F("Zen Kaku Gothic New:wght@400;500;900") },
-  sky: { ko: F(...SKY), en: F(...SKY), zh: F("Noto Serif SC:wght@400;700"), ja: F("Zen Old Mincho:wght@400;700") },
-};
-const Font = ({ q }: { q: string }) => <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?${q}&display=swap`} precedence="default" />;
 
 const scroller = (k: Tab) => document.querySelector(`[data-tab="${k}"] > [data-scroll]`);
 

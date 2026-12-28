@@ -521,6 +521,9 @@
   font-size: 34px;
   line-height: 1.25;
 }
+.heroShort {
+  height: 30cqh;
+}
 .heroLow .plate {
   height: auto;
   padding: 24px 76px 22px var(--side);
@@ -673,6 +676,9 @@
   }
   .heroLow {
     min-height: 0;
+  }
+  .heroShort {
+    height: 100%;
   }
   .dt {
     display: flex;
