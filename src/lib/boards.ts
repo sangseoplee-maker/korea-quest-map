@@ -25,7 +25,7 @@ export const KIND_OF: Record<BoardKey, PostKind> = { trip: "review", food: "revi
 /** 먹는 곳인지 (장소 id → 맛집 후기로 갈지 명소 후기로 갈지) */
 export function isFood(id?: string | null) {
   const c = id && PLACES.find((p) => p.id === id)?.cat;
-  return c === "food" || c === "cafe";
+  return c === "food" || c === "cafe" || c === "bar";
 }
 export function boardOf(p: ProtoPost): BoardKey {
   if (p.board) return p.board;

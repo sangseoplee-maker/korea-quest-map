@@ -5,7 +5,7 @@ import type { Locale } from "./i18n";
 import { FOOD_STREET } from "@/data/foodStreet.mjs";
 import { FOOD_STREETS, streetArea } from "./foodStreets";
 import { LIVE_ICON, type LiveVenue } from "./liveVenues";
-import { isCafeKind, kindIcon, type FoodKinds } from "./foodKind";
+import { catOfKind, kindIcon, type FoodKinds } from "./foodKind";
 
 /**
  * 통합 검색: 지역 · 꼭 가볼 곳 · 공연장·미술관 · 공연·전시·축제 · 관광공사 장소 · 가맹점
@@ -50,7 +50,7 @@ export interface ShopLite {
   cat: Category;
 }
 
-/** 관광공사 밖의 식당·카페 (OSM·상가정보·미쉐린·방문할 가치·유튜버) */
+/** 관광공사 밖의 식당·카페·술집 (OSM·상가정보·미쉐린·방문할 가치·유튜버) */
 export interface EatLite {
   id: string; // 지도 핀 id
   area: string;
@@ -58,7 +58,7 @@ export interface EatLite {
   lon: number;
   n: Names;
   a?: string;
-  cat: "food" | "cafe";
+  cat: "food" | "cafe" | "bar";
 }
 
 export const norm = (s: string) =>
@@ -124,7 +124,7 @@ export function buildIndex(tour: Record<string, TourLite[]>, events: CultureEven
       const nm = `${t.n.ko ?? ""} ${t.n.en ?? ""}`;
       const street = FOOD_STREET.test(nm);
       const fk = t.c === "food" || t.c === "cafe" ? kinds[t.id] : undefined;
-      const c: Category = street ? "food" : fk ? (isCafeKind(fk[0]) ? "cafe" : "food") : t.c === "food" && CAFE_NAME.test(nm) ? "cafe" : t.c;
+      const c: Category = street ? "food" : fk ? catOfKind(fk[0]) : t.c === "food" && CAFE_NAME.test(nm) ? "cafe" : t.c;
       out.push(entry({ key: `t-${t.id}`, kind: "tour", id: t.id, area, lat: t.lat, lon: t.lon, names: t.n, sub: t.a, icon: fk && !street ? kindIcon(fk[0]) : CAT_ICON[c], cat: c, fk, boost: street && c !== t.c ? 10 : 0 }));
     }
   }

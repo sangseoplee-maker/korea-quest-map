@@ -44,6 +44,7 @@ const groups = {
   tour: [],
   restaurants: (await json("public/restaurants.json", {})).restaurants ?? [],
   cafes: (await json("public/cafes.json", {})).cafes ?? [],
+  bars: (await json("public/bars.json", {})).bars ?? [],
   youtubers: (await json("public/youtubers.json", {})).items ?? [],
   legacy: (await json("public/legacy.json", {})).items ?? [],
   michelin: (await json("public/michelin.json", {})).items ?? [],

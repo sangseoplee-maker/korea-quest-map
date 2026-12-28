@@ -4,11 +4,12 @@
  *  - 한국어 이름은 낱말의 뒤가 요리 이름 (해물칼국수 = 칼국수, 한우곰탕 = 곰탕, 짬뽕순두부 = 순두부)
  *  - 아무 자료에도 없으면 비워 둠 (지어내지 않음)
  */
-import { CAFE_GROUPS, DISHES, GROUPS, KINDS } from "../../src/data/foodDishes.mjs";
+import { BAR_GROUPS, CAFE_GROUPS, DISHES, GROUPS, KINDS } from "../../src/data/foodDishes.mjs";
 
 const kindOf = (id) => DISHES[id]?.[0] ?? id; // 주요리 → 묶음 (묶음·나라는 그대로)
 export const groupOf = (id) => KINDS[kindOf(id)]?.[0] ?? kindOf(id);
 export const isCafe = (id) => !!id && groupOf(id) in CAFE_GROUPS;
+export const isBar = (id) => !!id && groupOf(id) in BAR_GROUPS;
 export const isDish = (id) => id in DISHES;
 
 // [id, 말, 얼마나 확실한지] 0 요리 이름 · 1 재료나 굽는 법(다른 요리 이름이 있으면 그쪽) · 2 나라 이름 · 3 '카페'
@@ -41,7 +42,7 @@ const R = [
   ["gukbap", /국밥|gukbap|汤饭/i], ["shabu", /샤[브부]|shabu/i], ["sukiyaki", /스[끼키]야[끼키]|sukiyaki/i], ["jeongol", /전골|찌개|짜글이|어복쟁반|두부탕|버섯탕|어탕|jjigae/i],
   ["hanjeongsik", /한정식|진어별만찬|hanjeongsik|韩定食|韓定食/i], ["royal", /궁중|수라/], ["temple", /사찰|채식|비건|발우|베지테리언|vegan|vegetarian/i], ["ssambap", /쌈밥|쌈정식|우렁쌈|ssambap/i], ["boribap", /보리밥|꽁보리/], ["bibimbap", /비빔밥|골동반|bibimbap/i], ["sundubu", /순두부|초두부|sundubu/i], ["dubu", /두부|콩비지|비지찌개/, 1], ["sanchae", /산채|곰취|(?<!콩)나물|곤드레|버섯|능이|더덕/], ["baekban", /백반|가정식|집밥|기사식당|밥상|home.?style/i, 1], ["jeongsik", /정식(?!당)|한상|반상|소반/, 1],
   ["tteokbokki", /떡볶이|떡뽁이|떡복이|떡볶기|tteok-?bokki/i], ["gimbap", /김밥|충무김|gimbap|kimbap|紫菜包饭|キンパ/i], ["dimsum", /딤섬|샤오롱|소[룡롱]포|하가우|샤오마이|dim ?sum/i], ["mandu", /만두|만둣|편수|완당|mandu\b|dumpling/i], ["sundae", /순대|sundae/i], ["eomuk", /어묵|오뎅|고로케|eomuk|fish ?cake/i], ["toast", /토스트/], ["twigim", /튀김(?!우동|덮밥)/], ["bunsik", /분식|bunsik/i],
-  ["jeon", /전집|빈대떡|녹두전|파전|부침개|감자전|육전|배추전|부추전|지짐|모[듬둠]전|김치전|해물전|메밀전|pajeon|\bjeon\b/i], ["muk", /묵집|묵밥|묵사발|도토리/], ["hongeo", /홍어/],
+  ["jeon", /전집|빈대떡|녹두전|파전|부침개|감자전|육전|배추전|부추전|지짐|모[듬둠]전|김치전|해물전|메밀전|pajeon|\bjeon\b/i], ["muk", /묵집|묵밥|묵사발|도토리/], ["hongeo", /홍어|홍탁/], ["golbaengi", /골뱅이|golbaeng/i],
   // 일식
   ["omakase", /오마카세|omakase/i], ["tuna", /참치|tuna/i], ["sushi", /스시|초밥|\bsushi|寿司|鮨/i], ["sashimi", /사시미|sashimi/i], ["okonomi", /오[꼬코]노미|타[코꼬]야[끼키]|몬자|okonomi|takoyaki/i], ["yakiniku", /야키니쿠|니쿠야|yakiniku/i], ["yakitori", /야[끼키]토리|꼬치(?!구이집)|쿠시|yakitori/i],
   ["ramen", /라멘|츠케|마제|돈코츠|미소라면|쇼유|시오라|탄탄멘|\bramen|ラーメン/i], ["udon", /우동|udon/i], ["soba", /(?<!에스프레|시술)소바|\bsoba/i], ["tendon", /텐동|덴푸라|텐푸라|tempura|tendon/i], ["tonkatsu", /돈[까가]스|돈까츠|돈카츠|(?<=[심치])까스|[카가규]츠(?!동)|tonkatsu|\bkatsu/i], ["donburi", /돈부리|규동|카츠동|사케동|카이센동|텐쿠|가츠동|덮밥|[가-힣]+동(?=[(\s,/&]|$)(?<=[연장규]어동|사케동)|donburi/i], ["jcurry", /카레|curry rice/i], ["hambak", /함[박바][그스]?(?:스테이크)?|함바그|햄버그/],
@@ -91,7 +92,7 @@ function dishes(text, ok = () => true, split = /[\s,，·ㆍ/&＆+|]+|과 |와 /
 }
 const MENU = /[,，·ㆍ/&＆+|\n]+| - /;
 
-/** 상가정보 업종(소분류) → 요리나 갈래. 여기 없는 업종(주점·구내식당·뷔페 등)은 모름 */
+/** 상가정보 업종(소분류) → 요리나 갈래. 여기 없는 업종(구내식당·뷔페 등)은 모름, 주점은 아래 barKinds */
 const SHOP = {
   "백반/한정식": "baekban", "족발/보쌈": "jokbal", "전/부침개": "jeon", "기타 한식 음식점": "korean",
   "돼지고기 구이/찜": "porkbbq", "소고기 구이/찜": "beefbbq", "곱창 전골/구이": "gopchang",
@@ -116,6 +117,45 @@ const OSM = [
   [/buffet/, "buffet"], [/pizza/, "pizza"], [/pasta/, "pasta"], [/italian/, "italian"], [/crepe/, "crepe"], [/french|bistro/, "french"], [/spanish|tapas/, "spanish"], [/burger/, "burger"], [/steak/, "steak"], [/hot_dog/, "hotdog"], [/american|diner/, "american"], [/fine_dining/, "fine"], [/sandwich/, "sandwich"], [/brunch|breakfast/, "brunch"], [/salad/, "salad"], [/western|european|mediterr|british/, "western"],
   [/asian|african|nigeri|german|greek|uzbek|russian|indones|brazil|australian/, "world"], [/fried_chicken/, "chicken"], [/chicken|duck/, "poultry"], [/gopchang/, "gopchang"], [/barbecue|bbq|grill/, "bbq"], [/seafood|fish|sashimi|crab|oyster/, "seafood"], [/gukbap/, "gukbap"], [/soup|stew/, "soup"], [/noodle|naengmyeon|guksu/, "noodle"], [/snack|bunsik|fast_food/, "bunsik"], [/korean|regional|local/, "korean"],
 ];
+// ───────── 술집 (지도 '🍺 술집·바' 칩, scripts/build-bars.mjs)
+/** 이름에 적힌 술집 종류. 앞에서부터 — 여럿이면 앞의 것이 주종 (수제맥주 펍 = 수제맥주) */
+const BAR = [
+  ["craft", /수제\s?맥주|크래프트(?!지)|\bcraft|브[루류]어리|브루잉|브루하우스|브루펍|\bbrew|탭\s?룸|탭\s?하우스|\btap ?(?:room|house|s\b)|에일(?=$|\s|[가-힣]*[점바펍]|웍스|크루|당)|\bales?\b|비어컴퍼니|beer company|맥주양조|精酿|クラフトビール/i],
+  ["makgeolli", /막걸리|막걸[이리]|동동주|탁주|(?<!와인)주막|makgeolli|米酒|マッコリ/i],
+  ["tradliquor", /전통주|우리\s?술|민속주|한국술|증류소|술도가|전통술|전통주점|우리술방|소주\s?양조|traditional liquor|伝統酒/i],
+  ["sake", /사케|니혼슈|일본술|\bsake\b/i],
+  ["izakaya", /이자카야|이자까야|izakaya|居酒屋|오뎅\s?바|어묵\s?바|로바타|쿠시야키|쿠시아게|야키토리|꼬치\s?주점/i],
+  ["pocha", /포차(?!이나|돌)|포장마차|실내마차|pocha|布帐马车|ポチャ/i],
+  ["wine", /와인|\bwines?\b|비노(?!스)|\bvino\b|\bvin\b|샴페인|champagne|葡萄酒|ワイン/i],
+  ["whisky", /위스키|whisk|싱글\s?몰트|몰트(?=$|\s|바|하우스)|\bmalt|버번|bourbon|하이볼|highball/i],
+  ["cocktailbar", /칵테일|cocktail|스피크이지|speakeasy|믹솔로지|mixology|진토닉|데킬라|테킬라|tequila|메즈칼|鸡尾酒|カクテル/i],
+  ["jazz", /재즈|\bjazz|블루스|\bblues\b|라이브\s?(?:바|펍|클럽|하우스)|live ?(?:bar|pub|club|house)/i],
+  ["lp", /\blp\b|엘피|바이닐|비닐바|vinyl|레코드|\brecords?\b|뮤직\s?(?:바|펍)|music ?(?:bar|pub)|음악다방/i],
+  ["rooftop", /루프\s?[탑톱]|roof ?top|스카이\s?(?:라운지|바|펍)|sky ?(?:lounge|bar)/i],
+  ["pub", /펍(?=$|[^가-힣]|&|앤|[가-힣]*점$)|\bpubs?\b|아이리[쉬시]|\birish|\btavern/i],
+  ["hof", /호프(?!만|집게)|생맥|맥주|맥줏집|비어(?=$|\s|가든|홀|하우스|스테이션|팩토리|펍|[가-힣]*점$)|\bbeer|\bhof\b|치맥|啤酒|ビール/i],
+];
+/** 요리 이름이 없으면 식당 자료에 있어도 술집으로 볼 만큼 뚜렷한 말 */
+const BAR_WORD = /포차(?!이나|돌)|포장마차|이자카야|이자까야|선술집|술집|(?<![제전광원경진충청파양여상나영공성])주점(?!부리)|와인주막|호프|생맥|맥주|막걸리|펍(?=$|\s|[가-힣]*점$)|와인\s?바|칵테일|위스키|사케\s?바|오뎅\s?바|브[루류]어리|브루잉|탭\s?룸|탭\s?하우스|재즈\s?바|lp\s?바|엘피\s?바|뮤직\s?바|루프탑\s?바|izakaya|\bpub\b|brewery|brewing|tap ?room|(?:wine|cocktail|whisk[e]?y|jazz|lp|music|rooftop|sky) ?bar/i;
+export const barShop = (kind) => /요리 주점|맥주 전문/.test(kind || "");
+/**
+ * 술집 종류: 가게 이름 → OSM 태그(microbrewery·pub) → 상가정보 업종(생맥주 전문). 모르면 '주점·바'
+ * @param {{ names?: string[], shop?: string, osm?: string }} p @returns {string} "craft,pub" — 첫째가 주종, 셋까지
+ */
+export function barKinds({ names = [], shop = "", osm = "" }) {
+  const text = names.filter(Boolean).join(" / ").normalize("NFC");
+  const hit = BAR.filter(([, re]) => re.test(text)).map(([id]) => id);
+  const tags = String(osm).toLowerCase().split(/[;,]/).map((x) => x.trim());
+  if (tags.includes("microbrewery") || tags.includes("brewery")) hit.unshift("craft");
+  if (!hit.length && tags.includes("izakaya")) hit.push("izakaya");
+  if (!hit.length && tags.includes("biergarten")) hit.push("hof");
+  if (!hit.length && tags.includes("pub")) hit.push("pub");
+  if (!hit.length && /맥주/.test(shop)) hit.push("hof");
+  // 수제맥주·펍이면 '맥주'라는 말은 군더더기
+  const out = [...new Set(hit)].filter((x) => x !== "hof" || !hit.some((y) => y === "craft" || y === "pub" || y === "whisky"));
+  return out.slice(0, 3).join(",") || "tavern";
+}
+
 /** 이름만으로는 알 수 없는 이름난 집 (띄어쓴 '○○점'은 떼고 견줌) */
 const KNOWN = {
   계향각: "chinese", 진진: "chinese", 팔선: "chinese", 호빈: "chinese", 송죽장: "chinese", 한일관: "bulgogi", "㈜한일관": "bulgogi", 남영돈: "porkbbq", 신안촌: "nakji", 애플하우스: "tteokbokki", 은행골: "sushi",
@@ -135,10 +175,11 @@ const RAW = ["porkbbq", "beefbbq", "hanwoo", "dubu", "baekban", "jeongsik"]; // 
  * @param {{ names?: string[], menu?: string, cu?: string, shop?: string, code?: string, osm?: string, cafe?: boolean }} p
  *   names 가게 이름 (한국어 먼저. 중국어·일본어 이름은 우리가 옮긴 말일 수 있어 다른 것이 없을 때만 넣을 것)
  *   cu 공식 명단이 적은 요리 (미쉐린 '국수'·'프렌치') — 이름보다 이것이 먼저
- *   menu 관광공사 대표 메뉴·명단의 메뉴 · shop 상가정보 소분류 · code 관광공사 분류 코드 · osm cuisine/shop 태그 · cafe 이미 카페로 아는 곳
+ *   menu 관광공사 대표 메뉴·명단의 메뉴 · shop 상가정보 소분류 · code 관광공사 분류 코드 · osm cuisine/shop 태그 · cafe 이미 카페로 아는 곳 · bar 이미 술집으로 아는 곳
  * @returns {string | undefined} "dwaejigukbap,bossam" — 첫째가 주요리(모르면 묶음·나라), 셋까지
  */
-export function foodKinds({ names = [], menu = "", cu = "", shop = "", code = "", osm = "", cafe = false }) {
+export function foodKinds({ names = [], menu = "", cu = "", shop = "", code = "", osm = "", cafe = false, bar = false }) {
+  if (bar) return barKinds({ names, shop, osm });
   if (cu) {
     if (FINE.test(cu)) return "fine";
     const said = dishes(cu, undefined, MENU);
@@ -157,6 +198,10 @@ export function foodKinds({ names = [], menu = "", cu = "", shop = "", code = ""
   let name = dishes(ko, ok);
   if (!name.length && !m.some((x) => x.lv < 2)) for (const n of other) if ((name = dishes(n, ok)).length) break;
   const tags = String(osm).toLowerCase().split(/[;,]/).map((o) => OSM.find(([re]) => re.test(o.trim()))?.[1]);
+  // 요리 이름은 없고 술집이라는 말(포차·이자카야·호프)이나 술집 업종이면 술집으로 (치킨호프·골뱅이집은 먹거리 그대로)
+  const said = /[가-힣]/.test(ko ?? "") ? [ko] : names, word = BAR_WORD.test(said.join(" / ")), barCode = /^FD04/.test(String(code)); // 외국어 이름은 우리가 옮긴 말일 수 있음
+  const cook = name.some((x) => x.lv === 0) || (!(barCode && word) && m.some((x) => x.lv === 0));
+  if (!cafe && !cook && !/유흥/.test(shop) && (word || barCode || (barShop(shop) && !osm && !KOREAN_NAME.test(ko ?? "") && !name.length))) return barKinds({ names: said, shop, osm });
   const rest = [shopKind(shop), byCode, ...tags].filter((k) => k && (!cafe || isCafe(k)));
   const top = name[0], sure = top?.lv === 0;
   const all = sure

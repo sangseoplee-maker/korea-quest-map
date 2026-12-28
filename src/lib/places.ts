@@ -1,7 +1,7 @@
 import type { L10n } from "./i18n";
 import { PALACE } from "./icons";
 
-export type Category = "culture" | "nature" | "food" | "cafe" | "fun" | "shop" | "souvenir" | "show" | "hiking" | "outdoor" | "view" | "service";
+export type Category = "culture" | "nature" | "food" | "cafe" | "bar" | "fun" | "shop" | "souvenir" | "show" | "hiking" | "outdoor" | "view" | "service";
 export type LandmarkKind =
   | "palace"
   | "gate"
@@ -46,6 +46,7 @@ export const CAT_ICON: Record<Category, string> = {
   nature: "🌳",
   food: "🍜",
   cafe: "☕",
+  bar: "🍺",
   fun: "🎡",
   shop: "🛍️",
   souvenir: "🎁",
@@ -67,6 +68,7 @@ export const CAT_COLOR: Record<Category, string> = {
   nature: "#2a9d8f",
   food: "#f4a261",
   cafe: "#9c6644",
+  bar: "#a87900",
   fun: "#8e7dff",
   shop: "#ef476f",
   souvenir: "#f59f00",

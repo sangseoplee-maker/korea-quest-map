@@ -75,10 +75,11 @@ import type { TalkItem, TalkWorld } from "@/lib/streetTalk";
 import { rankTop, topLine, whyName, type TopMark } from "@/lib/topPicks";
 import { loadWikivoyage, type WvItem } from "@/lib/wikivoyage";
 import { loadLegacy, legacyLine, LEGACY_ICON, LEGACY_NAME, LEGACY_ORDER, type LegacyData, type LegacyKind } from "@/lib/legacy";
+import { AGE_NOTE, loadBars, type BarSpot } from "@/lib/bars";
 import { loadCafes, type OsmCafe } from "@/lib/cafes";
 import { loadRestaurants, type OsmRestaurant } from "@/lib/restaurants";
 import type { SearchAct } from "@/lib/searchCmds";
-import { hasKind, isCafeKind, KIND_TEXT, kindIcon, kindSay, loadFoodKinds, type FoodKinds } from "@/lib/foodKind";
+import { catOfKind, hasKind, KIND_TEXT, kindIcon, kindSay, loadFoodKinds, type FoodKinds, type EatCat } from "@/lib/foodKind";
 import FoodChips, { PinDish } from "./FoodChips";
 import LiveTicker, { type FeedItem } from "./LiveTicker";
 import { PlanBubble, PlanPanel, type PlanLib } from "./DayPlan";
@@ -153,7 +154,9 @@ const WalkNext = dynamic(() => import("./WalkPad").then((m) => m.WalkNext), { ss
 const VIEW_ORDER: ViewMode[] = ["dio", "iso", "bird", "anim"]; // 디오라마가 기본(맨 앞), 미니어처는 디오라마로 대신함
 type CatFilter = "all" | "must" | "market" | Category;
 // 시장·음식거리(재래시장 + 먹자골목·음식문화거리)는 먹거리·쇼핑에 걸쳐 있어 따로 한 칸 (이름으로 판별)
-const CATS: CatFilter[] = ["must", "all", "culture", "food", "cafe", "shop", "fun", "market", "view", "show", "nature", "hiking", "outdoor", "souvenir", "service"];
+const CATS: CatFilter[] = ["must", "all", "culture", "food", "cafe", "bar", "shop", "fun", "market", "view", "show", "nature", "hiking", "outdoor", "souvenir", "service"];
+/** 요리 종류가 있는 칸 (먹거리·카페·술집) */
+const isEat = (c: CatFilter): c is EatCat => c === "food" || c === "cafe" || c === "bar";
 // 세부 분류: 쇼핑·먹거리를 고르면 한 줄 더 나옴. 이름으로 판별 (TourAPI·가맹점 공통)
 type Sub = "market" | "mart" | "live" | "club" | "stage" | "mich" | "worth" | "local" | "yt" | "top" | "h100" | "heri" | "t100" | "d50" | "a50" | "vj" | "jhy" | "jmo";
 const SUBS: Record<Sub, { icon: string; test: RegExp }> = {
@@ -193,7 +196,7 @@ const subOf = (name: string, nameKo: string): Sub | undefined =>
 const BIZ_TO_CAT: Record<BizCat, Category> = {
   beauty: "shop", shop: "shop", mall: "shop", dutyfree: "shop", restaurant: "food", cafe: "cafe", market: "shop", supermarket: "shop",
   experience: "fun", lodging: "service", pharmacy: "service", hospital: "service", other: "service",
-  bar: "food", salon: "shop", photo: "fun", rental: "fun",
+  bar: "bar", salon: "shop", photo: "fun", rental: "fun",
 };
 const GUIDE_LABEL: Record<Locale, string> = { ko: "사용법·범례", en: "Guide & legend", zh: "使用方法·图例", ja: "使い方・凡例" };
 
@@ -399,6 +402,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   /** 핀 배지: 고른 유튜버 아이콘, 아니면 영상 유튜버가 하나일 때 그 아이콘, 여럿이면 📺 */
   const ytIcon = (v: YtVideo[]) => (ytWho && v.some((x) => x.c === ytWho) ? yts.creators[ytWho]?.icon : new Set(v.map((x) => x.c)).size === 1 ? yts.creators[v[0].c]?.icon : null) ?? "📺";
   const [cafes, setCafes] = useState<OsmCafe[]>([]);
+  const [bars, setBars] = useState<BarSpot[]>([]);
   const [rests, setRests] = useState<OsmRestaurant[]>([]);
   const [fkinds, setFkinds] = useState<FoodKinds>({}); // 장소마다의 요리 종류 (foodkinds.json)
   const [hg, setHg] = useState<HgPark[]>([]);
@@ -584,7 +588,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const areaPlaces = useMemo(() => PLACES.filter((p) => p.area === area.id || inBbox(p, area.bbox)), [area.id, area.bbox]);
   const L: Locale = LOCALES.indexOf(locale) >= 0 ? locale : "en";
   // 앱 셸 잇기: 핀 → 탭에서 쓰는 장소 정보, 지역이 바뀌면 관광정보 탭도 따라감
-  const pinPlace = (p: Pin): PlaceRef => ({ id: p.id, name: p.nameKo, area: areaId, lat: p.lat, lon: p.lon, food: p.cat === "food" || p.cat === "cafe", ext: !!p.kakao });
+  const pinPlace = (p: Pin): PlaceRef => ({ id: p.id, name: p.nameKo, area: areaId, lat: p.lat, lon: p.lon, food: isEat(p.cat), ext: !!p.kakao });
   const appRef = useRef(app);
   useEffect(() => {
     appRef.current = app;
@@ -753,6 +757,18 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       if (twin) continue;
       restPins.push({ id: r.id, cat: "food", lat: r.lat, lon: r.lon, name: pickName(r.n, L), nameKo: rk, addr: r.addr, curated: false, osmShop: true });
     }
+    // 술집·바 (OpenStreetMap·상가정보) — 라이브 클럽·식당으로 이미 있는 곳은 그 핀을 술집 칩에도
+    const barPins: Pin[] = [];
+    for (const b of bars.filter(here)) {
+      const bk = b.n.ko || pickName(b.n, L);
+      const twin = [...cur, ...extra, ...halls, ...michs, ...legPins, ...cafePins, ...restPins, ...barPins].find((p) => p.id === b.id || (nearM(p, b) < 60 && (sameName(p.nameKo, bk) || (b.n.en ? sameName(p.name, b.n.en) : false))));
+      if (twin) {
+        if (!twin.also?.includes("bar") && twin.cat !== "bar") twin.also = [...(twin.also ?? []), "bar"];
+        if (twin.cat === "show") twin.fk = b.k.split(",");
+        continue;
+      }
+      barPins.push({ id: b.id, cat: "bar", lat: b.lat, lon: b.lon, name: pickName(b.n, L), nameKo: bk, addr: b.addr, curated: false, osmShop: true });
+    }
     // 현지인 추천 — 같은 핀(아이디·이름)이면 표시만 더하고, 없으면 새 핀
     const localPins: Pin[] = [];
     for (const m of lps.items.filter((x) => x.lat >= bs && x.lat <= bn && x.lon >= bw && x.lon <= be)) {
@@ -841,7 +857,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           ...(k.cat === "show" ? { sub: (/클럽|나이트/.test(k.kcat) ? "club" : /라이브|재즈/.test(k.kcat) ? "live" : "stage") as Sub, icon: /클럽|나이트/.test(k.kcat) ? LIVE_ICON.club : /라이브|재즈/.test(k.kcat) ? LIVE_ICON.live : LIVE_ICON.theater } : {}),
         };
       });
-    const out = [...cur, ...venues, ...extra, ...halls, ...gifts, ...michs, ...legPins, ...cafePins, ...restPins, ...localPins, ...ytPins, ...hgPins, ...evs, ...biz, ...kak].map((p) => {
+    const out = [...cur, ...venues, ...extra, ...halls, ...gifts, ...michs, ...legPins, ...cafePins, ...restPins, ...barPins, ...localPins, ...ytPins, ...hgPins, ...evs, ...biz, ...kak].map((p) => {
       let q = p;
       if (!q.sub) {
         const sb2 = q.id.startsWith("m-") ? bizSub.get(q.id) : subOf(q.name, q.nameKo);
@@ -850,10 +866,11 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       // 박물관·공연장·궁 안의 굿즈샵 → 기념품샵 칩에도 / 이름이 기념품 가게인 쇼핑 장소 → 기념품샵으로
       // 카페는 식당과 따로 (먹자골목·미쉐린·가맹점은 그대로)
       // 요리 종류를 아는 곳은 그것으로 식당·카페를 가르고 핀 그림도 요리로, 모르면 이름으로
-      const fk = (q.cat === "food" || q.cat === "cafe") && !q.event ? (fkinds[q.id] ?? fkinds[q.id.replace(/^lp-/, "")]) : undefined;
+      const fk = isEat(q.cat) && !q.event ? (fkinds[q.id] ?? fkinds[q.id.replace(/^lp-/, "")]) : undefined;
       if (fk) {
-        const fixed = q.street || q.mich || q.legacy || q.biz;
-        q = { ...q, fk, cat: fixed ? q.cat : isCafeKind(fk[0]) ? "cafe" : "food", icon: q.icon ?? (q.street ? undefined : kindIcon(fk[0])) };
+        const fixed = q.street || q.mich || q.legacy || q.biz, kc = catOfKind(fk[0]);
+        if (fixed && kc === "bar" && q.cat !== "bar" && !q.also?.includes("bar")) q = { ...q, also: [...(q.also ?? []), "bar"] };
+        q = { ...q, fk, cat: fixed ? q.cat : kc, icon: q.icon ?? (q.street ? undefined : kindIcon(fk[0])) };
       } else if (q.cat === "food" && !q.street && !q.mich && !q.legacy && !q.biz && (CAFE_NAME.test(q.nameKo) || CAFE_NAME.test(q.name))) q = { ...q, cat: "cafe" };
       const gd = goodsFor(q.nameKo);
       if (gd) q = { ...q, goods: gd, also: q.also?.includes("souvenir") ? q.also : [...(q.also ?? []), "souvenir"] };
@@ -863,7 +880,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     // 지역 맛집 TOP 10 (👑): 지도 안 먹거리·카페를 공개 자료 점수로 (Google 평점은 쓰지 않음)
     const top = rankTop(out, wvs.filter((w) => inBbox(w, area.bbox)));
     return top.size ? out.map((p) => (top.has(p.id) ? { ...p, top: top.get(p.id) } : p)) : out;
-  }, [areaPlaces, tour, events, shops, area.id, area.bbox, L, kplaces, liveV, souv, mich, legs, lps, yts, cafes, rests, hg, wvs, fkinds]);
+  }, [areaPlaces, tour, events, shops, area.id, area.bbox, L, kplaces, liveV, souv, mich, legs, lps, yts, cafes, rests, bars, hg, wvs, fkinds]);
   // ───────── 추천 코스 (id는 지역마다 달라서 지역을 바꾸면 자연히 꺼짐)
   const [kto, setKto] = useState<AnyCourse[]>([]);
   useEffect(() => {
@@ -905,7 +922,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       (sub ? (sub === "top" ? !!p.top : sub === "yt" ? !!p.yt && (!ytWho || p.yt.v.some((x) => x.c === ytWho)) && (cat !== "cafe" || p.cat === "cafe") : sub === "local" ? !!p.local : sub === "mich" ? !!p.mich : sub === "worth" ? !!(p.mich || p.legacy) && (cat !== "cafe" || p.cat === "cafe") : sub === "h100" || sub === "heri" || sub === "t100" || sub === "d50" || sub === "a50" || sub === "vj" || sub === "jhy" || sub === "jmo" ? !!p.legacy?.k.includes(sub) && (cat !== "cafe" || p.cat === "cafe") : p.sub === sub) : cat === "all" || (cat === "must" ? p.tier === 1 : cat === "market" ? p.sub === "market" || !!p.street : p.cat === cat || !!p.also?.includes(cat))),
     [cat, sub, ytWho],
   );
-  const kindList = useMemo(() => (cat === "food" || cat === "cafe" ? pins.filter((p) => p.fk && inCat(p)).map((p) => p.fk!) : []), [pins, cat, inCat]);
+  const kindList = useMemo(() => (isEat(cat) ? pins.filter((p) => p.fk && inCat(p)).map((p) => p.fk!) : []), [pins, cat, inCat]);
   const visible = useMemo(() => {
     // 고른 칩에 드는 핀 → 요리 종류를 골랐으면 그 요리만 (칩의 곳 수는 요리로 거르기 전의 것으로)
     const v = pins.filter((p) => stepOf.has(p.id) || (inCat(p) && (!kind || hasKind(p.fk, kind))));
@@ -1331,7 +1348,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     let cancel = false;
     /* eslint-disable-next-line react-hooks/set-state-in-effect -- 로딩 표시 */
     setLoading(true);
-    Promise.all([loadAreaData(area, areaPlaces), loadTourPlaces(area), getEvents(), publicMerchants(area.id), loadLiveVenues(), loadSouvenirs(), loadMichelin(), loadCafes(), loadHangang(), loadRestaurants(), loadLegacy(), loadLocalPicks(), loadYoutubers(), loadFoodKinds()]).then(([data, tp, ev, shop, lv, sv, mi, cf, hgp, rs, lg, lp, yt, fks]) => {
+    Promise.all([loadAreaData(area, areaPlaces), loadTourPlaces(area), getEvents(), publicMerchants(area.id), loadLiveVenues(), loadSouvenirs(), loadMichelin(), loadCafes(), loadHangang(), loadRestaurants(), loadLegacy(), loadLocalPicks(), loadYoutubers(), loadFoodKinds(), loadBars()]).then(([data, tp, ev, shop, lv, sv, mi, cf, hgp, rs, lg, lp, yt, fks, br]) => {
       if (cancel || !ctrlRef.current) return;
       const here = (x: { area?: string | null; lat?: number; lon?: number }) => x.area === area.id || (x.lat != null && x.lon != null && inBbox(x as { lat: number; lon: number }, area.bbox));
       const pts: MapPoint[] = [
@@ -1387,6 +1404,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       setLps(lp);
       setYts(yt);
       setCafes(cf);
+      setBars(br);
       setRests(rs);
       setFkinds(fks);
       setHg(hgp);
@@ -2874,7 +2892,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
                   {p.ended && <span className={s.endedTag}>{t("endedTag")}</span>}
                   {p.name}
                   {talkN.has(p.id) && <span className={s.pinTalk}>💬{talkN.get(p.id)}</span>}
-                  {(cat === "food" || cat === "cafe") && p.fk && <PinDish ids={p.fk} name={p.name} L={L} />}
+                  {isEat(cat) && p.fk && <PinDish ids={p.fk} name={p.name} L={L} />}
                 </span>
               )}
               <span className={s.pinStem} />
@@ -3094,7 +3112,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           </span>
         </div>
         </div>
-        {(cat === "food" || cat === "cafe") && <FoodChips list={kindList} sel={kind} cafe={cat === "cafe"} locale={L} onPick={(id) => setKind(id ? { cat, id } : null)} />}
+        {isEat(cat) && <FoodChips list={kindList} sel={kind} chip={cat} locale={L} onPick={(id) => setKind(id ? { cat, id } : null)} />}
         {SUB_OF[cat] && (
           <div className={`${s.hud} ${s.chips} ${s.subChips}`}>
             {SUB_OF[cat]!.filter((k) => (!area.city || !SEOUL_ONLY_SUB.has(k)) && (area.city === "jeju" || !JEJU_ONLY_SUB.has(k))).map((k) => (
@@ -3700,6 +3718,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
                     <b>{d.name}</b>
                   </button>
                 ))}
+                {catOfKind(k.top) === "bar" && <small className={s.ageNote}>{AGE_NOTE[L]}</small>}
               </p>
             );
           })()}
@@ -3877,7 +3896,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
             locale={L}
             pin={{ id: sel.id, name: sel.name, nameKo: sel.nameKo, culture: sel.cat === "culture" || !!sel.also?.includes("culture"), tourId: sel.tourId, enCid: sel.enCid }}
             tick={socialTick}
-            onBoard={() => openCommunity({ place: { id: sel.id, name: sel.name, lat: sel.lat, lon: sel.lon, ext: !!sel.kakao, food: sel.cat === "food" || sel.cat === "cafe" } })}
+            onBoard={() => openCommunity({ place: { id: sel.id, name: sel.name, lat: sel.lat, lon: sel.lon, ext: !!sel.kakao, food: isEat(sel.cat) } })}
           />
           {sel.biz && (
             <div className={s.bizBox}>

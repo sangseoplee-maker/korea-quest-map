@@ -2,7 +2,7 @@
  * 먹거리 갈래표 (수집 스크립트와 앱이 같이 씀) — 구글 지도처럼 나라별, 한식·일식은 음식으로 한 번 더, 그 아래 주요리
  *  - GROUPS 나라(+ 카페) → KINDS 음식 묶음 → DISHES 주요리. 장소마다 id 몇 개를 적어 둠: "dwaejigukbap,suyuk" (첫째가 주요리)
  *  - 가게 이름·메뉴에서 알아내는 규칙은 scripts/lib/foodKinds.mjs, 화면에서 쓰는 도구는 src/lib/foodKind.ts
- *  - 주점은 여기서 다루지 않음 (따로 만들 예정)
+ *  - 카페(CAFE_GROUPS)·술집(BAR_GROUPS)은 먹거리와 다른 칩이라 맨 위 갈래를 따로 둠
  *  - 이름은 [한국어, 영어, 중국어, 일본어]. 차례가 곧 화면 차례
  */
 /** @type {Record<string, [icon: string, ko: string, en: string, zh: string, ja: string]>} */
@@ -30,6 +30,18 @@ export const CAFE_GROUPS = {
   tea: ["🍵", "찻집", "Tea house", "茶馆", "お茶"],
   bakery: ["🥐", "베이커리", "Bakery", "面包店", "ベーカリー"],
   dessert: ["🍰", "디저트", "Dessert", "甜品", "スイーツ"],
+};
+/** 술집 칩 안의 갈래 (GROUPS와 같은 모양). tavern = 무엇이 전문인지 자료로는 모르는 술집·바 @type {Record<string, [string, string, string, string, string]>} */
+export const BAR_GROUPS = {
+  beer: ["🍺", "맥주·펍", "Beer & pubs", "啤酒·酒馆", "ビール・パブ"],
+  sool: ["🍶", "막걸리·전통주", "Makgeolli & Korean liquor", "米酒·传统酒", "マッコリ・伝統酒"],
+  pocha: ["🏮", "포차", "Pocha", "布帐马车", "ポチャ"],
+  izakaya: ["🍢", "이자카야", "Izakaya", "日式居酒屋", "居酒屋"],
+  wine: ["🍷", "와인바", "Wine bar", "葡萄酒吧", "ワインバー"],
+  cocktail: ["🍸", "칵테일·위스키", "Cocktails & whisky", "鸡尾酒·威士忌", "カクテル・ウイスキー"],
+  tunes: ["🎷", "음악 바", "Music bar", "音乐酒吧", "ミュージックバー"],
+  rooftop: ["🌃", "루프탑 바", "Rooftop bar", "屋顶酒吧", "ルーフトップバー"],
+  tavern: ["🍻", "주점·바", "Bar", "酒馆·酒吧", "居酒屋・バー"],
 };
 /** 한식·일식 안의 묶음: id → [나라, 그림, 이름 넷] @type {Record<string, [string, string, string, string, string, string]>} */
 export const KINDS = {
@@ -150,6 +162,7 @@ export const DISHES = {
   galbijjim: ["jokjeon", "갈비찜", "Braised short ribs", "炖排骨", "カルビチム"],
   muk: ["jokjeon", "묵요리", "Acorn jelly dishes", "凉粉料理", "どんぐり寒天料理"],
   hongeo: ["jokjeon", "홍어", "Fermented skate", "发酵鳐鱼", "ホンオ"],
+  golbaengi: ["seafood", "골뱅이무침", "Spicy sea snails (golbaengi)", "凉拌海螺", "つぶ貝の和え物"],
   // 분식·만두
   tteokbokki: ["snack", "떡볶이", "Spicy rice cakes (tteokbokki)", "辣炒年糕", "トッポッキ"],
   gimbap: ["snack", "김밥", "Gimbap", "紫菜包饭", "キンパ"],
@@ -232,6 +245,17 @@ export const DISHES = {
   choco: ["dessert", "초콜릿", "Chocolate", "巧克力", "チョコレート"],
   cookie: ["dessert", "쿠키", "Cookies", "曲奇", "クッキー"],
   patjuk: ["dessert", "단팥죽", "Sweet red bean porridge", "红豆粥", "ぜんざい（パッチュク）"],
+  // 술집
+  craft: ["beer", "수제맥주", "Craft beer", "精酿啤酒", "クラフトビール"],
+  hof: ["beer", "생맥주·호프", "Draft beer (hof)", "生啤酒馆", "生ビール・ホフ"],
+  pub: ["beer", "펍", "Pub", "酒吧(Pub)", "パブ"],
+  makgeolli: ["sool", "막걸리", "Makgeolli", "米酒(马格利)", "マッコリ"],
+  tradliquor: ["sool", "전통주", "Korean craft liquor", "韩国传统酒", "韓国伝統酒"],
+  sake: ["izakaya", "사케", "Sake bar", "清酒吧", "日本酒バー"],
+  cocktailbar: ["cocktail", "칵테일 바", "Cocktail bar", "鸡尾酒吧", "カクテルバー"],
+  whisky: ["cocktail", "위스키 바", "Whisky bar", "威士忌酒吧", "ウイスキーバー"],
+  lp: ["tunes", "LP 바", "Vinyl (LP) bar", "黑胶酒吧", "LPバー"],
+  jazz: ["tunes", "재즈·라이브 바", "Jazz & live music bar", "爵士·现场音乐吧", "ジャズ・ライブバー"],
 };
 
 /** 직접 고른 가게(src/lib/places.ts)의 요리 — 거리·시장은 여러 가지라 넣지 않음 */

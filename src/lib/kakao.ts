@@ -95,6 +95,7 @@ function toCat(d: KakaoDoc): Category {
   const c = d.category_name;
   // 클럽·라이브 바는 카카오에서 '음식점 > 술집' 아래에 있음 → 공연·전시로
   if (/(술집|유흥)\s*>.*(클럽|나이트)|라이브\s?(클럽|카페|바|홀|하우스)|재즈\s?바|공연장|극장|콘서트/.test(c) && !/영화/.test(c)) return "show";
+  if (/음식점\s*>\s*술집/.test(c)) return "bar";
   if (d.category_group_code === "CE7" || /음식점\s*>\s*카페/.test(c)) return "cafe";
   if (d.category_group_code === "FD6" || /음식점|카페|먹자골목|음식거리/.test(c)) return "food";
   if (/기념품|선물|공예품/.test(c)) return "souvenir";

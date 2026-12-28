@@ -184,7 +184,7 @@ export function fillArea(shops, area, have, need, score) {
 export async function foodPins() {
   const out = [], pub = (f, d) => read(`../public/${f}`, d);
   const kinds = await pub("foodkinds.json", {});
-  const add = (list, cat) => list.forEach((p) => out.push({ names: [p.n?.ko, p.n?.en].filter(Boolean), lat: p.lat, lon: p.lon, cat: p.cat ?? p.c ?? cat, k: kinds[p.id] }));
+  const add = (list, cat) => list.forEach((p) => out.push({ id: p.id, names: [p.n?.ko, p.n?.en].filter(Boolean), lat: p.lat, lon: p.lon, cat: p.cat ?? p.c ?? cat, k: kinds[p.id] }));
   for (const f of (await readdir(join(HERE, "../public/places")).catch(() => [])).filter((x) => x.endsWith(".json"))) add((await pub(`places/${f}`, { places: [] })).places.filter((p) => p.c === "food" || p.c === "cafe"));
   for (const f of ["michelin", "legacy", "youtubers"]) add((await pub(`${f}.json`, { items: [] })).items, "food");
   return out;

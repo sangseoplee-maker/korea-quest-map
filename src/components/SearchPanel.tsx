@@ -12,9 +12,10 @@ import { Ico } from "./Ico";
 import { kakaoKeyword, kakaoOn, type KPlace } from "@/lib/kakao";
 import { CAT_ICON as CICON } from "@/lib/places";
 import { matchCmd, SEARCH_CMDS, type SearchAct } from "@/lib/searchCmds";
+import { loadBars } from "@/lib/bars";
 import { loadCafes } from "@/lib/cafes";
 import { cityOf } from "@/lib/cities";
-import { hasKind, isCafeKind, KIND_TEXT, kindIcon, kindLabels, kindName, kindText, loadFoodKinds, matchKind, type FoodKinds } from "@/lib/foodKind";
+import { catOfKind, hasKind, KIND_TEXT, kindIcon, kindLabels, kindName, kindText, loadFoodKinds, matchKind, type FoodKinds } from "@/lib/foodKind";
 import { loadLegacy } from "@/lib/legacy";
 import { loadRestaurants } from "@/lib/restaurants";
 import { careerSay, careerYears, michBadge, michLine, type MichelinData, type MichelinSpot } from "@/lib/michelin";
@@ -126,14 +127,15 @@ export default function SearchPanel({
     let stop = false;
     void loadAllTour().then((t) => !stop && setTour(t));
     void loadLiveVenues().then((l) => !stop && setLive(l));
-    // 식당·카페: 지도가 핀을 만드는 차례대로 (방문할 가치 → 카페 → 식당). 미쉐린·유튜버는 화면이 이미 들고 있음
-    void Promise.all([loadLegacy(), loadCafes(), loadRestaurants(), loadFoodKinds()]).then(([lg, cf, rs, kinds]) => {
+    // 식당·카페·술집: 지도가 핀을 만드는 차례대로 (방문할 가치 → 카페 → 식당 → 술집). 미쉐린·유튜버는 화면이 이미 들고 있음
+    void Promise.all([loadLegacy(), loadCafes(), loadRestaurants(), loadBars(), loadFoodKinds()]).then(([lg, cf, rs, br, kinds]) => {
       if (stop) return;
       const at = (m: { lat: number; lon: number }) => AREAS.find((a) => m.lat >= a.bbox[0] && m.lat <= a.bbox[2] && m.lon >= a.bbox[1] && m.lon <= a.bbox[3])?.id ?? "";
       const list: EatLite[] = [
         ...lg.items.map((m) => ({ id: m.id, area: at(m), lat: m.lat, lon: m.lon, n: m.n, cat: m.cat })),
         ...cf.map((c) => ({ id: c.id, area: c.area, lat: c.lat, lon: c.lon, n: c.n, a: c.addr, cat: "cafe" as const })),
         ...rs.map((r) => ({ id: r.id, area: r.area, lat: r.lat, lon: r.lon, n: r.n, a: r.addr, cat: "food" as const })),
+        ...br.map((b) => ({ id: b.id, area: b.area, lat: b.lat, lon: b.lon, n: b.n, a: b.addr, cat: "bar" as const })),
       ];
       setEats({ list: list.filter((x) => x.area), kinds });
     });
@@ -290,7 +292,7 @@ export default function SearchPanel({
   const runKind = () => {
     if (!kq || !byKind?.to) return;
     saveRecent(q.trim());
-    onCommand({ cat: isCafeKind(kq.id) ? "cafe" : "food", kind: kq.id, area: byKind.to });
+    onCommand({ cat: catOfKind(kq.id), kind: kq.id, area: byKind.to });
   };
   const runCmd = () => {
     if (!cm) return;

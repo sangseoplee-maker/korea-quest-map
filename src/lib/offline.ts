@@ -136,6 +136,7 @@ export const SHARED_FILES = [
   "/souvenirs.json",
   "/restaurants.json",
   "/cafes.json",
+  "/bars.json",
   "/foodkinds.json",
   "/venues-live.json",
   "/hangang.json",

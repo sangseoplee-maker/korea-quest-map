@@ -21,6 +21,7 @@ import { lookup, translateMissing, translatorName } from "./translate.mjs";
 import { fillNames } from "./lib/shopNames.mjs";
 import { closedIds, fillArea, foodPins, nameKey, saveShopKinds, seenIds, SHOPS_SRC, tryShops } from "./lib/shops.mjs";
 import { foodKinds, groupOf } from "./lib/foodKinds.mjs";
+import { picker } from "./lib/picks.mjs";
 import { CAFE_NAMES } from "../src/data/cafeNames.mjs";
 import { CAFE_PICKS } from "../src/data/cafePicks.mjs";
 
@@ -100,22 +101,8 @@ const DESSERT_WORD = /디저트|케이크|케익|마카롱|쿠키|타르트|와�
 const SWEET_CHAIN = /빚은|나뚜루|하겐다즈|할인|무인|요거트아이스크림의|요아정|앤티앤|브레댄코|신라명과|잠바|떡볶이|떡갈비|떡국|닭강정|소떡|호떡|코끼리만[두쥬]|코코호도|못난이|쑥쑥이|본만쥬|복호두|크라운베이커리|아이스크림(천국|나라|마트|타임)|픽미픽미|응응스크림|더달달|담꾹|나무그늘|왕만두|찐빵.*만두|만두.*찐빵|공장|방앗간|배달|납품|주문/;
 const sweetScore = (line, word) => (r) => !["카페", "빵/도넛", "떡/한과", "아이스크림/빙수"].includes(r.kind) || lineOf(kindsOf(r)) !== line || !word.test(r.n) || CHAIN.test(r.n) || SWEET_CHAIN.test(r.n) || NOT_CAFE.test(r.n) || NOT_NICE.test(r.n) || (/\S점$/.test(r.n) && !/(제과|과자)점$/.test(r.n)) ? -1 : 1 + (NICE.test(r.n) ? 2 : 0) + (r.kind === "카페" ? 0 : 1);
 const SCORE = { cafe: cafeScore, bakery: sweetScore("bakery", BAKERY_WORD), dessert: sweetScore("dessert", DESSERT_WORD) };
-/** 이름난 집 명단(src/data/cafePicks.mjs)과 견줄 이름: 지점 말('안국점')과 앞뒤의 '카페·커피'를 뗌 */
-const ownName = (s) => nameKey(String(s).replace(/\s+\S*점$/, "")).replace(/^(카페|cafe)(?=.{2})|(?<=.{2})(카페|커피|cafe|coffee|베이커리)$/g, "");
-const isPick = (n, pick) => pick.names.some((w) => {
-  const a = nameKey(n), b = nameKey(w);
-  // 긴 이름은 앞뒤에 동네·회사 이름이 붙어도 같은 집 ('런던베이글뮤지엄잠실', '행복한느림보이흥용과자점')
-  const long = b.length >= (b.startsWith("카페") ? 6 : 4) && (a.startsWith(b) || (b.length >= 5 && a.includes(b)));
-  return a === b || ownName(n) === ownName(w) || long || (a.startsWith(b) && b.length >= 2 && /^[가-힣a-z0-9]+점$/.test(a.slice(b.length)) && a.length - b.length <= (b.length > 2 ? 9 : 5));
-});
-const pickAreas = (p, pick) => AREAS.filter((a) => pick.areas.includes(a.id) && inBox(p, a.bbox)).map((a) => a.id);
-const pickOf = (n, p) => CAFE_PICKS.find((k) => isPick(n, k) && pickAreas(p, k).length);
-/** 보여 줄 이름: 상가정보는 '어니언컴퍼니광장 시장점'처럼 붙어 있어 '명단 이름 + 지점'으로 다듬음 */
-const pickName = (n, pick) => {
-  const a = nameKey(n), w = pick.names.filter((x) => a.includes(nameKey(x))).sort((x, y) => y.length - x.length)[0] ?? pick.names[0];
-  const rest = a.slice(Math.max(0, a.indexOf(nameKey(w))) + nameKey(w).length).replace(/^(컴퍼니|코리아|커피|베이커리|주식회사)(?=.)/, "");
-  return /^[가-힣a-z0-9]+점$/.test(rest) && !/^(본점|직영점)$/.test(rest) ? `${w} ${rest}` : w;
-};
+/** 이름난 집 명단(src/data/cafePicks.mjs)과 견주기: 앞뒤의 '카페·커피'를 떼고 봄 */
+const { ownName, isPick, pickAreas, pickOf, pickName } = picker(AREAS, { picks: CAFE_PICKS, strip: /^(카페|cafe)(?=.{2})|(?<=.{2})(카페|커피|cafe|coffee|베이커리)$/g });
 const PICK_KIND = /카페|빵|떡|아이스크림|토스트|경양식|서양식|간이|파스타|버거|피자/;
 const kindsOf = (r) => foodKinds({ names: [r.n], shop: r.kind, cafe: true });
 

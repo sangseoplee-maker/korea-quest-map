@@ -642,6 +642,71 @@ const PLACES = `
 
 // 이름난 집의 실제 상호 (중국어 칸이 비면 영어 그대로, 일본어 칸이 비면 소리대로)
 const BRANDS = `
+바참|Bar Cham|Bar Cham|バーチャム
+OB베어|OB Bear|OB Bear|OBベア
+코블러|Cobbler
+찰스에이치|Charles H.
+서울집시|Seoul Gypsy|首尔吉普赛|ソウルジプシー
+기와탭룸|Kiwa Taproom
+에일당|Aledang
+크래프트루|Craft Roo
+만선호프|Manseon Hof|万船啤酒屋|マンソンホフ
+뮌헨호프|München Hof
+십분의일|One Tenth
+평균율|Pyeonggyunyul
+천년동안도|Chunnyun Jazz Bar|千年爵士吧|千年ジャズバー
+클럽에반스|Club Evans|Club Evans|クラブ・エヴァンス
+피터폴앤메리|Peter, Paul & Mary
+산울림1992|Sanullim 1992
+책바|Chaeg Bar
+안씨막걸리|Mr. Ahn's Craft Makgeolli
+다모토리히읗|Damotori
+윤주당|Yunjudang
+스피크이지몰타르|Speakeasy Mortar
+블라인드피그|Blind Pig|Blind Pig|ブラインドピッグ
+사우스사이드팔러|Southside Parlor
+소코바|Soko Bar
+푸시풋살룬|Pussyfoot Saloon
+올댓재즈|All That Jazz|All That Jazz|オール・ザット・ジャズ
+부기우기|Boogie Woogie|Boogie Woogie|ブギウギ
+디바야누스|Diva Yanus
+골목바이닐앤펍|Golmok Vinyl & Pub
+피피서울|PP Seoul
+오리올|Oriole
+제스트|Zest|Zest|ゼスト
+르챔버|Le Chamber|Le Chamber|ル・チャンバー
+앨리스청담|Alice Cheongdam
+파인앤코|Pine & Co|Pine & Co|パイン＆コー
+키퍼스|The Keepers|The Keepers|ザ・キーパーズ
+장생건강원|Jangsaeng Geongangwon
+원스인어블루문|Once in a Blue Moon|Once in a Blue Moon|ワンス・イン・ア・ブルームーン
+데블스도어|Devil's Door|Devil's Door|デビルズドア
+탭퍼블릭|Tap Public
+크래프트브로스|Craftbros
+백곰막걸리|White Bear Makgeolli|白熊马格利|ペクコムマッコリ
+느린마을양조장|Slow Village Brewery|慢村酿造场|ヌリンマウル醸造場
+뱅가|Vinga
+비어바나|Beervana
+슈퍼스티션브루어리|Superstition Brewery
+와일드웨이브브루잉|Wild Wave Brewing|Wild Wave Brewing|ワイルドウェーブ・ブルーイング
+고릴라비치|Gorilla Beach
+고릴라브루잉|Gorilla Brewing|Gorilla Brewing|ゴリラ・ブルーイング
+갈매기브루잉|Galmegi Brewing|Galmegi Brewing|カルメギ・ブルーイング
+오울앤푸시캣|Owl & Pussycat
+테트라포드브루잉|Tetrapod Brewing
+프라하993|Praha 993
+해피몽크|Happy Monk
+꿀꺽하우스|Kkulkkeok House
+문베어브루잉|Moonbear Brewing
+크래프트루트|Craftroot
+몽트비어|Mont Beer
+싱글핀에일웍스|Singlefin Ale Works
+버드나무브루어리|Budnamu Brewery
+서피비치|Surfyy Beach
+탐라에일|Tamna Ale
+사우스바운더|Southbounder
+스피닝울프|Spinning Wolf
+마틸다|Matilda|Matilda|マチルダ
 뎀셀브즈|Themselves
 아우어베이커리|Our Bakery
 우드앤브릭|Wood & Brick

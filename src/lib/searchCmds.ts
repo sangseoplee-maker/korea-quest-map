@@ -135,6 +135,12 @@ export const SEARCH_CMDS: SearchCmd[] = [
     go: { cat: "cafe" },
   },
   {
+    id: "bar", icon: "🍺", words: W("술집|주점|술$|바$|bars?$|pubs?$|nightlife|酒吧|酒馆|喝酒|飲み屋|バー$|お酒"),
+    label: { ko: "술집", en: "Bars", zh: "酒吧", ja: "バー" },
+    act: { ko: "술집·바만 지도에 보기", en: "Show only bars & pubs on the map", zh: "地图上只看酒吧·酒馆", ja: "居酒屋・バーだけ地図に表示" },
+    go: { cat: "bar" },
+  },
+  {
     id: "food", icon: "🍜", words: W("맛집|먹거리|음식|식당|밥집|food|restaurants?|eat|美食|餐厅|グルメ|レストラン"),
     label: { ko: "맛집", en: "Food", zh: "美食", ja: "グルメ" },
     act: { ko: "먹거리만 지도에 보기", en: "Show only food on the map", zh: "地图上只看美食", ja: "グルメだけ地図に表示" },
