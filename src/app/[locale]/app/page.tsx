@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import AppShell from "@/components/app/AppShell";
+import { appMeta } from "@/lib/appMeta";
 import { introScript } from "@/lib/introGate";
-import { DICT, LOCALES, isLocale } from "@/lib/i18n";
+import { LOCALES, isLocale } from "@/lib/i18n";
 import { lookScript } from "@/lib/lookScript";
 
 export const dynamicParams = false;
@@ -14,8 +15,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/[locale]/app">): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
-  const d = DICT[locale];
-  return { title: `${d.title} — ${d.tagline}`, description: d.tagline };
+  return appMeta(locale);
 }
 
 export default async function Page({ params }: PageProps<"/[locale]/app">) {

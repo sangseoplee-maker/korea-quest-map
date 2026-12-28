@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import QuestMap from "@/components/QuestMap";
-import { DICT, LOCALES, isLocale } from "@/lib/i18n";
+import { appMeta } from "@/lib/appMeta";
+import { LOCALES, isLocale } from "@/lib/i18n";
 
 export const dynamicParams = false;
 
@@ -12,8 +13,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/[locale]">): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
-  const d = DICT[locale];
-  return { title: `${d.title} — ${d.tagline}`, description: d.tagline };
+  return appMeta(locale);
 }
 
 export default async function Page({ params }: PageProps<"/[locale]">) {

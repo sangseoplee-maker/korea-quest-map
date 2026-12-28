@@ -2,7 +2,7 @@
 // 올리기: npm run build → cp cloudflare/_headers out/ → npx wrangler deploy
 {
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
-  "name": "my-tour-map",
+  "name": "live-tourist-map",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,

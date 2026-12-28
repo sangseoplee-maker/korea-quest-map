@@ -4,7 +4,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 // appId 는 스토어에 한 번 올리면 바꿀 수 없음 → 첫 제출 전에 확정할 것
 const config: CapacitorConfig = {
   appId: "com.seoulquestmap.app",
-  appName: "My Tour Map",
+  appName: "Live Tourist Map",
   webDir: "out",
   plugins: {
     LocalNotifications: {

@@ -86,6 +86,10 @@
   font: 800 clamp(44px, 14cqw, 60px) / 1.06 var(--head);
   color: var(--ink);
 }
+/* 영어 이름은 길어서 조금 작게 (두 줄에 들어가게) */
+.name h1:not(:lang(ko)) {
+  font-size: clamp(38px, 12.4cqw, 54px);
+}
 .name p {
   font-size: 18px;
   font-weight: 500;
@@ -231,7 +235,8 @@
   .name {
     padding-bottom: 6cqh;
   }
-  .name h1 {
+  .name h1,
+  .name h1:not(:lang(ko)) {
     font-size: 92px;
   }
   .name p {

@@ -4,10 +4,10 @@ import "./globals.css";
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 export const metadata: Metadata = {
-  title: "My Tour Map",
+  title: "Live Tourist Map",
   manifest: `${BASE}/manifest.webmanifest`,
   icons: { icon: `${BASE}/icon-192.png`, apple: `${BASE}/apple-touch-icon.png` },
-  appleWebApp: { capable: true, title: "My Tour Map", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Live Tourist Map", statusBarStyle: "default" },
   description: "Korea in 3D: places, food, day plans and street walks for Seoul, Busan, the Gangwon coast and Jeju, in Korean, English, Chinese and Japanese.",
 };
 

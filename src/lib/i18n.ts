@@ -289,8 +289,8 @@ const ko = {
 type Dict = typeof ko;
 
 const en: Dict = {
-  title: "My Tour Map",
-  tagline: "Walk around Korea in 3D",
+  title: "Live Tourist Map",
+  tagline: "Walk Korea in 3D",
   areas: "Areas",
   pickArea: "Choose an area to explore",
   all: "All",
@@ -455,7 +455,7 @@ const en: Dict = {
   catView: "Views & night",
   must: "Must-see",
   notif: "Notifications",
-  notifInfo: "📢 My Tour Map news (info)",
+  notifInfo: "📢 Live Tourist Map news (info)",
   notifInfoHint: "Only info we create ourselves: today's weather & dust each morning, festivals & shows, trending spots. No ads.",
   notifAds: "🎟️ Shop coupons & ads (advertising)",
   notifAdsHint: "Coupons and deals from approved shops nearby. Uses only your neighborhood (~500 m) while location is on. Titled [Ad], max 3 a day, never 9 pm–8 am, no hospital/pharmacy ads. Turn off here anytime.",
@@ -553,11 +553,11 @@ const en: Dict = {
   permGo: "Continue",
   permLater: "Not now",
   locDeniedApp: "Location is off for this app. Allow it in device Settings › this app › Location.",
-  notifAppInfo: "In the app, use the device alerts below. My Tour Map news is in 'Recent news'.",
+  notifAppInfo: "In the app, use the device alerts below. Live Tourist Map news is in 'Recent news'.",
 };
 
 const zh: Dict = {
-  title: "My Tour Map",
+  title: "Live Tourist Map",
   tagline: "在3D地图上漫步韩国",
   areas: "区域",
   pickArea: "选择要探索的区域",
@@ -825,7 +825,7 @@ const zh: Dict = {
 };
 
 const ja: Dict = {
-  title: "My Tour Map",
+  title: "Live Tourist Map",
   tagline: "3Dの地図で歩く韓国旅行",
   areas: "エリア",
   pickArea: "探検するエリアを選んでください",
@@ -991,7 +991,7 @@ const ja: Dict = {
   catView: "展望・夜景",
   must: "必見",
   notif: "通知",
-  notifInfo: "📢 My Tour Mapのお知らせ（情報）",
+  notifInfo: "📢 Live Tourist Mapのお知らせ（情報）",
   notifInfoHint: "私たちが作る情報だけ：毎朝の天気・PM、祭り・公演、話題のスポット。広告はありません。",
   notifAds: "🎟️ 加盟店のクーポン・広告（広告）",
   notifAdsHint: "近くの承認済み店舗のクーポン・セール情報です。位置情報オン時に約500m単位の地域だけを使います。[広告]表示、1日最大3件、夜9時〜朝8時は送りません。病院・薬局の広告はありません。いつでもここでオフにできます。",
@@ -1089,7 +1089,7 @@ const ja: Dict = {
   permGo: "続ける",
   permLater: "あとで",
   locDeniedApp: "このアプリの位置情報がオフです。端末の設定 › このアプリ › 位置情報で許可してください。",
-  notifAppInfo: "アプリでは下の端末通知を使えます。My Tour Mapのお知らせは「最近のお知らせ」で見られます。",
+  notifAppInfo: "アプリでは下の端末通知を使えます。Live Tourist Mapのお知らせは「最近のお知らせ」で見られます。",
 };
 
 export const DICT: Record<Locale, Dict> = { ko, en, zh, ja };

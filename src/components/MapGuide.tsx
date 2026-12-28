@@ -39,7 +39,7 @@ const T: Record<Locale, Tx> = {
     menu: [["📣", "지금 여기 제보"], ["🔥", "실시간 인기"], ["👥", "커뮤니티"], ["🎒", "쿠폰함"], ["📍", "내 위치"], ["⚙️", "설정"], ["🎤", "공연·축제"], ["🍲", "음식 도감"], ["🎥", "보는 각도"], ["⟲ ⟳", "회전"], ["＋ －", "확대·축소"]],
   },
   en: {
-    title: "How to use My Tour Map", how: "How to use", legend: "Legend", next: "Next", prev: "Back", start: "Explore the map", close: "Close",
+    title: "How to use Live Tourist Map", how: "How to use", legend: "Legend", next: "Next", prev: "Back", start: "Explore the map", close: "Close",
     steps: [
       { icon: "🖐️", h: "Move the map", p: ["Like Google Maps (all views): drag with one finger to move, pinch to zoom, twist two fingers to rotate, slide two fingers up or down together to tilt", "PC: left-drag to move · right-drag (or Shift) to rotate and tilt · scroll to zoom", "Tap the compass to face north"] },
       { icon: "📍", h: "Tap a pin", p: ["See the description, audio-guide text and photos", "🧭 Directions next to the name opens Google or NAVER Maps", "⭐ gold ring = must-see, 🔥 = trending, 🆕 = newly added"] },
@@ -75,7 +75,7 @@ const T: Record<Locale, Tx> = {
     menu: [["📣", "现场报告"], ["🔥", "热门"], ["👥", "社区"], ["🎒", "优惠券"], ["📍", "我的位置"], ["⚙️", "设置"], ["🎤", "演出·庆典"], ["🍲", "美食图鉴"], ["🎥", "视角"], ["⟲ ⟳", "旋转"], ["＋ －", "缩放"]],
   },
   ja: {
-    title: "My Tour Mapの使い方", how: "使い方", legend: "凡例", next: "次へ", prev: "戻る", start: "地図を見る", close: "閉じる",
+    title: "Live Tourist Mapの使い方", how: "使い方", legend: "凡例", next: "次へ", prev: "戻る", start: "地図を見る", close: "閉じる",
     steps: [
       { icon: "🖐️", h: "地図を動かす", p: ["Googleマップのように(全表示)：1本指ドラッグで移動、ピンチで拡大・縮小、2本指をひねって回転、2本指をそろえて上下に動かすと傾き", "PC：左ドラッグで移動 · 右ドラッグ(またはShift)で回転・傾き · ホイールで拡大", "コンパスを押すと北が上に"] },
       { icon: "📍", h: "ピンを押す", p: ["説明・ガイド解説・写真が見られます", "名前の横の 🧭 行き方 でGoogle・NAVERマップの経路案内", "⭐ 金の縁は必見、🔥 は人気、🆕 は新しくできた場所"] },

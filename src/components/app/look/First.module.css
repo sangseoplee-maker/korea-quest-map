@@ -89,6 +89,28 @@
     padding: 0 7px;
   }
 }
+/* 폭이 좁은 휴대폰: 영어 로고가 길어 언어 단추가 밀려나지 않게 */
+@container (max-width: 380px) {
+  .logo {
+    height: 17px;
+  }
+  .lang button,
+  .lang b {
+    padding: 0 5px;
+  }
+}
+@container (max-width: 340px) {
+  .logo {
+    height: 15px;
+  }
+  .logo:lang(ko) {
+    height: 20px;
+  }
+  .lang button,
+  .lang b {
+    padding: 0 4px;
+  }
+}
 .lang button {
   color: #fff;
 }
@@ -128,7 +150,7 @@
   white-space: pre-line;
 }
 .first:lang(en) .talk h1 {
-  font-size: min(32px, 8.4cqw);
+  font-size: min(32px, 7.6cqw);
 }
 .talk > p {
   margin: 12px 0 20px;
@@ -147,6 +169,10 @@
   font: 700 18px/1.25 var(--shead);
   background: #fff;
   color: #000;
+}
+.first:lang(en) .talk > div button {
+  flex: 1 1 auto;
+  font-size: 16px;
 }
 .talk > div button + button {
   background: none;
@@ -217,6 +243,10 @@
     padding: 0 34px;
     min-height: 60px;
     border-radius: 30px;
+    font-size: 21px;
+  }
+  .first:lang(en) .talk > div button {
+    flex: none;
     font-size: 21px;
   }
   .talk > button {

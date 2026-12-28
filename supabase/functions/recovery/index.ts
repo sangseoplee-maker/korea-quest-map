@@ -19,9 +19,9 @@ const ID_DOMAIN = "id.seoulquest.app";
 type L = "ko" | "en" | "zh" | "ja";
 const MAIL: Record<L, { verify: string; reset: string; body: (code: string, reset: boolean) => string }> = {
   ko: { verify: "[마이투어맵] 복구 이메일 인증 코드", reset: "[마이투어맵] 비밀번호 재설정 코드", body: (c, r) => `${r ? "비밀번호를 다시 정하려면" : "복구 이메일을 인증하려면"} 아래 코드를 15분 안에 입력해 주세요.<br><br><b style="font-size:28px;letter-spacing:6px">${c}</b><br><br>직접 요청하지 않았다면 이 메일은 무시하셔도 됩니다.` },
-  en: { verify: "[My Tour Map] Verify your recovery email", reset: "[My Tour Map] Password reset code", body: (c, r) => `Enter this code within 15 minutes to ${r ? "reset your password" : "verify your recovery email"}.<br><br><b style="font-size:28px;letter-spacing:6px">${c}</b><br><br>If you didn't ask for this, you can ignore this email.` },
-  zh: { verify: "[My Tour Map] 恢复邮箱验证码", reset: "[My Tour Map] 重置密码验证码", body: (c, r) => `请在15分钟内输入以下验证码以${r ? "重置密码" : "验证恢复邮箱"}。<br><br><b style="font-size:28px;letter-spacing:6px">${c}</b><br><br>如果不是你本人操作，请忽略此邮件。` },
-  ja: { verify: "[My Tour Map] 復旧用メールの認証コード", reset: "[My Tour Map] パスワード再設定コード", body: (c, r) => `${r ? "パスワードを再設定するには" : "復旧用メールを認証するには"}、15分以内に次のコードを入力してください。<br><br><b style="font-size:28px;letter-spacing:6px">${c}</b><br><br>心当たりがない場合は、このメールを無視してください。` },
+  en: { verify: "[Live Tourist Map] Verify your recovery email", reset: "[Live Tourist Map] Password reset code", body: (c, r) => `Enter this code within 15 minutes to ${r ? "reset your password" : "verify your recovery email"}.<br><br><b style="font-size:28px;letter-spacing:6px">${c}</b><br><br>If you didn't ask for this, you can ignore this email.` },
+  zh: { verify: "[Live Tourist Map] 恢复邮箱验证码", reset: "[Live Tourist Map] 重置密码验证码", body: (c, r) => `请在15分钟内输入以下验证码以${r ? "重置密码" : "验证恢复邮箱"}。<br><br><b style="font-size:28px;letter-spacing:6px">${c}</b><br><br>如果不是你本人操作，请忽略此邮件。` },
+  ja: { verify: "[Live Tourist Map] 復旧用メールの認証コード", reset: "[Live Tourist Map] パスワード再設定コード", body: (c, r) => `${r ? "パスワードを再設定するには" : "復旧用メールを認証するには"}、15分以内に次のコードを入力してください。<br><br><b style="font-size:28px;letter-spacing:6px">${c}</b><br><br>心当たりがない場合は、このメールを無視してください。` },
 };
 
 function mailReady() {
@@ -30,7 +30,7 @@ function mailReady() {
 
 async function sendMail(to: string, subject: string, html: string) {
   const from = Deno.env.get("MAIL_FROM")!;
-  const name = Deno.env.get("MAIL_FROM_NAME") ?? "My Tour Map";
+  const name = Deno.env.get("MAIL_FROM_NAME") ?? "Live Tourist Map";
   const brevo = Deno.env.get("BREVO_API_KEY");
   if (brevo) {
     const r = await fetch("https://api.brevo.com/v3/smtp/email", {

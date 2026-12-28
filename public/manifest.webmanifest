@@ -1,6 +1,6 @@
 {
-  "name": "My Tour Map",
-  "short_name": "My Tour Map",
+  "name": "Live Tourist Map",
+  "short_name": "Live Tourist Map",
   "description": "Korea in 3D: places, food, day plans and street walks for Seoul, Busan, the Gangwon coast and Jeju.",
   "start_url": "./",
   "scope": "./",

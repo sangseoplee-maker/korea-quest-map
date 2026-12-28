@@ -63,7 +63,7 @@ export default function AdminConsole() {
     <main className={c.page}>
       <div className={c.wrap}>
         <div className={c.top}>
-          <h1>🛠️ 관리자 · My Tour Map</h1>
+          <h1>🛠️ 관리자 · 마이투어맵</h1>
           <span>
             <Link href="/">← 지도로</Link>
             {session && (

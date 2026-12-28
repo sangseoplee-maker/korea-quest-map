@@ -16,7 +16,7 @@ GitHub Pages 배포는 새 주소가 확인될 때까지 그대로 둔다(두 �
 
 ## 파일
 
-- `wrangler.jsonc` 배포 설정(이름 `my-tour-map`)
+- `wrangler.jsonc` 배포 설정(이름 `live-tourist-map`)
 - `cloudflare/_headers` 브라우저 저장 규칙. 배포할 때 `out/_headers`로 복사
 - `.github/workflows/deploy-cloudflare.yml` main 푸시·데이터 갱신 때 자동 배포. 비밀값이 없으면 건너뜀
 
@@ -25,7 +25,7 @@ GitHub Pages 배포는 새 주소가 확인될 때까지 그대로 둔다(두 �
 ## 1단계: 나란히 올리기 (사용자가 할 일)
 
 1. https://dash.cloudflare.com 에서 무료 가입
-2. **Workers & Pages** 화면을 한 번 열어 `workers.dev` 이름을 정함 → 주소는 `https://my-tour-map.<정한 이름>.workers.dev`
+2. **Workers & Pages** 화면을 한 번 열어 `workers.dev` 이름을 정함 → 주소는 `https://live-tourist-map.<정한 이름>.workers.dev`
 3. **내 프로필 › API 토큰 › 토큰 만들기 › 'Edit Cloudflare Workers' 템플릿**으로 토큰을 만듦
 4. **Workers & Pages** 화면에서 계정 ID를 복사
 5. GitHub 저장소 **Settings › Secrets and variables › Actions**에 두 개를 등록 (채팅에 붙이지 말 것)

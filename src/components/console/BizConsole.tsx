@@ -48,7 +48,7 @@ export default function BizConsole() {
     <main className={c.page}>
       <div className={c.wrap}>
         <div className={c.top}>
-          <h1>🏪 사장님 페이지 · My Tour Map</h1>
+          <h1>🏪 사장님 페이지 · 마이투어맵</h1>
           <span>
             <Link href="/">← 지도로</Link>
             {session && (

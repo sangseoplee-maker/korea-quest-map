@@ -7,11 +7,11 @@ self.addEventListener("push", (event) => {
   try {
     d = event.data ? event.data.json() : {};
   } catch {
-    d = { title: "My Tour Map", body: event.data ? event.data.text() : "" };
+    d = { title: "Live Tourist Map", body: event.data ? event.data.text() : "" };
   }
   const base = self.registration.scope;
   event.waitUntil(
-    self.registration.showNotification(d.title || "My Tour Map", {
+    self.registration.showNotification(d.title || "Live Tourist Map", {
       body: d.body || "",
       icon: base + "icon-192.png",
       badge: base + "badge-72.png",

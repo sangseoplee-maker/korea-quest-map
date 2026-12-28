@@ -72,7 +72,7 @@ window.render=async(F)=>{
   await put($('gl'),`${V?'m':'mw'}/gyeonghoeru/${pad(Math.min(f,179))}.webp`);await put($('ui'),'');
   const one=T([['오롯이',4],['서울을 즐기세요',10]],[['Just enjoy',4],['Seoul',10]]),k=out((f-66)/12);
   html=`<div style="position:absolute;color:#fff;left:${V?68:88}px;top:${V?180:120}px"><div class="hd" style="font-size:${V?(KO?128:150):(KO?108:128)}px">${lines(one,f)}</div>
-  <div style="margin-top:${V?60:62}px">${LOGO(KO?'ko':'en',V?(KO?170:150):(KO?140:122),cl((f-40)/32),out((f-62)/12))}</div><div class="sb" style="margin-top:${V?34:32}px;font-size:${V?38:32}px;opacity:${out((f-74)/12)}">${T('설치 없이 링크로 바로 열려요','Opens from a link, nothing to install')}</div>
+  <div style="margin-top:${V?60:62}px">${LOGO(KO?'ko':'en',V?(KO?170:130):(KO?140:92),cl((f-40)/32),out((f-62)/12))}</div><div class="sb" style="margin-top:${V?34:32}px;font-size:${V?38:32}px;opacity:${out((f-74)/12)}">${T('설치 없이 링크로 바로 열려요','<span style="font-size:1.28em">Walk Korea in 3D</span>\nOpens from a link, nothing to install')}</div>
   <div class="sb" style="margin-top:${V?26:30}px;font-size:${V?34:29}px;opacity:${out((f-84)/12)}">한국어, English, 中文, 日本語</div></div>
   <div style="position:absolute;color:#fff;font-weight:500;font-size:${V?23:20}px;line-height:1.5;left:${V?68:88}px;bottom:${V?46:40}px;opacity:${out((f-84)/12)}">${T('실제 앱 화면입니다. 길에서 만나는 사람은 가상 인물입니다.<br>지도 자료 © OpenStreetMap 기여자. 관광 정보 한국관광공사','Real app footage. The people you meet are virtual.<br>Map data © OpenStreetMap contributors. Tourism data: Korea Tourism Organization')}</div>`;
  }
