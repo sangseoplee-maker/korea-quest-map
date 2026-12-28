@@ -173,7 +173,7 @@ async function main() {
   report.filled = {};
   // 사람이 고른 곳: OSM에 있으면 그 핀을 상한과 상관없이, 없으면 상가정보로. 관광공사·미쉐린·카페 핀으로 이미 있으면 뺌
   const cafes = JSON.parse(await readFile(join(ROOT, "public", "cafes.json"), "utf8").catch(() => '{"cafes":[]}')).cafes ?? [];
-  const mine = [], same = (names, p, r) => metres(p, r) < 150 && names.some((n) => likeName(n, r.n, metres(p, r) < 40));
+  const mine = [], others = [...pins, ...cafes.map((c) => ({ names: [c.n.ko], lat: c.lat, lon: c.lon }))], same = (names, p, r) => metres(p, r) < 150 && names.some((n) => likeName(n, r.n, metres(p, r) < 40));
   report.picks = { all: Object.keys(PICKS).length, osm: 0, added: 0, already: [], gone: [] };
   for (const [id, name] of Object.entries(PICKS)) {
     if (id.startsWith("rs-")) {
@@ -189,17 +189,23 @@ async function main() {
       continue;
     }
     const twin = kept.find((c) => same([c.n.ko], c, row));
-    if (twin) (twin.pick = true), (twin.nm = { ...PICK_NAMES[name], ko: undefined });
-    if (twin) report.picks.osm++;
-    else if ([...pins, ...cafes.map((c) => ({ names: [c.n.ko], lat: c.lat, lon: c.lon }))].some((x) => same(x.names, x, row))) report.picks.already.push(name);
+    if (others.some((x) => same(x.names, x, row))) {
+      if (twin) twin.pick = false;
+      report.picks.already.push(name);
+    } else if (twin) {
+      report.picks.osm++;
+      twin.pick = true;
+      twin.nm = { ...PICK_NAMES[name], ko: undefined };
+    }
     else if (areaOf(row) && !mine.some((c) => same([c.n.ko], c, row))) mine.push({ id: `sh-${id}`, area: areaOf(row), n: { ko: name }, nm: PICK_NAMES[name], lat: row.lat, lon: row.lon, addr: row.road || undefined, cu: row.cu ?? CUISINE[row.mid] });
   }
   report.picks.added = mine.length;
   for (const a of AREAS) {
-    const list = kept.filter((c) => c.area === a.id), rest = list.filter((c) => !c.pick);
-    report.dropped.cap += Math.max(0, rest.length - MAX_PER_AREA);
-    const top = [...list.filter((c) => c.pick), ...rest.slice(0, MAX_PER_AREA)], hand = mine.filter((c) => c.area === a.id);
-    out.push(...top, ...hand);
+    const list = kept.filter((c) => c.area === a.id), top = list.slice(0, MAX_PER_AREA), hand = mine.filter((c) => c.area === a.id);
+    const more = [...list.slice(MAX_PER_AREA).filter((c) => c.pick), ...hand]; // 상한 밖으로 더 넣는 곳 (아래 '드문 지역' 셈에도 안 들어감)
+    more.forEach((c) => (c.more = true));
+    report.dropped.cap += list.length - top.length - (more.length - hand.length);
+    out.push(...top, ...more);
     report.confirmed += top.filter((c) => c.ok).length;
     // 드문 지역 채우기 (상가정보를 못 받은 날은 지난번에 채운 곳 그대로)
     if (!shops) {
@@ -207,10 +213,10 @@ async function main() {
       continue;
     }
     const have = [...out.map((c) => ({ names: [c.n.ko], lat: c.lat, lon: c.lon })), ...pins]; // 겹친 이웃 지역에서 이미 채운 곳도
-    const count = out.filter((c) => inBox(c, a.bbox)).length + pins.filter((x) => x.cat === "food" && inBox(x, a.bbox)).length;
-    const more = fillArea(shops, a, have, MIN_PER_AREA - count, mealScore);
-    out.push(...more.map((r) => ({ id: `sh-${r.id}`, area: a.id, n: { ko: r.n }, lat: r.lat, lon: r.lon, addr: r.road || undefined, cu: r.mid === "중식" ? "chinese" : "korean" })));
-    if (more.length) report.filled[a.id] = more.map((r) => `${r.n} [${r.kind}] ${r.road}`);
+    const count = out.filter((c) => !c.more && inBox(c, a.bbox)).length + pins.filter((x) => x.cat === "food" && inBox(x, a.bbox)).length;
+    const fill = fillArea(shops, a, have, MIN_PER_AREA - count, mealScore);
+    out.push(...fill.map((r) => ({ id: `sh-${r.id}`, area: a.id, n: { ko: r.n }, lat: r.lat, lon: r.lon, addr: r.road || undefined, cu: r.mid === "중식" ? "chinese" : "korean" })));
+    if (fill.length) report.filled[a.id] = fill.map((r) => `${r.n} [${r.kind}] ${r.road}`);
   }
 
   // 외국어 이름: OSM → 직접 옮긴 이름(src/data/restaurantNames.mjs) → 번역 저장소 → 번역기 → (영어만) 로마자
@@ -231,7 +237,7 @@ async function main() {
 
   for (const c of out) c.n.ko = c.nm?.ko ?? c.n.ko; // 상가정보에 어색하게 적힌 상호는 간판 이름으로
 
-  const clean = out.map(({ s, ok, pick, nm, ...c }) => {
+  const clean = out.map(({ s, ok, pick, nm, more, ...c }) => {
     c.n = Object.fromEntries(Object.entries(c.n).filter(([, x]) => x));
     return Object.fromEntries(Object.entries(c).filter(([, x]) => x != null && x !== ""));
   });
