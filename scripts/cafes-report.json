@@ -1,19 +1,19 @@
 {
- "at": "2026-12-28T09:36:29.122Z",
+ "at": "2026-12-28T09:40:35.617Z",
  "osm": "2884개 받음",
  "translator": "없음 (저장된 번역만)",
- "kept": 1568,
+ "kept": 1554,
  "byArea": {
   "gyeongbok": 72,
-  "jongno": 63,
+  "jongno": 61,
   "myeongdong": 56,
-  "dongdaemun": 65,
+  "dongdaemun": 62,
   "hongdae": 72,
   "seongsu": 59,
-  "jamsil": 53,
+  "jamsil": 52,
   "yeouido": 40,
-  "yongsan": 59,
-  "sac": 14,
+  "yongsan": 57,
+  "sac": 13,
   "olympic": 14,
   "inwangsan": 48,
   "bukhansan": 25,
@@ -23,14 +23,14 @@
   "mangwon": 46,
   "coex": 39,
   "haebangchon": 5,
-  "cheongdam": 65,
+  "cheongdam": 64,
   "hannam": 9,
-  "jamwon": 9,
+  "jamwon": 8,
   "gwangnaru": 18,
   "yanghwa": 17,
   "nanji": 7,
   "gangseo": 10,
-  "haeundae": 19,
+  "haeundae": 18,
   "dalmaji": 16,
   "songjeong": 7,
   "osiria": 6,
@@ -64,7 +64,7 @@
   "anmok": 4,
   "gangneung": 11,
   "jeongdongjin": 4,
-  "jeju-oldtown": 70,
+  "jeju-oldtown": 69,
   "iho": 4,
   "aewol": 11,
   "hyeopjae": 11,
@@ -77,7 +77,7 @@
   "songaksan": 2,
   "jungmun": 15,
   "hallasan": 1,
-  "seogwipo": 64,
+  "seogwipo": 63,
   "soesokkak": 11,
   "namwon": 9,
   "pyoseon": 22,
@@ -92,23 +92,23 @@
   "hamdeok": 8
  },
  "dropped": {
-  "chain": 824,
-  "notCafe": 47,
+  "chain": 841,
+  "notCafe": 55,
   "closed": 1,
   "dup": 4,
-  "cap": 706
+  "cap": 696
  },
  "translate": {
   "en": {
-   "waiting": 706,
+   "waiting": 700,
    "done": 0
   },
   "zh": {
-   "waiting": 706,
+   "waiting": 700,
    "done": 0
   },
   "ja": {
-   "waiting": 706,
+   "waiting": 700,
    "done": 0
   }
  },
@@ -278,7 +278,6 @@
    "kohee / kohee",
    "홍종흔베이커리서초 / Hongjongheun Bakery Seocho",
    "트로이과자점 / Teuroigwajajeom",
-   "대한제과협회강남.서초지회사 / Daehan Bakery Hyeophoegangnam.seochojihoesa",
    "몽슈와파티세리 / Mongsyuwapatiseri",
    "율고떡방 / Yulgotteokbang"
   ],
@@ -455,7 +454,6 @@
    "카페쁄라 / Cafe Ppyulla",
    "espressamente Illy / espressamente Illy",
    "외계인방앗간 / Alien Mill",
-   "Dessert 39 / Dessert 39",
    "Hrr / Hrr"
   ],
   "gwangnaru": [
@@ -467,8 +465,8 @@
    "커피마마퀸 / Coffee Mama Queen",
    "제로투식스티커피 / Jerotusikseuti Coffee",
    "업커피 / Eop Coffee",
-   "솔커피호프 / Sol Coffee Hopeu",
    "카페이유 / Cafe Iyu",
+   "그랑카페 / Geurang Cafe",
    "그랑프리베이커리 / Grand Prix Bakery",
    "뉴델리베이커리 / New Delhi Bakery",
    "바른종베이커리 / Bareunjong Bakery",
@@ -490,7 +488,7 @@
    "우리쌀빵 / Urissalppang",
    "피아첸차제과점 / Piachencha Bakery",
    "별가루제빵소 / Byeolgarujeppangso",
-   "베스킨라빈스 / Beseukinrabinseu"
+   "플레블리 / Plebly"
   ],
   "nanji": [
    "케페르꼼뚜 / Kepher Comptoir",
@@ -521,14 +519,14 @@
    "EZ Coffee / EZ Coffee",
    "Cafe Creamà / Cafe Creamà",
    "Homestead Coffee / Homestead Coffee",
-   "하겐다즈 마린시티점 / Hagendajeu",
    "Baekmidang / Baekmidang",
    "MIX / MIX",
    "Coffee 1001 / Coffee 1001",
    "Duplit / Duplit",
    "Café Bom Bom / Café Bom Bom",
    "OPS 해운대점 / OPS",
-   "플라잉스콘 / Flying Scones"
+   "플라잉스콘 / Flying Scones",
+   "OPS / Pâtisserie OPS Boulangerie"
   ],
   "dalmaji": [
    "디아트커피 / Diart Coffee",
@@ -1142,18 +1140,18 @@
   "rows": 878336,
   "bad": 0,
   "food": 78467,
-  "took": 3,
+  "took": 5,
   "q": "202609"
  },
- "confirmed": 536,
+ "confirmed": 533,
  "filled": {
   "yeouido dessert": [
-   "벨기에와플마제스티 [빵/도넛] 영등포구 국제금융로 112"
+   "벨기에와플마제스티 [빵/도넛] 영등포구 국제금융로 112",
+   "여의도떡집 [떡/한과] 영등포구 국제금융로 78"
   ],
   "sac bakery": [
    "홍종흔베이커리서초 [빵/도넛] 서초구 효령로 229",
    "트로이과자점 [빵/도넛] 서초구 남부순환로317길 65",
-   "대한제과협회강남.서초지회사 [빵/도넛] 서초구 남부순환로335길 37",
    "몽슈와파티세리 [빵/도넛] 서초구 반포대로15길 13"
   ],
   "sac dessert": [
@@ -1228,8 +1226,8 @@
    "커피마마퀸 [카페] 강동구 상암로3길 24",
    "제로투식스티커피 [카페] 강동구 고덕로 40",
    "업커피 [카페] 강동구 올림픽로91길 21",
-   "솔커피호프 [카페] 강동구 구천면로 298",
-   "카페이유 [카페] 강동구 고덕로 52-18"
+   "카페이유 [카페] 강동구 고덕로 52-18",
+   "그랑카페 [카페] 강동구 고덕로3길 10"
   ],
   "gwangnaru bakery": [
    "그랑프리베이커리 [빵/도넛] 강동구 구천면로34길 37",
@@ -1256,7 +1254,8 @@
    "별가루제빵소 [빵/도넛] 영등포구 선유로51길 28"
   ],
   "yanghwa dessert": [
-   "낙원떡방아간 [떡/한과] 영등포구 양평로20길 6"
+   "낙원떡방아간 [떡/한과] 영등포구 양평로20길 6",
+   "신종로떡방 [떡/한과] 영등포구 당산로44길 3"
   ],
   "nanji cafe": [
    "카페본주르유나이티드 [카페] 마포구 매봉산로 31",
@@ -1657,19 +1656,18 @@
   "모델라인",
   "을지로쎄시봉",
   "루",
-  "텍렉트레이딩",
-  "더진국 서울시청점",
   "로비라운지",
   "카페 드 알티움(Caffe' de Artium)",
-  "카지노",
+  "크래프트웍스 다운타운",
+  "세븐스퀘어",
+  "더로지(The Lodge)",
+  "카카오그린 명동점",
   "옵스",
   "곤트란쉐리에",
   "가치서울",
   "픽베이크",
   "에쎄레 젤라또",
   "쇼콜라",
-  "고디바",
-  "파스퇴르밀크바",
   "마망갸또",
   "부스터커피(Booster coffee)",
   "카페퍼스트(Cafe, 1st)",
@@ -1693,7 +1691,7 @@
   "워커바웃",
   "이안(EAN)",
   "웰빙",
-  "케이엠 트레이딩",
+  "차나무 사이로",
   "메종원스이어",
   "델리카트슨",
   "화미가",
@@ -1721,10 +1719,7 @@
   "엠마",
   "나폴레옹 과자점 카페",
   "삼송빵집 현대아울렛동대문점",
-  "앤티앤스",
-  "앤티앤스",
   "레드망고",
-  "요거트월드",
   "동숭떡방앗간",
   "스마일종로뚱꽈배기",
   "연남방앗간",
@@ -1739,10 +1734,10 @@
   "델문도",
   "야마뜨",
   "히피히피셰이크",
-  "벌툰홍대본점",
   "스택",
   "츄베릅(Chuberoob)",
   "렉터스라운지 홍대",
+  "크리스앤벨라 홍대점",
   "레이어드",
   "인마이룸(IN MY ROOM)",
   "차곡파티세리",
@@ -1766,12 +1761,11 @@
   "당도 젤라또",
   "민트초코월드",
   "아일랜드기프트샵(짤즈빵 젤라또)",
-  "루이스카우타운(파스퇴르밀크바)",
   "베떼엠 롯데백화점잠실점",
   "젤라떼리아도도",
   "카페레이어드",
-  "고디바",
   "벨기에와플마제스티",
+  "여의도떡집",
   "쿼츠",
   "날스야드커피",
   "반전형제",
@@ -1779,7 +1773,6 @@
   "쁘띠빵 한남",
   "홍종흔베이커리서초",
   "트로이과자점",
-  "대한제과협회강남.서초지회사",
   "몽슈와파티세리",
   "율고떡방",
   "빵사랑베이커리",
@@ -1845,8 +1838,8 @@
   "카페쁄라",
   "제로투식스티커피",
   "업커피",
-  "솔커피호프",
   "카페이유",
+  "그랑카페",
   "카페베이커리굼터",
   "이천쌀떡방아간",
   "솔떡",
@@ -1856,14 +1849,13 @@
   "우리쌀빵",
   "피아첸차제과점",
   "별가루제빵소",
-  "베스킨라빈스",
   "낙원떡방아간",
+  "신종로떡방",
   "솔내음과자점",
   "임가네떡집",
   "방화떡방아간",
   "아월스커피",
   "모루씨 해리단길",
-  "하겐다즈 마린시티점",
   "젤라또부",
   "추리문학관",
   "엔케이이뮨베이커리카페중동점 해운대",
@@ -2059,7 +2051,6 @@
   "쿵떡",
   "한천떡집",
   "찰리공장",
-  "별아이스크림할인점",
   "효선떡방",
   "오메기떡",
   "으뜸아이스크림",
@@ -2159,7 +2150,6 @@
   "블랑제리",
   "플란다슈",
   "듀브레드",
-  "베스킨라빈스",
   "서홍정원",
   "파파앤도터",
   "오버더센스",
@@ -2238,8 +2228,8 @@
   "서우봉떡집"
  ],
  "lines": {
-  "cafe": 1065,
-  "bakery": 313,
-  "dessert": 190
+  "cafe": 1064,
+  "bakery": 310,
+  "dessert": 180
  }
 }
