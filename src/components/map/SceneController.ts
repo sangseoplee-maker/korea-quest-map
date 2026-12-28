@@ -1877,6 +1877,7 @@ export class SceneController {
     g.name ||= "dio:" + p.id;
     if (lm.homes) {
       this.dioHomes.push(g);
+      g.userData.mapOnly = true;
       g.visible = !this.walk;
     }
     this.landmarksGroup.add(g);
