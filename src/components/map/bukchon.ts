@@ -86,7 +86,7 @@ function life(c: SliceCtx, town: TownOut, line: [P2, P2], clay: THREE.Material) 
     if (segD(x, z, line) > 12 || rnd() > 0.6) continue;
     const s = rnd() < 0.5 ? 1 : -1;
     for (const [k, h] of [[1.35, 0.55 + rnd() * 0.3], [1.78, 0.4 + rnd() * 0.25]] as const) {
-      const a = x + Math.cos(q) * s * k - Math.sin(q) * 0.78, b = z - Math.sin(q) * s * k - Math.cos(q) * 0.78, g = c.H(a, b) + 0.04, r = h * 0.3;
+      const a = x + Math.cos(q) * s * k - Math.sin(q) * 0.58, b = z - Math.sin(q) * s * k - Math.cos(q) * 0.58, g = c.H(a, b) + 0.04, r = h * 0.3;
       lathe(pots, a, g, b, [[r * 0.72, 0], [r, r * 1.5], [r * 1.1, r * 1.55], [r * 1.08, r * 1.75], [r * 0.9, r * 1.7], [0, r * 1.6]], 12);
       c.b.tree(a, g + r * 1.2, b, h, "bush");
     }

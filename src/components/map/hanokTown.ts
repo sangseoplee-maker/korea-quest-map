@@ -629,18 +629,19 @@ function house(A: Record<string, Acc>, poly: number[], near: number[][], lanes: 
     const P = (t: number, y: number, e = 0) => [s.a[0] + dx * t + nx * e, y, s.a[1] + dz * t + nz * e];
     // 축대: 땅에 묻힌 아래부터 마루 밑까지. 길 쪽은 조금 내밀고 화강석, 안마당은 낮은 기단
     const isC = s.kind === "court", e = isC ? 0.32 : 0.14, base = isC ? yardY - 0.05 : NONE;
-    const steps = Math.max(1, Math.ceil(s.len / 2)), full = s.len + 2 * e;
-    for (let i = 0; i < steps; i++) {
-      const a = (full * i) / steps - e, b = (full * (i + 1)) / steps - e, ya = isC ? base : Math.min(o.H(P(a, 0, e)[0], P(a, 0, e)[2]), floor) - 0.35, yb = isC ? base : Math.min(o.H(P(b, 0, e)[0], P(b, 0, e)[2]), floor) - 0.35;
+    const gb = s === long && !gate && s.len > 1.9 ? Math.floor(bays * (0.25 + rnd() * 0.5)) : -1;
+    if (gb >= 0) gate = true;
+    // 대문 칸은 문 폭만큼 축대를 비움 (문지방이 마루보다 낮음)
+    const gm = (gb + 0.5) * w, gw = gb >= 0 ? gateHalf(w) : 0, spans = gb >= 0 ? [[-e, gm - gw], [gm + gw, s.len + e]] : [[-e, s.len + e]];
+    for (const [s0, s1] of spans) for (let i = 0, steps = Math.max(1, Math.ceil((s1 - s0) / 2)); i < steps; i++) {
+      const a = s0 + ((s1 - s0) * i) / steps, b = s0 + ((s1 - s0) * (i + 1)) / steps, ya = isC ? base : Math.min(o.H(P(a, 0, e)[0], P(a, 0, e)[2]), floor) - 0.35, yb = isC ? base : Math.min(o.H(P(b, 0, e)[0], P(b, 0, e)[2]), floor) - 0.35;
       A.granite.flat([P(a, ya, e), P(b, yb, e), P(b, floor, e), P(a, floor, e)], [[a / 2.4, (ya - floor) / 1.4], [b / 2.4, (yb - floor) / 1.4], [b / 2.4, 0], [a / 2.4, 0]]);
     }
-    A.granite.flat([P(-e, floor, e), P(s.len + e, floor, e), P(s.len + e, floor, 0), P(-e, floor, 0)], [[0, 0], [s.len / 2.4, 0], [s.len / 2.4, e / 1.4], [0, e / 1.4]]);
+    for (const [p, q] of spans) A.granite.flat([P(p, floor, e), P(q, floor, e), P(q, floor, 0), P(p, floor, 0)], [[0, 0], [(q - p) / 2.4, 0], [(q - p) / 2.4, e / 1.4], [0, e / 1.4]]);
     for (const [t, sg] of [[-e + 0.006, -1], [s.len + e - 0.006, 1]] as const) {
       const p = [P(t, floor - 2.4, 0), P(t, floor - 2.4, e), P(t, floor, e), P(t, floor, 0)];
       A.granite.flat(sg < 0 ? p : [p[1], p[0], p[3], p[2]], [[0, -1.7], [e / 2.4, -1.7], [e / 2.4, 0], [0, 0]]);
     }
-    const gb = s === long && !gate && s.len > 1.9 ? Math.floor(bays * (0.25 + rnd() * 0.5)) : -1;
-    if (gb >= 0) gate = true;
     for (let i = 0; i < bays; i++) {
       const a = i * w, b = a + w, y1 = floor + WALL, half = floor + 1.2;
       const put = (n: CellName, ya: number, yb: number, e: number, u0 = 0, u1 = 1, v0 = 0, v1 = 1) => A.panel.flat([P(a, ya, e), P(b, ya, e), P(b, yb, e), P(a, yb, e)], cellUV(n, u0, u1, v0, v1));
@@ -687,16 +688,18 @@ function house(A: Record<string, Acc>, poly: number[], near: number[][], lanes: 
   }
 }
 
+/** 대문 반폭 */
+const gateHalf = (w: number) => Math.min(1.05, w / 2 - 0.12);
 /** 대문 칸: 길 높이에 맞춰 문지방을 낮추고 안으로 들인 두 짝 문, 화강석 디딤돌, 등 */
 function gateBay(A: Record<string, Acc>, o: TownOpt, P: (t: number, y: number, e?: number) => number[], a: number, b: number, w: number, nx: number, nz: number, floor: number, top: number, out: TownOut, lod: Lod) {
-  const m = (a + b) / 2, foot = P(m, 0, 0.5), g = o.H(foot[0], foot[2]), sill = Math.min(floor, g + Math.min(0.36, Math.max(0.16, floor - g))), hw = Math.min(1.05, w / 2 - 0.12), h = Math.min(2.2, top - sill - 0.25), yt = sill + h, d = -0.42;
+  const m = (a + b) / 2, foot = P(m, 0, 0.5), g = o.H(foot[0], foot[2]), sill = Math.min(floor, g + Math.min(0.36, Math.max(0.16, floor - g))), hw = gateHalf(w), h = Math.min(2.2, top - sill - 0.25), yt = sill + h, d = -0.42;
   // 문 옆 기둥 벽과 문 위 회벽
   for (const [p, q] of [[a, m - hw], [m + hw, b]]) {
     A.panel.flat([P(p, floor, 0.02), P(q, floor, 0.02), P(q, top, 0.02), P(p, top, 0.02)], cellUV("dark", 0.1, 0.3, 0, 1));
-    A.granite.flat([P(p, g - 0.4, 0.14), P(q, g - 0.4, 0.14), P(q, floor, 0.14), P(p, floor, 0.14)], [[0, 0], [(q - p) / 2.4, 0], [(q - p) / 2.4, (floor - g + 0.4) / 1.4], [0, (floor - g + 0.4) / 1.4]]);
   }
   A.panel.flat([P(m - hw, yt, 0.02), P(m + hw, yt, 0.02), P(m + hw, top, 0.02), P(m - hw, top, 0.02)], cellUV("plaster", 0.1, 0.9, 0, 0.4));
   A.panel.flat([P(m - hw, sill, d), P(m + hw, sill, d), P(m + hw, yt, d), P(m - hw, yt, d)], cellUV("gate", 0, 1, 0, 1));
+  A.granite.flat([P(m - hw, g - 0.4, 0.14), P(m + hw, g - 0.4, 0.14), P(m + hw, sill, 0.14), P(m - hw, sill, 0.14)], [[0, 0], [0.8, 0], [0.8, 0.4], [0, 0.4]]);
   // 안으로 들인 옆면·천장·바닥
   A.panel.flat([P(m - hw, sill, 0.14), P(m - hw, sill, d), P(m - hw, yt, d), P(m - hw, yt, 0.14)], cellUV("dark", 0, 0.3, 0, 1));
   A.panel.flat([P(m + hw, sill, d), P(m + hw, sill, 0.14), P(m + hw, yt, 0.14), P(m + hw, yt, d)], cellUV("dark", 0, 0.3, 0, 1));
@@ -784,8 +787,8 @@ function yardWall(A: Record<string, Acc>, o: TownOpt, a: P2, b: P2, n: P2, len: 
 function gateWall(A: Record<string, Acc>, o: TownOpt, a: P2, b: P2, n: P2, len: number, floor: number, low: CellName, lod: Lod, out: TownOut, rnd: () => number, tone: number, lime: boolean) {
   const dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len, w = Math.min(2.3, len), m = len < 3.4 ? len / 2 : w / 2 + (len - w) * (rnd() < 0.5 ? 0.12 : 0.88);
   const y0 = floor - 0.33, y1 = y0 + 1.75, P = (t: number, y: number, e = 0) => [a[0] + dx * t + n[0] * e, y, a[1] + dz * t + n[1] * e], at = (t: number): P2 => [a[0] + dx * t, a[1] + dz * t];
-  if (m - w / 2 > 0.5) yardWall(A, o, at(0), at(m - w / 2), n, m - w / 2, y0, y1, low, lod, tone, lime);
-  if (len - m - w / 2 > 0.5) yardWall(A, o, at(m + w / 2), at(len), n, len - m - w / 2, y0, y1, low, lod, tone, lime);
+  if (m - w / 2 > 0.1) yardWall(A, o, at(0), at(m - w / 2), n, m - w / 2, y0, y1, low, lod, tone, lime);
+  if (len - m - w / 2 > 0.1) yardWall(A, o, at(m + w / 2), at(len), n, len - m - w / 2, y0, y1, low, lod, tone, lime);
   const top = y0 + 2.55, B = 0.86, foot = P(m, 0, 0.6), g = o.H(foot[0], foot[2]), sill = Math.min(y0 + 0.1, g + Math.max(0.16, Math.min(0.42, y0 - g))), hw = w / 2 - 0.16;
   for (const [p, q] of [[m - w / 2, m - hw], [m + hw, m + w / 2]]) {
     boxA(A.wood, P((p + q) / 2, (sill + top) / 2), (q - p) / 2, (top - sill) / 2, 0.13, dx, dz, 1);
