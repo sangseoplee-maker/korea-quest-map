@@ -5,14 +5,14 @@
  *  - 명단: src/data/youtuberFood.mjs (유튜버 본인 채널 공개 영상의 제목·주소만 옮겨 적음, 영상 내용은 저장 안 함)
  *        + scripts/youtuber-auto.json (discover-youtubers.mjs 가 설명란의 가게 이름·주소 줄에서 자동으로 모은 것; 주소 → Nominatim → 같은 이름 가게로 맞춤)
  *  - 위치 찾는 순서 (모두 영상 제목의 동네·역 이름 둘레 안에서만):
- *      1) 카카오 로컬 키워드 검색 (KAKAO_REST_KEY 있을 때, 음식점·카페 종류만) — 폐업한 곳은 보통 안 나옴
- *      2) 우리 지도에 이미 있는 식당 (관광공사·OSM 식당·카페·미쉐린·방문할 가치) 이름
- *      3) OpenStreetMap 식당·카페 이름 (Overpass)
- *      4) addr(도로명 주소)를 적어 둔 곳은 Nominatim
+ *      1) 우리 지도에 이미 있는 식당 (관광공사·OSM 식당·카페·미쉐린·방문할 가치) 이름
+ *      2) OpenStreetMap 식당·카페 이름 (Overpass)
+ *      3) addr(도로명 주소)를 적어 둔 곳은 Nominatim
  *  - 못 찾은 곳(폐업·이전·이름 다름)은 지도에 안 넣고 scripts/youtubers-report.json 에 남김
+ * 카카오 로컬 검색은 쓰지 않음 (결과를 저장하면 안 되는데 이 파일은 좌표를 저장하므로).
  * 네이버·카카오 블로그·카페 글이나 유튜브 페이지는 긁지 않음.
  *
- *   node scripts/build-youtubers.mjs            # (Actions) 카카오·OSM까지
+ *   node scripts/build-youtubers.mjs            # (Actions) OSM까지
  *   node scripts/build-youtubers.mjs --offline  # 네트워크 없이 우리 지도 데이터만으로 (시험용)
  */
 import { readFile, readdir, writeFile } from "node:fs/promises";
@@ -30,7 +30,6 @@ const GEOCACHE = join(ROOT, "scripts", "youtubers-geocache.json");
 const AREAS = JSON.parse(await readFile(join(ROOT, "src", "data", "areas.json"), "utf8"));
 const UA = "KoreaQuestMap/1.0 (+https://sangseoplee-maker.github.io/korea-quest-map/)";
 const OFFLINE = process.argv.includes("--offline");
-const KAKAO = OFFLINE ? "" : process.env.KAKAO_REST_KEY || "";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const r6 = (v) => +Number(v).toFixed(6);
 const distM = (a, b) => Math.hypot((a.lon - b.lon) * 88300, (a.lat - b.lat) * 110540);
@@ -75,24 +74,7 @@ function same(name, keys) {
   return keys.some((k) => (n.startsWith(k) && /^(본점|본관|별관|[가-힣a-z0-9]{1,6}점)$/.test(n.slice(k.length))) || (k.length >= 4 && n.includes(k)) || (n.length >= 4 && k.includes(n))) ? 1 : 0;
 }
 
-// ───────── 1) 카카오 로컬 (공식 API, 키는 GitHub 비밀값)
-const usage = { kakao: 0, overpass: 0, nominatim: 0, youtube: 0, fail: 0 };
-async function kakaoFind(q, near) {
-  if (!KAKAO) return null;
-  const [lat, lon, r] = near;
-  const u = `https://dapi.kakao.com/v2/local/search/keyword.json?query=${encodeURIComponent(q)}&x=${lon}&y=${lat}&radius=${Math.min(20000, r)}&size=15&sort=accuracy`;
-  try {
-    usage.kakao++;
-    const res = await fetch(u, { headers: { Authorization: `KakaoAK ${KAKAO}` }, signal: AbortSignal.timeout(20000) });
-    if (!res.ok) throw new Error(`kakao ${res.status}`);
-    return (await res.json()).documents ?? [];
-  } catch (e) {
-    usage.fail++;
-    console.warn(String(e));
-    return null;
-  }
-}
-
+const usage = { overpass: 0, nominatim: 0, youtube: 0, fail: 0 };
 // ───────── 2) 우리 지도에 이미 있는 식당·카페
 async function loadOurs() {
   const J = async (f) => JSON.parse(await readFile(join(ROOT, "public", f), "utf8").catch(() => "{}") || "{}");
@@ -262,7 +244,7 @@ async function ytCheck(who, id, name, keys, src, alias = []) {
 const ours = await loadOurs();
 await osmPrefetch();
 const items = new Map(); // id → item (같은 가게가 여러 유튜버·영상에 나오면 영상만 더함)
-const report = { at: new Date().toISOString(), kakao: !!KAKAO, offline: OFFLINE, found: [], missing: [], offMap: [], closed: [], unverified: [] };
+const report = { at: new Date().toISOString(), offline: OFFLINE, found: [], missing: [], offMap: [], closed: [], unverified: [] };
 const slug = (s) => romanize(s).toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 28);
 
 
@@ -289,7 +271,7 @@ function putItem({ name, near, city, o, videos, at, pin, how, who, auto }) {
     ...(o.addr ? { addr: o.addr.replace(/^서울(특별시)?\s*/, "") } : {}),
     v: videos,
   });
-  (area ? report.found : report.offMap).push(`${auto ? "[자동] " : ""}${who.name.ko.split(" · ")[0]} · ${name} (${near || o.addr || ""}) → ${area ?? "지도 지역 밖"} · ${how}${o.kakaoName && o.kakaoName !== name ? ` · 카카오 '${o.kakaoName}'` : ""}`);
+  (area ? report.found : report.offMap).push(`${auto ? "[자동] " : ""}${who.name.ko.split(" · ")[0]} · ${name} (${near || o.addr || ""}) → ${area ?? "지도 지역 밖"} · ${how}`);
 }
 
 for (const [c, list] of Object.entries(YT_FOOD)) {
@@ -327,22 +309,6 @@ for (const [c, list] of Object.entries(YT_FOOD)) {
     const okAt = (p) => p && inBox(p, CITY_BOX[city]) && distM(p, center) <= h[2];
     let at = null, how = "", pin;
 
-    // 1) 카카오: '동네 이름 + 가게 이름'으로, 음식점(FD6)·카페(CE7)만
-    const docs = await kakaoFind(`${near === "부산" ? "부산" : near} ${name}`, h);
-    if (docs?.length) {
-      const hit = docs
-        .filter((d) => ["FD6", "CE7"].includes(d.category_group_code) || /음식점|카페/.test(d.category_name || ""))
-        .map((d) => ({ d, s: same(d.place_name, keys), p: { lat: Number(d.y), lon: Number(d.x) } }))
-        .filter((x) => x.s && okAt(x.p))
-        .sort((a, b) => b.s - a.s || distM(a.p, center) - distM(b.p, center))[0];
-      if (hit) {
-        at = hit.p;
-        how = "kakao";
-        o.addr ??= hit.d.road_address_name || hit.d.address_name;
-        o.kakaoName = hit.d.place_name;
-      }
-      await sleep(120);
-    }
     // 2) 우리 지도 데이터
     const mine = ours
       .map((p) => ({ p, s: same(p.name, keys) }))
@@ -426,21 +392,6 @@ for (const it of AUTO.items) {
   }
   const okAt = (p) => p && inBox(p, CITY_BOX[city]) && distM(p, center) <= radius;
   let at = null, how = "", pin;
-  const docs = await kakaoFind(it.a ? it.a : `${it.near} ${it.n}`, [center.lat, center.lon, Math.max(radius, 300)]);
-  if (docs?.length) {
-    const hit = docs
-      .filter((d) => ["FD6", "CE7"].includes(d.category_group_code) || /음식점|카페/.test(d.category_name || ""))
-      .map((d) => ({ d, s: same(d.place_name, keys), p: { lat: Number(d.y), lon: Number(d.x) } }))
-      .filter((x) => x.s && okAt(x.p))
-      .sort((a, b) => b.s - a.s || distM(a.p, center) - distM(b.p, center))[0];
-    if (hit) {
-      at = hit.p;
-      how = "kakao";
-      o.kakaoName = hit.d.place_name;
-      o.addr ??= hit.d.road_address_name || hit.d.address_name;
-    }
-    await sleep(120);
-  }
   const mine = ours.map((p) => ({ p, s: same(p.name, keys) })).filter((x) => x.s && okAt(x.p)).sort((a, b) => b.s - a.s || distM(a.p, at ?? center) - distM(b.p, at ?? center))[0];
   if (mine && (!at || distM(mine.p, at) < 120)) {
     pin = mine.p.id;
@@ -470,7 +421,7 @@ for (const it of AUTO.items) {
 
 const out = {
   updated: YT_EDITION,
-  src: KAKAO ? "YouTube 영상 제목 · 위치: 카카오 로컬, OpenStreetMap" : "YouTube 영상 제목 · 위치: OpenStreetMap contributors (ODbL), 한국관광공사",
+  src: "YouTube 영상 제목 · 위치: OpenStreetMap contributors (ODbL), 한국관광공사",
   creators: Object.fromEntries(Object.entries(CREATORS).map(([k, v]) => [k, { name: v.name, icon: v.icon, ...(AUTO_CHANNELS[k]?.ch ? { ch: AUTO_CHANNELS[k].ch } : {}) }])),
   items: [...items.values()].sort((a, b) => (a.area ?? "~").localeCompare(b.area ?? "~") || a.n.ko.localeCompare(b.n.ko, "ko")),
 };
@@ -491,5 +442,5 @@ if (!OFFLINE || process.argv.includes("--write")) {
   await writeFile(REPORT, JSON.stringify({ ...report, usage, osm: osmCount }, null, 1) + "\n");
   await writeFile(GEOCACHE, JSON.stringify(geo) + "\n");
 }
-console.log(`유튜버 맛집 ${out.items.length}곳 (지도 안 ${out.items.filter((x) => x.area).length}), 못 찾음 ${report.missing.length}, 카카오 ${usage.kakao}·OSM ${usage.overpass}·주소 ${usage.nominatim}회, 실패 ${usage.fail}`);
+console.log(`유튜버 맛집 ${out.items.length}곳 (지도 안 ${out.items.filter((x) => x.area).length}), 못 찾음 ${report.missing.length}, OSM ${usage.overpass}·주소 ${usage.nominatim}회, 실패 ${usage.fail}`);
 if (OFFLINE) console.log(JSON.stringify(report, null, 1));

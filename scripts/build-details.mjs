@@ -9,7 +9,8 @@
  *   DETAIL_BUDGET=700   # 하루에 서비스(언어)마다 부를 최대 횟수 (개발계정 하루 한도 안에서)
  *
  * 하루 한도가 있어서 매일 조금씩 채운다: 역사·문화 → 자연 → 놀거리 → 쇼핑 → 음식 순서,
- * 이미 받은 장소는 건너뛰고 120일이 지나면 다시 받는다.
+ * 이미 받은 장소는 건너뛰고, 오래된 것부터 날마다 조금씩 다시 받아 30일 안에 한 바퀴를 돈다(이용 시간·요금이 바뀌므로).
+ * 다시 받는 동안에도 예전 내용은 그대로 두고, 새로 받은 것만 바꿔 넣는다.
  * 남은 국문 한도로는 소개정보(detailIntro2: 이용 시간·쉬는 날·요금·주차·대표 메뉴)도 받아 `i`에 넣는다
  * (강원 동해안 지역 먼저). 장소 파일의 ct(콘텐츠 종류)가 있어야 부를 수 있음.
  * 관광정보 출처: 한국관광공사 TourAPI (공공누리 제1유형).
@@ -25,7 +26,9 @@ const OUT = join(ROOT, "public", "details");
 const BASE = "https://apis.data.go.kr/B551011";
 const SVC = { ko: "KorService", en: "EngService", zh: "ChsService", ja: "JpnService" };
 const BUDGET = Number(process.env.DETAIL_BUDGET || 700);
-const MAX_AGE_DAYS = 120;
+const MAX_AGE_DAYS = 30; // 이보다 오래되면 무조건 다시
+const ROUND = 50; // 한 번에 전체의 1/50씩 (하루 2번 × 30일 = 60번이라 30일 안에 한 바퀴)
+const REST_DAYS = 7; // 받은 지 이만큼은 그대로 둠
 const ORDER = { culture: 0, nature: 1, fun: 2, view: 2, shop: 3, food: 4 };
 
 const KEY = process.env.TOURAPI_KEY || "";
@@ -125,6 +128,7 @@ async function getIntro(cid, ct) {
   if (text.trim().startsWith("<")) throw new Error(`XML ${text.slice(0, 120).replace(/\s+/g, " ")}`);
   const it = JSON.parse(text)?.response?.body?.items?.item;
   const item = Array.isArray(it) ? it[0] : it;
+  if (!item) return null; // 답이 비어 있으면 예전 내용을 지우지 않음
   const out = {};
   for (const [k, f] of Object.entries(INTRO[ct] ?? {})) {
     const v = short(item?.[f]);
@@ -154,7 +158,9 @@ async function main() {
   const now = Date.now();
   const jobs = { ko: [], en: [], zh: [], ja: [] };
   const existing = new Map();
+  const again = []; // 다시 받을 때가 된 곳 [장소, 받은 날]
   for (const p of all) {
+    if (existing.has(p.id)) continue; // 두 지역에 걸친 곳은 한 번만
     const path = join(OUT, `${p.id}.json`);
     let d = null;
     if (existsSync(path)) {
@@ -164,15 +170,26 @@ async function main() {
         d = null;
       }
     }
-    const fresh = d && d.at && now - Date.parse(d.at) < MAX_AGE_DAYS * 864e5;
-    existing.set(p.id, fresh ? d : { o: {}, at: null, done: [] });
-    const done = new Set(fresh ? d.done || [] : []);
+    existing.set(p.id, d ? { ...d, o: d.o ?? {} } : { o: {}, at: null, done: [] });
+    if (d) again.push([p.id, Date.parse(d.at) || 0]);
+  }
+  // 오래된 것부터 전체의 1/ROUND + 30일이 넘은 것은 모두: 받은 표시만 지우고 내용은 둠
+  again.sort((a, b) => a[1] - b[1]);
+  const share = Math.ceil(again.length / ROUND);
+  const renew = new Set(again.filter(([, at], i) => now - at > MAX_AGE_DAYS * 864e5 || (i < share && now - at > REST_DAYS * 864e5)).map(([id]) => id));
+  for (const id of renew) Object.assign(existing.get(id), { done: [], at: null });
+  const seen = new Set();
+  for (const p of [...all.filter((p) => !renew.has(p.id)), ...all.filter((p) => renew.has(p.id))]) {
+    if (seen.has(p.id)) continue; // 처음 받는 곳 먼저, 다시 받는 곳은 그다음
+    seen.add(p.id);
+    const done = new Set(existing.get(p.id).done || []);
     const ko = /^t(\d+)$/.exec(p.id)?.[1];
     if (ko && !done.has("ko")) jobs.ko.push([p.id, ko]);
     for (const l of ["en", "zh", "ja"]) if (p.f?.[l] && !done.has(l)) jobs[l].push([p.id, p.f[l]]);
   }
+  console.log(`  · 다시 받을 곳 ${renew.size}곳 (받아 둔 ${again.length}곳 가운데)`);
 
-  const report = { at: new Date().toISOString(), budget: BUDGET, places: all.length, langs: {} };
+  const report = { at: new Date().toISOString(), budget: BUDGET, places: seen.size, renew: renew.size, langs: {} };
   const touched = new Set();
   await Promise.all(
     Object.keys(jobs).map(async (lang) => {
@@ -187,7 +204,7 @@ async function main() {
             d.o[lang] = o;
             r.withText++;
           }
-          if (h && !d.h) d.h = h;
+          if (h && (!d.h || lang === "ko")) d.h = h;
           d.done = [...new Set([...(d.done || []), lang])];
           touched.add(id);
         } catch (e) {
@@ -210,19 +227,20 @@ async function main() {
 
   // 소개정보: 국문 한도에서 남은 만큼 (강원 동해안·제주 먼저, 그다음 우선순위 순서)
   const left = report.langs.ko.stopped ? 0 : Math.max(0, BUDGET - report.langs.ko.called);
+  const once = new Set();
   const introJobs = all
-    .filter((p) => /^t\d+$/.test(p.id) && INTRO[p.ct] && !(existing.get(p.id)?.done || []).includes("i"))
-    .sort((a, b) => Number(b.gw) - Number(a.gw));
+    .filter((p) => !once.has(p.id) && once.add(p.id) && /^t\d+$/.test(p.id) && INTRO[p.ct] && !(existing.get(p.id)?.done || []).includes("i"))
+    .sort((a, b) => Number(renew.has(a.id)) - Number(renew.has(b.id)) || Number(b.gw) - Number(a.gw));
   const ri = (report.intro = { waiting: introJobs.length, called: 0, withInfo: 0, errors: 0, stopped: "" });
   for (const p of introJobs.slice(0, left)) {
     try {
       const i = await getIntro(p.id.slice(1), p.ct);
       ri.called++;
       const d = existing.get(p.id);
-      if (Object.keys(i).length) {
+      if (i && Object.keys(i).length) {
         d.i = i;
         ri.withInfo++;
-      }
+      } else if (i) delete d.i;
       d.done = [...new Set([...(d.done || []), "i"])];
       touched.add(p.id);
     } catch (e) {

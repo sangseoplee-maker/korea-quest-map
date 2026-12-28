@@ -1,4 +1,4 @@
-# 유튜버 맛집: 유튜버 본인 채널 영상 명단(src/data/youtuberFood.mjs) → 카카오 로컬(키 있으면)·OpenStreetMap 좌표 → public/youtubers.json
+# 유튜버 맛집: 유튜버 본인 채널 영상 명단(src/data/youtuberFood.mjs) → OpenStreetMap 좌표 → public/youtubers.json
 # 1) discover-youtubers: 유튜버 채널 RSS·채널 안 검색에서 설명란의 가게 이름·주소를 모아 scripts/youtuber-auto.json 에 쌓음(새 영상 반영)
 # 2) build-youtubers: 손으로 적은 명단 + 자동으로 모은 가게 → 좌표 → public/youtubers.json
 # 매주 월요일 새벽, 또는 명단·스크립트가 바뀌어 푸시되면 자동 (검토용 youtuber-* 브랜치에서는 그 브랜치에 커밋).
@@ -37,8 +37,6 @@ jobs:
         run: node scripts/discover-youtubers.mjs
         timeout-minutes: 40
       - name: Locate youtuber restaurants
-        env:
-          KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
         run: node scripts/build-youtubers.mjs
       - name: Commit youtubers
         if: always()
