@@ -94,6 +94,8 @@ export interface SliceOpt {
   gable?: number;
   /** 이 비탈부터 바위 (기본 0.95) */
   bareRock?: number;
+  /** 지도 자료의 못·냇물을 그리지 않음 (모형이 직접 짓는 연못) */
+  dry?: boolean;
   /** 큰 물(바다·강)인지 연못인지에 따른 물빛 */
   water?: { deep?: string; shallow?: string; wave?: number };
   /** 맨땅 빛깔 (항구는 콘크리트) */
@@ -570,6 +572,7 @@ async function make(night: boolean, o: SliceOpt, group: THREE.Group, live: Live,
     hw = Math.max(hw, Math.abs(s[0]) + e2.hw);
     hd = Math.max(hd, Math.abs(s[1]) + e2.hd);
   }
+  if (o.dry) data = { ...data, w: [] };
   const [ox, oz] = toLocal(o.at[0], o.at[1], org);
   const stuff = o.town ? await loadStreet(meta, data, org, hw, hd, ox, oz, r) : null;
   if (stuff?.lanes) data = stuff.lanes.data;

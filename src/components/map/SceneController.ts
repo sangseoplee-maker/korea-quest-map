@@ -9,6 +9,7 @@ import { buildGwanganMap, gwanganFrame, type GwanganFrame } from "./gwanganBridg
 import { banpoFrame, buildBanpoMap, type BanpoFrame } from "./banpoBridge";
 import { dioCtx } from "./dioramaKit";
 import { buildTerrain, demHeight, demSlope, makeDem, type Dem } from "./terrain";
+import { shapeSites } from "./terrainSites";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -527,7 +528,10 @@ export class SceneController {
     });
     // 실제 지형 격자가 있으면 둥근 언덕 대신 그것으로
     this.dem = makeDem(data.e, this.extent.hw, this.extent.hd);
-    if (this.dem) this.hills = [];
+    if (this.dem) {
+      this.hills = [];
+      shapeSites(meta.id, this.dem, (lat, lon) => toLocal(lat, lon, o));
+    }
     this.rebuild();
     this.resetCamera(true);
   }

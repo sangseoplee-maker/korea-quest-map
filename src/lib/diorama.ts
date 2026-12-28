@@ -26,6 +26,7 @@ export const DIORAMA_PLACES = new Set([
   "namsangol",
   "bukchon",
   "inwangsan",
+  "cheongun-library", // 청운문학도서관 (블렌더 glb + 기와 한 장씩)
   "rainbow-fountain",
   "jabeolle",
   "seoul-dal",

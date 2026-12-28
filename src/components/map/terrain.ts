@@ -15,6 +15,16 @@ export interface Dem {
   hw: number;
   hd: number;
   y: Float32Array; // 메시 높이(미터): 바다 0.2, 땅 = 고도 + 0.55
+  fine?: Fine[]; // 촘촘히 다시 깎은 자리
+}
+/** 큰 격자 칸 [i0, j0]–[i1, j1] 을 n 등분해 다시 깎은 땅 (산비탈에 터를 닦은 건물 등) */
+export interface Fine {
+  i0: number;
+  j0: number;
+  i1: number;
+  j1: number;
+  n: number;
+  y: Float32Array;
 }
 
 const SEA_Y = 0.2;
@@ -29,13 +39,30 @@ export function makeDem(e: number[] | undefined, hw: number, hd: number): Dem | 
   return { cols, rows, hw, hd, y };
 }
 
+const lerp4 = (y: Float32Array, cols: number, fx: number, fz: number) => {
+  const i = Math.floor(fx), j = Math.floor(fz), dx = fx - i, dz = fz - j, k = j * cols + i;
+  return (y[k] * (1 - dx) + y[k + 1] * dx) * (1 - dz) + (y[k + cols] * (1 - dx) + y[k + cols + 1] * dx) * dz;
+};
 /** 격자 bilinear 높이 */
 export function demHeight(d: Dem, x: number, z: number) {
   const fx = Math.min(d.cols - 1.0001, Math.max(0, ((x + d.hw) / (2 * d.hw)) * (d.cols - 1)));
   const fz = Math.min(d.rows - 1.0001, Math.max(0, ((z + d.hd) / (2 * d.hd)) * (d.rows - 1)));
-  const i = Math.floor(fx), j = Math.floor(fz), dx = fx - i, dz = fz - j;
-  const k = j * d.cols + i, y = d.y;
-  return (y[k] * (1 - dx) + y[k + 1] * dx) * (1 - dz) + (y[k + d.cols] * (1 - dx) + y[k + d.cols + 1] * dx) * dz;
+  for (const f of d.fine ?? []) if (fx > f.i0 && fx < f.i1 && fz > f.j0 && fz < f.j1) return lerp4(f.y, (f.i1 - f.i0) * f.n + 1, (fx - f.i0) * f.n, (fz - f.j0) * f.n);
+  return lerp4(d.y, d.cols, fx, fz);
+}
+
+/** 네모 자리(x0, z0)–(x1, z1)를 약 m 미터 간격으로 다시 깎음. at(x, z, 원래 메시 높이) → 새 메시 높이. 네모 가장자리는 원래 땅에 이어짐 */
+export function refineDem(d: Dem, x0: number, z0: number, x1: number, z1: number, m: number, at: (x: number, z: number, y: number) => number) {
+  const cx = (2 * d.hw) / (d.cols - 1), cz = (2 * d.hd) / (d.rows - 1);
+  const i0 = Math.max(0, Math.floor((x0 + d.hw) / cx)), i1 = Math.min(d.cols - 1, Math.ceil((x1 + d.hw) / cx)), j0 = Math.max(0, Math.floor((z0 + d.hd) / cz)), j1 = Math.min(d.rows - 1, Math.ceil((z1 + d.hd) / cz));
+  if (i1 - i0 < 2 || j1 - j0 < 2) return;
+  const n = Math.max(1, Math.round(Math.max(cx, cz) / m)), C = (i1 - i0) * n + 1, R = (j1 - j0) * n + 1, y = new Float32Array(C * R);
+  for (let j = 0; j < R; j++)
+    for (let i = 0; i < C; i++) {
+      const x = -d.hw + (i0 + i / n) * cx, z = -d.hd + (j0 + j / n) * cz, h = lerp4(d.y, d.cols, Math.min(d.cols - 1.0001, i0 + i / n), Math.min(d.rows - 1.0001, j0 + j / n));
+      y[j * C + i] = i && j && i < C - 1 && j < R - 1 ? at(x, z, h) : h;
+    }
+  (d.fine ??= []).push({ i0, j0, i1, j1, n, y });
 }
 
 /** 경사 (높이 변화 / 거리, tan) */
@@ -198,8 +225,15 @@ export function buildTerrain(d: Dem, data: AreaData, P: Pal, real: boolean) {
   const geo = new THREE.PlaneGeometry(2 * hw, 2 * hd, cols - 1, rows - 1);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.getAttribute("position") as THREE.BufferAttribute;
+  const low = Float32Array.from(d.y);
+  // 다시 깎은 자리: 큰 격자는 그 밑으로 가라앉힘
+  for (const f of d.fine ?? []) {
+    const m = Math.min(...f.y) - 4;
+    for (let j = f.j0 + 1; j < f.j1; j++) for (let i = f.i0 + 1; i < f.i1; i++) low[j * cols + i] = m;
+  }
   for (let k = 0; k < cols * rows; k++) pos.setY(k, d.y[k]);
   geo.computeVertexNormals();
+  for (let k = 0; k < cols * rows; k++) pos.setY(k, low[k]);
   const tex = paint(d, data, P, real);
   const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.96 });
   const mesh = new THREE.Mesh(geo, mat);
@@ -207,6 +241,19 @@ export function buildTerrain(d: Dem, data: AreaData, P: Pal, real: boolean) {
   mesh.castShadow = true;
   const group = new THREE.Group();
   group.add(mesh);
+  for (const f of d.fine ?? []) {
+    const C = (f.i1 - f.i0) * f.n + 1, R = (f.j1 - f.j0) * f.n + 1, x0 = -hw + (2 * hw * f.i0) / (cols - 1), z0 = -hd + (2 * hd * f.j0) / (rows - 1), w = (2 * hw * (f.i1 - f.i0)) / (cols - 1), h = (2 * hd * (f.j1 - f.j0)) / (rows - 1);
+    const g = new THREE.PlaneGeometry(w, h, C - 1, R - 1).rotateX(-Math.PI / 2).translate(x0 + w / 2, 0, z0 + h / 2);
+    const p = g.getAttribute("position") as THREE.BufferAttribute, t = g.getAttribute("uv") as THREE.BufferAttribute;
+    for (let k = 0; k < C * R; k++) {
+      p.setY(k, f.y[k]);
+      t.setXY(k, (p.getX(k) + hw) / (2 * hw), 1 - (p.getZ(k) + hd) / (2 * hd));
+    }
+    g.computeVertexNormals();
+    const q = new THREE.Mesh(g, mat);
+    q.receiveShadow = q.castShadow = true;
+    group.add(q);
+  }
   // 가장자리 단면 벽
   const wall: number[] = [];
   const edge = (pts: [number, number, number][]) => {

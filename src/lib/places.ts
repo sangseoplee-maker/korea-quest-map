@@ -919,13 +919,24 @@ export const PLACES: Place[] = [
     },
   },
   {
-    id: "yundongju", area: "inwangsan", cat: "culture", tier: 2, lat: 37.5905, lon: 126.9661,
+    id: "yundongju", area: "inwangsan", cat: "culture", tier: 2, lat: 37.592127, lon: 126.96715, // 관광공사 좌표 (창의문로 119)
     name: { ko: "윤동주문학관·시인의 언덕", en: "Yun Dong-ju Literary Museum", zh: "尹东柱文学馆", ja: "尹東柱文学館" },
     desc: {
       ko: "시인 윤동주를 기리는 문학관. 언덕 위에서 서울 도심이 내려다보여요.",
       en: "Museum honoring poet Yun Dong-ju, with a hilltop view over downtown.",
       zh: "纪念诗人尹东柱的文学馆，山丘上可俯瞰市区。",
       ja: "詩人・尹東柱の文学館。丘の上から都心を一望。",
+    },
+  },
+  {
+    // 관광공사 좌표 (자하문로36길 40)
+    id: "cheongun-library", area: "inwangsan", cat: "culture", tier: 1, lat: 37.590377, lon: 126.965919,
+    name: { ko: "청운문학도서관", en: "Cheongun Literature Library", zh: "清云文学图书馆", ja: "清雲文学図書館" },
+    desc: {
+      ko: "인왕산 자락의 한옥 도서관. 폭포가 떨어지는 연못 위 정자에서 책을 읽을 수 있어요. 무료, 월요일 휴관.",
+      en: "A hanok library on the slope of Inwangsan, with a reading pavilion over a pond and a small waterfall. Free; closed Mondays.",
+      zh: "仁王山脚下的韩屋图书馆，可以坐在瀑布旁、池塘上的亭子里看书。免费，周一闭馆。",
+      ja: "仁王山のふもとにある韓屋の図書館。滝の落ちる池の上のあずまやで本が読めます。無料、月曜休館。",
     },
   },
   // ── 북한산 백운대·우이동 (좌표: 봉우리·절·성문은 OpenStreetMap, 나머지는 관광공사 공공데이터)

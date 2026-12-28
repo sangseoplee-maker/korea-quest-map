@@ -124,6 +124,7 @@ const SHORT: Record<string, string> = {
   "seoul-dal": "서울달|the Seouldal balloon|首尔月亮气球|ソウルダル",
   "olympic-park": "올림픽공원|Olympic Park|奥林匹克公园|オリンピック公園",
   yundongju: "윤동주문학관|the Yun Dong-ju Museum|尹东柱文学馆|尹東柱文学館",
+  "cheongun-library": "청운문학도서관|the Cheongun Literature Library|清云文学图书馆|清雲文学図書館",
   inwangsan: "인왕산|Inwangsan|仁王山|仁王山",
   "ui-plaza": "우이동|Ui-dong|牛耳洞|牛耳洞",
   baegundae: "백운대|Baegundae Peak|白云台|白雲台",
@@ -265,8 +266,9 @@ const PLANS: Record<string, string[]> = {
     "night p:t2758192 w:olympic-park d:fs-bangi e:v-kspo",
   ],
   inwangsan: [
-    "first l:tongin-market v:seochon m:yundongju t:inwangsan",
-    "hike h:inwangsan m:yundongju l:tongin-market c:seochon",
+    "first l:tongin-market v:seochon m:yundongju v:cheongun-library t:inwangsan",
+    "hike h:inwangsan v:cheongun-library m:yundongju l:tongin-market c:seochon",
+    "photo l:tongin-market p:cheongun-library m:yundongju c:seochon",
     "history v:gyeongbokgung l:tongin-market w:seochon m:yundongju",
   ],
   bukhansan: [

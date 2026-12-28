@@ -44,7 +44,7 @@ export const COURSES: Course[] = [
     id: "seochon", area: "inwangsan", emoji: "📜",
     name: { ko: "서촌·시인의 언덕", en: "Seochon & Poet's Hill", zh: "西村与诗人之丘", ja: "西村と詩人の丘" },
     tip: { ko: "통인시장 도시락 카페로 점심을 먹고 시작해요. 윤동주문학관은 월요일 휴관.", en: "Have lunch at Tongin Market's lunchbox café first. The Yun Dong-ju museum closes Mondays.", zh: "先在通仁市场便当咖啡馆吃午饭再出发。尹东柱文学馆周一闭馆。", ja: "通仁市場のお弁当カフェで昼食をとってから出発。尹東柱文学館は月曜休館。" },
-    stops: [S("tongin-market", 40), S("seochon", 50), S("yundongju", 40), S("inwangsan", 60)],
+    stops: [S("tongin-market", 40), S("seochon", 50), S("yundongju", 40), S("cheongun-library", 40), S("inwangsan", 60)],
   },
   // ── 북한산 백운대·우이동
   {

@@ -241,6 +241,26 @@ export const GUIDES: Record<string, Guide> = {
       ja: "堂内では静かに、正面中央の扉は避けて出入りします。向かいのテンプルステイ案内所で寺院体験を調べられます。",
     },
   },
+  "cheongun-library": {
+    story: {
+      ko: "2014년 11월에 문을 연 종로구립 도서관이에요. 한옥으로 지은 첫 공공도서관으로, 숭례문을 되살릴 때와 같은 방식으로 손으로 만든 기와에 재개발로 헐린 돈의문 한옥의 기와 3천여 장을 섞어 지붕을 이었어요. 2015년 대한민국 한옥대상을 받았어요.",
+      en: "Opened in November 2014 by Jongno-gu, this was Korea's first public library built as a hanok. Its roof mixes handmade tiles, fired the way they were for the rebuilt Sungnyemun gate, with some 3,000 tiles saved from hanok torn down in Donuimun. It won the Korea Hanok Award in 2015.",
+      zh: "2014年11月开馆的钟路区立图书馆，也是韩国第一座韩屋公共图书馆。屋顶用的是与重建崇礼门相同工艺的手工瓦，并混用了敦义门拆迁韩屋留下的三千多片旧瓦。2015年获大韩民国韩屋奖。",
+      ja: "2014年11月に開館した鍾路区立の図書館で、韓屋で建てられた初めての公共図書館です。屋根には崇礼門の復元と同じ方法で作った手作りの瓦と、再開発で取り壊された敦義門の韓屋の瓦3千枚余りが使われています。2015年に大韓民国韓屋大賞を受賞。",
+    },
+    see: [
+      { ko: "연못 위 정자 — 열어 둔 창 너머로 작은 폭포가 보이는 자리", en: "Pavilion over the pond — the open window frames a small waterfall", zh: "池上小亭 — 敞开的窗外正对小瀑布", ja: "池の上のあずまや — 開いた窓の向こうに小さな滝" },
+      { ko: "한옥 열람실 — 신을 벗고 앉은뱅이책상에서 책 읽기", en: "Hanok reading rooms — take off your shoes and read at a low table", zh: "韩屋阅览室 — 脱鞋坐在矮桌前看书", ja: "韓屋の閲覧室 — 靴を脱いで座卓で読書" },
+      { ko: "마당 아래층 서가 — 시·소설 중심의 문학 책방", en: "The stacks under the courtyard — shelves devoted to poetry and fiction", zh: "庭院下层书库 — 以诗歌小说为主", ja: "中庭の下の書架 — 詩や小説が中心" },
+      { ko: "꽃담 — 회색 벽돌 사이 꽃무늬 판", en: "The flower wall — patterned panels set in grey brick", zh: "花墙 — 灰砖间的花纹镶板", ja: "花塀 — 灰色のれんがにはめた花模様" },
+    ],
+    tip: {
+      ko: "평일 9~21시, 토·일 9~19시. 월요일과 1월 1일·설날·추석은 쉬어요. 도서관이니 사진은 조용히, 책 읽는 분은 찍지 않기.",
+      en: "Weekdays 9:00–21:00, weekends 9:00–19:00. Closed Mondays, Jan 1, Seollal and Chuseok. It is a working library: keep quiet and don't photograph readers.",
+      zh: "平日9–21点，周末9–19点。周一、元旦、春节、中秋休馆。这里是图书馆，请安静拍照，不要拍摄读者。",
+      ja: "平日9〜21時、土日9〜19時。月曜・1月1日・旧正月・秋夕は休館。図書館なので撮影は静かに、読書中の人は写さないで。",
+    },
+  },
   yundongju: {
     story: {
       ko: "시인 윤동주(1917–1945)를 기리는 문학관이에요. 연희전문학교 시절 근처 누상동에 하숙하며 인왕산에 올라 시를 다듬었어요. 버려진 수도가압장과 물탱크를 고쳐 2012년 문을 열었어요.",
