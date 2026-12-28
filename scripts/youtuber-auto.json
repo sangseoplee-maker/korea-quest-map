@@ -8,9 +8,9 @@
    "ch": "UCl23-Cci_SMqyGXE1T_LYUg",
    "ok": true,
    "checked": "2026-12-28",
-   "videos": 416,
+   "videos": 408,
    "searches": "73/78",
-   "shopsSeen": 171,
+   "shopsSeen": 173,
    "skippedAds": 5,
    "skippedClosed": 0,
    "lastVideo": {
@@ -32,8 +32,8 @@
    "ch": "UCfpaSruWW3S4dibonKXENjA",
    "ok": true,
    "checked": "2026-12-28",
-   "videos": 537,
-   "searches": "67/77",
+   "videos": 556,
+   "searches": "68/77",
    "shopsSeen": 0,
    "skippedAds": 67,
    "skippedClosed": 0,
@@ -51,11 +51,11 @@
    "ch": "UC1oXmhvYHVI2bApphh3IzuQ",
    "ok": true,
    "checked": "2026-12-28",
-   "videos": 468,
-   "searches": "73/77",
+   "videos": 452,
+   "searches": "72/77",
    "shopsSeen": 0,
-   "skippedAds": 218,
-   "skippedClosed": 3,
+   "skippedAds": 212,
+   "skippedClosed": 2,
    "lastVideo": {
     "id": "Du_MvChat5o",
     "d": "2026-12-27",
@@ -70,10 +70,10 @@
    "ch": "UCoLPofyAZuuq6v4EWrWRguw",
    "ok": true,
    "checked": "2026-12-28",
-   "videos": 457,
+   "videos": 451,
    "searches": "75/77",
-   "shopsSeen": 146,
-   "skippedAds": 24,
+   "shopsSeen": 149,
+   "skippedAds": 25,
    "skippedClosed": 3,
    "lastVideo": {
     "id": "V6wb-fpX7Ss",
@@ -86,7 +86,7 @@
     "t": "요새 가장 핫한 대방어 맛집?? 이틀 연속으로 가서 겨우 먹고 왔습니다.. (+웨이팅 정보)",
     "n": "숙성회 화도"
    },
-   "items": 148
+   "items": 149
   },
   "ttogan": {
    "name": "또간집 · 풍자",
@@ -94,7 +94,7 @@
    "ch": "UC4ZA57iJrf73bJlApKFeLRw",
    "ok": true,
    "checked": "2026-12-28",
-   "videos": 399,
+   "videos": 388,
    "searches": "76/77",
    "shopsSeen": 0,
    "skippedAds": 2,
@@ -113,10 +113,10 @@
    "ch": "UCmJEpV4hLzGWLU5rrdOHMhQ",
    "ok": true,
    "checked": "2026-12-28",
-   "videos": 443,
-   "searches": "74/77",
+   "videos": 432,
+   "searches": "73/77",
    "shopsSeen": 0,
-   "skippedAds": 362,
+   "skippedAds": 353,
    "skippedClosed": 0,
    "lastVideo": {
     "id": "EBw29qN60sk",
@@ -132,10 +132,10 @@
    "ch": "UCA6KBBX8cLwYZNepxlE_7SA",
    "ok": true,
    "checked": "2026-12-28",
-   "videos": 538,
-   "searches": "69/77",
+   "videos": 521,
+   "searches": "70/77",
    "shopsSeen": 1,
-   "skippedAds": 26,
+   "skippedAds": 21,
    "skippedClosed": 0,
    "lastVideo": {
     "id": "q0lWMZBzhkE",
@@ -151,10 +151,10 @@
    "ch": "UC-x55HF1-IilhxZOzwJm7JA",
    "ok": true,
    "checked": "2026-12-28",
-   "videos": 281,
-   "searches": "63/77",
+   "videos": 280,
+   "searches": "62/77",
    "shopsSeen": 0,
-   "skippedAds": 0,
+   "skippedAds": 1,
    "skippedClosed": 2,
    "lastVideo": {
     "id": "jl5Gg_jcJpo",
@@ -170,10 +170,10 @@
    "ch": "UCaKQ7_GT0k8u_sL0nE2tgkA",
    "ok": true,
    "checked": "2026-12-28",
-   "videos": 405,
+   "videos": 401,
    "searches": "74/77",
    "shopsSeen": 1,
-   "skippedAds": 102,
+   "skippedAds": 91,
    "skippedClosed": 0,
    "lastVideo": {
     "id": "kzcViPcQPAg",
@@ -189,9 +189,9 @@
    "ch": "UCQA89gPDjJ-1M1o9bwdGF-g",
    "ok": true,
    "checked": "2026-12-28",
-   "videos": 857,
+   "videos": 858,
    "searches": "76/77",
-   "shopsSeen": 224,
+   "shopsSeen": 234,
    "skippedAds": 0,
    "skippedClosed": 1,
    "lastVideo": {
@@ -213,11 +213,11 @@
    "ch": "UCqVjsRNWQM-ZBl27Pp8qI5g",
    "ok": true,
    "checked": "2026-12-28",
-   "videos": 380,
+   "videos": 378,
    "searches": "35/40",
-   "shopsSeen": 227,
-   "skippedAds": 10,
-   "skippedClosed": 28,
+   "shopsSeen": 233,
+   "skippedAds": 3,
+   "skippedClosed": 27,
    "lastVideo": {
     "id": "RrtxR8MYAL4",
     "d": "2026-12-23",
@@ -229,7 +229,7 @@
     "t": "이 모든게 다 나오는 32년 된 로컬 횟집",
     "n": "금호횟집"
    },
-   "items": 257
+   "items": 270
   },
   "hoontae": {
    "name": "섬마을훈태",
@@ -237,8 +237,8 @@
    "ch": "UCkBoDzncl64EZ-Ggh4g5pCw",
    "ok": true,
    "checked": "2026-12-28",
-   "videos": 337,
-   "searches": "70/77",
+   "videos": 348,
+   "searches": "73/77",
    "shopsSeen": 3,
    "skippedAds": 1,
    "skippedClosed": 2,
@@ -261,9 +261,9 @@
    "ch": "UCAoyR-sL6B0S93AMR-HVTvg",
    "ok": true,
    "checked": "2026-12-28",
-   "videos": 428,
-   "searches": "67/77",
-   "shopsSeen": 102,
+   "videos": 411,
+   "searches": "66/77",
+   "shopsSeen": 99,
    "skippedAds": 32,
    "skippedClosed": 1,
    "lastVideo": {
@@ -285,9 +285,9 @@
    "ch": "UCljC_51FZKtUBh7vn3yF-Og",
    "ok": true,
    "checked": "2026-12-28",
-   "videos": 147,
+   "videos": 144,
    "searches": "57/77",
-   "shopsSeen": 72,
+   "shopsSeen": 66,
    "skippedAds": 0,
    "skippedClosed": 0,
    "lastVideo": {
@@ -1360,6 +1360,19 @@
   },
   {
    "c": "chureup",
+   "n": "고성댁",
+   "city": "busan",
+   "v": [
+    {
+     "id": "l90t8ZDH_QE",
+     "t": "부산의 어르신들이 이 솥밥집에 줄을 서는 이유",
+     "d": "2026-09"
+    }
+   ],
+   "near": "수영동"
+  },
+  {
+   "c": "chureup",
    "n": "고성범연탄구이 광안본점",
    "city": "busan",
    "v": [
@@ -1514,6 +1527,19 @@
     }
    ],
    "a": "부산 부산진구 새싹로29번길 12",
+   "near": "서면"
+  },
+  {
+   "c": "chureup",
+   "n": "금호횟집",
+   "city": "busan",
+   "v": [
+    {
+     "id": "RrtxR8MYAL4",
+     "t": "이 모든게 다 나오는 32년 된 로컬 횟집",
+     "d": "2026-12"
+    }
+   ],
    "near": "서면"
   },
   {
@@ -2025,6 +2051,19 @@
   },
   {
    "c": "chureup",
+   "n": "레썽스",
+   "city": "busan",
+   "v": [
+    {
+     "id": "vcjyZ4b2VyM",
+     "t": "부산 2년 연속 미슐랭 셀렉티드 프렌치 레썽스 런치 코스",
+     "d": "2026-01"
+    }
+   ],
+   "near": "남천동"
+  },
+  {
+   "c": "chureup",
    "n": "로얄분식",
    "city": "busan",
    "v": [
@@ -2090,6 +2129,32 @@
   },
   {
    "c": "chureup",
+   "n": "마산집 돼지국밥",
+   "city": "busan",
+   "v": [
+    {
+     "id": "VFKjX2VP96M",
+     "t": "부산에서 유일하게 갈비수육을 파는 60년 된 돼지국밥집",
+     "d": "2024-12"
+    }
+   ],
+   "near": "서대신동"
+  },
+  {
+   "c": "chureup",
+   "n": "마성대구뽈찜",
+   "city": "busan",
+   "v": [
+    {
+     "id": "4Zh-dSVjR8Y",
+     "t": "불향 나는 간짜장인줄 알았던 것",
+     "d": "2026-10"
+    }
+   ],
+   "near": "대연동"
+  },
+  {
+   "c": "chureup",
    "n": "마을회관",
    "city": "busan",
    "v": [
@@ -2100,6 +2165,19 @@
     }
    ],
    "a": "부산 남구 황령대로492번길 32",
+   "near": "대연동"
+  },
+  {
+   "c": "chureup",
+   "n": "마을회관",
+   "city": "busan",
+   "v": [
+    {
+     "id": "QZkt4JGZzzs",
+     "t": "밥 무한리필 김치찌개를 6천원대에 먹는 방법",
+     "d": "2026-09"
+    }
+   ],
    "near": "대연동"
   },
   {
@@ -2245,6 +2323,19 @@
     }
    ],
    "near": "우동"
+  },
+  {
+   "c": "chureup",
+   "n": "문창식갈비탕",
+   "city": "busan",
+   "v": [
+    {
+     "id": "soirnJFrHaM",
+     "t": "갈비탕을 먹다가 무서움을 느꼈습니다. 츄릅로드",
+     "d": "2020-12"
+    }
+   ],
+   "near": "온천동"
   },
   {
    "c": "chureup",
@@ -2440,6 +2531,19 @@
     }
    ],
    "near": "연산동"
+  },
+  {
+   "c": "chureup",
+   "n": "백번간바지",
+   "city": "busan",
+   "v": [
+    {
+     "id": "QWY3eNslYn0",
+     "t": "33년 된 부산의 돼지 간바지 집",
+     "d": "2026-10"
+    }
+   ],
+   "near": "사직동"
   },
   {
    "c": "chureup",
@@ -2861,6 +2965,19 @@
   },
   {
    "c": "chureup",
+   "n": "소문난 초량 할매 쭈꾸미 온천장 본점",
+   "city": "busan",
+   "v": [
+    {
+     "id": "EkI6Rs8NHto",
+     "t": "낙곱새의 도시 부산에 사는 사람도 추구미가 쭈꾸미 (+ 2차 수제 맥주)",
+     "d": "2026-12"
+    }
+   ],
+   "near": "부곡동"
+  },
+  {
+   "c": "chureup",
    "n": "소밋공원",
    "city": "busan",
    "v": [
@@ -3001,6 +3118,19 @@
     }
    ],
    "near": "초량동"
+  },
+  {
+   "c": "chureup",
+   "n": "순천친정집",
+   "city": "busan",
+   "v": [
+    {
+     "id": "t3IxP1Ri_0w",
+     "t": "두분이세요? 아니용 두명같은 한명입니다.",
+     "d": "2026-11"
+    }
+   ],
+   "near": "거제동"
   },
   {
    "c": "chureup",
@@ -3200,6 +3330,19 @@
   },
   {
    "c": "chureup",
+   "n": "언양불고기 부산집",
+   "city": "busan",
+   "v": [
+    {
+     "id": "IlnkWyXExHQ",
+     "t": "부산불꽃축제 BTS 미쉐린 언양불고기 렛츠고 (내돈내산)",
+     "d": "2026-11"
+    }
+   ],
+   "near": "광안리"
+  },
+  {
+   "c": "chureup",
    "n": "엄용백 돼지국밥",
    "city": "busan",
    "v": [
@@ -3353,6 +3496,19 @@
     }
    ],
    "near": "문현동"
+  },
+  {
+   "c": "chureup",
+   "n": "오륙도횟집",
+   "city": "busan",
+   "v": [
+    {
+     "id": "R5wjmPO-Pb4",
+     "t": "14첩이 깔리는 부산 로컬 시장 횟집",
+     "d": "2026-10"
+    }
+   ],
+   "near": "영선동"
   },
   {
    "c": "chureup",
@@ -4510,6 +4666,19 @@
     }
    ],
    "near": "봉래동"
+  },
+  {
+   "c": "chureup",
+   "n": "화지한우식육식당",
+   "city": "busan",
+   "v": [
+    {
+     "id": "mgDP1wCAX8Y",
+     "t": "이곳이 인생 한우집인 이유",
+     "d": "2026-10"
+    }
+   ],
+   "near": "양정동"
   },
   {
    "c": "chureup",
@@ -7392,6 +7561,19 @@
     }
    ],
    "a": "서울 광진구 아차산로 225 5층"
+  },
+  {
+   "c": "hoesarang",
+   "n": "쿠지라",
+   "city": "seoul",
+   "v": [
+    {
+     "id": "tAjyWaOdPQA",
+     "t": "이 가격에 이렇게 준다고요?? 음식에 진심인 숙성회 전문점에 다녀왔습니다!",
+     "d": "2023-12"
+    }
+   ],
+   "a": "서울 양천구 오목로48길 10 1층"
   },
   {
    "c": "hoesarang",
