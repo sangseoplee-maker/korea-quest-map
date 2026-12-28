@@ -224,7 +224,8 @@ vec2 ribs(float x){ float h = abs(sin(3.1416 * x / 0.0056)); return vec2(sqrt(h)
 const PAR = "const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight";
 const ARG = "directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight";
 
-const UP = new THREE.Vector3(0, 1, 0);
+const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1), SIDE = new THREE.Vector3(1, 0, 0), V1 = new THREE.Vector3(), Q1 = new THREE.Quaternion();
+const PIVOT = 0.98; // 몸을 눕힐 때 축이 되는 엉덩이 높이
 interface Uni {
   [k: string]: THREE.IUniform;
 }
@@ -645,11 +646,21 @@ export class Human {
     this.group.name = "me";
   }
 
+  /** 나는 동안 걸음 셈에 넘기는 제자리 */
+  private still: GaitIn | null = null;
   /** sun: 해 쪽 (세계) */
   update(dt: number, p: GaitIn & { hide?: boolean; air?: Air | null }, ground: (x: number, z: number) => number, umbrella: boolean, sun: THREE.Vector3) {
-    const g = this.gait, B = BONE;
+    const g = this.gait, B = BONE, root = p.air?.root;
     g.dip = p.air?.dip ?? 0;
-    g.update(dt, p, ground, umbrella);
+    if (root) {
+      // 나는 동안: 걸음 셈은 제자리에 가만히 선 것으로 (빠르게 옮겨 가도 다리를 휘젓지 않게)
+      const q = (this.still ??= { x: p.x, y: p.y, z: p.z, face: p.face });
+      g.update(dt, q, () => q.y, umbrella);
+      g.sway.add(p.air!.wind!).clampLength(0, 0.16);
+    } else {
+      this.still = null;
+      g.update(dt, p, ground, umbrella);
+    }
     if (p.air) fly(g, p.air, p, umbrella);
     for (let i = 0; i < this.bones.length; i++) {
       this.bones[i].position.copy(g.pos[i]);
@@ -657,9 +668,15 @@ export class Human {
     }
     [B.thighL, B.shinL, B.footL, B.thighR, B.shinR, B.footR].forEach((b, i) => this.legs[i].copy(g.pos[b]));
     this.u.uBlink.value = this.lid + (1 - this.lid) * g.blink; // 편하게 뜬 눈: 윗눈꺼풀이 눈동자 위를 살짝 덮음
-    (this.u.uSunL.value as THREE.Vector3).copy(sun).applyAxisAngle(UP, -p.face);
+    // 몸 전체 기울기: 엉덩이 높이를 축으로 (나는 동안)
+    const q = this.group.quaternion.setFromAxisAngle(UP, p.face);
     this.group.position.set(p.x, p.y, p.z);
-    this.group.rotation.y = p.face;
+    if (root) {
+      q.multiply(Q1.setFromAxisAngle(FWD, root.roll)).multiply(Q1.setFromAxisAngle(SIDE, root.pitch));
+      this.group.position.y += PIVOT;
+      this.group.position.sub(V1.set(0, PIVOT, 0).applyQuaternion(q));
+    }
+    (this.u.uSunL.value as THREE.Vector3).copy(sun).applyQuaternion(Q1.copy(q).invert());
     this.group.visible = !p.hide;
   }
   /** 등에 배낭을 멨는지 (쿠폰을 어깨 너머로 넣음) */

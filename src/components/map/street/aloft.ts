@@ -35,11 +35,19 @@ export class Aloft {
   private s: Solid | null = null;
   private next: Solid | null = null;
   constructor(private h: AloftHost) {}
+  /** 딛고 부딪히는 모형들 */
+  get roots() {
+    return this.h.roots();
+  }
+  private up = UP;
 
-  /** 둘레를 ms만큼 담음. 다 담겨 있으면 true */
-  keep(x: number, z: number, ms: number) {
-    const s = this.s;
-    if (!this.next && (!s || Math.hypot(s.x - x, s.z - z) > AWAY)) this.next = new Solid(this.h.roots(), x, z, R, (m) => this.h.kind(m), (a, b) => this.h.land(a, b), UP);
+  /** 둘레를 ms만큼 담음. 다 담겨 있으면 true. y = 지금 발 높이 (높은 탑 위면 거기까지 담음) */
+  keep(x: number, z: number, ms: number, y = -Infinity) {
+    const s = this.s, up = Math.max(UP, Math.ceil((y - this.h.land(x, z)) / 25) * 25 + 12);
+    if (!this.next && (!s || Math.hypot(s.x - x, s.z - z) > AWAY || up > this.up)) {
+      this.next = new Solid(this.h.roots(), x, z, R, (m) => this.h.kind(m), (a, b) => this.h.land(a, b), up);
+      this.up = up;
+    }
     if (this.next?.work(ms)) {
       this.s = this.next;
       this.next = null;
@@ -51,6 +59,7 @@ export class Aloft {
     return !!this.s && Math.hypot(this.s.x - x, this.s.z - z) < R - 14;
   }
   drop() {
+    this.up = UP;
     this.s = this.next = null;
   }
 
