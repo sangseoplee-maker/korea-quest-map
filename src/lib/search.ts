@@ -5,12 +5,13 @@ import type { Locale } from "./i18n";
 import { FOOD_STREET } from "@/data/foodStreet.mjs";
 import { FOOD_STREETS, streetArea } from "./foodStreets";
 import { LIVE_ICON, type LiveVenue } from "./liveVenues";
+import { isCafeKind, kindIcon, type FoodKinds } from "./foodKind";
 
 /**
  * 통합 검색: 지역 · 꼭 가볼 곳 · 공연장·미술관 · 공연·전시·축제 · 관광공사 장소 · 가맹점
  * 4개 언어 이름을 모두 보고, 한글 초성(ㄱㅂㄱ → 경복궁)도 찾음. 모두 기기 안에서 검색 (서버 호출 없음).
  */
-export type HitKind = "area" | "place" | "venue" | "event" | "tour" | "shop";
+export type HitKind = "area" | "place" | "venue" | "event" | "tour" | "shop" | "eat";
 type Names = Partial<Record<Locale, string>>;
 
 export interface Entry {
@@ -25,6 +26,7 @@ export interface Entry {
   icon: string;
   cat?: Category;
   boost: number;
+  fk?: string[]; // 요리 종류
   norm: string; // 검색용으로 다듬은 이름들
   cho: string; // 한글 초성
 }
@@ -46,6 +48,17 @@ export interface ShopLite {
   name: Names;
   icon: string;
   cat: Category;
+}
+
+/** 관광공사 밖의 식당·카페 (OSM·상가정보·미쉐린·방문할 가치·유튜버) */
+export interface EatLite {
+  id: string; // 지도 핀 id
+  area: string;
+  lat: number;
+  lon: number;
+  n: Names;
+  a?: string;
+  cat: "food" | "cafe";
 }
 
 export const norm = (s: string) =>
@@ -71,7 +84,7 @@ function entry(e: Omit<Entry, "norm" | "cho">): Entry {
 }
 
 /** 검색 대상 만들기 (관광공사 장소는 지역별 파일을 다 읽은 뒤 넘김) */
-export function buildIndex(tour: Record<string, TourLite[]>, events: CultureEvent[], shops: ShopLite[], today: string, live: LiveVenue[] = []): Entry[] {
+export function buildIndex(tour: Record<string, TourLite[]>, events: CultureEvent[], shops: ShopLite[], today: string, live: LiveVenue[] = [], eats: EatLite[] = [], kinds: FoodKinds = {}): Entry[] {
   const out: Entry[] = [];
   const areaName = new Map(AREAS.map((a) => [a.id, a.name as Names]));
   for (const a of AREAS) {
@@ -81,7 +94,7 @@ export function buildIndex(tour: Record<string, TourLite[]>, events: CultureEven
   const curated = new Set<string>();
   for (const p of PLACES) {
     curated.add(p.id);
-    out.push(entry({ key: `p-${p.id}`, kind: "place", id: p.id, area: p.area, lat: p.lat, lon: p.lon, names: p.name, sub: areaName.get(p.area), icon: p.tier === 1 ? "⭐" : CAT_ICON[p.cat], cat: p.cat, boost: p.tier === 1 ? 30 : p.tier === 2 ? 20 : 12 }));
+    out.push(entry({ key: `p-${p.id}`, kind: "place", id: p.id, area: p.area, lat: p.lat, lon: p.lon, names: p.name, sub: areaName.get(p.area), icon: p.tier === 1 ? "⭐" : kinds[p.id] ? kindIcon(kinds[p.id][0]) : CAT_ICON[p.cat], cat: p.cat, fk: kinds[p.id], boost: p.tier === 1 ? 30 : p.tier === 2 ? 20 : 12 }));
   }
   for (const f of FOOD_STREETS) {
     const a = streetArea(f) ?? "";
@@ -110,9 +123,24 @@ export function buildIndex(tour: Record<string, TourLite[]>, events: CultureEven
       if ((t.n.ko && curatedNames.has(`${norm(t.n.ko)}@${area}`)) || streetTour.has(t.id)) continue;
       const nm = `${t.n.ko ?? ""} ${t.n.en ?? ""}`;
       const street = FOOD_STREET.test(nm);
-      const c: Category = street ? "food" : t.c === "food" && CAFE_NAME.test(nm) ? "cafe" : t.c;
-      out.push(entry({ key: `t-${t.id}`, kind: "tour", id: t.id, area, lat: t.lat, lon: t.lon, names: t.n, sub: t.a, icon: CAT_ICON[c], cat: c, boost: street && c !== t.c ? 10 : 0 }));
+      const fk = t.c === "food" || t.c === "cafe" ? kinds[t.id] : undefined;
+      const c: Category = street ? "food" : fk ? (isCafeKind(fk[0]) ? "cafe" : "food") : t.c === "food" && CAFE_NAME.test(nm) ? "cafe" : t.c;
+      out.push(entry({ key: `t-${t.id}`, kind: "tour", id: t.id, area, lat: t.lat, lon: t.lon, names: t.n, sub: t.a, icon: fk && !street ? kindIcon(fk[0]) : CAT_ICON[c], cat: c, fk, boost: street && c !== t.c ? 10 : 0 }));
     }
+  }
+  // 식당·카페: 같은 이름이 80m 안에 이미 있으면(관광공사·큐레이션·앞의 명단) 하나로
+  const spots = new Map<string, Entry[]>();
+  const mark = (e: Entry) => {
+    for (const k of new Set([norm(e.names.ko ?? ""), norm(e.names.en ?? "")])) if (k) spots.set(k, [...(spots.get(k) ?? []), e]);
+  };
+  if (eats.length) out.forEach((e) => (e.kind === "place" || e.kind === "tour") && mark(e));
+  for (const t of eats) {
+    const twin = (spots.get(norm(t.n.ko ?? "")) ?? spots.get(norm(t.n.en ?? "")))?.find((e) => Math.hypot((e.lon - t.lon) * 88300, (e.lat - t.lat) * 110540) < 80);
+    if (twin) continue;
+    const fk = kinds[t.id] ?? kinds[t.id.replace(/^lp-/, "")];
+    const e = entry({ key: `k-${t.id}`, kind: "eat", id: t.id, area: t.area, lat: t.lat, lon: t.lon, names: t.n, sub: t.a ? { ko: t.a } : undefined, icon: fk ? kindIcon(fk[0]) : CAT_ICON[t.cat], cat: t.cat, fk, boost: 0 });
+    mark(e);
+    out.push(e);
   }
   // 공연장·라이브클럽·클럽 (관광공사에 같은 이름이 있으면 그쪽으로)
   const tourNames = new Set(Object.entries(tour).flatMap(([area, l]) => l.map((t) => `${norm(t.n.ko ?? "")}@${area}`)));
@@ -148,7 +176,7 @@ export function search(index: Entry[], q: string, area: string, limit = 40): Ent
     if (!s) continue;
     // 같은 이름·같은 자리(관광공사와 큐레이션이 겹침)는 하나만
     const dupKey = `${(e.names.ko ?? e.names.en ?? "").replace(/\s/g, "")}@${e.lat.toFixed(3)},${e.lon.toFixed(3)}`;
-    if (e.kind === "tour" && seen.has(dupKey)) continue;
+    if ((e.kind === "tour" || e.kind === "eat") && seen.has(dupKey)) continue;
     seen.add(dupKey);
     scored.push([e, s + e.boost + (e.area === area ? 8 : 0)]);
   }

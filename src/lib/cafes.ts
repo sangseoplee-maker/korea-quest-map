@@ -10,7 +10,7 @@ export interface OsmCafe {
   lon: number;
   addr?: string;
   web?: string;
-  bakery?: boolean;
+  cu?: string; // OSM shop·cuisine 또는 상가 업종 (요리 종류는 foodkinds.json)
 }
 
 const VER = process.env.NEXT_PUBLIC_BUILD_ID || "";

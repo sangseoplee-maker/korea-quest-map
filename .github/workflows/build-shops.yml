@@ -41,11 +41,14 @@ jobs:
         env:
           SHOPS_KEEP: /home/runner/shops
         run: node scripts/build-shops.mjs
+      - name: Sort food by cuisine and main dish
+        run: node scripts/build-foodkinds.mjs
       - name: Commit shops
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add scripts/shops-seen.json scripts/shops-closed.json scripts/shops-report.json
+          git add public/foodkinds.json scripts/foodkinds-report.json scripts/shops-kind.json
           if git diff --cached --quiet; then
             echo "변경 없음"
           else

@@ -38,6 +38,8 @@ jobs:
         timeout-minutes: 40
       - name: Locate youtuber restaurants
         run: node scripts/build-youtubers.mjs
+      - name: Sort food by cuisine and main dish
+        run: node scripts/build-foodkinds.mjs
       - name: Commit youtubers
         if: always()
         env:
@@ -46,6 +48,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for f in public/youtubers.json scripts/youtubers-report.json scripts/youtuber-auto.json scripts/youtubers-geocache.json; do [ -f "$f" ] && git add "$f"; done
+          git add public/foodkinds.json scripts/foodkinds-report.json scripts/shops-kind.json
           if git diff --cached --quiet; then
             echo "변경 없음"
           else

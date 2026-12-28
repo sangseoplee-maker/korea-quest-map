@@ -32,6 +32,7 @@ export interface TopIn {
   legacy?: { k: LegacyKind[] };
   local?: { p: number; c: number; loc: number };
   yt?: { v: unknown[] };
+  fk?: string[]; // 요리 종류를 알면 이름으로 짐작하지 않음
 }
 export interface WvLite {
   n: string;
@@ -120,7 +121,7 @@ export function rankTop(pins: TopIn[], wv: WvLite[]): Map<string, TopMark> {
     if (out.size >= MAX) break;
     // 같은 가게가 두 핀으로 있으면 한 번만
     if (seen.some((q) => twin(q, x.p))) continue;
-    const cafe = x.p.cat === "cafe" || CAFE_LIKE.test(x.p.nameKo);
+    const cafe = x.p.cat === "cafe" || (!x.p.fk && CAFE_LIKE.test(x.p.nameKo));
     if (cafe && cafes >= MAX_CAFE) continue;
     if (cafe) cafes++;
     seen.push(x.p);

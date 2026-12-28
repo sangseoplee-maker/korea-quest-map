@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * 식당·카페가 아직 하는지 확인 → scripts/shops-seen.json(영업을 확인한 곳), scripts/shops-closed.json(문 닫은 곳)
+ * 식당·카페가 아직 하는지 확인 → scripts/shops-seen.json(영업을 확인한 곳), scripts/shops-closed.json(문 닫은 곳),
+ *   scripts/shops-kind.json(찾은 가게의 업종 — 요리 분류 build-foodkinds가 씀)
  *
  * - 소상공인시장진흥공단 상가(상권)정보(공공데이터포털 15083033, 분기마다 새 파일, 활용 신청·키 없음)와 우리 지도 가게를
  *   같은 주소나 150m 안의 비슷한 이름으로 맞춰 봄
@@ -15,7 +16,7 @@
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { distM, inBox, SHOPS_SRC, tryShops } from "./lib/shops.mjs";
+import { distM, inBox, saveShopKinds, SHOPS_SRC, tryShops } from "./lib/shops.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const json = async (f, d) => JSON.parse((await readFile(join(ROOT, f), "utf8").catch(() => "")) || JSON.stringify(d));
@@ -86,6 +87,8 @@ for (const [g, list] of Object.entries(groups)) {
 // 채운 곳(sh-)은 번호로 바로 앎
 const extra = [...groups.restaurants, ...groups.cafes].filter((p) => p.id.startsWith("sh-"));
 report.filled = { all: extra.length, gone: extra.filter((p) => !shops.ids.has(p.id.slice(3)) && !shops.near(p, 5).length).map((p) => p.n.ko) };
+// 찾은 가게의 업종 (요리 분류용)
+await saveShopKinds(Object.fromEntries([...Object.entries(ids), ...extra.map((p) => [p.id, p.id.slice(3)])].map(([id, no]) => [id, shops.ids.get(no)?.kind])), { fresh: true });
 report.far = [...groups.tour, ...groups.legacy].flatMap((p) => {
   const hit = ids[p.id] && shops.ids.get(ids[p.id]), d = hit ? distM(p, hit) : 0;
   return d > 200 ? [`${p.n.ko} → ${hit.n} ${Math.round(d)}m`] : [];

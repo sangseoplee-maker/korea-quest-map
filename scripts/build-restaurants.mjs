@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 import { lookup, translateMissing, translatorName } from "./translate.mjs";
 import { romanize } from "./romanize.mjs";
 import { CHAIN, NOT_FOOD } from "./lib/foodRules.mjs";
-import { closedIds, distM as metres, fillArea, foodPins, likeName, seenIds, SHOPS_SRC, tryShops } from "./lib/shops.mjs";
+import { closedIds, distM as metres, fillArea, foodPins, likeName, saveShopKinds, seenIds, SHOPS_SRC, tryShops } from "./lib/shops.mjs";
 import { PICK_NAMES, RESTAURANT_NAMES } from "../src/data/restaurantNames.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -92,11 +92,8 @@ const NOT_MEAL = /포차|호프|주점|노래|단란|유흥|펜션|민박|모텔
 const CUISINE = { 한식: "korean", 중식: "chinese", 일식: "japanese", 서양식: "western", 동남아시아: "asian" };
 const mealScore = (r) => (r.mid !== "한식" && r.mid !== "중식") || !(r.kind in MEAL) || CHAIN.test(r.n) || NOT_FOOD.test(r.n) || NOT_MEAL.test(r.n) || /\S점$/.test(r.n) ? -1 : MEAL[r.kind] + (LOCAL.test(r.n) ? 3 : 0);
 
-/** OSM cuisine 태그 → 앱에서 쓸 짧은 갈래 (첫 번째 값) */
-function cuisineOf(t) {
-  const c = String(t.cuisine || "").split(/[;,]/)[0].trim().toLowerCase();
-  return c || undefined;
-}
+/** OSM cuisine 태그 (셋까지) — 요리 분류는 scripts/build-foodkinds.mjs가 이름·업종과 함께 보고 정함 */
+const cuisineOf = (t) => String(t.cuisine || "").toLowerCase().split(/[;,]/).map((x) => x.trim()).filter(Boolean).slice(0, 3).join(";") || undefined;
 
 // 번역기가 없을 때: 흔한 말은 영어로, 나머지는 로마자 ("카페 달" → "Cafe Dal", "○○점" 지점 표시는 뺌)
 const WORDS = [[/식당/g, " Restaurant "], [/막국수/g, " Makguksu "], [/고기국수/g, " Gogi-guksu "], [/물회/g, " Mulhoe "], [/순두부/g, " Sundubu "], [/손두부|두부/g, " Tofu "], [/해장국/g, " Haejangguk "], [/생선구이/g, " Grilled Fish "], [/해물탕|해물/g, " Seafood "], [/장칼국수/g, " Jang-kalguksu "], [/흑돼지/g, " Black Pork "], [/밀면/g, " Milmyeon "], [/전복죽/g, " Abalone Porridge "], [/전복/g, " Abalone "], [/갈치/g, " Galchi "], [/회관/g, " Hoegwan "], [/가든/g, " Garden "], [/밥상/g, " Bapsang "], [/분식/g, " Bunsik "], [/한정식/g, " Hanjeongsik "], [/칼국수/g, " Kalguksu "], [/냉면/g, " Naengmyeon "], [/국수/g, " Noodles "], [/갈비/g, " Galbi "], [/삼겹살/g, " Samgyeopsal "], [/곱창/g, " Gopchang "], [/국밥/g, " Gukbap "], [/치킨/g, " Chicken "], [/김밥/g, " Gimbap "], [/떡볶이/g, " Tteokbokki "], [/만두/g, " Dumplings "], [/족발/g, " Jokbal "], [/보쌈/g, " Bossam "], [/횟집/g, " Sashimi "], [/초밥|스시/g, " Sushi "], [/돈까스|돈가스/g, " Tonkatsu "], [/라멘/g, " Ramen "], [/우동/g, " Udon "], [/반점/g, " Chinese Restaurant "], [/피자/g, " Pizza "], [/파스타/g, " Pasta "], [/버거/g, " Burger "]];
@@ -156,7 +153,7 @@ async function main() {
     const addr = t["addr:full"] || [t["addr:district"], t["addr:street"], t["addr:housenumber"]].filter(Boolean).join(" ");
     // 상가정보에 있으면 영업 중인 집 → 앞으로, OSM에 주소가 없으면 그 주소로
     const hit = shops?.find(p, [n.ko], addr);
-    cand.push({ id, area, n, lat: r6(p.lat), lon: r6(p.lon), addr: addr || hit?.road || undefined, cu: cuisineOf(t), ok: !!hit || (!shops && !!seen[id]), pick: id in PICKS || (hit?.id ?? seen[id]) in PICKS, s: score(t, n) + (hit || (!shops && seen[id]) ? 6 : 0) });
+    cand.push({ id, area, n, lat: r6(p.lat), lon: r6(p.lon), addr: addr || hit?.road || undefined, cu: cuisineOf(t), kind: hit?.kind, ok: !!hit || (!shops && !!seen[id]), pick: id in PICKS || (hit?.id ?? seen[id]) in PICKS, s: score(t, n) + (hit || (!shops && seen[id]) ? 6 : 0) });
   }
   // 같은 식당(노드·건물 둘 다 있음)은 하나만
   cand.sort((a, b) => b.s - a.s);
@@ -197,7 +194,7 @@ async function main() {
       twin.pick = true;
       twin.nm = { ...PICK_NAMES[name], ko: undefined };
     }
-    else if (areaOf(row) && !mine.some((c) => same([c.n.ko], c, row))) mine.push({ id: `sh-${id}`, area: areaOf(row), n: { ko: name }, nm: PICK_NAMES[name], lat: row.lat, lon: row.lon, addr: row.road || undefined, cu: row.cu ?? CUISINE[row.mid] });
+    else if (areaOf(row) && !mine.some((c) => same([c.n.ko], c, row))) mine.push({ id: `sh-${id}`, area: areaOf(row), n: { ko: name }, nm: PICK_NAMES[name], lat: row.lat, lon: row.lon, addr: row.road || undefined, cu: row.cu ?? CUISINE[row.mid], kind: row.kind });
   }
   report.picks.added = mine.length;
   for (const a of AREAS) {
@@ -215,7 +212,7 @@ async function main() {
     const have = [...out.map((c) => ({ names: [c.n.ko], lat: c.lat, lon: c.lon })), ...pins]; // 겹친 이웃 지역에서 이미 채운 곳도
     const count = out.filter((c) => !c.more && inBox(c, a.bbox)).length + pins.filter((x) => x.cat === "food" && inBox(x, a.bbox)).length;
     const fill = fillArea(shops, a, have, MIN_PER_AREA - count, mealScore);
-    out.push(...fill.map((r) => ({ id: `sh-${r.id}`, area: a.id, n: { ko: r.n }, lat: r.lat, lon: r.lon, addr: r.road || undefined, cu: r.mid === "중식" ? "chinese" : "korean" })));
+    out.push(...fill.map((r) => ({ id: `sh-${r.id}`, area: a.id, n: { ko: r.n }, lat: r.lat, lon: r.lon, addr: r.road || undefined, cu: r.mid === "중식" ? "chinese" : "korean", kind: r.kind })));
     if (fill.length) report.filled[a.id] = fill.map((r) => `${r.n} [${r.kind}] ${r.road}`);
   }
 
@@ -237,7 +234,8 @@ async function main() {
 
   for (const c of out) c.n.ko = c.nm?.ko ?? c.n.ko; // 상가정보에 어색하게 적힌 상호는 간판 이름으로
 
-  const clean = out.map(({ s, ok, pick, nm, more, ...c }) => {
+  if (shops) await saveShopKinds(Object.fromEntries(out.map((c) => [c.id, c.kind])));
+  const clean = out.map(({ s, ok, pick, nm, more, kind, ...c }) => {
     c.n = Object.fromEntries(Object.entries(c.n).filter(([, x]) => x));
     return Object.fromEntries(Object.entries(c).filter(([, x]) => x != null && x !== ""));
   });

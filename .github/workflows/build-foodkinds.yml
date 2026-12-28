@@ -1,0 +1,46 @@
+name: Build food kinds
+
+# 식당·카페를 나라 → 묶음 → 주요리로 나눔 (public/foodkinds.json, 인터넷을 쓰지 않아 몇 초).
+# 식당·카페를 바꾸는 작업들은 저마다 마지막에 같은 스크립트를 돌리므로, 여기서는 분류 규칙이 바뀔 때만
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/build-foodkinds.mjs
+      - scripts/lib/foodKinds.mjs
+      - src/data/foodDishes.mjs
+      - .github/workflows/build-foodkinds.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-foodkinds
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sort food by cuisine and main dish
+        run: node scripts/build-foodkinds.mjs
+      - name: Commit food kinds
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/foodkinds.json scripts/foodkinds-report.json scripts/shops-kind.json
+          if git diff --cached --quiet; then
+            echo "변경 없음"
+          else
+            git commit -m "먹거리 분류 갱신 (나라·주요리)"
+            for i in 1 2 3 4 5; do
+              (git pull --rebase -X theirs origin main || git rebase --abort) && git push && break
+              sleep $((i * 10))
+            done
+          fi

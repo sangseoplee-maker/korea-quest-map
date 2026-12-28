@@ -9,6 +9,7 @@ import type { AnyCourse } from "@/lib/courses";
 import { cgLevel, fetchCityLive, type CityItem } from "@/lib/cityLive";
 import { TALK_LANGS, talkSites, type TalkLang } from "@/lib/communities";
 import { eventPlace, eventTitle, isOn, loadEvents, realmLabel, todayKST, type CultureEvent } from "@/lib/events";
+import { kindSay, loadFoodKinds, type FoodKinds } from "@/lib/foodKind";
 import { LEGACY_NAME, LEGACY_ORDER, loadLegacy, type LegacySpot } from "@/lib/legacy";
 import { useLook } from "@/lib/look";
 import { careerSay, careerYears, loadMichelin, NO_MICHELIN, type MichelinData, type MichelinSpot } from "@/lib/michelin";
@@ -69,14 +70,14 @@ export default function InfoTab({
   const [events, setEvents] = useState<CultureEvent[] | null>(null);
   const [city, setCity] = useState<CityItem[]>([]);
   const [tour, setTour] = useState<{ area: string; list: TourPlace[] }>({ area: "", list: [] });
-  const [eat, setEat] = useState<{ leg: LegacySpot[]; mich: MichelinData }>({ leg: [], mich: NO_MICHELIN });
+  const [eat, setEat] = useState<{ leg: LegacySpot[]; mich: MichelinData; kinds: FoodKinds }>({ leg: [], mich: NO_MICHELIN, kinds: {} });
   const [pick, setPick] = useState<Pick>("sight");
   const [more, setMore] = useState("");
   useEffect(() => {
     void loadWeather().then(setWx);
     void loadEvents().then(setEvents);
     void fetchCityLive().then(setCity, () => {});
-    void Promise.all([loadLegacy(), loadMichelin()]).then(([a, b]) => setEat({ leg: a.items, mich: b }));
+    void Promise.all([loadLegacy(), loadMichelin(), loadFoodKinds()]).then(([a, b, kinds]) => setEat({ leg: a.items, mich: b, kinds }));
   }, []);
   useEffect(() => {
     void loadTourPlaces(getArea(area)).then((list) => setTour({ area, list }));
@@ -107,14 +108,19 @@ export default function InfoTab({
     const L = eat.leg.filter((x) => inBox(x, ar.bbox)), M = eat.mich.items.filter((x) => inBox(x, ar.bbox));
     const old = L.filter((x) => x.y).sort((a, b) => a.y! - b.y!);
     const nm = (n: { ko: string; en: string }) => (l === "ko" ? n.ko : n.en), cu = (c?: [string, string]) => (c ? (l === "ko" ? c[0].split("·").slice(0, 2).join(", ") : c[1]) : "");
+    // 명단에 요리가 적혀 있으면 그것, 없으면 요리 종류에서 (주요리 → 나라)
+    const dish = (x: LegacySpot | MichelinSpot) => {
+      const k = kindSay(eat.kinds[x.id], l);
+      return cu(x.cu) || (k ? (k.dishes.slice(0, 2).map((d) => d.name).join(l === "ko" || l === "en" ? ", " : "、") || k.name) : "");
+    };
     const f = (x: LegacySpot | MichelinSpot): Focus => ({ id: x.id, area, lat: x.lat, lon: x.lon, name: x.n.ko });
-    if (old.length >= 3) return { old: true, list: old.slice(0, 6).map((x) => ({ id: x.id, big: String(x.y), name: nm(x.n), sub: cu(x.cu), f: f(x) })) };
+    if (old.length >= 3) return { old: true, list: old.slice(0, 6).map((x) => ({ id: x.id, big: String(x.y), name: nm(x.n), sub: dish(x), f: f(x) })) };
     const rank = (x: LegacySpot) => Math.min(...x.k.map((k) => LEGACY_ORDER.indexOf(k)));
     return {
       old: false,
       list: [
-        ...M.sort((a, b) => b.g - a.g).map((x) => ({ id: x.id, big: x.g ? v.star(x.g) : v.bib, name: nm(x.n), sub: [cu(x.cu), careerSay(careerYears(x.h, eat.mich.years[x.city ?? "seoul"]), l)].filter(Boolean).join(l === "zh" ? "，" : l === "ja" ? "、" : ", "), f: f(x) })),
-        ...L.sort((a, b) => rank(a) - rank(b)).map((x) => ({ id: x.id, big: "", name: nm(x.n), sub: [LEGACY_NAME[[...x.k].sort((a, b) => LEGACY_ORDER.indexOf(a) - LEGACY_ORDER.indexOf(b))[0]][l], cu(x.cu)].filter(Boolean).join(", "), f: f(x) })),
+        ...M.sort((a, b) => b.g - a.g).map((x) => ({ id: x.id, big: x.g ? v.star(x.g) : v.bib, name: nm(x.n), sub: [dish(x), careerSay(careerYears(x.h, eat.mich.years[x.city ?? "seoul"]), l)].filter(Boolean).join(l === "zh" ? "，" : l === "ja" ? "、" : ", "), f: f(x) })),
+        ...L.sort((a, b) => rank(a) - rank(b)).map((x) => ({ id: x.id, big: "", name: nm(x.n), sub: [LEGACY_NAME[[...x.k].sort((a, b) => LEGACY_ORDER.indexOf(a) - LEGACY_ORDER.indexOf(b))[0]][l], dish(x)].filter(Boolean).join(", "), f: f(x) })),
       ].slice(0, 6),
     };
   }, [eat, ar.bbox, area, l, v]);

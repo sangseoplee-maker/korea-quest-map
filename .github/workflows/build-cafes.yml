@@ -44,11 +44,14 @@ jobs:
           DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
           GOOGLE_TRANSLATE_KEY: ${{ secrets.GOOGLE_TRANSLATE_KEY }}
         run: node scripts/build-cafes.mjs
+      - name: Sort food by cuisine and main dish
+        run: node scripts/build-foodkinds.mjs
       - name: Commit cafes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for f in public/cafes.json scripts/cafes-report.json scripts/translations.json; do if [ -e "$f" ]; then git add "$f"; fi; done
+          git add public/foodkinds.json scripts/foodkinds-report.json scripts/shops-kind.json
           if git diff --cached --quiet; then
             echo "변경 없음"
           else

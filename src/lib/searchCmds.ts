@@ -8,6 +8,8 @@ import type { Locale } from "./i18n";
 export interface SearchAct {
   cat?: string; // 지도 칩 (QuestMap CatFilter)
   sub?: string; // 세부 칩
+  kind?: string; // 요리 종류 (lib/foodKind)
+  area?: string; // 이 지역으로 옮겨서
   panel?: "events" | "hot" | "report";
   gtop?: boolean; // 구글 평점 맛집 패널
   yt?: boolean; // 유튜버 맛집 목록 패널
@@ -127,9 +129,9 @@ export const SEARCH_CMDS: SearchCmd[] = [
     go: { panel: "report" },
   },
   {
-    id: "cafe", icon: "☕", words: W("카페|커피|디저트|베이커리|빵집|cafes?|coffee|dessert|bakery|咖啡|甜品|カフェ|コーヒー"),
+    id: "cafe", icon: "☕", words: W("카페|커피|디저트|베이커리|빵집|cafes?|coffee|desserts?|bakery|咖啡|甜品|カフェ|コーヒー|スイーツ"),
     label: { ko: "카페", en: "Cafés", zh: "咖啡馆", ja: "カフェ" },
-    act: { ko: "카페만 지도에 보기", en: "Show only cafés on the map", zh: "地图上只看咖啡馆", ja: "カフェだけ地図に表示" },
+    act: { ko: "카페·디저트만 지도에 보기", en: "Show only cafés & desserts on the map", zh: "地图上只看咖啡·甜品", ja: "カフェ・スイーツだけ地図に表示" },
     go: { cat: "cafe" },
   },
   {

@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
- * 카페 모으기 (OpenStreetMap) → public/cafes.json  (지도 '☕ 카페' 칩)
+ * 카페·찻집·베이커리·디저트 모으기 (OpenStreetMap) → public/cafes.json  (지도 '☕ 카페·디저트' 칩)
  *
- * - 지역(src/data/areas.json) 안의 amenity=cafe, 빵집(shop=bakery·pastry) 중 이름 있는 곳
+ * - 지역(src/data/areas.json) 안의 카페(amenity=cafe), 빵집(shop=bakery·pastry), 디저트(amenity=ice_cream, shop=confectionery·chocolate) 중 이름 있는 곳
+ * - 갈래(커피·찻집 / 베이커리 / 디저트)는 이름·태그·상가정보 업종으로 나누고(scripts/lib/foodKinds.mjs), 갈래마다 따로 상한·채우기(LINES)
  * - 프랜차이즈·스터디카페·키즈카페 같은 곳은 빼고, 외국어 이름·웹사이트·영업시간이 있는 곳을 앞으로
- * - 지역마다 MAX_PER_AREA곳까지 (지도가 카페로 덮이지 않게)
+ * - 지역마다 갈래별 상한까지 (지도가 카페로 덮이지 않게)
  * - 영어·중국어·일본어 이름이 없으면 번역(scripts/translate.mjs: DeepL → Google), 지난 결과는 다시 번역하지 않음
  * - 영업 확인: 소상공인시장진흥공단 상가정보(scripts/lib/shops.mjs)에 있는 집을 앞으로, 문 닫은 곳(scripts/shops-closed.json)은 뺌
- * - 카페 핀이 MIN_PER_AREA곳이 안 되는 지역은 상가정보에서 채움 (id가 sh- 로 시작, 체인·무인 카페 뺌)
+ * - 핀이 갈래별 최소 수가 안 되는 지역은 상가정보에서 채움 (id가 sh- 로 시작, 체인·무인 가게 뺌)
  * OpenStreetMap 데이터는 ODbL — 앱 카드에 출처(OpenStreetMap 기여자)를 표시.
  *
  *   node scripts/build-cafes.mjs
@@ -18,7 +19,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lookup, translateMissing, translatorName } from "./translate.mjs";
 import { romanize } from "./romanize.mjs";
-import { closedIds, fillArea, foodPins, seenIds, SHOPS_SRC, tryShops } from "./lib/shops.mjs";
+import { closedIds, fillArea, foodPins, saveShopKinds, seenIds, SHOPS_SRC, tryShops } from "./lib/shops.mjs";
+import { foodKinds, groupOf } from "./lib/foodKinds.mjs";
 import { CAFE_NAMES } from "../src/data/cafeNames.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -26,8 +28,9 @@ const OUT = join(ROOT, "public", "cafes.json");
 const AREAS = JSON.parse(await readFile(join(ROOT, "src", "data", "areas.json"), "utf8"));
 const UA = "KoreaQuestMap/1.0 (+https://sangseoplee-maker.github.io/korea-quest-map/)";
 const INPUT = process.argv.includes("--input") ? process.argv[process.argv.indexOf("--input") + 1] : null;
-const MAX_PER_AREA = Number(process.env.CAFES_PER_AREA || 45);
-const MIN_PER_AREA = 10; // 관광공사 등 다른 카페 핀까지 합쳐서
+// 갈래마다 지역 상한과, 관광공사 등 다른 핀까지 합쳐 이만큼은 있게 채우는 수
+const LINES = { cafe: { max: 45, min: 10 }, bakery: { max: 15, min: 5 }, dessert: { max: 12, min: 3 } };
+const lineOf = (k) => (groupOf(k.split(",")[0]) === "bakery" ? "bakery" : groupOf(k.split(",")[0]) === "dessert" ? "dessert" : "cafe");
 const inBox = (p, [s, w, n, e]) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e;
 const areaOf = (p) => AREAS.find((a) => inBox(p, a.bbox))?.id;
 const distM = (a, b) => Math.hypot((a.lon - b.lon) * 88300, (a.lat - b.lat) * 110540);
@@ -63,7 +66,7 @@ async function osm() {
   if (INPUT) return JSON.parse(await readFile(INPUT, "utf8")).elements ?? [];
   const parts = AREAS.map(({ bbox: [s, w, n, e] }) => {
     const b = `(${s},${w},${n},${e})`;
-    return `nwr["amenity"="cafe"]["name"]${b};nwr["shop"~"^(bakery|pastry)$"]["name"]${b};`;
+    return `nwr["amenity"="cafe"]["name"]${b};nwr["amenity"="ice_cream"]["name"]${b};nwr["shop"~"^(bakery|pastry|confectionery|chocolate)$"]["name"]${b};`;
   }).join("");
   return overpass(`[out:json][timeout:180];(${parts});out center tags;`);
 }
@@ -82,7 +85,6 @@ function score(t, n) {
   if (t.opening_hours) s += 1;
   if (t["addr:street"] || t["addr:full"]) s += 1;
   if (t.cuisine === "coffee_shop" || /로스터|roaster|베이커리|bakery|티하우스|찻집|한옥/i.test(Object.values(n).join(" "))) s += 1;
-  if (t.amenity !== "cafe") s -= 1; // 빵집은 카페보다 조금 뒤로
   return s;
 }
 
@@ -101,7 +103,14 @@ function latinName(ko) {
 const CAFE_WORD = /카페|까페|커피|coffee|cafe|로스터|베이커리|제과|빵|찻집|다원|티하우스|디저트/i;
 const NICE = /로스터|베이커리|한옥|책방|서점|바다|오션|해변|등대|정원|갤러리|찻집|다원|공방|수제/;
 const NOT_NICE = /만화|무인|푸드|식품|유통|펜션|민박|호텔|모텔|리조트|휴게소|조합|법인|농장|학교|교회|병원|주유소|마트|편의|PC|당구|골프|노래|애견|키즈|스터디|케이터링|몰$|청소년|체험|쥬스|핫도그|스크린|(카페.*){2}/i;
-const cafeScore = (r) => (r.kind !== "카페" && r.kind !== "빵/도넛") || !CAFE_WORD.test(r.n) || CHAIN.test(r.n) || NOT_CAFE.test(r.n) || NOT_NICE.test(r.n) || /\S점$/.test(r.n.replace(/제과점$/, "")) ? -1 : 1 + (NICE.test(r.n) ? 2 : 0) + (r.kind === "카페" ? 1 : 0);
+const cafeScore = (r) => r.kind !== "카페" || lineOf(kindsOf(r)) !== "cafe" || !CAFE_WORD.test(r.n) || CHAIN.test(r.n) || NOT_CAFE.test(r.n) || NOT_NICE.test(r.n) || /\S점$/.test(r.n.replace(/제과점$/, "")) ? -1 : 1 + (NICE.test(r.n) ? 2 : 0);
+// 빵집·디저트로 채울 곳: 이름에 무엇을 파는지 적힌 곳만
+const BAKERY_WORD = /베이커리|브레드|제과|과자점|빵|블랑제|파티|바게[뜨트]|베이글|식빵|도[넛너]|꽈배기|고로케|찐빵|만쥬|호두/;
+const DESSERT_WORD = /디저트|케이크|케익|마카롱|쿠키|타르트|와플|크레페|초콜릿|초콜렛|쇼콜라|젤라[또토]|아이스크림|빙수|떡|한과|약과|강정|오메기|푸딩|스콘|구움과자/;
+const SWEET_CHAIN = /빚은|나뚜루|하겐다즈|할인|무인|요거트아이스크림의|요아정|앤티앤|브레댄코|신라명과|잠바|떡볶이|떡갈비|떡국|닭강정|소떡|호떡|코끼리만[두쥬]|코코호도|못난이|쑥쑥이|본만쥬|복호두|크라운베이커리|아이스크림(천국|나라|마트|타임)|픽미픽미|응응스크림|더달달|담꾹|나무그늘|왕만두|찐빵.*만두|만두.*찐빵|공장|방앗간|배달|납품|주문/;
+const sweetScore = (line, word) => (r) => !["카페", "빵/도넛", "떡/한과", "아이스크림/빙수"].includes(r.kind) || lineOf(kindsOf(r)) !== line || !word.test(r.n) || CHAIN.test(r.n) || SWEET_CHAIN.test(r.n) || NOT_CAFE.test(r.n) || NOT_NICE.test(r.n) || (/\S점$/.test(r.n) && !/(제과|과자)점$/.test(r.n)) ? -1 : 1 + (NICE.test(r.n) ? 2 : 0) + (r.kind === "카페" ? 0 : 1);
+const SCORE = { cafe: cafeScore, bakery: sweetScore("bakery", BAKERY_WORD), dessert: sweetScore("dessert", DESSERT_WORD) };
+const kindsOf = (r) => foodKinds({ names: [r.n], shop: r.kind, cafe: true });
 
 async function main() {
   let prev = {};
@@ -150,7 +159,8 @@ async function main() {
     }
     const addr = t["addr:full"] || [t["addr:district"], t["addr:street"], t["addr:housenumber"]].filter(Boolean).join(" ");
     const hit = shops?.find(p, [n.ko], addr);
-    cand.push({ id, area, n, lat: r6(p.lat), lon: r6(p.lon), addr: addr || hit?.road || undefined, web: t.website || t["contact:website"] || undefined, bakery: t.amenity !== "cafe" || undefined, ok: !!hit || (!shops && !!seen[id]), s: score(t, n) + (hit || (!shops && seen[id]) ? 6 : 0) });
+    const cu = [t.shop || (t.amenity === "ice_cream" ? "ice_cream" : ""), ...String(t.cuisine || "").toLowerCase().split(/[;,]/)].map((x) => x.trim()).filter(Boolean).slice(0, 3).join(";") || undefined;
+    cand.push({ id, area, n, lat: r6(p.lat), lon: r6(p.lon), addr: addr || hit?.road || undefined, web: t.website || t["contact:website"] || undefined, cu, kind: hit?.kind, line: lineOf(foodKinds({ names: [n.ko, n.en].filter(Boolean), shop: hit?.kind, osm: cu, cafe: true })), ok: !!hit || (!shops && !!seen[id]), s: score(t, n) + (hit || (!shops && seen[id]) ? 6 : 0) });
   }
   // 같은 카페(노드·건물 둘 다 있음)는 하나만
   cand.sort((a, b) => b.s - a.s);
@@ -165,22 +175,23 @@ async function main() {
   // 지역마다 상한
   const out = [], pins = await foodPins();
   report.filled = {};
-  for (const a of AREAS) {
-    const list = kept.filter((c) => c.area === a.id);
-    report.dropped.cap += Math.max(0, list.length - MAX_PER_AREA);
-    const top = list.slice(0, MAX_PER_AREA);
+  for (const p of pins) if (p.cat === "cafe" || ["coffee", "tea", "bakery", "dessert"].includes(groupOf(p.k?.split(",")[0]))) p.line = lineOf(p.k ?? foodKinds({ names: p.names, cafe: true }));
+  for (const a of AREAS) for (const [line, { max, min }] of Object.entries(LINES)) {
+    const list = kept.filter((c) => c.area === a.id && c.line === line);
+    report.dropped.cap += Math.max(0, list.length - max);
+    const top = list.slice(0, max);
     out.push(...top);
     report.confirmed += top.filter((c) => c.ok).length;
     // 드문 지역 채우기 (상가정보를 못 받은 날은 지난번에 채운 곳 그대로)
     if (!shops) {
-      out.push(...(prev.cafes ?? []).filter((c) => c.id.startsWith("sh-") && c.area === a.id).map((c) => ({ ...c, n: { ko: c.n.ko } })));
+      out.push(...(prev.cafes ?? []).filter((c) => c.id.startsWith("sh-") && c.area === a.id && lineOf(foodKinds({ names: [c.n.ko], osm: c.cu ?? (c.bakery ? "bakery" : ""), cafe: true })) === line).map((c) => ({ ...c, n: { ko: c.n.ko }, line })));
       continue;
     }
     const have = [...out.map((c) => ({ names: [c.n.ko], lat: c.lat, lon: c.lon })), ...pins]; // 겹친 이웃 지역에서 이미 채운 곳도
-    const count = out.filter((c) => inBox(c, a.bbox)).length + pins.filter((x) => x.cat === "cafe" && inBox(x, a.bbox)).length;
-    const more = fillArea(shops, a, have, MIN_PER_AREA - count, cafeScore);
-    out.push(...more.map((r) => ({ id: `sh-${r.id}`, area: a.id, n: { ko: r.n }, lat: r.lat, lon: r.lon, addr: r.road || undefined, bakery: r.kind === "빵/도넛" || undefined })));
-    if (more.length) report.filled[a.id] = more.map((r) => `${r.n} [${r.kind}] ${r.road}`);
+    const count = [...out, ...pins].filter((c) => c.line === line && inBox(c, a.bbox)).length;
+    const more = fillArea(shops, a, have, min - count, SCORE[line]);
+    out.push(...more.map((r) => ({ id: `sh-${r.id}`, area: a.id, n: { ko: r.n }, lat: r.lat, lon: r.lon, addr: r.road || undefined, cu: { "빵/도넛": "bakery", "떡/한과": "confectionery", "아이스크림/빙수": "ice_cream" }[r.kind], kind: r.kind, line })));
+    if (more.length) report.filled[`${a.id} ${line}`] = more.map((r) => `${r.n} [${r.kind}] ${r.road}`);
   }
 
   // 외국어 이름: OSM → 직접 옮긴 이름(src/data/cafeNames.mjs) → 번역 저장소 → 번역기 → (영어만) 로마자
@@ -199,12 +210,14 @@ async function main() {
     }
   }
 
-  const clean = out.map(({ s, ok, ...c }) => {
+  if (shops) await saveShopKinds(Object.fromEntries(out.map((c) => [c.id, c.kind])));
+  const clean = out.map(({ s, ok, kind, line, ...c }) => {
     c.n = Object.fromEntries(Object.entries(c.n).filter(([, x]) => x));
     return Object.fromEntries(Object.entries(c).filter(([, x]) => x != null && x !== ""));
   });
   report.kept = clean.length;
   report.byArea = Object.fromEntries(AREAS.map((a) => [a.id, clean.filter((c) => c.area === a.id).length]));
+  report.lines = Object.fromEntries(Object.keys(LINES).map((l) => [l, out.filter((c) => c.line === l).length]));
   report.sample = Object.fromEntries(AREAS.map((a) => [a.id, clean.filter((c) => c.area === a.id).slice(0, 15).map((c) => `${c.n.ko} / ${c.n.en ?? "-"}`)]));
   console.log(JSON.stringify(report, null, 1));
   await writeFile(OUT, JSON.stringify({ v: 1, updated: new Date().toISOString().slice(0, 10), src: `OpenStreetMap contributors (ODbL), ${SHOPS_SRC}`, cafes: clean }));

@@ -4,7 +4,7 @@
  *  - 상호·업종·주소·좌표만 있고 폐업 표시는 없음 → 지난 분기에 있던 가게가 이번에 없으면 문 닫은 것으로 봄
  * 지역 네모(src/data/areas.json) 둘레의 '음식' 업종만 남김.
  */
-import { copyFile, mkdir, readFile, readdir, rm } from "node:fs/promises";
+import { copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -119,6 +119,13 @@ export const closedIds = async () => new Set(Object.keys((await read("shops-clos
 /** 지난번에 영업을 확인한 곳 { 장소 id: 상가업소번호 } */
 export const seenIds = async () => (await read("shops-seen.json", {})).ids ?? {};
 
+/** 우리 지도 가게의 상가정보 업종 { 장소 id: "돼지고기 구이/찜" } — 요리 분류(build-foodkinds)가 씀. 지난 것에 더함 */
+export async function saveShopKinds(kinds, { fresh = false } = {}) {
+  const all = { ...(fresh ? {} : await read("shops-kind.json", {})), ...kinds };
+  const rows = Object.entries(all).filter(([id, k]) => k && id !== "~").sort(([a], [b]) => (a < b ? -1 : 1));
+  await writeFile(join(HERE, "shops-kind.json"), `{\n${rows.map(([id, k]) => `${JSON.stringify(id)}:${JSON.stringify(k)}`).join(",\n")},\n"~":""\n}\n`);
+}
+
 /**
  * 수집기용: 받지 못하면 null (그때는 지난번에 확인한 것으로).
  * GitHub에서는 build-shops가 받은 파일을 SHOPS_KEEP 폴더(작업끼리 나눠 쓰는 캐시)에 두고, 식당·카페 수집기는 그것을 씀 —
@@ -173,10 +180,11 @@ export function fillArea(shops, area, have, need, score) {
   return out;
 }
 
-/** 우리 지도에 이미 있는 먹거리·카페 핀 (관광공사·미쉐린·방문할 가치·유튜버) → [{ names, lat, lon, cat }] */
+/** 우리 지도에 이미 있는 먹거리·카페 핀 (관광공사·미쉐린·방문할 가치·유튜버) → [{ names, lat, lon, cat, k 요리 분류 }] */
 export async function foodPins() {
   const out = [], pub = (f, d) => read(`../public/${f}`, d);
-  const add = (list, cat) => list.forEach((p) => out.push({ names: [p.n?.ko, p.n?.en].filter(Boolean), lat: p.lat, lon: p.lon, cat: p.cat ?? p.c ?? cat }));
+  const kinds = await pub("foodkinds.json", {});
+  const add = (list, cat) => list.forEach((p) => out.push({ names: [p.n?.ko, p.n?.en].filter(Boolean), lat: p.lat, lon: p.lon, cat: p.cat ?? p.c ?? cat, k: kinds[p.id] }));
   for (const f of (await readdir(join(HERE, "../public/places")).catch(() => [])).filter((x) => x.endsWith(".json"))) add((await pub(`places/${f}`, { places: [] })).places.filter((p) => p.c === "food" || p.c === "cafe"));
   for (const f of ["michelin", "legacy", "youtubers"]) add((await pub(`${f}.json`, { items: [] })).items, "food");
   return out;

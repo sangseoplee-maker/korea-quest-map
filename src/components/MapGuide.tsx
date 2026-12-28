@@ -30,7 +30,7 @@ const T: Record<Locale, Tx> = {
       { icon: "🎮", h: "여행을 게임처럼", p: ["장소에 가까이 가서 스탬프를 찍으면 XP가 쌓이고 레벨이 올라요", "지도 위 🎁 상자를 누르면 동네 가게 쿠폰", "언제든 오른쪽 위 ❓ 를 누르면 이 안내와 범례를 다시 볼 수 있어요"] },
     ],
     sec: { cats: "장소 핀 색깔 (분류)", marks: "핀에 붙는 표시", live: "🚦 실시간 혼잡 (서울시)", reports: "📣 여행자 실시간 제보", social: "👥 커뮤니티", venues: "🎤 홍대 공연장·클럽", etc: "그 밖의 표시", menu: "오른쪽 메뉴 버튼" },
-    marks: [["must", "꼭 가볼 곳 (금색 테두리·별)"], ["hot", "요즘 좋아요가 많은 인기 장소"], ["new", "최근 새로 생긴·등록된 곳"], ["step", "추천 코스를 고르면 도는 순서"], ["small", "작은 핀: 관광공사 장소 (확대하면 이름이 보여요)"], ["ended", "흐린 핀 '종료': 끝난 행사 (30일까지 표시)"], ["done", "⭐ 핀: 스탬프를 찍은 곳"]],
+    marks: [["must", "꼭 가볼 곳 (금색 테두리·별)"], ["hot", "요즘 좋아요가 많은 인기 장소"], ["new", "최근 새로 생긴·등록된 곳"], ["step", "추천 코스를 고르면 도는 순서"], ["eat", "먹거리 핀 그림은 요리 종류 (국밥·고기구이·초밥·빵 …)"], ["small", "작은 핀: 관광공사 장소 (확대하면 이름이 보여요)"], ["ended", "흐린 핀 '종료': 끝난 행사 (30일까지 표시)"], ["done", "⭐ 핀: 스탬프를 찍은 곳"]],
     live: ["여유", "보통", "약간 붐빔", "붐빔"], acc: "사고·집회 등 통제 있음",
     reports: [["🎸", "버스킹 중"], ["🎪", "팝업 스토어"], ["👥", "줄·인파 (색: 한산→붐빔)"], ["🚪", "영업 중/휴무 확인"]],
     social: [["🙋", "같이 가요 모임 (시간·인원)"], ["💡", "팁"], ["❓", "질문"], ["⭐", "리뷰"], ["💬", "자유글"]],
@@ -48,7 +48,7 @@ const T: Record<Locale, Tx> = {
       { icon: "🎮", h: "Travel like a game", p: ["Get close to a place and stamp it to earn XP and level up", "Tap 🎁 boxes on the map for local shop coupons", "Tap ❓ at the top right anytime to see this guide and the legend"] },
     ],
     sec: { cats: "Pin colors (categories)", marks: "Marks on pins", live: "🚦 Live crowds (Seoul City)", reports: "📣 Live traveler reports", social: "👥 Community", venues: "🎤 Hongdae venues & clubs", etc: "Other marks", menu: "Right-side menu buttons" },
-    marks: [["must", "Must-see (gold ring & star)"], ["hot", "Trending — lots of likes lately"], ["new", "Newly opened or added"], ["step", "Stop order when a route is chosen"], ["small", "Small pin: KTO listing (name shows when zoomed in)"], ["ended", "Faded pin 'Ended': past event (shown 30 days)"], ["done", "⭐ pin: you stamped it"]],
+    marks: [["must", "Must-see (gold ring & star)"], ["hot", "Trending — lots of likes lately"], ["new", "Newly opened or added"], ["step", "Stop order when a route is chosen"], ["eat", "Food pin icons show the cuisine (soup, BBQ, sushi, bakery…)"], ["small", "Small pin: KTO listing (name shows when zoomed in)"], ["ended", "Faded pin 'Ended': past event (shown 30 days)"], ["done", "⭐ pin: you stamped it"]],
     live: ["Relaxed", "Normal", "Busy", "Crowded"], acc: "Accident, rally or road closure",
     reports: [["🎸", "Busking now"], ["🎪", "Pop-up store"], ["👥", "Queue / crowd (color: quiet→packed)"], ["🚪", "Open / closed check"]],
     social: [["🙋", "Meetup (time & spots)"], ["💡", "Tip"], ["❓", "Question"], ["⭐", "Review"], ["💬", "Free talk"]],
@@ -66,7 +66,7 @@ const T: Record<Locale, Tx> = {
       { icon: "🎮", h: "像游戏一样旅行", p: ["走近地点盖章即可获得 XP 升级", "点地图上的 🎁 宝箱领取商店优惠券", "随时点右上角 ❓ 再看本指南和图例"] },
     ],
     sec: { cats: "图钉颜色（类别）", marks: "图钉上的标记", live: "🚦 实时人流（首尔市）", reports: "📣 游客实时报告", social: "👥 社区", venues: "🎤 弘大演出场所·俱乐部", etc: "其他标记", menu: "右侧菜单按钮" },
-    marks: [["must", "必去景点（金边·星）"], ["hot", "最近点赞多的热门地点"], ["new", "最近新开或新增"], ["step", "选择路线后的游览顺序"], ["small", "小图钉：观光公社地点（放大后显示名称）"], ["ended", "淡色图钉“已结束”：结束的活动（显示30天）"], ["done", "⭐ 图钉：已盖章"]],
+    marks: [["must", "必去景点（金边·星）"], ["hot", "最近点赞多的热门地点"], ["new", "最近新开或新增"], ["step", "选择路线后的游览顺序"], ["eat", "美食图钉的图案表示菜系（汤饭·烤肉·寿司·面包…）"], ["small", "小图钉：观光公社地点（放大后显示名称）"], ["ended", "淡色图钉“已结束”：结束的活动（显示30天）"], ["done", "⭐ 图钉：已盖章"]],
     live: ["宽松", "一般", "稍拥挤", "拥挤"], acc: "有事故·集会等管制",
     reports: [["🎸", "街头表演中"], ["🎪", "快闪店"], ["👥", "排队·人流（颜色：少→多）"], ["🚪", "营业确认"]],
     social: [["🙋", "结伴活动（时间·人数）"], ["💡", "贴士"], ["❓", "提问"], ["⭐", "评价"], ["💬", "自由帖"]],
@@ -84,7 +84,7 @@ const T: Record<Locale, Tx> = {
       { icon: "🎮", h: "ゲームのように旅する", p: ["場所に近づいてスタンプを押すとXPが貯まりレベルアップ", "地図上の 🎁 箱で近くのお店のクーポン", "右上の ❓ でいつでもこの案内と凡例を表示"] },
     ],
     sec: { cats: "ピンの色（分類）", marks: "ピンの印", live: "🚦 リアルタイム混雑（ソウル市）", reports: "📣 旅行者のリアルタイム投稿", social: "👥 コミュニティ", venues: "🎤 弘大のライブハウス・クラブ", etc: "その他の印", menu: "右メニューのボタン" },
-    marks: [["must", "必見スポット（金の縁・星）"], ["hot", "最近いいねが多い人気スポット"], ["new", "最近オープン・登録"], ["step", "コースを選んだときの順番"], ["small", "小さいピン：観光公社の情報（拡大で名前表示）"], ["ended", "薄いピン「終了」：終わったイベント（30日表示）"], ["done", "⭐ ピン：スタンプ済み"]],
+    marks: [["must", "必見スポット（金の縁・星）"], ["hot", "最近いいねが多い人気スポット"], ["new", "最近オープン・登録"], ["step", "コースを選んだときの順番"], ["eat", "グルメのピンの絵は料理の種類（クッパ・焼肉・寿司・パン…）"], ["small", "小さいピン：観光公社の情報（拡大で名前表示）"], ["ended", "薄いピン「終了」：終わったイベント（30日表示）"], ["done", "⭐ ピン：スタンプ済み"]],
     live: ["ゆったり", "普通", "やや混雑", "混雑"], acc: "事故・集会などの規制あり",
     reports: [["🎸", "路上ライブ中"], ["🎪", "ポップアップ"], ["👥", "行列・人出（色：少→多）"], ["🚪", "営業中/休業の確認"]],
     social: [["🙋", "一緒に行こう（時間・人数）"], ["💡", "ヒント"], ["❓", "質問"], ["⭐", "レビュー"], ["💬", "フリー"]],
@@ -128,6 +128,8 @@ export function MapGuide({ locale, tab: tab0, onClose, night = false }: { locale
         return <MiniPin c={CAT_COLOR.food} mark={<i className={g.badge}>🔥</i>}><Ico i={CAT_ICON.food} /></MiniPin>;
       case "new":
         return <MiniPin c={CAT_COLOR.food} mark={<i className={g.badge}>🆕</i>}><Ico i={CAT_ICON.food} /></MiniPin>;
+      case "eat":
+        return <MiniPin c={CAT_COLOR.food}>🍲</MiniPin>;
       case "step":
         return <MiniPin c={c} mark={<i className={g.step}>1</i>}>{icon}</MiniPin>;
       case "small":

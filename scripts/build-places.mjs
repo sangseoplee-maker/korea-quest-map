@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import { isVenueName } from "../src/data/venueName.mjs";
 import { FOOD_STREET } from "../src/data/foodStreet.mjs";
 import { closedIds } from "./lib/shops.mjs";
+import { isCafe, tourKind } from "./lib/foodKinds.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "public", "places");
@@ -137,8 +138,8 @@ const okImage = (it) => {
 function categoryOf(kind, it) {
   // 공연장은 '문화시설'로 오지만 이름으로 공연·전시로 옮김 (난타극장, 라이브홀, 소극장 …)
   if ((kind === "culture" || kind === "sight") && isVenueName(String(it.title || ""))) return "show";
-  // 음식점 중 카페·전통찻집(cat3 A05020900)은 식당과 따로
-  if (kind === "food") return String(it.cat3 || "") === "A05020900" ? "cafe" : "food";
+  // 음식점 중 카페·찻집·빵집은 식당과 따로 (요즘은 예전 분류 cat3가 비어 있어 새 분류 FD05·FD0301로 가림)
+  if (kind === "food") return isCafe(tourKind(foodCode(it))) ? "cafe" : "food";
   if (kind !== "sight") return kind;
   const c1 = String(it.cat1 || "");
   const l1 = String(it.lclsSystm1 || "");
@@ -193,7 +194,7 @@ async function buildArea(area, loader) {
     ...(r.kind === "food" ? { fc: foodCode(r.it) } : {}),
     lat: +r.lat.toFixed(6),
     lon: +r.lon.toFixed(6),
-    n: { ko: r.it.title },
+    n: { ko: String(r.it.title ?? "").replace(/\s*\(외국어\s?사이트용\)/, "") }, // 관광공사가 제 쓰임으로 붙인 말은 뺌
     a: { ko: r.it.addr1 || "" },
     ...(fresh(r.it.createdtime) ? { cr: String(r.it.createdtime).slice(0, 8) } : {}),
     img: okImage(r.it),
