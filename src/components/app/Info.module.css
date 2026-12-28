@@ -839,19 +839,19 @@
   .fresh span {
     font-size: var(--t5);
   }
-  /* 영어 지역 이름은 길어서 날씨를 제목 아래 한 줄로 */
-  .page:lang(en) > [data-clear] {
+  /* 화면 제목이 한 줄을 다 쓰게 날씨는 제목 아래 한 줄로 */
+  .page > [data-clear] {
     display: block;
   }
-  .page:lang(en) .where {
+  .page .where {
     word-break: normal;
     overflow-wrap: normal;
   }
-  .page:lang(en) .wx {
+  .page .wx {
     margin-top: 8px;
     text-align: left;
   }
-  .page:lang(en) .wx br {
+  .page .wx br {
     display: none;
   }
   .where svg {

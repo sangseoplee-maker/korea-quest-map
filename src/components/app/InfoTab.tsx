@@ -197,7 +197,7 @@ export default function InfoTab({
       poster: true,
       body: (
         <>
-          <h2>{title}</h2>
+          <h2 data-long={title.length > 20 ? "" : undefined}>{title}</h2>
           <p>
             <b>{v.span(e.s, e.e)}</b>
             <br />

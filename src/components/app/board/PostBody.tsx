@@ -173,7 +173,7 @@ export function PostBody({ id, photo, goMap, goRoute, toast, openInfo, setAbout,
   };
   return (
     <>
-      {photo && <h2>{p.title}</h2>}
+      {photo && <h2 data-long={p.title.length > 20 ? "" : undefined}>{p.title}</h2>}
       <div className={b.who}>
         <Face p={p} />
         <p>

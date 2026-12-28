@@ -1349,7 +1349,8 @@
     font-size: var(--t1);
   }
   .sec,
-  .hero .plate {
+  .hero .plate,
+  .dtx h2[data-long] {
     font-size: var(--t2);
   }
   .plate {
