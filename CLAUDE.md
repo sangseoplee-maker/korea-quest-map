@@ -13,7 +13,7 @@
 - Next.js 16 정적 내보내기(trailingSlash, basePath) + React 19 + three.js. `npm run build` → `out/`
 - 기본 주소 `/`(`src/app/page.tsx`)는 탭 화면 `/[locale]/app/`으로 보냄(웹·스토어용 앱 같음, `?area=` 등은 그대로 넘김)
 - `src/app/[locale]/page.tsx` 탭 없는 지도(`src/components/QuestMap.tsx`, 매우 큼) — 예전 링크용으로 남김
-- `src/app/[locale]/app` 출시 화면(인트로 + 지도·커뮤니티·관광정보·내 정보, 2026-12-26 새 UI). 예전 탭 화면은 `/[locale]/app-old/`(`components/app/old/`, 검색 제외, 고치지 말고 보관), `app-b`(친화형)·`app-c`(카드 퀘스트) 시안도 `old/` 조각을 씀. 커뮤니티 글은 `src/lib/protoStore.ts`(localStorage `kqm-proto-v2`, 예시 회원·글은 시안·구경용 주소에만)
+- `src/app/[locale]/app` 출시 화면(인트로 + 지도·커뮤니티·관광정보·내 정보, 2026-12-26 새 UI). 예전 탭 화면은 `/[locale]/app-old/`(`components/app/old/`, 검색 제외, 고치지 말고 보관), `app-b`(친화형)·`app-c`(카드 퀘스트) 시안도 `old/` 조각을 씀. 커뮤니티 글은 서버(`lib/boardFeed.ts`, 아래 커뮤니티 탭), 예전 화면·시안과 구경용 주소의 글은 `src/lib/protoStore.ts`(localStorage `kqm-proto-v2`)
 - 새 UI 틀 `components/app/AppShell.tsx`: 지도(`QuestMap`)는 늘 살아 있고, 다른 탭은 처음 눌렀을 때 만들어 둠. 탭마다 `.view`(안 구름) > `.scroll[data-scroll]`(구름) — 보고 있는 탭을 다시 누르면 이 `data-scroll`이 맨 위로. 넓은 화면(760px↑)은 왼쪽 기둥, 판단은 `@container`(화면 너비 아님). 공용 모양 `ui.module.css`(바탕 되돌림은 `:where(.ui)`라 우선순위 0 — 지도에는 `.ui`를 씌우지 말 것), 글 `uiText.ts`(4개 언어, 이모지 안 씀), 사진 `Photo.tsx`(없거나 못 받으면 이름 색판), 자세히 화면 `Detail.tsx`(사진이 커지며 열림), 고르기 `Seg.tsx`, 도장 그림 `stampArt.tsx`
   - 화면 움직임: 만들거나 고칠 땐 먼저 `.claude/skills/ui-motion-guide`(점검은 `review-animations/STANDARDS.md`). 공용 도구 `app/motion.ts`(`play` = 동작 줄이기에서는 흐려짐만 짧게, `leave` = 들어온 쪽으로 나감, 곡선 `OUT`·`IO`·`SHEET`). 너비·높이·자리(left·top)를 움직이지 말고 transform·opacity·clip-path로. 사진 열림(`Detail.tsx`)은 다 커진 자리에 그림을 두고 `pose()`로 배율·오려 보이기만 바꿈(커지는 중에 닫으면 그 자리에서 되돌아감, 닫히는 동안 뒤 화면을 바로 누를 수 있음 `data-off`). 고르기 `Seg`는 고른 모습의 줄(`data-lit`)을 겹쳐 두고 오려 보여 줌 — 화면마다 색은 `> [data-lit]`, 글자 여백은 `button`·`b` 둘 다에. 탭은 새 화면이 다 덮을 때까지 앞 화면을 불투명하게 둠(`.out`은 지도로 갈 때만). 입력칸 글자는 16px 이상(아이폰이 확대함), `:hover`는 `(hover: hover) and (pointer: fine)` 안에
   - 내 정보 탭 `MeScreen.tsx`는 지도가 가진 자료(로그인·도장·쿠폰)로 그려야 해서 `QuestMap`이 `createPortal`로 탭 자리(`app.me.el`)에 그림. 회원·아바타·일정 창은 `AccountPanel`·`AvatarEditor`·`TripPlan`의 `bare`. 회원 창을 여는 곳은 모두 `showMe()`(새 화면 = 탭, 예전 화면 = 지도 위 창), 지도로 가는 일은 `me.toMap(할 일)`
@@ -26,8 +26,12 @@
   - 장소 사진 `lib/photos.ts`: 관광공사 사진 주소(`src/data/spotPhotos.json`, 파일은 저장 안 함) + 관광공사에 없는 곳만 위키미디어 공용 사진(`src/data/photoExtra.json` + `public/photos/<key>.webp`, CC0·CC BY·BY-SA만, 만든 사람은 화면 맨 아래 목록과 사진 밑 `ShotNote.tsx`). **큐레이션 장소·하루 추천·공연장·지역 86곳·축제 행사는 빈 곳이 없어야 함** — 더하면 `node scripts/spot-photos.mjs all`로 빈 곳을 보고, 이름이 달라 못 찾으면 `spotPhotoSame.json`(열쇠는 장소 id·`area:<지역>`·`ev:<행사 id>`), 관광공사에 없으면 `python3 scripts/photo-extra.py <목록.json>`. 그 장소가 아닌 것(건물·골목·음식)을 찍은 사진이면 `photoExtra.json`의 `of`에 무엇을 찍었는지 4개 언어로 꼭 적을 것(사진 밑에 나옴)
   - 행사 포스터가 없거나 안 열리면 행사장 → 300m 안 장소 → 지역 사진으로 바뀜(`eventPhoto`, `Photo.tsx` `back`). '새로 생긴 곳'은 사진 있는 곳을 먼저 사진으로, 나머지(관광공사에 사진이 없는 식당 등)는 글 줄로
   - 커뮤니티 탭 `CommunityTab.tsx`: 오른쪽 색 색인으로 넘기는 게시판 일곱 개(여행기·맛집 후기·명소 후기·묻고 답하기·같이 가요·지금 현지·알짜 정보) + 모아 보기. 화면 디자인 네 가지 모두 같은 구성(기본도)이고 색·글꼴만 다름. 조각은 `components/app/board/`: 글 줄 `Rows`, 자세히 `PostBody`, 글쓰기 `WriteSheet`(게시판마다 묻는 것이 다름), 옆으로 넘겨 보기 `Deck`·`decks.ts`(하루 추천·주제별·여행기에서 만듦), 글 `text.ts`(4개 언어), 모양 `Board.module.css`. 게시판 색·분류는 `lib/boards.ts`, 예시 글은 `lib/boardSeed.ts`(꼭 '예시 글'로 보이게, 실제 가게를 겨눈 지어낸 후기는 넣지 말 것)
-    - 글은 아직 이 기기에만 저장(`protoStore`), 화면에 그렇게 적음. '같이 가요'·'지금 현지'는 서버의 모임·제보를 읽고, 쓰기는 지도 창에서(`kqm-open-panel` 이벤트 → `QuestMap`)
-  - 내 여행 `Journey.tsx`(내 정보 탭, 아바타 아래): 준비 → 여행 중 → 돌아와서. 여행 날짜(`lib/trip.ts`, localStorage `kqm-trip`, 바뀌면 같은 이름의 이벤트)에 맞는 단계가 먼저 열림. 준비 = 날마다 갈 곳·할 일(`kqm-trip-check`), 여행 중 = 도장을 안 찍은 다음 곳, 돌아와서 = 찍은 도장을 날짜별로 채운 여행기 쓰기(`me.story`). 단계마다 어울리는 게시판으로 이어짐(`me.board`), 글은 `journeyText.ts`
+    - 글은 서버에 저장해 모두가 봄: 표 `posts`(지도 창의 글과 같은 표)에 게시판 `board`·분류 `sub`·게시판마다 묻는 것 `extra`(`clean_post_extra`가 아는 칸만 남김), DB `migrations/20261227234658_community_boards.sql`. 읽기는 `board_posts` RPC 하나(로그인 없이, 30개씩), 고른 답은 `pick_answer`. 앱은 `lib/boardFeed.ts`가 읽은 글을 한곳에 모으고(보는 동안 3분에 한 번까지) 쓰기·좋아요·답·신고·안 보기를 맡음. 지금 로그인한 사람은 `lib/me.ts`
+    - 읽기는 누구나, 글·답·좋아요·신고는 로그인 + 닉네임(`Gate.tsx` `need`). 로그인하러 내 정보에 다녀와도 쓰던 글·답이 남고 '커뮤니티로 돌아가기'가 나옴. 답·댓글은 글을 열 때 한 번만 읽음(`CHAT_ON`과 상관없음). 링크는 DB가 막음(광고), 신고 3건이면 가려짐, 같은 장소 별점은 한 번(두 번째는 별점 없이 올림)
+    - 예시 글은 진짜 글이 다섯 개를 넘은 게시판에서는 안 보임. 진짜 회원 글에는 얼굴 사진을 지어 붙이지 않고 닉네임 첫 글자(`Rows.tsx` `Face`). `/demo`에서는 읽기만 서버, 쓰는 것은 기기 안(`isDemo()`). 예전에 이 기기에만 쓴 글은 '모두에게 올리기'로 옮김
+    - '같이 가요'·'지금 현지'는 서버의 모임·제보를 읽고, 쓰기는 지도 창에서(`kqm-open-panel` 이벤트 → `QuestMap`)
+  - 내 여행 스타일 `TravelStyle.tsx`(내 정보 탭, 아바타 바로 아래 카드 + 고르는 화면 `me.open("style")`): 여행 유형 12가지 가운데 본캐 하나·부캐 둘, 매운맛·걸음 수·누구랑·한 줄 소개. 자료 `lib/travelStyle.ts`(localStorage `kqm-style`, 로그인하면 `profiles.prefs.travel`), 글 `styleText.ts`(4개 언어). 사용자가 되살려 달라고 한 설정이니 빼지 말 것
+  - 내 여행 `Journey.tsx`(내 정보 탭, 여행 스타일 아래): 준비 → 여행 중 → 돌아와서. 여행 날짜(`lib/trip.ts`, localStorage `kqm-trip`, 바뀌면 같은 이름의 이벤트)에 맞는 단계가 먼저 열림. 준비 = 날마다 갈 곳·할 일(`kqm-trip-check`), 여행 중 = 도장을 안 찍은 다음 곳, 돌아와서 = 찍은 도장을 날짜별로 채운 여행기 쓰기(`me.story`). 단계마다 어울리는 게시판으로 이어짐(`me.board`), 글은 `journeyText.ts`
 - `src/app/[locale]/demo` 구경용 주소(`/ko/demo/`, 앱에서 이어지는 링크 없음, 검색 제외): 출시 화면과 같은 AppShell에 내 정보만 예시 계정으로. 이 주소에서만 `src/lib/demo.ts`가 localStorage를 메모리로 바꾸고 서버 저장·로그인 요청을 안에서 답함(공개 정보 읽기만 실제로). 로그인 안 하고도 읽는 서버 함수를 새로 만들면 `READ_RPC`에 더해야 구경용에도 보임
 - `src/app/biz` 가맹점 콘솔, `src/app/admin` 관리자 콘솔 (`src/components/console/*`)
 - 3D: `src/components/map/SceneController.ts`, 랜드마크 모형 `landmarks.ts`, 밝기 `environment.ts`
@@ -206,7 +210,7 @@
 ## Supabase (프로젝트 zjoaqlbzpsafderfcnxq)
 - 마이그레이션 `supabase/migrations/*.sql`, 함수 `supabase/functions/*` (citylive, biz-check, push, recovery, signup)
 - 테이블은 RLS 켬. 서버 전용 테이블(app_secret, city_live 등)은 정책 없음 = 서비스 키만.
-- DB 부하 줄이기: 지도의 제보·쿠폰 상자·주변 여행자·모임·지도 글은 RPC `area_live` 하나로 1분마다, 화면 보일 때만(`src/lib/areaLive.ts` `everyVisible`). 실시간 구독(postgres_changes)은 쓰지 않음(인기 장소는 3분 폴링). 채팅·댓글은 `CHAT_ON=false`(community.ts)로 꺼 둠
+- DB 부하 줄이기: 지도의 제보·쿠폰 상자·주변 여행자·모임·지도 글은 RPC `area_live` 하나로 1분마다, 화면 보일 때만(`src/lib/areaLive.ts` `everyVisible`). 실시간 구독(postgres_changes)은 쓰지 않음(인기 장소는 3분 폴링). 채팅과 지도 창의 댓글은 `CHAT_ON=false`(community.ts)로 꺼 둠
 - 가맹점: 등록 → 관리자 승인(`review_merchant`, 지도에서 핀 확인·바로잡은 좌표로) / 승인 후 위치 변경은 `loc_req` → `review_location`
 
 ## 약관·데이터 규칙 (꼭 지킬 것)

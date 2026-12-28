@@ -323,6 +323,30 @@
   overflow: hidden;
   background: #e4e7ec;
 }
+.face[data-tint] {
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  color: #000;
+  background: #8fc9ff;
+}
+.face[data-tint="1"] {
+  background: #ffcb33;
+}
+.face[data-tint="2"] {
+  background: #a3dd85;
+}
+.face[data-tint="3"] {
+  background: #ccb3ff;
+}
+.face[data-tint="4"] {
+  background: #ffa48c;
+}
+.who .face[data-tint] {
+  font-size: 20px;
+}
 .face img {
   width: 100%;
   height: 100%;
@@ -418,6 +442,37 @@
 }
 .src {
   padding: 16px 0 0;
+}
+/* 서버 글: 읽는 중·못 읽음·더 보기, 스크랩, 이 기기에만 있는 글 */
+.wait {
+  padding: 24px 0;
+  color: var(--mu);
+  animation: late 0.2s 0.35s linear both;
+}
+@keyframes late {
+  from {
+    opacity: 0;
+  }
+}
+.failed {
+  padding: 10px 0 14px;
+}
+.more {
+  width: 100%;
+  margin-top: 18px;
+}
+.kept {
+  padding: 6px 0 22px;
+}
+.kept h2 {
+  font-size: 18px;
+  font-weight: 700;
+  padding-bottom: 8px;
+}
+.mineOnly {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
 }
 .words {
   display: flex;

@@ -13,10 +13,14 @@ export interface PlaceRef {
   area: string;
   lat?: number;
   lon?: number;
+  /** 먹는 곳 (맛집 후기로) */
+  food?: boolean;
+  /** 카카오 실시간 장소: 약관 때문에 이름·id를 우리 글에 저장하지 않음 (쓰는 사람이 직접 적음) */
+  ext?: boolean;
 }
 
 /** 내 정보 탭 안에서 위로 열리는 화면 */
-export type MeSheet = "account" | "helper" | "look" | "trip";
+export type MeSheet = "account" | "helper" | "look" | "trip" | "style";
 /** 새 탭 화면(AppShell)이 지도에 넘김: 내 정보는 지도가 가진 자료(로그인·도장·쿠폰)로 그 탭 자리(el)에 그림 */
 export interface MeLink {
   el: HTMLElement | null;

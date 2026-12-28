@@ -7,7 +7,8 @@ import { sb } from "./account";
  * 읽기는 누구나(게시판·액티비티), 쓰기·참가·대화는 로그인 + 닉네임. 권한은 DB(RLS·함수)가 최종 판단.
  */
 
-/** 채팅(1:1·모임 방)·댓글 — 출시 초기엔 꺼 둠 (DB 부하: 방을 열어 두면 15초마다 묻고 실시간 연결도 씀). true면 다시 켜짐 */
+/** 채팅(1:1·모임 방)과 지도 창의 댓글 — 출시 초기엔 꺼 둠 (DB 부하: 방을 열어 두면 15초마다 묻고 실시간 연결도 씀). true면 다시 켜짐.
+ *  커뮤니티 탭의 답·댓글은 글을 열 때 한 번만 읽으므로 이 값과 상관없이 켜져 있음 */
 export const CHAT_ON = false;
 
 export type PostKind = "tip" | "ask" | "review" | "free";
@@ -33,6 +34,23 @@ export interface Post {
   likes: number;
   comments: number;
   created_at: string;
+  /** 커뮤니티 탭의 게시판 (DB가 늘 채움) */
+  board?: BoardName | null;
+  sub?: string | null;
+  extra?: PostExtra | null;
+  best_comment?: number | null;
+}
+/** 서버에 글로 저장하는 게시판 (같이 가요 = activities, 지금 현지 = 제보는 따로) */
+export type BoardName = "trip" | "food" | "spot" | "ask" | "tip";
+/** 게시판마다 묻는 것 (DB의 clean_post_extra가 아는 칸만 남김) */
+export interface PostExtra {
+  ate?: string;
+  won?: number;
+  wait?: number;
+  solo?: boolean;
+  stay?: number;
+  cost?: string;
+  days?: { id?: string; name: string }[][];
 }
 
 export interface Comment {
@@ -101,7 +119,7 @@ function code(e: { message?: string } | null) {
   if (!e) return null;
   const m = e.message ?? "";
   if (m.includes("posts_one_rating")) return "rated";
-  const k = ["login", "nickname", "banned", "slowdown", "time", "full", "closed", "blocked", "forbidden", "gone", "self"].find((x) => m.includes(x));
+  const k = ["login", "nickname", "banned", "slowdown", "time", "full", "closed", "blocked", "forbidden", "gone", "self", "merchant_account", "link"].find((x) => m.includes(x));
   return k ?? (m.includes("duplicate") ? "dup" : "error");
 }
 
@@ -130,7 +148,7 @@ export async function report(kind: "post" | "comment" | "activity" | "message" |
 
 // ───────── 게시판
 
-const POST_COLS = "id,author,author_name,author_flag,author_look,area,kind,title,body,place,place_id,rating,lat,lon,lang,likes,comments,created_at";
+const POST_COLS = "id,author,author_name,author_flag,author_look,area,kind,title,body,place,place_id,rating,lat,lon,lang,likes,comments,created_at,board,sub,extra,best_comment";
 
 /** area가 null이면 모든 지역 */
 export async function listPosts(area: string | null, kind?: PostKind, signedIn = false): Promise<Post[]> {
@@ -175,10 +193,50 @@ export async function placeStats(placeId: string, fresh = false): Promise<PlaceS
   return v;
 }
 
-export async function createPost(p: Pick<Post, "area" | "kind" | "title" | "body" | "place" | "lat" | "lon" | "lang"> & { place_id?: string | null; rating?: number | null }) {
+export async function createPost(p: Pick<Post, "area" | "kind" | "title" | "body" | "place" | "lat" | "lon" | "lang"> & { place_id?: string | null; rating?: number | null; board?: BoardName | null; sub?: string | null; extra?: PostExtra }) {
   const c = await sb();
   const { data, error } = await c.from("posts").insert(p).select(POST_COLS).single();
   return { post: data as Post | null, error: code(error) };
+}
+
+/** 게시판에서 읽은 글 한 줄 (board_posts) */
+export interface BoardRow {
+  id: number;
+  board: BoardName;
+  sub: string | null;
+  extra: PostExtra | null;
+  area: string;
+  place: string | null;
+  place_id: string | null;
+  title: string;
+  body: string;
+  rating: number | null;
+  lang: string | null;
+  likes: number;
+  comments: number;
+  created_at: string;
+  name: string;
+  flag: string;
+  author: string | null; // 로그인했을 때만 옴
+  mine: boolean;
+  liked: boolean;
+  best: number | null; // 질문한 사람이 고른 답
+  top: { id: number; name: string; flag: string; body: string; at: string } | null; // 묻고 답하기: 먼저 보일 답
+}
+/** 게시판 글 읽기: 아무것도 안 주면 게시판마다 새 글 6개, 주면 30개씩. 실패하면 던짐 */
+export async function boardPosts(q: { board?: BoardName; area?: string; sub?: string; hot?: boolean; from?: number; q?: string; place?: string; name?: string }): Promise<BoardRow[]> {
+  const c = await sb();
+  const { data, error } = await c.rpc("board_posts", {
+    p_board: q.board ?? null, p_area: q.area ?? null, p_sub: q.sub ?? null, p_hot: !!q.hot, p_from: q.from ?? 0, p_q: q.q ?? null, p_place: q.place ?? null, p_name: q.name ?? null,
+  });
+  if (error) throw new Error(error.message);
+  return (data as BoardRow[]) ?? [];
+}
+/** 내 질문에서 도움이 된 답 고르기 (null = 거두기) */
+export async function pickAnswer(post: number, comment: number | null) {
+  const c = await sb();
+  const { error } = await c.rpc("pick_answer", { p_post: post, p_comment: comment });
+  return code(error);
 }
 
 export async function deletePost(id: number) {
@@ -187,9 +245,11 @@ export async function deletePost(id: number) {
   return code(error);
 }
 
-export async function listComments(post: number, signedIn = false): Promise<Comment[]> {
+/** strict: 못 받으면 빈 목록 대신 오류를 던짐 */
+export async function listComments(post: number, signedIn = false, strict = false): Promise<Comment[]> {
   const c = await sb();
-  const { data } = await c.from("comments").select("id,post_id,author,author_name,author_flag,body,created_at").eq("post_id", post).eq("hidden", false).order("created_at").limit(200);
+  const { data, error } = await c.from("comments").select("id,post_id,author,author_name,author_flag,body,created_at").eq("post_id", post).eq("hidden", false).order("created_at").limit(200);
+  if (error && strict) throw new Error(error.message);
   const bl = signedIn ? await myBlocks() : new Set<string>();
   return ((data as Comment[]) ?? []).filter((x) => !bl.has(x.author));
 }

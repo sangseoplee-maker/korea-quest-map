@@ -10,13 +10,14 @@ import type { Locale } from "@/lib/i18n";
 import { useLook, type Look } from "@/lib/look";
 import type { Place } from "@/lib/places";
 import { introDone, introReplay, useIntro } from "@/lib/introState";
+import { useFeed, useServerPosts } from "@/lib/boardFeed";
 import { isFood } from "@/lib/boards";
 import type { BoardKey, TripStop } from "@/lib/protoData";
 import { useProto } from "@/lib/protoStore";
 import QuestMap from "../QuestMap";
 import CommunityTab, { type MapPanel, type WriteReq } from "./CommunityTab";
 import { DetailHost, useDetail } from "./Detail";
-import { NameGate, useName } from "./Gate";
+import { Gate, useGate } from "./Gate";
 import InfoTab from "./InfoTab";
 import Intro from "./Intro";
 import { APP_TEXT, AppLocale } from "./appText";
@@ -58,23 +59,25 @@ export default function AppShell({ locale, seg = "app/" }: { locale: Locale; seg
     <AppLocale.Provider value={locale}>
       <Font q={FONT[look][locale]} />
       <div className={u.shell} lang={locale} data-shell>
-        <NameGate>
+        <Gate toLogin={toLogin}>
           <DetailHost>
             <Shell locale={locale} seg={seg} />
           </DetailHost>
-        </NameGate>
+        </Gate>
       </div>
     </AppLocale.Provider>
   );
 }
+/** 묻는 창(Gate)은 자세히 화면(DetailHost)보다 위에. 로그인하러 가는 일은 Shell이 이벤트로 받음 */
+const toLogin = () => void window.dispatchEvent(new CustomEvent("kqm-login"));
 
 function Shell({ locale, seg }: { locale: Locale; seg: string }) {
   const { v } = useUi();
   const T = APP_TEXT[locale] ?? APP_TEXT.ko;
   const LABEL: Record<Tab, string> = { map: T.tabMap, community: T.tabCommunity, info: T.tabInfo, me: T.tabMe };
   const intro = useIntro(), look = useLook();
-  const detail = useDetail(), need = useName();
-  const st = useProto(), posts = usePosts(st, locale);
+  const detail = useDetail(), { back, clear } = useGate();
+  const st = useProto(), posts = usePosts(st, locale, useServerPosts());
   const [tab, setTabRaw] = useState<Tab>("map");
   const [seen, setSeen] = useState<Tab[]>([]); // 한 번이라도 연 탭
   const [write, setWrite] = useState<WriteReq | null>(null);
@@ -123,7 +126,14 @@ function Shell({ locale, seg }: { locale: Locale; seg: string }) {
     [setTab],
   );
 
-  // 지도 → 탭
+  useEffect(() => {
+    const go = () => openMe("account");
+    window.addEventListener("kqm-login", go);
+    return () => window.removeEventListener("kqm-login", go);
+  }, [openMe]);
+
+  // 지도 → 탭. 지금 지역에 올라온 글을 한 번 읽어 두어 핀·장소 카드의 이야기 수에 넣음
+  useFeed(COMMUNITY_ON && ready, { area: infoArea }, 10 * 60000);
   const idx = useMemo(() => postIndex(posts), [posts]);
   const postCount = useCallback((r: PlaceRef) => postsAbout(idx, r).size, [idx]);
   const openPosts = useCallback(
@@ -155,9 +165,9 @@ function Shell({ locale, seg }: { locale: Locale; seg: string }) {
   const story = useCallback(
     (days: TripStop[][]) => {
       board("trip");
-      need(() => setWrite({ board: "trip", days }));
+      setWrite({ board: "trip", days });
     },
-    [board, need],
+    [board],
   );
   const app = useMemo<AppLinks>(
     () => ({
@@ -168,7 +178,7 @@ function Shell({ locale, seg }: { locale: Locale; seg: string }) {
             openPosts,
             write: (r: PlaceRef) => {
               setTab("community");
-              need(() => setWrite({ board: isFood(r.id) ? "food" : "spot", place: r }));
+              setWrite({ board: r.food || isFood(r.id) ? "food" : "spot", place: r });
             },
           }
         : {}),
@@ -179,7 +189,7 @@ function Shell({ locale, seg }: { locale: Locale; seg: string }) {
       },
       me: { el: meEl, on: tab === "me", sheet, open: openMe, toMap, toast, replay, ...(COMMUNITY_ON ? { board, story } : {}) },
     }),
-    [seg, postCount, openPosts, openInfo, setTab, meEl, tab, sheet, openMe, toMap, toast, replay, board, story, need],
+    [seg, postCount, openPosts, openInfo, setTab, meEl, tab, sheet, openMe, toMap, toast, replay, board, story],
   );
   const away = tab !== "map" || intro !== "off";
   useEffect(() => {
@@ -203,6 +213,7 @@ function Shell({ locale, seg }: { locale: Locale; seg: string }) {
   const tap = (k: Tab) => {
     if (k !== tab) {
       if (k === "me") setSheet(null);
+      else clear();
       return setTab(k);
     }
     // 보고 있는 탭을 다시 누르면 맨 위로
@@ -277,8 +288,22 @@ function Shell({ locale, seg }: { locale: Locale; seg: string }) {
           )}
         </div>
       )}
+      {back && tab === "me" && !toastMsg && (
+        <div className={`${u.resume} ${u.ui}`} role="status">
+          <span>{v.resume}</span>
+          <button
+            type="button"
+            onClick={() => {
+              clear();
+              setTab("community");
+            }}
+          >
+            {v.resumeOk}
+          </button>
+        </div>
+      )}
       {toastMsg && (
-        <div key={toastMsg.n} className={`${u.toast} ${u.ui}`} role="status">
+        <div key={toastMsg.n} className={`${u.toast} ${u.ui}`} data-up={tab === "community" ? "" : undefined} role="status">
           {toastMsg.m}
         </div>
       )}

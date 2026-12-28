@@ -1,3 +1,4 @@
+import type { TravelStyle } from "./travelStyle";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import type { AvatarLook } from "./avatar";
 import { SUPABASE_KEY, SUPABASE_URL } from "./supabaseConfig";
@@ -27,6 +28,7 @@ export interface TravelPrefs {
   likes?: string[];
   location?: boolean; // 앱을 열면 내 위치 켜기
   share?: boolean; // 주변 여행자에게 동네 단위로 보이기
+  travel?: TravelStyle; // 내 정보 › 내 여행 스타일
 }
 
 /** 아이디는 메일이 가지 않는 내부 주소로 바꿔 로그인 (서버 signup 함수와 같은 규칙) */
@@ -167,6 +169,8 @@ export async function loadProfile(uid: string): Promise<Profile | null> {
 export async function saveProfile(uid: string, patch: Partial<Profile>) {
   const c = await sb();
   const { error } = await c.from("profiles").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", uid);
+  // 커뮤니티 탭(lib/me.ts)도 새 닉네임을 알게
+  if (!error && patch.nickname !== undefined) window.dispatchEvent(new CustomEvent("kqm-nick", { detail: patch.nickname }));
   return error?.message ?? null;
 }
 

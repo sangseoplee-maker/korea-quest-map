@@ -2,11 +2,13 @@
 // 글쓰기: 게시판마다 물어보는 것이 다름. 누른 단추 자리에서 그 게시판 색이 퍼지며 열림
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { StampLogMap } from "@/lib/account";
+import { isDemo, publish } from "@/lib/boardFeed";
 import { KIND_OF, SUBS, TONE, type BoardAt, type BoardKey } from "@/lib/boards";
 import { PLACES } from "@/lib/places";
 import type { TripStop } from "@/lib/protoData";
 import { proto } from "@/lib/protoStore";
 import { areaOptsL, pickL, placeNameL } from "../appText";
+import { useGate } from "../Gate";
 import type { PlaceRef } from "../links";
 import { calm, IO, OUT, play, SHEET } from "../motion";
 import { X } from "../Seg";
@@ -42,13 +44,14 @@ export function stampDays(from?: string, to?: string): TripStop[][] {
 }
 
 export default function WriteSheet({ req, area: area0, from, onClose, onMapBoard, toast, onSent }: { req: WriteReq; area: string; from: React.RefObject<HTMLButtonElement | null>; onClose: () => void; onMapBoard: (k: "meet" | "now") => void; toast: (s: string) => void; onSent: (k: BoardKey) => void }) {
-  const { l, t, v } = useUi(), T = useBt(), init = req.place;
+  const { l, t, v } = useUi(), T = useBt(), gate = useGate(), init = req.place, demo = isDemo();
   const [k, setK] = useState<BoardAt>(CAN.includes(req.board as BoardKey) ? req.board : "all");
-  const [area, setArea] = useState(init?.area ?? area0), [place, setPlace] = useState(init ? placeNameL(init.name, l, init.area, init.id) : "");
+  const [area, setArea] = useState(init?.area ?? area0), [place, setPlace] = useState(init && !init.ext ? placeNameL(init.name, l, init.area, init.id) : "");
   const [title, setTitle] = useState(""), [body, setBody] = useState(""), [sub, setSub] = useState("");
-  const [rating, setRating] = useState(5), [ate, setAte] = useState(""), [won, setWon] = useState(""), [wait, setWait] = useState(0), [solo, setSolo] = useState(true), [stay, setStay] = useState(1);
+  // 고르지 않은 것은 보내지 않음 (모두가 보는 별점·대기 시간이라 미리 골라 두지 않음)
+  const [rating, setRating] = useState(0), [ate, setAte] = useState(""), [won, setWon] = useState(""), [wait, setWait] = useState(-1), [solo, setSolo] = useState(false), [stay, setStay] = useState(-1);
   const [days, setDays] = useState<(TripStop & { off?: boolean })[][]>(() => req.days ?? stampDays());
-  const [stop, setStop] = useState(""), [cost, setCost] = useState("");
+  const [stop, setStop] = useState(""), [cost, setCost] = useState(""), [sending, setSending] = useState(false);
   const form = useRef<HTMLFormElement>(null), titleIn = useRef<HTMLInputElement>(null), bodyIn = useRef<HTMLTextAreaElement>(null), stopIn = useRef<HTMLInputElement>(null), busy = useRef(false), grow = useRef<Animation | null>(null);
   // 장소 이름 고르기: 이 지역 큐레이션 장소, 이 언어 이름 (맞으면 장소 id도 같이 저장 → 지도 핀과 정확히 이어짐)
   const areaPlaces = useMemo(() => PLACES.filter((x) => x.area === area).map((x) => pickL(x.name, l)), [area, l]);
@@ -94,7 +97,7 @@ export default function WriteSheet({ req, area: area0, from, onClose, onMapBoard
     shutRef.current = shut;
   });
   useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === "Escape" && shutRef.current();
+    const key = (e: KeyboardEvent) => e.key === "Escape" && !form.current?.closest("[inert]") && shutRef.current(); // 다른 탭(로그인)에 가 있을 땐 쓰던 글을 닫지 않음
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);
@@ -114,7 +117,7 @@ export default function WriteSheet({ req, area: area0, from, onClose, onMapBoard
     stopIn.current?.focus();
   };
   const send = () => {
-    if (k === "all") return;
+    if (k === "all" || sending) return;
     if (title.trim().length < 4) {
       titleIn.current?.focus();
       return toast(v.needTitle);
@@ -124,11 +127,11 @@ export default function WriteSheet({ req, area: area0, from, onClose, onMapBoard
       return toast(v.needBody);
     }
     const trip = k === "trip" ? days.map((L) => L.filter((x) => !x.off).map(({ id, name }) => (id ? { id, name } : { name }))).filter((L) => L.length) : [];
-    const typed = place.trim(), src = init && init.area === area && (typed === init.name || typed === placeNameL(init.name, l, init.area, init.id)) ? init : null;
-    const at = k === "trip" ? (trip[0]?.[0] ?? null) : src ? { id: src.id && PLACES.some((x) => x.id === src.id) ? src.id : undefined, name: src.name } : named(typed, area);
+    const typed = place.trim(), src = init && !init.ext && init.area === area && (typed === init.name || typed === placeNameL(init.name, l, init.area, init.id)) ? init : null;
+    const at = k === "trip" ? (trip[0]?.[0] ?? null) : src ? { id: src.id, name: src.name } : named(typed, area);
     const where = k === "trip" && at?.id ? (PLACES.find((x) => x.id === at.id)?.area ?? area) : area;
     const n = Number(won.replace(/\D/g, ""));
-    proto.post({
+    const draft = {
       kind: KIND_OF[k],
       board: k,
       area: where,
@@ -137,14 +140,28 @@ export default function WriteSheet({ req, area: area0, from, onClose, onMapBoard
       title: title.trim(),
       body: body.trim(),
       ...(sub ? { sub } : {}),
-      ...(k === "food" || k === "spot" ? { rating } : {}),
-      ...(k === "food" ? { ate: ate.trim() || undefined, won: n || undefined, wait, solo } : {}),
-      ...(k === "spot" ? { stay } : {}),
+      ...((k === "food" || k === "spot") && rating ? { rating } : {}),
+      ...(k === "food" ? { ate: ate.trim() || undefined, won: n || undefined, wait: wait < 0 ? undefined : wait, solo: solo || undefined } : {}),
+      ...(k === "spot" && stay >= 0 ? { stay } : {}),
       ...(trip.length ? { days: trip } : {}),
       ...(k === "trip" && cost.trim() ? { cost: cost.trim() } : {}),
+    };
+    if (demo) {
+      proto.post(draft);
+      return end(k, T.sent(T.meta[k].n));
+    }
+    gate.need(async () => {
+      setSending(true);
+      const r = await publish(draft, l);
+      setSending(false);
+      if (!r.error) return end(k, r.noStar ? T.sentNoStar : T.sent(T.meta[k].n));
+      if (r.error === "login" || r.error === "nickname") return gate.login(r.error === "nickname");
+      toast(T.err[r.error] ?? T.err.error);
     });
-    toast(T.sent(T.meta[k].n));
-    onSent(k);
+  };
+  const end = (at: BoardKey, say: string) => {
+    toast(say);
+    onSent(at);
     shut();
   };
 
@@ -153,7 +170,7 @@ export default function WriteSheet({ req, area: area0, from, onClose, onMapBoard
       <span>{label}</span>
       <div role="group" aria-label={label}>
         {names.map((n, i) => (
-          <button type="button" key={n} aria-pressed={i === at} onClick={() => set(i)}>
+          <button type="button" key={n} aria-pressed={i === at} onClick={() => set(i === at ? -1 : i)}>
             {n}
           </button>
         ))}
@@ -221,13 +238,13 @@ export default function WriteSheet({ req, area: area0, from, onClose, onMapBoard
         </div>
       ) : (
         <div data-ask className={b.asks}>
-          <p className={u.fine}>{T.onlyHere}</p>
+          <p className={u.fine}>{demo ? T.onlyHere : T.toAll}</p>
           {(k === "food" || k === "spot") && placeRow(false)}
           {(k === "food" || k === "spot") && (
             <div className={b.rate} role="group" aria-label={T.wStar}>
               <span>{T.wStar}</span>
               {[1, 2, 3, 4, 5].map((n) => (
-                <button type="button" key={n} onClick={() => setRating(n)} aria-pressed={n <= rating} aria-label={t.points(n)}>
+                <button type="button" key={n} onClick={() => setRating(rating === n ? 0 : n)} aria-pressed={n <= rating} aria-label={t.points(n)}>
                   ★
                 </button>
               ))}
@@ -253,7 +270,7 @@ export default function WriteSheet({ req, area: area0, from, onClose, onMapBoard
             </>
           )}
           {k === "spot" && pick(T.wStay, T.stay, stay, setStay)}
-          {subs.length > 0 && pick(k === "trip" ? T.wWith : T.wSub, subs.map((x) => T.sub[x]), subs.indexOf(sub), (n) => setSub(sub === subs[n] ? "" : subs[n]))}
+          {subs.length > 0 && pick(k === "trip" ? T.wWith : T.wSub, subs.map((x) => T.sub[x]), subs.indexOf(sub), (n) => setSub(subs[n] ?? ""))}
           {k === "trip" && (
             <div className={b.stops}>
               <span>{T.wStops}</span>
@@ -315,7 +332,9 @@ export default function WriteSheet({ req, area: area0, from, onClose, onMapBoard
             </label>
           )}
           {(k === "ask" || k === "tip") && placeRow(true)}
-          <button className={`${b.go} ${u.press}`}>{T.send}</button>
+          <button className={`${b.go} ${u.press}`} disabled={sending}>
+            {sending ? T.sending : T.send}
+          </button>
         </div>
       )}
     </form>

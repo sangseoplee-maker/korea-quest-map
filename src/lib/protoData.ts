@@ -43,8 +43,10 @@ export interface ProtoPost {
   meetAt?: string;
   /** 질문: 물어본 사람이 고른 답 (comments 차례) */
   ans?: number;
-  /** 서버에서 읽어 온 글·모임 번호 (읽기만) */
-  srv?: { post?: number; act?: number };
+  /** 서버에 있는 글(post)·모임(act). 글이면 내가 쓴 것인지(mine), 내가 누른 '도움 됐어요'(liked), 답 수(n), 고른 답 번호(best)도 같이. author는 로그인했을 때만 (차단하기에 씀) */
+  srv?: { post?: number; act?: number; author?: string; liked?: boolean; n?: number; best?: number };
+  /** 쓴 말 (다른 말이면 번역 링크를 보임) */
+  lang?: string;
   area: string;
   placeId?: string;
   placeName?: string;

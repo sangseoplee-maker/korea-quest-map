@@ -569,6 +569,38 @@
   pointer-events: none;
   animation: toast 0.3s var(--out);
 }
+/* 커뮤니티에는 오른쪽 아래에 글쓰기 단추가 있어 그 위로 */
+.toast[data-up] {
+  bottom: calc(var(--tabh) + 82px);
+}
+/* 로그인을 마친 뒤: 하던 커뮤니티로 돌아가기 */
+.resume {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--tabh) + 14px);
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: 6px 14px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 6px 6px 6px 18px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 15px;
+  translate: -50% 0;
+  animation: toast 0.3s var(--out);
+}
+.resume button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: #fff;
+  color: #000;
+  font-weight: 700;
+}
 @keyframes toast {
   from {
     opacity: 0;
@@ -652,7 +684,8 @@
     align-content: start;
     overflow-y: auto;
   }
-  .toast {
+  .toast,
+  .toast[data-up] {
     bottom: 32px;
   }
 }

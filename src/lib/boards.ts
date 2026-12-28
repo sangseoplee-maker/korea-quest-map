@@ -1,5 +1,6 @@
 // 커뮤니티 게시판 일곱 개: 색·말머리와, 예전 글이 어느 게시판인지. 화면 글은 components/app/board/text.ts
-import type { Post } from "./community";
+import { flag } from "./account";
+import type { BoardName, BoardRow } from "./community";
 import { PLACES } from "./places";
 import type { BoardKey, PostKind, ProtoPost } from "./protoData";
 
@@ -34,24 +35,38 @@ export function boardOf(p: ProtoPost): BoardKey {
   return isFood(p.placeId) || /시장|맛집|식당|카페/.test(p.placeName ?? "") ? "food" : "spot";
 }
 
-/** 지도에서 로그인하고 쓴 진짜 글 → 게시판 글 (읽기만) */
-export function fromServer(p: Post): ProtoPost {
-  const board: BoardKey = p.kind === "ask" ? "ask" : p.kind === "tip" ? "tip" : p.kind === "free" ? "trip" : isFood(p.place_id) ? "food" : "spot";
+/** 서버에 저장하는 게시판인지 (같이 가요·지금 현지는 지도의 모임·제보) */
+export const onServer = (k: BoardKey): k is BoardName => k !== "meet" && k !== "now";
+
+/** 서버에서 읽은 글 → 화면에 그리는 글 */
+export function fromServer(p: BoardRow): ProtoPost {
+  const x = p.extra ?? {};
   return {
     id: `srv-${p.id}`,
-    kind: KIND_OF[board],
-    board,
+    kind: KIND_OF[p.board],
+    board: p.board,
+    sub: p.sub ?? undefined,
     area: p.area,
     placeId: p.place_id ?? undefined,
-    placeName: p.place ?? undefined,
-    author: p.author_name,
-    flag: p.author_flag,
+    placeName: p.place && p.place !== "📍" ? p.place : undefined,
+    author: p.name,
+    flag: flag(p.flag),
     title: p.title,
     body: p.body,
     rating: p.rating ?? undefined,
+    ate: x.ate,
+    won: x.won,
+    wait: x.wait,
+    solo: x.solo,
+    stay: x.stay,
+    cost: x.cost,
+    days: x.days?.length ? x.days : undefined,
     likes: p.likes,
     at: p.created_at,
-    comments: [],
-    srv: { post: p.id },
+    lang: p.lang ?? undefined,
+    mine: p.mine || undefined,
+    // 목록에서 미리 보일 답 하나 (글을 열면 모두 다시 읽음)
+    comments: p.top ? [{ id: `c-${p.top.id}`, author: p.top.name, flag: flag(p.top.flag), body: p.top.body, at: p.top.at }] : [],
+    srv: { post: p.id, author: p.author ?? undefined, liked: p.liked, n: p.comments, best: p.best ?? undefined },
   };
 }

@@ -31,6 +31,7 @@ import { NOTE, SIGN } from "@/lib/giftTalk";
 import { claimDrop, loadKept, saveKept, type KeptDrop, dropPos, myCoupons, PICK_RANGE, redeem, type DropItem, type MyCoupon } from "@/lib/drops";
 import CouponWallet from "./CouponWallet";
 import MeScreen from "./app/MeScreen";
+import { cleanStyle, loadStyle, saveStyle, styleFromSignup, type TravelStyle } from "@/lib/travelStyle";
 import { introBusy } from "@/lib/introState";
 import SearchPanel from "./SearchPanel";
 import { Ico } from "./Ico";
@@ -575,7 +576,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const areaPlaces = useMemo(() => PLACES.filter((p) => p.area === area.id || inBbox(p, area.bbox)), [area.id, area.bbox]);
   const L: Locale = LOCALES.indexOf(locale) >= 0 ? locale : "en";
   // 앱 셸 잇기: 핀 → 탭에서 쓰는 장소 정보, 지역이 바뀌면 관광정보 탭도 따라감
-  const pinPlace = (p: Pin): PlaceRef => ({ id: p.id, name: p.nameKo, area: areaId, lat: p.lat, lon: p.lon });
+  const pinPlace = (p: Pin): PlaceRef => ({ id: p.id, name: p.nameKo, area: areaId, lat: p.lat, lon: p.lon, food: p.cat === "food" || p.cat === "cafe", ext: !!p.kakao });
   const appRef = useRef(app);
   useEffect(() => {
     appRef.current = app;
@@ -986,6 +987,10 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         setLook(prof.look);
         saveLook(prof.look);
       } else if (localLook) patch.look = localLook;
+      // 내 여행 스타일: 계정 것이 먼저, 없으면 이 기기에서 고른 것이나 가입 때 고른 취향을 계정에
+      const ts = cleanStyle(prof.prefs.travel) ?? loadStyle() ?? styleFromSignup(prof.prefs);
+      if (ts) saveStyle(ts);
+      if (ts && !prof.prefs.travel) patch.prefs = { ...prof.prefs, travel: ts };
       if (Object.keys(patch).length) void saveProfile(uid, patch);
       setProfile({ ...prof, ...patch });
       // 가입 때 고른 위치 설정을 이 기기에도 (다른 기기에서 로그인해도 같게)
@@ -1867,6 +1872,18 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       setProfile({ ...profile, prefs });
       void saveProfile(uid, { prefs });
     }
+  };
+
+  /** 내 여행 스타일: 이 기기에는 바로, 계정에는 손을 멈춘 뒤 한 번 */
+  const styleT = useRef(0);
+  const changeStyle = (x: TravelStyle) => {
+    saveStyle(x);
+    const uid = uidRef.current;
+    if (!uid || !profile) return;
+    const prefs = { ...profile.prefs, travel: cleanStyle(x) ?? {} };
+    setProfile({ ...profile, prefs });
+    window.clearTimeout(styleT.current);
+    styleT.current = window.setTimeout(() => void saveProfile(uid, { prefs }), 900);
   };
 
   // '앱을 열면 내 위치 켜기'를 골랐으면 지도가 뜬 뒤 한 번 켬
@@ -3811,7 +3828,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
             locale={L}
             pin={{ id: sel.id, name: sel.name, nameKo: sel.nameKo, culture: sel.cat === "culture" || !!sel.also?.includes("culture"), tourId: sel.tourId, enCid: sel.enCid }}
             tick={socialTick}
-            onBoard={() => openCommunity({ place: { id: sel.id, name: sel.name, lat: sel.lat, lon: sel.lon, ext: !!sel.kakao } })}
+            onBoard={() => openCommunity({ place: { id: sel.id, name: sel.name, lat: sel.lat, lon: sel.lon, ext: !!sel.kakao, food: sel.cat === "food" || sel.cat === "cafe" } })}
           />
           {sel.biz && (
             <div className={s.bizBox}>
@@ -4081,6 +4098,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
               look: () => avatarPanel(true),
               trip: () => <div className={`${s.hud} ${s.flat}`}>{tripPlan((f) => me.toMap(f), true)}</div>,
             }}
+            onStyle={changeStyle}
             onSettings={() => me.toMap(() => setPanel("settings"))}
             trip={{ events, yts: yts.items, onPlace: (p) => me.toMap(() => goTripPlace(p)), onDay: (d, n) => me.toMap(() => goTripDay(d, n)) }}
             langHref={(x) => `/${x}/${appSeg}?area=${area.id}`}

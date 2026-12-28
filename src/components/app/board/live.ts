@@ -1,10 +1,12 @@
 "use client";
-// 지도에서 로그인하고 쓴 진짜 글·모임·지금 소식을 게시판으로 읽어 옴 (읽기만. 차단한 사람 글은 뺌)
+// 지도에서 만든 모임·지금 소식을 게시판으로 읽어 옴 (읽기만. 차단한 사람 것은 뺌). 글은 lib/boardFeed.ts
 import { useEffect, useState } from "react";
 import { everyVisible } from "@/lib/areaLive";
-import { fromServer } from "@/lib/boards";
+import { flag } from "@/lib/account";
+import { setActs } from "@/lib/boardFeed";
 import type { Activity } from "@/lib/community";
 import type { ProtoPost } from "@/lib/protoData";
+import { useMe } from "@/lib/me";
 import { fetchReports, type LiveReport } from "@/lib/reports";
 
 const fromAct = (a: Activity): ProtoPost => ({
@@ -13,7 +15,7 @@ const fromAct = (a: Activity): ProtoPost => ({
   board: "meet",
   area: a.area,
   author: a.host_name,
-  flag: a.host_flag,
+  flag: flag(a.host_flag),
   title: a.title,
   body: a.body,
   likes: 0,
@@ -23,35 +25,27 @@ const fromAct = (a: Activity): ProtoPost => ({
   joined: a.joined,
   cap: a.capacity,
   comments: [],
-  srv: { act: a.id },
+  srv: { act: a.id, author: a.host },
 });
 
 const STALE = 3 * 60000;
-let kept: { at: number; list: ProtoPost[] } = { at: 0, list: [] };
-/** 모든 지역의 새 글·모임 (탭을 볼 때 3분에 한 번까지) */
-export function useLivePosts(on: boolean): ProtoPost[] {
-  const [list, setList] = useState(kept.list);
+let kept = { at: 0, who: null as string | null };
+/** 모든 지역의 모임을 읽어 서버 글과 같은 곳에 모아 둠 (탭을 볼 때 3분에 한 번까지) */
+export function useActs(on: boolean) {
+  const me = useMe();
   useEffect(() => {
-    if (!on) return;
-    let stop = false;
+    if (!on || !me.ready) return;
     const go = async () => {
-      if (Date.now() - kept.at < STALE) return;
+      if (kept.who === me.uid && Date.now() - kept.at < STALE - 1000) return;
       const c = await import("@/lib/community");
-      const { sb } = await import("@/lib/account");
-      const signed = !!(await (await sb()).auth.getSession()).data.session;
-      const [posts, acts] = await Promise.all([c.listPosts(null, undefined, signed), c.listActivities(null, signed)]);
-      kept = { at: Date.now(), list: [...posts.map(fromServer), ...acts.map(fromAct)] };
-      if (!stop) setList(kept.list);
+      const acts = await c.listActivities(null, !!me.uid);
+      kept = { at: Date.now(), who: me.uid };
+      setActs(acts.map(fromAct));
     };
     const run = () => void go().catch(() => {});
     run();
-    const off = everyVisible(run, STALE);
-    return () => {
-      stop = true;
-      off();
-    };
-  }, [on]);
-  return list;
+    return everyVisible(run, STALE);
+  }, [on, me.ready, me.uid]);
 }
 
 /** 이 지역에 지금 올라온 소식 (null = 아직 받는 중) */

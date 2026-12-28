@@ -42,7 +42,7 @@ import s from "./QuestMap.module.css";
 
 type Tab = "board" | "act" | "chat";
 // ext: 외부(카카오) 실시간 장소 → 정책상 이름·좌표는 저장하지 않고 장소 id만
-export type PlaceRef = { id: string; name: string; lat: number; lon: number; ext?: boolean };
+export type PlaceRef = { id: string; name: string; lat: number; lon: number; ext?: boolean; food?: boolean };
 export type CommunityOpen = { tab?: Tab; post?: number; act?: number; room?: number; place?: PlaceRef };
 type View =
   | { k: "list" }
@@ -69,7 +69,7 @@ const TX = {
     typing: "메시지 입력…", system: "알림", now: "방금",
     err: { login: "로그인이 필요해요", nickname: "닉네임을 먼저 정해 주세요", banned: "커뮤니티 이용이 제한된 계정이에요", slowdown: "너무 빨라요. 잠시 후 다시 해 주세요",
       time: "모임 시간은 10분 뒤부터 30일 안으로 정해 주세요", full: "정원이 찼어요", closed: "끝났거나 취소된 모임이에요", blocked: "차단 관계라 할 수 없어요",
-      forbidden: "권한이 없어요", rated: "이 장소엔 이미 별점을 남겼어요. 별점 없이 써 주세요", gone: "삭제된 글이에요", self: "나 자신과는 대화할 수 없어요", dup: "이미 했어요", error: "잠시 후 다시 해 주세요" } as Record<string, string>,
+      forbidden: "권한이 없어요", rated: "이 장소엔 이미 별점을 남겼어요. 별점 없이 써 주세요", gone: "삭제된 글이에요", self: "나 자신과는 대화할 수 없어요", dup: "이미 했어요", link: "광고를 막으려고 링크는 받지 않아요", merchant_account: "가맹점 계정으로는 글을 쓸 수 없어요", error: "잠시 후 다시 해 주세요" } as Record<string, string>,
   },
   en: {
     title: "Community", board: "Tips & Q&A", act: "Meetups", chat: "Chats", all: "All",
@@ -87,7 +87,7 @@ const TX = {
     typing: "Message…", system: "Notice", now: "now",
     err: { login: "Please sign in", nickname: "Set a nickname first", banned: "This account can't use the community", slowdown: "Too fast. Try again shortly",
       time: "Pick a time from 10 minutes to 30 days ahead", full: "This meetup is full", closed: "This meetup has ended or was cancelled", blocked: "Not possible: one of you blocked the other",
-      forbidden: "Not allowed", rated: "You already rated this place. Post without stars", gone: "This post was removed", self: "You can't message yourself", dup: "Already done", error: "Please try again" } as Record<string, string>,
+      forbidden: "Not allowed", rated: "You already rated this place. Post without stars", gone: "This post was removed", self: "You can't message yourself", dup: "Already done", link: "Links aren't allowed", merchant_account: "Shop accounts can't post here", error: "Please try again" } as Record<string, string>,
   },
   zh: {
     title: "社区", board: "信息分享", act: "一起去", chat: "聊天", all: "全部",
@@ -105,7 +105,7 @@ const TX = {
     typing: "输入消息…", system: "通知", now: "刚刚",
     err: { login: "请先登录", nickname: "请先设置昵称", banned: "该账号已被限制使用社区", slowdown: "操作太快，请稍后再试",
       time: "请选择10分钟后到30天内的时间", full: "名额已满", closed: "活动已结束或已取消", blocked: "因屏蔽关系无法操作",
-      forbidden: "没有权限", rated: "你已为这里评过分，请不选评分再发布", gone: "帖子已删除", self: "不能和自己聊天", dup: "已经操作过了", error: "请稍后再试" } as Record<string, string>,
+      forbidden: "没有权限", rated: "你已为这里评过分，请不选评分再发布", gone: "帖子已删除", self: "不能和自己聊天", dup: "已经操作过了", link: "为防止广告，不能发链接", merchant_account: "商家账号不能发帖", error: "请稍后再试" } as Record<string, string>,
   },
   ja: {
     title: "コミュニティ", board: "情報シェア", act: "一緒に行こう", chat: "トーク", all: "すべて",
@@ -123,7 +123,7 @@ const TX = {
     typing: "メッセージ…", system: "お知らせ", now: "たった今",
     err: { login: "ログインしてください", nickname: "先にニックネームを設定してください", banned: "このアカウントはコミュニティを利用できません", slowdown: "速すぎます。少し後でもう一度",
       time: "10分後から30日以内の時間を選んでください", full: "満員です", closed: "終了または中止された集まりです", blocked: "ブロック関係のためできません",
-      forbidden: "権限がありません", rated: "この場所はすでに評価済みです。評価なしで投稿してください", gone: "削除された投稿です", self: "自分とはトークできません", dup: "すでに済んでいます", error: "少し後でもう一度どうぞ" } as Record<string, string>,
+      forbidden: "権限がありません", rated: "この場所はすでに評価済みです。評価なしで投稿してください", gone: "削除された投稿です", self: "自分とはトークできません", dup: "すでに済んでいます", link: "広告防止のため、リンクは載せられません", merchant_account: "お店のアカウントでは投稿できません", error: "少し後でもう一度どうぞ" } as Record<string, string>,
   },
 };
 
@@ -505,7 +505,7 @@ function WritePost({ T, locale, area, center, place: fixed, onDone, onCancel }: 
             const name = fixed ? (fixed.ext ? null : fixed.name.slice(0, 80)) : c && place.trim() ? place.trim() : c ? "📍" : null;
             const r = await createPost({
               area, kind, title: title.trim(), body: body.trim(), place: name, lat: c?.lat ?? null, lon: c?.lon ?? null, lang: locale,
-              ...(fixed ? { place_id: fixed.id, rating: kind === "review" && rating ? rating : null } : {}),
+              ...(fixed ? { place_id: fixed.id, rating: kind === "review" && rating ? rating : null, ...(kind === "review" && fixed.food ? { board: "food" as const } : {}) } : {}),
             });
             setBusy(false);
             onDone(r.post, r.error);

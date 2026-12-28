@@ -42,6 +42,13 @@
 .cms b {
   font-size: 15px;
 }
+/* 질문한 사람이 고른 답 */
+.cms em {
+  display: block;
+  font-style: normal;
+  font-size: 14px;
+  font-weight: 700;
+}
 .cms form {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -54,6 +61,34 @@
   padding: 0 14px;
   min-height: 50px;
   width: 100%;
+}
+
+/* 답 하나 밑의 작은 단추들 */
+.cAct {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  font-size: 14px;
+  color: var(--mu);
+}
+.cAct small {
+  font-size: 14px;
+}
+.cAct button {
+  min-height: 44px;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.small a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--mu);
 }
 
 /* 글쓰기 */
@@ -83,7 +118,7 @@
   gap: 10px;
 }
 
-/* 이름 정하기 */
+/* 묻는 창 (로그인·신고·지우기) */
 .gate {
   position: absolute;
   inset: 0;
@@ -105,34 +140,25 @@
 .gate input {
   background: #edf0f5;
 }
-.gate fieldset {
-  border: 0;
-  padding: 0;
-  margin: 0;
-}
-.gate legend {
-  font-weight: 600;
-  font-size: 15px;
-  padding: 0;
-  margin-bottom: 6px;
-}
 .gateX {
   background: #edf0f5;
 }
-.flags {
+.why {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
   gap: 6px;
 }
-.flags button {
-  min-height: 46px;
+.why button {
+  min-height: 48px;
+  padding: 0 14px;
   border-radius: 8px;
-  text-align: center;
-  font-size: 24px;
-  line-height: 1;
+  background: #edf0f5;
+  color: #000;
+  font-size: 16px;
+  font-weight: 600;
 }
-.flags button[aria-pressed="true"] {
-  background: var(--ok);
+.why button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
 }
 @keyframes fade {
   from {

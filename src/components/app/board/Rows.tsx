@@ -34,12 +34,22 @@ export function Star({ n }: { n: number }) {
     </span>
   );
 }
-export const Face = ({ p, name }: { p?: ProtoPost; name?: string }) => (
-  <span className={b.face}>
-    {/* eslint-disable-next-line @next/next/no-img-element -- 이미 작은 그림 */}
-    <img src={faceImg(p?.mine ? faceOf(loadLook()).id : faceFor(name ?? p!.author))} alt="" loading="lazy" decoding="async" />
-  </span>
-);
+/** 글쓴이 그림. 진짜 회원에게는 얼굴을 지어 붙이지 않고 닉네임 첫 글자로 (내 글은 내가 고른 아바타, 예시 글은 아바타 얼굴) */
+export const Face = ({ p, name, real = !!p?.srv }: { p?: ProtoPost; name?: string; real?: boolean }) => {
+  const who = name ?? p!.author;
+  if (real && !p?.mine)
+    return (
+      <span className={b.face} data-tint={[...who].reduce((n, c) => n + c.codePointAt(0)!, 0) % 5} aria-hidden="true">
+        {([...who.trim()][0] ?? "?").toUpperCase()}
+      </span>
+    );
+  return (
+    <span className={b.face}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- 이미 작은 그림 */}
+      <img src={faceImg(p?.mine ? faceOf(loadLook()).id : faceFor(who))} alt="" loading="lazy" decoding="async" />
+    </span>
+  );
+};
 /** 장소(없으면 지역) 이름 */
 export function useWhere() {
   const { l } = useUi();
@@ -64,7 +74,7 @@ function Title({ s, n }: { s: string; n: number }) {
 export function Row({ p, board, open, tag }: { p: ProtoPost; board?: BoardKey; open: (p: ProtoPost, el: HTMLElement) => void; tag?: boolean }) {
   const { l, v } = useUi(), T = useBt(), where = useWhere();
   const k = board ?? boardOf(p), who = `${p.author}, ${isSample(p.id) ? v.sampleTag : k === "meet" && p.srv ? T.meta.meet.n : agoL(p.at, l)}`;
-  const n = p.comments.length, img = postPhoto(p);
+  const n = p.srv?.n ?? p.comments.length, img = postPhoto(p);
   const top = tag && (
     <em className={b.chip} style={{ "--c": TONE[k] } as React.CSSProperties}>
       {T.meta[k].n}
@@ -123,11 +133,11 @@ export function Row({ p, board, open, tag }: { p: ProtoPost; board?: BoardKey; o
         </b>
         {a ? (
           <span className={b.answer}>
-            <Face name={a.author} />
+            <Face name={a.author} real={!!p.srv} />
             <span>{a.body}</span>
           </span>
         ) : (
-          !p.srv && <span className={b.wanted}>{T.none}</span>
+          <span className={b.wanted}>{T.none}</span>
         )}
         <small>
           {where(p)}. {who}

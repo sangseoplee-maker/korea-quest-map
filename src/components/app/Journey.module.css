@@ -6,6 +6,8 @@
   border-radius: 18px 18px 0 0;
   padding: 24px var(--side) 34px;
 }
+/* 내 여행 스타일 카드가 먼저 올라타 있으면 그 아래에 이어 붙임 */
+:global([data-tstyle]) + .trip,
 .trip + section {
   margin-top: 0;
   border-radius: 0;

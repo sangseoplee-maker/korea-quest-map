@@ -1,5 +1,5 @@
 "use client";
-// 내 정보 탭: 전신 아바타를 옆으로 밀어 고르기 → 내 여행(준비·여행 중·돌아와서) → 도장첩 → 가방 속 쿠폰 → 회원·일정·설정.
+// 내 정보 탭: 전신 아바타를 옆으로 밀어 고르기 → 내 여행 스타일 → 내 여행(준비·여행 중·돌아와서) → 도장첩 → 가방 속 쿠폰 → 회원·일정·설정.
 // 로그인·도장·쿠폰은 지도(QuestMap)가 갖고 있어, 지도가 이 화면을 탭 자리에 그려 넣음(createPortal)
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -9,6 +9,7 @@ import type { KeptDrop, MyCoupon } from "@/lib/drops";
 import { LOCALES, LOCALE_LABEL, type Locale } from "@/lib/i18n";
 import { useLook } from "@/lib/look";
 import { PLACES } from "@/lib/places";
+import type { TravelStyle } from "@/lib/travelStyle";
 import { CodeScreen, type WalletLabels } from "../CouponWallet";
 import q from "../QuestMap.module.css";
 import type { StampRow } from "../StampLog";
@@ -21,6 +22,8 @@ import { calm, leave } from "./motion";
 import type { MeLink, MeSheet } from "./links";
 import { Roll, X } from "./Seg";
 import { GOALS, picOf, Stamp, stampFont, StampIcon } from "./stampArt";
+import { useSt } from "./styleText";
+import { StyleCard, StyleForm } from "./TravelStyle";
 import { useUi } from "./uiText";
 import { useFresh } from "./useFresh";
 import u from "./ui.module.css";
@@ -50,7 +53,9 @@ export interface MeProps {
   onUse: (c: MyCoupon) => Promise<string | null>;
   onShop: (c: MyCoupon) => void;
   walletLabels: WalletLabels;
-  sheets: Record<MeSheet, () => ReactNode>;
+  sheets: Record<Exclude<MeSheet, "style">, () => ReactNode>;
+  /** 내 여행 스타일을 고침 (이 기기 + 로그인했으면 계정) */
+  onStyle: (s: TravelStyle) => void;
   onSettings: () => void;
   /** 내 여행: 날마다 갈 곳을 고르는 재료와 지도로 가는 일 */
   trip: TripLink;
@@ -58,16 +63,17 @@ export interface MeProps {
 }
 
 export default function MeScreen(p: MeProps) {
-  const { l, v } = useUi(), look = useLook();
+  const { l, v } = useUi(), look = useLook(), T = useSt();
   const { me } = p;
   const Trail = { mix: Shelf, line: Net, sky: Week, basic: Book }[look];
   const [code, setCode] = useState<MyCoupon | null>(null);
-  const title: Record<MeSheet, string> = { account: p.signedIn ? v.accountIn : v.accountH, helper: v.helper, look: v.dress, trip: v.trip };
+  const title: Record<MeSheet, string> = { account: p.signedIn ? v.accountIn : v.accountH, helper: v.helper, look: v.dress, trip: v.trip, style: T.h };
   return (
     <>
       <div className={u.scroll} data-scroll inert={!!me.sheet || !!code}>
         <div className={s.me}>
           <Who {...p} />
+          <StyleCard me={me} />
           <Journey {...p} />
           <Trail {...p} />
           <Bag {...p} onCode={setCode} />
@@ -77,7 +83,17 @@ export default function MeScreen(p: MeProps) {
       </div>
       {me.sheet && (
         <Sheet key={me.sheet} title={title[me.sheet]} onClose={() => me.open(null)}>
-          <div className={`${q.root} ${s.embed}`}>{p.sheets[me.sheet]()}</div>
+          {me.sheet === "style" ? (
+            <StyleForm
+              onChange={p.onStyle}
+              onDone={() => {
+                me.toast(T.saved);
+                me.open(null);
+              }}
+            />
+          ) : (
+            <div className={`${q.root} ${s.embed}`}>{p.sheets[me.sheet]()}</div>
+          )}
         </Sheet>
       )}
       {code && (
