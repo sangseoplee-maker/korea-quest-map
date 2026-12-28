@@ -1,5 +1,5 @@
 {
- "at": "2026-12-22",
+ "at": "2026-12-27",
  "note": "discover-youtubers.mjs 가 만듦(손으로 고치지 않음). 유튜버 본인 영상 설명란의 가게 이름·주소와 영상 제목·아이디만.",
  "channels": {
   "sung": {
@@ -7,40 +7,40 @@
    "channel": "성시경 SUNG SI KYUNG",
    "ch": "UCl23-Cci_SMqyGXE1T_LYUg",
    "ok": true,
-   "checked": "2026-12-22",
-   "videos": 422,
-   "searches": "73/78",
+   "checked": "2026-12-27",
+   "videos": 411,
+   "searches": "72/78",
    "shopsSeen": 171,
-   "skippedAds": 6,
+   "skippedAds": 5,
    "skippedClosed": 0,
    "lastVideo": {
-    "id": "2vbSuDHOL20",
-    "d": "2026-12-21",
-    "t": "[성시경 레시피] 게맛살 크림치즈 와인 안주 Sung Si Kyung Recipe - Crab Stick and Cream Cheese Appetizer"
+    "id": "TUV-WuqLNuc",
+    "d": "2026-12-25",
+    "t": "돌김에 싸 먹는 미친 볶음밥"
    },
    "lastAdded": {
-    "id": "De6AAPkpYzA",
-    "d": "2026-12-17",
-    "t": "성시경의 먹을텐데 l 을지로 황평집닭곰탕",
-    "n": "황평집닭곰탕"
+    "id": "lTfnm1qBhdU",
+    "d": "2026-12-25",
+    "t": "성시경의 먹을텐데 l 논현동 돌마리 유황오리",
+    "n": "돌마리 유황오리"
    },
-   "items": 182
+   "items": 183
   },
   "tzuyang": {
    "name": "쯔양",
    "channel": "tzuyang쯔양",
    "ch": "UCfpaSruWW3S4dibonKXENjA",
    "ok": true,
-   "checked": "2026-12-22",
-   "videos": 545,
+   "checked": "2026-12-27",
+   "videos": 534,
    "searches": "67/77",
    "shopsSeen": 0,
-   "skippedAds": 66,
+   "skippedAds": 61,
    "skippedClosed": 0,
    "lastVideo": {
-    "id": "f5uqP-e24Es",
-    "d": "2026-12-22",
-    "t": "스테이크가 7000원..?!😳 매달 착한일까지 하는 스테이크집에 찾아갔습니다"
+    "id": "48W8mQQ7lTI",
+    "d": "2026-12-26",
+    "t": "틈새라면 본점에서 전메뉴 도전했습니다🔥 최고단계 매운맛은 얼마나 매울까..?🥵"
    },
    "lastAdded": null,
    "items": 0
@@ -50,16 +50,16 @@
    "channel": "정육왕 MeatCreator",
    "ch": "UC1oXmhvYHVI2bApphh3IzuQ",
    "ok": true,
-   "checked": "2026-12-22",
-   "videos": 462,
-   "searches": "74/77",
+   "checked": "2026-12-27",
+   "videos": 454,
+   "searches": "72/77",
    "shopsSeen": 0,
-   "skippedAds": 221,
+   "skippedAds": 220,
    "skippedClosed": 2,
    "lastVideo": {
-    "id": "273UD1zxHdI",
-    "d": "2026-12-21",
-    "t": "코스트코 치킨으로 라멘 만들기"
+    "id": "Du_MvChat5o",
+    "d": "2026-12-27",
+    "t": "초특급 미친 와규우설"
    },
    "lastAdded": null,
    "items": 0
@@ -69,12 +69,12 @@
    "channel": "회사랑RawFishEater",
    "ch": "UCoLPofyAZuuq6v4EWrWRguw",
    "ok": true,
-   "checked": "2026-12-22",
-   "videos": 461,
-   "searches": "75/77",
-   "shopsSeen": 149,
-   "skippedAds": 26,
-   "skippedClosed": 3,
+   "checked": "2026-12-27",
+   "videos": 447,
+   "searches": "72/77",
+   "shopsSeen": 150,
+   "skippedAds": 23,
+   "skippedClosed": 2,
    "lastVideo": {
     "id": "V6wb-fpX7Ss",
     "d": "2026-12-22",
@@ -93,16 +93,16 @@
    "channel": "스튜디오 수제",
    "ch": "UC4ZA57iJrf73bJlApKFeLRw",
    "ok": true,
-   "checked": "2026-12-22",
-   "videos": 405,
+   "checked": "2026-12-27",
+   "videos": 400,
    "searches": "75/77",
    "shopsSeen": 0,
-   "skippedAds": 3,
+   "skippedAds": 2,
    "skippedClosed": 1,
    "lastVideo": {
-    "id": "IFdnlD2tmfw",
-    "d": "2026-12-22",
-    "t": "결과 궁금하면 본편ㄱㄱ"
+    "id": "_fyvB-h8PDo",
+    "d": "2026-12-27",
+    "t": "공항 근처 살면 좋은점"
    },
    "lastAdded": null,
    "items": 0
@@ -112,16 +112,16 @@
    "channel": "더들리",
    "ch": "UCmJEpV4hLzGWLU5rrdOHMhQ",
    "ok": true,
-   "checked": "2026-12-22",
-   "videos": 445,
-   "searches": "72/77",
+   "checked": "2026-12-27",
+   "videos": 440,
+   "searches": "73/77",
    "shopsSeen": 0,
-   "skippedAds": 348,
+   "skippedAds": 359,
    "skippedClosed": 0,
    "lastVideo": {
-    "id": "5tvazXG1y2A",
-    "d": "2026-12-21",
-    "t": "구성 좋은 1인 17만원 오마카세"
+    "id": "EBw29qN60sk",
+    "d": "2026-12-26",
+    "t": "4만원 생선튀김"
    },
    "lastAdded": null,
    "items": 0
@@ -131,16 +131,16 @@
    "channel": "히밥heebab",
    "ch": "UCA6KBBX8cLwYZNepxlE_7SA",
    "ok": true,
-   "checked": "2026-12-22",
-   "videos": 540,
-   "searches": "71/77",
+   "checked": "2026-12-27",
+   "videos": 533,
+   "searches": "70/77",
    "shopsSeen": 1,
-   "skippedAds": 19,
+   "skippedAds": 25,
    "skippedClosed": 0,
    "lastVideo": {
-    "id": "ymFFfk2QSg0",
-    "d": "2026-12-22",
-    "t": "돈까스 색이 왜 이래"
+    "id": "q0lWMZBzhkE",
+    "d": "2026-12-26",
+    "t": "귤 까고 있네"
    },
    "lastAdded": null,
    "items": 1
@@ -150,12 +150,12 @@
    "channel": "김사원세끼",
    "ch": "UC-x55HF1-IilhxZOzwJm7JA",
    "ok": true,
-   "checked": "2026-12-22",
-   "videos": 279,
-   "searches": "62/77",
+   "checked": "2026-12-27",
+   "videos": 282,
+   "searches": "63/77",
    "shopsSeen": 0,
-   "skippedAds": 0,
-   "skippedClosed": 1,
+   "skippedAds": 1,
+   "skippedClosed": 2,
    "lastVideo": {
     "id": "jl5Gg_jcJpo",
     "d": "2026-12-21",
@@ -169,16 +169,16 @@
    "channel": "비밀이야 bimirya",
    "ch": "UCaKQ7_GT0k8u_sL0nE2tgkA",
    "ok": true,
-   "checked": "2026-12-22",
-   "videos": 403,
+   "checked": "2026-12-27",
+   "videos": 396,
    "searches": "73/77",
    "shopsSeen": 1,
-   "skippedAds": 90,
+   "skippedAds": 99,
    "skippedClosed": 0,
    "lastVideo": {
-    "id": "TLzeLWbLv34",
-    "d": "2026-12-22",
-    "t": "피렌체 와인 쇼핑 성지 3곳!🍷 비밀이야 추천 스폿📌"
+    "id": "kzcViPcQPAg",
+    "d": "2026-12-27",
+    "t": "타파스 노포 도장깨기!😤부하들 참교육하고 왔습니다 | 바르셀로나 타파스 투어"
    },
    "lastAdded": null,
    "items": 1
@@ -188,60 +188,60 @@
    "channel": "맛있겠다 Yummy",
    "ch": "UCQA89gPDjJ-1M1o9bwdGF-g",
    "ok": true,
-   "checked": "2026-12-22",
-   "videos": 865,
-   "searches": "75/77",
-   "shopsSeen": 237,
+   "checked": "2026-12-27",
+   "videos": 863,
+   "searches": "76/77",
+   "shopsSeen": 235,
    "skippedAds": 0,
-   "skippedClosed": 0,
+   "skippedClosed": 1,
    "lastVideo": {
-    "id": "E-b7P6_xg98",
-    "d": "2026-12-19",
-    "t": "김치만 먹어도 본전 뽑는 광명 칼국수 대장집! 칼만두, 접시만두!"
+    "id": "fYWFW7WPg5Y",
+    "d": "2026-12-27",
+    "t": "홍천 도축장 표 진짜 소머리국밥, 내장탕! 두 아들 군대 보내고 2대째 이어가는 새벽4시 출근 따님!"
    },
    "lastAdded": {
     "id": "PJ5t9T2GxDo",
     "d": "2026-12-17",
-    "t": "해물탕보다 100배 시원한 치명적인 악마의 국물! 서울 35년 된 통오징어찌개!",
+    "t": "서울 35년 통오징어찌개!",
     "n": "복정집"
    },
-   "items": 248
+   "items": 252
   },
   "chureup": {
    "name": "츄릅켠",
    "channel": "츄릅켠",
    "ch": "UCqVjsRNWQM-ZBl27Pp8qI5g",
    "ok": true,
-   "checked": "2026-12-22",
-   "videos": 372,
+   "checked": "2026-12-27",
+   "videos": 365,
    "searches": "35/40",
-   "shopsSeen": 223,
+   "shopsSeen": 220,
    "skippedAds": 10,
-   "skippedClosed": 27,
+   "skippedClosed": 26,
    "lastVideo": {
-    "id": "irrHV9V046c",
-    "d": "2026-12-16",
-    "t": "라면 4개 분량 우동이 단돈 만원! 난 이럴때 도전을 해버려"
+    "id": "RrtxR8MYAL4",
+    "d": "2026-12-23",
+    "t": "이 모든게 다 나오는 32년 된 로컬 횟집"
    },
    "lastAdded": {
-    "id": "irrHV9V046c",
-    "d": "2026-12-16",
-    "t": "라면 4개 분량 우동이 단돈 만원! 난 이럴때 도전을 해버려",
-    "n": "겐로쿠우동"
+    "id": "RrtxR8MYAL4",
+    "d": "2026-12-23",
+    "t": "이 모든게 다 나오는 32년 된 로컬 횟집",
+    "n": "금호횟집"
    },
-   "items": 249
+   "items": 257
   },
   "hoontae": {
    "name": "섬마을훈태",
    "channel": "섬마을훈태TV",
    "ch": "UCkBoDzncl64EZ-Ggh4g5pCw",
    "ok": true,
-   "checked": "2026-12-22",
-   "videos": 344,
-   "searches": "73/77",
+   "checked": "2026-12-27",
+   "videos": 342,
+   "searches": "71/77",
    "shopsSeen": 3,
-   "skippedAds": 2,
-   "skippedClosed": 1,
+   "skippedAds": 1,
+   "skippedClosed": 2,
    "lastVideo": {
     "id": "hLKz1ouCa_g",
     "d": "2026-12-20",
@@ -260,27 +260,32 @@
    "channel": "떡볶퀸 Tteokbokqueen",
    "ch": "UCAoyR-sL6B0S93AMR-HVTvg",
    "ok": true,
-   "checked": "2026-12-22",
-   "videos": 420,
-   "searches": "65/77",
-   "shopsSeen": 97,
-   "skippedAds": 31,
+   "checked": "2026-12-27",
+   "videos": 414,
+   "searches": "66/77",
+   "shopsSeen": 100,
+   "skippedAds": 32,
    "skippedClosed": 1,
    "lastVideo": {
-    "id": "qCHBvrRnesU",
-    "d": "2026-12-21",
-    "t": "BBQ가 떡볶이집을 차렸다고? 본점 가서 다 먹어봤습니다"
+    "id": "DiPZLGii_eM",
+    "d": "2026-12-26",
+    "t": "튀김 하나로 강남을 평정한 분식집"
    },
-   "lastAdded": null,
-   "items": 83
+   "lastAdded": {
+    "id": "DiPZLGii_eM",
+    "d": "2026-12-26",
+    "t": "튀김 하나로 강남을 평정한 분식집",
+    "n": "튀김아저씨"
+   },
+   "items": 86
   },
   "ayumi": {
    "name": "시골 언니 아유미",
    "channel": "시골 언니 아유미田舎の姉あゆみch",
    "ch": "UCljC_51FZKtUBh7vn3yF-Og",
    "ok": true,
-   "checked": "2026-12-22",
-   "videos": 147,
+   "checked": "2026-12-27",
+   "videos": 145,
    "searches": "57/77",
    "shopsSeen": 71,
    "skippedAds": 0,
@@ -1499,6 +1504,20 @@
   },
   {
    "c": "chureup",
+   "n": "금호횟집",
+   "city": "busan",
+   "v": [
+    {
+     "id": "RrtxR8MYAL4",
+     "t": "이 모든게 다 나오는 32년 된 로컬 횟집",
+     "d": "2026-12-23"
+    }
+   ],
+   "a": "부산 부산진구 새싹로29번길 12",
+   "near": "서면"
+  },
+  {
+   "c": "chureup",
    "n": "금화원",
    "city": "busan",
    "v": [
@@ -1561,6 +1580,19 @@
     }
    ],
    "near": "부평동"
+  },
+  {
+   "c": "chureup",
+   "n": "꼬리집",
+   "city": "busan",
+   "v": [
+    {
+     "id": "Y5NH5R0_d14",
+     "t": "켠영만의 백반기행. 36년 꼬리수육 노포 츄릅로드 (Oxtail soup)",
+     "d": "2019-12"
+    }
+   ],
+   "near": "수안동"
   },
   {
    "c": "chureup",
@@ -2255,6 +2287,19 @@
   },
   {
    "c": "chureup",
+   "n": "미죠떼 mijote",
+   "city": "busan",
+   "v": [
+    {
+     "id": "xtsmG24elX8",
+     "t": "부산여행 때 빠질 수 없는 브런치 맛집. 잠봉뵈르와 새우열무파스타. 달맞이 미죠떼 츄릅로드 (Busan brunch / Dalmaji-gil / Jambon beurre)",
+     "d": "2019-12"
+    }
+   ],
+   "near": "달맞이길"
+  },
+  {
+   "c": "chureup",
    "n": "미진각",
    "city": "busan",
    "v": [
@@ -2734,6 +2779,19 @@
     }
    ],
    "near": "다대동"
+  },
+  {
+   "c": "chureup",
+   "n": "성은통닭",
+   "city": "busan",
+   "v": [
+    {
+     "id": "xWjnqtzcbH8",
+     "t": "BTS 지민 동네에서 만난 30년 된 시장 치킨. 부산 금사동 츄릅로드 (Korean Traditional chicken)",
+     "d": "2019-12"
+    }
+   ],
+   "near": "금사동"
   },
   {
    "c": "chureup",
@@ -3311,6 +3369,19 @@
   },
   {
    "c": "chureup",
+   "n": "오사카",
+   "city": "busan",
+   "v": [
+    {
+     "id": "DpWGLiZm_2s",
+     "t": "차원이 달라 부산 고로케",
+     "d": "2026-09"
+    }
+   ],
+   "near": "괴정동"
+  },
+  {
+   "c": "chureup",
    "n": "옥이네",
    "city": "busan",
    "v": [
@@ -3623,6 +3694,19 @@
   },
   {
    "c": "chureup",
+   "n": "입큰개구리",
+   "city": "busan",
+   "v": [
+    {
+     "id": "-zdWFHH0pK0",
+     "t": "피리 부는 개구리를 따라가보았습니다. 츄릅로드",
+     "d": "2020-12"
+    }
+   ],
+   "near": "부곡동"
+  },
+  {
+   "c": "chureup",
    "n": "자갈치 신동아시장 청아상회",
    "city": "busan",
    "v": [
@@ -3763,6 +3847,19 @@
     }
    ],
    "near": "장안동"
+  },
+  {
+   "c": "chureup",
+   "n": "주가네맛짱뽕",
+   "city": "busan",
+   "v": [
+    {
+     "id": "8eEjq5Z8dgE",
+     "t": "배달 안하는 37년 경력 중국집의 탕수육과 사천짜장, 짬뽕 (feat. 탁구소녀)",
+     "d": "2024-12"
+    }
+   ],
+   "near": "엄궁동"
   },
   {
    "c": "chureup",
@@ -4221,6 +4318,19 @@
   },
   {
    "c": "chureup",
+   "n": "한양돈까스",
+   "city": "busan",
+   "v": [
+    {
+     "id": "WI_GmuBGIC4",
+     "t": "부산 유일의 떡볶이가 들어있는 돈까스 떡치돈",
+     "d": "2025-12"
+    }
+   ],
+   "near": "안락동"
+  },
+  {
+   "c": "chureup",
    "n": "할매네 김밥우동",
    "city": "busan",
    "v": [
@@ -4465,6 +4575,19 @@
     }
    ],
    "a": "서울 동대문구 고산자로36길 3 3층"
+  },
+  {
+   "c": "ddeok",
+   "n": "공릉동도깨비시장",
+   "city": "seoul",
+   "v": [
+    {
+     "id": "F2Nck55eRjQ",
+     "t": "동네 사람들만 알고 있기엔 너무 아까운 맛집들",
+     "d": "2026-10"
+    }
+   ],
+   "a": "서울 노원구 동일로180길 53"
   },
   {
    "c": "ddeok",
@@ -5028,6 +5151,19 @@
   },
   {
    "c": "ddeok",
+   "n": "슈퍼스타 떡볶이",
+   "city": "seoul",
+   "v": [
+    {
+     "id": "uuqlrVgG8gM",
+     "t": "실제 BTS 단골 떡볶이집에 가봤습니다...",
+     "d": "2024-12"
+    }
+   ],
+   "a": "서울 용산구 한강대로 58 1층"
+  },
+  {
+   "c": "ddeok",
    "n": "스케줄 청담",
    "city": "seoul",
    "v": [
@@ -5453,6 +5589,19 @@
     }
    ],
    "a": "서울 종로구 자하문로15길 18"
+  },
+  {
+   "c": "ddeok",
+   "n": "튀김아저씨",
+   "city": "seoul",
+   "v": [
+    {
+     "id": "DiPZLGii_eM",
+     "t": "튀김 하나로 강남을 평정한 분식집",
+     "d": "2026-12-26"
+    }
+   ],
+   "a": "서울 강남구 삼성로 212"
   },
   {
    "c": "ddeok",
@@ -8067,6 +8216,19 @@
     }
    ],
    "near": "삼전역"
+  },
+  {
+   "c": "sung",
+   "n": "돌마리 유황오리",
+   "city": "seoul",
+   "v": [
+    {
+     "id": "lTfnm1qBhdU",
+     "t": "성시경의 먹을텐데 l 논현동 돌마리 유황오리",
+     "d": "2026-12-25"
+    }
+   ],
+   "near": "논현동"
   },
   {
    "c": "sung",
@@ -12481,6 +12643,19 @@
   },
   {
    "c": "yummy",
+   "n": "짱구네",
+   "city": "seoul",
+   "v": [
+    {
+     "id": "U9LOu5TbGMM",
+     "t": "개당 330원 짜리로 손님 줄세우는 야끼만두! 진짜 다른 맛! 청량리 짱구네! [맛있겠다 Yummy]",
+     "d": "2025-12"
+    }
+   ],
+   "a": "서울 동대문구 경동시장로10길 45 짱구네"
+  },
+  {
+   "c": "yummy",
    "n": "차돌식당",
    "city": "seoul",
    "v": [
@@ -12517,6 +12692,19 @@
     }
    ],
    "a": "제주 서귀포시 보목동 590-5"
+  },
+  {
+   "c": "yummy",
+   "n": "참참참쭈꾸미",
+   "city": "seoul",
+   "v": [
+    {
+     "id": "taL--Jo5_io",
+     "t": "아직도 서울에 이런곳이? 할머니 시골반찬 먹으러가는, 청량리 참참참쭈꾸미! Stir-fried Webfoot Octopus [맛있겠다 Yummy]",
+     "d": "2021-12"
+    }
+   ],
+   "a": "서울 동대문구 홍릉로12길 12"
   },
   {
    "c": "yummy",
@@ -12634,6 +12822,19 @@
     }
    ],
    "a": "서울 종로구 청진동 183-1"
+  },
+  {
+   "c": "yummy",
+   "n": "춘천식당",
+   "city": "seoul",
+   "v": [
+    {
+     "id": "r95qxDuy5CI",
+     "t": "서울 용산에 이런곳이? 삼겹살에 소주한잔이 딱 생각나는곳! (최불암과 최자 촬영지) / 춘천식당 [맛있겠다 Yummy]",
+     "d": "2021-12"
+    }
+   ],
+   "a": "서울 용산구 한강대로7길 30"
   },
   {
    "c": "yummy",
@@ -12982,6 +13183,19 @@
     }
    ],
    "a": "서울 중구 명동9길 43"
+  },
+  {
+   "c": "yummy",
+   "n": "할머니해장국",
+   "city": "seoul",
+   "v": [
+    {
+     "id": "msIgQvEh26Y",
+     "t": "깔끔한 국물! 선지 소뼈 우거지! 56년 할머니해장국집! 아는사람만 가는 서울3대 해장국! [맛있겠다 Yummy]",
+     "d": "2021-12"
+    }
+   ],
+   "a": "서울 강북구 월계로37길 137-6"
   },
   {
    "c": "yummy",
