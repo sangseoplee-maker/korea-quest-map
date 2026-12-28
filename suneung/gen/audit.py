@@ -82,6 +82,9 @@ if __name__ == '__main__':
             L = [x for x in X if x.get('scr')]; D = [x for x in X if not x.get('scr')]
             P(f'- 영어 듣기: 대본 해석 {sum(1 for x in L if x.get("rd")):,}문항, 선택지 뜻 {sum(1 for x in L if x.get("ck")):,}문항')
             P(f'- 영어 읽기: 문장별 해석 {sum(1 for x in D if x.get("rd")):,}문항(구문 풀이까지 {sum(1 for x in D if any(len(r) > 2 for r in x.get("rd", []))):,}문항), 낱말 {sum(1 for x in D if x.get("vo")):,}문항, 선택지 뜻 {sum(1 for x in D if x.get("ck")):,}문항')
+            Rd = {r[0]: r for x in D for r in x['rd']}; Sy = {r[0] for r in Rd.values() if len(r) > 2}; wc = lambda e: len(re.findall(r"[A-Za-z0-9’'-]+", re.sub('<[^>]+>', '', e)))
+            P(f'- 영어 구문·문법 풀이: 15낱말 이상 긴 문장 {sum(wc(e) >= 15 for e in Rd):,}가지 가운데 {sum(wc(e) >= 15 for e in Sy):,}가지, 짚은 곳 {sum(len(Rd[e]) - 3 for e in Sy):,}가지(킬러 지문 빼고 셈)')
+            for e in Sy: allT.update(t.split('|', 1)[1] for t in Rd[e][3:])
             P(f'- 영어 읽기 오답의 까닭에 글의 문장을 옮긴 곳: {sum(bool(re.search("글(에는|에) “.+”라", w)) for x in D for w in x["why"]):,}곳')
     for s in ('soc', 'sci'):
         X = json.load(open(os.path.join(RAW, f'{s}.json'), encoding='utf8')); explain.run(s, X)

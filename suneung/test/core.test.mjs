@@ -46,7 +46,7 @@ test('킬러 1,000문항: 꼬리에 따로 있고, 보통 뽑기에는 섞이지
           const st = un(x.st);
           assert(st.length >= 3 && st.every(([t, b]) => t.length > 0 && b.length > 4), `${k} 단계`);
           assert(a.S[x.hd].length > 30, `${k} 어려운 까닭`);
-          if (s === 'eng') { assert(x.rd.length >= 5 && un(x.rd).every((r) => r.length === 2 && /[가-힣]/.test(r[1])), `${k} 해석`); assert(x.vo.length >= 4, `${k} 낱말`); }
+          if (s === 'eng') { assert(x.rd.length >= 5 && un(x.rd).every((r) => r.length >= 2 && /[가-힣]/.test(r[1])), `${k} 해석`); assert(x.vo.length >= 4, `${k} 낱말`); }
         }
       }
       at += z;
@@ -212,16 +212,20 @@ test('국어 문법 해설: 모든 문항에 개념 글이 있고, 선택지의 
   assert.equal(n, 929); assert(kinds.size >= 25, kinds.size);
 });
 test('영어 해설: 낱말은 그 글에 나오는 것만 적고, 구문 표시는 지문의 문장과 같다', () => {
-  let n = 0, syn = 0; const no = [];
+  let n = 0, syn = 0, long = 0; const no = [], miss = [];
   for (const g of [1, 2, 3]) metas['eng' + g].size.forEach((_, c) => {
     const a = J(`a-eng${g}-${c}.json`), q = J(`q-eng${g}-${c}.json`);
     a.I.forEach((y, k) => {
-      if (y.st || !y.vo || q.I[k].scr) return; n++; const R = y.rd.map((r) => r.map((v) => a.S[v])), T = [...R.map((r) => r[0]), ...(q.I[k].ch || []).map((v) => q.S[v]), q.I[k].pas != null ? q.S[q.I[k].pas] : ''].join(' ').toLowerCase();
+      if (q.I[k].scr || !y.rd) return; const R = y.rd.map((r) => r.map((v) => a.S[v]));
+      for (const [en, , mark, ...notes] of R) { // 15낱말 이상인 문장에는(킬러 지문도) 구문 풀이가 두 가지 이상 있다
+        if ((en.match(/[A-Za-z0-9’'-]+/g) || []).length >= 15) { long++; if (!mark || notes.length < 2) miss.push(en); }
+        if (mark) { syn++; assert.equal(mark.replace(/[_*]| \/(?= )/g, ''), en.replace(/<[^>]+>/g, '')); assert(/\*[^*]+\*/.test(mark), mark); for (const t of notes) assert(/^[^|]+\|.{5,}/.test(t), t); }
+      }
+      if (y.st || !y.vo) return; n++; const T = [...R.map((r) => r[0]), ...(q.I[k].ch || []).map((v) => q.S[v]), q.I[k].pas != null ? q.S[q.I[k].pas] : ''].join(' ').toLowerCase();
       assert(y.vo.length >= 3, `${y.vo.length}`); for (const [w] of y.vo) { const e = a.S[w].toLowerCase(); if (/^[a-z]{6,}$/.test(e) && !T.includes(e.slice(0, 2))) no.push(e); }
-      for (const [en, , mark, ...notes] of R) if (mark) { syn++; assert.equal(mark.replace(/[_*]| \/(?= )/g, ''), en); assert(/_[^_]+_/.test(mark) && /\*[^*]+\*/.test(mark)); for (const t of notes) assert(/^[^|]+\|.{8,}/.test(t), t); }
     });
   });
-  assert(n > 3000, n); assert(syn >= 10, syn); assert.deepEqual([...new Set(no)], []);
+  assert(n > 3000, n); assert(long > 17000 && syn >= long, `${long} ${syn}`); assert.deepEqual([...new Set(miss)], []); assert.deepEqual([...new Set(no)], []);
 });
 const part = (s, g, sc = {}, seen = {}) => ({ s, meta: metas[s + g], sc, seen, used: new Set(), level: 3 });
 test('수학 해설: 모든 문항에 ‘왜 이렇게 풀까’가 있고 수식 표기가 깨지지 않는다', () => {

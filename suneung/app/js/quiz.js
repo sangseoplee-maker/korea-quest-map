@@ -188,6 +188,7 @@ const stepsHtml = (st) => `<ol class="stp">${st.map(([t, b, g]) => `<li><h4><spa
 /** [구분, 글, 소제목] 줄들. 구분이 모두 짧으면(1문단, (가), 갑) 왼쪽에 붙인다 */
 /** 개념 → 자료 → 판정 차례로 푸는 문항(사회·과학·국어 문법) */
 const stepped = (q) => ['soc', 'sci'].includes(q.s) || q.area === '언어';
+const SYN_T = ['구문 풀이 접기', '구문 풀이 펴기'];
 const synHtml = (m) => rich(m).replace(/_([^_]+)_/g, '<u>$1</u>').replace(/\*([^*]+)\*/g, '<b>$1</b>').replace(/ \/ /g, ' <i>/</i> ');
 const parHtml = (R, sh = R.every(([t, b]) => b == null || t.length < 6)) => `<dl class="par ${sh ? 'pn' : ''}${sh && R.some(([t]) => /[가-힣]{4}/.test(t)) ? ' pw' : ''}">${R.map(([t, b, h]) => (b == null ? `<div class="ttl"><dt>${rich(t)}</dt></div>` : `<div><dt>${rich(t)}</dt><dd>${h ? `<b>${rich(h)}</b>` : ''}${rich(b)}</dd></div>`)).join('')}</dl>`;
 /** 지문 풀이. 영어는 문장마다 번호를 붙여 해석을 단다(풀이의 'n번 문장'이 이 번호다). 국어 줄은 [구분, 글, 소제목], 한 칸짜리는 (가)·(나)의 제목 */
@@ -199,7 +200,8 @@ function readHtml(q, a) {
   }
   if (q.s === 'eng') {
     const syn = a.rd.some((r) => r[2]); // 구문 풀이가 있는 지문: 주어는 밑줄, 동사는 굵은 글씨, 빗금은 끊어 읽는 곳
-    return `<details class="rd" open><summary>${syn ? '문장별 해석과 구문' : '문장별 해석'}</summary>${syn ? '<p class="syn-k"><u>밑줄</u>은 주어, <b>굵은 글씨</b>는 동사, <i>/</i> 는 끊어 읽는 곳입니다.</p>' : ''}<ol class="sen">${a.rd.map(([e, k, m, ...P]) => `<li><span class="en" lang="en">${m ? synHtml(m) : rich(e)}</span><span>${rich(k)}</span>${P.length ? `<dl class="syn">${P.map((t) => { const i = t.indexOf('|'); return `<div><dt>${rich(t.slice(0, i))}</dt><dd>${rich(t.slice(i + 1))}</dd></div>`; }).join('')}</dl>` : ''}</li>`).join('')}</ol></details>`;
+    const off = syn && !!state().opt.nosyn;
+    return `<details class="rd${off ? ' nosyn' : ''}" open><summary>${syn ? '문장별 해석과 구문' : '문장별 해석'}</summary>${syn ? `<p class="syn-k"><u>밑줄</u>은 주어, <b>굵은 글씨</b>는 동사, <i>/</i> 는 끊어 읽는 곳입니다.</p><button class="btn s sm syn-t" data-a="q-syn">${SYN_T[+off]}</button>` : ''}<ol class="sen">${a.rd.map(([e, k, m, ...P]) => `<li><span class="en" lang="en">${m ? synHtml(m) : rich(e)}</span><span>${rich(k)}</span>${P.length ? `<dl class="syn">${P.map((t) => { const i = t.indexOf('|'); return `<div><dt>${rich(t.slice(0, i))}</dt><dd>${rich(t.slice(i + 1))}</dd></div>`; }).join('')}</dl>` : ''}</li>`).join('')}</ol></details>`;
   }
   const pn = a.rd.some(([t]) => /^\d+문단/.test(t)), tk = ['화법', '작문'].includes(q.area), sh = a.rd.every(([t, b]) => b == null || t.length < 6);
   return `<details class="rd" open><summary>${pn ? '문단별 핵심' : tk ? '글 한눈에 보기' : '작품 이해'}</summary>${parHtml(a.rd, sh)}</details>`;
@@ -376,6 +378,7 @@ export const actions = {
   'q-submit': submit,
   'q-sheet': async () => { if (Q.end) return result(); const { v } = await ask('답안지', sheet(false), late() ? [['', '계속 풀기', 's'], ['sub', '제출하기', 'r']] : [['', '계속 풀기']], 'wide'); if (v === 'sub') submit(); },
   'q-report': report,
+  'q-syn': (d, b) => { const o = state().opt; o.nosyn = !o.nosyn; save(); b.closest('.rd').classList.toggle('nosyn', o.nosyn); b.textContent = SYN_T[+o.nosyn]; },
   'v-toggle': (d, b) => b.closest('.player').parentNode.P.toggle(),
   'v-skip': (d, b) => b.closest('.player').parentNode.P.skip(Number(d.d)),
   'v-rate': (d, b) => { state().opt.rate = Number(d.r); save(); b.closest('.player').parentNode.P.setRate(Number(d.r)); },

@@ -119,7 +119,9 @@ def dump(path, o):
 def write(s):
     items = json.load(open(os.path.join(RAW, f'{s}.json'), encoding='utf8')); explain.run(s, items); os.makedirs(OUT, exist_ok=True); files = 0; kill = {}; kp = os.path.join(RAW, f'k_{s}.json')
     if os.path.exists(kp):
-        for x in json.load(open(kp, encoding='utf8')): kill.setdefault(x['g'], []).append(x)
+        for x in json.load(open(kp, encoding='utf8')):
+            kill.setdefault(x['g'], []).append(x)
+            if s == 'eng': explain.syn_rd(x)
     for g in (1, 2, 3):
         X = [x for x in items if x['g'] == g]; rng = random.Random(f'{s}{g}o'); U = {}
         for i, x in enumerate(X): U.setdefault(x.get('grp') or f'_{i}', []).append(x)

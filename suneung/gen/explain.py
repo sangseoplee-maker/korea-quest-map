@@ -29,6 +29,43 @@ def read_syn():
     return D
 
 
+TOK = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9,:]*[A-Za-z0-9])?|[^\sA-Za-z0-9]")  # 낱말·수·부호 하나씩
+SAME = [{'he', 'she'}, {'his', 'her', 'him'}, {'himself', 'herself'}]
+NUM = set('two three four five six seven eight nine ten eleven twelve'.split())
+MON = set('january february march april may june july august september october november december'.split())
+SYN = {}  # 뼈대 → [(표시한 문장, 풀이)], 'low' → 소문자로 나온 적이 있는 낱말
+
+
+def bone(w):
+    return next((f'~{i}' for i, s in enumerate(SAME) if w.lower() in s), '#' if w[0].isdigit() else '#n' if w in NUM else '@' if w[0].isupper() else w)
+
+
+def syn(e):
+    """구문 풀이. 똑같은 문장이 없으면 이름·날짜·수·대명사만 다른 문장을 찾아 그 말만 바꾼다"""
+    if not SYN:
+        Y = read_syn(); SYN.update(all=Y, low={w for k in Y for w in re.findall(r"\b[a-z]+", k)}, idx={})
+        for k in Y: SYN['idx'].setdefault(tuple(map(bone, TOK.findall(k))), []).append(k)
+    if e in SYN['all']: return SYN['all'][e]
+    N = TOK.findall(e)
+    for k in SYN['idx'].get(tuple(map(bone, N)), []):
+        O = TOK.findall(k)
+        if any(a != b and bone(a) == '@' and ({a.lower(), b.lower()} - MON) & SYN['low'] for a, b in zip(O, N)): continue  # 이름이 아닌 낱말이 다르면 다른 문장
+        M, *P = SYN['all'][k]; i = -1
+        def nx(m): nonlocal i; i += 1; return N[i]
+        M = TOK.sub(lambda m: m[0] if m[0] in '_*/' else nx(m), M)
+        assert re.sub(r'[_*]', '', M).replace(' / ', ' ') == e, (e, M)
+        def fix(m):  # 풀이 속 영어 토막: 문장에서 같은 자리를 찾아 바꾼다
+            W = TOK.findall(m[0]); L = [w.lower() for w in W]; o = [w.lower() for w in O]
+            at = next((j for j in range(len(o) - len(L) + 1) if o[j:j + len(L)] == L), None)
+            if at is None:
+                D = {a.lower(): b for a, b in zip(O, N) if a != b}; S = {(x, D[x].lower()) for x in D if x in 'he she his her him himself herself'.split()}
+                if S: D = {**({'he': 'she', 'his': 'her', 'him': 'her', 'himself': 'herself'} if S & {('he', 'she'), ('his', 'her'), ('him', 'her')} else {'she': 'he', 'herself': 'himself'}), **D}
+                return TOK.sub(lambda q: (lambda b: b if not b or not q[0].isalpha() or bone(b) == '@' and b.lower() not in 'he she his her him' else b.capitalize() if q[0][0].isupper() else b.lower())(D.get(q[0].lower(), q[0])), m[0])
+            R = iter(zip(W, N[at:])); return TOK.sub(lambda q: (lambda a, b: a if a.lower() == b.lower() else b if a[0].isupper() or bone(b) == '@' else b.lower())(*next(R)), m[0])
+        return [M, *(re.sub(r"[A-Za-z0-9][A-Za-z0-9'’ ,-]*[A-Za-z0-9]|[A-Za-z]", fix, p) for p in P)]
+    return []
+
+
 IRR = dict(**{'break': 'broke broken', 'try': 'tried tries'}, steal='stole stolen', give='gave given', take='took taken', hold='held', leave='left', tear='tore torn', run='ran', ring='rang rung', freeze='froze frozen', fall='fell fallen', keep='kept', tell='told', find='found', make='made', go='went gone', come='came', get='got', bring='brought', think='thought', buy='bought', pay='paid', say='said', see='saw seen', stand='stood', lose='lost', speak='spoke spoken', write='wrote written', wear='wore worn', catch='caught', teach='taught', feel='felt', build='built', send='sent', spend='spent', grow='grew grown', know='knew known', throw='threw thrown', draw='drew drawn', blow='blew blown', fly='flew flown', begin='began begun', drink='drank drunk', sing='sang sung', swim='swam swum', drive='drove driven', rise='rose risen', ride='rode ridden', choose='chose chosen', forget='forgot forgotten', hide='hid hidden', bite='bit bitten', eat='ate eaten', lie='lay lain lying', lay='laid', sell='sold', sit='sat', win='won', shake='shook shaken', shrink='shrank shrunk', cry='cried cries', dry='dried dries', fry='fried', die='dying', tie='tying', misunderstand='misunderstood', understand='understood', overcome='overcame', become='became', withdraw='withdrew', stick='stuck', strike='struck', bend='bent', lend='lent', mean='meant', meet='met', lead='led', feed='fed', bear='bore born', be='is are was were been being am ’s ’re', have='has had having', do='does did done', oneself='myself yourself himself herself itself ourselves themselves', one='my your his her its our their')
 
 
@@ -38,16 +75,20 @@ def in_text(w, t):
     return all(f(y) for y in re.findall('[a-z]+', w.lower().replace('-ing', '')))
 
 
+def syn_rd(x):
+    if x.get('rd') and not x.get('scr'): x['rd'] = [[*r[:2], *syn(re.sub(r'<[^>]+>', '', r[0]).strip())] for r in x['rd']]  # 구문·문법 풀이(15낱말 이상 긴 문장)
+
+
 def eng(X):
     import eng_ko as K, eng_why as W, lis_ko as S
-    n = 0; T = read_ck(); Y = read_syn()
+    n = 0; T = read_ck()
     for x in X:
         if x.get('scr') and not x.get('rd'): S.attach(x); n += 1
         if not x.get('rd') and not x.get('scr'):
             assert K.attach(x) or K.attach2(x) or K.attach3(x), x['fam']; n += 1
         if x['type'] in CK_T and not re.search('[가-힣]', x['ch'][0]): x['ck'] = [T[c] for c in x['ch']]; W.more(x)
         if not x.get('scr') and x.get('vo'): t = re.sub('<[^>]+>', '', ' '.join([*(r[0] for r in x['rd']), x['pas'] if isinstance(x.get('pas'), str) else '', *x['ch']])).lower(); x['vo'] = [w for w in x['vo'] if in_text(w[0], t)]
-        if not x.get('scr'): x['rd'] = [[*r[:2], *Y.get(re.sub(r'<[^>]+>', '', r[0]).strip(), [])] for r in x['rd']]  # 구문·문법 풀이가 있는 문장에만
+        syn_rd(x)
     return n
 
 
