@@ -1,5 +1,5 @@
 {
- "at": "2026-12-28T05:20:50.386Z",
+ "at": "2026-12-28T05:39:49.487Z",
  "osm": "19016개 받음",
  "translator": "없음 (저장된 번역만)",
  "kept": 3015,
@@ -100,15 +100,15 @@
  },
  "translate": {
   "en": {
-   "waiting": 2714,
+   "waiting": 2709,
    "done": 0
   },
   "zh": {
-   "waiting": 2714,
+   "waiting": 2709,
    "done": 0
   },
   "ja": {
-   "waiting": 2714,
+   "waiting": 2709,
    "done": 0
   }
  },
@@ -920,7 +920,7 @@
    "일미생감자옹심이 / Ilmi Potato Ongsimi (Dumpling Soup)",
    "지은수산가리비&물회 / Jieun Scallops & Mulhoe",
    "희주네맛집 / Huiju's",
-   "송이와국진이네 / Songiwagukjinine"
+   "송이와국진이네 / Songi & Gukjin's"
   ],
   "hajodae": [
    "더스탠드 / Deoseutaendeu",
@@ -953,7 +953,7 @@
    "봉순이 / Bongsuni",
    "죽도식당 / Jukdo Restaurant",
    "양양하다 / Yangyanghada",
-   "양리단길라운지 / Yangridangillaunji",
+   "양리단길라운지 / Yangridan-gil Lounge",
    "인구비치 / Ingu Beach"
   ],
   "jumunjin": [
@@ -1120,7 +1120,7 @@
    "금자매 / Geum Sisters",
    "지서개식당 / Jiseogae Restaurant",
    "행복오뚜기 / Haengbok Ottugi",
-   "넝쿨담쟁이 / Neongkuldamjaengi"
+   "넝쿨담쟁이 / Neongkul Damjaengi (Ivy)"
   ],
   "jeoji": [
    "올레집 / Ollejip",
@@ -1403,11 +1403,11 @@
  "shops": {
   "file": "소상공인시장진흥공단_상가(상권)정보_20260930.zip",
   "mb": 349,
-  "got": 37,
+  "got": 41,
   "rows": 878336,
   "bad": 0,
   "food": 78467,
-  "took": 43,
+  "took": 47,
   "q": "202609"
  },
  "confirmed": 2056,
@@ -2990,13 +2990,9 @@
   "비선대 만남의광장",
   "가얏고",
   "낙산숯불장어",
-  "송이와국진이네",
   "더스탠드",
   "고스트비치 Gost Beach",
   "스케줄 양양",
-  "양리단길라운지",
-  "바다한그릇",
-  "시옫시옫",
   "독도횟집",
   "원조할매곰치국",
   "진화해변횟집민박2-3F",
@@ -3109,7 +3105,6 @@
   "만덕식당",
   "육거리식당",
   "아리아식당",
-  "넝쿨담쟁이",
   "올레집",
   "푸지그랑",
   "점심녹색뷔페",
