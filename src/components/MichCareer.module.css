@@ -1,0 +1,93 @@
+/* 미쉐린 연도별 기록: 해마다 한 칸. 별 수만큼 높아지고, 빕 구르망은 테두리만, 없던 해는 바닥 줄만 */
+.box {
+  margin: 6px 0 8px;
+}
+.box .head {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.run {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  max-width: 340px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.run li {
+  position: relative;
+  flex: 1 0 24px;
+  max-width: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: center;
+}
+.cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 17px;
+  border-radius: 4px 4px 0 0;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 11px;
+  white-space: nowrap;
+}
+.cell i {
+  font-style: normal;
+}
+.cell[data-g="0"] {
+  border: 1px solid var(--mc, #b3261e);
+  color: var(--mc, #b3261e);
+}
+.cell[data-g="1"],
+.cell[data-g="2"],
+.cell[data-g="3"] {
+  background: #b3261e;
+  color: #fff;
+}
+.cell[data-g="1"] {
+  height: 21px;
+}
+.cell[data-g="2"] {
+  height: 32px;
+}
+.cell[data-g="3"] {
+  height: 43px;
+}
+.cell[data-g="none"] {
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.22;
+}
+.cell[data-g="dunno"] {
+  opacity: 0.6;
+}
+.run small {
+  font-size: 10px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+.box .say {
+  word-break: keep-all;
+  margin: 5px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

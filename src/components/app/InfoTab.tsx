@@ -11,7 +11,7 @@ import { TALK_LANGS, talkSites, type TalkLang } from "@/lib/communities";
 import { eventPlace, eventTitle, isOn, loadEvents, realmLabel, todayKST, type CultureEvent } from "@/lib/events";
 import { LEGACY_NAME, LEGACY_ORDER, loadLegacy, type LegacySpot } from "@/lib/legacy";
 import { useLook } from "@/lib/look";
-import { loadMichelin, type MichelinSpot } from "@/lib/michelin";
+import { careerSay, careerYears, loadMichelin, NO_MICHELIN, type MichelinData, type MichelinSpot } from "@/lib/michelin";
 import { eventPhoto, photoNote, photoOf } from "@/lib/photos";
 import { PLACES, type Category } from "@/lib/places";
 import { currentWeather, loadWeather, type WeatherData } from "@/lib/weather";
@@ -69,14 +69,14 @@ export default function InfoTab({
   const [events, setEvents] = useState<CultureEvent[] | null>(null);
   const [city, setCity] = useState<CityItem[]>([]);
   const [tour, setTour] = useState<{ area: string; list: TourPlace[] }>({ area: "", list: [] });
-  const [eat, setEat] = useState<{ leg: LegacySpot[]; mich: MichelinSpot[] }>({ leg: [], mich: [] });
+  const [eat, setEat] = useState<{ leg: LegacySpot[]; mich: MichelinData }>({ leg: [], mich: NO_MICHELIN });
   const [pick, setPick] = useState<Pick>("sight");
   const [more, setMore] = useState("");
   useEffect(() => {
     void loadWeather().then(setWx);
     void loadEvents().then(setEvents);
     void fetchCityLive().then(setCity, () => {});
-    void Promise.all([loadLegacy(), loadMichelin()]).then(([a, b]) => setEat({ leg: a.items, mich: b.items }));
+    void Promise.all([loadLegacy(), loadMichelin()]).then(([a, b]) => setEat({ leg: a.items, mich: b }));
   }, []);
   useEffect(() => {
     void loadTourPlaces(getArea(area)).then((list) => setTour({ area, list }));
@@ -104,7 +104,7 @@ export default function InfoTab({
   const kinds = useMemo(() => (Object.keys(PICKS) as Pick[]).filter((k) => PLACES.some((p) => p.area === area && PICKS[k].includes(p.cat))), [area]);
   // 문을 연 해가 있는 집이 셋 넘으면 오래된 차례, 아니면 미쉐린·선정 명단
   const eats = useMemo(() => {
-    const L = eat.leg.filter((x) => inBox(x, ar.bbox)), M = eat.mich.filter((x) => inBox(x, ar.bbox));
+    const L = eat.leg.filter((x) => inBox(x, ar.bbox)), M = eat.mich.items.filter((x) => inBox(x, ar.bbox));
     const old = L.filter((x) => x.y).sort((a, b) => a.y! - b.y!);
     const nm = (n: { ko: string; en: string }) => (l === "ko" ? n.ko : n.en), cu = (c?: [string, string]) => (c ? (l === "ko" ? c[0].split("·").slice(0, 2).join(", ") : c[1]) : "");
     const f = (x: LegacySpot | MichelinSpot): Focus => ({ id: x.id, area, lat: x.lat, lon: x.lon, name: x.n.ko });
@@ -113,7 +113,7 @@ export default function InfoTab({
     return {
       old: false,
       list: [
-        ...M.sort((a, b) => b.g - a.g).map((x) => ({ id: x.id, big: x.g ? v.star(x.g) : v.bib, name: nm(x.n), sub: cu(x.cu), f: f(x) })),
+        ...M.sort((a, b) => b.g - a.g).map((x) => ({ id: x.id, big: x.g ? v.star(x.g) : v.bib, name: nm(x.n), sub: [cu(x.cu), careerSay(careerYears(x.h, eat.mich.years[x.city ?? "seoul"]), l)].filter(Boolean).join(l === "zh" ? "，" : l === "ja" ? "、" : ", "), f: f(x) })),
         ...L.sort((a, b) => rank(a) - rank(b)).map((x) => ({ id: x.id, big: "", name: nm(x.n), sub: [LEGACY_NAME[[...x.k].sort((a, b) => LEGACY_ORDER.indexOf(a) - LEGACY_ORDER.indexOf(b))[0]][l], cu(x.cu)].filter(Boolean).join(", "), f: f(x) })),
       ].slice(0, 6),
     };

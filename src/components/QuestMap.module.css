@@ -2946,6 +2946,17 @@
   font-weight: var(--fw-b);
   color: #8f1d17;
 }
+/* 검색 목록의 연도별 기록 한 줄 */
+.michSay {
+  display: block;
+  font-weight: var(--fw-b);
+  white-space: normal;
+  word-break: keep-all;
+}
+/* 밤엔 카드 바탕이 어두워서 연도별 칸의 테두리를 밝은 빨강으로 */
+.night .detail {
+  --mc: #ff9d93;
+}
 .michTag {
   display: inline-block;
   padding: 0 6px;
@@ -3438,6 +3449,10 @@
 }
 .searchCmd > span:last-child {
   margin-left: auto;
+}
+/* 별 셋 배지가 가게 이름을 덮지 않게 */
+.searchIcon:has(> .pinMich) {
+  width: 42px;
 }
 .searchIcon > .pinMich {
   position: static;

@@ -1,4 +1,4 @@
-# 미쉐린 스타·빕 구르망 식당 좌표 (OpenStreetMap) → public/michelin.json
+# 미쉐린 스타·빕 구르망 식당 좌표 (OpenStreetMap·상가정보) + 연도별 선정 기록 → public/michelin.json, src/data/michelinHistory.json
 # 키가 필요 없음. 매달 2일 새벽, 또는 명단·스크립트가 바뀌어 푸시되면 자동.
 name: Build michelin
 
@@ -7,7 +7,9 @@ on:
     branches: [main]
     paths:
       - scripts/build-michelin.mjs
+      - scripts/lib/michelinHistory.mjs
       - src/data/michelin.mjs
+      - src/data/michelinHistory.json
       - .github/workflows/build-michelin.yml
   schedule:
     - cron: "23 19 1 * *" # 매달 2일 04:23 KST
@@ -29,17 +31,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # 상가정보 파일(349MB): build-shops가 받아 둔 것을 같이 씀
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/shops
+          key: shops-${{ github.run_id }}
+          restore-keys: shops-
       - name: Match Michelin restaurants
+        env:
+          SHOPS_KEEP: /home/runner/shops
         run: node scripts/build-michelin.mjs
       - name: Commit michelin
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/michelin.json scripts/michelin-report.json
+          git add public/michelin.json scripts/michelin-report.json src/data/michelinHistory.json
           if git diff --cached --quiet; then
             echo "변경 없음"
           else
-            git commit -m "미쉐린 식당 좌표 갱신 (OpenStreetMap)"
+            git commit -m "미쉐린 식당 좌표·연도별 기록 갱신 (OpenStreetMap·상가정보)"
             for i in 1 2 3 4 5; do
               (git pull --rebase -X theirs origin main || git rebase --abort) && git push && break
               sleep $((i * 10))

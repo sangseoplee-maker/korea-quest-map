@@ -12,7 +12,7 @@ import { Ico } from "./Ico";
 import { kakaoKeyword, kakaoOn, type KPlace } from "@/lib/kakao";
 import { CAT_ICON as CICON } from "@/lib/places";
 import { matchCmd, SEARCH_CMDS, type SearchAct } from "@/lib/searchCmds";
-import { michBadge, michLine, type MichelinData, type MichelinSpot } from "@/lib/michelin";
+import { careerSay, careerYears, michBadge, michLine, type MichelinData, type MichelinSpot } from "@/lib/michelin";
 import { channelName, channelUrl, creatorName, ytUrl, type Youtubers, type YtSpot } from "@/lib/youtubers";
 import s from "./QuestMap.module.css";
 
@@ -372,6 +372,7 @@ export default function SearchPanel({
                           <b>{locale === "ko" ? m.n.ko : m.n.en}</b>
                           <small>
                             {michLine(m, mich.edition, locale)} · {a ? pickName(a.name, locale) : T.outside}
+                            {m.h && <span className={s.michSay}>{careerSay(careerYears(m.h, mich.years[m.city ?? "seoul"]), locale)}</span>}
                           </small>
                         </span>
                         <span aria-hidden>›</span>

@@ -66,7 +66,8 @@ import { isVenueName, venueKind } from "@/data/venueName.mjs";
 import { indiegoUrl, LIVE_ICON, loadLiveVenues, type LiveVenue } from "@/lib/liveVenues";
 import { loadHangang, type HgPark } from "@/lib/hangang";
 import { goodsFor, loadSouvenirs, SOUVENIR_NAME, type Goods, type SouvenirShop } from "@/lib/goods";
-import { loadMichelin, michBadge, michLine, type MichelinData } from "@/lib/michelin";
+import { careerYears, loadMichelin, michBadge, michLine, michGuide, NO_MICHELIN, type CareerYear, type MichelinData } from "@/lib/michelin";
+import MichCareer from "./MichCareer";
 import { loadLocalPicks, localLine, srcName, type LocalPicks, type LocalPick } from "@/lib/localpicks";
 import { loadYoutubers, ytPinId, ytUrl, creatorName, channelName, channelUrl, type Youtubers, type YtVideo, type YtSpot } from "@/lib/youtubers";
 import YoutuberPanel from "./YoutuberPanel";
@@ -227,7 +228,8 @@ interface Pin {
   ended?: boolean; // 끝난 행사 (흐리게)
   goods?: Goods; // 안에 있는 굿즈샵 (박물관·공연장·궁)
   osmShop?: boolean; // OpenStreetMap에서 모은 기념품 가게·카페
-  mich?: { g: number; line: string; own: boolean }; // 미쉐린 스타·빕 구르망 (own = 미쉐린 명단으로 새로 만든 핀)
+  mich?: { g: number; line: string; own: boolean; run: CareerYear[] }; // 미쉐린 스타·빕 구르망 (own = 미쉐린 명단으로 새로 만든 핀, run = 해마다의 등급)
+  michPast?: { line: string; run: CareerYear[] }; // 예전에 별·빕 구르망이었던 곳 (배지 없이 카드에만)
   legacy?: { k: LegacyKind[]; y?: number; cu?: [string, string]; d?: Partial<Record<LegacyKind, [string, string]>>; own: boolean }; // 백년가게·서울미래유산 (own = 그 명단으로 새로 만든 핀)
   local?: Pick<LocalPick, "p" | "c" | "loc" | "src" | "l" | "area"> & { own: boolean }; // 현지인 추천 (own = 그 목록으로 새로 만든 핀)
   yt?: { v: YtVideo[]; own: boolean }; // 유튜버 맛집: 나온 영상 (own = 그 목록으로 새로 만든 핀)
@@ -377,7 +379,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const [events, setEvents] = useState<CultureEvent[]>([]);
   const [liveV, setLiveV] = useState<LiveVenue[]>([]);
   const [souv, setSouv] = useState<SouvenirShop[]>([]);
-  const [mich, setMich] = useState<MichelinData>({ edition: "", items: [] });
+  const [mich, setMich] = useState<MichelinData>(NO_MICHELIN);
   const [legs, setLegs] = useState<LegacyData>({ ed: {}, items: [] });
   const [lps, setLps] = useState<LocalPicks>({ items: [], lists: {} });
   const [yts, setYts] = useState<Youtubers>({ creators: {}, items: [] });
@@ -706,7 +708,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     const [bs, bw, bn, be] = area.bbox;
     const michs: Pin[] = [];
     for (const m of mich.items.filter((x) => x.lat >= bs && x.lat <= bn && x.lon >= bw && x.lon <= be)) {
-      const info = { g: m.g, line: michLine(m, mich.edition, L) };
+      const info = { g: m.g, line: michLine(m, mich.edition, L), run: careerYears(m.h, mich.years[m.city ?? "seoul"]) };
       const twin = [...cur, ...extra, ...halls].find((p) => nearM(p, m) < 80 && (sameName(p.nameKo, m.n.ko) || sameName(p.name, m.n.en)));
       if (twin) {
         twin.mich = { ...info, own: false };
@@ -768,6 +770,11 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         continue;
       }
       ytPins.push({ id: ytPinId(m), cat: m.cat, lat: m.lat, lon: m.lon, name: L === "ko" ? m.n.ko : m.n.en || m.n.ko, nameKo: m.n.ko, addr: m.addr, curated: false, yt: { v: m.v, own: true } });
+    }
+    // 예전 미쉐린 — 이미 있는 핀에만 이력을 더함 (지금 명단이 아니니 새 핀·배지는 없음)
+    for (const m of mich.past.filter(here)) {
+      const twin = [...cur, ...extra, ...legPins, ...cafePins, ...restPins, ...localPins, ...ytPins].find((p) => !p.mich && nearM(p, m) < 80 && (sameName(p.nameKo, m.n.ko) || sameName(p.name, m.n.en)));
+      if (twin) twin.michPast = { line: [michGuide(m.city, L), m.cu?.[L === "ko" ? 0 : 1]].filter(Boolean).join(" · "), run: careerYears(m.h, mich.years[m.city ?? "seoul"]) };
     }
     // 한강공원: 사람이 많이 모이는 곳(공원 실시간 붐빔 배지) + 공원 안 편의점
     const hgPins: Pin[] = [];
@@ -3714,6 +3721,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
               <span className={`${s.michTag} ${sel.mich.g ? "" : s.pinBib}`}>{michBadge(sel.mich.g)}</span> {sel.mich.line}
             </p>
           )}
+          {sel.mich && <MichCareer run={sel.mich.run} l={L} />}
+          {sel.michPast && !sel.mich && <MichCareer run={sel.michPast.run} l={L} head={sel.michPast.line} />}
           {sel.legacy?.k.map((k) => (
             <p key={k} className={s.legacyLine}>
               <span className={s.legacyTag}>{LEGACY_ICON[k]} {LEGACY_NAME[k][L]}</span> {legacyLine(k, sel.legacy!, L, legs.ed[k])}
