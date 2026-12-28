@@ -32,8 +32,8 @@
    "unknown": 0
   },
   "cafes": {
-   "all": 1995,
-   "dish": 1995,
+   "all": 1985,
+   "dish": 1985,
    "unknown": 0
   },
   "bars": {
@@ -44,9 +44,9 @@
  },
  "byGroup": {
   "korean": 5098,
-  "coffee": 1791,
-  "bakery": 547,
-  "dessert": 407,
+  "coffee": 1785,
+  "bakery": 544,
+  "dessert": 406,
   "japanese": 401,
   "tavern": 345,
   "beer": 270,
@@ -74,10 +74,10 @@
   "spanish": 2
  },
  "byDish": {
-  "coffee": 1755,
+  "coffee": 1749,
   "hoe": 731,
   "baekban": 728,
-  "bakery": 513,
+  "bakery": 510,
   "tavern": 345,
   "porkbbq": 266,
   "korean": 243,
@@ -102,7 +102,7 @@
   "galchi": 76,
   "tteokbokki": 76,
   "sundaeguk": 75,
-  "cake": 75,
+  "cake": 74,
   "gukbap": 70,
   "gamjatang": 65,
   "dessert": 63,
