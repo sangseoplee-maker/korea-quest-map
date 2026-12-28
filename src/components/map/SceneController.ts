@@ -1130,7 +1130,7 @@ export class SceneController {
   private pick: null | { id: string; act: boolean; gift?: boolean; t: number; side: number; k: number; done: (p: { x: number; y: number } | null) => void } = null;
   pickDrop(id: string): Promise<{ x: number; y: number } | null> {
     const st = this.street, w = this.walk;
-    if (!st || !w || this.pick || this.leap?.flying) return Promise.resolve(null);
+    if (!st || !w || this.pick || this.offGround) return Promise.resolve(null);
     const c = st.coupons.at(id);
     // 멀리 있는 것(위치로 주운 쿠폰)은 두 걸음 앞으로 낙하산을 태워 보냄
     if (!c || Math.hypot(c.x - w.pos.x, c.z - w.pos.z) > 9) {
@@ -1155,7 +1155,7 @@ export class SceneController {
   /** 손이 닿을 만큼 가까운 쿠폰 (걸을 때) */
   nearStreetDrop() {
     const w = this.walk;
-    return w && this.street && !this.pick && !this.leap?.flying ? this.street.coupons.near(w.pos.x, w.pos.z) : null;
+    return w && this.street && !this.pick && !this.offGround ? this.street.coupons.near(w.pos.x, w.pos.z) : null;
   }
   /** 미니맵에 그릴 지역 지도 자료 */
   get mapData() {
@@ -1224,7 +1224,7 @@ export class SceneController {
   /** 말을 걸 만한 가까운 사람 (없거나 달리는 중이면 null) */
   nearTalk(): { kind: string; seed: number; seller: boolean; gift?: boolean; done?: boolean } | null {
     const w = this.walk, st = this.street;
-    const q = w && st && !this.pick && !this.talk && !this.leap?.flying && Math.hypot(w.vx, w.vz) < 3.2 ? st.nearTalker(w.pos.x, w.pos.y, w.pos.z, w.face) : null;
+    const q = w && st && !this.pick && !this.talk && !this.offGround && Math.hypot(w.vx, w.vz) < 3.2 ? st.nearTalker(w.pos.x, w.pos.y, w.pos.z, w.face) : null;
     this.talkEye = q;
     return q && { kind: q.kind, seed: q.seed, seller: !!q.folk, gift: q.gift, done: q.done };
   }
@@ -1948,7 +1948,11 @@ export class SceneController {
       this.walk = null;
       this.freed = null;
       this.leap = null;
-      this.leapAsk = 0;
+      this.leapAsk = this.soar = 0;
+      this.jumpHold = -1;
+      this.jumped = false;
+      this.street?.high.stop();
+      this.street?.aloft.drop();
       this.street?.unhold();
       this.stopStreet();
       this.prep(null);
@@ -2097,36 +2101,83 @@ export class SceneController {
     this.wake();
   }
 
-  /** 점프 (걸어보기 단추·Space): 앞에 낮은 담·장애물이 있으면 뛰어넘고, 없으면 그 자리에서 뜀 */
-  jump() {
+  /** 점프 단추·Space를 누름(on)·뗌. 짧게: 앞에 낮은 담·장애물이 있으면 뛰어넘고 없으면 그 자리에서 뜀. 두 번 이어 누르거나 길게: 10m까지 (street/high.ts) */
+  jump(on = true) {
+    if (!on) {
+      this.jumpHold = -1;
+      this.street?.high.release();
+      return;
+    }
     if (!this.walk || !this.street || this.wait) return;
-    this.leapAsk = 0.2; // 내려서기 직전에 눌러도 이어서 뜀
+    const now = performance.now(), twice = now - this.jumpAt < 380;
+    this.jumpAt = twice ? -1e9 : now;
+    this.jumpHold = 0;
+    this.jumped = true;
+    if (twice) this.soar = 2;
+    else this.leapAsk = 0.2; // 내려서기 직전에 눌러도 이어서 뜀
+    this.soarT = 0;
     this.wake();
   }
+  private jumpAt = -1e9;
+  private jumpHold = -1; // 누르고 있는 시간(초), 안 누르면 -1
+  private soar = 0; // 높은 점프를 하려는가: 1 누르는 동안만, 2 끝까지
+  private soarT = 0;
+  private jumped = false; // 이번 걷기에서 점프를 쓴 적이 있는가 (그때부터 둘레 지붕 모양을 담아 둠)
   private leap: Leap | null = null;
   private leapAsk = 0;
-  private leapSee = { t: 0, on: false };
-  /** 지금 점프하면 앞의 것을 뛰어넘는가 (단추에 불을 켬) */
-  get canVault() {
-    return !!this.walk && !!this.street && this.leapSee.on && !this.leap;
+  private leapSee = { t: 0, on: 0 as 0 | 1 | 2 };
+  /** 지금 점프하면: 1 앞의 것을 뛰어넘음, 2 지붕에서 내려감, 0 그냥 뜀 (단추 모양) */
+  get jumpHint(): 0 | 1 | 2 {
+    return this.walk && this.street && !this.leap ? this.leapSee.on : 0;
+  }
+  /** 발이 땅에서 떨어져 있거나 지붕 위인가 (줍기·말 걸기를 쉼) */
+  private get offGround() {
+    return !!this.leap?.flying || !!this.street?.high.on;
   }
   /** 점프 시작과, 앞에 넘을 것이 있는지 가끔 살펴보기. (dx, dz) = 가려는 쪽 */
   private startLeap(st: StreetWorld, dx: number, dz: number, going: boolean, dt: number) {
-    const w = this.walk!, S = this.leapSee, L = Math.hypot(dx, dz) || 1, v = Math.max(0, (w.vx * dx + w.vz * dz) / L), floor = st.firm ? undefined : this.walkFloor;
+    const w = this.walk!, S = this.leapSee, H = st.high, L = Math.hypot(dx, dz) || 1, v = Math.max(0, (w.vx * dx + w.vz * dz) / L), floor = st.firm ? undefined : this.walkFloor;
+    if (this.jumpHold >= 0 && (this.jumpHold += dt) > 0.26 && this.jumpHold < 50) {
+      this.jumpHold = 100; // 한 번 누름에 한 번만
+      if (!this.soar) this.soar = 1;
+      this.soarT = 0;
+    }
+    if (this.soar) {
+      const near = st.aloft.keep(w.pos.x, w.pos.z, 14);
+      if ((this.soarT += dt) > 1.6 || H.high) this.soar = 0;
+      else if (near) {
+        H.jump(w.pos, this.soar === 2, st.lead);
+        if (this.soar === 1 && this.jumpHold < 0) H.release(); // 준비하는 사이 손을 뗐으면
+        this.leap = null;
+        this.soar = this.leapAsk = 0;
+        S.on = 0;
+        S.t = 0.3;
+        return;
+      }
+    } else if (this.jumped) st.aloft.keep(w.pos.x, w.pos.z, H.on ? 5 : 1.5);
     S.t -= dt;
-    if (this.leap && !this.leap.down) {
+    if ((this.leap && !this.leap.down) || H.fly) {
       this.leapAsk = Math.max(0, this.leapAsk - dt);
       return;
     }
-    if (this.leapAsk > 0) {
+    if (H.on) {
+      if (this.leapAsk > 0) {
+        H.hop(w.pos, st.lead);
+        this.leapAsk = 0;
+        S.on = 0;
+      } else if (S.t <= 0) {
+        S.t = 0.16;
+        S.on = H.edge(w.pos, dx / L, dz / L) ? 2 : 0;
+      }
+    } else if (this.leapAsk > 0) {
       const p = st.leapPath(w.pos, dx / L, dz / L, v, floor);
       this.leap = st.leap(p, w.pos, v, going);
       this.leapAsk = 0;
-      S.on = false;
+      S.on = 0;
       S.t = 0.3;
     } else if (S.t <= 0) {
       S.t = 0.16;
-      S.on = !!st.leapPath(w.pos, dx / L, dz / L, v, floor, false);
+      S.on = st.leapPath(w.pos, dx / L, dz / L, v, floor, false) ? 1 : 0;
     }
   }
 
@@ -2214,6 +2265,7 @@ export class SceneController {
       w.vx = w.vz = w.moving = 0;
       w.face = w.camYaw = this.soundYaw;
       this.freed = this.leap = null;
+      this.street?.high.stop();
       this.street?.unhold();
     }
     const K = this.walkKeys;
@@ -2235,8 +2287,8 @@ export class SceneController {
     let ml = Math.hypot(mx, mz) || 1;
     if (st) {
       // 실제 거리에선 사람처럼: 걸음 2.1m/초·달리기 5.6m/초까지 서서히 붙고, 멈출 때도 한두 걸음에 걸쳐 섬
-      const top = au ? au.v : go ? (run ? 5.6 : 2.1) * mag : 0, now = Math.hypot(w.vx, w.vz);
-      const k = 1 - Math.exp(-dt * (top < now - 0.3 ? 6.5 : run ? 3.6 : 6) * (this.leap?.flying ? 0.25 : 1)); // 떠 있는 동안엔 방향을 조금만 바꿀 수 있음
+      const top = au ? au.v : go ? (st.high.fly ? (run ? 6.4 : 3.8) : run ? 5.6 : 2.1) * mag : 0, now = Math.hypot(w.vx, w.vz);
+      const k = 1 - Math.exp(-dt * (top < now - 0.3 ? 6.5 : run ? 3.6 : 6) * (this.leap?.flying ? 0.25 : st.high.fly ? 0.6 : 1)); // 떠 있는 동안엔 방향을 조금만 바꿀 수 있음
       w.vx += ((mx / ml) * top - w.vx) * k;
       w.vz += ((mz / ml) * top - w.vz) * k;
       mx = w.vx;
@@ -2245,10 +2297,21 @@ export class SceneController {
       if (!go && ml < 0.12) w.vx = w.vz = mx = mz = 0;
     }
     const x0 = w.pos.x, z0 = w.pos.z;
-    if (st && (au || this.freed)) this.leapAsk = 0;
+    if (st && (au || this.freed)) this.leapAsk = this.soar = 0;
     else if (st && dt > 0 && !this.wait) this.startLeap(st, go ? fx * iy - fz * ix : Math.sin(w.face), go ? fz * iy + fx * ix : Math.cos(w.face), go, dt);
-    const J = this.leap, over = !!J?.plan && !J.down; // over = 정해 둔 길로 넘어가는 중 (걸음·부딪힘 셈을 쉼)
-    if (st && J && over) {
+    const H = st?.high, high = !!H?.on; // high = 높이 떠 있거나 지붕 위 (자리는 high.ts가 옮김)
+    const J = this.leap, over = high || (!!J?.plan && !J.down); // over = 정해 둔 길로 넘어가는 중 (걸음·부딪힘 셈을 쉼)
+    if (st && H && high) {
+      if (dt > 0) {
+        H.step(dt, w.pos, mx, mz, go);
+        if (H.fly && w.pos.y - H.under < 1) st.passing(w.pos, w.face, w.vx, w.vz, dt);
+        if (!H.on) {
+          st.alight(H.air.side);
+          const q = H.slip;
+          if (q) this.freed = { x0: q.x, z0: q.z, x: q.to[0], z: q.to[2], t: 0 };
+        }
+      }
+    } else if (st && J && over) {
       const v = J.step(dt, w.pos), { dx, dz } = J.plan!;
       w.vx = mx = dx * v;
       w.vz = mz = dz * v;
@@ -2284,7 +2347,10 @@ export class SceneController {
         ml = Math.hypot(mx, mz) || 1;
       }
     }
-    if (over) this.freed = null;
+    if (high) {
+      if (go) this.turn(Math.atan2(fx * iy - fz * ix, fz * iy + fx * ix), ix, iy, dt);
+      moving = go ? (run ? 1 : 0.75) : 0;
+    } else if (over) this.freed = null;
     else if (st && this.unjam(st, go ? mx : 0, go ? mz : 0, !!au, dt)) moving = 0;
     else if (st ? mx || mz : go) {
       const sp = st ? ml * dt : (run ? 9 : 4.2) * mag * dt;
@@ -2303,15 +2369,8 @@ export class SceneController {
         for (let i = 0; i < n; i++) if (!st.move(w.pos, ((mx / ml) * sp) / n, ((mz / ml) * sp) / n, st.firm ? undefined : this.walkFloor)) break;
       } else if (!tryAt(nx, nz) && !tryAt(nx, w.pos.z)) tryAt(w.pos.x, nz);
       const want = st && go && !au ? Math.atan2(mx + fx * iy - fz * ix, mz + fz * iy + fx * ix) : Math.atan2(mx, mz);
-      let d = want - w.face;
-      d = Math.atan2(Math.sin(d), Math.cos(d));
-      if ((!st || go) && !(au && au.v < 0.65 && Math.abs(d) > 1.6)) w.face += d * Math.min(1, dt * (st ? 7.5 : 10)); // 물러날 땐 돌아서지 않음
-      // 뒤로 가는 게 아니면 카메라가 캐릭터 등 뒤로 천천히
-      if (go && iy > -0.3 && !this.pointers.size) {
-        let c = w.face - w.camYaw;
-        c = Math.atan2(Math.sin(c), Math.cos(c));
-        w.camYaw += c * Math.min(1, dt * 1.6 * Math.abs(ix) + dt * 0.4);
-      }
+      const d = want - w.face, back = !!au && au.v < 0.65 && Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) > 1.6; // 물러날 땐 돌아서지 않음
+      this.turn((!st || go) && !back ? want : null, go ? ix : 0, go ? iy : -1, dt);
       moving = run ? 1 : 0.75;
     }
     if (st && J && !over) {
@@ -2345,11 +2404,22 @@ export class SceneController {
         w.vx *= 1 - (1 - k) * Math.min(1, dt * 12);
         w.vz *= 1 - (1 - k) * Math.min(1, dt * 12);
       }
-      this.street.update(t, dt, { x: w.pos.x, y: w.pos.y, z: w.pos.z, face: w.face, speed: sp, camYaw: w.camYaw, hide: this.camD < 0.95, foot: J && !J.down ? J.ground : w.pos.y, air: J?.air, rise: J?.rise }, this.persp);
+      this.street.update(t, dt, { x: w.pos.x, y: w.pos.y, z: w.pos.z, face: w.face, speed: sp, camYaw: w.camYaw, hide: this.camD < 0.95, foot: high ? H!.under : J && !J.down ? J.ground : w.pos.y, air: J?.air ?? (H?.on || H?.easing ? H.air : null), rise: high ? H!.vy : J?.rise }, this.persp);
       return;
     }
   }
 
+  /** 얼굴을 want 쪽으로 돌리고, 뒤로 가는 게 아니면 카메라도 캐릭터 등 뒤로 천천히 */
+  private turn(want: number | null, ix: number, iy: number, dt: number) {
+    const w = this.walk!;
+    if (want !== null) {
+      const d = want - w.face;
+      w.face += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * (this.street ? 7.5 : 10));
+    }
+    if (iy <= -0.3 || this.pointers.size) return;
+    const c = w.face - w.camYaw;
+    w.camYaw += Math.atan2(Math.sin(c), Math.cos(c)) * Math.min(1, dt * 1.6 * Math.abs(ix) + dt * 0.4);
+  }
   private walkFloor = (x: number, z: number, y: number) => this.floorAt(x, z, y);
   /** 마지막으로 멀쩡하던 자리·보는 쪽 */
   private sound = new THREE.Vector3();
@@ -2416,20 +2486,24 @@ export class SceneController {
   private camD = 3;
   private camO = 0.42;
   private camY = 0;
+  private camAir = 0; // 높이 뜬 정도 0~1
   private camUp = 0; // 나와 카메라 사이에 낮은 담이 있으면 담 너머로 내려다보게 올린 만큼
   /** 거리 장면 카메라: 오른쪽 어깨 뒤, 눈높이에 가깝게 (벽에 막히면 바로 당기고, 풀리면 천천히 물러남) */
   private streetCamera(fx: number, fz: number) {
-    const w = this.walk!, st = this.street!, J = this.leap;
-    const cp = Math.cos(w.pitch), foot = J && !J.down ? J.cam : w.pos.y; // 점프하는 동안 화면은 조금만 따라 오르내림
+    const w = this.walk!, st = this.street!, J = this.leap, H = st.high;
+    // 높이 뜨면 조금 물러나 내려다봄 (내려설 곳이 보이게)
+    this.camAir += (Math.min(1, H.fly ? Math.max(0, w.pos.y - H.under - 1) / 6 : 0) - this.camAir) * 0.06;
+    const pitch = w.pitch + 0.34 * this.camAir, dist = w.dist * (1 + 0.55 * this.camAir);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch), foot = H.on || H.easing ? H.cam : J && !J.down ? J.cam : w.pos.y; // 점프하는 동안 화면은 조금만 따라 오르내림
     const reach = (o: number) => {
       let d = 0.3;
       const y = this.camY + 1.56;
-      while (d < w.dist && !st.camBlocked(w.pos.x - fz * o - fx * (d + 0.2) * cp, w.pos.z + fx * o - fz * (d + 0.2) * cp, y + d * Math.sin(w.pitch))) d += 0.15;
+      while (d < dist && !st.camBlocked(w.pos.x - fz * o - fx * (d + 0.2) * cp, w.pos.z + fx * o - fz * (d + 0.2) * cp, y + d * sp)) d += 0.15;
       // 모형 벽·기둥·난간벽: 어깨에서 카메라까지 막는 면
       const r = d + 0.25;
       const s = Math.min(1, st.sight(w.pos.x, y, w.pos.z, w.pos.x - fz * o, y, w.pos.z + fx * o));
       if (s < 1) return 0.3;
-      const k = st.sight(w.pos.x - fz * o, y, w.pos.z + fx * o, w.pos.x - fz * o - fx * r * cp, y + r * Math.sin(w.pitch), w.pos.z + fx * o - fz * r * cp);
+      const k = st.sight(w.pos.x - fz * o, y, w.pos.z + fx * o, w.pos.x - fz * o - fx * r * cp, y + r * sp, w.pos.z + fx * o - fz * r * cp);
       return Math.max(0.3, Math.min(d, k * r - 0.25));
     };
     // 어깨 오른쪽이 좁으면 가운데·왼쪽으로
@@ -2442,13 +2516,13 @@ export class SceneController {
     this.camO += (off - this.camO) * 0.12;
     const sx = -fz * this.camO, sz = fx * this.camO;
     this.camD = d < this.camD ? d : this.camD + (d - this.camD) * 0.08;
-    const up = st.lowBetween(w.pos.x, w.pos.z, w.pos.x + sx - fx * this.camD * cp, w.pos.z + sz - fz * this.camD * cp) ? 1.15 : 0;
+    const up = !H.on && st.lowBetween(w.pos.x, w.pos.z, w.pos.x + sx - fx * this.camD * cp, w.pos.z + sz - fz * this.camD * cp) ? 1.15 : 0;
     this.camUp += (up - this.camUp) * (up ? 0.09 : 0.05);
     if (Math.abs(this.camY - foot) > 3) this.camY = foot;
-    this.camY += (foot - this.camY) * 0.2; // 턱을 오르내릴 때 덜컥이지 않게
+    this.camY += (foot - this.camY) * (H.fly ? 0.4 : 0.2); // 턱을 오르내릴 때 덜컥이지 않게
     const y = this.camY + 1.56, k = Math.min(1, this.camD / 1.2);
     const ex = w.pos.x + sx * k - fx * this.camD * cp, ez = w.pos.z + sz * k - fz * this.camD * cp;
-    const ey = Math.max((st.firm ? st.foot(ex, ez, y - 0.3) : st.floor(ex, ez, y)) + 0.25, y + this.camD * Math.sin(w.pitch) + this.camUp * k);
+    const ey = Math.max((st.firm ? st.foot(ex, ez, y - 0.3) : st.floor(ex, ez, y)) + 0.25, y + this.camD * sp + this.camUp * k);
     const c = this.persp;
     c.aspect = this.w / this.h;
     c.fov = c.aspect < 0.8 ? 66 : 52;
@@ -2456,7 +2530,7 @@ export class SceneController {
     c.far = 14000;
     c.updateProjectionMatrix();
     c.position.set(ex, ey, ez);
-    c.lookAt(ex + fx * 10 * cp, ey - 10 * Math.sin(w.pitch) - 0.2 - (this.camUp * 8) / Math.max(2, this.camD), ez + fz * 10 * cp);
+    c.lookAt(ex + fx * 10 * cp, ey - 10 * sp - 0.2 - (this.camUp * 8) / Math.max(2, this.camD), ez + fz * 10 * cp);
     this.pickCamera(ex, ey, ez);
     this.talkCamera(ey);
     this.target.set(w.pos.x, w.pos.y, w.pos.z);
@@ -4371,8 +4445,14 @@ export class SceneController {
       },
       { passive: false },
     );
-    window.addEventListener("keyup", (e) => this.walkKeys.delete(e.key.toLowerCase()));
-    window.addEventListener("blur", () => this.walkKeys.clear());
+    window.addEventListener("keyup", (e) => {
+      this.walkKeys.delete(e.key.toLowerCase());
+      if (e.key === " ") this.jump(false);
+    });
+    window.addEventListener("blur", () => {
+      this.walkKeys.clear();
+      this.jump(false);
+    });
     // 키보드: Q/E 회전, N 북쪽 (골목 걷기 중엔 WASD·화살표 걷기, Shift 달리기, Esc 끝)
     window.addEventListener("keydown", (e) => {
       const t = e.target as HTMLElement | null;

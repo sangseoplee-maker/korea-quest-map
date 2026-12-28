@@ -33,6 +33,8 @@ import { freeHuman, Human } from "./human";
 import { buildChunk, CH, chunkSteps, FAR, groundMaterial, setSeason } from "./ground";
 import { itemTop, Leap, LEAP, planLeap, SOFT, type Plan, type Terrain } from "./leap";
 import type { Air } from "./air";
+import { Aloft } from "./aloft";
+import { High } from "./high";
 import { KINDS, stepOn, WALK } from "./walkers";
 import { billboardMaterial, crowdDepth, crowdMaterial, objectMaterial, Pool, treeDepth, treeMaterial, mirrorX } from "./kitmat";
 import type { Folk } from "./market/stalls";
@@ -231,6 +233,7 @@ export class StreetWorld {
     this.sky = new StreetSky(r);
     this.post = new StreetPost(r);
     this.mats = this.makeMats(a);
+    this.own = new Set(Object.values(this.mats));
     this.scene.fog = this.fog;
     this.scene.add(this.sky.dome, this.sun, this.fill, this.fall.group);
     this.sun.castShadow = true;
@@ -258,7 +261,7 @@ export class StreetWorld {
     }));
     this.H = (x, z) => f.level(x, z);
     // 궁궐 담 (부딪힘·바닥 때를 함께 셈하도록 가장 먼저)
-    this.scene.add(buildPalaceWalls(f, this.H, Y0, this.mats.wall, this.firm ? (x, z) => cleared(x, z, GATE) || inGate(h.landmarks, x, z) : h.cleared, court.walls));
+    this.raise(buildPalaceWalls(f, this.H, Y0, this.mats.wall, this.firm ? (x, z) => cleared(x, z, GATE) || inGate(h.landmarks, x, z) : h.cleared, court.walls));
     const pads = buildPads(f, f.pads, this.H, Y0, this.mats.ground);
     if (pads) this.scene.add(pads);
     const pond = buildPonds(f.ponds, (p) => this.level(p), this.mats.pond);
@@ -285,12 +288,22 @@ export class StreetWorld {
     this.scene.add(this.life.group, this.coupons.group, this.givers.group);
     if (f.shore) this.extra(buildWater(f.shore, cityOf(h.area) !== "seoul", this.look?.sea));
     const br = buildBridges(f, Y0, this.mats.roof);
-    if (br) this.extra(br);
+    if (br) {
+      this.extra(br);
+      this.tall.push(br);
+    }
     this.extra(buildBackdrop({ origin: h.origin, hw: h.hw, hd: h.hd, winter: h.season === "winter", city: cityOf(h.area), dem: h.dem, soft: !f.opt.plain, edgeY: (x, z) => Y0 + h.heightAt(x, z), water: !!f.shore, ring }));
     this.makePools();
     this.plan();
   }
 
+  /** 거리에 세운 건물 벽·지붕·담 (공중·지붕 위에서 부딪히고 딛는 것들) */
+  private tall: THREE.Object3D[] = [];
+  private raise(o: THREE.Object3D | null | undefined) {
+    if (!o) return;
+    this.tall.push(o);
+    this.scene.add(o);
+  }
   /** 물·다리·바깥 풍경처럼 제 재질을 가진 덩어리 */
   private extras: THREE.Object3D[] = [];
   private extra(o: THREE.Object3D) {
@@ -351,11 +364,9 @@ export class StreetWorld {
     const walls = (ids: number[], tx: number, tz: number) => {
       const shops: ShopSpot[] = [], acs: AcSpot[] = [];
       const m = buildWalls(f, ids, this.H, Y0, mats.facade, shops, acs);
-      if (m) this.scene.add(m);
-      const rf = buildRoofs(f, ids, this.H, Y0, mats.roof);
-      if (rf) this.scene.add(rf);
-      const vl = mats.village && buildVillage(f, ids, this.H, Y0, mats.village);
-      if (vl) this.scene.add(vl);
+      this.raise(m);
+      this.raise(buildRoofs(f, ids, this.H, Y0, mats.roof));
+      if (mats.village) this.raise(buildVillage(f, ids, this.H, Y0, mats.village));
       const L = f.opt.lanes, own = L ? <T extends { x: number; z: number }>(l: T[]) => l.filter((q) => !L.inside(q.x, q.z, 0.5)) : <T,>(l: T[]) => l; // 시장 안 가게는 market/가 지음
       for (const o of buildSigns(own(shops), mats.sign, mats.awn)) {
         this.scene.add(o);
@@ -372,7 +383,7 @@ export class StreetWorld {
       if (t.k.length)
         job(t.x, t.z, () => {
           const { mesh, rest } = buildHanok(f, t.k, this.H, Y0, mats.hanok);
-          if (mesh) this.scene.add(mesh);
+          this.raise(mesh);
           if (rest.length) walls(rest, t.x, t.z);
         });
     }
@@ -1308,6 +1319,53 @@ export class StreetWorld {
   leapPath(p: { x: number; y: number; z: number }, dx: number, dz: number, v: number, floor?: (x: number, z: number, y: number) => number, wide = true): Plan | null {
     return planLeap(this.terrain(floor), p, dx, dz, v, wide);
   }
+  // ───────── 높은 곳 (aloft.ts): 지붕·담 위와 공중
+  /** 지도 땅이나 다리 상판의 높이. 물 위면 -Infinity */
+  private deckOr(x: number, z: number, y: number) {
+    if (this.firm) {
+      const b = this.base(x, z);
+      if (b !== -Infinity || !this.solid) return b;
+      const h = this.under(x, z, y); // 청계천 물가 길처럼 땅이 뚫린 자리는 모형 바닥
+      return this.footKind !== 1 && h < Y0 + this.H(x, z) + 0.3 ? h : -Infinity;
+    }
+    const g = Y0 + this.H(x, z) + this.field.step(x, z);
+    let h = this.field.open(x, z, 0.3) ? g : -Infinity;
+    for (const d of this.h.decks(x, z, g - Y0)) if (d.y <= y + 0.46 && d.y > h) h = d.y;
+    return h;
+  }
+  readonly aloft = new Aloft({
+    roots: () => [
+      ...this.tall,
+      ...(this.market ? this.market.group.children.filter((c) => !(c as THREE.InstancedMesh).isInstancedMesh) : []),
+      ...(this.firm ? this.roots() : [...this.home.keys()].flatMap((g) => (g.updateMatrixWorld(true), g.children.filter((c) => c.name !== "festival")))),
+    ],
+    kind: (m) => (this.own.has(m.material as THREE.Material) ? 0 : solidKind(m)),
+    land: (x, z) => Y0 + this.h.heightAt(x, z),
+    ground: (x, z, y) => this.deckOr(x, z, y),
+    roof: (x, z) => {
+      const i = this.field.building(x, z);
+      if (i < 0) return -Infinity;
+      const H = Math.max(3.4, this.field.data.b[i][0]);
+      return Y0 + this.field.base(i, this.H) + H - (H > 7 ? 0.75 : 0.02);
+    },
+    low: (x, z, h) => {
+      if (h > 4) return false;
+      const f = this.field;
+      if (f.lowWall(x, z, 0.27) > h || (h < 1.4 && f.wall(x, z, true, 1e9) < 0.25) || (h < 1.5 && this.life.hit(x, z))) return true;
+      return this.propHits.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + 0.2 && (p.it ? itemTop(p.it, this.a.kit.get(p.it.k), x, z, 0.3) : 2.4) > h);
+    },
+    stand: (x, z, y) => {
+      const s = this.stand, [sx, sy, sz] = [s.x, s.y, s.z];
+      [s.x, s.y, s.z] = [x, y, z];
+      const ok = !this.blocked(x, z, y) && !this.life.at(x, z, y) && this.exits({ x, y, z }, undefined, 0.6, 3) >= 3;
+      [s.x, s.y, s.z] = [sx, sy, sz];
+      return ok;
+    },
+    bound: (x, z) => Math.abs(x) < this.h.hw - 2 && Math.abs(z) < this.h.hd - 2,
+  });
+  /** 높은 점프 (high.ts) */
+  readonly high = new High(this.aloft);
+  private own = new Set<THREE.Material>();
   /** 막힌 자리에서 0.5m 안의 가장 가까운 트인 자리 */
   private nudge(x: number, z: number, bad: (x: number, z: number) => boolean): [number, number] | null {
     for (let r = 0.06; r < 0.5; r += 0.06)
@@ -1319,8 +1377,12 @@ export class StreetWorld {
   }
   /** 점프 시작 (plan이 없으면 그 자리에서). 지금 디딘 발로 밀어 차고 반대 다리가 앞에 나감 */
   leap(plan: Plan | null, p: { x: number; y: number; z: number }, v: number, going: boolean) {
+    return new Leap(plan, { x: p.x, y: p.y, z: p.z }, v, this.lead, going, this.life.umbrella);
+  }
+  /** 다음에 앞으로 나갈 다리 (1 왼쪽) */
+  get lead(): 1 | -1 {
     const g = this.human?.gait;
-    return new Leap(plan, { x: p.x, y: p.y, z: p.z }, v, g && g.m > 0.3 && g.ph < 0.5 ? -1 : 1, going, this.life.umbrella);
+    return g && g.m > 0.3 && g.ph < 0.5 ? -1 : 1;
   }
   /** 앞에 나간 발로 내려섬: 걸음도 그 발부터 이어지게 */
   alight(side: 1 | -1) {
@@ -1332,8 +1394,12 @@ export class StreetWorld {
     this.life.meet(p.x, p.y, p.z, face, vx, vz, dt);
     if (this.human) this.human.gait.brush = 0;
   }
-  /** 카메라가 벽에 박히는가. y를 주면 그 아래로 지나는 낮은 담은 넘어서 봄 */
+  /** 카메라가 벽에 박히는가. y를 주면 그 아래로 지나는 낮은 담은 넘어서 봄. 높은 곳에선 지붕 위로 */
   camBlocked(x: number, z: number, y?: number) {
+    if (this.high.on && y !== undefined && y > Y0 + this.H(x, z) + 3) {
+      const i = this.field.building(x, z);
+      return i >= 0 && y < Y0 + this.field.base(i, this.H) + Math.max(3.4, this.field.data.b[i][0]) + 0.25;
+    }
     return this.field.building(x, z) >= 0 || this.field.wall(x, z, true, y === undefined ? 0 : y - Y0 - this.H(x, z) - 0.2) < 0.35;
   }
   /** a와 b 사이를 낮은 담이 가로막는가 */
@@ -1344,6 +1410,7 @@ export class StreetWorld {
   }
   /** a에서 b로 모형에 막히지 않고 보이는 만큼 (0~1) */
   sight(ax: number, ay: number, az: number, bx: number, by: number, bz: number) {
+    if (this.high.on) return this.aloft.sight(ax, ay, az, bx, by, bz);
     return this.solid ? this.solid.sight(ax, ay, az, bx, by, bz) : 1;
   }
 
@@ -1396,7 +1463,8 @@ export class StreetWorld {
     const me = this.human;
     if (me) {
       me.gait.rise = p.rise ?? 0;
-      me.update(dt, p, (x, z) => (this.firm ? this.foot(x, z, p.y + 0.3) : this.floor(x, z, p.y)), this.life.umbrella, this.sunDir);
+      const roof = this.high.on && !this.high.fly;
+      me.update(dt, p, (x, z) => (roof ? Math.max(p.y - 0.4, this.aloft.floor(x, z, p.y)) : this.firm ? this.foot(x, z, p.y + 0.3) : this.floor(x, z, p.y)), this.life.umbrella, this.sunDir);
       const c = Math.cos(p.face), s = Math.sin(p.face), q = me.hand;
       this.life.held = this.life.umbrella && !p.hide ? [p.x + c * q.x + s * q.z, p.y + q.y - GRIP, p.z - s * q.x + c * q.z, p.face] : null;
     }
