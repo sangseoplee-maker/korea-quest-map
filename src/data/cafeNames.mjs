@@ -650,6 +650,11 @@ Twnty 압구정|Twnty Apgujeong|Twnty 狎鸥亭店|トゥエンティ 狎鴎亭
 한지섭베이커리|Han Ji-seop Bakery|韩智燮面包店|ハン・ジソプ ベーカリー
 진명북카페|Jinmyeong Book Cafe|真明书咖啡|ジンミョン ブックカフェ
 카페요디|Cafe Yodi|Yodi 咖啡|カフェ ヨディ
+인텔리젠시아커피강남|Intelligentsia Coffee Gangnam|Intelligentsia 咖啡 江南|インテリジェンシア コーヒー 江南
+더명인CNF로브커피|The Myeongin CNF Rob Coffee|The 名人 CNF 咖啡|ザ・ミョンイン CNF ロブコーヒー
+더까페오시리아|The Cafe Osiria|The Cafe 奥西利亚|ザ・カフェ オシリア
+포스트까페|Post Cafe|Post 咖啡|ポスト カフェ
+방탄카페영포에버|Bangtan Cafe Young Forever|防弹咖啡 Young Forever|バンタンカフェ ヤングフォーエバー
 `;
 
 export const CAFE_NAMES = Object.fromEntries(

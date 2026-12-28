@@ -182,8 +182,8 @@ async function main() {
       out.push(...(prev.restaurants ?? []).filter((c) => c.id.startsWith("sh-") && c.area === a.id).map((c) => ({ ...c, n: { ko: c.n.ko } })));
       continue;
     }
-    const have = [...top.map((c) => ({ names: [c.n.ko], lat: c.lat, lon: c.lon })), ...pins];
-    const count = top.length + pins.filter((x) => x.cat === "food" && inBox(x, a.bbox)).length;
+    const have = [...out.map((c) => ({ names: [c.n.ko], lat: c.lat, lon: c.lon })), ...pins]; // 겹친 이웃 지역에서 이미 채운 곳도
+    const count = out.filter((c) => inBox(c, a.bbox)).length + pins.filter((x) => x.cat === "food" && inBox(x, a.bbox)).length;
     const more = fillArea(shops, a, have, MIN_PER_AREA - count, mealScore);
     out.push(...more.map((r) => ({ id: `sh-${r.id}`, area: a.id, n: { ko: r.n }, lat: r.lat, lon: r.lon, addr: r.road || undefined, cu: r.mid === "중식" ? "chinese" : "korean" })));
     if (more.length) report.filled[a.id] = more.map((r) => `${r.n} [${r.kind}] ${r.road}`);
