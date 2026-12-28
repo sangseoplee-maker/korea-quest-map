@@ -56,11 +56,11 @@ def num(g, val, u, wr, sol, lo=None, n=4):
     for v, w, t in wr:
         if f(v, n) in seen or (lo is None and v <= 0 < val) or (lo is not None and v < lo) or len(rows) == 5: continue
         seen.add(f(v, n)); rows.append((v, w, t))
-    for k in (2, .5, 1.5, 3, 4, .25, 5, 10):
+    for k, nm in ((2, '두 배'), (.5, '절반'), (1.5, '1.5배'), (3, '세 배'), (4, '네 배'), (.25, '4분의 1'), (5, '다섯 배'), (10, '열 배')):
         if len(rows) == 5: break
         v = val * k
         if f(v, n) in seen or len(f(v, n)) > len(f(val, n)) + 2: continue
-        seen.add(f(v, n)); rows.append((v, f'배수를 잘못 옮긴 값이다. 바른 계산은 이렇다. {sol}', '계산 과정'))
+        seen.add(f(v, n)); rows.append((v, f'정답의 {nm}인 값이다. 식에 넣는 수나 단위를 하나 잘못 쓰면 이렇게 어긋난다. {sol}', '계산 과정'))
     need(len(rows) == 5); rows.sort(key=lambda r: r[0])
     return dict(ch=[(f'{f(r[0], n)} {u}' if u and u[0] not in '%℃:' and not '가' <= u[0] <= '힣' else f'{f(r[0], n)}{u}') for r in rows], ans=[r[2] for r in rows].index(''), why=[r[1] for r in rows], trap=[r[2] for r in rows], sol=sol)
 
