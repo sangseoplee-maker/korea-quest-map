@@ -57,7 +57,7 @@ const T: Record<Locale, Tx> = {
     menu: [["📣", "Report"], ["🔥", "Trending"], ["👥", "Community"], ["🎒", "Coupons"], ["📍", "My location"], ["⚙️", "Settings"], ["🎤", "Shows & festivals"], ["🍲", "Food dex"], ["🎥", "View angle"], ["⟲ ⟳", "Rotate"], ["＋ －", "Zoom"]],
   },
   zh: {
-    title: "首尔任务地图使用方法", how: "使用方法", legend: "图例", next: "下一步", prev: "上一步", start: "开始看地图", close: "关闭",
+    title: "Live Tourist Map 使用方法", how: "使用方法", legend: "图例", next: "下一步", prev: "上一步", start: "开始看地图", close: "关闭",
     steps: [
       { icon: "🖐️", h: "移动地图", p: ["像谷歌地图一样(所有视图)：单指拖动移动，双指张合缩放，双指扭转旋转，双指一起上下滑动倾斜", "电脑：左键拖动移动 · 右键(或Shift)拖动旋转·倾斜 · 滚轮缩放", "点指南针让北方朝上"] },
       { icon: "📍", h: "点击地点图钉", p: ["查看介绍、语音导览文字和照片", "名称旁的 🧭 路线 可用谷歌或 NAVER 地图导航", "⭐ 金边 = 必去，🔥 = 热门，🆕 = 新开"] },

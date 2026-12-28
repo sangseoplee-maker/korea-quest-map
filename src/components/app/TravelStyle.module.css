@@ -174,23 +174,34 @@
 }
 
 :global(html[data-kqm-look="clean"]) {
+  /* 글자 단계 (값은 globals.css의 --t1~--t5) */
+  .card h2,
+  .card .name {
+    font-size: var(--t2);
+  }
+  .form h3 {
+    font-size: var(--t3);
+  }
+  .card .subs,
+  .card dl,
+  .form li b,
+  .one button,
+  .form input {
+    font-size: var(--t4);
+  }
+  .form li span,
+  .form li > button + button,
+  .form li em {
+    font-size: var(--t5);
+  }
   .card {
     margin-top: 0;
     border-radius: 0;
     padding-top: 28px;
   }
-  .card h2 {
-    font-size: 19px;
-  }
-  .card .name {
-    font-size: 23px;
-  }
   .card .subs,
   .card dd {
     font-weight: 400;
-  }
-  .form h3 {
-    font-size: 17px;
   }
   .form li,
   .one button,
@@ -198,9 +209,6 @@
     background: var(--soft);
     color: var(--ink);
     border-radius: 10px;
-  }
-  .form li b {
-    font-size: 16px;
   }
   .form li span {
     color: var(--mu);
@@ -213,7 +221,6 @@
   }
   .one button {
     font-weight: 400;
-    font-size: 15.5px;
   }
   .form li[data-on="main"],
   .one button[aria-pressed="true"] {

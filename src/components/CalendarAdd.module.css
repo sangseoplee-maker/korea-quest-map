@@ -181,6 +181,24 @@
 }
 
 :global(html[data-kqm-look="clean"]) {
+  /* 글자 단계 (값은 globals.css의 --t1~--t5) */
+  .head b {
+    font-size: var(--t2);
+  }
+  .plan h5 {
+    font-size: var(--t3);
+  }
+  .pick input,
+  .plan li,
+  .apps button {
+    font-size: var(--t4);
+  }
+  .btn,
+  .pick label,
+  .plan small,
+  .note {
+    font-size: var(--t5);
+  }
   .sheet {
     color: #26262a;
   }

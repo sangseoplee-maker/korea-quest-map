@@ -335,6 +335,24 @@
 }
 
 :global(html[data-kqm-look="clean"]) {
+  /* 글자 단계 (값은 globals.css의 --t1~--t5) */
+  .title {
+    font-size: var(--t2);
+  }
+  .stepCard h4,
+  .legend h5 {
+    font-size: var(--t3);
+  }
+  .stepCard ul,
+  .nav button {
+    font-size: var(--t4);
+  }
+  .tabs button,
+  .link,
+  .item,
+  .row {
+    font-size: var(--t5);
+  }
   .backdrop {
     font-family: inherit;
     background: rgba(30, 30, 34, 0.36);

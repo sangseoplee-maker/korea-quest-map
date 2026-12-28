@@ -259,7 +259,7 @@ export default function InfoTab({
           <p className={s.wx}>
             {t.wx[w.weather]}
             {w.tmp != null && ` ${w.tmp}°`}
-            <br />
+            <br />{" "}
             {t.dust} {t.dustLv[w.dust] ?? t.dustLv[1]}
           </p>
         )}

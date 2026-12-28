@@ -267,6 +267,30 @@
 }
 
 :global(html[data-kqm-look="clean"]) {
+  /* 글자 단계 (값은 globals.css의 --t1~--t5) */
+  .head b,
+  .ko b {
+    font-size: var(--t2);
+  }
+  .body h4 {
+    font-size: var(--t3);
+  }
+  .sec li,
+  .sec li b,
+  .tel,
+  .taxiBtn,
+  .taxiNote,
+  .taxiClose {
+    font-size: var(--t4);
+  }
+  .ko small,
+  .row button,
+  .row a,
+  .checked,
+  .toast,
+  .chip {
+    font-size: var(--t5);
+  }
   .sheet {
     color: #26262a;
   }

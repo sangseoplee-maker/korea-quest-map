@@ -802,37 +802,77 @@
 
 /* 깔끔: 색판 대신 옅은 회색 판과 여백, 색은 고른 것과 숫자에만 */
 :global(html[data-kqm-look="clean"]) {
+  /* 글자 단계 (값은 globals.css의 --t1~--t5) */
+  :global([lang="en"]) .where {
+    font-size: var(--t1);
+  }
+  .planH h2,
+  .near h2,
+  .world h2,
+  .tips h2 {
+    font-size: var(--t2);
+  }
+  .stop > b,
+  .old em,
+  .old b,
+  .sites b,
+  .ev b,
+  .places b,
+  .freshPic b,
+  .im :global([data-plate]),
+  .shot :global([data-plate]) {
+    font-size: var(--t3);
+  }
+  .wx,
+  .stop time,
+  .does,
+  .nearIm :global([data-plate]),
+  .nearRail button > span:last-child,
+  .ev button > span:last-child,
+  .live button > span:last-child,
+  .places button > span:last-child,
+  .old small,
+  .named em,
+  .sites span,
+  .note,
+  .freshPic button > span:last-child,
+  .fresh span {
+    font-size: var(--t5);
+  }
+  /* 영어 지역 이름은 길어서 날씨를 제목 아래 한 줄로 */
+  .page:lang(en) > [data-clear] {
+    display: block;
+  }
+  .page:lang(en) .where {
+    word-break: normal;
+    overflow-wrap: normal;
+  }
+  .page:lang(en) .wx {
+    margin-top: 8px;
+    text-align: left;
+  }
+  .page:lang(en) .wx br {
+    display: none;
+  }
   .where svg {
     width: 0.5em;
     height: 0.5em;
     stroke: #9a9aa0;
     stroke-width: 1.8;
   }
-  .wx {
-    font-size: 13.5px;
-  }
   .planH h2 {
-    font-size: 19px;
     font-weight: 500;
     letter-spacing: -0.01em;
   }
   .im {
     border-radius: 12px;
   }
-  .im :global([data-plate]) {
-    font-size: 20px;
-  }
   .stop > b {
-    font-size: 18px;
     font-weight: 500;
-  }
-  .does {
-    font-size: 15px;
   }
   .stop time {
     left: 18px;
     font-weight: 400;
-    font-size: 14.5px;
     color: var(--mu);
   }
   .dot {
@@ -863,7 +903,6 @@
     color: var(--ink);
   }
   .near h2 {
-    font-size: 18px;
     font-weight: 500;
   }
   .nearIm {
@@ -886,8 +925,10 @@
   .ev b,
   .places b,
   .freshPic b {
-    font-size: 15.5px;
     font-weight: 500;
+  }
+  .ev b {
+    -webkit-line-clamp: 3;
   }
   .ev button > .soon {
     color: #c2482a;
@@ -921,13 +962,11 @@
     min-height: 66px;
   }
   .old em {
-    font-size: 17px;
     font-weight: 400;
     color: var(--inju);
     font-variant-numeric: tabular-nums;
   }
   .old b {
-    font-size: 16px;
     font-weight: 500;
   }
   .named button {
@@ -935,9 +974,6 @@
   }
   .named button:has(em) {
     grid-template-columns: 92px 1fr;
-  }
-  .named em {
-    font-size: 14.5px;
   }
   .world {
     margin-top: 44px;
@@ -947,7 +983,6 @@
   }
   .world h2,
   .tips h2 {
-    font-size: 19px;
     font-weight: 500;
   }
   .worldSeg {
@@ -961,7 +996,6 @@
     border-color: #e2e2e2;
   }
   .sites b {
-    font-size: 16px;
     font-weight: 500;
   }
   .sites span,
@@ -982,9 +1016,6 @@
 }
 @container (min-width: 760px) {
   :global(html[data-kqm-look="clean"]) {
-    .where {
-      font-size: 32px;
-    }
     .duo .world {
       border-radius: 16px;
       margin-right: var(--side);

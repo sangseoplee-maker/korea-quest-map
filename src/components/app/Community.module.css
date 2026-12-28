@@ -254,13 +254,32 @@
 }
 
 :global(html[data-kqm-look="clean"]) {
+  /* 글자 단계 (값은 globals.css의 --t1~--t5) */
+  .gate h2 {
+    font-size: var(--t2);
+  }
+  .cms h3 {
+    font-size: var(--t3);
+  }
+  .cms b,
+  .gate input,
+  .why button,
+  .small button,
+  .small a {
+    font-size: var(--t4);
+  }
+  .cms em,
+  .cAct,
+  .cAct small,
+  .gate label {
+    font-size: var(--t5);
+  }
   .small button,
   .small a,
   .cAct button {
     font-weight: 400;
   }
   .cms h3 {
-    font-size: 17px;
     font-weight: 500;
   }
   .cms input,
@@ -278,7 +297,6 @@
     background: rgb(30 30 34 / 0.36);
   }
   .gate h2 {
-    font-size: 22px;
     font-weight: 500;
   }
   .gate label,

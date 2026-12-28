@@ -227,6 +227,28 @@
 }
 
 :global(html[data-kqm-look="clean"]) {
+  /* 글자 단계 (값은 globals.css의 --t1~--t5) */
+  .panel header > b {
+    font-size: var(--t2);
+  }
+  .body h5 {
+    font-size: var(--t3);
+  }
+  .row b,
+  .course b {
+    font-size: var(--t4);
+  }
+  .panel header > button,
+  .row small,
+  .also small,
+  .also button,
+  .also a,
+  .peaks button,
+  .course button,
+  .more,
+  .note {
+    font-size: var(--t5);
+  }
   .panel header > button {
     border-color: transparent;
     background: var(--soft);
