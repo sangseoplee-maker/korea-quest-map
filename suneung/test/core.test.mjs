@@ -188,6 +188,41 @@ test('사회·과학 해설: 모든 문항에 개념 글과 자료 풀이가 있
   });
   assert.equal(n, 2941 * 2); assert(clue > 2000, clue); assert(kinds.soc.size >= 80 && kinds.sci.size >= 190, `${kinds.soc.size} ${kinds.sci.size}`);
 });
+test('국어 문법 해설: 모든 문항에 개념 글이 있고, 선택지의 낱말과 문장을 하나씩 풀며, 답과 어긋나지 않는다', () => {
+  let n = 0; const kinds = new Set(), C = '①②③④⑤';
+  for (const g of [1, 2, 3]) { const m = metas['kor' + g]; let i = 0; m.size.forEach((_, c) => {
+    const a = J(`a-kor${g}-${c}.json`), q = J(`q-kor${g}-${c}.json`);
+    a.I.forEach((y, k) => {
+      const j = i++, x = q.I[k]; if (m.area[m.c_a[j]] !== '언어' || y.st) return;
+      n++; const gd = a.S[y.gd], R = y.rd.map((r) => r.map((v) => a.S[v])), ch = x.ch.map((v) => q.S[v]), Q = q.S[x.q], box = x.box != null ? q.S[x.box] : '', id = `${m.c_i[j]} ${Q}`; kinds.add(gd);
+      assert(gd.length >= 60 && a.S[y.hd].length >= 20, id); assert.equal(R[0][0], '푸는 순서'); assert(R.length >= 5, `${id} ${R.length}`);
+      for (const t of [gd, a.S[y.hd], ...R.flat()]) assert(t && !/undefined|None|\$|[ㄱ-ㅎ]’[가는를와]|‘-?’/.test(t), `${id}: ${t}`);
+      const by = Object.fromEntries(R.map((r) => [r[0], r]));
+      if (R.some((r) => C.includes(r[0]))) assert(ch.every((_, z) => by[C[z]]), `${id} 선택지 다섯`);
+      // 푼 것끼리 견주어 답을 다시 확인한다
+      const row = (z) => by[C[z]]?.[2], same = (z) => row(z) === by['보기']?.[2], kind = (t) => t?.match(/(명사절|관형절|부사절|서술절|인용절)$/)?.[1];
+      if (/문맥적 의미가 가장 가까운/.test(Q)) assert(ch.every((_, z) => same(z) === (z === y.ans)), id);
+      if (/같은 종류의 절/.test(Q)) assert(ch.every((_, z) => (kind(row(z)) === kind(by['보기'][2])) === (z === y.ans)), id);
+      if (/음운의 수가 변하지 않은/.test(Q)) for (const [z, t] of ch.entries()) { const u = by[t.split('[')[0]][1].match(/음운은 (\d+)개.*?(\d+)개\([^)]*\)(?:가 되었다|이다)\.$/); assert.equal(u[1] === u[2], z === y.ans, `${id} ${t}`); }
+      if (/실현된 것을 \[\+\]/.test(Q)) { const w = Q.match(/\[(주체 .)\], \[(객체 .)\], \[(상대 .)\]/).slice(1).join(', '); assert(ch.every((_, z) => (row(z) === w) === (z === y.ans)), `${id} ${w} ${ch.map((_, z) => row(z))}`); }
+      if (/맞춤법에 맞는 문장/.test(Q)) for (const [z, t] of ch.entries()) { const [o, b] = row(z).split(', ').map((v) => v.slice(0, -4)); if (z === y.ans) assert(t.includes(o), `${id} ${t} ${o}`); else assert(t.includes(b), `${id} ${t} ${b}`); }
+      if (box && by['보기'] && /같은 종류의 절/.test(Q)) assert(box.includes(by['보기'][2].match(/‘(.+)’/)[1]), id);
+    });
+  }); }
+  assert.equal(n, 929); assert(kinds.size >= 25, kinds.size);
+});
+test('영어 해설: 낱말은 그 글에 나오는 것만 적고, 구문 표시는 지문의 문장과 같다', () => {
+  let n = 0, syn = 0; const no = [];
+  for (const g of [1, 2, 3]) metas['eng' + g].size.forEach((_, c) => {
+    const a = J(`a-eng${g}-${c}.json`), q = J(`q-eng${g}-${c}.json`);
+    a.I.forEach((y, k) => {
+      if (y.st || !y.vo || q.I[k].scr) return; n++; const R = y.rd.map((r) => r.map((v) => a.S[v])), T = [...R.map((r) => r[0]), ...(q.I[k].ch || []).map((v) => q.S[v]), q.I[k].pas != null ? q.S[q.I[k].pas] : ''].join(' ').toLowerCase();
+      assert(y.vo.length >= 3, `${y.vo.length}`); for (const [w] of y.vo) { const e = a.S[w].toLowerCase(); if (/^[a-z]{6,}$/.test(e) && !T.includes(e.slice(0, 2))) no.push(e); }
+      for (const [en, , mark, ...notes] of R) if (mark) { syn++; assert.equal(mark.replace(/[_*]| \/(?= )/g, ''), en); assert(/_[^_]+_/.test(mark) && /\*[^*]+\*/.test(mark)); for (const t of notes) assert(/^[^|]+\|.{8,}/.test(t), t); }
+    });
+  });
+  assert(n > 3000, n); assert(syn >= 10, syn); assert.deepEqual([...new Set(no)], []);
+});
 const part = (s, g, sc = {}, seen = {}) => ({ s, meta: metas[s + g], sc, seen, used: new Set(), level: 3 });
 test('수학 해설: 모든 문항에 ‘왜 이렇게 풀까’가 있고 수식 표기가 깨지지 않는다', () => {
   const katex = createRequire(import.meta.url)('../app/vendor/katex/katex.min.js'), seen = new Set(), bad = []; let n = 0;

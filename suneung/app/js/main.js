@@ -5,6 +5,7 @@ import * as views from './views.js';
 import * as quiz from './quiz.js';
 import * as goal from './goal.js';
 import * as skins from './skins.js';
+import * as pool from './pool.js';
 
 const names = views.TABS.map(([k]) => k);
 let tab = 'today';
@@ -41,6 +42,7 @@ addEventListener('keydown', (e) => {
 addEventListener('hashchange', () => { route(); paint(); });
 $('#dlg').addEventListener('click', (e) => { if (e.target.id === 'dlg') e.target.close(''); });
 
+pool.recall();
 boot();
 views.applyOpt();
 views.recall();
@@ -48,5 +50,7 @@ route();
 const load = () => views.loadMetas().then(() => { if (state().open && !quiz.live()) quiz.resume(state().open); else if (!quiz.live() && !goal.joining() && !skins.picking()) paint(); }).catch(() => toast('문항 목록을 받지 못했어요. 연결을 확인하고 새로 고쳐 주세요.'));
 // 계정에 있던 기록이 뒤늦게 도착했을 때(새 기기라면 이때 학년을 처음 안다)
 onChange(() => { views.applyOpt(); if (quiz.live()) return quiz.rebind(); if (goal.arrive()) paint(); if (state().grade) load(); });
+// 실제 정답률이 도착했거나 새로 계산했을 때
+pool.onNews(() => { if (!quiz.live() && !goal.joining() && !skins.picking() && state().grade && !$('#dlg').open) paint(); });
 paint();
 if (state().grade) load();

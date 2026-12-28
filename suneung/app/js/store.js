@@ -52,8 +52,12 @@ async function connect() {
     where = '이 기기와 내 계정';
     subs.forEach((f) => f());
     push();
+    cloud = { db, id, user }; waits.splice(0).forEach((f) => Promise.resolve(f(cloud)).catch(() => {}));
   } catch { remote = null; }
 }
+/** 계정에 이어졌을 때 한 번 부른다: {db, id, user} */
+let cloud = null; const waits = [];
+export const onCloud = (f) => { if (cloud) f(cloud); else waits.push(f); };
 let sent = {};
 async function push(all) {
   if (!remote || syncing) return;

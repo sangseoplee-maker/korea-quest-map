@@ -1,0 +1,35 @@
+# 영어 읽기 문장의 구문·문법 풀이. > 문장(_주어_ *동사*, / 끊어 읽는 곳), - 짚을 말|설명. 표시를 지우면 지문의 문장과 똑같아야 한다. 같은 지문을 쓰는 문항에는 모두 붙는다
+> _The history of ethics_ *can be told* / as the story / of a growing circle.
+- can be told|‘말하다’의 수동태이다. 역사는 스스로 말하지 못하고 ‘말해지는’ 쪽이라 be + 과거분사를 쓴다.
+- a growing circle|growing이 뒤의 circle을 꾸민다. ‘점점 커지는 원’이다.
+> For our distant ancestors, / _right and wrong_ *applied* / to the family and perhaps the village; / _a stranger_ *could be robbed* / without shame.
+- 세미콜론(;)|접속사 없이 두 문장을 잇는다. 뒤 문장이 앞 문장을 자세히 풀어 준다.
+- could be robbed|could(할 수 있었다)에 수동태가 붙었다. 낯선 사람은 빼앗는 쪽이 아니라 빼앗기는 쪽이다.
+> Little by little, / _the line_ *moved* outward / to take in the nation, other religions, and those / who had been slaves.
+- to take in|to부정사가 앞의 moved에 이어지는 결과를 나타낸다. ‘옮겨져서 ~을 담게 되었다’로 읽는다.
+- those who ~|‘~한 사람들’이다. who 뒤의 말이 those를 꾸민다.
+- had been|선이 옮겨진 것(moved)보다 더 앞선 일이라 과거완료를 썼다.
+> _Each step_ *was mocked* at first, / and _each_ later *came to seem* obvious.
+- each|each step에서 step을 뺀 것이다. 앞에 나온 말을 되풀이하지 않았다.
+- come to + 동사|‘~하게 되다’이다. seem 뒤에는 부사(obviously)가 아니라 형용사(obvious)가 온다.
+> _Some philosophers_ now *ask* / whether the circle should stop / at the border of our own species.
+- whether ~|‘~인지’라는 뜻이다. whether부터 끝까지가 한 덩어리로 ask의 목적어이다.
+> If the ability to suffer is what matters, / _they_ *argue*, / then _it_ *is* hard / to explain / why the pain of an animal should count for nothing.
+- they argue|문장 가운데에 끼워 넣은 말이다. 빼고 읽은 다음 ‘~라고 그들은 주장한다’를 맨 끝에 붙인다.
+- the ability to suffer|to suffer가 앞의 ability를 꾸민다. ‘고통을 느끼는 능력’이다.
+- what matters|what은 ‘~하는 것’이다. the thing that matters와 같고, 앞에 꾸밈을 받는 명사가 없다.
+- it is hard to explain|it은 뜻이 없는 가짜 주어이고, 진짜 주어는 to explain 이하이다. ‘설명하기가 어렵다’로 읽는다.
+- why + 주어 + 동사|물음이 문장 속에 들어가면 ‘의문사 + 주어 + 동사’ 차례가 된다. why should the pain이라고 쓰지 않는다.
+> _Others_ *look* in a different direction / and *include* people / who have not yet been born, / since what we burn and bury today / will shape their lives.
+- Others|앞의 Some philosophers와 짝을 이룬다. ‘어떤 이들은 ~, 다른 이들은 ~’으로 읽는다.
+- look ~ and include|주어 Others 하나에 동사가 둘이다. and가 같은 꼴의 동사를 나란히 잇는다.
+- since|여기서는 ‘~한 이후로’가 아니라 ‘~이기 때문에’이다.
+- what we burn and bury today|since 뒤 문장의 주어이다. what이 이끄는 말 전체가 will shape의 주어 노릇을 한다.
+> _It_ *is* not easy / to say / where the circle ought to end.
+- It is not easy to say|It은 가짜 주어, to say 이하가 진짜 주어이다. 바로 앞에 나온 it is hard to explain과 같은 짜임이다.
+- where + 주어 + 동사|물음이 문장 속에 들어가 say의 목적어가 되었다. ought to는 ‘~해야 하다’이다.
+> _History_, however, *gives* us a useful warning.
+- give + 사람 + 물건|‘~에게 …을 주다’이다. us가 받는 사람, a useful warning이 주는 것이다.
+> _Those_ who drew the line in earlier ages / *were* just as certain / as we are, / and _they_ *were* wrong.
+- 긴 주어|who부터 ages까지가 Those를 꾸민다. 이 말을 괄호로 묶으면 Those were ~가 뼈대로 남는다.
+- as ~ as|‘…만큼 ~한’이다. as we are 뒤에는 앞에 나온 certain이 생략되어 있다.

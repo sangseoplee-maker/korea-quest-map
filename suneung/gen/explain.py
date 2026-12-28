@@ -19,14 +19,35 @@ def read_ck():
     return CK
 
 
+def read_syn():
+    """eng_syn.txt: 문장 → [표시한 문장, ‘짚을 말|설명’, …]"""
+    D, c = {}, None
+    for l in open(os.path.join(HERE, 'eng_syn.txt'), encoding='utf8'):
+        l = l.rstrip('\n')
+        if l[:2] == '> ': c = [l[2:]]; k = re.sub(r'[_*]', '', l[2:]).replace(' / ', ' '); assert k not in D, k; D[k] = c
+        elif l[:2] == '- ': assert '|' in l, l; c.append(l[2:])
+    return D
+
+
+IRR = dict(**{'break': 'broke broken', 'try': 'tried tries'}, steal='stole stolen', give='gave given', take='took taken', hold='held', leave='left', tear='tore torn', run='ran', ring='rang rung', freeze='froze frozen', fall='fell fallen', keep='kept', tell='told', find='found', make='made', go='went gone', come='came', get='got', bring='brought', think='thought', buy='bought', pay='paid', say='said', see='saw seen', stand='stood', lose='lost', speak='spoke spoken', write='wrote written', wear='wore worn', catch='caught', teach='taught', feel='felt', build='built', send='sent', spend='spent', grow='grew grown', know='knew known', throw='threw thrown', draw='drew drawn', blow='blew blown', fly='flew flown', begin='began begun', drink='drank drunk', sing='sang sung', swim='swam swum', drive='drove driven', rise='rose risen', ride='rode ridden', choose='chose chosen', forget='forgot forgotten', hide='hid hidden', bite='bit bitten', eat='ate eaten', lie='lay lain lying', lay='laid', sell='sold', sit='sat', win='won', shake='shook shaken', shrink='shrank shrunk', cry='cried cries', dry='dried dries', fry='fried', die='dying', tie='tying', misunderstand='misunderstood', understand='understood', overcome='overcame', become='became', withdraw='withdrew', stick='stuck', strike='struck', bend='bent', lend='lent', mean='meant', meet='met', lead='led', feed='fed', bear='bore born', be='is are was were been being am ’s ’re', have='has had having', do='does did done', oneself='myself yourself himself herself itself ourselves themselves', one='my your his her its our their')
+
+
+def in_text(w, t):
+    """낱말이나 숙어가 글에 (활용한 꼴로라도) 나오는가"""
+    f = lambda y: len(y) < 2 and y != 'a' or y in ('a', 'b', 'sb', 'sth', 'something', 'someone') or any(re.search(r'(?<![a-z])' + re.escape(z), t) for z in [y[:max(3, len(y) - 2)] if len(y) > 3 else y, *IRR.get(y, '').split()])
+    return all(f(y) for y in re.findall('[a-z]+', w.lower().replace('-ing', '')))
+
+
 def eng(X):
     import eng_ko as K, eng_why as W, lis_ko as S
-    n = 0; T = read_ck()
+    n = 0; T = read_ck(); Y = read_syn()
     for x in X:
         if x.get('scr') and not x.get('rd'): S.attach(x); n += 1
         if not x.get('rd') and not x.get('scr'):
             assert K.attach(x) or K.attach2(x) or K.attach3(x), x['fam']; n += 1
         if x['type'] in CK_T and not re.search('[가-힣]', x['ch'][0]): x['ck'] = [T[c] for c in x['ch']]; W.more(x)
+        if not x.get('scr') and x.get('vo'): t = re.sub('<[^>]+>', '', ' '.join([*(r[0] for r in x['rd']), x['pas'] if isinstance(x.get('pas'), str) else '', *x['ch']])).lower(); x['vo'] = [w for w in x['vo'] if in_text(w[0], t)]
+        if not x.get('scr'): x['rd'] = [[*r[:2], *Y.get(re.sub(r'<[^>]+>', '', r[0]).strip(), [])] for r in x['rd']]  # 구문·문법 풀이가 있는 문장에만
     return n
 
 
@@ -77,6 +98,7 @@ def kor(X):
     H, C = read_ev(); LB = ['(가)', '(나)', '(다)']; n = 0
     say = {k: v for k, v in [(t, (gp, i)) for gp, rows in R.CMP.items() for i, (t, _) in enumerate(rows)]}
     vn = {v: k for k, v in L.VN.items()}
+    n += gram([x for x in X if x['area'] == '언어' and not x.get('st')])
     for x in X:
         ar = x['area']
         if ar == '언어' or x.get('st'): continue
@@ -141,6 +163,87 @@ def math(X):
             r, b = max((SequenceMatcher(None, a, k).ratio(), a) for a in D)
             if r > .8: g = D[b]
         if g: x['gd'] = g; n += 1
+    return n
+
+
+def gram(X):
+    """국어 언어(문법): gram_ex.txt의 개념 글(gd)·푸는 차례(rd)·헷갈리기 쉬운 곳(hd)에, 문항에 나온 낱말·문장의 풀이(gram_words.txt)를 붙인다"""
+    from core import J as J0, CIRC
+    import kor_lang as G
+    J = lambda w, pair: w + pair.split('/')[0] if re.search('[ㄱ-ㅎ]’$', w) else J0(re.sub(r'-(?=’$)', '', w), pair).replace('’', '-’', 1) if w.endswith('-’') else J0(w, pair)  # ‘-ㄹ’이, ‘깊-’은
+    D, W, c = exdata('gram_ex.txt'), {}, None
+    for l in open(os.path.join(HERE, 'gram_words.txt'), encoding='utf8'):
+        l = l.rstrip('\n')
+        if l[:2] == '# ' or not l: continue
+        if l[:3] == '## ': c = W[l[3:]] = {}; continue
+        k, *v = l.split('|')
+        if c is W.get('뜻'): k, v = (k, v[0]), v[1:]
+        assert k not in c, l; c[k] = v
+    # 자료와 풀이의 짝이 빠짐없이 맞는지
+    for name, L in dict(음운=[w[0] for w in G.PH], 발음=[w[0] for w in G.PR], 형성=[w[0] for v in G.WF.values() for w in v], 대등=[w[0] for w in G.CJ['대등하게 이어진 문장']], 종속=[w[0] for w in G.CJ['종속적으로 이어진 문장']], 성분=[w[0] for v in G.CF.values() for w in v], 생략=[w[0] for v in G.OM.values() for w in v],
+                        겹문장=[w[0] for w in G.NS], 높임=[w[0] for w in G.HN], 피동=[w[0] for v in dict(G.PC).values() for w in v], 맞춤법=[w[0] for w in G.SP], 띄어쓰기=[w[0] for w in G.SW], 뜻=[(w, m) for w, v in G.MN.items() for m, _ in v], **{k: [w[1][1:-1] for w in v] for k, v in G.SN.items() if k != '서술절'}).items(): assert set(L) == set(W[name]), (name, set(L) ^ set(W[name]))
+    PH = {w[0]: w for w in G.PH}; FIN = ['', *'ㄱㄲ', 'ㄱㅅ', 'ㄴ', 'ㄴㅈ', 'ㄴㅎ', *'ㄷㄹ', 'ㄹㄱ', 'ㄹㅁ', 'ㄹㅂ', 'ㄹㅅ', 'ㄹㅌ', 'ㄹㅍ', 'ㄹㅎ', *'ㅁㅂ', 'ㅂㅅ', *'ㅅㅆㅇㅈㅊㅋㅌㅍㅎ']; INI, MID = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'
+    ph = lambda s: [y for ch in s for i in [ord(ch) - 0xAC00] for y in [*INI[i // 588].replace('ㅇ', ''), MID[i % 588 // 28], *FIN[i % 28]]]
+    CL = {w[0]: (k, w[1][1:-1]) for k, v in G.SN.items() for w in v}; MO = {m[0]: m for m in G.MO}; N = lambda j: CIRC[j]
+
+    def clause(s):
+        """안긴절이 든 문장 → [소제목, 풀이]"""
+        k, z = CL[s]; h = f'‘{z}’ {k}'
+        if k == '서술절': t = s[:s.index(z)].strip(); return h, f'주어처럼 보이는 말이 ‘{t}’과 ‘{z.split()[0]}’ 둘이다. 절을 나타내는 표지는 없고, ‘{z}’ 전체가 {J("‘" + t + "’", "을/를")} 설명한다.'.replace(f'‘{t}’과', J(f'‘{t}’', '과/와'))
+        b, *r = W[k][z]
+        if k == '명사절': return h, f'‘{b}’라는 문장에 {J("‘" + r[0] + "’", "이/가")} 붙어 명사처럼 쓰였다. {r[1]} 구실을 한다.'
+        if k == '관형절': return h, f'풀면 ‘{b}’라는 문장이다. {J("‘" + r[0] + "’", "이/가")} 붙어 뒤의 명사 {J("‘" + r[1] + "’", "을/를")} 꾸민다.'
+        if k == '부사절': return h, f'‘{b}’라는 문장에 {J("‘" + r[0] + "’", "이/가")} 붙어 {J("‘" + r[1] + "’", "을/를")} 꾸민다. ‘어떻게’에 대한 답이 된다.'
+        return h, f'‘{r[0]}’의 내용인 {J("‘" + b + "’", "을/를")} 옮기며 ‘{"라고" if z.endswith("이라고") else "고"}’를 붙였다.'
+
+    def joined(s):
+        if s in CL: return clause(s)
+        k = '대등' if s in W['대등'] else '종속'; b = W[k][s][0]
+        return ('대등하게 이어진 문장', f'앞뒤를 바꾼 ‘{b}’도 뜻이 같다. 두 절의 무게가 같다.') if k == '대등' else ('종속적으로 이어진 문장', f'앞뒤를 바꾼 ‘{b}’는 뜻이 다르다. 앞 절이 뒤 절에 매여 있다.')
+
+    def rows(x):
+        t, C, bx = x['tpl'][2:], x['ch'], x.get('box') or ''; five = lambda f: ([['보기', *f(bx)[::-1]]] if bx else []) + [[N(j), *f(c)[::-1]] for j, c in enumerate(C)]
+        if t in ('phtype', 'phexp', 'phcount'):
+            L = [re.match(r'‘?([가-힣 ]+)', c)[1] for c in C]; R = []
+            for w in L:
+                p = PH[w][1]; a, b = ph(w), ph(p); s = W['음운'][w][0]
+                if t == 'phcount': assert len(b) - len(a) == G.net(PH[w]), w; s += f' 음운은 {len(a)}개({", ".join(a)})에서 {len(b)}개({", ".join(b)})가 되었다.' if len(a) != len(b) else f' 음운은 {len(a)}개({", ".join(a)})이고, 바뀐 뒤에도 {len(b)}개({", ".join(b)})이다.'
+                R.append([w, s, f'[{p}]'])
+            return R
+        if t == 'pron': D = {w[0]: w[1] for w in G.PR}; return [[w, W['발음'][w][0], f'[{D[w]}]'] for w in (c.split('[')[0] for c in C)]
+        if t == 'wform': return [[w, W['형성'][w][1], W['형성'][w][0]] for w in dict.fromkeys(w for c in C for w in c.split(', '))]
+        if t == 'clause': return five(clause)
+        if t == 'struct': return [[N(j), *joined(re.match('“(.+?)”', c)[1])[::-1]] for j, c in enumerate(C)]
+        if t == 'cfun':
+            K = {w[0]: k for k, v in G.CF.items() for w in v}; return five(lambda s: (f'‘{W["성분"][s][0]}’', f'이 물음의 답이 ‘{re.search(r"\[(.+?)\]", s)[1]}’ 부분이다. 그래서 {K[s]}로 쓰였다.'))
+        if t == 'omit':
+            K = {w[0]: (k, w[1]) for k, v in G.OM.items() for w in v}
+
+            def f(s):
+                k, w = K[s]; b = W['생략'][s][0]
+                if k == '없음': return f'‘{b}’', f'절만으로 온전한 문장이다. {J("‘" + w + "’", "을/를")} 되돌려 넣을 자리가 없다.'
+                w = '그날에' if w == '날에' else w; assert w in b, (b, w); return f'‘{b}’', f'꾸밈을 받는 말을 되돌려 넣은 문장이다. 여기에서 ‘{w}’가 {k}이다.'.replace(f'‘{w}’가', J(f'‘{w}’', '이/가'))
+            return five(f)
+        if t == 'nested':
+            a, b = W['겹문장'][bx]; cs = next(n[3] for n in G.NS if n[0] == bx); assert re.sub(r'[][{}]', '', b) == bx, bx
+            return [['서술어', '서술어마다 짝이 되는 주어이다.' + (' 괄호 안의 주어는 되풀이를 피하려고 생략된 말이다.' if '(' in a else ''), a.replace(' - ', '–')], ['묶기', '작은 절은 대괄호로, 그 절을 품은 큰 절은 중괄호로 묶었다.' if '{' in b else '안긴절을 대괄호로 묶었다. 두 절은 서로 품지 않고 나란히 안겨 있다.', b]] + [[k, dict(명사절=f'명사형 어미가 붙었고, 문장에서 {r}로 쓰였다.', 관형절=f'{J("‘" + r + "’", "을/를")} 꾸민다. ' + ('꾸밈을 받는 말의 내용을 풀어 준 절이라 생략된 성분이 없다.' if o == '없음' else f'절 안에서는 {J(o, "이/가")} 생략되었다.'), 부사절=f'{J("‘" + r + "’", "을/를")} 꾸민다.', 서술절='표지 없이 절 전체가 주어를 설명한다.', 인용절='말이나 생각을 옮긴 절이고, 끝에 ‘고’가 붙었다.')[k], f'‘{z}’'] for z, k, r, o in cs]
+        if t == 'honor': H = {h[0]: h[1] for h in G.HN}; return [[N(j), W['높임'][c][0], ', '.join(f'{n} {"+" if v == "+" else "−"}' for n, v in zip(('주체', '객체', '상대'), H[c]))] for j, c in enumerate(C)]
+        if t == 'passive': K = {w[0]: k for k, v in dict(G.PC).items() for w in v}; return [[N(j), W['피동'][c][0], K[c]] for j, c in enumerate(C)]
+        if t in ('spell', 'space'):
+            Z = W['맞춤법' if t == 'spell' else '띄어쓰기']; K = {v: d[0] for d in (G.SP if t == 'spell' else G.SW) for v in d[:2]}
+            return [[N(j), Z[K[c]][1], (lambda a: f'{a[0]} (○), {a[1]} (×)' if len(a) > 1 else a[0])(Z[K[c]][0].split(' / '))] for j, c in enumerate(C)]
+        if t == 'sense':
+            w = re.search('‘(.+?)’', x['q'])[1]; K = {e + '.': m for m, es in G.MN[w] for e in es}; return five(lambda s: (K[s], W['뜻'][(w, K[s])][0]))
+        s, m, n, free, real = MO[bx]; ms = m.split('/'); wd, i = [], 0
+        for e in bx.rstrip('.').split():
+            j = ms[i:]; tail = next((y for y in ('이', '가', '은', '는', '을', '를') if len(e) > 1 and e.endswith(y) and y in j and e[:-1] in (''.join(j[:1]), ''.join(j[:2]))), None)
+            wd += [e[:-1], tail] if tail else [e]; i += (len(j[:j.index(tail)]) + 1) if tail else 1
+        assert len(wd) == n, (bx, wd, n); st = next(y for y in real if y not in free); q = lambda L: ', '.join(L); qq = lambda L: q(f'‘{y}’' for y in L); dep = [y for y in ms if y not in free]; fo = [y for y in ms if y not in real]
+        return [['형태소', f'더 쪼개면 뜻이 사라질 때까지 나누면 {len(ms)}개이다. 용언 {J("‘" + wd[-1] + "’", "은/는")} 어간 ‘{st}-’와 어미 {q(f"‘-{y}{chr(8209) if y != ms[-1] else chr(32)}’".replace(" ’", "’").replace(chr(8209), "-") for y in ms[ms.index(st) + 1:])}로 나뉜다.' + (' ‘강물’은 한 단어이지만 뜻을 지닌 ‘강’과 ‘물’로 나뉜다.' if '강' in ms else ''), ' / '.join(ms)], ['단어', f'조사는 앞말에서 떼어 따로 세고, 용언은 어간과 어미를 합쳐 하나로 세면 {n}개이다.', ' / '.join(wd)],
+                ['자립', f'홀로 쓰일 수 있는 형태소이다. 나머지 {qq(dep)}는 의존 형태소이다.'.replace(f'{qq(dep)}는', J(qq(dep), '은/는')), q(free)], ['실질', f'실제의 뜻을 지닌 형태소이다. 나머지 {qq(fo)}는 문법의 일만 하는 형식 형태소이다. {J("어간 ‘" + st + "-’", "은/는")} 홀로 쓰이지 못하지만 실질 형태소이다.'.replace(f'{qq(fo)}는', J(qq(fo), '은/는')), q(real)]]
+    n = 0
+    for x in X:
+        z = f"{x['q']} ¦ {x['key']}"; c = next(b for b in D[x['tpl']] if not b['re'] or b['re'].search(z)); x['gd'], x['hd'], x['rd'] = c['gd'].replace('\\n', '\n'), c['hd'], [list(r) for r in c['rd']] + rows(x); n += 1
     return n
 
 

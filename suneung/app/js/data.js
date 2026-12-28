@@ -1,4 +1,6 @@
 // 문항 파일 읽기. 문제(q-)와 정답(a-)을 따로 받는다: 실전 모드에서는 제출한 뒤에야 정답 파일을 받는다.
+import { apply } from './calib.js';
+
 const cache = new Map();
 async function get(name) {
   if (!cache.has(name)) {
@@ -8,12 +10,18 @@ async function get(name) {
   }
   return cache.get(name);
 }
+/** 여러 사람의 풀이로 낸 실제 정답률({과목학년: 표}). 넣으면 이미 읽은 문항 표에도 바로 붙는다. */
+let real = {};
+const metas = new Set();
+export function calib(o) { if (o) { const old = real; real = o; for (const m of metas) if (real[m.s + m.g] || old[m.s + m.g]) apply(m, real[m.s + m.g]); } return real; }
+export const metaKeys = ['kor', 'math', 'eng', 'soc', 'sci'].flatMap((s) => [1, 2, 3].map((g) => s + g));
 export async function meta(s, g) {
   const m = await get(`m-${s}${g}`);
   if (!m.at) {
     m.at = new Map(m.c_i.map((id, i) => [id, i]));
     m.start = []; let n = 0;
     for (const z of m.size) { m.start.push(n); n += z; }
+    metas.add(m); if (real[m.s + m.g]) apply(m, real[m.s + m.g]);
   }
   return m;
 }
@@ -37,7 +45,7 @@ const un = (S, v) => (Array.isArray(v) ? v.map((x) => un(S, x)) : S[v]);
 /** 문제 하나(정답 없음) */
 export async function question(s, g, i) {
   const m = await meta(s, g), [c, k] = place(m, i), f = await get(`q-${s}${g}-${c}`), o = f.I[k], S = f.S;
-  const q = { s, g, i, id: m.c_i[i], area: m.area[m.c_a[i]], unit: m.unit[m.c_u[i]], type: m.type[m.c_t[i]], fam: m.fam[m.c_f[i]], lv: m.c_l[i], pt: m.c_p[i] / 2, sec: m.c_s[i], no: m.c_n[i], grp: m.c_r[i], sa: !!m.c_m[i], kl: i >= m.n, cross: !!o.x, q: S[o.q] };
+  const q = { s, g, i, id: m.c_i[i], area: m.area[m.c_a[i]], unit: m.unit[m.c_u[i]], type: m.type[m.c_t[i]], fam: m.fam[m.c_f[i]], lv: m.c_l[i], pt: m.c_p[i] / 2, sec: m.c_s[i], no: m.c_n[i], grp: m.c_r[i], sa: !!m.c_m[i], kl: i >= m.n, real: m.real?.get(i), cross: !!o.x, q: S[o.q] };
   for (const key of ['pas', 'box', 'fig', 'ch', 'cr', 'topic']) if (o[key] != null) q[key] = un(S, o[key]);
   if (o.scr) q.scr = o.scr.map(([w, t]) => [w, S[t]]);
   return q;

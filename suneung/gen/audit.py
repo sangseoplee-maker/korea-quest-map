@@ -74,11 +74,14 @@ if __name__ == '__main__':
     import explain
     for s in ('kor', 'eng'):
         X = json.load(open(os.path.join(RAW, f'{s}.json'), encoding='utf8')); explain.run(s, X)
-        if s == 'kor': P(f'- 국어: 지문 풀이(문단별 핵심·구절 근거·작품 이해) {sum(1 for x in X if x.get("rd")):,}문항')
+        if s == 'kor':
+            G = [x for x in X if x['area'] == '언어']; P(f'- 국어: 지문 풀이(문단별 핵심·구절 근거·작품 이해) {sum(1 for x in X if x.get("rd")) - len(G):,}문항')
+            P(f'- 국어 문법: 개념 글 {sum(1 for x in G if x.get("gd")):,}문항({len({x.get("gd") for x in G})}가지), 낱말·문장 하나씩 뜯어보기 {sum(1 for x in G if x.get("rd")):,}문항, 헷갈리기 쉬운 곳 {sum(1 for x in G if x.get("hd")):,}문항')
+            for x in G: allT.update(t for t in [x['gd'], x['hd'], *(c for r in x['rd'] for c in r)] if t)
         else:
             L = [x for x in X if x.get('scr')]; D = [x for x in X if not x.get('scr')]
             P(f'- 영어 듣기: 대본 해석 {sum(1 for x in L if x.get("rd")):,}문항, 선택지 뜻 {sum(1 for x in L if x.get("ck")):,}문항')
-            P(f'- 영어 읽기: 문장별 해석 {sum(1 for x in D if x.get("rd")):,}문항, 낱말 {sum(1 for x in D if x.get("vo")):,}문항, 선택지 뜻 {sum(1 for x in D if x.get("ck")):,}문항')
+            P(f'- 영어 읽기: 문장별 해석 {sum(1 for x in D if x.get("rd")):,}문항(구문 풀이까지 {sum(1 for x in D if any(len(r) > 2 for r in x.get("rd", []))):,}문항), 낱말 {sum(1 for x in D if x.get("vo")):,}문항, 선택지 뜻 {sum(1 for x in D if x.get("ck")):,}문항')
             P(f'- 영어 읽기 오답의 까닭에 글의 문장을 옮긴 곳: {sum(bool(re.search("글(에는|에) “.+”라", w)) for x in D for w in x["why"]):,}곳')
     for s in ('soc', 'sci'):
         X = json.load(open(os.path.join(RAW, f'{s}.json'), encoding='utf8')); explain.run(s, X)

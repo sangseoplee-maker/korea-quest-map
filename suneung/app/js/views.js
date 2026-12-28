@@ -8,6 +8,9 @@ import * as quiz from './quiz.js';
 import * as goal from './goal.js';
 import * as skins from './skins.js';
 import { deep } from './plan.js';
+import * as pool from './pool.js';
+import { calib } from './data.js';
+import { SEE, FIX } from './calib.js';
 
 export const TABS = [['today', '오늘'], ['test', '테스트'], ['review', '복습'], ['record', '기록'], ['rank', '순위']];
 const ui = { today: { s: 'kor', area: '', lv: 0, n: 5 }, test: { mode: 'mini' }, pick: { g: 0, s: ['kor'], one: 'kor', sc: {}, lv: [], kl: false, n: 10, way: 'one', variant: false, irtN: 15, from: 1 }, bank: { s: 'kor', kl: '', area: '', unit: '', type: '', lv: 0, st: '', page: 1 }, card: { q: '', s: '', saved: false, n: 24 }, rec: { s: 'kor', mode: 'deep' }, duel: { s: 'mix' } };
@@ -33,7 +36,7 @@ const head = (t, seg = '') => `<header class="hero hd"><div class="head"><h1>${t
 const lvPick = (name, v) => `<fieldset><legend>난도${v ? ` ${v}단계, 예상 정답률 ${LEVELS[v].band}` : ', 내 기록에 맞춰 고릅니다'}</legend><div class="omr" role="radiogroup" aria-label="난도">${[0, 1, 2, 3, 4, 5].map((i) => `<button role="radio" aria-checked="${v === i}" data-a="set" data-v="${name}" data-k="lv" data-x="${i}" aria-label="${i ? lvText(i) : '추천 난도'}">${i || '추천'}</button>`).join('')}</div></fieldset>`;
 const dueList = () => { const t = dayKey(); return Object.entries(me().rev).filter(([, r]) => r.due <= t).sort((a, b) => a[1].due.localeCompare(b[1].due)); };
 const curSets = () => Object.values(me().cur).filter((c) => c && !c.end);
-const honest = '<p class="note">모든 문항은 자체 출제이며 기출문제가 아닙니다. 정답과 형식은 자동 검사를 통과했고, 교과 교사 검수와 실제 정답률 측정은 받기 전이라 난도는 잠정입니다.</p>';
+const honest = () => { const n = Object.values(calib()).reduce((a, t) => a + t.split(';').length - 1, 0); return `<p class="note">모든 문항은 자체 출제이며 기출문제가 아닙니다. 정답과 형식은 자동 검사를 통과했고, 교과 교사 검수는 받기 전입니다. ${n ? `실제 정답률은 이 앱에서 ${SEE}명 넘게 푼 ${num(n)}문항에만 적혀 있고, 나머지 난도는 잠정입니다.` : '실제 정답률을 아직 재지 못해 난도는 잠정입니다.'}</p>`; };
 
 // ── 오늘 ─────────────────────────────
 export function today() {
@@ -51,7 +54,8 @@ export function today() {
     ${mix ? '' : `<section class="sec"><h2>${SUBJECTS[u.s].name}만 공부한다면</h2><ul class="list"><li><div><strong>실력 맞춤 테스트</strong><small>맞힐수록 난도가 올라가고, 끝나면 지금 실력을 알려 줍니다</small></div><button class="btn sm" data-a="irt-today" data-s="${u.s}">열기</button></li></ul></section>`}
     <section class="sec"><h2>킬러 문제</h2><ul class="list"><li><div><strong>${mix ? '최고난도만' : `${SUBJECTS[u.s].name} 최고난도만`} 모아 풀기</strong><small>${ok ? `고${g} ${num(mix ? KEYS.reduce((a, s) => a + M[s].N - M[s].n, 0) : M[u.s].N - M[u.s].n)}문항, ` : ''}한 단계씩 짚는 자세한 해설</small></div><button class="btn sm" data-a="kill-open" data-s="${mix ? 'math' : u.s}">열기</button></li></ul></section>
     <section class="sec"><h2>약한 단원</h2>${weak.length ? `<ul class="list">${weak.map((w) => `<li><div><strong>${dot(w.s)}${esc(w.n)}</strong><small>${w.v[1]}문항 중 ${w.v[0]}문항 맞힘</small></div><button class="btn s sm" data-a="unit" data-s="${w.s}" data-u="${esc(w.n)}">5문항</button></li>`).join('')}</ul>` : '<p>단원마다 두 문항 넘게 풀면 약한 단원을 찾아 드립니다.</p>'}</section>
-    <section class="sec"><ul class="list"><li><div><strong>화면 모양: ${skins.SKINS[skins.skin()].name}</strong><small>아홉 가지 가운데 골라 쓸 수 있습니다</small></div><button class="btn s sm" data-a="sk-open">바꾸기</button></li></ul>${honest}</section></div></div>`;
+    ${pool.P.can && state().opt.share == null && P.rec.length >= 20 ? '<section class="sec"><h2>난도를 함께 맞춰요</h2><ul class="list"><li><div><strong>풀이 결과 나누기</strong><small>이름 없이 모아 문항마다 실제 정답률을 냅니다</small></div><button class="btn s sm" data-a="share">살펴보기</button></li></ul></section>' : ''}
+    <section class="sec"><ul class="list"><li><div><strong>화면 모양: ${skins.SKINS[skins.skin()].name}</strong><small>아홉 가지 가운데 골라 쓸 수 있습니다</small></div><button class="btn s sm" data-a="sk-open">바꾸기</button></li></ul>${honest()}</section></div></div>`;
 }
 const resumeList = () => `<ul class="list">${curSets().map((c) => { const n = Object.keys(c.k === 'm' || c.hold ? c.ans : c.res).length; return `<li><div><strong>${esc(c.title)}</strong><small>${c.goal || c.items.length}문항 중 ${n}문항 풂${c.limit ? `, 남은 시간 ${dur(Math.max(0, c.limit - c.t))}` : ''}</small></div><button class="btn sm" data-a="resume" data-k="${c.k}">이어 풀기</button></li>`; }).join('')}</ul>`;
 
@@ -326,8 +330,28 @@ function settings() {
   const S = state();
   return `<section class="sec"><h2>설정과 보관</h2><ul class="list"><li><div><strong>화면 모양: ${skins.SKINS[skins.skin()].name}</strong><small>책장, 고리 카드, 형광펜, 마킹 등 아홉 가지 가운데 고릅니다. 기록은 그대로입니다</small></div><button class="btn s sm" data-a="sk-open">바꾸기</button></li><li><div><strong>지문 글씨</strong><small>${S.opt.big ? '크게 보고 있습니다' : '보통 크기입니다'}</small></div><button class="btn s sm" data-a="big">${S.opt.big ? '보통으로' : '크게'}</button></li>
     <li><div><strong>신고한 문항 ${S.reports.length}개</strong><small>복사해서 만든 사람에게 보내 주세요</small></div><button class="btn s sm" data-a="copy-rep" ${S.reports.length ? '' : 'disabled'}>복사</button></li>
+    <li><div><strong>풀이 결과 나누기</strong><small>${!pool.P.can ? '이 앱의 참여자로 로그인해 열면 쓸 수 있습니다' : S.opt.share ? '켜져 있습니다. 실제 정답률을 내는 데 쓰입니다' : '꺼져 있습니다. 켜면 실제 정답률을 내는 데 쓰입니다'}</small></div><button class="btn s sm" data-a="share" ${pool.P.can ? '' : 'disabled'}>${S.opt.share ? '끄기' : '켜기'}</button></li>
     ${S.none.length ? `<li><div><strong>학년 미지정 기록 ${S.none.length}개</strong><small>학년을 알 수 없는 옛 기록이라 성적 계산에서 뺐습니다</small></div></li>` : ''}
-    <li><div><strong>기록 초기화</strong><small>고${S.grade} 기록은 ${where}에 있습니다. 학년을 바꿔도 지워지지 않습니다</small></div><button class="btn s sm" data-a="wipe">초기화</button></li></ul>${honest}</section>`;
+    <li><div><strong>기록 초기화</strong><small>고${S.grade} 기록은 ${where}에 있습니다. 학년을 바꿔도 지워지지 않습니다</small></div><button class="btn s sm" data-a="wipe">초기화</button></li></ul>${honest()}</section>${sums()}`;
+}
+/** 앱 주인에게만 보이는 모은 결과 */
+function sums() {
+  const x = pool.P.sum; if (!pool.P.owner || !x) return '';
+  const L = x.list, moved = L.filter((y) => y.lv !== y.lv0), bad = L.filter((y) => y.bad), one = (y) => `<li><div><strong>${dot(y.s)}고${y.g} ${SUBJECTS[y.s].name} ${y.id}</strong><small>${y.bad || `난도 ${y.lv0}에서 ${y.lv}로`}. ${y.n}명, 정답률 ${Math.round(y.p * 100)}%</small></div></li>`;
+  return `<section class="sec"><h2>모은 풀이</h2><p class="note">앱 주인에게만 보입니다.</p>${x.people ? `<dl class="stats" style="margin:12px 0"><div><dt>보낸 사람</dt><dd>${num(x.people)}</dd></div><div><dt>모은 풀이</dt><dd>${num(x.n)}</dd></div><div><dt>정답률이 나온 문항</dt><dd>${num(L.length)}</dd></div></dl>` : ''}
+    <p>${!x.people ? '아직 모은 풀이가 없습니다. 이 앱을 함께 쓰는 사람이 ‘풀이 결과 나누기’를 켜면 여기에 모입니다.' : !L.length ? `가장 많이 푼 문항이 ${x.max}명입니다. 한 문항을 ${SEE}명이 풀면 실제 정답률이 나오고, ${FIX}명이 풀면 난도를 고칩니다.` : `난도를 고친 문항은 ${num(moved.length)}개, 정답이나 문장을 다시 살펴볼 문항은 ${num(bad.length)}개입니다.`}</p>
+    ${bad.length ? `<details class="what"><summary>살펴볼 문항</summary><ul class="list">${bad.slice(0, 40).map(one).join('')}</ul></details>` : ''}${L.length ? '<button class="btn s sm" data-a="pool-copy" style="margin-top:12px">계산 결과를 표로 복사</button>' : ''}</section>`;
+}
+/** 풀이 결과 나누기를 켜기 전에 무엇을 보내는지 알린다 */
+async function share() {
+  const S = state(), on = S.opt.share;
+  if (!on) {
+    const { v } = await ask('풀이 결과를 나눌까요?', '<p>여러 사람의 결과가 모이면 문항마다 실제 정답률을 적고, 어긋난 난도를 고칩니다.</p><p><b>보내는 것</b><br>문항 번호, 맞았는지, 걸린 시간. 문항마다 처음 푼 결과 하나만 보냅니다.</p><p><b>보내지 않는 것</b><br>이름, 학교, 성적, 지망 대학, 고른 답, 푼 날짜.</p><p>보낸 결과는 이 앱의 주인만 봅니다. 이름 대신 임의 번호로 한 사람씩 묶이고 마지막으로 보낸 시각이 남아서, 쓰는 사람이 적으면 누구인지 짐작할 수도 있습니다.</p><p>언제든 끌 수 있고, 끄면 보낸 결과를 지웁니다.</p>', [['go', '나누기'], ['no', '나누지 않기', 's']]);
+    if (!v) return;
+    S.opt.share = v === 'go' ? 1 : 0;
+  } else S.opt.share = 0;
+  save(); const ok = await pool.send();
+  toast(S.opt.share ? (ok ? '고마워요. 이제부터 풀이 결과를 나눕니다.' : '켰어요. 지금은 연결되지 않아 다음에 열 때 보냅니다.') : !on ? '나누지 않기로 했어요. 설정에서 바꿀 수 있어요.' : ok ? '껐어요. 보낸 결과도 지웠어요.' : '껐어요. 보낸 결과는 다음에 연결될 때 지웁니다.'); repaint();
 }
 
 // ── 순위 ─────────────────────────────
@@ -386,9 +410,11 @@ export const actions = {
   cmore: () => { ui.card.n += 40; drawCards(); },
   star: (d) => { const S = state(), k = S.saved.indexOf(d.id); if (k < 0) S.saved.push(d.id); else S.saved.splice(k, 1); save(); drawCards(); toast(k < 0 ? '카드를 저장했어요.' : '저장한 카드에서 뺐어요.'); },
   duel: (d) => mixSet(5, 'd', `${RIVALS.find((r) => r.id === d.r).name}와 대결`, { rival: d.r }),
+  share: () => share(),
+  'pool-copy': async () => { const t = pool.table(); try { await navigator.clipboard.writeText(t); toast('표를 복사했어요.'); } catch { ask('계산 결과', `<textarea rows="10" readonly>${esc(t)}</textarea><p class="note">글을 길게 눌러 복사하세요.</p>`); } },
   big: () => { state().opt.big = !state().opt.big; save(); applyOpt(); repaint(); },
   'copy-rep': async () => { const t = state().reports.map((r) => `고${r.g} ${SUBJECTS[r.s].name} ${r.u} ${r.y} [${r.s}${r.g}.${r.id}] ${r.why}${r.memo ? ` / ${r.memo}` : ''}`).join('\n'); try { await navigator.clipboard.writeText(t); toast('신고 목록을 복사했어요.'); } catch { ask('신고 목록', `<textarea rows="10" readonly>${esc(t)}</textarea><p class="note">글을 길게 눌러 복사하세요.</p>`); } },
-  wipe: async () => { const g = state().grade, { v } = await ask(`고${g} 기록을 지울까요?`, `<p>고${g}의 풀이 기록 ${num(me().rec.length)}개, 복습 상자, 모의고사 성적, 경험치가 사라지고 되돌릴 수 없습니다. 다른 학년 기록과 저장한 카드, 목표 정보는 그대로 둡니다.</p>`, [['go', `고${g} 기록 지우기`, 'r'], ['', '그대로 두기', 's']]); if (v === 'go') { reset(g); toast(`고${g} 기록을 지웠어요.`); repaint(); } },
+  wipe: async () => { const g = state().grade, { v } = await ask(`고${g} 기록을 지울까요?`, `<p>고${g}의 풀이 기록 ${num(me().rec.length)}개, 복습 상자, 모의고사 성적, 경험치가 사라지고 되돌릴 수 없습니다. 다른 학년 기록과 저장한 카드, 목표 정보는 그대로 둡니다.</p>`, [['go', `고${g} 기록 지우기`, 'r'], ['', '그대로 두기', 's']]); if (v === 'go') { reset(g); pool.send(); toast(`고${g} 기록을 지웠어요.`); repaint(); } },
   grade: async () => { const { v } = await ask('학년 바꾸기', '<p>지금 학년의 기록과 풀던 세트는 그대로 보관합니다.</p>', [1, 2, 3].map((g) => [String(g), `고${g}`, g === state().grade ? '' : 's'])); if (v) actions['grade-set']({ g: v }); },
   'grade-set': async (d) => { const g = Number(d.g); if (g === state().grade) return; const had = curSets().length, first = !state().grade; state().grade = g; save(); if (first && !goal.any()) goal.openJoin(1); ui.pick.g = 0; ui.today.area = ui.bank.area = ui.bank.unit = ui.bank.type = ''; ui.bank.page = 1; repaint(); if (!first) toast(had ? `고${g}로 바꿨어요. 풀던 세트는 보관했어요.` : `고${g}로 바꿨어요.`); try { await loadMetas(); } catch { return toast('문항 목록을 받지 못했어요. 연결을 확인하고 다시 눌러 주세요.'); } if (!goal.joining()) repaint(); },
 };

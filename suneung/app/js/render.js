@@ -7,7 +7,7 @@ export function tex(t) {
 export function rich(s) {
   if (s == null) return '';
   const svg = [];
-  s = String(s).replace(/<svg[\s\S]*?<\/svg>/g, (m) => `\u0002${svg.push(m) - 1}\u0002`).replace(/\\\$/g, '\u0001').replace(/([〉」’”)])(?=[가-힣])/g, '$1\u2060').replace(/\( ([①-⑤]) \)/g, '(\u00a0$1\u00a0)');
+  s = String(s).replace(/<svg[\s\S]*?<\/svg>/g, (m) => `\u0002${svg.push(m) - 1}\u0002`).replace(/\\\$/g, '\u0001').replace(/([〉」’”)])(?=[가-힣])/g, '$1\u2060').replace(/(^|[\s‘])-(?=[가-힣])/g, '$1-\u2060').replace(/\( ([①-⑤]) \)/g, '(\u00a0$1\u00a0)');
   return s.split('$').map((p, i) => (i % 2 ? `<span class="tx">${tex(p)}</span>` : p)).join('').replace(/\u0001/g, '$').replace(/\u0002(\d+)\u0002/g, (_, i) => svg[i]);
 }
 /** 지문: 줄이 짧으면 시처럼, 길면 문단으로 */

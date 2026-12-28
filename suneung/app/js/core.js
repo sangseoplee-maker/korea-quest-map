@@ -16,7 +16,7 @@ export const LEVELS = [
   { name: '어려움', band: '30~50%', p: 0.4 },
   { name: '최고난도', band: '30% 아래', p: 0.16 },
 ];
-const DIFF = LEVELS.map((l) => (l ? -Math.log(l.p / (1 - l.p)) : 0));
+export const DIFF = LEVELS.map((l) => (l ? -Math.log(l.p / (1 - l.p)) : 0));
 
 export function rng(seed) {
   let a = seed >>> 0;

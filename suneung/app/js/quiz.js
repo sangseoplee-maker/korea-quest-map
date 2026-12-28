@@ -6,6 +6,7 @@ import { esc, rich, passage, box, mmss, dur, icon, CIRC, num } from './render.js
 import { $, $$, ask, toast, dot, tags, lvDots, pathChart } from './ui.js';
 import { Player, stopAll, available } from './voice.js';
 import * as touch from './touch.js';
+import { rateText } from './calib.js';
 
 let Q = null, cur = null, tick = 0, player = null, done = () => {};
 export const onClose = (f) => { done = f; };
@@ -108,8 +109,7 @@ function paint() {
   if (ko && pas) { left = pas; right = st + bx; }
   else if (q.s === 'eng' && pas && q.grp) { left = pas; right = st + fg + bx; }
   else right = st + listen + (q.s === 'eng' ? (sum ? fg + pas + bx : bx + fg + pas) : pas + fg + bx);
-  const L = LEVELS[q.lv];
-  const metaRow = `<div class="qmeta">${tags(q.lv, q.type, q.unit, q.kl)}<span class="more">${dot(q.s)}${esc(q.area)}${q.s === 'eng' && q.topic ? `, ${esc(q.topic)}` : ''}${q.cross && q.type !== '영역 융합' ? ', 영역 융합' : ''}, 예상 정답률 ${q.kl ? '20% 아래' : L.band} (잠정), 자체 출제</span></div>`;
+  const metaRow = `<div class="qmeta">${tags(q.lv, q.type, q.unit, q.kl)}<span class="more">${dot(q.s)}${esc(q.area)}${q.s === 'eng' && q.topic ? `, ${esc(q.topic)}` : ''}${q.cross && q.type !== '영역 융합' ? ', 영역 융합' : ''}, ${rateText(q)}, 자체 출제</span></div>`;
   const body = $('.qbody');
   body.className = `qbody ${q.s}`;
   body.innerHTML = `<div class="qin ${left ? 'split' : ''}">${metaRow}${left ? `<div class="l">${left}</div>` : ''}<div class="r">${right}${choices(q, a, res)}<div id="exp"></div></div></div>`;
@@ -186,15 +186,21 @@ export async function grade() {
 /** 단계별 풀이. st: [[제목, 글, 그림?], …] */
 const stepsHtml = (st) => `<ol class="stp">${st.map(([t, b, g]) => `<li><h4><span>${rich(t)}</span></h4><div class="btx">${rich(b)}</div>${g ? `<div class="fig-w">${rich(g)}</div>` : ''}</li>`).join('')}</ol>`;
 /** [구분, 글, 소제목] 줄들. 구분이 모두 짧으면(1문단, (가), 갑) 왼쪽에 붙인다 */
-const parHtml = (R, sh = R.every(([t, b]) => b == null || t.length < 6)) => `<dl class="par ${sh ? 'pn' : ''}">${R.map(([t, b, h]) => (b == null ? `<div class="ttl"><dt>${rich(t)}</dt></div>` : `<div><dt>${rich(t)}</dt><dd>${h ? `<b>${rich(h)}</b>` : ''}${rich(b)}</dd></div>`)).join('')}</dl>`;
+/** 개념 → 자료 → 판정 차례로 푸는 문항(사회·과학·국어 문법) */
+const stepped = (q) => ['soc', 'sci'].includes(q.s) || q.area === '언어';
+const synHtml = (m) => rich(m).replace(/_([^_]+)_/g, '<u>$1</u>').replace(/\*([^*]+)\*/g, '<b>$1</b>').replace(/ \/ /g, ' <i>/</i> ');
+const parHtml = (R, sh = R.every(([t, b]) => b == null || t.length < 6)) => `<dl class="par ${sh ? 'pn' : ''}${sh && R.some(([t]) => /[가-힣]{4}/.test(t)) ? ' pw' : ''}">${R.map(([t, b, h]) => (b == null ? `<div class="ttl"><dt>${rich(t)}</dt></div>` : `<div><dt>${rich(t)}</dt><dd>${h ? `<b>${rich(h)}</b>` : ''}${rich(b)}</dd></div>`)).join('')}</dl>`;
 /** 지문 풀이. 영어는 문장마다 번호를 붙여 해석을 단다(풀이의 'n번 문장'이 이 번호다). 국어 줄은 [구분, 글, 소제목], 한 칸짜리는 (가)·(나)의 제목 */
 function readHtml(q, a) {
-  if (!a.rd || ['soc', 'sci'].includes(q.s)) return ''; // 사회·과학의 자료 풀이는 풀이 단계 안에 있다
+  if (!a.rd || stepped(q)) return ''; // 사회·과학·국어 문법의 자료 풀이는 풀이 단계 안에 있다
   if (q.scr) { // 듣기: 담화는 문장마다, 대화는 말한 차례마다 해석을 단다. rd는 대본의 줄마다 [문장별 우리말]
     const row = q.scr.length > 1 ? q.scr.map(([w, t], i) => [t, a.rd[i].join(' '), w]) : cutEn(q.scr[0][1]).map((t, i) => [t, a.rd[0][i]]);
     return `<details class="rd" open><summary>${q.scr.length > 1 ? '대본과 해석' : '문장별 해석'}</summary><ol class="sen ${q.scr.length > 1 ? 'dlg' : ''}">${row.map(([e, k, w]) => `<li ${w ? `data-w="${w}"` : ''}><span class="en" lang="en">${rich(e)}</span><span>${rich(k)}</span></li>`).join('')}</ol></details>`;
   }
-  if (q.s === 'eng') return `<details class="rd" open><summary>문장별 해석</summary><ol class="sen">${a.rd.map(([e, k]) => `<li><span class="en" lang="en">${rich(e)}</span><span>${rich(k)}</span></li>`).join('')}</ol></details>`;
+  if (q.s === 'eng') {
+    const syn = a.rd.some((r) => r[2]); // 구문 풀이가 있는 지문: 주어는 밑줄, 동사는 굵은 글씨, 빗금은 끊어 읽는 곳
+    return `<details class="rd" open><summary>${syn ? '문장별 해석과 구문' : '문장별 해석'}</summary>${syn ? '<p class="syn-k"><u>밑줄</u>은 주어, <b>굵은 글씨</b>는 동사, <i>/</i> 는 끊어 읽는 곳입니다.</p>' : ''}<ol class="sen">${a.rd.map(([e, k, m, ...P]) => `<li><span class="en" lang="en">${m ? synHtml(m) : rich(e)}</span><span>${rich(k)}</span>${P.length ? `<dl class="syn">${P.map((t) => { const i = t.indexOf('|'); return `<div><dt>${rich(t.slice(0, i))}</dt><dd>${rich(t.slice(i + 1))}</dd></div>`; }).join('')}</dl>` : ''}</li>`).join('')}</ol></details>`;
+  }
   const pn = a.rd.some(([t]) => /^\d+문단/.test(t)), tk = ['화법', '작문'].includes(q.area), sh = a.rd.every(([t, b]) => b == null || t.length < 6);
   return `<details class="rd" open><summary>${pn ? '문단별 핵심' : tk ? '글 한눈에 보기' : '작품 이해'}</summary>${parHtml(a.rd, sh)}</details>`;
 }
@@ -213,8 +219,8 @@ function expHtml(q, a, res) {
   const ans = `<h3>정답은 ${q.sa ? a.ans : `${CIRC[a.ans]}${J ? ` ${esc(q.ch[a.ans].replace(head, ''))}` : ''}`}</h3>${q.sa ? '' : mean(a, a.ans)}`, sol = String(a.sol).replace(/^[①-⑤]\s+/, '').replace(/^([①-⑤])[은는](?= )/, (_, c) => c + ('①③'.includes(c) ? '은' : '는')); // ‘⑤는 …’처럼 번호가 주어이면 남긴다
   if (a.st) h += `<div>${ans}${J && told ? '' : `<p>${rich(sol)}</p>`}</div>${a.hd ? `<div class="why-h"><h3>이 문제가 어려운 까닭</h3><p>${rich(a.hd)}</p></div>` : ''}<div><h3>${touch.word('차근차근 풀기')}</h3>${stepsHtml(a.st)}</div>`;
   else {
-    const ex = ['soc', 'sci'].includes(q.s), judge = [J ? (q.box ? '〈보기〉 하나씩 판정하기' : '하나씩 판정하기') : '풀이', J ? judgeHtml(q, J) : paras(sol)]; // 사회·과학은 개념 → 자료 → 판정 차례로 푼다
-    h += `<div>${ans}<ol class="stp">${[[touch.word('어디서 시작할까'), `<p>${rich(a.app)}</p>`], ...(a.gd ? [[ex ? '개념부터 이해하기' : '왜 이렇게 풀까', String(a.gd).split('\n').map(paras).join('')]] : []), ...(ex && a.rd ? [[q.pas || q.fig ? '자료에서 단서 찾기' : '문제 읽는 법', parHtml(a.rd)]] : []), judge, ['기억할 것', (ex ? String(a.key).split(' / ') : [a.key]).map(paras).join('')], ...(ex && a.hd ? [['헷갈리기 쉬운 곳', paras(a.hd)]] : [])].map(([t, b]) => `<li><h4>${t}</h4><div class="btx">${b}</div></li>`).join('')}</ol></div>`;
+    const ex = stepped(q), judge = [J ? (q.box ? '〈보기〉 하나씩 판정하기' : '하나씩 판정하기') : '풀이', J ? judgeHtml(q, J) : paras(sol)]; // 사회·과학은 개념 → 자료 → 판정 차례로 푼다
+    h += `<div>${ans}<ol class="stp">${[[touch.word('어디서 시작할까'), `<p>${rich(a.app)}</p>`], ...(a.gd ? [[ex ? '개념부터 이해하기' : '왜 이렇게 풀까', String(a.gd).split('\n').map(paras).join('')]] : []), ...(ex && a.rd ? [[q.area === '언어' ? '하나씩 뜯어보기' : q.pas || q.fig ? '자료에서 단서 찾기' : '문제 읽는 법', parHtml(a.rd)]] : []), judge, ['기억할 것', (ex ? String(a.key).split(' / ') : [a.key]).map(paras).join('')], ...(ex && a.hd ? [['헷갈리기 쉬운 곳', paras(a.hd)]] : [])].map(([t, b]) => `<li><h4>${t}</h4><div class="btx">${b}</div></li>`).join('')}</ol></div>`;
   }
   if (q.sa) { const W = a.wr.filter(([, w]) => !isFill(w)); if (W.length) h += `<div><h3>${touch.word('자주 나오는 오답')}</h3><ul class="whys num">${W.map(([v, w]) => `<li><b>${v}</b><div>${rich(w)}</div></li>`).join('')}</ul></div>`; }
   else {
