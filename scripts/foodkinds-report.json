@@ -12,9 +12,9 @@
    "unknown": 0
   },
   "legacy": {
-   "all": 1591,
+   "all": 1586,
    "dish": 924,
-   "unknown": 360
+   "unknown": 357
   },
   "youtubers": {
    "all": 550,
@@ -38,9 +38,9 @@
   }
  },
  "byGroup": {
-  "korean": 4933,
-  "coffee": 1518,
-  "bakery": 421,
+  "korean": 4931,
+  "coffee": 1522,
+  "bakery": 410,
   "japanese": 389,
   "dessert": 320,
   "chinese": 263,
@@ -63,8 +63,8 @@
   "coffee": 1482,
   "hoe": 681,
   "baekban": 507,
-  "korean": 409,
-  "bakery": 395,
+  "korean": 407,
+  "bakery": 384,
   "porkbbq": 204,
   "western": 179,
   "kalguksu": 174,
@@ -267,10 +267,7 @@
    "신락원",
    "청수장",
    "풍남",
-   "중앙사진관",
-   "송파사진관",
    "마실",
-   "제일사진관",
    "세도락",
    "산로",
    "영동포차나",
@@ -320,7 +317,10 @@
    "루스트플레이스 칠성로점",
    "만첩",
    "하하호호(HAHAHOHO)",
-   "소심한이층"
+   "소심한이층",
+   "마실디",
+   "식전당포",
+   "모디카"
   ],
   "youtubers": [
    "검은쇠몰고오는",
