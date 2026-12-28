@@ -74,6 +74,18 @@ async function registration() {
   return navigator.serviceWorker.register(`${BASE}/sw.js`, { scope: `${BASE}/` });
 }
 
+/** 예전 주소에서 켠 구독(이사할 때 public/move가 적어 둠)을 지움: 안 지우면 같은 알림이 두 번 옴 */
+async function dropOldSub(secret: string) {
+  try {
+    const old = localStorage.getItem("kqm-push-old");
+    if (!old) return;
+    await rpc("delete_push_sub", { p_endpoint: old, p_secret: secret });
+    localStorage.removeItem("kqm-push-old");
+  } catch {
+    /* 다음에 다시 */
+  }
+}
+
 /**
  * 알림 설정 적용: 하나라도 켜면 구독(권한 요청), 모두 끄면 구독 해지.
  * 반환: 실제 적용된 설정 (권한 거부 시 모두 꺼짐)
@@ -85,6 +97,7 @@ export async function applyPush(p: PushPrefs, lang: string, area: string, token?
   const reg = await registration();
   let sub = await reg.pushManager.getSubscription();
   if (!want) {
+    await dropOldSub(d.secret);
     if (sub) {
       await rpc("delete_push_sub", { p_endpoint: sub.endpoint, p_secret: d.secret }).catch(() => {});
       await sub.unsubscribe().catch(() => {});
@@ -114,6 +127,7 @@ export async function applyPush(p: PushPrefs, lang: string, area: string, token?
     },
     token,
   );
+  await dropOldSub(d.secret);
   savePrefs(prefs);
   return { prefs };
 }

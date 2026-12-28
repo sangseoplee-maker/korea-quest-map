@@ -29,8 +29,16 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # 본 주소를 옮겼으면(src/data/site.json) 새 주소로 넘기는 화면만 올림
+      - id: site
+        run: node scripts/move-site.mjs --check
+      - name: Moving pages
+        if: steps.site.outputs.moved == '1'
+        run: node scripts/move-site.mjs out
       - run: npm ci
+        if: steps.site.outputs.moved != '1'
       - name: Build static site
+        if: steps.site.outputs.moved != '1'
         run: npm run build
         env:
           NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
@@ -38,7 +46,7 @@ jobs:
           # 카카오 장소 실시간 검색 (JavaScript 키, 카카오 개발자 콘솔에 사이트 도메인 등록 필요). 없으면 기능만 꺼짐
           NEXT_PUBLIC_KAKAO_JS_KEY: ${{ secrets.KAKAO_JS_KEY }}
           NEXT_PUBLIC_GOOGLE_MAPS_KEY: ${{ secrets.GOOGLE_MAPS_KEY }}
-      - run: touch out/.nojekyll
+      - run: mkdir -p out && touch out/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out

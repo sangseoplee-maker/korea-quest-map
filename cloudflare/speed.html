@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>속도 견주기</title>
+<style>
+body { margin: 0 auto; max-width: 520px; padding: 28px 20px; font: 16px/1.6 system-ui, sans-serif; color: #14324a; background: #fff; }
+h1 { font-size: 22px; margin: 0 0 6px; }
+table { width: 100%; border-collapse: collapse; margin: 20px 0; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 10px 6px; border-bottom: 1px solid #d5e0e8; }
+th:first-child, td:first-child { text-align: left; }
+#say { font-weight: 600; }
+button { font: inherit; font-weight: 600; min-height: 48px; padding: 0 22px; border: 0; border-radius: 12px; background: #2c6be0; color: #fff; }
+button:disabled { opacity: .5; }
+</style>
+</head>
+<body>
+<h1>새 주소가 더 빠른가요?</h1>
+<p>같은 파일을 새 주소(Cloudflare)와 지금 주소(GitHub)에서 번갈아 받아 걸린 시간을 잽니다. 약 20MB를 받으니 와이파이와 데이터에서 한 번씩 재 보세요.</p>
+<button id="go">재기</button>
+<table><thead><tr><th></th><th>새 주소</th><th>지금 주소</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="say" role="status"></p>
+<p id="colo"></p>
+<script>
+// 배포할 때만 out/speed/index.html로 복사됨 (GitHub Pages에는 없음). 저장하거나 보내는 것 없음
+var HOSTS = [location.origin, "https://sangseoplee-maker.github.io/korea-quest-map"], N = 8;
+var FILES = [["첫 응답 (작은 파일)", "/manifest.webmanifest"], ["지역 지도 자료", "/areas/gyeongbok.json"], ["3D 모형", "/models/lotte-tower.glb"]];
+var mid = function (a) { a = a.slice().sort(function (x, y) { return x - y; }); return a[a.length >> 1]; };
+var $ = function (i) { return document.getElementById(i); };
+$("go").onclick = async function () {
+  $("go").disabled = true; $("rows").textContent = ""; $("colo").textContent = "";
+  var sum = [0, 0], bad = false;
+  for (var f = 0; f < FILES.length; f++) {
+    var t = [[], []];
+    for (var i = -1; i < N; i++) for (var h = 0; h < 2; h++) { // 첫 번은 연결 맺기라 뺌
+      $("say").textContent = "재는 중 " + (f + 1) + "/" + FILES.length + " · " + Math.max(i + 1, 1) + "/" + N;
+      try {
+        var a = performance.now(), r = await fetch(HOSTS[h] + FILES[f][1], { cache: "no-store" });
+        if (!r.ok) throw 0;
+        await r.arrayBuffer();
+        if (i >= 0) t[h].push(performance.now() - a);
+      } catch (e) { bad = true; }
+    }
+    var tr = $("rows").insertRow(); tr.insertCell().textContent = FILES[f][0];
+    for (var k = 0; k < 2; k++) { var m = mid(t[k]); tr.insertCell().textContent = m === undefined ? "실패" : Math.round(m) + "ms"; sum[k] += m || 0; }
+  }
+  var d = Math.round((1 - sum[0] / sum[1]) * 100);
+  $("say").textContent = bad ? "받지 못한 파일이 있어요. 다시 재 보세요." : Math.abs(d) < 10 ? "둘이 비슷해요." : d > 0 ? "새 주소가 " + d + "% 빨라요." : "새 주소가 " + Math.round((sum[0] / sum[1] - 1) * 100) + "% 느려요. 이 결과를 작업하는 쪽에 알려 주세요.";
+  try {
+    var c = ((await (await fetch("/cdn-cgi/trace", { cache: "no-store" })).text()).match(/colo=(\w+)/) || [])[1];
+    if (c) $("colo").textContent = "접속한 Cloudflare 위치: " + c + ({ ICN: " (서울)", NRT: " (도쿄)", KIX: " (오사카)", HKG: " (홍콩)", SIN: " (싱가포르)", LAX: " (로스앤젤레스)", SJC: " (새너제이)", SEA: " (시애틀)", TPE: " (타이베이)" }[c] || "");
+  } catch (e) {}
+  $("go").disabled = false;
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Live Tourist Map</title>
+<style>
+body { margin: 0; min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; font: 16px/1.6 system-ui, sans-serif; background: #bfe4f7; color: #14324a; }
+button { font: inherit; font-weight: 600; min-height: 48px; padding: 0 22px; border: 0; border-radius: 12px; background: #2c6be0; color: #fff; }
+button.no { background: none; color: inherit; text-decoration: underline; }
+[hidden] { display: none; }
+</style>
+</head>
+<body>
+<p id="say"></p>
+<button id="yes" hidden></button>
+<button id="no" class="no" hidden></button>
+<script>
+// 예전 주소(scripts/move-site.mjs가 만든 화면)에서 #뒤에 실어 보낸 이 기기의 기록을 받아 두고, 보던 화면으로 보냄.
+// #뒤는 서버로 가지 않음. 한 번만 받고, 이미 있으면 도장·담은 곳·쿠폰은 합치고 나머지는 덮지 않음. 어디서 왔는지 모르면 먼저 물어봄
+(async function () {
+  var OLD = "https://sangseoplee-maker.github.io";
+  var q = new URLSearchParams(location.search), data = location.hash.slice(1);
+  history.replaceState(null, "", location.pathname + location.search); // 기록에 남지 않게
+  var root = new URL("../", location.href), go = root;
+  try {
+    var u = new URL(String(q.get("to") || "").replace(/^\/+/, ""), root);
+    if (u.origin === root.origin && u.pathname.indexOf(root.pathname) === 0) go = u; // 다른 사이트로는 보내지 않음
+  } catch (e) {}
+  var leave = function () { location.replace(go.href); };
+  var T = {
+    ko: ["기록을 옮기는 중이에요.", "예전 주소에 저장된 도장·일정을 이 주소로 가져올까요?", "가져오기", "그냥 시작하기"],
+    en: ["Moving your saved data.", "Bring the stamps and trip plans saved at the old address here?", "Bring them", "Start without them"],
+    zh: ["正在转移您的记录。", "要把旧网址中保存的印章和行程转移到这里吗？", "转移", "直接开始"],
+    ja: ["記録を移しています。", "以前のアドレスに保存したスタンプや日程をこちらに移しますか？", "移す", "そのまま始める"]
+  };
+  var l = (go.pathname.match(/\/(ko|en|zh|ja)\//) || [0, (navigator.language || "en").slice(0, 2)])[1], t = T[l] || T.en;
+  var say = document.getElementById("say"), yes = document.getElementById("yes"), no = document.getElementById("no");
+  document.documentElement.lang = l;
+  say.textContent = t[0];
+  try {
+    if (!data || localStorage.getItem("kqm-moved")) return leave();
+    var bytes = Uint8Array.from(atob(data.slice(1).replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); });
+    var body = data[0] === "z" ? new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw")) : new Blob([bytes]).stream();
+    var all = JSON.parse(await new Response(body).text());
+    var MERGE = /^kqm-(progress|stamplog|checkins|saved|coupon-bag)$/;
+    var join = function (now, old) {
+      if (Array.isArray(now) && Array.isArray(old)) {
+        var has = now.map(function (x) { return (x && x.id) || x; });
+        return now.concat(old.filter(function (x) { return has.indexOf((x && x.id) || x) < 0; }));
+      }
+      if (!now || !old || typeof now !== "object" || typeof old !== "object") return old; // 먼저 찍은 때가 맞음
+      var out = Object.assign({}, now);
+      Object.keys(old).forEach(function (k) { out[k] = k in now ? join(now[k], old[k]) : old[k]; });
+      return out;
+    };
+    var take = function () {
+      Object.keys(all).forEach(function (k) {
+        if (!/^kqm-[a-z0-9-]{1,40}$/.test(k) || /^kqm-(auth|offline|moved)/.test(k) || typeof all[k] !== "string") return;
+        try {
+          var now = localStorage.getItem(k);
+          if (now === null) localStorage.setItem(k, all[k]);
+          else if (MERGE.test(k)) localStorage.setItem(k, JSON.stringify(join(JSON.parse(now), JSON.parse(all[k]))));
+        } catch (e) {}
+      });
+      try { localStorage.setItem("kqm-moved", "1"); } catch (e) {}
+      leave();
+    };
+    if (document.referrer) return new URL(document.referrer).origin === OLD ? take() : leave(); // 다른 사이트가 보낸 자료는 안 받음
+    say.textContent = t[1]; yes.textContent = t[2]; no.textContent = t[3];
+    yes.hidden = no.hidden = false;
+    yes.onclick = take; no.onclick = leave;
+  } catch (e) { leave(); }
+})();
+</script>
+</body>
+</html>

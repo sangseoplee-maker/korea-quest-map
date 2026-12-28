@@ -1,8 +1,10 @@
 # Cloudflare가 읽는 응답 머리글 규칙. 배포할 때 out/_headers 로 복사 (GitHub Pages에는 넣지 않음)
 # 여러 규칙에 걸리면 값이 이어 붙으므로, 뒤 규칙은 "! 이름"으로 앞의 것을 지우고 다시 적음
+# Access-Control-Allow-Origin은 GitHub Pages가 저절로 붙이던 것: 스토어용 앱이 이 주소에서 자료를 받을 때 필요
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  Access-Control-Allow-Origin: *
 
 # 하루에 여러 번 바뀌는 지도·장소 자료 (아래 폴더 안의 것도 포함)
 /*.json
