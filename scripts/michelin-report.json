@@ -1,13 +1,19 @@
 {
- "at": "2026-12-14T01:23:34.879Z",
+ "at": "2026-12-28T07:17:05.945Z",
  "edition": "2026",
- "osmFood": 54720,
- "found": 77,
+ "osmFood": 54807,
+ "shops": {
+  "src": "소상공인시장진흥공단 상가(상권)정보 (공공데이터포털)",
+  "q": "202609",
+  "food": 78467
+ },
+ "found": 92,
  "picked": [
   "3★ 밍글스 → cheongdam (node/13946798248)",
   "2★ 소수헌 → 지역 밖 (node/13851762095)",
   "2★ 권숙수 → cheongdam (osm-addr)",
   "2★ 라연 → 지역 밖 (node/5218972121)",
+  "2★ 미토우 → cheongdam (미토우 · 강남구 도산대로70길 24)",
   "2★ 스와니예 → cheongdam (node/12074633495)",
   "2★ 알라 프리마 → 지역 밖 (node/13946797486)",
   "2★ 정식당 → cheongdam (node/6601897949)",
@@ -16,10 +22,15 @@
   "1★ 뛰뚜아멍 → 지역 밖 (node/13946958865)",
   "1★ 라망 시크레 → myeongdong (node/13851759266)",
   "1★ 라미띠에 → cheongdam (node/12060296971)",
+  "1★ 레귬 → cheongdam (레귬 · 강남구 강남대로 652)",
   "1★ 무니 → cheongdam (node/13946797732)",
+  "1★ 무오키 → cheongdam (무오키 · 강남구 학동로55길 12-12)",
+  "1★ 비채나 → jamsil (비채나 · 송파구 올림픽로 300)",
+  "1★ 빈호 → 지역 밖 (빈호 · 강남구 학동로43길 38)",
   "1★ 소설한남 → hannam (osm-addr)",
   "1★ 소울 → 지역 밖 (node/12074544554)",
   "1★ 스시 마츠모토 → cheongdam (node/12074544752)",
+  "1★ 에스콘디도 → hannam (에스콘디도 · 용산구 한남대로20길 61-5)",
   "1★ 유 유안 → gyeongbok (node/10129601019)",
   "1★ 윤서울 → cheongdam (node/13946797500)",
   "1★ 익스퀴진 → cheongdam (node/13946799211)",
@@ -37,6 +48,7 @@
   "Bib 대성집 → 지역 밖 (node/5488952621)",
   "Bib 마포옥 → 지역 밖 (node/12058526125)",
   "Bib 만두집 → cheongdam (node/11113227498)",
+  "Bib 맷돌 → seongsu (맷돌 · 성동구 성덕정길 63)",
   "Bib 미진 → gyeongbok (node/6897152187)",
   "Bib 미필담 → hongdae (node/13946953713)",
   "Bib 베이스 이즈 나이스 → 지역 밖 (node/13946952988)",
@@ -45,17 +57,24 @@
   "Bib 서교난면방 → hongdae (node/13946954194)",
   "Bib 서령 → myeongdong (node/13851761011)",
   "Bib 안암 → gyeongbok (node/13674788525)",
+  "Bib 알트에이 → yongsan (알트에이 · 용산구 보광로 109)",
   "Bib 역전회관 → 지역 밖 (node/12062473982)",
   "Bib 오레노 라멘 → hongdae (node/10657396305)",
   "Bib 옥동식 → hongdae (node/12192199122)",
+  "Bib 용금옥 → gyeongbok (용금옥 · 종로구 자하문로 41-2)",
   "Bib 우래옥 → jongno (node/5174270062)",
   "Bib 유림면 → jongno (node/4349494491)",
+  "Bib 유한 → yongsan (유한 · 용산구 대사관로5길 10-5)",
   "Bib 임병주 산동 칼국수 → 지역 밖 (way/676730670)",
   "Bib 자하 손만두 → inwangsan (node/4245974893)",
   "Bib 정면 → ttukseom (node/13851765889)",
   "Bib 정인면옥 → 지역 밖 (node/9093015795)",
+  "Bib 진진 → hongdae (진진 · 마포구 잔다리로 123)",
   "Bib 필동면옥 → myeongdong (node/5486785947)",
   "Bib 할매집 → gwangnaru (node/13851764156)",
+  "Bib 합정옥 → mangwon (합정옥 · 마포구 양화로1길 21)",
+  "Bib 호라파 → gyeongbok (호라파 · 종로구 자하문로 37-1)",
+  "Bib 화해당 → yeouido (화해당 · 영등포구 국회대로62길 15)",
   "Bib 황금콩밭 → 지역 밖 (node/10555271579)",
   "Bib 황생가 칼국수 → gyeongbok (way/313919898)",
   "1★ 모리 → haeundae (osm-addr)",
@@ -66,7 +85,7 @@
   "Bib 송헌집 → gwangalli (nominatim)",
   "Bib 평양집 → 지역 밖 (nominatim)",
   "Bib 나가하마 만게츠 → haeundae (node/6761119587)",
-  "Bib 뉴러우멘관즈 → 지역 밖 (nominatim)",
+  "Bib 뉴러우멘관즈 → gwangalli (nominatim)",
   "Bib 동경밥상 → gwangalli (nominatim)",
   "Bib 바오하우스 → seomyeon (node/12475172816)",
   "Bib 부다면옥 → haeundae (nominatim)",
@@ -80,15 +99,16 @@
   "Bib 해목 → haeundae (nominatim)",
   "Bib 비비재 → gwangalli (nominatim)",
   "Bib 백일평냉 → gwangalli (nominatim)",
-  "Bib 정짓간 → 지역 밖 (node/14159896903)"
+  "Bib 정짓간 → 지역 밖 (node/14159896903)",
+  "Bib 한월관 → gwangalli (한월관 · 수영구 광안로62번길 10)"
  ],
  "ambiguous": [
   {
-   "ko": "레스토랑 산",
-   "en": "SAN",
+   "ko": "하쿠시",
+   "en": "Hakusi",
    "hits": [
-    "산 1-1 37.578038,127.007873 dongdaemun",
-    "산촌 37.573288,126.986125 gyeongbok"
+    "상가 하쿠시 강남구 도산대로12길 7",
+    "상가 하쿠시 강남구 언주로157길 8-4"
    ]
   },
   {
@@ -103,21 +123,15 @@
  "missing": [
   "레스토랑 알렌 (Restaurant Allen)",
   "모수 (Mosu)",
-  "미토우 (Mitou)",
   "에빗 (Evett)",
   "기와강 (GiwaKang)",
+  "레스토랑 산 (SAN)",
   "스시 카네사카 (Sushi Kanesaka)",
   "가겐 바이 최준호 (GAGGEN by Choi Junho)",
   "레스토랑 주은 (JUEUN)",
-  "하쿠시 (Hakusi)",
   "고료리 켄 (Goryori Ken)",
   "기가스 (Gigas)",
-  "레귬 (Légume)",
-  "무오키 (Muoki)",
-  "비채나 (Bicena)",
-  "빈호 (VINHO)",
   "세븐스도어 (7th Door)",
-  "에스콘디도 (Escondido)",
   "온지음 (Onjium)",
   "이스트 (y'east)",
   "이타닉 가든 (Eatanic Garden)",
@@ -126,18 +140,145 @@
   "곰탕랩 (Gomtang Lab)",
   "꿉당 (Ggupdang)",
   "니시무라멘 (Nishimuramen)",
-  "맷돌 (Mattdol)",
   "면서울 (Myeon Seoul)",
   "스바루 (Subaru)",
-  "알트에이 (ALT.a)",
   "양양 메밀 막국수 (Yangyang Memil Makguksu)",
-  "옥돌현옥 (Okdol Heyonok)",
-  "용금옥 (Yonggeumok)",
-  "유한 (Youhan)",
-  "진진 (Jin Jin)",
-  "합정옥 (Hapjeongok)",
-  "호라파 (HORAPA)",
-  "화해당 (Hwa Hae Dang)",
-  "한월관 (Hanwolgwan)"
- ]
+  "옥돌현옥 (Okdol Heyonok)"
+ ],
+ "past": {
+  "found": 47,
+  "picked": [
+   "3333333--- 가온 → cheongdam (node/5218970221)",
+   "2211------ 곳간 → yeouido (node/5218970222)",
+   "--bbbbbb?- 교양식사 → yongsan (교양식사 · 용산구 이태원로 238)",
+   "--bbb?---- 금산제면소 → myeongdong (node/13851761021)",
+   "-bbbbbbbb- 꽃, 밥에피다 → gyeongbok (node/13682460766)",
+   "-bbbbbbb?- 남포면옥 → gyeongbok (node/5008559821)",
+   "bbb------- 능라도 → coex (능라도 · 강남구 삼성로 534)",
+   "bb- 러브얼스 → gwangalli (node/12964466506)",
+   "bbbbbbbb?- 만족 오향 족발 → jongno (node/7296212285)",
+   "-----bbb?- 멘텐 → jongno (node/13851761708)",
+   "bbbbbbbbb- 명동 교자 → jongno (node/4397381096)",
+   "bbbb------ 목천집 → sac (way/1046902319)",
+   "-bb------- 밀본 → seongsu (node/12074426252)",
+   "1111------ 발우공양 → gyeongbok (node/5622741722)",
+   "bbbbb?---- 백년옥 → sac (node/12062254857)",
+   "--bbbbbb?- 봉산옥 → sac (봉산옥 · 서초구 반포대로8길 5-6)",
+   "b--------- 부산식당 → gyeongbok (node/12060560724)",
+   "b--------- 부아 → yongsan (node/8441122649)",
+   "bbbbbbbb?- 부촌육회 → jongno (node/7510771392)",
+   "--bbb?---- 산동교자관 → cheongdam (산동교자관 · 강남구 압구정로 214)",
+   "--bbb?---- 세미계 → yongsan (node/5620960425)",
+   "---bbbbb?- 소이연남마오 → cheongdam (소이연남마오 · 강남구 도산대로53길 30)",
+   "-----1---- 스시 상현 → cheongdam (스시상현 · 강남구 도산대로70길 24)",
+   "--111----- 스테이 → jamsil (스테이 · 송파구 오금로18길 12)",
+   "----bbb--- 야키토리 묵 → hongdae (node/13946953829)",
+   "---bb?---- 어메이징 타이 → yongsan (node/8441122531)",
+   "-----bbb?- 에그 앤 플라워 → haebangchon (에그앤플라워 · 용산구 신흥로26길 35)",
+   "-b-------- 에머이 → gyeongbok (node/12069467919)",
+   "bbbbb?---- 오장동 함흥냉면 → jongno (node/5469313921)",
+   "b--------- 용수산 → gyeongbok (node/13674850297)",
+   "bbbbb?---- 이문 설농탕 → gyeongbok (node/4459966889)",
+   "1--------- 이십사절기 → cheongdam (이십사절기 · 강남구 도산대로37길 13)",
+   "b--------- 이태리재 → gyeongbok (node/13958025138)",
+   "------1--- 일판 → cheongdam (일판 · 강남구 도산대로 420)",
+   "--bbb?---- 일호식 → hannam (way/472095112)",
+   "-111122--- 주옥 → jongno (주옥 · 중구 소공로 119)",
+   "bbb------- 찬양집 → gyeongbok (node/5485652621)",
+   "bbbbb?---- 충무로 쭈꾸미 불고기 → jongno (node/5612925822)",
+   "-----111-- 코자차 → cheongdam (node/13946797337)",
+   "bbbbbbb--- 피양콩 할마니 → coex (피양콩할마니 · 강남구 삼성로81길 30)",
+   "------b--- 필레터 → cheongdam (node/13946797874)",
+   "-----1111- 하네 → cheongdam (node/13946797037)",
+   "-bbbbbbb?- 하동관 → jongno (node/4735382022)",
+   "1--------- 하모 → cheongdam (node/5611475611)",
+   "bbbb------ 한일관 → cheongdam (node/4757284321)",
+   "---bbbbb?- 현우동 → jamwon (현우동 · 강남구 논현로149길 53)",
+   "-------11- 호빈 → dongdaemun (node/13851762560)"
+  ],
+  "ambiguous": [
+   {
+    "ko": "광화문 국밥",
+    "hits": [
+     "광화문 국밥 37.568942,126.975504 gyeongbok",
+     "광화문국밥 37.560229,126.980553 myeongdong"
+    ]
+   },
+   {
+    "ko": "미미면가",
+    "hits": [
+     "미미면가 37.56173,126.987859 jongno",
+     "(주)미미면가 37.520072,127.021101 cheongdam",
+     "상가 미미면가 강남구 강남대로160길 29",
+     "상가 미미면가 중구 명동8가길 50"
+    ]
+   },
+   {
+    "ko": "아리랑",
+    "hits": [
+     "아리랑 37.563935,126.980359 jongno",
+     "아리랑(ARIRANG) 37.565023,127.005325 dongdaemun",
+     "상가 아리랑 중구 남대문로7길 23",
+     "상가 아리랑 중구 장충단로 221"
+    ]
+   },
+   {
+    "ko": "우육면관",
+    "hits": [
+     "우육면관 37.56849,126.986306 gyeongbok",
+     "우육면관 37.572051,126.98122 gyeongbok"
+    ]
+   },
+   {
+    "ko": "정육면체",
+    "hits": [
+     "상가 정육면체 서대문구 연세로5다길 22-8",
+     "상가 정육면체 광진구 아차산로 612"
+    ]
+   },
+   {
+    "ko": "큰기와집",
+    "hits": [
+     "큰기와집 37.579948,126.981646 gyeongbok",
+     "큰기와집 37.578742,126.985438 gyeongbok"
+    ]
+   },
+   {
+    "ko": "팀호완",
+    "hits": [
+     "팀호완 37.529712,126.966147 -",
+     "팀호완 37.511417,127.05692 coex"
+    ]
+   }
+  ],
+  "missing": [
+   "다이닝 인 스페이스",
+   "담미옥",
+   "도사",
+   "떼레노",
+   "리스토란테 에오",
+   "묘미",
+   "미나미",
+   "미쉬매쉬",
+   "보름쇠",
+   "보트르 메종",
+   "북막골",
+   "안씨 막걸리",
+   "오가네 족발",
+   "오근내 닭갈비",
+   "오통영",
+   "오프레",
+   "우육미엔",
+   "이나니와 요스케",
+   "이종국 104",
+   "임프레션",
+   "코지마",
+   "테이블 포 포",
+   "툭툭 누들 타이",
+   "팩피",
+   "품",
+   "피에르 가니에르",
+   "한식공간"
+  ]
+ }
 }
