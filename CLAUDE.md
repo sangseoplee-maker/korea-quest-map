@@ -32,6 +32,7 @@
     - '같이 가요'·'지금 현지'는 서버의 모임·제보를 읽고, 쓰기는 지도 창에서(`kqm-open-panel` 이벤트 → `QuestMap`)
   - 내 여행 스타일 `TravelStyle.tsx`(내 정보 탭, 아바타 바로 아래 카드 + 고르는 화면 `me.open("style")`): 여행 유형 12가지 가운데 본캐 하나·부캐 둘, 매운맛·걸음 수·누구랑·한 줄 소개. 자료 `lib/travelStyle.ts`(localStorage `kqm-style`, 로그인하면 `profiles.prefs.travel`), 글 `styleText.ts`(4개 언어). 사용자가 되살려 달라고 한 설정이니 빼지 말 것
   - 내 여행 `Journey.tsx`(내 정보 탭, 여행 스타일 아래): 준비 → 여행 중 → 돌아와서. 여행 날짜(`lib/trip.ts`, localStorage `kqm-trip`, 바뀌면 같은 이름의 이벤트)에 맞는 단계가 먼저 열림. 준비 = 날마다 갈 곳·할 일(`kqm-trip-check`), 여행 중 = 도장을 안 찍은 다음 곳, 돌아와서 = 찍은 도장을 날짜별로 채운 여행기 쓰기(`me.story`). 단계마다 어울리는 게시판으로 이어짐(`me.board`), 글은 `journeyText.ts`
+- 두 손가락 벌리기는 지도만 키움: `src/app/[locale]/app.css`의 `html { touch-action: pan-x pan-y }`가 카드·창·탭 화면에서 브라우저가 화면을 통째로 키우는 것을 막음(약관·관리자 화면은 그대로 확대됨). 손짓을 직접 받는 새 요소에는 `touch-action: none`을 줄 것
 - `src/app/[locale]/demo` 구경용 주소(`/ko/demo/`, 앱에서 이어지는 링크 없음, 검색 제외): 출시 화면과 같은 AppShell에 내 정보만 예시 계정으로. 이 주소에서만 `src/lib/demo.ts`가 localStorage를 메모리로 바꾸고 서버 저장·로그인 요청을 안에서 답함(공개 정보 읽기만 실제로). 로그인 안 하고도 읽는 서버 함수를 새로 만들면 `READ_RPC`에 더해야 구경용에도 보임
 - `src/app/biz` 가맹점 콘솔, `src/app/admin` 관리자 콘솔 (`src/components/console/*`)
 - 3D: `src/components/map/SceneController.ts`, 랜드마크 모형 `landmarks.ts`, 밝기 `environment.ts`
@@ -70,7 +71,7 @@
 
 ## GitHub Actions
 - deploy.yml: main 푸시·데이터 갱신 후 자동 배포 (수동: Actions › Deploy to GitHub Pages › Run workflow)
-- deploy-cloudflare.yml: 같은 때 Cloudflare Workers(정적 파일, `wrangler.jsonc`·`cloudflare/_headers`)에도 올리고 새 주소에서 화면·자료를 열어 확인(`scripts/cloudflare-check.mjs`). 비밀값 `CLOUDFLARE_API_TOKEN` 하나면 됨(계정이 여럿일 때만 `CLOUDFLARE_ACCOUNT_ID`), 없으면 건너뜀. 새 주소 https://live-tourist-map.livetouristmap.workers.dev (2026-12-28부터 나란히, 본 주소는 아직 GitHub Pages), `/speed/` = 지금 주소와 속도 견주기
+- deploy-cloudflare.yml: 같은 때 Cloudflare Workers(정적 파일, `wrangler.jsonc`·`cloudflare/_headers`)에도 올리고 새 주소에서 화면·자료를 열어 확인(`scripts/cloudflare-check.mjs`). 비밀값 `CLOUDFLARE_API_TOKEN` 하나면 됨(계정이 여럿일 때만 `CLOUDFLARE_ACCOUNT_ID`), 없으면 건너뜀. 새 주소 https://live-tourist-map.livetouristmap.workers.dev (예비 주소. 2026-12-28 사용자 휴대폰에서 재니 로스앤젤레스로 연결돼 GitHub Pages보다 4~19배 느려 **본 주소는 GitHub Pages 그대로**), `/speed/` = 지금 주소와 속도 견주기
 - 본 주소는 `src/data/site.json` 한 곳: github.io가 아닌 주소로 바꾸면 GitHub Pages에는 넘겨주는 화면만 올라가고(`scripts/move-site.mjs`) 기기에 저장된 `kqm-*` 기록이 새 주소의 `/move/`(`public/move/index.html`)로 따라감. 바꾸는 차례(서버 함수 먼저)는 `docs/cloudflare.md`. 새 localStorage 열쇠는 `kqm-`로 시작하게 지을 것(그래야 따라감), 주소마다 따로여야 하면 두 파일의 빼는 목록에
 - build-places(하루 2번, TourAPI) · build-events(3시간) · build-areas(areas.json 바뀌면) · build-venues · build-city-places(주 1회, 서울 실시간 도시데이터 장소 + SEOUL_KEY를 OIDC로 citylive에 전달)
 - 카페(☕)는 먹거리와 따로: 관광공사 cat3 A05020900(build-places), 카카오 CE7, 이름 규칙 `CAFE_NAME`(places.ts). 미쉐린·먹자골목은 먹거리 그대로
