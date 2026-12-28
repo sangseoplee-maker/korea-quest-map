@@ -26,6 +26,8 @@ export interface Site {
   z: number;
   /** 땅이 아니라 지붕 위 */
   roof: boolean;
+  /** 아직 내려설 자리가 아니라, 먼저 날아가 볼 가까운 땅 (바다 위에서 착륙을 눌렀을 때) */
+  far?: boolean;
 }
 export interface Sky {
   /** 그 자리에서 가장 높은 겉 (건물·모형·땅·물) */
@@ -68,6 +70,8 @@ export class Flight {
   ground = 0;
   /** 내려설 자리 (내려가는 중) */
   site: Site | null = null;
+  private goal: Site | null = null;
+  private tries = 0;
   /** 알려 줄 말: 1 내릴 곳이 없음, 2 머리 위가 막혀 못 날아오름 */
   note: 0 | 1 | 2 = 0;
   /** 지도 끝에 닿아 더 못 나아가는 중 */
@@ -99,11 +103,11 @@ export class Flight {
   land(on = true) {
     if (on && (this.mode === "fly" || this.mode === "rise")) {
       this.mode = "land";
-      this.site = null;
-      this.seek = 0;
+      this.site = this.goal = null;
+      this.seek = this.tries = 0;
     } else if (!on && this.mode === "land") {
       this.mode = "fly";
-      this.site = null;
+      this.site = this.goal = null;
     }
   }
   /** 떠 있는가 (내려선 뒤 마무리 몸짓 때는 아님) */
@@ -161,11 +165,11 @@ export class Flight {
     const S = this.mode === "land" ? this.site : null;
     if (this.mode === "land") {
       // 내려가는 동안에도 조이스틱으로 자리를 옮김. 다 내려오면 정한 자리로만
-      const d = S ? Math.hypot(S.x - p.x, S.z - p.z) : 0, steer = push > 0.12 && far > 3;
-      const pull = S ? Math.min(steer ? 0 : 1, 1) : 0, sp = Math.min(14, d * 2.6);
-      tx = steer ? k.x * mix(6, 16, sm(5, 60, far)) : S && d > 0.01 ? ((S.x - p.x) / d) * sp * pull : 0;
-      tz = steer ? k.z * mix(6, 16, sm(5, 60, far)) : S && d > 0.01 ? ((S.z - p.z) / d) * sp * pull : 0;
-      const want = !S ? g + 7 : d > 0.45 ? Math.max(S.y + 1.2 + d * 0.8, g + OVER) : S.y;
+      const G = S ?? this.goal, d = G ? Math.hypot(G.x - p.x, G.z - p.z) : 0, steer = push > 0.12 && far > 3;
+      const sp = Math.min(S ? 14 : 18, d * 2.6);
+      tx = steer ? k.x * mix(6, 16, sm(5, 60, far)) : G && d > 0.01 ? ((G.x - p.x) / d) * sp : 0;
+      tz = steer ? k.z * mix(6, 16, sm(5, 60, far)) : G && d > 0.01 ? ((G.z - p.z) / d) * sp : 0;
+      const want = !S ? g + (G ? Math.max(8, Math.min(26, far)) : 7) : d > 0.45 ? Math.max(S.y + 1.2 + d * 0.8, g + OVER) : S.y;
       const off = want - p.y;
       ty = off > 0 ? Math.min(9, off * 2.5) : -Math.min(34, 2.2 - off * (d > 0.45 ? 1.1 : 1.35));
       if (Math.abs(off) < 0.3 && want !== S?.y) ty = off * 2.5;
@@ -310,18 +314,24 @@ export class Flight {
   /** 내려설 자리 고르기: 조이스틱으로 옮기는 동안은 계속 새로, 땅 가까이에서는 그대로 */
   private pick(dt: number, p: THREE.Vector3, k: Stick, sky: Sky) {
     this.seek -= dt;
-    const S = this.site, lock = S && p.y - S.y < 3.2 && Math.hypot(S.x - p.x, S.z - p.z) < 1.2;
+    const S = this.site, G = this.goal, still = Math.hypot(k.x, k.z) < 0.12, lock = S && p.y - S.y < 3.2 && Math.hypot(S.x - p.x, S.z - p.z) < 1.2;
     if (lock || this.seek > 0) return;
-    if (S && Math.hypot(k.x, k.z) < 0.12 && this.agl < 40) {
-      // 자리를 정했고 옮길 뜻이 없음: 지붕 모양을 다 담은 뒤 한 번 더만 확인
-      this.seek = 0.6;
-    } else this.seek = 0.14;
+    if (G && (!still || Math.hypot(G.x - p.x, G.z - p.z) < 6)) this.goal = null;
+    else if (G) return; // 가까운 땅으로 날아가는 중
+    // 자리를 정했고 옮길 뜻이 없으면 지붕 모양을 다 담은 뒤 한 번 더만 확인
+    this.seek = S && still && this.agl < 40 ? 0.6 : 0.14;
     const q = sky.site(p.x + this.v.x * 0.35, p.z + this.v.z * 0.35, p.y);
     if (q === undefined) return;
-    this.site = q;
-    if (!q) {
+    if (q?.far && (still ? ++this.tries < 4 : true)) {
+      this.goal = still ? q : null;
+      this.site = null;
+      return;
+    }
+    this.site = q?.far ? null : q;
+    if (!this.site) {
       this.note = 1;
       this.mode = "fly";
+      this.goal = null;
       this.deny = this.t + 1.5; // 아래로를 누르고 있어도 바로 다시 찾지 않음
     }
   }

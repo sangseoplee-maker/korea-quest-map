@@ -1460,6 +1460,12 @@ export class StreetWorld {
           if (q) return { x: px, y: q[1], z: pz, roof: false };
         } else if (flat(px, pz, f)) return { x: px, y: f, z: pz, roof: true };
       }
+    // 둘레 32m가 다 물이면 가장 가까운 땅 (거기까지 날아가 다시 찾음)
+    for (let r = 36; r <= 120; r += 6)
+      for (let k = 0; k < 24; k++) {
+        const px = x + Math.cos(k * 0.2618) * r, pz = z + Math.sin(k * 0.2618) * r;
+        if (Math.abs(px) < this.h.hw - 10 && Math.abs(pz) < this.h.hd - 10 && this.field.land(px, pz, false) > 5 && this.field.building(px, pz, true) < 0 && this.top(px, pz) < y) return { x: px, y: this.top(px, pz), z: pz, roof: false, far: true };
+      }
     return null;
   }
   /** 높이 떠 있을 때 바로 아래 바닥에 비추는 동그라미 (내려설 곳이 보이게) */
