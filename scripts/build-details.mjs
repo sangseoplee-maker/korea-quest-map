@@ -108,8 +108,18 @@ const short = (v) => {
 };
 async function getIntro(cid, ct) {
   const url = `${BASE}/KorService2/detailIntro2?serviceKey=${keyParam}&MobileOS=ETC&MobileApp=KoreaQuestMap&_type=json&contentId=${cid}&contentTypeId=${ct}`;
-  const res = await fetch(url, { headers: { accept: "application/json" } });
-  const text = await res.text();
+  // 첫 연결이 자주 끊겨 세 번까지 다시 시도
+  let res, text;
+  for (let n = 0; ; n++) {
+    try {
+      res = await fetch(url, { headers: { accept: "application/json" } });
+      text = await res.text();
+      break;
+    } catch (e) {
+      if (n >= 3) throw e;
+      await sleep(1500 * (n + 1));
+    }
+  }
   if (/LIMITED_NUMBER_OF_SERVICE_REQUESTS|"resultCode"\s*:\s*"22"|<returnReasonCode>22</.test(text) || res.status === 429) throw new Quota("ko 하루 한도 도달");
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   if (text.trim().startsWith("<")) throw new Error(`XML ${text.slice(0, 120).replace(/\s+/g, " ")}`);

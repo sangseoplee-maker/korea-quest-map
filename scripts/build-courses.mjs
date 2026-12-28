@@ -29,8 +29,18 @@ async function call(op, params) {
   if (calls >= BUDGET) throw new Quota("이번 실행 한도");
   calls++;
   const qs = Object.entries({ MobileOS: "ETC", MobileApp: "KoreaQuestMap", _type: "json", ...params }).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
-  const res = await fetch(`https://apis.data.go.kr/B551011/KorService2/${op}?serviceKey=${keyParam}&${qs}`, { signal: AbortSignal.timeout(30000) });
-  const text = await res.text();
+  // 첫 연결이 10초를 넘겨 끊기는 일이 잦아 세 번까지 다시 시도 (한 번 실패로 코스 전체를 못 받던 것)
+  let res, text;
+  for (let n = 0; ; n++) {
+    try {
+      res = await fetch(`https://apis.data.go.kr/B551011/KorService2/${op}?serviceKey=${keyParam}&${qs}`, { signal: AbortSignal.timeout(30000) });
+      text = await res.text();
+      break;
+    } catch (e) {
+      if (n >= 3) throw new Error(`${op} ${e.message} ${e.cause?.code ?? ""}`);
+      await sleep(1500 * (n + 1));
+    }
+  }
   if (/LIMITED_NUMBER_OF_SERVICE_REQUESTS/.test(text) || res.status === 429) throw new Quota("하루 한도 도달");
   if (!res.ok || text.trim().startsWith("<")) throw new Error(`${op} ${res.status} ${text.slice(0, 120)}`);
   const j = JSON.parse(text);
