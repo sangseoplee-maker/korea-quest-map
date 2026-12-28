@@ -1,5 +1,5 @@
 {
- "borrowed": 274,
+ "borrowed": 273,
  "bySource": {
   "tour": {
    "all": 2175,
@@ -27,8 +27,8 @@
    "unknown": 206
   },
   "cafes": {
-   "all": 2012,
-   "dish": 2012,
+   "all": 2008,
+   "dish": 2008,
    "unknown": 0
   },
   "curated": {
@@ -39,9 +39,9 @@
  },
  "byGroup": {
   "korean": 4926,
-  "coffee": 1785,
+  "coffee": 1783,
   "bakery": 523,
-  "dessert": 407,
+  "dessert": 405,
   "japanese": 388,
   "chinese": 262,
   "western": 206,
@@ -60,7 +60,7 @@
   "spanish": 2
  },
  "byDish": {
-  "coffee": 1749,
+  "coffee": 1747,
   "hoe": 681,
   "baekban": 506,
   "bakery": 492,
@@ -89,7 +89,7 @@
   "gamjatang": 64,
   "bunsik": 63,
   "mandu": 59,
-  "gelato": 58,
+  "gelato": 57,
   "jokbal": 57,
   "tonkatsu": 55,
   "jsushi": 52,
@@ -138,11 +138,11 @@
   "bingsu": 21,
   "hanjeongsik": 21,
   "bok": 21,
-  "donut": 21,
   "fine": 21,
   "ramyeon": 20,
   "haemul": 20,
   "nakji": 20,
+  "donut": 20,
   "jeongol": 19,
   "hwangtae": 19,
   "indian": 19,
