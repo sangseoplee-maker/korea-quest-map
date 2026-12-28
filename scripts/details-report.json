@@ -1,5 +1,5 @@
 {
- "at": "2026-12-27T22:53:58.615Z",
+ "at": "2026-12-28T02:06:20.545Z",
  "budget": 700,
  "places": 5896,
  "langs": {
@@ -34,10 +34,10 @@
  },
  "intro": {
   "waiting": 1,
-  "called": 0,
-  "withInfo": 0,
-  "errors": 1,
+  "called": 1,
+  "withInfo": 1,
+  "errors": 0,
   "stopped": ""
  },
- "written": 0
+ "written": 1
 }
