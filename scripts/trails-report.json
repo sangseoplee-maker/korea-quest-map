@@ -1,10 +1,12 @@
 {
- "at": "2026-12-28T11:48:01.602Z",
+ "at": "2026-12-28T12:15:06.547Z",
  "failed": {
-  "seomyeon": "504 https://maps.mail.ru/osm/tools/overpass/api/interpreter",
-  "beomeosa": "504 https://maps.mail.ru/osm/tools/overpass/api/interpreter",
-  "pyoseon": "504 https://maps.mail.ru/osm/tools/overpass/api/interpreter",
-  "seopjikoji": "504 https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+  "centum": "504 https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "gangneung": "504 https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "sinchang": "504 https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "sanbang": "504 https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "seopjikoji": "504 https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "sehwa": "504 https://maps.mail.ru/osm/tools/overpass/api/interpreter"
  },
  "relations": {
   "3793143": {
@@ -23,6 +25,15 @@
    "areas": [
     "seogwipo 3.6",
     "soesokkak 3.8"
+   ]
+  },
+  "3809942": {
+   "name": "올레길4 (Ollegil 4)",
+   "en": "Olle trail 4",
+   "ref": "JOT4",
+   "net": "rwn",
+   "areas": [
+    "pyoseon 4.5"
    ]
   },
   "3878188": {
@@ -53,6 +64,15 @@
     "seongsan 5.4"
    ]
   },
+  "5458299": {
+   "name": "올레길3 (Ollegil 3)",
+   "en": "Olle trail 3",
+   "ref": "JOT3",
+   "net": "rwn",
+   "areas": [
+    "pyoseon 3.3"
+   ]
+  },
   "5535857": {
    "en": "Olle trail 20",
    "ref": "JOT20",
@@ -79,16 +99,9 @@
     "jungmun 12.4"
    ]
   },
-  "7248521": {
-   "name": "Ollegil 9",
-   "areas": [
-    "sanbang 1.0"
-   ]
-  },
   "7248522": {
    "name": "Ollegil 10",
    "areas": [
-    "sanbang 4.8",
     "songaksan 8.3"
    ]
   },
@@ -225,6 +238,7 @@
    "net": "nwn",
    "areas": [
     "gamcheon 1.8",
+    "beomeosa 2.5",
     "dadaepo 2.9"
    ]
   },
@@ -1029,15 +1043,6 @@
     "진조말산 71"
    ]
   },
-  "centum": {
-   "routes": [],
-   "paths": [
-    "갈맷길 1.14"
-   ],
-   "peaks": [
-    "백산 126"
-   ]
-  },
   "igidae": {
    "routes": [
     "이기대해안산책로 3.4"
@@ -1049,6 +1054,18 @@
    "peaks": [
     "장산봉 224"
    ]
+  },
+  "seomyeon": {
+   "routes": [],
+   "paths": [
+    "부산시민공원 자연의 숲길 0.82",
+    "부산시민공원 왕벚나무 산책길 0.56",
+    "부산시민공원 말굽거리 0.4",
+    "부산시민공원 참여의 숲길 0.33",
+    "부산시민공원 역사의 길 0.31",
+    "부산시민공원 기억의 숲길 0.25"
+   ],
+   "peaks": []
   },
   "busanstation": {
    "routes": [],
@@ -1126,6 +1143,19 @@
    "paths": [],
    "peaks": [
     "마안산 146"
+   ]
+  },
+  "beomeosa": {
+   "routes": [
+    "낙동정맥 2.5"
+   ],
+   "paths": [
+    "낙동정맥 2.47",
+    "범어사 탐방로 1.04"
+   ],
+   "peaks": [
+    "계명산 600",
+    "사기봉 671"
    ]
   },
   "dadaepo": {
@@ -1318,18 +1348,6 @@
     "죽도봉 33"
    ]
   },
-  "gangneung": {
-   "routes": [],
-   "paths": [
-    "제방길 0.15",
-    "산책로 0.14",
-    "남문길1번길 0.1"
-   ],
-   "peaks": [
-    "취연정 71",
-    "화부산 68"
-   ]
-  },
   "jeongdongjin": {
    "routes": [],
    "paths": [
@@ -1384,14 +1402,6 @@
     "비양봉 88",
     "군남동산 117"
    ]
-  },
-  "sinchang": {
-   "routes": [],
-   "paths": [
-    "Ollegil 13 1.42",
-    "Ollegil 12 0.21"
-   ],
-   "peaks": []
   },
   "suwolbong": {
    "routes": [],
@@ -1448,22 +1458,6 @@
    "peaks": [
     "소병악 473",
     "대병악 490"
-   ]
-  },
-  "sanbang": {
-   "routes": [
-    "제주올레 10코스 4.8",
-    "제주올레 9코스 1"
-   ],
-   "paths": [
-    "올레길 10코스(화순-모슬포 올레) 2.41",
-    "비법정탐방로 1.15",
-    "사계남로216번길 0.43",
-    "화순곶자왈 생태탐방 숲길 0.42"
-   ],
-   "peaks": [
-    "산방산 395",
-    "산방산 373"
    ]
   },
   "songaksan": {
@@ -1573,6 +1567,19 @@
    ],
    "peaks": []
   },
+  "pyoseon": {
+   "routes": [
+    "제주올레 4코스 4.5",
+    "제주올레 3코스 3.3"
+   ],
+   "paths": [
+    "올레길4 (Ollegil 4) 4.26",
+    "올레길3 (Ollegil 3) 2.37"
+   ],
+   "peaks": [
+    "억새동산 10"
+   ]
+  },
   "seongeup": {
    "routes": [],
    "paths": [],
@@ -1609,14 +1616,6 @@
     "망동산 99",
     "뜬동산 5"
    ]
-  },
-  "sehwa": {
-   "routes": [],
-   "paths": [
-    "Ollegil 20 1.35",
-    "Ollegil 21 0.61"
-   ],
-   "peaks": []
   },
   "woljeong": {
    "routes": [],
