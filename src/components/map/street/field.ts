@@ -118,6 +118,7 @@ export class StreetField {
   private sg = new Map<number, number[]>();
   private wallG = new Map<number, number[]>(); // 8m 칸 → 벽 [ax,az,bx,bz] 번호
   private walls: number[] = [];
+  private tops: number[] = []; // 벽마다 땅에서 윗선까지 (넘지 못하는 벽은 Infinity)
   private fence0 = 1e9;
   private bG = new Map<number, number[]>();
   /** 건물 번호 → 채마다의 통로 (궁궐 안 전각만) */
@@ -641,10 +642,12 @@ export class StreetField {
     }
   }
 
-  addWall(ax: number, az: number, bx: number, bz: number) {
+  /** top: 윗선 높이 (낮은 담만 적음 — 점프로 넘을 수 있는지 가림) */
+  addWall(ax: number, az: number, bx: number, bz: number, top = Infinity) {
     if (Math.abs(ax - bx) + Math.abs(az - bz) < 0.2) return;
     const id = this.walls.length;
     this.walls.push(ax, az, bx, bz);
+    this.tops.push(top);
     for (let gx = Math.floor((Math.min(ax, bx) - 4) / 8); gx <= Math.floor((Math.max(ax, bx) + 4) / 8); gx++)
       for (let gz = Math.floor((Math.min(az, bz) - 4) / 8); gz <= Math.floor((Math.max(az, bz) + 4) / 8); gz++) push(this.wallG, key(gx, gz), id);
   }
@@ -686,13 +689,26 @@ export class StreetField {
     return y;
   }
 
-  /** 가장 가까운 벽까지 거리 (4m 넘으면 4) */
-  wall(x: number, z: number, fence = true) {
+  /** (x, z) 둘레 r 안에 걸친 낮은 담 가운데 가장 높은 윗선 (땅에서, 없으면 0) */
+  lowWall(x: number, z: number, r: number) {
+    let h = 0;
+    for (const i of this.wallG.get(key(Math.floor(x / 8), Math.floor(z / 8))) ?? []) {
+      const t0 = this.tops[i >> 2];
+      if (t0 <= h || t0 === Infinity) continue;
+      const w = this.walls, ax = w[i], az = w[i + 1], dx = w[i + 2] - ax, dz = w[i + 3] - az;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+      if (Math.hypot(ax + dx * t - x, az + dz * t - z) < r) h = t0;
+    }
+    return h;
+  }
+  /** 가장 가까운 벽까지 거리 (4m 넘으면 4). over: 이보다 낮은 담은 없는 셈 */
+  wall(x: number, z: number, fence = true, over = 0) {
     const l = this.wallG.get(key(Math.floor(x / 8), Math.floor(z / 8)));
     let d = 16;
     if (l)
       for (const i of l) {
         if (!fence && i >= this.fence0) continue; // 길가 담은 빼고 건물 벽만
+        if (over && this.tops[i >> 2] < over) continue;
         const w = this.walls, ax = w[i], az = w[i + 1], dx = w[i + 2] - ax, dz = w[i + 3] - az;
         const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
         const qx = ax + dx * t - x, qz = az + dz * t - z;

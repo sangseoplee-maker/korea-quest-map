@@ -6,7 +6,7 @@ import * as THREE from "three";
 import type { Assets } from "./assets";
 import { BODY, brush, choose, type Mover } from "./avoid";
 import { at, hash, type Line, type StreetField } from "./field";
-import { CAR, paint } from "./layout";
+import { CAR, type Item, paint } from "./layout";
 import { apart, type Seen, sexOf, twins } from "./folks";
 import { HOSTS } from "./giver";
 import { Pool } from "./kitmat";
@@ -119,7 +119,7 @@ export class Life {
   private peds: Ped[] = [];
   private cars: Car[] = [];
   /** 세워 둔 차 (행인이 비켜 감) */
-  solid: { x: number; z: number; r: number }[] = [];
+  solid: { x: number; z: number; r: number; it?: Item }[] = [];
   private pools = new Map<string, Pool[]>();
   readonly group = new THREE.Group();
   private bands = new Map<string, Float32Array>();
@@ -1268,6 +1268,10 @@ export class Life {
       if (h[2] <= 0 || h[3] <= 0) return c;
     }
     return null;
+  }
+  /** 그 자리에 사람이 서 있거나 지나는가 (점프해 내려설 자리) */
+  at(x: number, z: number, y: number, r = 0.42) {
+    return this.peds.some((p) => p.kind !== undefined && Math.abs(p.x - x) < r && Math.abs(p.z - z) < r && Math.abs(p.y - y) < 1.5);
   }
   /** 주인공이 부딪히는가 */
   hit(x: number, z: number) {

@@ -31,6 +31,8 @@ import { PICK } from "./gait";
 import { Givers } from "./giver";
 import { freeHuman, Human } from "./human";
 import { buildChunk, CH, chunkSteps, FAR, groundMaterial, setSeason } from "./ground";
+import { itemTop, Leap, LEAP, planLeap, SOFT, type Plan, type Terrain } from "./leap";
+import type { Air } from "./air";
 import { KINDS, stepOn, WALK } from "./walkers";
 import { billboardMaterial, crowdDepth, crowdMaterial, objectMaterial, Pool, treeDepth, treeMaterial, mirrorX } from "./kitmat";
 import type { Folk } from "./market/stalls";
@@ -51,6 +53,7 @@ import { coastLook, HERB, placeCoast, plantHerbs, type CoastLook } from "./coast
 import { buildFences, fenceMaterial, rockMaterial } from "./stonewall";
 import { buildVillage, villageMaterial } from "./village";
 
+export type { Leap } from "./leap";
 /** 말을 걸 수 있는 사람 */
 export interface Talker {
   ped: Ped | null;
@@ -158,7 +161,7 @@ export class StreetWorld {
   private far?: Pool;
   private atlas?: THREE.WebGLRenderTarget;
   private propsAt = new THREE.Vector2(1e9, 0);
-  private propHits: { x: number; z: number; r: number }[] = [];
+  private propHits: { x: number; z: number; r: number; it?: Item }[] = [];
   private signals: { it: Item; pool: Pool; i: number }[] = [];
   private H: (x: number, z: number) => number;
   private envAt = new THREE.Vector3(1e9, 0, 0);
@@ -575,11 +578,11 @@ export class StreetWorld {
       if (d > lim) return;
       if (i.k in CAR) {
         // 차는 길쭉하니 동그라미 셋으로 (걷는 사람·행인 모두 비켜 감)
-        if (d < 48) for (const o of [-0.56, 0, 0.56]) this.life.solid.push({ x: i.x + Math.sin(i.ry) * CAR[i.k].L * o, z: i.z + Math.cos(i.ry) * CAR[i.k].L * o, r: 0.98 });
+        if (d < 48) for (const o of [-0.56, 0, 0.56]) this.life.solid.push({ x: i.x + Math.sin(i.ry) * CAR[i.k].L * o, z: i.z + Math.cos(i.ry) * CAR[i.k].L * o, r: 0.98, it: i });
         this.parked.push(i);
         return;
       }
-      if (i.r && d < 40) this.propHits.push({ x: i.x, z: i.z, r: i.r });
+      if (i.r && d < 40) this.propHits.push({ x: i.x, z: i.z, r: i.r, it: i });
       const p = this.props.get(i.k);
       if (!p) return;
       const n = p.add(i.x, i.y, i.z, i.ry, i.s, { iA: i.a, iT: i.t, iW: [0, 0.3, 0] });
@@ -1254,6 +1257,57 @@ export class StreetWorld {
     return T;
   }
   private jolted = 0;
+  // ───────── 점프 (leap.ts): 앞의 낮은 담·장애물을 넘을 길
+  private solidTop(x: number, z: number, y: number, s: Solid): number {
+    // 무릎 턱부터 넘을 수 있는 높이까지, 겹쳐 얹힌 것(난간 위 기둥 머리 등)은 한 번 더 봄
+    let m = s.crest(x, z, y + 0.3, y + LEAP + 0.1, 0.16);
+    if (m > y + LEAP) return Infinity;
+    if (m === -Infinity) m = y;
+    return s.crest(x, z, m + 0.12, m + 1.15, 0.16) === -Infinity ? m : Infinity; // 그 위로 몸이 지나갈 만큼 비어 있나
+  }
+  private terrain(floor?: (x: number, z: number, y: number) => number): Terrain {
+    const f = this.field, on = (x: number, z: number, y: number) => (this.firm ? this.under(x, z, y) : floor ? floor(x, z, y) : this.floor(x, z, y));
+    return {
+      drop: this.firm ? FALL : 1.3,
+      step: this.firm ? 0.46 : 1.3,
+      blocked: (x, z, y) => Math.abs(x) > this.h.hw - 4 || Math.abs(z) > this.h.hd - 4 || this.blocked(x, z, y),
+      floor: on,
+      crowd: (x, z, y) => this.life.at(x, z, y),
+      roomy: (x, y, z) => this.exits({ x, y, z }, floor, 0.6, 4) >= 4,
+      top: (x, z, y) => {
+        const no = { y: Infinity, soft: false };
+        const wall = (o: number) => f.wall(x, z, true, o) < 0.27;
+        if (f.building(x, z) >= 0 || (!this.firm && (f.ghost(x, z) || this.surface(x, z, y).wall)) || wall(LEAP) || !f.open(x, z, 0.1, !this.solid) || this.life.hit(x, z)) return no;
+        const g = this.firm ? this.base(x, z) : on(x, z, y);
+        let h = g, soft = false;
+        if (h === -Infinity && !this.solid) return no;
+        const w = f.lowWall(x, z, 0.24);
+        if (w) h = Math.max(h, Y0 + this.H(x, z) + f.step(x, z) + w);
+        for (const p of this.propHits) {
+          const d = Math.hypot(p.x - x, p.z - z);
+          if (d > (p.it ? 3 : p.r + 0.12)) continue;
+          if (!p.it) return no; // 나무·상인
+          const t = itemTop(p.it, this.a.kit.get(p.it.k), x, z);
+          if (t < 0.05) continue;
+          if (p.it.y + t > h) {
+            h = p.it.y + t;
+            soft = SOFT.has(p.it.k);
+          }
+        }
+        if (this.solid) {
+          const m = this.under(x, z, y + LEAP - 0.46); // 올라설 바닥
+          if (this.footKind === 1 || m === -Infinity) return no; // 물 위로는 안 넘음
+          const c = this.solidTop(x, z, Math.max(y, m), this.solid);
+          if (c > h) [h, soft] = [c, false];
+        }
+        return { y: h, soft };
+      },
+    };
+  }
+  /** (dx, dz) 쪽으로 빠르기 v로 뛰면 넘어갈 길 (넘을 것이 없거나 못 넘으면 null). wide = 비스듬한 쪽도 봄 */
+  leapPath(p: { x: number; y: number; z: number }, dx: number, dz: number, v: number, floor?: (x: number, z: number, y: number) => number, wide = true): Plan | null {
+    return planLeap(this.terrain(floor), p, dx, dz, v, wide);
+  }
   /** 막힌 자리에서 0.5m 안의 가장 가까운 트인 자리 */
   private nudge(x: number, z: number, bad: (x: number, z: number) => boolean): [number, number] | null {
     for (let r = 0.06; r < 0.5; r += 0.06)
@@ -1263,9 +1317,30 @@ export class StreetWorld {
       }
     return null;
   }
-  /** 카메라가 벽에 박히는가 */
-  camBlocked(x: number, z: number) {
-    return this.field.building(x, z) >= 0 || this.field.wall(x, z) < 0.35;
+  /** 점프 시작 (plan이 없으면 그 자리에서). 지금 디딘 발로 밀어 차고 반대 다리가 앞에 나감 */
+  leap(plan: Plan | null, p: { x: number; y: number; z: number }, v: number, going: boolean) {
+    const g = this.human?.gait;
+    return new Leap(plan, { x: p.x, y: p.y, z: p.z }, v, g && g.m > 0.3 && g.ph < 0.5 ? -1 : 1, going, this.life.umbrella);
+  }
+  /** 앞에 나간 발로 내려섬: 걸음도 그 발부터 이어지게 */
+  alight(side: 1 | -1) {
+    this.unhold();
+    if (this.human) this.human.gait.ph = side > 0 ? 0.04 : 0.54;
+  }
+  /** 뛰어넘는 동안: 행인·차는 나를 알아보고 비키지만 나를 밀지는 않음 */
+  passing(p: { x: number; y: number; z: number }, face: number, vx: number, vz: number, dt: number) {
+    this.life.meet(p.x, p.y, p.z, face, vx, vz, dt);
+    if (this.human) this.human.gait.brush = 0;
+  }
+  /** 카메라가 벽에 박히는가. y를 주면 그 아래로 지나는 낮은 담은 넘어서 봄 */
+  camBlocked(x: number, z: number, y?: number) {
+    return this.field.building(x, z) >= 0 || this.field.wall(x, z, true, y === undefined ? 0 : y - Y0 - this.H(x, z) - 0.2) < 0.35;
+  }
+  /** a와 b 사이를 낮은 담이 가로막는가 */
+  lowBetween(ax: number, az: number, bx: number, bz: number) {
+    const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.3);
+    for (let i = 1; i <= n; i++) if (this.field.lowWall(ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n, 0.2) > 0.9) return true;
+    return false;
   }
   /** a에서 b로 모형에 막히지 않고 보이는 만큼 (0~1) */
   sight(ax: number, ay: number, az: number, bx: number, by: number, bz: number) {
@@ -1273,12 +1348,13 @@ export class StreetWorld {
   }
 
   // ───────── 프레임
-  update(t: number, dt: number, p: { x: number; y: number; z: number; face: number; speed: number; camYaw: number; hide?: boolean }, cam: THREE.PerspectiveCamera) {
+  /** foot = 발밑 땅 높이 (점프해 떠 있으면 y와 다름), air = 공중 몸짓 */
+  update(t: number, dt: number, p: { x: number; y: number; z: number; face: number; speed: number; camYaw: number; hide?: boolean; foot?: number; air?: Air | null; rise?: number }, cam: THREE.PerspectiveCamera) {
     this.t0 += dt;
     U.uTime.value = t;
     if (this.firm) this.solids(p.x, p.z, this.solid ? 2.5 : 8);
     this.stand.x = p.x;
-    this.stand.y = p.y;
+    this.stand.y = p.foot ?? p.y;
     this.stand.z = p.z;
     this.fences(p.x, p.z, 3);
     this.nearGround(p.x, p.z, this.hurry ? 40 : 4);
@@ -1319,6 +1395,7 @@ export class StreetWorld {
     this.life.maxCars = [36, 28, 20, 14][Math.min(3, this.q)];
     const me = this.human;
     if (me) {
+      me.gait.rise = p.rise ?? 0;
       me.update(dt, p, (x, z) => (this.firm ? this.foot(x, z, p.y + 0.3) : this.floor(x, z, p.y)), this.life.umbrella, this.sunDir);
       const c = Math.cos(p.face), s = Math.sin(p.face), q = me.hand;
       this.life.held = this.life.umbrella && !p.hide ? [p.x + c * q.x + s * q.z, p.y + q.y - GRIP, p.z - s * q.x + c * q.z, p.face] : null;

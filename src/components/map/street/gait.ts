@@ -49,7 +49,7 @@ const RUN = {
 };
 
 // 쉬는 자세의 관절 (scripts/street/human.py rest)
-const L1 = Math.hypot(0.008, 0.425, 0.018), L2 = Math.hypot(0.004, 0.42, 0.03);
+export const L1 = Math.hypot(0.008, 0.425, 0.018), L2 = Math.hypot(0.004, 0.42, 0.03);
 const ARM = 0.5; // 쉬는 자세에서 팔을 벌린 만큼 (scripts/street/people.py)
 const REACH = (L1 + L2) * 0.9985;
 const ANK_H = 0.085, HEEL = 0.066, BALL = 0.094;
@@ -92,7 +92,7 @@ const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), q2 = new THREE.Q
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), v5 = new THREE.Vector3();
 const m1 = new THREE.Matrix4();
 /** 뻗은 방향 u, 앞 f로 뼈 돌리기 */
-function aim(out: THREE.Quaternion, u: THREE.Vector3, f: THREE.Vector3) {
+export function aim(out: THREE.Quaternion, u: THREE.Vector3, f: THREE.Vector3) {
   v3.copy(u).negate().normalize();
   v4.copy(f).addScaledVector(v3, -f.dot(v3));
   if (v4.lengthSq() < 1e-8) v4.set(0, 0, 1);
@@ -195,6 +195,10 @@ export class Gait {
   /** 사람 사이를 스칠 때 어깨를 틀 만큼 (+면 왼쪽 어깨가 뒤로) */
   brush = 0;
   private tw = 0;
+  /** 뛰기 전·내려선 뒤 무릎을 굽혀 몸을 낮춘 정도 (m) */
+  dip = 0;
+  /** 공중에서 오르내리는 빠르기 (머리카락·치마가 날림) */
+  rise = 0;
   /** 부딪혀 휘청임: 기울기(좌우, 앞뒤)와 그 빠르기 — 되돌아오는 용수철 */
   private jx = 0;
   private jz = 0;
@@ -210,11 +214,12 @@ export class Gait {
   ph = 0.62;
   /** 사람마다 다른 버릇 (군중 걸음을 구울 때: scripts/street/walk.mjs). 골반 기울기·돌림, 두 발 사이, 잰걸음 */
   mod = { list: 1, yaw: 1, width: 1, cad: 1 };
-  private rest: THREE.Vector3[];
-  private invT: THREE.Quaternion;
-  private invS: THREE.Quaternion;
-  private invA: THREE.Quaternion[] = [];
-  private armL: [number, number] = [0.28, 0.25];
+  // 공중 몸짓(air.ts)도 같이 씀
+  readonly rest: THREE.Vector3[];
+  readonly invT: THREE.Quaternion;
+  readonly invS: THREE.Quaternion;
+  readonly invA: THREE.Quaternion[] = [];
+  armL: [number, number] = [0.28, 0.25];
   private bend = 0;
   private F = [foot(), foot()];
   private px = NaN;
@@ -228,7 +233,7 @@ export class Gait {
   private drop = 0;
   private s = 1;
   private t = Math.random() * 50;
-  private look = new THREE.Vector2();
+  readonly look = new THREE.Vector2();
   private lookTo = new THREE.Vector2();
   private lookAt = 1;
   private shift = 1;
@@ -379,11 +384,11 @@ export class Gait {
     const idle = 1 - m, breath = Math.sin(t * 1.55);
     const lean = clamp(this.acc * 0.022, -0.11, 0.17) * (0.4 + 0.6 * m) + mix(0.035, 0.115 + 0.008 * v, r) * m;
     let hy = mix(Re[B.thighL].y - 0.006 + 0.0015 * breath, h0 + bob, m) - Re[B.thighL].y;
-    hy -= 0.5 * C;
+    hy -= 0.5 * C + this.dip;
     const hipX = this.shiftX * idle * (1 - C) + mix(0.021, 0.008, r) * s1(ph - 0.05) * amp + Math.sin(t * 0.7) * 0.003 * idle;
     const pyaw = -mix(0.095, 0.15, r) * this.mod.yaw * c1(ph - 0.02) * amp + dl * 0.55 + (this.shiftX / 0.026) * 0.04 * idle;
     const list = mix(0.07, 0.085, r) * this.mod.list * s1(ph + 0.1) * amp + (this.shiftX / 0.026) * 0.045 * idle;
-    Q[B.hips].setFromAxisAngle(Y, pyaw + this.tw * 0.3).multiply(q1.setFromAxisAngle(Z, list - this.bank * 0.5 - this.jx * 0.3)).multiply(q2.setFromAxisAngle(X, 0.04 * m + lean * 0.45 + 0.34 * C + this.jz * 0.3));
+    Q[B.hips].setFromAxisAngle(Y, pyaw + this.tw * 0.3).multiply(q1.setFromAxisAngle(Z, list - this.bank * 0.5 - this.jx * 0.3)).multiply(q2.setFromAxisAngle(X, 0.04 * m + lean * 0.45 + 0.34 * C + 0.5 * this.dip + this.jz * 0.3));
     const hipZ = lean * -0.02 + 0.09 * C;
 
     // ── 발
@@ -514,7 +519,7 @@ export class Gait {
     const wob = Math.sin(t * 0.83 + 1) * 0.012;
     const ch = Q[B.chest].setFromAxisAngle(Y, cyaw + this.look.x * 0.16);
     if (C > 0.001) ch.premultiply(q1.setFromAxisAngle(Y, 0.3 * C));
-    ch.multiply(q1.setFromAxisAngle(Z, -list * 0.45 - this.bank * 0.9 + wob * 0.4 - this.jx)).multiply(q2.setFromAxisAngle(X, lean + this.jz + 0.92 * C + (act ? 0.07 * sm(1.6, 2, act.t) * (1 - sm(3.4, 3.9, act.t)) : 0) + 0.012 * breath * (idle * 0.8 + 0.3) - 0.012 - (1 - m) * 0.012));
+    ch.multiply(q1.setFromAxisAngle(Z, -list * 0.45 - this.bank * 0.9 + wob * 0.4 - this.jx)).multiply(q2.setFromAxisAngle(X, lean + this.jz + 0.92 * C + 1.1 * this.dip + (act ? 0.07 * sm(1.6, 2, act.t) * (1 - sm(3.4, 3.9, act.t)) : 0) + 0.012 * breath * (idle * 0.8 + 0.3) - 0.012 - (1 - m) * 0.012));
     Q[B.spine].copy(Q[B.hips]).slerp(ch, 0.5);
     Q[B.head].setFromAxisAngle(Y, this.look.x + this.vyaw * 0.05 * m).multiply(q1.setFromAxisAngle(X, -this.look.y + lean * 0.25 + 0.012 * c1(2 * ph) * amp)).multiply(q2.setFromAxisAngle(Z, -this.bank * 0.25 + wob + this.jx * 0.35));
     Q[B.neck].copy(ch).slerp(Q[B.head], 0.5);
@@ -561,7 +566,7 @@ export class Gait {
     for (let i = 0; i < n; i++) {
       this.swV.x += ((tx - this.sway.x) * 90 - this.swV.x * 9) * h;
       this.swV.z += ((tz - this.sway.z) * 90 - this.swV.z * 9) * h;
-      this.swV.y += ((bob * -0.7 - this.sway.y) * 160 - this.swV.y * 11) * h;
+      this.swV.y += ((bob * -0.7 - this.rise * 0.022 - this.sway.y) * 160 - this.swV.y * 11) * h;
       this.sway.addScaledVector(this.swV, h);
     }
     this.sway.clampLength(0, 0.16);

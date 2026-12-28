@@ -7,8 +7,8 @@ import s from "./WalkVeil.module.css";
 type L = "ko" | "en" | "zh" | "ja";
 const T = {
   head: { ko: (n: string) => `${josaRo(n)} 내려가는 중`, en: (n: string) => `Heading down to ${n}`, zh: (n: string) => `正在前往${n}`, ja: (n: string) => `${n}へ降りています` },
-  touch: { ko: "왼쪽 아래 조이스틱으로 걷고, 화면을 끌면 둘러봐요", en: "Walk with the joystick at the bottom left. Drag the screen to look around", zh: "用左下角的摇杆行走，拖动画面环顾四周", ja: "左下のジョイスティックで歩き、画面をドラッグすると見回せます" },
-  mouse: { ko: "WASD나 화살표로 걷고, 마우스로 끌면 둘러봐요. Shift를 누르면 달려요", en: "Walk with WASD or the arrow keys. Drag to look around, hold Shift to run", zh: "用WASD或方向键行走，拖动鼠标环顾，按住Shift跑步", ja: "WASDか矢印キーで歩き、ドラッグで見回します。Shiftで走ります" },
+  touch: { ko: "왼쪽 아래 조이스틱으로 걷고, 오른쪽 아래 점프로 낮은 담을 넘어요. 화면을 끌면 둘러봐요", en: "Walk with the joystick at the bottom left and jump over low walls with the button at the bottom right. Drag the screen to look around", zh: "用左下角的摇杆行走，用右下角的跳跃键越过矮墙，拖动画面环顾四周", ja: "左下のジョイスティックで歩き、右下のジャンプで低い塀を越えます。画面をドラッグすると見回せます" },
+  mouse: { ko: "WASD나 화살표로 걷고, 마우스로 끌면 둘러봐요. Shift를 누르면 달리고, Space로 점프해요", en: "Walk with WASD or the arrow keys. Drag to look around, hold Shift to run, press Space to jump", zh: "用WASD或方向键行走，拖动鼠标环顾，按住Shift跑步，按空格跳跃", ja: "WASDか矢印キーで歩き、ドラッグで見回します。Shiftで走り、Spaceでジャンプします" },
   stop: { ko: "지도로 돌아가기", en: "Back to the map", zh: "返回地图", ja: "地図に戻る" },
 };
 
