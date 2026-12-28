@@ -1,8 +1,8 @@
 {
- "at": "2026-12-28T02:05:50.242Z",
+ "at": "2026-12-28T02:10:02.401Z",
  "report": {
   "culture-A": "230/230",
-  "culture-B": "5/5",
+  "culture-B": "4/4",
   "tour-ko": 213,
   "tour-en": 66,
   "tour-zh": 34,
@@ -12,15 +12,15 @@
   "translate": {
    "engine": "없음(저장된 번역만)",
    "en": {
-    "waiting": 1065,
+    "waiting": 1064,
     "done": 0
    },
    "zh": {
-    "waiting": 1113,
+    "waiting": 1112,
     "done": 0
    },
    "ja": {
-    "waiting": 1113,
+    "waiting": 1112,
     "done": 0
    }
   },
