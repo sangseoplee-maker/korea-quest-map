@@ -259,6 +259,18 @@ export class Solid {
   free(x: number, z: number, y: number, R = BODY) {
     return !this.worst(x, z, y, R);
   }
+  /** 둘레 R 안에서 [y0, y1] 높이에 걸친 면의 가장 높은 곳 (없으면 -Infinity). 물·풀은 뺌 — 점프로 넘을 높이 */
+  crest(x: number, z: number, y0: number, y1: number, R: number) {
+    let m = -Infinity;
+    for (let gx = Math.floor((x - R) / C); gx <= Math.floor((x + R) / C); gx++)
+      for (let gz = Math.floor((z - R) / C); gz <= Math.floor((z + R) / C); gz++)
+        for (const id of this.grid.get(key(gx, gz)) ?? []) {
+          const o = id * 9, t = Math.max(this.P[o + 1], this.P[o + 4], this.P[o + 7]);
+          if (t <= m || this.K[id] === 1 || !this.nearest(id, x, z, y0, y1, R)) continue;
+          if (this.out.inside || this.out.d < R) m = t;
+        }
+    return m;
+  }
   /** 벽에 걸린 만큼 밀어낸 자리. 빠져나오지 못하면 null */
   push(x: number, z: number, y: number, R = BODY): [number, number] | null {
     for (let k = 0; k < 5; k++) {

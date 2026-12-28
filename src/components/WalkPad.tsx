@@ -1,17 +1,19 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { josaRo } from "@/lib/josa";
 import s from "./WalkPad.module.css";
 
 type L = "ko" | "en" | "zh" | "ja";
 const T = {
-  hint: { ko: "끌면 둘러보기 · 화면을 톡 누르면 메뉴 숨기기 · PC: WASD/화살표, Shift 달리기, Esc 끝", en: "Drag to look around · Tap the screen to hide menus · PC: WASD/arrows, Shift run, Esc exit", zh: "拖动环顾 · 点一下画面隐藏菜单 · 电脑: WASD/方向键, Shift 跑步, Esc 结束", ja: "ドラッグで見回す · 画面をタップでメニューを隠す · PC: WASD/矢印, Shiftで走る, Escで終了" },
+  hint: { ko: "끌면 둘러보기 · 화면을 톡 누르면 메뉴 숨기기 · PC: WASD/화살표, Shift 달리기, Space 점프, Esc 끝", en: "Drag to look around · Tap the screen to hide menus · PC: WASD/arrows, Shift run, Space jump, Esc exit", zh: "拖动环顾 · 点一下画面隐藏菜单 · 电脑: WASD/方向键, Shift 跑步, 空格 跳跃, Esc 结束", ja: "ドラッグで見回す · 画面をタップでメニューを隠す · PC: WASD/矢印, Shiftで走る, Spaceでジャンプ, Escで終了" },
   run: { ko: "달리기", en: "Run", zh: "跑步", ja: "走る" },
+  jump: { ko: "점프", en: "Jump", zh: "跳跃", ja: "ジャンプ" },
+  over: { ko: "뛰어넘기", en: "Leap over", zh: "跃过", ja: "飛び越える" },
   stop: { ko: "걷기 끝", en: "Stop walking", zh: "结束步行", ja: "散歩をやめる" },
 };
 
-/** 골목 걷기 조작판: 왼쪽 아래 조이스틱(손가락으로 밀기) + 달리기 + 끝. slim = 메뉴를 숨긴 동안 (조이스틱·달리기만 옅게) */
-export default function WalkPad({ locale, onMove, onStop, hidden, slim }: { locale: L; onMove: (x: number, y: number, run: boolean) => void; onStop: () => void; hidden?: boolean; slim?: boolean }) {
+/** 골목 걷기 조작판: 왼쪽 아래 조이스틱(손가락으로 밀기) + 달리기 + 끝, 오른쪽 아래 점프. slim = 메뉴를 숨긴 동안 (조이스틱·달리기·점프만 옅게) */
+export default function WalkPad({ locale, onMove, onStop, onJump, vault, hidden, slim }: { locale: L; onMove: (x: number, y: number, run: boolean) => void; onStop: () => void; onJump: () => void; vault: () => boolean; hidden?: boolean; slim?: boolean }) {
   const base = useRef<HTMLDivElement>(null);
   const [knob, setKnob] = useState<[number, number]>([0, 0]);
   const [run, setRun] = useState(false);
@@ -38,6 +40,8 @@ export default function WalkPad({ locale, onMove, onStop, hidden, slim }: { loca
   };
 
   return (
+    <>
+    <JumpBtn locale={locale} onJump={onJump} vault={vault} hidden={hidden} slim={slim} />
     <div className={`${s.wrap} ${slim ? s.slim : ""}`} style={hidden ? { visibility: "hidden" } : undefined}>
       <div
         ref={base}
@@ -72,6 +76,40 @@ export default function WalkPad({ locale, onMove, onStop, hidden, slim }: { loca
       </div>
       {!slim && <p className={s.hint}>{T.hint[locale]}</p>}
     </div>
+    </>
+  );
+}
+
+/** 오른손 엄지 자리의 점프 단추. 앞에 뛰어넘을 담·장애물이 있으면 불이 켜지고 '뛰어넘기'로 바뀜 */
+function JumpBtn({ locale, onJump, vault, hidden, slim }: { locale: L; onJump: () => void; vault: () => boolean; hidden?: boolean; slim?: boolean }) {
+  const [lit, setLit] = useState(false);
+  const see = useRef(vault);
+  useEffect(() => {
+    see.current = vault;
+  });
+  useEffect(() => {
+    const h = window.setInterval(() => setLit(see.current()), 120);
+    return () => window.clearInterval(h);
+  }, []);
+  return (
+    <button
+      className={`${s.jump} ${lit ? s.lit : ""} ${slim && !lit ? s.slim : ""}`}
+      style={hidden ? { visibility: "hidden" } : undefined}
+      aria-label={T[lit ? "over" : "jump"][locale]}
+      // 누르는 순간 뜀 (손을 뗄 때까지 기다리지 않음). 자판·읽어주기로 누르면 click만 옴
+      onPointerDown={(e) => {
+        if (e.button) return;
+        e.preventDefault();
+        onJump();
+      }}
+      onClick={(e) => e.detail === 0 && onJump()}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        {lit ? <path d="M3.5 17C5 8 15 5 19.5 14M20.5 9.2l-.8 5-4.7-1.6M10 20v-5h4v5" /> : <path d="M12 16V5M7 9.5 12 4.5l5 5M6.5 20h11" />}
+      </svg>
+      <span>{T[lit ? "over" : "jump"][locale]}</span>
+    </button>
   );
 }
 

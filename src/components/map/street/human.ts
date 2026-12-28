@@ -4,6 +4,7 @@ import * as THREE from "three";
 import type { AvatarLook } from "@/lib/avatar";
 import { OUTFIT_COLORS, REAL_HAIR, faceById, faceOf, hairFor } from "@/lib/avatar";
 import { url } from "./assets";
+import { fly, type Air } from "./air";
 import { BONE, Gait, type GaitIn } from "./gait";
 import { streetMaterial } from "./lit";
 
@@ -645,9 +646,11 @@ export class Human {
   }
 
   /** sun: 해 쪽 (세계) */
-  update(dt: number, p: GaitIn & { hide?: boolean }, ground: (x: number, z: number) => number, umbrella: boolean, sun: THREE.Vector3) {
+  update(dt: number, p: GaitIn & { hide?: boolean; air?: Air | null }, ground: (x: number, z: number) => number, umbrella: boolean, sun: THREE.Vector3) {
     const g = this.gait, B = BONE;
+    g.dip = p.air?.dip ?? 0;
     g.update(dt, p, ground, umbrella);
+    if (p.air) fly(g, p.air, p, umbrella);
     for (let i = 0; i < this.bones.length; i++) {
       this.bones[i].position.copy(g.pos[i]);
       this.bones[i].quaternion.copy(g.rot[i]);

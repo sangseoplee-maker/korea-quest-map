@@ -207,7 +207,7 @@ export class Rural {
         for (let i = 0; i + 1 < p.length; i += 2) this.occ.add(K(p[i], p[i + 1]));
         for (let i = 0; i + 3 < p.length; i += 4) {
           const j = Math.min(i + 4, p.length - 2);
-          this.f.addWall(p[i], p[i + 1], p[j], p[j + 1]);
+          this.f.addWall(p[i], p[i + 1], p[j], p[j + 1], h + (k === 1 ? 0.06 : 0)); // 돌담 윗선은 들쭉날쭉
         }
       }
       run = [];
