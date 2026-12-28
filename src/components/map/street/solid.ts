@@ -29,7 +29,7 @@ export class Solid {
 
   /**
    * (x, z) 둘레 R 안의 면만 담음. 멀리 가면 새로 하나 지어 바꿔 끼움 (담는 동안은 먼저 것을 그대로 씀)
-   * kind: 메시마다 성질을 정함. ground: 그 자리 땅 높이(이보다 8m 넘게 높은 지붕은 담지 않음)
+   * kind: 메시마다 성질을 정함. ground: 그 자리 땅 높이(이보다 up m 넘게 높은 지붕은 담지 않음)
    */
   constructor(
     roots: Iterable<THREE.Object3D>,
@@ -38,6 +38,7 @@ export class Solid {
     private R: number,
     private kind: (m: THREE.Mesh) => SolidKind,
     private ground: (x: number, z: number) => number,
+    private up = 8,
   ) {
     const go = (o: THREE.Object3D) => {
       const m = o as THREE.Mesh, im = o as THREE.InstancedMesh;
@@ -85,7 +86,7 @@ export class Solid {
         im.getMatrixAt(i, M);
         M.premultiply(m.matrixWorld);
         S.copy(g.boundingSphere!).applyMatrix4(M);
-        if (S.radius < 0.06 || Math.hypot(S.center.x - this.x, S.center.z - this.z) - S.radius > this.R || S.center.y - S.radius > this.ground(S.center.x, S.center.z) + 8) continue;
+        if (S.radius < 0.06 || Math.hypot(S.center.x - this.x, S.center.z - this.z) - S.radius > this.R || S.center.y - S.radius > this.ground(S.center.x, S.center.z) + this.up) continue;
       } else M.copy(m.matrixWorld);
       for (let t = 0; t < nt; t++) {
         for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(p, ix ? ix.getX(t * 3 + k) : t * 3 + k).applyMatrix4(M);
@@ -99,7 +100,7 @@ export class Solid {
     const x0 = Math.min(a.x, b.x, c.x), x1 = Math.max(a.x, b.x, c.x), z0 = Math.min(a.z, b.z, c.z), z1 = Math.max(a.z, b.z, c.z), y0 = Math.min(a.y, b.y, c.y), y1 = Math.max(a.y, b.y, c.y);
     if (x1 - x0 + z1 - z0 + y1 - y0 < 0.09) return;
     if (x1 < this.x - this.R || x0 > this.x + this.R || z1 < this.z - this.R || z0 > this.z + this.R) return;
-    if (y0 > this.ground((x0 + x1) / 2, (z0 + z1) / 2) + 8) return;
+    if (y0 > this.ground((x0 + x1) / 2, (z0 + z1) / 2) + this.up) return;
     if (this.n * 9 + 9 > this.P.length) {
       const P = new Float32Array(this.P.length * 2), K = new Uint8Array(this.K.length * 2);
       P.set(this.P);

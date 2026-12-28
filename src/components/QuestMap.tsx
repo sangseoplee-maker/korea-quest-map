@@ -3758,7 +3758,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           }}
         />
       )}
-      {walking && <WalkPad locale={L} onMove={(x, y, run) => ctrlRef.current?.setWalkInput(x, y, run)} onStop={() => ctrlRef.current?.setWalk(false)} onJump={() => ctrlRef.current?.jump()} vault={() => !!ctrlRef.current?.canVault} hidden={picking || talking || !!sel} slim={!hudOn} />}
+      {walking && <WalkPad locale={L} onMove={(x, y, run) => ctrlRef.current?.setWalkInput(x, y, run)} onStop={() => ctrlRef.current?.setWalk(false)} onJump={(on) => ctrlRef.current?.jump(on)} hint={() => ctrlRef.current?.jumpHint ?? 0} hidden={picking || talking || !!sel} slim={!hudOn} />}
       {walking && streetLoad === null && !sel && panel === "none" && (hudOn || talking) && (
         <WalkTalk
           locale={L}
