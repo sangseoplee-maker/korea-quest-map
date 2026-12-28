@@ -394,6 +394,160 @@ const PICKED = `
 고결|Gogyeol|高洁|コギョル
 돈바당|Donbadang (Black Pork)|豚海|トンバダン
 문개|Mungae (Octopus Seafood Ramyeon)|Mungae章鱼海鲜拉面|ムンゲ（タコ海鮮ラーメン）
+동화가든|Donghwa Garden (Jjamppong Sundubu)|东华花园（炒码嫩豆腐）|トンファガーデン（チャンポン純豆腐）|동화가든
+강릉수제어묵고로케|Gangneung Handmade Fishcake Croquettes|江陵手工鱼饼可乐饼|江陵 手作りおでんコロッケ
+배니닭강정|Baeni Dakgangjeong|Baeni甜辣炸鸡|ペニ タッカンジョン|배니닭강정
+강릉엄지네꼬막집.엄지네포장마차|Eomjine Pojangmacha (Cockles)|大拇指家布帐马车（泥蚶）|オムジネ ポジャンマチャ（コマク）|엄지네포장마차
+나상명강릉초당순두부|Na Sang-myeong Chodang Sundubu|罗相明草堂嫩豆腐|ナ・サンミョン 草堂純豆腐|나상명 강릉초당순두부
+초당훈이순두부짬뽕|Chodang Huni Sundubu Jjamppong|草堂勋儿嫩豆腐炒码面|草堂フニ 純豆腐チャンポン|초당훈이순두부짬뽕
+동해|Gyeongpo Donghae Raw Fish|镜浦东海生鱼片店|鏡浦 東海刺身店|경포동해횟집
+고고횟집|Gogo Raw Fish House|Gogo生鱼片店|ゴゴ刺身店
+최대게 본점|Gangneung Choi Daege (Snow Crab)|江陵崔大蟹 总店|江陵 チェ・デゲ 本店（ズワイガニ）|강릉최대게 본점
+솔향대게|Solhyang Daege (Snow Crab)|松香雪蟹|ソルヒャン ズワイガニ
+다이닝조개 본점|Dining Jogae (Clams)|Dining Jogae烤贝 总店|ダイニング チョゲ 本店（貝料理）|다이닝조개 강릉본점
+정은숙초당순두부초당면옥|Jeong Eun-suk Chodang Sundubu|郑恩淑草堂嫩豆腐|チョン・ウンスク 草堂純豆腐|정은숙초당순두부
+강릉신대게나라|Sin Daege Nara (Snow Crab)|新雪蟹王国|新ズワイガニの国
+삼교리동치미막국수|Samgyo-ri Dongchimi Makguksu|三桥里萝卜水泡菜荞麦凉面|三橋里トンチミマッククス
+영덕대게횟집|Yeongdeok Daege (Snow Crab)|盈德雪蟹|盈徳ズワイガニ|영덕대게 1호점
+강릉감자닭강정|Gangneung Potato Dakgangjeong|江陵土豆甜辣炸鸡|江陵 じゃがいもタッカンジョン
+황금오징어순대|Golden Squid Sundae|黄金鱿鱼米肠|黄金イカスンデ|강릉원조누룽지 황금오징어순대
+차현희순두부청국장|Cha Hyeon-hui Sundubu & Cheonggukjang|车贤姬嫩豆腐清麹酱|チャ・ヒョンヒ 純豆腐・清麹醤
+대게특별시|Daege City (Snow Crab)|雪蟹特别市|ズワイガニ特別市
+대영유통|Daeyeong Snow Crab|大永雪蟹|テヨン ズワイガニ|강릉대영유통
+샌마르|San Mar (Pizza)|San Mar披萨|サンマル（ピザ）
+주문진홍게무한리필|Jumunjin Red Snow Crab All-You-Can-Eat|注文津红雪蟹自助|注文津 紅ズワイガニ食べ放題|주문진홍게
+이미자강릉초당콩감자탕|Chodang Bean Gamjatang|草堂豆脊骨土豆汤|草堂 豆カムジャタン|강릉초당콩감자탕
+바다를담다|Badareul Damda (Seafood)|盛满大海（海鲜）|パダルル タムダ（海鮮）|바다를 담다
+브라보칼국수강릉 본점|Bravo Kalguksu|Bravo刀切面 总店|ブラボー カルグクス 本店|브라보칼국수 강릉본점
+까치칼국수|Kkachi Kalguksu|喜鹊刀切面|カチ カルグクス
+소나무집초당순두부|Sonamujip Chodang Sundubu|松树家草堂嫩豆腐|松の家 草堂純豆腐
+기와옥초당순두부강릉 본점|Giwaok Chodang Sundubu|瓦屋草堂嫩豆腐 总店|キワオク 草堂純豆腐 本店|기와옥초당순두부 강릉본점
+초당오죽헌소갈비찜|Ojukheon Braised Beef Ribs|乌竹轩炖牛排骨|烏竹軒 牛カルビチム|오죽헌소갈비찜
+짬뽕1번지|Gangneung Jjamppong No. 1|江陵炒码面1号|江陵チャンポン1番地|강릉짬뽕1번지
+교동반점|Gyodong Banjeom (Jjamppong)|校洞饭店（炒码面）|校洞飯店（チャンポン）|원조강릉교동반점 본점
+바다마을횟집|Bada Village Raw Fish House|海边村生鱼片店|海の村 刺身店
+강릉교동대게|Gyodong Daege (Snow Crab)|校洞雪蟹|校洞ズワイガニ|교동대게 강릉본점
+강릉한우금송아지|Golden Calf Hanwoo|江陵韩牛金牛犊|江陵韓牛 金の子牛|강릉한우 금송아지
+강릉엄지네꼬막집 1호점|Eomjine Cockles No. 1|大拇指家泥蚶店 1号店|オムジネ コマク専門店 1号店
+중앙시장횟집|Jungang Market Raw Fish (Blue Sign)|中央市场生鱼片（蓝招牌）|中央市場 刺身店（青い看板）|중앙시장 횟집 파란간판집
+정동진보스대게|Jeongdongjin Boss Snow Crab|正东津Boss雪蟹|正東津 ボスズワイガニ|정동진 보스대게
+형제칼국수|Hyeongje Kalguksu (Spicy)|兄弟刀切面（辣酱）|兄弟カルグクス（辛口）
+인생물회|Insaeng Mulhoe|人生凉拌生鱼片|インセン ムルフェ
+강릉다물선횟집|Damulseon Raw Fish House|多勿船生鱼片店|タムルソン刺身店
+감자바우|Gamja Bau (Jang Kalguksu)|土豆石头（辣酱刀切面）|カムジャバウ（醤カルグクス）|감자바우 장칼국수
+썬한식|Sun Hansik|Sun韩餐|サン韓食|썬한식 정동진 본점
+금학칼국수분식|Geumhak Kalguksu|金鹤刀切面|金鶴カルグクス|금학칼국수
+강릉순두부장칼국수|Gangneung Sundubu & Jang Kalguksu|江陵嫩豆腐辣酱刀切面|江陵 純豆腐・醤カルグクス
+안반데기바이강릉길감자|Gangneung Gil Gamja (Street Potatoes)|江陵街头土豆|江陵キルカムジャ（じゃがいも）|강릉길감자
+아스따|Asta (Pasta)|Asta意面|アスタ（パスタ）|강릉파스타 아스따
+해동대게|Haedong Daege (Snow Crab)|海东雪蟹|海東ズワイガニ
+여포갈비|Yeopo Galbi|吕布排骨|ヨポカルビ
+큰기와집|Keun Giwajip|大瓦房|クンギワチプ
+해돈가|Haedonga (Pork BBQ)|海豚家（烤猪肉）|ヘドンガ（豚焼肉）
+동일장칼국수|Dongil Jang Kalguksu|东日辣酱刀切面|東一 醤カルグクス
+선채향|Seonchaehyang (Kalguksu)|仙菜香（刀切面）|ソンチェヒャン（カルグクス）
+내마음에찜강릉 본점|Naemaeume Jjim (Braised Fish)|我心中的炖鱼 总店|ネマウメ チム 本店（蒸し煮）|내마음에찜 강릉본점
+정동진어부횟집|Eobu Raw Fish House|正东津渔夫生鱼片店|正東津 漁師の刺身店|어부횟집
+버거웍스|Burger Works|Burger Works汉堡|バーガーワークス
+리틀다이너|Little Diner (Pizza)|Little Diner披萨|リトルダイナー（ピザ）
+온정당|Onjeongdang|温情堂|温情堂
+스테이크킹강릉점|Steak King Gangneung|Steak King牛排 江陵店|ステーキキング 江陵店|스테이크킹
+너울|Neoul Jumak|浪涛酒幕|ノウル酒幕|너울주막
+이쉐프의돈까스|Chef Lee's Donkatsu|李主厨炸猪排|イ・シェフのとんかつ
+짬뽕한선생|Jjamppong Hanseonsaeng|韩先生炒码面|チャンポン韓先生|강릉짬뽕한선생
+강릉조개랑대게랑|Jogaerang Daegerang (Clams & Crab)|江陵贝与蟹|江陵 貝とカニ|강릉 조개랑 대게랑 본점
+더크랩인강릉|The Crab in Gangneung|The Crab in 江陵|ザ・クラブ・イン江陵（カニ）
+영동막국수|Yeongdong Makguksu|岭东荞麦凉面|嶺東マッククス
+예당|Yedang|艺堂|イェダン
+남항진어촌식당|Namhangjin Fishing Village Sikdang|南项津渔村食堂|南項津 漁村食堂
+남항진순대국밥|Namhangjin Sundae Gukbap|南项津血肠汤饭|南項津スンデクッパ
+선식당입암점|Seon Sikdang|善食堂|ソン食堂|선식당 강릉입암점
+남산막국수|Namsan Makguksu|南山荞麦凉面|南山マッククス
+애너벨리|Annabel Lee|Annabel Lee西餐厅|アナベル・リー
+청초수|Cheongchosu Mulhoe|青草水凉拌生鱼片|青草水ムルフェ|청초수물회 속초본점
+만석닭강정|Manseok Dakgangjeong|万石甜辣炸鸡|万石タッカンジョン|만석닭강정 중앙시장점
+중앙닭강정 본점|Jungang Dakgangjeong|中央甜辣炸鸡 总店|中央タッカンジョン 本店|중앙닭강정 속초본점
+부부활어회센터|Bubu Live Fish Center|夫妇活鱼生鱼片中心|夫婦活魚刺身センター
+조개상회속초해수욕장점|Jogae Sanghoe (Clams)|贝壳商会 束草海水浴场店|貝商会 束草海水浴場店|조개상회 속초본점
+속초머구리횟집|Meoguri Raw Fish House|潜水员生鱼片店|モグリ刺身店|머구리횟집
+88생선구이푸드주|88 Grilled Fish|88烤鱼|88焼き魚|88생선구이
+신다신|Sindasin (Abai Sundae)|信多信（阿爸米肠）|シンダシン（アバイスンデ）
+명가횟집|Myeongga Raw Fish House|名家生鱼片店|名家刺身店|명가횟집 속초대포항점
+동명항대게마을|Dongmyeong Port Crab Village|东明港雪蟹村|東明港ズワイガニ村
+단천식당|Dancheon Sikdang (Abai Sundae)|端川食堂（阿爸米肠）|端川食堂（アバイスンデ）
+현태네튀김|Hyeontae's Fritters|贤泰家炸物|ヒョンテの天ぷら|현태네튀김 속초중앙시장본점
+속초새우아저씨|Sokcho Shrimp Uncle|束草虾大叔|束草エビおじさん
+서민갑부똑이네튀김|Ttogine Fritters|Ttogi家炸物|トギネ天ぷら|똑이네 튀김
+수빈이네찜|Subin's Braised Seafood|秀彬家炖海鲜|スビンの蒸し煮|수빈이네찜 본점
+달빛돈가|Dalbit Donga (Pork BBQ)|月光豚家（烤猪肉）|月明かり豚家（豚焼肉）|달빛돈가 속초본점
+탑골막국수|Tapgol Makguksu|塔谷荞麦凉面|タプコルマッククス|속초탑골막국수 본점
+강릉초당골짬뽕순두부 속초점|Chodanggol Jjamppong Sundubu Sokcho|草堂谷炒码嫩豆腐 束草店|草堂谷チャンポン純豆腐 束草店
+너도대게나도대게|Neodo Daege Nado Daege (Snow Crab)|你也雪蟹我也雪蟹|君もズワイ僕もズワイ
+장터순대국 본점|Jangteo Sundaeguk|集市血肠汤 总店|チャントスンデクク 本店|장터순대국
+팔팔회센타 본점|Palpal Raw Fish Center|八八生鱼片中心 总店|パルパル刺身センター 本店
+양반댁함흥냉면|Yangbandaek Hamheung Naengmyeon|两班宅咸兴冷面|両班宅 咸興冷麺|양반댁함흥냉면 속초본점
+임수호남경막국수|Namgyeong Makguksu|南京荞麦凉面 总店|ナムギョンマッククス 本店|남경막국수 본점
+코끼리분식|Kokkiri Bunsik|大象小吃店|ゾウ粉食
+바다제면속초 본점|Bada Jemyeon (Noodles)|大海制面 总店|海製麺 本店|바다제면 속초본점
+북한횟집|Bukhan Raw Fish House|北韩生鱼片店|北韓刺身店|북한횟집 속초대포항본점
+만석찜가|Manseok Jjimga (Braised Seafood)|万石炖菜家|万石チムガ（蒸し煮）|만석찜가 속초본점
+대포리|Daepori (Raw Fish)|大浦里生鱼片|テポリ（刺身）
+모녀가리비|Monyeo Scallops|母女扇贝|母娘ホタテ
+속초대게나라홍게마을|Sokcho Daege Nara (Crab)|束草雪蟹王国红蟹村|束草 ズワイガニの国
+도천짚불구이|Docheon Straw-fire Grill|道川稻草火烤|道川 わら焼き|도천 짚불구이 본점
+나룻배식당|Narutbae Sikdang (Abai Sundae)|渡船食堂（阿爸米肠）|渡し舟食堂（アバイスンデ）|나룻배식당 아바이순대
+속초그바다로|Sokcho Geu Badaro (Seafood)|束草那片海（海鲜）|束草 あの海へ（海鮮）
+속초동명항게찜|Dongmyeong Port Steamed Crab|东明港蒸蟹|東明港 蒸しガニ
+속초문어국밥|Sokcho Octopus Gukbap|束草章鱼汤饭|束草タコクッパ
+팔도대게찜|Paldo Steamed Snow Crab|八道蒸雪蟹|八道 蒸しズワイガニ
+함흥냉면옥|Hamheung Naengmyeonok|咸兴冷面屋|咸興冷麺屋|함흥냉면옥 속초본점
+아바이회국수|Abai Hoe-guksu|阿爸生鱼片拌面|アバイフェグクス
+속초중앙상회|Sokcho Jungang Sanghoe|束草中央商会|束草中央商会
+스끼다시천국|Sukidashi Heaven Raw Fish|小菜天国生鱼片店|突き出し天国 刺身店|스끼다시천국횟집
+속초홍게데이무한리필|Honge Day Red Crab All-You-Can-Eat|红蟹Day自助|紅ズワイデー 食べ放題|속초홍게데이 무한리필
+속초대게천국|Sokcho Snow Crab Heaven|束草雪蟹天国|束草ズワイガニ天国
+정든식당|Jeongdeun Sikdang (Jang Kalguksu)|亲情食堂（辣酱刀切面）|チョンドゥン食堂（醤カルグクス）
+하누정|Hanujeong|韩牛亭|ハヌジョン
+해원|Haewon Red Crab All-You-Can-Eat|海源红蟹自助|海源 紅ズワイ食べ放題|해원 홍게 무한리필 속초본점
+남포동찹쌀씨앗호떡외할머니뻥튀기|Nampo-dong Seed Hotteok|南浦洞糯米坚果糖饼|南浦洞もち米シアッホットク|남포동찹쌀씨앗호떡
+북청전통아바이순대2대 본점|Bukcheong Traditional Abai Sundae|北青传统阿爸米肠 第二代总店|北青 伝統アバイスンデ 二代目本店|북청전통아바이순대 2대본점
+유진이네|Yujin's (Abai Sundae)|宥真家（阿爸米肠）|ユジンの店（アバイスンデ）
+다래정|Daraejeong Sikdang|猕猴桃亭食堂|タレジョン食堂|다래정식당
+승진호홍게무한리필|Seungjinho Red Crab All-You-Can-Eat|胜进号红蟹自助|スンジン号 紅ズワイ食べ放題|승진호 홍게 무한리필
+비선대만남의광장|Biseondae Meeting Plaza|飞仙台相会广场|飛仙台 出会いの広場|비선대 만남의광장
+하마식당|Hama Sikdang|河马食堂|ハマ食堂
+우바다|Ubada (Seafood)|牛海（海鲜）|ウバダ（海鮮）|우바다 양양본점
+전라도식당|Jeollado Sikdang|全罗道食堂|全羅道食堂
+광주빛고을식당|Gwangju Bitgoeul Sikdang|光州光之乡食堂|光州ピッコウル食堂
+금강산대게횟집|Geumgangsan Crab & Raw Fish|金刚山雪蟹生鱼片店|金剛山 ズワイガニ・刺身店
+낙산바다회마을|Naksan Sea Raw Fish Village|洛山大海生鱼片村|洛山 海の刺身村
+낙산해신물회|Naksan Haesin Mulhoe|洛山海神凉拌生鱼片|洛山 海神ムルフェ
+전북팔도식당|Jeonbuk Paldo Sikdang|全北八道食堂|全北八道食堂|낙산 전북팔도식당
+버거월드|Burger World|Burger World汉堡|バーガーワールド
+플리즈웨잇|Please Wait|Please Wait|プリーズウェイト
+파머스키친|Farmer's Kitchen|Farmer's Kitchen|ファーマーズキッチン
+양양막국수|Yangyang Makguksu|襄阳荞麦凉面|襄陽マッククス
+죽도식당|Jukdo Sikdang|竹岛食堂|竹島食堂（チュクト）
+양양하다|Yangyang Hada|襄阳Hada|ヤンヤンハダ
+등선대식당|Deungseondae Sikdang|登仙台食堂|登仙台食堂
+하조대막국수면옥|Hajodae Makguksu|河赵台荞麦凉面|河趙台マッククス|하조대막국수
+동해바다자연산|Donghae Bada Wild Raw Fish|东海野生生鱼片|東海 天然魚の刺身
+통나무집|Osaek Log Cabin (Mountain Greens)|五色圆木屋（山野菜）|五色 丸太小屋（山菜）|오색통나무집
+곰취식당|Gomchwi Sikdang (Mountain Greens)|蹄叶橐吾食堂（山野菜）|コムチュィ食堂（山菜）
+토박이식당|Tobagi Sikdang|本地人食堂|トバギ食堂
+채미골|Chaemigol|采薇谷|チェミゴル
+하조대횟집|Hajodae Raw Fish House|河赵台生鱼片店|河趙台刺身店
+시실리|Sicily (Pork BBQ)|Sicily烤猪肉|シシリ（豚焼肉）
+화진포박포수가든|Hwajinpo Bak Posu Garden (Makguksu)|花津浦朴猎手花园（荞麦凉面）|花津浦パクポスガーデン（マッククス）
+봉포조개공장|Bongpo Clam Factory|凤浦贝壳工厂|鳳浦 貝工場
+어글리패티|Ugly Patty (Burgers)|Ugly Patty汉堡|アグリーパティ（バーガー）|어글리패티 고성봉포본점
+송지호막국수|Songjiho Makguksu|松池湖荞麦凉面|松池湖マッククス
+돌고래횟집|Dolgorae Raw Fish House|海豚生鱼片店|イルカ刺身店
+송지호횟집|Songjiho Raw Fish House|松池湖生鱼片店|松池湖刺身店
+고성메밀이야|Goseong Memiriya (Buckwheat Noodles)|高城荞麦呀|高城メミリヤ（そば）
+더샵식당|The Shop Sikdang|The Shop食堂|ザ・ショップ食堂
+남승횟집|Namseung Raw Fish House|南胜生鱼片店|ナムスン刺身店
+박가네메밀막국수|Bakgane Buckwheat Makguksu|朴家荞麦凉面|パク家 そばマッククス
 `;
 
 export const RESTAURANT_NAMES = Object.fromEntries(
