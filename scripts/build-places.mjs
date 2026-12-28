@@ -147,7 +147,11 @@ function categoryOf(kind, it) {
   return "culture";
 }
 
+/** 음식점의 관광공사 분류 코드 (신분류 FD… , 없으면 예전 cat3) → 앱·분류 스크립트가 요리 종류를 정하는 데 씀 */
+const foodCode = (it) => String(it.lclsSystm3 || it.lclsSystm2 || it.cat3 || "") || undefined;
+
 const REPORT = {};
+const FOOD_CODES = {}; // 분류 코드마다 몇 곳·어떤 곳인지 (scripts/places-report.json의 _food)
 
 async function buildArea(area, loader) {
   const raw = {};
@@ -166,6 +170,10 @@ async function buildArea(area, loader) {
         if (!p.lat || !p.lon || !inBox(p, area.bbox)) continue;
         // 먹자골목·음식문화거리는 관광지가 아니라 먹거리로
         const street = FOOD_STREET.test(String(it.title || ""));
+        if (kind === "food") {
+          const f = (FOOD_CODES[`${lang} ${it.lclsSystm3 || "-"} ${it.cat3 || "-"}`] ??= { n: 0, some: [] });
+          if (f.n++ < 12) f.some.push(it.title);
+        }
         raw[lang].push({ ...p, kind, cat: street ? "food" : categoryOf(kind, it), street, it });
       }
       rep[lang] = `${list.length}/${list.total ?? "?"} via ${list.endpoint ?? "-"} 타입 ${JSON.stringify(types)}`;
@@ -182,6 +190,7 @@ async function buildArea(area, loader) {
     id: `t${r.it.contentid}`,
     c: r.cat,
     ct: Number(r.it.contenttypeid) || undefined, // 관광공사 콘텐츠 종류 (소개정보 detailIntro2에 필요)
+    ...(r.kind === "food" ? { fc: foodCode(r.it) } : {}),
     lat: +r.lat.toFixed(6),
     lon: +r.lon.toFixed(6),
     n: { ko: r.it.title },
@@ -229,6 +238,7 @@ async function buildArea(area, loader) {
           lon: +r.lon.toFixed(6),
           n: { [lang]: r.it.title },
           a: { [lang]: r.it.addr1 || "" },
+          ...(r.kind === "food" ? { fc: foodCode(r.it) } : {}),
           f: { [lang]: Number(r.it.contentid) },
           ...(r.street ? { s: 1 } : {}),
           img: okImage(r.it),
@@ -305,6 +315,7 @@ async function main() {
     }
   }
   REPORT._diag = diag;
+  REPORT._food = FOOD_CODES;
   console.log(JSON.stringify(diag, null, 1));
 
   const only = args.filter((a, i) => !a.startsWith("--") && (mockIdx < 0 || i !== mockIdx + 1)); // --mock 이 없을 때 첫 지역 id가 빠지던 문제
