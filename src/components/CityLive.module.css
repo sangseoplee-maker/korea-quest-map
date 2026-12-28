@@ -292,3 +292,24 @@
 :global(html[data-kqm-look="clean"]) .toggle[aria-checked="true"] .track {
   background: #2c6be0;
 }
+
+
+/* 깔끔 디자인 */
+:global(html[data-kqm-look="clean"]) {
+  /* 글자 단계 (값은 globals.css의 --t1~--t5) */
+  .card h4 {
+    font-size: var(--t3);
+  }
+  .hero b,
+  .sec h5 {
+    font-size: var(--t4);
+  }
+  .card,
+  .badge,
+  .msg,
+  .arr,
+  .list,
+  .muted {
+    font-size: var(--t5);
+  }
+}

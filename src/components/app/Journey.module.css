@@ -262,19 +262,31 @@
 }
 
 :global(html[data-kqm-look="clean"]) {
+  /* 글자 단계 (값은 globals.css의 --t1~--t5) */
+  .live strong {
+    font-size: var(--t1);
+  }
+  .trip h2 {
+    font-size: var(--t2);
+  }
+  .trip h3 {
+    font-size: var(--t3);
+  }
+  .talk b {
+    font-size: var(--t4);
+  }
+  .trip h3 small,
+  .shots > *,
+  .check div > button,
+  .talk small {
+    font-size: var(--t5);
+  }
   .trip {
     margin-top: 0;
     border-radius: 0;
   }
-  .trip h2 {
-    font-size: 19px;
-  }
-  .trip h3 {
-    font-size: 16.5px;
-  }
   .trip h3 small {
     font-weight: 400;
-    font-size: 14px;
   }
   .shots > *,
   .check label,
@@ -290,9 +302,6 @@
     width: 20px;
     height: 20px;
     accent-color: var(--inju);
-  }
-  .live strong {
-    font-size: 28px;
   }
   .track {
     color: var(--inju);
@@ -313,16 +322,7 @@
     border-radius: 10px;
     color: var(--ink);
   }
-  .talk b {
-    font-size: 15.5px;
-  }
   .talk small {
-    font-size: 14px;
     color: var(--mu);
-  }
-}
-@container (min-width: 760px) {
-  :global(html[data-kqm-look="clean"]) .trip h2 {
-    font-size: 22px;
   }
 }

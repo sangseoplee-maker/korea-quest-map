@@ -54,13 +54,23 @@
 }
 
 :global(html[data-kqm-look="clean"]) {
+  /* 글자 단계 (값은 globals.css의 --t1~--t5) */
   .pick h2 {
-    font-size: 19px;
+    font-size: var(--t2);
+  }
+  .pick b {
+    font-size: var(--t3);
+  }
+  .pick em,
+  .pick span,
+  .pick > p {
+    font-size: var(--t5);
+  }
+  .pick h2 {
     font-weight: 500;
   }
   .pick > p,
   .pick span {
-    font-size: 14.5px;
     color: var(--mu);
   }
   .pick img {
@@ -70,11 +80,7 @@
     outline: 2px solid var(--inju);
     outline-offset: 3px;
   }
-  .pick b {
-    font-size: 16px;
-  }
   .pick em {
-    font-size: 13px;
     font-weight: 400;
     color: var(--inju);
   }

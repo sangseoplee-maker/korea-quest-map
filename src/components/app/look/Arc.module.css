@@ -96,3 +96,8 @@
   outline: 3px solid #fff;
   outline-offset: 5px;
 }
+
+/* 깔끔: 시각도 글자 단계(t3)로. 좁은 휴대폰에서 오른쪽이 잘리지 않음 */
+:global(html[data-kqm-look="clean"]) .orb span {
+  font-size: var(--t3);
+}

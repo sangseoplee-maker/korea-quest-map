@@ -218,6 +218,28 @@
 
 /* 깔끔 디자인: 초록 대신 파랑과 옅은 회색 (값은 QuestMap.module.css .root) */
 :global(html[data-kqm-look="clean"]) {
+  /* 글자 단계 (값은 globals.css의 --t1~--t5) */
+  .bub header > b {
+    font-size: var(--t2);
+  }
+  .step > b {
+    font-size: var(--t3);
+  }
+  .say,
+  .acts button {
+    font-size: var(--t4);
+  }
+  .theme,
+  .meta,
+  .warn,
+  .sub,
+  .leg,
+  .step > em,
+  .step > span,
+  .eat small,
+  .eat button {
+    font-size: var(--t5);
+  }
   .theme {
     background: var(--soft);
     font-weight: 400;

@@ -1509,6 +1509,79 @@
 
 /* 깔끔: 게시판 색은 옅게 섞어 카드 바탕에, 원래 색은 작은 점에만 */
 :global(html[data-kqm-look="clean"]) {
+  /* 글자 단계 (값은 globals.css의 --t1~--t5) */
+  .pages h2 {
+    font-size: var(--t1);
+  }
+  .pages h2[data-long],
+  .meet time b,
+  .now time b,
+  .decks h2,
+  .fresh h2,
+  .write h2,
+  .page h3 {
+    font-size: var(--t2);
+  }
+  .row b,
+  .cover strong,
+  .none h2,
+  .sub2,
+  .kept h2,
+  .words h2,
+  .tip summary b,
+  .fact b,
+  .start b,
+  .decks strong,
+  .decks strong[data-long],
+  .name,
+  .day h3,
+  .choose b,
+  .page h3[data-long] {
+    font-size: var(--t3);
+  }
+  .head p,
+  .head input,
+  .subs button,
+  .facts1,
+  .answer,
+  .line,
+  .day li button,
+  .day li b,
+  .asks input,
+  .asks textarea,
+  .asks select,
+  .asks .check,
+  .askRow button,
+  .page p,
+  .last p,
+  .goList button {
+    font-size: var(--t4);
+  }
+  .index span,
+  .index [aria-pressed="true"] span,
+  .bar,
+  .area select,
+  .row small,
+  .row u,
+  .chip,
+  .trip small,
+  .wanted,
+  .meet time small,
+  .now time small,
+  .tip summary small,
+  .start small,
+  .decks > p,
+  .decks > div small,
+  .line small,
+  .who p span,
+  .asks label,
+  .askRow,
+  .stops,
+  .rate,
+  .choose small,
+  .page small {
+    font-size: var(--t5);
+  }
   .board svg,
   .deck svg {
     stroke-width: 1.8;
@@ -1529,18 +1602,13 @@
   .index [data-ix="all"]::before {
     background: #b9b9be;
   }
-  .index span {
-    font-size: 14px;
-  }
   .index [aria-pressed="true"] {
     background: var(--soft);
   }
   .index [aria-pressed="true"] span {
-    font-size: 14.5px;
     font-weight: 500;
   }
   .head p {
-    font-size: 15px;
     color: var(--mu);
   }
   .head::after {
@@ -1560,7 +1628,6 @@
   }
   .subs button {
     font-weight: 400;
-    font-size: 15px;
     color: var(--mu);
   }
   .subs button[aria-pressed="true"] {
@@ -1574,7 +1641,6 @@
     text-decoration: none;
   }
   .area select {
-    font-size: 15px;
     font-weight: 400;
   }
   .area svg {
@@ -1584,8 +1650,12 @@
   }
   .row b,
   .fact b {
-    font-size: 16px;
     font-weight: 500;
+  }
+  /* 띄어쓰기가 없는 말은 제목 전체가 한 덩어리라 줄을 바꿀 수 있게 */
+  .keep:lang(zh),
+  .keep:lang(ja) {
+    white-space: normal;
   }
   .chip,
   .row u {
@@ -1613,7 +1683,6 @@
     padding: 9px 12px 8px;
     border-radius: 0 10px 0 0;
     background: rgb(255 255 255 / 0.95);
-    font-size: 17px;
   }
   .face[data-tint] {
     font-weight: 500;
@@ -1636,24 +1705,16 @@
     color: #1f56bd;
     font-weight: 400;
   }
-  .meet time b {
-    font-size: 27px;
-  }
-  .now time b {
-    font-size: 24px;
-  }
   .none h2,
   .sub2,
   .kept h2,
   .words h2 {
-    font-size: 17px;
     font-weight: 500;
   }
   .tip summary {
     min-height: 64px;
   }
   .tip summary b {
-    font-size: 16.5px;
     font-weight: 500;
   }
   .fact a {
@@ -1665,11 +1726,7 @@
     border-radius: 12px;
     color: var(--ink);
   }
-  .start b {
-    font-size: 16px;
-  }
   .start small {
-    font-size: 14px;
     color: var(--mu);
   }
   .decks {
@@ -1677,11 +1734,7 @@
   }
   .decks h2,
   .fresh h2 {
-    font-size: 19px;
     letter-spacing: -0.01em;
-  }
-  .decks > p {
-    font-size: 14px;
   }
   .decks > div > button {
     height: 252px;
@@ -1693,19 +1746,13 @@
   }
   .decks strong {
     padding: 15px 15px 10px;
-    font-size: 17.5px;
     line-height: 1.4;
-  }
-  .decks strong[data-long] {
-    font-size: 16px;
   }
   .decks > div small {
     font-weight: 400;
-    font-size: 12.5px;
     border-radius: 7px;
   }
   .name {
-    font-size: 15.5px;
     font-weight: 500;
   }
   .name::before {
@@ -1713,24 +1760,12 @@
     height: 8px;
     border-radius: 50%;
   }
-  .line {
-    font-size: 15.5px;
-  }
-  .line small {
-    font-size: 13.5px;
-  }
   .pen {
     min-height: 48px;
     padding: 0 18px 0 14px;
     border-radius: 24px;
     font-weight: 500;
     box-shadow: 0 4px 14px rgb(44 107 224 / 0.3);
-  }
-  .who p span {
-    font-size: 14px;
-  }
-  .day h3 {
-    font-size: 17px;
   }
   .day li::before {
     background: #dcdcde;
@@ -1742,23 +1777,16 @@
     top: calc(50% - 5px);
     background: var(--inju);
   }
-  .day li b {
-    font-size: 16px;
-  }
   .write > header {
     background: #fff;
     color: var(--ink);
     border-bottom: 1px solid var(--line);
-  }
-  .write h2 {
-    font-size: 22px;
   }
   .asks label,
   .askRow,
   .stops,
   .rate {
     font-weight: 400;
-    font-size: 14.5px;
   }
   .asks .check input {
     width: 20px;
@@ -1786,9 +1814,6 @@
     border-radius: 12px;
     color: var(--ink);
   }
-  .choose b {
-    font-size: 16.5px;
-  }
   .choose small {
     color: var(--mu);
   }
@@ -1803,32 +1828,21 @@
     background: var(--inju);
   }
   .pages h2 {
-    font-size: 30px;
     line-height: 1.32;
     letter-spacing: -0.02em;
   }
-  .pages h2[data-long] {
-    font-size: 25px;
-  }
   .page small {
-    font-size: 15px;
     font-weight: 400;
     color: var(--mu);
   }
   .page h3 {
-    font-size: 24px;
     line-height: 1.35;
-  }
-  .page h3[data-long] {
-    font-size: 20px;
   }
   .page p,
   .last p {
-    font-size: 16px;
     line-height: 1.6;
   }
   .goList button {
-    font-size: 16px;
     font-weight: 500;
     border-top: 1px solid var(--line);
   }
@@ -1852,7 +1866,6 @@
     }
     .index b,
     .index [aria-pressed="true"] b {
-      font-size: 15px;
       font-weight: 400;
     }
     .index [aria-pressed="true"] b {
@@ -1861,13 +1874,6 @@
     .index {
       grid-auto-rows: 48px;
       padding-top: 24px;
-    }
-    .decks h2,
-    .fresh h2 {
-      font-size: 22px;
-    }
-    .pages h2:not([data-long]) {
-      font-size: 36px;
     }
   }
 }

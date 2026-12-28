@@ -217,3 +217,26 @@
   background: linear-gradient(180deg, #f3c39a, #c07a3e);
   color: #3d2210;
 }
+
+/* 깔끔 디자인 */
+:global(html[data-kqm-look="clean"]) {
+  /* 글자 단계 (값은 globals.css의 --t1~--t5) */
+  .head b {
+    font-size: var(--t2);
+  }
+  .name {
+    font-size: var(--t3);
+  }
+  .msg {
+    font-size: var(--t4);
+  }
+  .wrap,
+  .head small,
+  .note,
+  .meta,
+  .rule,
+  .more,
+  .tabs button {
+    font-size: var(--t5);
+  }
+}
