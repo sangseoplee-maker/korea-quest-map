@@ -33,7 +33,7 @@ export const MICHELIN = [
   { g: 1, ko: "하쿠시", en: "Hakusi", cu: ["일식", "Japanese"], addr: "서울 강남구 언주로157길 8-4" },
   { g: 1, ko: "강민철 레스토랑", en: "KANG MINCHUL Restaurant", cu: ["프렌치 컨템퍼러리", "French Contemporary"] },
   { g: 1, ko: "고료리 켄", en: "Goryori Ken", cu: ["컨템퍼러리", "Contemporary"], addr: "서울 강남구 언주로152길 15-3" },
-  { g: 1, ko: "기가스", en: "Gigas", cu: ["지중해식", "Mediterranean"], addr: "서울 중구 퇴계로6가길 30" },
+  { g: 1, ko: "기가스", en: "Gigas", cu: ["지중해식", "Mediterranean"], addr: "서울 중구 퇴계로6가길 30", at: [37.556324, 126.978048] },
   { g: 1, ko: "뛰뚜아멍", en: "Tutoiement", cu: ["프렌치", "French"] },
   { g: 1, ko: "라망 시크레", en: "L'Amant Secret", cu: ["컨템퍼러리", "Contemporary"] },
   { g: 1, ko: "라미띠에", en: "L'Amitié", cu: ["프렌치", "French"] },

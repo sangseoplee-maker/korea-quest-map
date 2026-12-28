@@ -10,7 +10,7 @@
 
 ## 1. 사용자가 할 일
 
-1. https://dash.cloudflare.com/?to=/:account/domains/register 에서 이름을 찾아 삼 (자동 갱신 켜 두기)
+1. https://dash.cloudflare.com 의 도메인 등록(Register domains) 화면에서 이름을 찾아 삼 — [공식 안내](https://developers.cloudflare.com/registrar/get-started/register-domain/)에 바로 가는 링크가 있음 (자동 갱신 켜 두기)
 2. 산 도메인 › **DNS › Records**에 두 줄. **Proxy status는 꼭 끔(회색 구름, DNS only)** — 켜면 다시 로스앤젤레스를 거침
 
    | Type | Name | Target |
