@@ -26,6 +26,8 @@ export interface AloftHost {
   low(x: number, z: number, h: number): boolean;
   /** 땅에 y 높이로 내려서서 바로 걸을 수 있는가 */
   stand(x: number, z: number, y: number): boolean;
+  /** 양옆 집 처마가 맞닿은 좁은 골목인가 (머리 위가 막혀도 뛰어오르게 함) */
+  alley(x: number, z: number): boolean;
   /** 갈 수 있는 넓이 안인가 */
   bound(x: number, z: number): boolean;
 }
@@ -71,6 +73,9 @@ export class Aloft {
   grounded(x: number, z: number, y: number) {
     return Math.abs(y - this.h.ground(x, z, y)) < 0.35;
   }
+  alley(x: number, z: number) {
+    return this.h.alley(x, z);
+  }
   /** 그 높이에 몸이 들어가는가 */
   free(x: number, z: number, y: number) {
     return !!this.s?.free(x, z, y);
@@ -104,14 +109,19 @@ export class Aloft {
     }
     return false;
   }
-  /** 땅에 내려서서 걸어 나갈 수 있는 가장 가까운 자리 (reach m 안, 없으면 null) */
-  spot(x: number, z: number, y: number, reach: number): [number, number, number] | null {
+  /** 땅에 내려서서 걸어 나갈 수 있는 가장 가까운 자리 (reach m 안, 없으면 null). way면 벽을 지나지 않고 곧장 갈 수 있는 곳만 */
+  spot(x: number, z: number, y: number, reach: number, way = false): [number, number, number] | null {
+    const open = (px: number, pz: number) => {
+      const n = Math.ceil(Math.hypot(px - x, pz - z) / 0.2);
+      for (let i = 1; i < n; i++) if (!this.free(x + ((px - x) * i) / n, z + ((pz - z) * i) / n, y + 0.05)) return false;
+      return true;
+    };
     for (let r = 0; r <= reach; r += r < 1 ? 0.2 : 0.4)
       for (let k = 0; k < (r ? 12 : 1); k++) {
         const px = x + Math.cos(k * 0.5236 + r) * r, pz = z + Math.sin(k * 0.5236 + r) * r;
         if (!this.h.bound(px, pz)) continue;
         const g = this.h.ground(px, pz, y);
-        if (g !== -Infinity && g < y + 1 && this.floor(px, pz, g + 0.05) - g < 0.3 && this.h.stand(px, pz, g)) return [px, g, pz];
+        if (g !== -Infinity && g < y + 1 && this.floor(px, pz, g + 0.05) - g < 0.3 && (!way || open(px, pz)) && this.h.stand(px, pz, g)) return [px, g, pz];
       }
     return null;
   }

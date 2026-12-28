@@ -5,7 +5,7 @@ import s from "./WalkPad.module.css";
 
 type L = "ko" | "en" | "zh" | "ja";
 const T = {
-  hint: { ko: "끌면 둘러보기 · 화면을 톡 누르면 메뉴 숨기기 · PC: WASD/화살표, Shift 달리기, Space 점프(두 번·길게 누르면 높이), Esc 끝", en: "Drag to look around · Tap the screen to hide menus · PC: WASD/arrows, Shift run, Space jump (twice or hold to soar), Esc exit", zh: "拖动环顾 · 点一下画面隐藏菜单 · 电脑: WASD/方向键, Shift 跑步, 空格 跳跃(连按两次或长按跳得更高), Esc 结束", ja: "ドラッグで見回す · 画面をタップでメニューを隠す · PC: WASD/矢印, Shiftで走る, Spaceでジャンプ(2回か長押しで高く), Escで終了" },
+  hint: { ko: "끌면 둘러보기 · 화면을 톡 누르면 메뉴 숨기기 · PC: WASD/화살표, Shift 달리기, Space 점프, Esc 끝", en: "Drag to look around · Tap the screen to hide menus · PC: WASD/arrows, Shift run, Space jump, Esc exit", zh: "拖动环顾 · 点一下画面隐藏菜单 · 电脑: WASD/方向键, Shift 跑步, 空格 跳跃, Esc 结束", ja: "ドラッグで見回す · 画面をタップでメニューを隠す · PC: WASD/矢印, Shiftで走る, Spaceでジャンプ, Escで終了" },
   run: { ko: "달리기", en: "Run", zh: "跑步", ja: "走る" },
   jump: { ko: "점프", en: "Jump", zh: "跳跃", ja: "ジャンプ" },
   over: { ko: "뛰어넘기", en: "Leap over", zh: "跃过", ja: "飛び越える" },
