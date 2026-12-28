@@ -2675,7 +2675,7 @@ export class SceneController {
     const up = !H.on && st.lowBetween(w.pos.x, w.pos.z, w.pos.x + sx - fx * this.camD * cp, w.pos.z + sz - fz * this.camD * cp) ? 1.15 : 0;
     this.camUp += (up - this.camUp) * (up ? 0.09 : 0.05);
     if (Math.abs(this.camY - foot) > 3) this.camY = foot;
-    this.camY += (foot - this.camY) * (H.fly ? 0.4 : 0.2); // 턱을 오르내릴 때 덜컥이지 않게
+    this.camY += (foot - this.camY) * (H.fly || H.easing ? 1 : 0.2); // 턱을 오르내릴 때 덜컥이지 않게
     const y = this.camY + 1.56, k = Math.min(1, this.camD / 1.2);
     const ex = w.pos.x + sx * k - fx * this.camD * cp, ez = w.pos.z + sz * k - fz * this.camD * cp;
     const ey = Math.max((st.firm ? st.foot(ex, ez, y - 0.3) : st.floor(ex, ez, y)) + 0.25, y + this.camD * sp + this.camUp * k);

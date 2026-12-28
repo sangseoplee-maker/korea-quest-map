@@ -5,7 +5,7 @@ import s from "./WalkPad.module.css";
 
 type L = "ko" | "en" | "zh" | "ja";
 const T = {
-  hint: { ko: "끌면 둘러보기 · 화면을 톡 누르면 메뉴 숨기기 · PC: WASD/화살표, Shift 달리기, Space 점프(두 번·길게 누르면 높이), F 날기, Esc 끝", en: "Drag to look around · Tap the screen to hide menus · PC: WASD/arrows, Shift run, Space jump (twice or hold to soar), F fly, Esc exit", zh: "拖动环顾 · 点一下画面隐藏菜单 · 电脑: WASD/方向键, Shift 跑步, 空格 跳跃(连按两次或长按跳得更高), F 飞行, Esc 结束", ja: "ドラッグで見回す · 画面をタップでメニューを隠す · PC: WASD/矢印, Shiftで走る, Spaceでジャンプ(2回か長押しで高く), Fで飛ぶ, Escで終了" },
+  hint: { ko: "끌면 둘러보기 · 화면을 톡 누르면 메뉴 숨기기 · PC: WASD/화살표, Shift 달리기, Space 점프, F 날기, Esc 끝", en: "Drag to look around · Tap the screen to hide menus · PC: WASD/arrows, Shift run, Space jump, F fly, Esc exit", zh: "拖动环顾 · 点一下画面隐藏菜单 · 电脑: WASD/方向键, Shift 跑步, 空格 跳跃, F 飞行, Esc 结束", ja: "ドラッグで見回す · 画面をタップでメニューを隠す · PC: WASD/矢印, Shiftで走る, Spaceでジャンプ, Fで飛ぶ, Escで終了" },
   fly: { ko: "조이스틱으로 방향, 오른쪽 단추로 높이 · PC: WASD, E 위로, Q 아래로, Shift 빠르게, F 착륙", en: "Joystick to steer, right buttons for height · PC: WASD, E up, Q down, Shift faster, F land", zh: "摇杆控制方向，右侧按钮控制高度 · 电脑: WASD, E 上升, Q 下降, Shift 加速, F 降落", ja: "スティックで方向、右のボタンで高さ · PC: WASD, Eで上昇, Qで下降, Shiftで速く, Fで着陸" },
   fast: { ko: "빠르게", en: "Faster", zh: "加速", ja: "速く" },
   run: { ko: "달리기", en: "Run", zh: "跑步", ja: "走る" },

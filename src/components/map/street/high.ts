@@ -38,8 +38,10 @@ export class High {
   private down = 9; // 내려선 뒤 흐른 시간
   private hit = 0;
   private drift: [number, number] | null = null;
+  private thru = false; // 처마가 맞닿은 골목: 처마 사이로 곧장 솟는 중 (옆으로는 안 감)
   private look = 0;
   private going = false;
+  private y = 0;
 
   constructor(private a: Aloft) {}
 
@@ -48,14 +50,16 @@ export class High {
     const g = this.a.floor(p.x, p.z, p.y), y0 = g === -Infinity ? p.y : g;
     if (!this.on) this.cam = p.y;
     this.on = this.fly = true;
-    this.from = y0;
-    this.under = y0;
+    this.from = this.under = y0;
+    this.y = p.y;
     this.top = Math.max(p.y + 0.5, y0 + h);
     // 머리 위가 막혔으면(처마·천장) 옆으로 비켜 오를 자리를 찾고, 없으면 닿는 데까지만
     this.drift = null;
+    this.thru = false;
     if (this.a.shut(p.x, p.z, p.y, this.top)) {
       this.drift = this.gap(p);
-      if (!this.drift) while (this.top > p.y + 0.4 && this.a.shut(p.x, p.z, p.y, this.top)) this.top -= 0.4;
+      this.thru = !this.drift && this.a.alley(p.x, p.z);
+      if (!this.drift && !this.thru) while (this.top > p.y + 0.4 && this.a.shut(p.x, p.z, p.y, this.top)) this.top -= 0.4;
     }
     this.v0 = this.vy = Math.sqrt(2 * RISE * Math.max(0.1, this.top - p.y));
     this.held = !full;
@@ -89,7 +93,6 @@ export class High {
     this.on = true;
     this.under = this.cam = this.y = p.y;
   }
-  private y = 0;
   stop() {
     this.on = this.fly = this.held = false;
     this.air.w = this.air.dip = 0;
@@ -133,14 +136,15 @@ export class High {
         return;
       }
       p.y += (this.under - p.y) * Math.min(1, dt * 14);
-      if (this.down > 0.12 && a.grounded(p.x, p.z, p.y)) this.ground(p);
+      if ((this.look -= dt) <= 0 && a.grounded(p.x, p.z, p.y)) this.ground(p);
       return;
     }
     // 오르내리기
     const up = this.vy > 0;
     this.vy = Math.max(-FAST, this.vy - (up ? RISE : FALL) * dt);
     let y = p.y + this.vy * dt;
-    if (up && this.vy > 0 && !a.free(p.x, p.z, y)) {
+    if (this.thru && (!up || (p.y > this.from + 2.4 && a.free(p.x, p.z, p.y) && !a.shut(p.x, p.z, p.y, this.top)))) this.thru = false;
+    if (up && this.vy > 0 && !this.thru && !a.free(p.x, p.z, y)) {
       // 벽에 스치면 옆으로 밀려나며 오르고, 천장이면 멈춤
       const q = { x: p.x, y, z: p.z };
       if (a.shut(p.x, p.z, p.y, y) && !this.drift) {
@@ -161,7 +165,7 @@ export class High {
         mz = dz * k + (up ? 0 : mz * 0.35);
       }
     }
-    if (mx || mz) a.move(p, mx, mz, up && !this.drift ? this.top : p.y);
+    if ((mx || mz) && !this.thru) a.move(p, mx, mz, up && !this.drift ? this.top : p.y);
     const f = a.floor(p.x, p.z, p.y);
     if (f !== -Infinity) this.under = f;
     if (this.vy <= 0 && f !== -Infinity && y <= f) {
@@ -204,7 +208,8 @@ export class High {
   }
   /** 땅에 내려섬: 바로 걸을 수 있는 자리면 평소 걷기로, 아니면 가까운 빈자리로 비켜서서 */
   private ground(p: P) {
-    const q = this.a.spot(p.x, p.z, p.y, 3.2);
+    this.look = 0.25;
+    const q = this.a.spot(p.x, p.z, p.y, 2, true);
     if (!q) return; // 빈자리가 없으면 여기 규칙으로 계속 걸음 (막힌 마당 등)
     const d = Math.hypot(q[0] - p.x, q[2] - p.z);
     this.slip = d > 0.02 ? { x: p.x, y: p.y, z: p.z, to: q } : null;
@@ -227,6 +232,7 @@ export class High {
       a.w = sm(0, 0.12, this.t) * (1 - 0.35 * (1 - sm(0, 0.09, left)));
       a.dip = 0.2 * (1 - sm(0, 0.1, this.t));
       this.cam += (p.y - this.cam) * Math.min(1, dt * 16);
+      this.cam = Math.min(p.y + 0.3, Math.max(p.y - 0.6, this.cam)); // 빨리 떨어질 때도 화면 밖으로 안 벗어나게
       return;
     }
     this.down += dt;

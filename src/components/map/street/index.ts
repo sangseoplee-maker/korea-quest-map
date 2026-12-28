@@ -1368,6 +1368,7 @@ export class StreetWorld {
       [s.x, s.y, s.z] = [sx, sy, sz];
       return ok;
     },
+    alley: (x, z) => this.field.wall(x, z, false) < 1.1,
     bound: (x, z) => Math.abs(x) < this.h.hw - 2 && Math.abs(z) < this.h.hd - 2,
   });
   /** 높은 점프 (high.ts) */
@@ -1460,6 +1461,25 @@ export class StreetWorld {
         } else if (flat(px, pz, f)) return { x: px, y: f, z: pz, roof: true };
       }
     return null;
+  }
+  /** 높이 떠 있을 때 바로 아래 바닥에 비추는 동그라미 (내려설 곳이 보이게) */
+  private spotMark: THREE.Mesh | null = null;
+  private markSpot(p: { x: number; y: number; z: number }, F?: Flight | null) {
+    // 나는 동안: 내려가는 중이면 정한 자리에, 낮게 떠 있으면 바로 아래에
+    const h = this.high, S = F?.up ? (F.site ?? (F.agl < 70 ? { x: p.x, y: F.ground, z: p.z } : null)) : null;
+    const on = S ?? { x: p.x, y: h.under, z: p.z }, up = S || (h.on && h.fly) ? p.y - on.y : 0;
+    if (!this.spotMark) {
+      if (up < 1) return;
+      const m = new THREE.MeshBasicMaterial({ color: 0x0b0f16, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
+      this.spotMark = new THREE.Mesh(new THREE.CircleGeometry(0.42, 28).rotateX(-Math.PI / 2), m);
+      this.spotMark.renderOrder = 5;
+      this.scene.add(this.spotMark);
+    }
+    const o = this.spotMark, k = Math.min(1, Math.max(0, (up - 0.8) / 2.5));
+    o.visible = k > 0;
+    o.position.set(on.x, on.y + 0.04, on.z);
+    o.scale.setScalar(1 + up * 0.06);
+    (o.material as THREE.MeshBasicMaterial).opacity = 0.5 * k;
   }
   /** 막힌 자리에서 0.5m 안의 가장 가까운 트인 자리 */
   private nudge(x: number, z: number, bad: (x: number, z: number) => boolean): [number, number] | null {
@@ -1565,6 +1585,7 @@ export class StreetWorld {
       const c = Math.cos(p.face), s = Math.sin(p.face), q = me.hand;
       this.life.held = this.life.umbrella && !p.hide && !F ? [p.x + c * q.x + s * q.z, p.y + q.y - GRIP, p.z - s * q.x + c * q.z, p.face] : null;
     }
+    this.markSpot(p, F);
     this.market?.update(p.x, p.z, cam.position, p.camYaw, this.q);
     this.pickStep(p);
     this.coupons.update(t, dt, p.x, p.z, this.act?.id);

@@ -99,7 +99,10 @@ export class Flight {
       this.mode = "land";
       this.site = null;
       this.seek = 0;
-    } else if (!on && this.mode === "land") this.mode = "fly";
+    } else if (!on && this.mode === "land") {
+      this.mode = "fly";
+      this.site = null;
+    }
   }
   /** 떠 있는가 (내려선 뒤 마무리 몸짓 때는 아님) */
   get up() {
