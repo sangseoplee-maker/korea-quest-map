@@ -27,6 +27,7 @@ export const DIORAMA_PLACES = new Set([
   "bukchon",
   "inwangsan",
   "cheongun-library", // 청운문학도서관 (블렌더 glb + 기와 한 장씩)
+  "v-mmca", // 국립현대미술관 서울관 (블렌더 glb + 테라코타 타일·종친부 기와 한 장씩)
   "rainbow-fountain",
   "jabeolle",
   "seoul-dal",
@@ -177,6 +178,9 @@ export const DIORAMA_PLACES = new Set([
   "yongmeori",
   "soesokkak",
 ]);
+
+/** 동네 디오라마(lib/district.ts) 안에 있어도 카드에 '디오라마로 보기'를 같이 띄울 곳 — 나머지는 동네 디오라마 단추만 */
+export const DISTRICT_TOO = new Set(["v-mmca"]);
 
 /**
  * 지도(디오라마 보기)에는 놓지 않고 핀만 두는 장면 모형 — 거리·해변·벼랑을 줄여 꾸민 것이라
