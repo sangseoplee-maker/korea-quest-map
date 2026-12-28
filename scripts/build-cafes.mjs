@@ -115,7 +115,9 @@ const SCORE = { cafe: cafeScore, bakery: sweetScore("bakery", BAKERY_WORD), dess
 const ownName = (s) => nameKey(String(s).replace(/\s+\S*점$/, "")).replace(/^(카페|cafe)(?=.{2})|(?<=.{2})(카페|커피|cafe|coffee|베이커리)$/g, "");
 const isPick = (n, pick) => pick.names.some((w) => {
   const a = nameKey(n), b = nameKey(w);
-  return a === b || ownName(n) === ownName(w) || (a.startsWith(b) && b.length >= 2 && /^[가-힣a-z0-9]+점$/.test(a.slice(b.length)) && a.length - b.length <= (b.length > 2 ? 9 : 5));
+  // 긴 이름은 앞뒤에 동네·회사 이름이 붙어도 같은 집 ('런던베이글뮤지엄잠실', '행복한느림보이흥용과자점')
+  const long = b.length >= (b.startsWith("카페") ? 6 : 4) && (a.startsWith(b) || (b.length >= 5 && a.includes(b)));
+  return a === b || ownName(n) === ownName(w) || long || (a.startsWith(b) && b.length >= 2 && /^[가-힣a-z0-9]+점$/.test(a.slice(b.length)) && a.length - b.length <= (b.length > 2 ? 9 : 5));
 });
 const pickAreas = (p, pick) => AREAS.filter((a) => pick.areas.includes(a.id) && inBox(p, a.bbox)).map((a) => a.id);
 const pickOf = (n, p) => CAFE_PICKS.find((k) => isPick(n, k) && pickAreas(p, k).length);
