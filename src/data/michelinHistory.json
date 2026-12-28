@@ -98,7 +98,7 @@
     "권숙수": {"en":"Kwonsooksoo","cu":["한식","Korean"],"addr":"서울 강남구 압구정로80길 37"},
     "금돼지식당": {"en":"Geumdwaeji Sikdang","cu":["고기구이","Barbecue"]},
     "금산제면소": {"en":"Kumsan Noodle Factory","cu":["탄탄면","Dandan Noodles"]},
-    "기가스": {"en":"Gigas","cu":["지중해식","Mediterranean"],"addr":"서울 중구 퇴계로6가길 30"},
+    "기가스": {"en":"Gigas","cu":["지중해식","Mediterranean"],"addr":"서울 중구 퇴계로6가길 30","at":[37.556324,126.978048]},
     "기와강": {"en":"GiwaKang","cu":["코리안 컨템퍼러리","Korean Contemporary"],"addr":"서울 강남구 논현로152길 9"},
     "꼴라쥬": {"en":"Collage","cu":["프렌치 컨템퍼러리","French Contemporary"]},
     "꽃, 밥에피다": {"en":"A Flower Blossom on the Rice","cu":["한식","Korean"],"gu":"종로구"},
