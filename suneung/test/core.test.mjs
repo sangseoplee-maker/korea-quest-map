@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import * as C from '../app/js/core.js';
 import { scope, has } from '../app/js/data.js';
 
@@ -174,6 +175,18 @@ test('강의 대본: 5단계이고 길이가 알맞으며 기호가 남지 않�
 });
 // ── 미니테스트·실력 맞춤 테스트 ─────────
 const part = (s, g, sc = {}, seen = {}) => ({ s, meta: metas[s + g], sc, seen, used: new Set(), level: 3 });
+test('수학 해설: 모든 문항에 ‘왜 이렇게 풀까’가 있고 수식 표기가 깨지지 않는다', () => {
+  const katex = createRequire(import.meta.url)('../app/vendor/katex/katex.min.js'), seen = new Set(), bad = []; let n = 0;
+  for (const g of [1, 2, 3]) metas['math' + g].size.forEach((_, c) => {
+    const a = J(`a-math${g}-${c}.json`);
+    for (const y of a.I) {
+      if (y.st) continue; // 킬러 문항은 단계별 풀이가 따로 있다
+      n++; assert(y.gd != null); const t = a.S[y.gd]; assert(t.length >= 60 && /[가-힣]/.test(t));
+      for (const s of [t, a.S[y.sol], a.S[y.key], a.S[y.app]]) if (!seen.has(s)) { seen.add(s); assert.equal(s.split('$').length % 2, 1, s); if (/\\\\[a-z]/.test(s)) bad.push(s); for (const m of s.matchAll(/\$([^$]+)\$/g)) try { katex.renderToString(m[1], { throwOnError: true, strict: false }); } catch (e) { bad.push(m[1] + ' ' + e.message.slice(0, 80)); } }
+    }
+  });
+  assert.equal(n, 3530); assert.deepEqual(bad.slice(0, 5), []);
+});
 test('미니테스트: 과목·단원·유형·난도 조건을 지키고 고르게 나눈다', () => {
   for (let k = 0; k < 20; k++) {
     const r = C.rng(k + 1), S = ['kor', 'math', 'eng'].slice(0, 1 + (k % 3)), n = [5, 7, 10, 30][k % 4], lv = [[], [3], [2, 4], [1, 2, 3, 4, 5]][k % 4], L = C.composeMini(S.map((s) => part(s, 1 + (k % 3))), n, { lv, r });

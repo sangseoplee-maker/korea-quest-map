@@ -143,7 +143,8 @@ def write(s):
                 Q.append(o); y = dict(ans=x['ans'], sol=an(x['sol']), key=an(x['key']), app=an(x['app']), tip=an(x['tip']))
                 if 'ch' in x: y.update(why=an(x['why']), trap=an(x['trap']))
                 else: y['wr'] = [[v, an(w)] for v, w in x['wr']]
-                if x.get('hd'): y['hd'] = an(x['hd'])
+                for k in ('hd', 'gd'):
+                    if x.get(k): y[k] = an(x[k])
                 for k in ('st', 'rd', 'vo'):
                     if x.get(k): y[k] = an([[c for c in r if c] for r in x[k]])
                 if x.get('ck'): y['ck'] = an(x['ck'])

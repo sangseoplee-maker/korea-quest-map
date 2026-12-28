@@ -3,6 +3,7 @@
 rd(지문 풀이)의 줄: [구분, 글] 또는 [구분, 글, 소제목]. 한 칸짜리 [제목]은 (가)·(나)처럼 묶음의 이름이다.
 """
 import os, re
+from difflib import SequenceMatcher
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -124,7 +125,26 @@ def kor(X):
     return n
 
 
-FN = dict(eng=eng, kor=kor)
+def math(X):
+    """유형마다 ‘왜 이렇게 풀까’ 글(gd)을 붙인다. 글은 math_gd.txt: 물음에 맞는 정규식(?…)이 먼저, 없으면 ‘기억할 것’이 같거나 가장 비슷한 글"""
+    R, K, n = {}, {}, 0
+    for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'math_gd.txt'), encoding='utf8'):
+        if l[0] == '#': continue
+        t, k, g = l.rstrip('\n').split('\t')
+        if k[0] == '?': R.setdefault(t, []).append((re.compile(k[1:]), g))
+        else: K.setdefault(t, {})[k] = g
+    for x in X:
+        t = x['tpl'][2:]; z = f"{x['q']} ¦ {x['sol']}".replace('dfrac', 'frac')
+        for s in ('$', '\\mathrm', '\\displaystyle', '\\,', '\\;'): z = z.replace(s, '')
+        z = re.sub(r'\s+', ' ', z); k = re.sub(r'-?\d+', '#', x['key']); D = K.get(t, {}); g = next((g for r, g in R.get(t, []) if r.search(z)), None) or D.get(k)
+        if not g and D:
+            r, b = max((SequenceMatcher(None, a, k).ratio(), a) for a in D)
+            if r > .8: g = D[b]
+        if g: x['gd'] = g; n += 1
+    return n
+
+
+FN = dict(eng=eng, kor=kor, math=math)
 
 
 def run(s, X):

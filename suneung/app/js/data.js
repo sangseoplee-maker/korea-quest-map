@@ -47,7 +47,7 @@ export async function answer(s, g, i) {
   const m = await meta(s, g), [c, k] = place(m, i), f = await get(`a-${s}${g}-${c}`), o = f.I[k], S = f.S;
   const a = { ans: o.ans, sol: S[o.sol], key: S[o.key], app: S[o.app], tip: S[o.tip] };
   if (o.why) { a.why = un(S, o.why); a.trap = un(S, o.trap); } else a.wr = o.wr.map(([v, w]) => [v, S[w]]);
-  if (o.hd != null) a.hd = S[o.hd];
+  for (const key of ['hd', 'gd']) if (o[key] != null) a[key] = S[o[key]];
   for (const key of ['st', 'rd', 'vo', 'ck']) if (o[key]) a[key] = un(S, o[key]);
   return a;
 }
