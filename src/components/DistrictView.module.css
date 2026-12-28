@@ -158,3 +158,30 @@
   opacity: 0.7;
   pointer-events: none;
 }
+
+/* 깔끔 디자인: 밤에도 흰 판, 고른 것은 옅은 파랑 */
+:global(html[data-kqm-look="clean"]) .wrap {
+  color: #26262a;
+  --chip: #fff;
+  --line: #e8e8e9;
+  .pin {
+    font-weight: 500;
+    background: #fff;
+    color: #1f56bd;
+    border-color: #c9d8f6;
+  }
+  .range {
+    accent-color: #2c6be0;
+  }
+  &.dark .credit {
+    color: #e8eef8;
+  }
+  .btn[aria-pressed="true"] {
+    background: #e8effc;
+    color: #1f56bd;
+  }
+  .btn[aria-pressed="true"] span {
+    color: inherit;
+    mix-blend-mode: normal;
+  }
+}
