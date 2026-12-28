@@ -28,6 +28,17 @@ async function get(url, ms, step) {
   }
 }
 
+/** 인허가 자료는 파일이 행정안전부 사이트(file.localdata.go.kr)에 있음 → 그 쪽의 받기 주소를 찾아 받음 */
+async function localdata(url, pk, dir) {
+  const page = await (await get(url, 60000, "인허가 쪽")).text();
+  const bits = page.split("\n").filter((l) => /download|\.csv|\.zip|fetch\(|\$\.ajax|action=|<script[^>]+src/i.test(l)).map((l) => l.trim().slice(0, 300));
+  console.log(`${pk} ${url} (${page.length})`);
+  console.log(bits.slice(0, 60).join("\n"));
+  const e = new Error("인허가 쪽에서 받는 주소를 아직 모름");
+  e.links = [...new Set(page.match(/(?:href|src|action)=["'][^"']+["']/gi) ?? [])].slice(0, 60);
+  throw e;
+}
+
 async function once(pk, dir) {
   const page = await (await get(`https://www.data.go.kr/data/${pk}/fileData.do`, 60000, "자료 쪽")).text();
   const uddi = page.match(/fn_fileDataDown\('\d+',\s*'(uddi:[^']+)'/)?.[1];
@@ -35,6 +46,8 @@ async function once(pk, dir) {
     const e = new Error(`파일 id를 못 찾음 (쪽 크기 ${page.length})`);
     // 바깥 사이트로 이어지는 자료일 수 있어 어떤 링크가 있는지 남김
     e.links = [...new Set(page.match(/https?:\/\/[^"'\s<>]*(?:localdata|download|file)[^"'\s<>]*/gi) ?? [])].slice(0, 12);
+    const out = page.match(/https:\/\/file\.localdata\.go\.kr\/file\/[a-z0-9_]+\/info/i)?.[0];
+    if (out) return localdata(out, pk, dir);
     throw e;
   }
   const info = await (await get(`https://www.data.go.kr/tcs/dss/selectFileDataDownload.do?publicDataPk=${pk}&fileDetailSn=1&publicDataDetailPk=${uddi}`, 60000, "파일 정보")).json();
