@@ -62,7 +62,7 @@ export function lotOf(addr) {
 const COLS = { id: "상가업소번호", n: "상호명", br: "지점명", big: "상권업종대분류명", mid: "상권업종중분류명", kind: "상권업종소분류명", addr: "도로명주소", lon: "경도", lat: "위도" };
 
 /** 받아서 읽기 → Shops. nth 1부터는 지난 판(포털에 남아 있을 때) */
-export async function loadShops(areas, { dir, from, nth = 0, report = {} }) {
+export async function loadShops(areas, { dir, from, nth = 0, report = {}, also }) {
   const t0 = Date.now(), file = await openFile(SHOPS_PK, dir, { from, nth });
   Object.assign(report, { file: file.name, mb: Math.round(file.size / 1e6), got: Math.round((Date.now() - t0) / 1000), rows: 0, bad: 0, food: 0 });
   const rows = [];
@@ -85,7 +85,7 @@ export async function loadShops(areas, { dir, from, nth = 0, report = {} }) {
         report.bad++;
         continue;
       }
-      if (c[at.big] !== "음식") continue;
+      if (c[at.big] !== "음식" && !also?.test(c[at.kind])) continue; // also = 음식점 말고도 볼 업종 (빵·과자 소매 등)
       const p = { lat: +c[at.lat], lon: +c[at.lon] };
       if (!p.lat || !p.lon || !areas.some((a) => inBox(p, a.bbox, PAD))) continue;
       report.food++;

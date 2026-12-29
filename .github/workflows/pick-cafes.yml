@@ -1,0 +1,38 @@
+# 받은 카페·빵집 목록을 상가정보·OpenStreetMap에서 찾아 등록 이름을 로그에 적음 (손으로만 돌림, 아무것도 저장하지 않음)
+# 찾은 이름은 사람이 보고 src/data/cafePicks.mjs에 더함
+name: Pick cafes
+
+on:
+  workflow_dispatch:
+    inputs:
+      list:
+        description: "[[이름, 다른 이름…, 주소], …] JSON을 gzip → base64"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pick-cafes
+  cancel-in-progress: false
+
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/shops
+          key: shops-${{ github.run_id }}
+          restore-keys: shops-
+      - name: Find in the public shop register
+        env:
+          SHOPS_KEEP: /home/runner/shops
+        run: node scripts/pick-cafes.mjs
