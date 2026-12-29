@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - scripts/build-trails.mjs
+      - scripts/lib/trailTidy.mjs
       - src/data/trailNames.mjs
       - src/data/areas.json
       - .github/workflows/build-trails.yml

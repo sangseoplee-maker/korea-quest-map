@@ -2490,6 +2490,8 @@ export class SceneController {
       }
     }
     if (J?.done) this.leap = null;
+    // 높이 뛰었다 땅에 내려선 뒤: 평소 걷기로 넘어가도 팔·무릎이 걸음 자세로 다 풀릴 때까지 이어 셈 (안 하면 팔을 벌린 채 굳음)
+    if (H && !high && !H.on && H.easing && dt > 0) H.pose(dt, w.pos);
     w.moving += (moving - w.moving) * Math.min(1, dt * 8);
     this.edge(8);
     if (this.street) {
