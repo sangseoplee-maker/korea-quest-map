@@ -23,8 +23,8 @@
   },
   "restaurants": {
    "all": 4419,
-   "dish": 3453,
-   "unknown": 184
+   "dish": 3454,
+   "unknown": 183
   },
   "curated": {
    "all": 36,
@@ -43,7 +43,7 @@
   }
  },
  "byGroup": {
-  "korean": 5755,
+  "korean": 5756,
   "coffee": 1796,
   "japanese": 573,
   "bakery": 550,
@@ -111,7 +111,7 @@
   "vietnamese": 61,
   "mandu": 60,
   "burger": 59,
-  "chicken": 58,
+  "chicken": 59,
   "gelato": 57,
   "gimbap": 51,
   "pasta": 50,
