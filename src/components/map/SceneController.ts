@@ -2142,7 +2142,7 @@ export class SceneController {
     this.wake();
   }
 
-  /** 점프 단추·Space를 누름(on)·뗌. 짧게: 앞에 낮은 담·장애물이 있으면 뛰어넘고 없으면 그 자리에서 뜀. 두 번 이어 누르면 10m, 길게 누르면 30m까지 (street/high.ts) */
+  /** 점프 단추·Space를 누름(on)·뗌. 짧게: 앞에 낮은 담·장애물이 있으면 뛰어넘고 없으면 그 자리에서 뜀. 두 번 이어 누르면 15m, 길게 누르면 30m까지 (street/high.ts) */
   jump(on = true) {
     if (!on) {
       this.jumpHold = -1;
