@@ -1,14 +1,13 @@
 {
- "at": "2026-12-29T12:45:16.525Z",
+ "at": "2026-12-29T12:53:01.587Z",
  "file": {
-  "error": "상가정보를 못 받음: 자료 쪽: fetch failed (UND_ERR_CONNECT_TIMEOUT Connect Timeout Error (attempted address: www.data.go.kr:443, timeout: 10000ms))",
-  "file": "15083033_20260930.zip",
+  "file": "소상공인시장진흥공단_상가(상권)정보_20260930.zip",
   "mb": 349,
-  "got": 0,
+  "got": 37,
   "rows": 878336,
   "bad": 0,
   "food": 78467,
-  "took": 4,
+  "took": 43,
   "q": "202609"
  },
  "groups": {
