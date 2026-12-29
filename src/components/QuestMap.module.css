@@ -622,14 +622,14 @@
 .pins[data-top] .pinSmall .pinLabel {
   display: block;
 }
-.pins[data-top] .pinHead {
+.pins:is([data-top], [data-best]) .pinHead {
   width: 32px;
   height: 32px;
 }
-.pins[data-top] :is(.pinMich, .pinYt, .pinLegacy, .pinLocal, .pinHot) {
+.pins:is([data-top], [data-best]) :is(.pinMich, .pinYt, .pinLegacy, .pinLocal, .pinHot) {
   display: none;
 }
-.pins[data-top] .pinTop {
+.pins:is([data-top], [data-best]) .pinTop {
   font-size: 13px;
   padding: 2px 6px;
 }
@@ -4841,6 +4841,46 @@
   color: #ffd770;
 }
 
+/* 자체 종합평점 우수식당 목록: 점수 · 이름 · 왜 */
+.bestRows {
+  list-style: none;
+  margin: 10px 0 8px;
+  padding: 0;
+}
+.bestRows button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1.7em 1fr;
+  gap: 0 8px;
+  align-items: baseline;
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 1px solid var(--bd);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.bestRows li:last-child button {
+  border-bottom: 0;
+}
+.bestRows button > b:first-child {
+  font-size: var(--fs-lg);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: #8a5a00;
+}
+.night .bestRows button > b:first-child {
+  color: #ffd770;
+}
+.bestRows small {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-sm);
+  color: var(--mu);
+}
+
 /* 지도 위 '내 위치' 버튼: 오른쪽 아래 모서리 둥근 단추 (구글·네이버 지도처럼). 켜지면 파랑 */
 .myLoc {
   width: 44px;
@@ -5671,6 +5711,9 @@
   }
   .root .michLine {
     color: #a5473a;
+  }
+  .root .bestRows button > b:first-child {
+    color: var(--pickT);
   }
   .root .topTag {
     border-color: transparent;
