@@ -27,13 +27,13 @@
    "unknown": 184
   },
   "curated": {
-   "all": 33,
-   "dish": 31,
+   "all": 36,
+   "dish": 34,
    "unknown": 0
   },
   "cafes": {
-   "all": 1985,
-   "dish": 1985,
+   "all": 1984,
+   "dish": 1984,
    "unknown": 0
   },
   "bars": {
@@ -44,10 +44,10 @@
  },
  "byGroup": {
   "korean": 5755,
-  "coffee": 1789,
+  "coffee": 1788,
   "japanese": 573,
-  "bakery": 544,
-  "dessert": 410,
+  "bakery": 545,
+  "dessert": 412,
   "tavern": 357,
   "western": 330,
   "chinese": 314,
@@ -74,10 +74,10 @@
   "spanish": 3
  },
  "byDish": {
-  "coffee": 1753,
+  "coffee": 1752,
   "baekban": 950,
   "hoe": 766,
-  "bakery": 510,
+  "bakery": 511,
   "porkbbq": 394,
   "tavern": 357,
   "western": 301,
@@ -102,11 +102,11 @@
   "galchi": 81,
   "sundaeguk": 77,
   "tteokbokki": 77,
-  "cake": 74,
+  "cake": 75,
   "gukbap": 72,
   "tonkatsu": 70,
+  "dessert": 66,
   "gamjatang": 66,
-  "dessert": 65,
   "jokbal": 61,
   "vietnamese": 61,
   "mandu": 60,
