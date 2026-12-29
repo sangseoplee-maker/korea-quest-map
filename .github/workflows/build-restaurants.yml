@@ -10,6 +10,7 @@ on:
       - scripts/lib/shops.mjs
       - scripts/lib/foodRules.mjs
       - src/data/foodPicks.json
+      - src/data/bestPicks.json
       - scripts/romanize.mjs
       - scripts/lib/shopNames.mjs
       - src/data/restaurantNames.mjs
@@ -53,7 +54,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in public/restaurants.json scripts/restaurants-report.json scripts/translations.json; do if [ -e "$f" ]; then git add "$f"; fi; done
+          for f in public/restaurants.json scripts/restaurants-report.json scripts/translations.json public/best.json; do if [ -e "$f" ]; then git add "$f"; fi; done
           git add public/foodkinds.json scripts/foodkinds-report.json scripts/shops-kind.json
           if git diff --cached --quiet; then
             echo "변경 없음"

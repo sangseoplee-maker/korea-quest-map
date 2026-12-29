@@ -22,6 +22,7 @@ import { lookup, translateMissing, translatorName } from "./translate.mjs";
 import { fillNames } from "./lib/shopNames.mjs";
 import { CHAIN, NOT_FOOD } from "./lib/foodRules.mjs";
 import { closedIds, distM as metres, fillArea, foodPins, likeName, saveShopKinds, seenIds, SHOPS_SRC, tryShops } from "./lib/shops.mjs";
+import { bestNow, bestSource, saveBest } from "./best.mjs";
 import { PICK_NAMES, RESTAURANT_NAMES } from "../src/data/restaurantNames.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -161,7 +162,10 @@ async function main() {
   const cafes = JSON.parse(await readFile(join(ROOT, "public", "cafes.json"), "utf8").catch(() => '{"cafes":[]}')).cafes ?? [];
   const mine = [], others = [...pins, ...cafes.map((c) => ({ names: [c.n.ko], lat: c.lat, lon: c.lon }))], same = (names, p, r) => metres(p, r) < 150 && names.some((n) => likeName(n, r.n, metres(p, r) < 40));
   report.picks = { all: Object.keys(PICKS).length, osm: 0, added: 0, already: [], gone: [] };
+  const best = await bestSource(), asBest = new Set(best.shops), bestIds = new Set(best.pins); // 우수식당 표시를 붙일 핀 (번호가 바뀌거나 다른 자료의 핀이 대신 나와도 이어지게)
+  if (!shops) (await bestNow()).ids.forEach((id) => bestIds.add(id));
   for (const [id, name] of Object.entries(PICKS)) {
+    if (asBest.has(id)) bestIds.add(id.startsWith("rs-") ? id : `sh-${id}`);
     if (id.startsWith("rs-")) {
       const c = kept.find((c) => c.id === id);
       if (c) report.picks.osm++, (c.nm = PICK_NAMES[name]);
@@ -175,6 +179,7 @@ async function main() {
       continue;
     }
     const twin = kept.find((c) => same([c.n.ko], c, row));
+    if (asBest.has(id)) [twin, ...others.filter((x) => same(x.names, x, row))].forEach((x) => x?.id && bestIds.add(x.id));
     if (others.some((x) => same(x.names, x, row))) {
       if (twin) twin.pick = false;
       report.picks.already.push(name);
@@ -230,6 +235,8 @@ async function main() {
   report.sample = Object.fromEntries(AREAS.map((a) => [a.id, clean.filter((c) => c.area === a.id).slice(0, 15).map((c) => `${c.n.ko} / ${c.n.en ?? "-"}`)]));
   console.log(JSON.stringify(report, null, 1));
   await writeFile(OUT, JSON.stringify({ v: 1, updated: new Date().toISOString().slice(0, 10), src: `OpenStreetMap contributors (ODbL), ${SHOPS_SRC}`, restaurants: clean }));
+  const known = new Set([...clean, ...pins].map((c) => c.id));
+  await saveBest([...bestIds].filter((id) => known.has(id)), best.on);
   await writeFile(join(ROOT, "scripts", "restaurants-report.json"), JSON.stringify(report, null, 1));
 }
 

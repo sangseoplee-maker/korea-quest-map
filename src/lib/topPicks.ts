@@ -2,7 +2,8 @@ import type { Locale } from "./i18n";
 import { LEGACY_NAME, type LegacyKind } from "./legacy";
 
 /**
- * 지역 맛집 TOP 10 (👑)과 자체 종합평점 우수식당 (💎): 우리 지도에 이미 있는 공개 자료만으로 매긴 점수.
+ * 지역 맛집 TOP 10 (👑)과 종합평점 우수식당 (💎) 가운데 공개 자료로 고른 곳: 우리 지도에 이미 있는 자료만으로 매긴 점수.
+ * (우수식당에는 사용자가 고른 곳 lib/best.ts 도 더해짐)
  * 미쉐린·방문할 가치(백년가게·서울미래유산·서울미식 100선·디저트 50선·아시아 50 베스트)·유튜버 영상·
  * 현지인 추천 글·위키보야주 소개·지도 추천·한국관광공사 소개. 미쉐린은 여러 해 이어서 뽑힌 만큼 조금 더함.
  * Google 평점·리뷰 수는 쓰지 않음 (약관: 그 기준으로 우리 핀을 고르거나 저장하지 않음 — 구글 순위는 구글 패널 안에서만).
@@ -12,7 +13,7 @@ export interface TopMark {
   r: number; // 순위 1~10
   why: TopWhy[];
 }
-/** 자체 종합평점: BEST_FROM(70)점이 우수식당 문턱, 100점 만점 */
+/** 종합평점 우수식당: v는 목록 차례를 정하는 점수(화면에는 안 보임), 사용자가 고른 곳은 0 */
 export interface BestMark {
   v: number;
   why: TopWhy[];
@@ -52,7 +53,6 @@ export interface WvLite {
 const LEG_W: Record<LegacyKind, number> = { a50: 10, t100: 8, d50: 6, heri: 6, h100: 6, vj: 6, jhy: 5, jmo: 4 };
 const listed = (run?: { g?: number | null }[]) => (run ?? []).filter((y) => typeof y.g === "number").length; // 명단에 든 해의 수
 const BEST_MIN = 6; // 우수식당 문턱: 공공기관·미쉐린이 뽑았거나, 두 곳 넘는 자료에 실린 만큼의 점수
-export const BEST_FROM = 70;
 const MAX = 10;
 const MAX_CAFE = 3; // 맛집 순위라 카페·디저트는 10곳 중 3곳까지
 // 가게가 아닌 곳(먹자골목·커피거리·공원·시장)은 빼고, 이름이 카페·빵집이면 카페 몫으로 셈
@@ -118,7 +118,7 @@ function score(p: TopIn, wv: WvLite[]): [number, TopWhy[]] {
 /** 이름만으로도 카페·빵집인 곳 (요리 종류를 알면 그것이 먼저) */
 const isCafe = (p: TopIn) => p.cat === "cafe" || (!p.fk && CAFE_LIKE.test(p.nameKo));
 
-/** 지도 안 먹거리·카페 핀에 점수를 매겨 지역 TOP 10과 자체 종합평점 우수식당(식당만)을 고름 */
+/** 지도 안 먹거리·카페 핀에 점수를 매겨 지역 TOP 10과 우수식당(식당만)을 고름 */
 export function rankTop(pins: TopIn[], wv: WvLite[]): { top: Map<string, TopMark>; best: Map<string, BestMark> } {
   const eats = wv.filter((w) => w.k === "eat" || w.k === "drink");
   const cand = pins
@@ -139,16 +139,13 @@ export function rankTop(pins: TopIn[], wv: WvLite[]): { top: Map<string, TopMark
     if (seen.some((q) => twin(q, x.p))) continue;
     seen.push(x.p);
     const cafe = isCafe(x.p);
-    if (!cafe && x.s >= BEST_MIN) best.set(x.p.id, { v: points(x.s), why: x.why });
+    if (!cafe && x.s >= BEST_MIN) best.set(x.p.id, { v: x.s, why: x.why });
     if (top.size >= MAX || (cafe && cafes >= MAX_CAFE)) continue;
     if (cafe) cafes++;
     top.set(x.p.id, { r: top.size + 1, why: x.why });
   }
   return { top, best };
 }
-
-/** 모은 점수 → 100점 만점 (문턱이 70점, 자료가 겹칠수록 100점에 가까워짐) */
-const points = (s: number) => Math.min(99, Math.round(BEST_FROM + (100 - BEST_FROM) * (1 - Math.exp(-(s - BEST_MIN) / 9))));
 
 const WHY: Record<Exclude<TopWhy, LegacyKind>, Record<Locale, string>> = {
   star: { ko: "미쉐린 스타", en: "MICHELIN Star", zh: "米其林星级", ja: "ミシュランの星" },
@@ -171,6 +168,3 @@ export function topLine(area: string, r: number, l: Locale) {
     ja: `${area}グルメ TOP 10・${r}位`,
   }[l];
 }
-
-/** 카드 한 줄: "자체 종합평점 88점" */
-export const bestLine = (v: number, l: Locale) => ({ ko: `자체 종합평점 ${v}점`, en: `Our score ${v}/100`, zh: `本站综合评分 ${v}分`, ja: `独自の総合評価 ${v}点` })[l];

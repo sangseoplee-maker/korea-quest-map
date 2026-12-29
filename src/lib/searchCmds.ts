@@ -13,7 +13,7 @@ export interface SearchAct {
   panel?: "events" | "hot" | "report";
   gtop?: boolean; // 구글 평점 맛집 패널
   yt?: boolean; // 유튜버 맛집 목록 패널
-  best?: boolean; // 자체 종합평점 우수식당 목록 패널
+  best?: boolean; // 종합평점 우수식당 목록 패널
 }
 export interface SearchCmd {
   id: string;
@@ -34,9 +34,9 @@ export const SEARCH_CMDS: SearchCmd[] = [
     go: { cat: "food", sub: "top" },
   },
   {
-    id: "best", icon: "💎", words: W("(자체\\s?)?종합\\s?평점|자체\\s?평점|우수\\s?(식당|맛집)|평점\\s?(높은|좋은)\\s?(식당|맛집)|best\\s?(rated|scored)|our\\s?score|综合评分|综合評価|総合評価|優良店"),
-    label: { ko: "우수식당", en: "Best scored", zh: "综合评分", ja: "総合評価" },
-    act: { ko: "자체 종합평점 우수식당 보기", en: "Show the restaurants with our best scores", zh: "查看本站综合评分优秀餐厅", ja: "独自の総合評価が高い店を表示" },
+    id: "best", icon: "💎", words: W("(자체\\s?)?종합\\s?평점|자체\\s?평점|우수\\s?(식당|맛집)|평점\\s?(높은|좋은)\\s?(식당|맛집)|(best|top)[\\s-]?(rated|scored)|综合评分|综合評価|総合評価|優良店"),
+    label: { ko: "우수식당", en: "Top rated", zh: "综合评分", ja: "総合評価" },
+    act: { ko: "종합평점 우수식당 보기", en: "Show top-rated restaurants", zh: "查看综合评分优秀餐厅", ja: "総合評価の優良店を表示" },
     go: { cat: "food", sub: "best", best: true },
   },
   {

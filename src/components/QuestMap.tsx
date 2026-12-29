@@ -73,7 +73,8 @@ import { loadLocalPicks, localLine, srcName, type LocalPicks, type LocalPick } f
 import { loadYoutubers, ytPinId, ytUrl, creatorName, channelName, channelUrl, type Youtubers, type YtVideo, type YtSpot } from "@/lib/youtubers";
 import YoutuberPanel from "./YoutuberPanel";
 import type { TalkItem, TalkWorld } from "@/lib/streetTalk";
-import { bestLine, rankTop, topLine, whyName, type BestMark, type TopMark } from "@/lib/topPicks";
+import { rankTop, topLine, whyName, type BestMark, type TopMark } from "@/lib/topPicks";
+import { loadBest } from "@/lib/best";
 import BestPanel from "./BestPanel";
 import { loadWikivoyage, type WvItem } from "@/lib/wikivoyage";
 import { loadLegacy, legacyLine, LEGACY_ICON, LEGACY_NAME, LEGACY_ORDER, type LegacyData, type LegacyKind } from "@/lib/legacy";
@@ -168,7 +169,7 @@ type Sub = "market" | "mart" | "live" | "club" | "stage" | "mich" | "worth" | "l
 const SUBS: Record<Sub, { icon: string; test: RegExp }> = {
   market: { icon: "🧺", test: /시장|market|市场|市場/i },
   top: { icon: "👑", test: /$^/ }, // 지역 맛집 TOP 10: 공개 자료 점수로 매긴 10곳 (lib/topPicks, Google 평점 아님)
-  best: { icon: "💎", test: /$^/ }, // 자체 종합평점 우수식당: 같은 점수로 70점이 넘는 식당 모두
+  best: { icon: "💎", test: /$^/ }, // 종합평점 우수식당: 공개 자료 점수가 높은 곳 + 사용자가 고른 곳
   mich: { icon: "🎖️", test: /$^/ }, // 이름으로는 고르지 않음 (미쉐린 명단에 든 곳만)
   local: { icon: "🗣️", test: /$^/ }, // 현지인 추천: 커뮤니티·카페 글에서 고른 곳 (localpicks.json)
   yt: { icon: "📺", test: /$^/ }, // 유튜버 맛집: 유튜버 본인 채널 영상에 나온 곳 (youtubers.json)
@@ -247,7 +248,7 @@ interface Pin {
   yt?: { v: YtVideo[]; own: boolean }; // 유튜버 맛집: 나온 영상 (own = 그 목록으로 새로 만든 핀)
   fk?: string[]; // 요리 종류 (첫째가 주요리, lib/foodKind)
   top?: TopMark; // 지역 맛집 TOP 10 순위·이유
-  best?: BestMark; // 자체 종합평점 우수식당 점수·이유
+  best?: BestMark; // 종합평점 우수식당
   crowd?: { code: string; park: string }; // 한강공원 모이는 곳: 공원의 실시간 붐빔(서울시 도시데이터 코드)
   cvs?: { hours?: string; park: string }; // 한강공원 안 편의점
 }
@@ -406,7 +407,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     void loadWikivoyage().then((f) => setWvs(f.items.filter((w) => w.k === "eat" || w.k === "drink")));
   }, []);
   const [ytOpen, setYtOpen] = useState(false); // 유튜버 맛집 목록 패널
-  const [bestOpen, setBestOpen] = useState(false); // 자체 종합평점 우수식당 목록 패널
+  const [bestIds, setBestIds] = useState<Set<string>>(() => new Set()); // 사용자가 고른 우수식당 (best.json)
+  const [bestOpen, setBestOpen] = useState(false); // 종합평점 우수식당 목록 패널
   const [ytWho, setYtWho] = useState(""); // 고른 유튜버("" = 모두): 핀·목록을 같이 거름
   // 지도에 가게가 있는 유튜버만 칩으로
   const ytCreators = useMemo(() => Object.keys(yts.creators).filter((c) => yts.items.some((v) => v.area && v.v.some((x) => x.c === c))), [yts]);
@@ -890,10 +892,11 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       else if (q.cat === "shop" && !q.biz && (SOUVENIR_NAME.test(q.nameKo) || SOUVENIR_NAME.test(q.name))) q = { ...q, cat: "souvenir" };
       return q;
     });
-    // 지역 맛집 TOP 10 (👑)·자체 종합평점 우수식당 (💎): 지도 안 먹거리를 공개 자료 점수로 (Google 평점은 쓰지 않음)
+    // 지역 맛집 TOP 10 (👑)·종합평점 우수식당 (💎): 지도 안 먹거리를 공개 자료 점수로, 우수식당에는 사용자가 고른 곳도
     const { top, best } = rankTop(out, wvs.filter((w) => inBbox(w, area.bbox)));
+    for (const p of out) if (p.cat === "food" && !p.event && !p.biz && !p.street && !best.has(p.id) && (bestIds.has(p.id) || bestIds.has(p.id.replace(/^(lp|yt)-/, "")))) best.set(p.id, { v: 0, why: [] });
     return top.size || best.size ? out.map((p) => (top.has(p.id) || best.has(p.id) ? { ...p, top: top.get(p.id), best: best.get(p.id) } : p)) : out;
-  }, [areaPlaces, tour, events, shops, area.id, area.bbox, L, kplaces, liveV, souv, mich, legs, lps, yts, cafes, rests, bars, hg, wvs, fkinds]);
+  }, [areaPlaces, tour, events, shops, area.id, area.bbox, L, kplaces, liveV, souv, mich, legs, lps, yts, cafes, rests, bars, hg, wvs, fkinds, bestIds]);
   // ───────── 추천 코스 (id는 지역마다 달라서 지역을 바꾸면 자연히 꺼짐)
   const [kto, setKto] = useState<AnyCourse[]>([]);
   useEffect(() => {
@@ -935,7 +938,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       (sub ? (sub === "top" ? !!p.top : sub === "best" ? !!p.best : sub === "yt" ? !!p.yt && (!ytWho || p.yt.v.some((x) => x.c === ytWho)) && (cat !== "cafe" || p.cat === "cafe") : sub === "local" ? !!p.local : sub === "mich" ? !!p.mich : sub === "worth" ? !!(p.mich || p.legacy) && (cat !== "cafe" || p.cat === "cafe") : sub === "h100" || sub === "heri" || sub === "t100" || sub === "d50" || sub === "a50" || sub === "vj" || sub === "jhy" || sub === "jmo" ? !!p.legacy?.k.includes(sub) && (cat !== "cafe" || p.cat === "cafe") : p.sub === sub) : cat === "all" || (cat === "must" ? p.tier === 1 : cat === "market" ? p.sub === "market" || !!p.street : p.cat === cat || !!p.also?.includes(cat))),
     [cat, sub, ytWho],
   );
-  const bestList = useMemo(() => pins.filter((p) => p.best).sort((a, b) => b.best!.v - a.best!.v || b.best!.why.length - a.best!.why.length).map((p) => ({ id: p.id, name: p.name, fk: p.fk, best: p.best! })), [pins]);
+  const hasBest = useMemo(() => pins.some((p) => p.best), [pins]);
+  const bestList = useMemo(() => pins.filter((p) => p.best && (!kind || hasKind(p.fk, kind))).sort((a, b) => b.best!.v - a.best!.v || b.best!.why.length - a.best!.why.length || a.name.localeCompare(b.name, L)).map((p) => ({ id: p.id, name: p.name, fk: p.fk, best: p.best! })), [pins, kind, L]);
   const kindList = useMemo(() => (isEat(cat) ? pins.filter((p) => p.fk && inCat(p)).map((p) => p.fk!) : []), [pins, cat, inCat]);
   const visible = useMemo(() => {
     // 고른 칩에 드는 핀 → 요리 종류를 골랐으면 그 요리만 (칩의 곳 수는 요리로 거르기 전의 것으로)
@@ -1381,7 +1385,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     let cancel = false;
     /* eslint-disable-next-line react-hooks/set-state-in-effect -- 로딩 표시 */
     setLoading(true);
-    Promise.all([loadAreaData(area, areaPlaces), loadTourPlaces(area), getEvents(), publicMerchants(area.id), loadLiveVenues(), loadSouvenirs(), loadMichelin(), loadCafes(), loadHangang(), loadRestaurants(), loadLegacy(), loadLocalPicks(), loadYoutubers(), loadFoodKinds(), loadBars()]).then(([data, tp, ev, shop, lv, sv, mi, cf, hgp, rs, lg, lp, yt, fks, br]) => {
+    Promise.all([loadAreaData(area, areaPlaces), loadTourPlaces(area), getEvents(), publicMerchants(area.id), loadLiveVenues(), loadSouvenirs(), loadMichelin(), loadCafes(), loadHangang(), loadRestaurants(), loadLegacy(), loadLocalPicks(), loadYoutubers(), loadFoodKinds(), loadBars(), loadBest()]).then(([data, tp, ev, shop, lv, sv, mi, cf, hgp, rs, lg, lp, yt, fks, br, bst]) => {
       if (cancel || !ctrlRef.current) return;
       const here = (x: { area?: string | null; lat?: number; lon?: number }) => x.area === area.id || (x.lat != null && x.lon != null && inBbox(x as { lat: number; lon: number }, area.bbox));
       const pts: MapPoint[] = [
@@ -1439,6 +1443,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       setCafes(cf);
       setBars(br);
       setRests(rs);
+      setBestIds(bst);
       setFkinds(fks);
       setHg(hgp);
       setEvents(ev);
@@ -2929,7 +2934,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       )}
 
       {/* 관광지 핀 */}
-      <div className={s.pins} ref={pinsLayerRef} data-top={sub === "top" ? "" : undefined} data-best={sub === "best" ? "" : undefined} style={{ "--ls": settings.labelSize ?? 1 } as React.CSSProperties}>
+      <div className={s.pins} ref={pinsLayerRef} data-top={sub === "top" ? "" : undefined} style={{ "--ls": settings.labelSize ?? 1 } as React.CSSProperties}>
         {visible.map((p) => {
           const done = stamps.includes(p.id);
           return (
@@ -2955,7 +2960,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
                 )}
                 {p.mich && <span className={`${s.pinMich} ${p.mich.g ? "" : s.pinBib}`}>{michBadge(p.mich.g)}</span>}
                 {p.local && <span className={s.pinLocal}>🗣️</span>}
-                {sub === "best" && p.best ? <span className={s.pinTop}>{p.best.v}</span> : p.top && <span className={s.pinTop}>👑{p.top.r}</span>}
+                {p.top && <span className={s.pinTop}>👑{p.top.r}</span>}
+                {p.best && !p.local && <span className={s.pinBest}>💎</span>}
                 {p.yt && <span className={s.pinYt}>{ytIcon(p.yt.v)}</span>}
                 {p.legacy && <span className={s.pinLegacy}>{p.legacy.k.slice(0, 2).map((k) => LEGACY_ICON[k]).join("")}</span>}
                 {p.crowd && cityOn && (() => {
@@ -3234,7 +3240,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         {isEat(cat) && <FoodChips list={kindList} sel={kind} chip={cat} locale={L} onPick={(id) => setKind(id ? { cat, id } : null)} />}
         {SUB_OF[cat] && (
           <div className={`${s.hud} ${s.chips} ${s.subChips}`}>
-            {SUB_OF[cat]!.filter((k) => (!area.city || !SEOUL_ONLY_SUB.has(k)) && (area.city === "jeju" || !JEJU_ONLY_SUB.has(k))).filter((k) => k !== "best" || bestList.length > 0).map((k) => (
+            {SUB_OF[cat]!.filter((k) => (!area.city || !SEOUL_ONLY_SUB.has(k)) && (area.city === "jeju" || !JEJU_ONLY_SUB.has(k))).filter((k) => k !== "best" || hasBest).map((k) => (
               <button key={k} className={sub === k ? s.on : ""} onClick={() => setSub(sub === k ? null : k)}>
                 {SUBS[k].icon} {t(SUB_LABEL[k])}
               </button>
@@ -3912,9 +3918,14 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
               {app.openInfo && <button onClick={() => app.openInfo!(pinPlace(sel))}>{APP_LINK[L].info}</button>}
             </div>
           )}
-          {(sel.top || sel.best) && (
+          {sel.best && (
             <p className={s.topLine}>
-              {sel.top && <span className={s.topTag}>👑 {topLine(area.name[L], sel.top.r, L)}</span>} {sel.best && <span className={s.topTag}>💎 {bestLine(sel.best.v, L)}</span>} {(sel.best ?? sel.top)!.why.map((w) => whyName(w, L)).join(" · ")}
+              <span className={s.topTag}>💎 {t("subBest")}</span> {!sel.top && sel.best.why.map((w) => whyName(w, L)).join(" · ")}
+            </p>
+          )}
+          {sel.top && (
+            <p className={s.topLine}>
+              <span className={s.topTag}>👑 {topLine(area.name[L], sel.top.r, L)}</span> {sel.top.why.map((w) => whyName(w, L)).join(" · ")}
               <small className={s.topSrc}>{t("topSrc")}</small>
             </p>
           )}
@@ -4180,7 +4191,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           locale={L}
           areaName={area.name[L]}
           list={bestList}
-          T={{ title: t("subBest"), note: t("bestNote"), close: t("close") }}
+          T={{ title: t("subBest"), note: `${t("bestNote")}${bestIds.size ? ` ${t("bestPickNote")}` : ""}`, close: t("close") }}
           onGo={(id) => {
             const p = pins.find((x) => x.id === id);
             if (p) pick(p);

@@ -622,14 +622,14 @@
 .pins[data-top] .pinSmall .pinLabel {
   display: block;
 }
-.pins:is([data-top], [data-best]) .pinHead {
+.pins[data-top] .pinHead {
   width: 32px;
   height: 32px;
 }
-.pins:is([data-top], [data-best]) :is(.pinMich, .pinYt, .pinLegacy, .pinLocal, .pinHot) {
+.pins[data-top] :is(.pinMich, .pinYt, .pinLegacy, .pinLocal, .pinBest, .pinHot) {
   display: none;
 }
-.pins:is([data-top], [data-best]) .pinTop {
+.pins[data-top] .pinTop {
   font-size: 13px;
   padding: 2px 6px;
 }
@@ -4218,6 +4218,20 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
   pointer-events: none;
 }
+/* 종합평점 우수식당 💎 */
+.pinBest {
+  position: absolute;
+  left: -9px;
+  bottom: -8px;
+  padding: 0 1px;
+  border-radius: var(--r-pill);
+  background: #fff;
+  border: 1px solid #8fb4ee;
+  font-size: 9px;
+  line-height: 1.3;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+}
 .localBox {
   margin: 6px 0 4px;
 }
@@ -4841,7 +4855,7 @@
   color: #ffd770;
 }
 
-/* 자체 종합평점 우수식당 목록: 점수 · 이름 · 왜 */
+/* 종합평점 우수식당 목록: 이름 · 요리 · 왜 */
 .bestRows {
   list-style: none;
   margin: 10px 0 8px;
@@ -4849,10 +4863,7 @@
 }
 .bestRows button {
   width: 100%;
-  display: grid;
-  grid-template-columns: 1.7em 1fr;
-  gap: 0 8px;
-  align-items: baseline;
+  display: block;
   padding: 9px 0;
   border: 0;
   border-bottom: 1px solid var(--bd);
@@ -4864,15 +4875,6 @@
 }
 .bestRows li:last-child button {
   border-bottom: 0;
-}
-.bestRows button > b:first-child {
-  font-size: var(--fs-lg);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  color: #8a5a00;
-}
-.night .bestRows button > b:first-child {
-  color: #ffd770;
 }
 .bestRows small {
   display: block;
@@ -5711,9 +5713,6 @@
   }
   .root .michLine {
     color: #a5473a;
-  }
-  .root .bestRows button > b:first-child {
-    color: var(--pickT);
   }
   .root .topTag {
     border-color: transparent;
