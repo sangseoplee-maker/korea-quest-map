@@ -203,6 +203,7 @@ async function main() {
         (report.picks.at ??= []).push(`${pick.names[0]} ${id} 번지 차이 ${p.off}`);
         continue;
       }
+      (report.picks.at ??= []).push(`${pick.names[0]} 자리 못 찾음 (그 길의 번호: ${[...shops.doors.keys()].filter((r) => r.startsWith(pick.at.replace(/ [\d-]+$/, " "))).map((r) => r.split(" ").pop()).sort((a, b) => parseInt(a) - parseInt(b)).join(" ")})`);
     }
     if (had) report.picks.already++;
     else if (!good.length) (rows.length ? report.picks.other : report.picks.none).push(pick.names[0] + (rows.length ? ` [${rows[0].kind}]` : maybe(pick)));

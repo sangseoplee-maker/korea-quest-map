@@ -23,6 +23,9 @@ const RAW = `
 라끌레|La Clé Jazz Club|La Clé 爵士俱乐部|ラ・クレ ジャズクラブ
 전통다원|Traditional Tea House (Jeontong Dawon)|传统茶院|伝統茶院
 스탠다드브레드|Standard Bread|Standard Bread 面包|スタンダードブレッド
+아벡쉐리|Avec Cheri|Avec Cheri|アベックシェリ
+연남허니밀크|Yeonnam Honey Milk|延南 Honey Milk|延南ハニーミルク
+페로몬|Pheromone|Pheromone 甜品|フェロモン
 밀스|Mils|Mils 面包|ミルス
 올웨이즈어거스트|Always August|Always August 咖啡|オールウェイズオーガスト
 크레뮤러빙클럽|Cremeux Loving Club|Cremeux Loving Club|クレミューラビングクラブ

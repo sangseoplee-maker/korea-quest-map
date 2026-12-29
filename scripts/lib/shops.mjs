@@ -116,13 +116,19 @@ export class Shops {
       if (r.road) put(this.roads, r.road, r);
     }
   }
-  /** 도로명 주소의 자리: 같은 건물, 없으면 같은 길에서 번호가 4 안인 옆 건물 (건물 번호 2 = 길로 20m) */
+  /** 도로명 주소의 자리: 같은 건물, 없으면 같은 길에서 번호가 4 안인 옆 건물 (건물 번호 2 = 길로 20m), 그것도 없으면 앞뒤 번호 사이를 번호대로 나눈 자리 */
   door(addr) {
     const road = roadOf(addr), hit = this.doors?.get(road);
     if (hit) return { ...hit, off: 0 };
     const cut = (r) => [r.replace(/ [\d-]+$/, ""), +(r.match(/ (\d+)(?:-\d+)?$/)?.[1] ?? NaN)], [st, no] = cut(road);
     const side = [...(this.doors ?? [])].map(([r, p]) => ({ p, r: cut(r) })).filter((x) => x.r[0] === st).map((x) => ({ ...x.p, off: Math.abs(x.r[1] - no) + ((x.r[1] - no) % 2 ? 0.5 : 0) })).sort((a, b) => a.off - b.off)[0];
-    return side && side.off <= 4 ? side : null;
+    if (side && side.off <= 4) return side;
+    const all = [...(this.doors ?? [])].map(([r, p]) => ({ ...p, no: cut(r)[1], st: cut(r)[0] })).filter((x) => x.st === st && Math.abs(x.no - no) <= 14).sort((a, b) => Math.abs(a.no - no) - Math.abs(b.no - no));
+    // 되도록 같은 쪽(홀·짝) 번호끼리
+    const pick = (f) => all.find((x) => f(x) && !((x.no - no) % 2)) ?? all.find(f), a = pick((x) => x.no < no), b = pick((x) => x.no > no);
+    if (!a || !b) return null;
+    const t = (no - a.no) / (b.no - a.no);
+    return { lat: +(a.lat + (b.lat - a.lat) * t).toFixed(6), lon: +(a.lon + (b.lon - a.lon) * t).toFixed(6), off: `${a.no}~${b.no} 사이` };
   }
   near(p, m) {
     const out = [], a = Math.floor(p.lat / CELL), b = Math.floor(p.lon / CELL);
