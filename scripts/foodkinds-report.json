@@ -1,9 +1,9 @@
 {
- "borrowed": 111,
+ "borrowed": 110,
  "bySource": {
   "tour": {
    "all": 2193,
-   "dish": 2008,
+   "dish": 2009,
    "unknown": 1
   },
   "michelin": {
@@ -48,7 +48,7 @@
   "japanese": 573,
   "bakery": 545,
   "dessert": 412,
-  "tavern": 357,
+  "tavern": 356,
   "western": 330,
   "chinese": 314,
   "beer": 271,
@@ -79,7 +79,7 @@
   "hoe": 766,
   "bakery": 511,
   "porkbbq": 394,
-  "tavern": 357,
+  "tavern": 356,
   "western": 301,
   "korean": 256,
   "kalguksu": 185,
