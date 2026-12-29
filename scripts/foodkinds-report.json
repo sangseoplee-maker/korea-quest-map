@@ -3,7 +3,7 @@
  "bySource": {
   "tour": {
    "all": 2194,
-   "dish": 2007,
+   "dish": 2008,
    "unknown": 1
   },
   "michelin": {
@@ -18,8 +18,8 @@
   },
   "youtubers": {
    "all": 556,
-   "dish": 343,
-   "unknown": 104
+   "dish": 342,
+   "unknown": 105
   },
   "restaurants": {
    "all": 3292,
@@ -43,7 +43,7 @@
   }
  },
  "byGroup": {
-  "korean": 5106,
+  "korean": 5105,
   "coffee": 1788,
   "bakery": 544,
   "dessert": 409,
@@ -80,7 +80,7 @@
   "bakery": 510,
   "tavern": 345,
   "porkbbq": 266,
-  "korean": 244,
+  "korean": 243,
   "western": 202,
   "kalguksu": 173,
   "guksu": 156,
