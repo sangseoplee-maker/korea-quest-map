@@ -166,6 +166,7 @@ details summary::after{content:"";width:9px;height:9px;border:solid currentColor
 #prt{position:fixed;inset:0;z-index:40;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 #prt .qtop{grid-template-columns:44px minmax(0,1fr)}#prt .qin{gap:20px}#prt .qtop small{padding-right:8px}#prt .seg+.note{margin-top:8px}
 .mk2{display:grid;gap:8px}
+#prt .qbody{overflow-x:hidden}
 .prt-v{--z:.158;margin-inline:calc(50% - 50vw);background:var(--field)}.prt-v>.note{padding:0 16px 14px;max-width:760px;margin:0 auto}
 .prt-v.wait{display:grid;align-content:center;justify-items:center;gap:14px;min-height:400px;padding:16px;text-align:center}
 .prt-bar{width:min(240px,70%);height:8px;border-radius:4px;background:var(--line);overflow:hidden}.prt-bar i{display:block;height:100%;background:var(--pen);transform-origin:0 0;transform:scaleX(0);transition:transform .3s var(--out)}
