@@ -1,13 +1,13 @@
 {
- "at": "2026-12-22T01:00:14.991Z",
- "osm": "오류: 504 https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+ "at": "2026-12-29T02:05:10.260Z",
+ "osm": "117개 받음",
  "curated": {
-  "smss-tourplaza": "osm",
-  "smss-cityhall": "osm",
-  "smss-myeongdong": "osm",
-  "kcdf-shop": "osm"
+  "smss-tourplaza": "osm n11802625754",
+  "smss-cityhall": "osm n12234253836",
+  "smss-myeongdong": "osm n4416261498",
+  "kcdf-shop": "osm w468931596"
  },
- "kept": 46,
+ "kept": 75,
  "byArea": {
   "gyeongbok": 21,
   "jongno": 4,
@@ -68,7 +68,33 @@
   "gyeongpo": 1,
   "anmok": 0,
   "gangneung": 0,
-  "jeongdongjin": 0
+  "jeongdongjin": 0,
+  "jeju-oldtown": 26,
+  "iho": 1,
+  "aewol": 0,
+  "hyeopjae": 0,
+  "sinchang": 0,
+  "suwolbong": 0,
+  "jeoji": 0,
+  "osulloc": 0,
+  "bangju": 0,
+  "sanbang": 0,
+  "songaksan": 0,
+  "jungmun": 0,
+  "hallasan": 0,
+  "seogwipo": 1,
+  "soesokkak": 0,
+  "namwon": 0,
+  "pyoseon": 0,
+  "seongeup": 0,
+  "seopjikoji": 0,
+  "seongsan": 0,
+  "udo": 0,
+  "sehwa": 0,
+  "woljeong": 1,
+  "bijarim": 0,
+  "jeolmul": 0,
+  "hamdeok": 0
  },
  "sample": {
   "gyeongbok": [
@@ -188,6 +214,64 @@
   ],
   "anmok": [],
   "gangneung": [],
-  "jeongdongjin": []
+  "jeongdongjin": [],
+  "jeju-oldtown": [
+   "영구종합상사",
+   "Seommul",
+   "토트",
+   "플레이웍스",
+   "제주애퐁당",
+   "플라네하우스",
+   "지토의숲",
+   "양키캔들",
+   "제주사랑",
+   "Jeju Avia",
+   "?",
+   "Little girl",
+   "아꼬미상점",
+   "Gopang goods store",
+   "ToeBox",
+   "아트박스",
+   "TANGER:B",
+   "코루코루",
+   "우디버디",
+   "쥬데마르카",
+   "witCider",
+   "strong berry",
+   "제일토산품직매장",
+   "성마을라자정",
+   "마음세탁소"
+  ],
+  "iho": [
+   "탠저비 도두점"
+  ],
+  "aewol": [],
+  "hyeopjae": [],
+  "sinchang": [],
+  "suwolbong": [],
+  "jeoji": [],
+  "osulloc": [],
+  "bangju": [],
+  "sanbang": [],
+  "songaksan": [],
+  "jungmun": [],
+  "hallasan": [],
+  "seogwipo": [
+   "제주올레"
+  ],
+  "soesokkak": [],
+  "namwon": [],
+  "pyoseon": [],
+  "seongeup": [],
+  "seopjikoji": [],
+  "seongsan": [],
+  "udo": [],
+  "sehwa": [],
+  "woljeong": [
+   "Olle Farmers Jeju Souvenirs Shop"
+  ],
+  "bijarim": [],
+  "jeolmul": [],
+  "hamdeok": []
  }
 }
