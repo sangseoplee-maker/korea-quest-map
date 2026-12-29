@@ -11,6 +11,105 @@ import { romanize } from "../romanize.mjs";
 
 // 한국어|영어|중국어|일본어. 끝에 $가 붙은 말은 낱말 끝에서만 (한 글자 말이 이름 가운데서 잘못 걸리지 않게)
 const WORDS = `
+약국$|Pharmacy|药店|薬局
+편의점|Convenience Store|便利店|コンビニ
+미용실$|Hair Salon|美发店|美容室
+헤어샵|Hair Shop|美发店|ヘアサロン
+헤어$|Hair|美发|ヘア
+헤어살롱|Hair Salon|美发沙龙|ヘアサロン
+이발관$|Barber|理发店|理髪店
+이용원$|Barber|理发店|理髪店
+바버샵|Barber Shop|理发店|バーバーショップ
+네일$|Nail|美甲|ネイル
+네일샵|Nail Shop|美甲店|ネイルサロン
+안경$|Optician|眼镜店|メガネ
+안경원$|Optician|眼镜店|メガネ店
+세탁소$|Laundry|洗衣店|クリーニング
+빨래방$|Laundromat|自助洗衣|コインランドリー
+크리닝$|Cleaners|洗衣店|クリーニング
+부동산$|Real Estate|房产中介|不動産
+공인중개사사무소$|Real Estate|房产中介|不動産
+공인중개사$|Real Estate|房产中介|不動産
+치과의원$|Dental Clinic|牙科诊所|歯科医院
+치과$|Dental Clinic|牙科|歯科
+한의원$|Korean Medicine Clinic|韩医院|韓医院
+피부과의원$|Dermatology Clinic|皮肤科诊所|皮膚科医院
+피부과$|Dermatology|皮肤科|皮膚科
+성형외과의원$|Plastic Surgery|整形外科|美容外科
+성형외과$|Plastic Surgery|整形外科|美容外科
+이비인후과의원$|ENT Clinic|耳鼻喉科|耳鼻咽喉科
+이비인후과$|ENT Clinic|耳鼻喉科|耳鼻咽喉科
+정형외과의원$|Orthopedics|骨科诊所|整形外科
+정형외과$|Orthopedics|骨科|整形外科
+소아청소년과의원$|Pediatrics|儿科诊所|小児科
+소아청소년과$|Pediatrics|儿科|小児科
+산부인과$|Women's Clinic|妇产科|産婦人科
+안과의원$|Eye Clinic|眼科诊所|眼科医院
+안과$|Eye Clinic|眼科|眼科
+내과의원$|Internal Medicine|内科诊所|内科医院
+내과$|Internal Medicine|内科|内科
+가정의학과의원$|Family Clinic|家庭医学诊所|家庭医学科
+의원$|Clinic|诊所|医院
+동물병원$|Animal Hospital|动物医院|動物病院
+병원$|Hospital|医院|病院
+은행$|Bank|银行|銀行
+새마을금고$|MG Bank|新村金库|セマウル金庫
+환전소$|Money Exchange|货币兑换|両替所
+환전$|Money Exchange|货币兑换|両替
+우체국$|Post Office|邮局|郵便局
+마트$|Mart|超市|マート
+슈퍼마켓$|Supermarket|超市|スーパー
+슈퍼$|Supermarket|小超市|スーパー
+할인마트|Discount Mart|折扣超市|ディスカウントマート
+서점$|Books|书店|書店
+책방$|Bookshop|书店|本屋
+문고$|Books|书店|文庫
+문구$|Stationery|文具店|文具
+문방구$|Stationery|文具店|文房具
+꽃집$|Florist|花店|花屋
+플라워|Flower|花艺|フラワー
+화원$|Florist|花店|花屋
+화랑$|Gallery|画廊|画廊
+한복대여|Hanbok Rental|韩服租赁|韓服レンタル
+한복|Hanbok|韩服|韓服
+사진관$|Photo Studio|照相馆|写真館
+노래방$|Karaoke|练歌房|カラオケ
+노래연습장$|Karaoke|练歌房|カラオケ
+피씨방$|PC Bang|网吧|ネットカフェ
+학원$|Academy|补习班|塾
+어학원$|Language School|语言学院|語学院
+태권도$|Taekwondo|跆拳道|テコンドー
+필라테스|Pilates|普拉提|ピラティス
+요가|Yoga|瑜伽|ヨガ
+철물$|Hardware|五金店|金物店
+철물점$|Hardware|五金店|金物店
+정육점$|Butcher|肉铺|精肉店
+축산$|Butcher|肉铺|精肉店
+청과$|Fruit Shop|水果店|青果
+과일$|Fruit|水果|果物
+건어물$|Dried Seafood|干海产|乾物
+게스트하우스|Guesthouse|民宿|ゲストハウス
+호스텔|Hostel|青年旅舍|ホステル
+모텔|Motel|汽车旅馆|モーテル
+펜션|Pension|度假屋|ペンション
+레지던스|Residence|公寓酒店|レジデンス
+굿즈|Goods|周边|グッズ
+플래그쉽|Flagship|旗舰店|フラッグシップ
+플래그십|Flagship|旗舰店|フラッグシップ
+스토어즈|Stores|商店|ストアーズ
+쥬얼리|Jewelry|珠宝|ジュエリー
+주얼리|Jewelry|珠宝|ジュエリー
+금은방$|Jewelers|金银首饰店|貴金属店
+수선$|Alterations|改衣店|お直し
+소품샵|Gift Shop|杂货店|雑貨店
+기념품|Souvenirs|纪念品|お土産
+화장품|Cosmetics|化妆品|化粧品
+인쇄$|Printing|印刷|印刷
+상회$|Store|商会|商会
+전자$|Electronics|电子|電子
+여행사$|Travel Agency|旅行社|旅行社
+빌딩|Building|大厦|ビル
+센터|Center|中心|センター
 카페|Cafe|咖啡馆|カフェ
 까페|Cafe|咖啡馆|カフェ
 커피숍|Coffee Shop|咖啡店|コーヒーショップ
@@ -642,6 +741,70 @@ const PLACES = `
 
 // 이름난 집의 실제 상호 (중국어 칸이 비면 영어 그대로, 일본어 칸이 비면 소리대로)
 const BRANDS = `
+이마트24|emart24
+이마트|Emart
+올리브영|Olive Young
+다이소|Daiso|Daiso|ダイソー
+우리은행|Woori Bank|友利银行|ウリィ銀行
+국민은행|KB Kookmin Bank|国民银行|国民銀行
+신한은행|Shinhan Bank|新韩银行|新韓銀行
+하나은행|Hana Bank|韩亚银行|ハナ銀行
+기업은행|IBK Bank|企业银行|企業銀行
+농협은행|NH Bank|农协银行|農協銀行
+부산은행|BNK Busan Bank|釜山银行|釜山銀行
+제주은행|Jeju Bank|济州银行|済州銀行
+세븐일레븐|7-Eleven|7-Eleven|セブンイレブン
+지에스25|GS25
+씨유|CU
+스타벅스|Starbucks|星巴克|スターバックス
+투썸플레이스|A Twosome Place
+이디야커피|EDIYA Coffee
+이디야|EDIYA
+메가커피|MEGA Coffee
+메가엠지씨커피|MEGA MGC Coffee
+컴포즈커피|Compose Coffee
+빽다방|Paik's Coffee
+할리스|Hollys
+엔제리너스|Angel-in-us
+커피빈|The Coffee Bean
+탐앤탐스|Tom N Toms
+폴바셋|Paul Bassett
+공차|Gong cha|贡茶|ゴンチャ
+설빙|Sulbing|雪冰|ソルビン
+파리바게트|Paris Baguette
+뚜레쥬르|Tous Les Jours
+배스킨라빈스|Baskin Robbins
+던킨도너츠|Dunkin'
+던킨|Dunkin'
+롯데리아|Lotteria
+버거킹|Burger King|汉堡王|バーガーキング
+맘스터치|Mom's Touch
+써브웨이|Subway
+서브웨이|Subway
+교촌치킨|Kyochon Chicken|桥村炸鸡|キョチョンチキン
+비비큐|BBQ Chicken
+본죽|Bonjuk|本粥|ボンジュク
+한솥도시락|Hansot
+이삭토스트|Isaac Toast
+온누리약국|Onnuri Pharmacy|Onnuri药店|オンヌリ薬局
+다비치안경|Davich Optical
+홈플러스|Homeplus
+롯데마트|Lotte Mart|乐天超市|ロッテマート
+하이마트|Hi-Mart
+노브랜드|No Brand
+유니클로|Uniqlo|优衣库|ユニクロ
+무신사|Musinsa
+아트박스|ARTBOX
+교보문고|Kyobo Book Centre
+영풍문고|Youngpoong Books
+알라딘|Aladin
+메가박스|Megabox
+롯데시네마|Lotte Cinema
+이니스프리|Innisfree
+에뛰드하우스|Etude House
+미샤|Missha
+토니모리|TONYMOLY
+스카이파크|Skypark
 바참|Bar Cham|Bar Cham|バーチャム
 OB베어|OB Bear|OB Bear|OBベア
 코블러|Cobbler
