@@ -6,6 +6,7 @@ import * as quiz from './quiz.js';
 import * as goal from './goal.js';
 import * as skins from './skins.js';
 import * as pool from './pool.js';
+import * as paper from './paper.js';
 
 const names = views.TABS.map(([k]) => k);
 let tab = 'today';
@@ -28,16 +29,17 @@ function paint() {
 }
 views.onRepaint(paint);
 quiz.onClose(paint);
+paper.onClose(paint);
 quiz.onPlanned(goal.finishBlock);
 views.onTab((x) => actions.tab({ x }));
-const actions = { ...views.actions, ...goal.actions, ...quiz.actions, tab: (d) => { tab = d.x; history.replaceState(null, '', `#${tab}`); paint(); scrollTo(0, 0); $('#view').focus({ preventScroll: true }); } };
+const actions = { ...views.actions, ...goal.actions, ...quiz.actions, ...paper.actions, tab: (d) => { tab = d.x; history.replaceState(null, '', `#${tab}`); paint(); scrollTo(0, 0); $('#view').focus({ preventScroll: true }); } };
 addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const f = actions[b.dataset.a]; if (f) { e.preventDefault(); Promise.resolve(f(b.dataset, b)).catch((x) => { console.error(x); toast('문제가 생겼어요. 다시 눌러 주세요.'); }); } });
-addEventListener('change', (e) => { const el = e.target; if (el.dataset?.c) views.change(el); if (el.dataset?.p) goal.change(el); if (el.dataset?.aIn) quiz.inputs[el.dataset.aIn]?.(el); });
-addEventListener('input', (e) => { if (e.target.id === 'cq') views.setCardQuery(e.target.value); if (e.target.dataset?.gi) goal.input(e.target); quiz.typing(e.target); });
+addEventListener('change', (e) => { const el = e.target; if (el.dataset?.c) views.change(el); if (el.dataset?.p) goal.change(el); if (el.dataset?.aIn) (quiz.inputs[el.dataset.aIn] || paper.inputs[el.dataset.aIn])?.(el); });
+addEventListener('input', (e) => { if (e.target.id === 'cq') views.setCardQuery(e.target.value); if (e.target.dataset?.gi) goal.input(e.target); if (e.target.dataset?.prt) paper.input(e.target); quiz.typing(e.target); });
 addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.id === 'sa') { e.preventDefault(); if (quiz.live()?.k !== 'm' && !quiz.live()?.hold) quiz.grade(); }
   if (/^Arrow/.test(e.key) && e.target.getAttribute?.('role') === 'radio') { const g = [...e.target.closest('[role=radiogroup]').querySelectorAll('[role=radio]')], i = g.indexOf(e.target) + (/Right|Down/.test(e.key) ? 1 : -1); e.preventDefault(); g[(i + g.length) % g.length].focus(); }
-  if (e.key === 'Escape' && quiz.live() && !$('#dlg').open) quiz.leave();
+  if (e.key === 'Escape' && !$('#dlg').open) { if (quiz.live()) quiz.leave(); else if (paper.live()) paper.close(); }
 });
 addEventListener('hashchange', () => { route(); paint(); });
 $('#dlg').addEventListener('click', (e) => { if (e.target.id === 'dlg') e.target.close(''); });

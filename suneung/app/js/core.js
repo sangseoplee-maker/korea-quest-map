@@ -40,7 +40,9 @@ export const addDays = (n, d = new Date()) => dayKey(new Date(d.getFullYear(), d
 export const weekKey = (d = new Date()) => addDays(-((d.getDay() + 6) % 7), d);
 
 // ── 상태 ─────────────────────────────
-export const blankGrade = () => ({ rec: [], seen: {}, rev: {}, lvl: {}, cur: {}, mocks: [], irt: [], xp: {}, duel: { w: 0, l: 0, d: 0 }, grad: 0, last: 'kor' });
+/** 인쇄한 시험지는 최근 이만큼만 남긴다 */
+export const PAPERS_MAX = 10;
+export const blankGrade = () => ({ rec: [], seen: {}, rev: {}, lvl: {}, cur: {}, mocks: [], papers: [], irt: [], xp: {}, duel: { w: 0, l: 0, d: 0 }, grad: 0, last: 'kor' });
 /* 목표 정보(가입할 때 넣는 학교·성적·지망)는 학년이 바뀌어도 이어진다 */
 /** 빈 목표 정보. week: 월~일에 스스로 공부하는 분 */
 export const blankProf = () => ({ at: 0, ts: {}, school: '', univ: '', major: '', cut: null, want: {}, gpaSys: 5, gpa: null, gpaWant: null, exams: [], week: [90, 90, 90, 90, 90, 150, 150], plan: null });
@@ -86,6 +88,7 @@ export function migrate(raw) {
 function afterWipe(p, w) {
   const old = p.rec.some((r) => r[0] <= w) || p.mocks.some((x) => x.t <= w);
   p.rec = p.rec.filter((r) => r[0] > w);
+  p.papers = p.papers.filter((x) => x.id > w);
   p.mocks = p.mocks.filter((x) => x.t > w); p.irt = p.irt.filter((x) => x.t > w);
   for (const s in p.seen) p.seen[s] = Object.fromEntries(Object.entries(p.seen[s]).filter(([, t]) => t > w));
   for (const k in p.rev) if (!p.rec.some((r) => `${r[2]}.${r[1]}` === k)) delete p.rev[k];
@@ -119,6 +122,10 @@ export function mergeState(a, b) {
     const mk = new Map([...q.mocks, ...p.mocks].map((x) => [x.t, x]));
     p.mocks = [...mk.values()].sort((x, y) => x.t - y.t);
     p.irt = [...new Map([...q.irt, ...p.irt].map((x) => [x.t, x])).values()].sort((x, y) => x.t - y.t);
+    // 인쇄한 시험지: 같은 것이면 채점을 마친 쪽, 그다음 나중에 고친 쪽을 남긴다
+    const pp = new Map();
+    for (const x of [...q.papers, ...p.papers]) { const y = pp.get(x.id); if (!y || (!!x.done !== !!y.done ? x.done : (x.at || 0) >= (y.at || 0))) pp.set(x.id, x); }
+    p.papers = [...pp.values()].sort((x, y) => x.id - y.id).slice(-PAPERS_MAX);
     p.lvl = { ...q.lvl, ...p.lvl };
     p.grad = Math.max(p.grad, q.grad);
     if (q.duel.w + q.duel.l + q.duel.d > p.duel.w + p.duel.l + p.duel.d) p.duel = q.duel;
@@ -363,15 +370,15 @@ export function nextReview(r, ok, now = new Date()) {
 // ── 통계 ─────────────────────────────
 export function summary(rec, s) {
   const R = rec.filter((r) => r[2] === s), U = {}, T = {}, L = [null, [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]];
-  let ok = 0, sec = 0;
+  let ok = 0, sec = 0, tn = 0;
   for (const r of R) {
-    ok += r[4]; sec += r[5];
+    ok += r[4]; if (r[5]) { sec += r[5]; tn++; } // 종이로 푼 문항은 걸린 시간을 모른다
     L[r[3]][0] += r[4]; L[r[3]][1]++;
     if (r[7]) { U[r[7]] ||= [0, 0]; U[r[7]][0] += r[4]; U[r[7]][1]++; }
     if (!r[4] && r[6]) T[r[6]] = (T[r[6]] || 0) + 1;
   }
   const weak = Object.entries(U).filter(([, v]) => v[1] >= 2 && v[0] / v[1] < 0.7).sort((a, b) => (a[1][0] + 1) / (a[1][1] + 2) - (b[1][0] + 1) / (b[1][1] + 2));
-  return { n: R.length, ok, rate: R.length ? ok / R.length : 0, sec: R.length ? sec / R.length : 0, level: L, weak, traps: Object.entries(T).sort((a, b) => b[1] - a[1]) };
+  return { n: R.length, ok, rate: R.length ? ok / R.length : 0, sec: tn ? sec / tn : 0, level: L, weak, traps: Object.entries(T).sort((a, b) => b[1] - a[1]) };
 }
 export const responses = (rec, s) => rec.filter((r) => r[2] === s).map((r) => [r[3], r[4]]);
 export const xpFor = (lv, ok) => (ok ? lv * 10 : 2);

@@ -4,7 +4,7 @@
 
 - `gen/` 파이썬 출제 엔진. `python3 suneung/gen/build.py`를 돌리면 `app/data/`에 2만 문항과 개념 카드가 만들어집니다(같은 시드라 언제나 같은 문항).
 - `app/` 번들 없는 모바일 웹앱. `python3 -m http.server 8770 -d suneung/app`으로 열어 봅니다.
-- `test/` 계산 시험(`node --test suneung/test/core.test.mjs suneung/test/plan.test.mjs suneung/test/calib.test.mjs`), 화면 흐름 시험(`node suneung/test/flow.cjs light A`, `light B`, `light C`, … `light H`와 `dark A`~`dark H`. E·G·H는 아홉 인터페이스의 모든 화면과 손짓), 새 모의고사 세트 수(`node suneung/test/sets.mjs`).
+- `test/` 계산 시험(`node --test suneung/test/core.test.mjs suneung/test/plan.test.mjs suneung/test/calib.test.mjs suneung/test/print.test.mjs`), 화면 흐름 시험(`node suneung/test/flow.cjs light A`, `light B`, `light C`, … `light I`와 `dark A`~`dark I`. E·G·H는 아홉 인터페이스의 모든 화면과 손짓, I는 시험지 인쇄), 새 모의고사 세트 수(`node suneung/test/sets.mjs`).
 - `test/sync.cjs`는 계정 저장과 음성을 흉내 내어 두 기기의 기록 합치기를 시험합니다.
 - 수학 틀은 `gen/math1.py`~`math14.py`에 있습니다(501틀, 문항군 1,321가지). `cd suneung/gen && python3 mtest.py math14 150`은 틀마다 150번 뽑아 오류와 재계산 불일치를 찾습니다. 새 틀은 정답을 다른 방법으로 한 번 더 셈해 `must(...)`로 견줍니다. 수학의 난도 비율은 `build.py`의 `fit_levels`가 틀의 비중을 고쳐 맞춥니다.
 - 킬러 1,000문항(전체의 5%)은 `gen/kill.py`가 따로 냅니다(국어 265·수학 176·영어 265·사회 147·과학 147). `python3 kill.py`가 `build/k_*.json`을 만들고 `build.py`의 `write`가 각 파일의 꼬리에 붙입니다. 메타의 `n`은 보통 문항 수, `N`은 킬러까지 더한 수이고, 보통 뽑기와 모의고사에는 섞이지 않습니다.
@@ -27,3 +27,5 @@
 - 목표 가능성은 공부 시간만큼 점수가 오르는 정도를 가정한 어림값이라 언제나 범위와 '참고용'으로 보여 줍니다. 대학별 합격선은 앱에 넣지 않고 사용자가 공식 발표 값을 적습니다. 수능 날짜와 시험 달력은 `plan.js` 맨 위에 있으니 해마다 확인해 고칩니다.
 - 인터페이스 아홉 가지(책장·트랙·플래너·다이얼·고리 카드·형광펜·불 켜진 교실·급식판·마킹): 학년을 고른 뒤 한 번 고르고 '오늘' 아래쪽이나 '기록 › 리포트 › 설정과 보관'에서 언제든 바꿉니다. 고른 값은 `opt.skin`(기기끼리 합침), 설명·큰 그림·손짓은 `app/js/skins.js`, 색·글꼴·모양은 `app/css/skins.css`, 뼈대는 `app/css/app.css`(색은 모두 변수). 미리보기는 shadow DOM으로 떼어 그려 고른 인터페이스의 규칙이 섞이지 않습니다. 뒤의 다섯은 `app/js/skins2.js`(설명·큰 그림·손짓)와 `app/css/skins2.css`에 있고, 문제 화면의 손짓(선택지 긋기, 지우개 밀기, 카드 넘기기, 답 칠하기)은 `app/js/touch.js`, 끌기·스프링 같은 공통 도구는 `app/js/skinkit.js`, 급식판 그림은 `app/js/food.js`입니다. 끌어서 하는 일에는 모두 누르는 방법이 따로 있습니다. 새 인터페이스는 `SKINS2`·`T2`에 한 벌, css에 색 한 벌을 더하면 됩니다.
 - 본문 글꼴은 `gen/fonts.py`가 SUIT·Wanted Sans·Pretendard(모두 OFL)에서 앱에 쓰는 글자를 앞 조각에 모아 `app/vendor/fonts/`와 `app/css/fonts.css`로 만듭니다. 예약된 이름을 피하려고 Sunung S·W·P로 부릅니다.
+- 시험지 인쇄: `app/js/paper.js`(화면: 미리보기, 종이 크기, PDF 저장, 영어 듣기, 답 옮겨 적기와 채점), `app/js/print.js`(문항을 두 단 문제지로 짜고 정답표·해설을 붙임), `app/js/print-omr.js`(OMR 답안지), `app/js/pdf.js`(화면에 짠 글자와 선을 PDF 글자·벡터로 옮김, 바깥 라이브러리 없음). 문제지 모양은 `app/css/print.css`이고 앱의 색과 글꼴이 섞이지 않게 shadow DOM 안에서 짭니다. 배치만 수능 문제지를 따르고 시험 기관의 이름과 표지는 쓰지 않습니다. 만든 시험지는 학년별 `papers`에 최근 10개까지 남고, 채점하면 풀이 기록과 모의고사 점수에 들어가되 풀이 시간은 비웁니다.
+- 인쇄용 글꼴 `app/vendor/print/*.ttf`는 `gen/pfonts.py`가 문항에 나오는 글자만 남겨 만듭니다(나눔명조·나눔고딕·Noto Serif KR·Hahmlet·Gothic A1·Tinos·KaTeX). 문항에 새 글자가 들어오면 `print.test.mjs`가 알려 주므로 그때 다시 만듭니다.

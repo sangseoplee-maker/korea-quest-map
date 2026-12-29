@@ -1,6 +1,6 @@
 // 시험지 인쇄: 문항을 수능 문제지 모양(두 단)으로 짜고 OMR 답안지·정답표·해설을 붙여 PDF로 만든다.
 // 문제는 단에서 쪼개지 않고, 지문은 줄 사이에서 잘라 다음 단으로 잇는다. 남는 자리는 문제 사이에 고르게 나눈다.
-import { SUBJECTS, LEVELS } from './core.js';
+import { SUBJECTS, LEVELS, lines as rows } from './core.js';
 import { meta, question, answer } from './data.js';
 import { rich, passage, esc, CIRC } from './render.js';
 import { Font, Pdf, draw } from './pdf.js';
@@ -113,10 +113,10 @@ function tighten(root) {
 const tx = (x, y, z, f, s, a = 'start', ls = 0) => `<text x="${x}" y="${y}" style="font:${z}px ${f},pm;fill:#000;text-anchor:${a};letter-spacing:${ls}px">${esc(s)}</text>`;
 const li = (a, b, c, d, w = 1.14) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" style="stroke:#000;stroke-width:${w}"/>`;
 const bx4 = (x, y, w, h, r = 0, k = 0.8) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" style="fill:none;stroke:#000;stroke-width:${k}"/>`;
-const AREA = { kor: '국어 영역', math: '수학 영역', eng: '영어 영역', soc: '사회탐구 영역', sci: '과학탐구 영역' }, SUB = { soc: '(통합사회)', sci: '(통합과학)' };
+const AREA = { kor: '국어 영역', math: '수학 영역', eng: '영어 영역', soc: '사회탐구 영역', sci: '과학탐구 영역', mix: '' }, SUB = { soc: '(통합사회)', sci: '(통합과학)' };
 /** 첫 쪽 첫 줄이 시작하는 높이(px). 탐구는 성명·수험번호 줄이 있어 더 아래다 */
 const topOf = (s, p, plain) => (p || plain ? 158.2 - 84 : s === 'soc' || s === 'sci' ? 267 - 84 : 228.4 - 84) * 2;
-const area = (s, x, y, z, k, more = '') => `<text x="${x}" y="${y}" style="font:${z}px pt;fill:#000;text-anchor:middle;letter-spacing:-.4px">${AREA[s]}${SUB[s] ? `<tspan style="font:${k}px pm">${SUB[s]}</tspan>` : ''}${more ? ` ${more}` : ''}</text>`;
+const area = (s, x, y, z, k, more = '') => `<text x="${x}" y="${y}" style="font:${z}px pt;fill:#000;text-anchor:middle;letter-spacing:-.4px">${AREA[s]}${SUB[s] ? `<tspan style="font:${k}px pm">${SUB[s]}</tspan>` : ''}${more ? `${AREA[s] && ' '}${more}` : ''}</text>`;
 function frame(s, p, n, name, plain) {
   let g = ''; const right = p % 2 === 0, sci = s === 'soc' || s === 'sci';
   if (!p && !plain) {
@@ -238,25 +238,31 @@ async function questions(host, S, opt, say) {
   const P = F.settle(); P.forEach((p, i) => p.insertAdjacentHTML('afterbegin', frame(s, i, P.length, S.name))); return P;
 }
 const mark = (x) => (typeof x.a.ans === 'string' || x.q.sa ? String(x.a.ans) : CIRC[x.a.ans]);
+/** 여러 과목이면 과목 이름을 적고 한 장에 이어서 싣는다 */
+const page = (Z) => (Z.length > 1 ? 'mix' : Z[0].s), part = (S) => el('ks', esc(AREA[S.s] + (SUB[S.s] || '')));
 /** 정답표: 문항마다 정답·배점과 함께 난도·유형·단원을 적는다 */
-async function key(host, S) {
-  const F = new Flow(host, S.s, '정답표'), L = S.list, head = () => { const e = el('row hd', ['번호', '정답', '배점', '난도', '유형', '단원'].map((x) => `<span>${x}</span>`).join('')); F.put(e, F.measure(e)); };
-  head();
-  L.forEach((x, i) => { const e = el(`row${x.n % 5 ? '' : ' five'}`, `<span class="n">${x.n}</span><span class="a">${mark(x)}</span><span>${x.q.pt}</span><span>${x.q.lv} ${LEVELS[x.q.lv].name}</span><span class="w">${esc(x.q.type)}</span><span class="w">${esc(x.q.unit)}</span>`), h = F.measure(e); if (F.room < h || (i === Math.ceil(L.length / 2) && L.length > 24 && F.cols.length === 1)) { F.next(); head(); } F.put(e, h); });
-  const cr = [...new Set(L.filter((x) => x.q.cr && x.q.cr !== '자체 창작').map((x) => `${x.q.topic && s0(x.q.cr) ? `${x.q.topic}: ` : ''}${x.q.cr}`))], full = L.reduce((a, x) => a + x.q.pt, 0);
-  const e = el('note', `${L.length}문항, ${full}점 만점. 모든 문항은 자체 출제이며 기출문제가 아닙니다. 난도는 1(${LEVELS[1].name})부터 5(${LEVELS[5].name})까지이며 잠정입니다.${cr.length ? `<br>지문 출처: ${cr.map(esc).join(' / ')}` : ''}`), h = F.measure(e); if (F.room < h + 20) F.next(); F.put(e, h, 20);
-  const P = F.settle(0); P.forEach((p, i) => p.insertAdjacentHTML('afterbegin', frame(S.s, i, P.length, S.name, '정답표'))); return P;
+async function key(host, Z) {
+  const F = new Flow(host, page(Z), '정답표'), all = Z.flatMap((S) => S.list), many = Z.length > 1, head = () => { const e = el('row hd', ['번호', '정답', '배점', '난도', '유형', '단원'].map((x) => `<span>${x}</span>`).join('')); F.put(e, F.measure(e)); };
+  for (const S of Z) {
+    const L = S.list; if (many) { const e = part(S), h = F.measure(e); if (F.y && F.room < h + 140) F.next(); F.put(e, h, 26); }
+    head();
+    L.forEach((x, i) => { const e = el(`row${x.n % 5 ? '' : ' five'}`, `<span class="n">${x.n}</span><span class="a">${mark(x)}</span><span>${x.q.pt}</span><span>${x.q.lv} ${LEVELS[x.q.lv].name}</span><span class="w">${esc(x.q.type)}</span><span class="w">${esc(x.q.unit)}</span>`), h = F.measure(e); if (F.room < h || (i === Math.ceil(L.length / 2) && L.length > 24 && F.cols.length === 1)) { F.next(); head(); } F.put(e, h); });
+  }
+  const cr = [...new Set(all.filter((x) => x.q.cr && x.q.cr !== '자체 창작').map((x) => `${x.q.topic && s0(x.q.cr) ? `${x.q.topic}: ` : ''}${x.q.cr}`))], full = all.reduce((a, x) => a + x.q.pt, 0);
+  const e = el('note', `${all.length}문항, ${full}점 만점. 모든 문항은 자체 출제이며 기출문제가 아닙니다. 난도는 1(${LEVELS[1].name})부터 5(${LEVELS[5].name})까지이며 잠정입니다.${cr.length ? `<br>지문 출처: ${cr.map(esc).join(' / ')}` : ''}`), h = F.measure(e); if (F.room < h + 20) F.next(); F.put(e, h, 20);
+  const P = F.settle(0); P.forEach((p, i) => p.insertAdjacentHTML('afterbegin', frame(page(Z), i, P.length, Z[0].name, '정답표'))); return P;
 }
 const s0 = (c) => /저작권/.test(c);
 /** 해설: 푸는 열쇠와 정답 풀이. 영어 듣기는 대본도 싣는다 */
-async function explain(host, S, say) {
-  const F = new Flow(host, S.s, '해설');
-  for (let i = 0; i < S.list.length; i++) {
+async function explain(host, Z, say) {
+  const F = new Flow(host, page(Z), '해설');
+  for (const S of Z) for (let i = 0; i < S.list.length; i++) {
+    if (Z.length > 1 && !i) { const e = part(S), h = F.measure(e); if (F.y && F.room < h + 160) F.next(); F.put(e, h, 34); }
     const { q, a, n } = S.list[i], scr = q.scr ? q.scr.map(([w, t]) => `<p class="scr"><b>${esc(w)}:</b> ${rich(t)}</p>`).join('') : '';
-    F.pour('ex', `<h3>${n}. ${mark(S.list[i])}<small>난도 ${q.lv} ${LEVELS[q.lv].name} | ${esc(q.type)} | ${esc(q.unit)}</small></h3>${scr}${a.key ? `<p class="key"><b>풀이 열쇠</b> ${rich(a.key)}</p>` : ''}<p>${rich(a.sol)}</p>`, 20, 0, false, 2);
+    F.pour(`ex ${S.s}`, `<h3>${n}. ${mark(S.list[i])}<small>난도 ${q.lv} ${LEVELS[q.lv].name} | ${esc(q.type)} | ${esc(q.unit)}</small></h3>${scr}${a.key ? `<p class="key"><b>풀이 열쇠</b> ${rich(a.key)}</p>` : ''}${rows(a.sol).map((x) => `<p>${rich(x)}</p>`).join('')}`, 20, 0, false, 2);
     await wait(i); say?.();
   }
-  const P = F.settle(0); P.forEach((p, i) => p.insertAdjacentHTML('afterbegin', frame(S.s, i, P.length, S.name, '해설'))); return P;
+  const P = F.settle(0); P.forEach((p, i) => p.insertAdjacentHTML('afterbegin', frame(page(Z), i, P.length, Z[0].name, '해설'))); return P;
 }
 
 // ── 한 벌 만들기 ───────────────────────────────
@@ -287,9 +293,8 @@ export async function build(set, { tag = false, say = () => {} } = {}) {
     for (const S of secs) {
       parts[0].pages.push(...(await questions(wrap, S, { tag }, step('문제지를 짜는 중입니다.'))));
       for (const g of omr(S.s, S.name, S.list.map((x) => [x.n, x.q.sa]))) { const p = el('pg omr', g); wrap.append(p); parts[1].pages.push(p); }
-      parts[2].pages.push(...(await key(wrap, S)));
-      parts[3].pages.push(...(await explain(wrap, S, step('해설을 짜는 중입니다.'))));
     }
+    parts[2].pages.push(...(await key(wrap, secs))); parts[3].pages.push(...(await explain(wrap, secs, step('해설을 짜는 중입니다.'))));
     // 화면에 짠 쪽을 PDF 명령으로 옮긴다
     const pdf = new Pdf(`수능자판기 ${set.title}`), probe = prober(wrap), all = parts.flatMap((p) => p.pages.map((e) => [p, e]));
     const fontOf = (n, b, i) => (n.startsWith('KaTeX') ? F.get(`${n}${i ? 2 : b ? 1 : 0}`) || F.get(`${n}0`) || F.get(`${n}2`) : F.get(n));

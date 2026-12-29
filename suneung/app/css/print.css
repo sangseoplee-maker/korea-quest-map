@@ -50,4 +50,13 @@ table{border-collapse:collapse;font-size:20.5px;line-height:28px;letter-spacing:
 /* 정답표와 해설 */
 .row{display:grid;grid-template-columns:52px 74px 58px 92px 190px 169px;font:17px/23px pg,pm;letter-spacing:-.02em;word-spacing:0;text-align:center;border:1px solid #000;border-top-width:0}.row>span{border-left:1px solid #000;padding:5px 5px;display:grid;align-content:center;word-break:keep-all}.row>span:first-child{border-left:0}.row.hd{border-top-width:1px;font-family:ph,pb;background:#eee}.row.five{border-bottom-width:2px}.row .a{font:21px/23px pb,pm}.row .n{font-family:ph}.row .w{text-align:left}
 .ex{font-size:20px;line-height:31px}.ex h3{font:21px/34px pb;letter-spacing:-.02em}.ex h3 small{font:15px/20px pg;letter-spacing:0;color:#444;margin-left:8px}.ex p{text-indent:0}.ex .key{padding-bottom:3px}.ex .scr{padding-left:26px;text-indent:-26px;font-family:pr,pm;letter-spacing:0;word-spacing:0;line-height:28px}
+.ks{font:24px/34px ph;letter-spacing:-.02em;padding-bottom:8px;text-align:left}
 .note{font:17px/27px pm;text-align:left;letter-spacing:-.02em}
+.math .katex .base:has(.mfrac){padding:4px 0}
+
+/* 앱 화면의 미리보기: 쪽을 줄여 옆으로 늘어놓는다. --z는 앱 화면에서 정한다 */
+[hidden]{display:none}
+.shelf{display:flex;align-items:center;gap:14px;width:max-content;padding:16px}
+.th{flex:none;overflow:hidden;width:calc(1486px*var(--z));height:calc(2102px*var(--z));background:#fff;box-shadow:0 0 0 1px #0000002e,0 2px 8px #0000001f;scroll-snap-align:start;contain:strict;content-visibility:auto}
+.th.o{--o:calc(var(--z)*1.12);width:calc(1684px*var(--o));height:calc(1191px*var(--o))}
+.th .pg{transform:scale(var(--z));transform-origin:0 0}.th.o .pg{transform:scale(var(--o))}

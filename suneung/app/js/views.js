@@ -9,6 +9,7 @@ import * as goal from './goal.js';
 import * as skins from './skins.js';
 import { deep } from './plan.js';
 import * as pool from './pool.js';
+import * as paper from './paper.js';
 import { calib } from './data.js';
 import { SEE, FIX } from './calib.js';
 
@@ -138,7 +139,7 @@ function miniView() {
     ${nPick('n', u.kl ? [3, 5, 10, 20] : [5, 10, 20, 30], 50)}
     <fieldset><legend>채점</legend><div class="seg" role="radiogroup" aria-label="채점">${[['one', '한 문제씩 바로'], ['all', '다 풀고 한꺼번에']].map(([v, t]) => `<button role="radio" aria-checked="${u.way === v}" data-a="pk-way" data-x="${v}">${t}</button>`).join('')}</div></fieldset>
     <label class="chk"><input type="checkbox" id="variant" ${u.variant ? 'checked' : ''} data-c="pick.variant">이미 본 문항의 변형도 넣기</label>
-    <p>${u.kl ? `이 조건의 킬러 문제는 <b>${num(all)}문항</b>입니다.${all && all < 5 ? ' 단원이나 유형을 넓히면 더 나옵니다.' : ''}` : `이 조건의 새 문제는 <b>${num(left)}가지</b>, 변형까지 모두 ${num(all)}문항입니다.`}</p><button class="btn w" data-a="mini-go" ${all ? '' : 'disabled'}>${solo ? `${SUBJECTS[solo].name} ` : `${u.s.length}과목 `}${u.kl ? '킬러 ' : ''}${u.n}문항 뽑기</button></section>
+    <p>${u.kl ? `이 조건의 킬러 문제는 <b>${num(all)}문항</b>입니다.${all && all < 5 ? ' 단원이나 유형을 넓히면 더 나옵니다.' : ''}` : `이 조건의 새 문제는 <b>${num(left)}가지</b>, 변형까지 모두 ${num(all)}문항입니다.`}</p><button class="btn w" data-a="mini-go" ${all ? '' : 'disabled'}>${solo ? `${SUBJECTS[solo].name} ` : `${u.s.length}과목 `}${u.kl ? '킬러 ' : ''}${u.n}문항 뽑기</button><button class="btn s w" data-a="prt-mini" ${all ? '' : 'disabled'}>시험지로 인쇄하기</button></section>
     ${solo && !u.kl ? `<section class="sec"><div class="tip"><h2>${SUBJECTS[solo].name}만 공부할 때는</h2><p><b>실력 맞춤 테스트(IRT)</b>가 좋습니다. 쉬운 문제에서 시작해 맞힐수록 난도가 올라가고, 끝나면 지금 실력을 단계로 알려 줍니다.</p><button class="btn r" data-a="irt-open" data-s="${solo}">같은 범위로 실력 맞춤 테스트 보기</button></div></section>` : ''}`;
 }
 /** 단원이나 유형을 여러 개 고르는 창. 아무것도 고르지 않으면 전체 */
@@ -168,23 +169,30 @@ async function pickList(s, k) {
 }
 const areasOf = (s, m) => [...m.area].sort((a, b) => (areaOrder(s, a) - areaOrder(s, b)) || a.localeCompare(b, 'ko'));
 const keepPick = () => { const { g, ...o } = ui.pick; state().opt.pick = JSON.parse(JSON.stringify(o)); save(); };
-async function miniGo() {
-  if (quiz.live()) await quiz.leave();
+/** 고른 조건으로 문항을 뽑는다. 모자라면 어떻게 할지 묻고, 그만두면 null */
+async function miniSet() {
   const u = ui.pick, g = pg();
   if (!X[g]) await loadG(g);
-  await begin('p', async () => {
-    const P = parts(g, KEYS.filter((s) => u.s.includes(s)), kind()), o = { lv: u.kl ? [5] : u.lv, variant: u.variant };
-    let L = composeMini(P, u.n, o);
-    if (L.length < u.n) {
-      const more = u.variant ? L.length : composeMini(P, u.n, { ...o, variant: true }).length;
-      const { v } = await ask(L.length ? `${u.variant ? '남은' : '새'} 문제가 ${L.length}문항입니다` : '새 문제가 없습니다', `<p>고른 조건에서 ${u.variant ? '아직 풀지 않은 문항' : '아직 보지 않은 문제'}이 ${u.n}문항보다 적습니다. ${more > L.length ? '이미 본 문항에서 숫자나 표현을 바꾼 변형을 넣거나, ' : ''}단원·유형·난도를 넓혀 보세요.</p>`, [...(L.length ? [['few', `${L.length}문항만 풀기`]] : []), ...(more > L.length ? [['var', `변형까지 넣어 ${more}문항 풀기`, L.length ? 's' : '']] : []), ['', '조건 바꾸기', 's']]);
-      if (v === 'var') L = composeMini(P, u.n, { ...o, variant: true });
-      else if (v !== 'few') return;
-    }
-    keepPick();
-    const S = [...new Set(L.map(([s]) => s))], c = S.length === 1 ? scOf(S[0], g) : SC0, sub = c.u.length === 1 ? c.u[0] : c.y.length === 1 ? c.y[0] : '';
-    quiz.start({ k: 'p', mini: 1, g, hold: u.way === 'all', ...(u.kl ? { kl: 1 } : {}), title: `${g !== state().grade ? `고${g} ` : ''}${u.kl ? '킬러 ' : ''}${S.length === 1 ? SUBJECTS[S[0]].name : `${S.length}과목`} ${sub || '미니테스트'}`, items: L.map(([s, i]) => [s, X[g][s].c_i[i]]) });
-  });
+  const P = parts(g, KEYS.filter((s) => u.s.includes(s)), kind()), o = { lv: u.kl ? [5] : u.lv, variant: u.variant };
+  let L = composeMini(P, u.n, o);
+  if (L.length < u.n) {
+    const more = u.variant ? L.length : composeMini(P, u.n, { ...o, variant: true }).length;
+    const { v } = await ask(L.length ? `${u.variant ? '남은' : '새'} 문제가 ${L.length}문항입니다` : '새 문제가 없습니다', `<p>고른 조건에서 ${u.variant ? '아직 풀지 않은 문항' : '아직 보지 않은 문제'}이 ${u.n}문항보다 적습니다. ${more > L.length ? '이미 본 문항에서 숫자나 표현을 바꾼 변형을 넣거나, ' : ''}단원·유형·난도를 넓혀 보세요.</p>`, [...(L.length ? [['few', `${L.length}문항만 뽑기`]] : []), ...(more > L.length ? [['var', `변형까지 넣어 ${more}문항 뽑기`, L.length ? 's' : '']] : []), ['', '조건 바꾸기', 's']]);
+    if (v === 'var') L = composeMini(P, u.n, { ...o, variant: true });
+    else if (v !== 'few') return null;
+  }
+  keepPick();
+  const S = [...new Set(L.map(([s]) => s))], c = S.length === 1 ? scOf(S[0], g) : SC0, sub = c.u.length === 1 ? c.u[0] : c.y.length === 1 ? c.y[0] : '';
+  return { g, ...(u.kl ? { kl: 1 } : {}), title: `${g !== state().grade ? `고${g} ` : ''}${u.kl ? '킬러 ' : ''}${S.length === 1 ? SUBJECTS[S[0]].name : `${S.length}과목`} ${sub || '미니테스트'}`, items: L.map(([s, i]) => [s, X[g][s].c_i[i]]) };
+}
+async function miniGo() {
+  if (quiz.live()) await quiz.leave();
+  await begin('p', async () => { const x = await miniSet(); if (x) quiz.start({ k: 'p', mini: 1, hold: ui.pick.way === 'all', ...x }); });
+}
+async function miniPrint() {
+  const x = await miniSet(); if (!x) return;
+  const S = new Set(x.items.map(([s]) => s));
+  return paper.make({ k: 'p', name: '미니테스트', ...x, s: S.size === 1 ? [...S][0] : '' });
 }
 
 // ── 실력 맞춤 테스트(IRT) ──────────────────────
@@ -248,25 +256,31 @@ async function diag(s) {
 const COMP = { kor: '독서 20, 문학 15, 언어 6, 화법·작문 4', math: '객관식 21, 단답형 9', eng: '듣기 17, 독해 28', soc: '10개 영역 골고루', sci: '6개 영역 골고루' };
 function mockView() {
   const P = me();
-  $('#tbody').innerHTML = `${curSets().some((c) => c.k === 'm') ? `<section class="sec"><h2>이어 풀기</h2>${resumeList()}</section>` : ''}<section class="sec"><p>시간을 재며 한 번에 풀고, 제출한 뒤에 채점합니다. 2028학년도 수능의 통합형 구성을 따랐습니다.</p><ul class="mocks">${KEYS.map((s) => { const c = SUBJECTS[s]; return `<li>${mark(s)}<div><strong>${c.name}</strong><small>${c.items}문항, ${c.min}분, ${c.full}점 만점</small><small>${COMP[s]}</small></div><button class="btn r sm" data-a="mock" data-s="${s}">시작</button></li>`; }).join('')}</ul></section>
-    <section class="sec"><h2>지난 모의고사</h2>${P.mocks.length ? `<ul class="list">${[...P.mocks].reverse().slice(0, 20).map((x) => `<li><div><strong>${dot(x.s)}${SUBJECTS[x.s].name} ${x.score}점${x.short ? ' (축소)' : ''}</strong><small>${new Date(x.t).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}, ${x.n}문항 중 ${x.ok}문항, ${dur(x.sec)}</small></div><b>${x.grade ? `예상 ${x.grade}등급` : ''}</b></li>`).join('')}</ul>` : '<p>아직 본 모의고사가 없습니다.</p>'}</section>`;
+  $('#tbody').innerHTML = `${curSets().some((c) => c.k === 'm') ? `<section class="sec"><h2>이어 풀기</h2>${resumeList()}</section>` : ''}<section class="sec"><p>시간을 재며 한 번에 풀고, 제출한 뒤에 채점합니다. 2028학년도 수능의 통합형 구성을 따랐습니다. ‘인쇄’를 누르면 수능 문제지 모양의 시험지와 OMR 답안지를 PDF로 만들어 드립니다.</p><ul class="mocks">${KEYS.map((s) => { const c = SUBJECTS[s]; return `<li>${mark(s)}<div><strong>${c.name}</strong><small>${c.items}문항, ${c.min}분, ${c.full}점 만점</small><small>${COMP[s]}</small></div><div class="mk2"><button class="btn r sm" data-a="mock" data-s="${s}">시작</button><button class="btn s sm" data-a="prt-mock" data-s="${s}" aria-label="${c.name} 모의고사를 시험지로 인쇄하기">인쇄</button></div></li>`; }).join('')}</ul></section>
+    ${paper.list()}
+    <section class="sec"><h2>지난 모의고사</h2>${P.mocks.length ? `<ul class="list">${[...P.mocks].reverse().slice(0, 20).map((x) => `<li><div><strong>${dot(x.s)}${SUBJECTS[x.s].name} ${x.score}점${x.short ? ' (축소)' : ''}</strong><small>${new Date(x.t).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}, ${x.n}문항 중 ${x.ok}문항, ${x.paper ? '종이로 풂' : dur(x.sec)}</small></div><b>${x.grade ? `예상 ${x.grade}등급` : ''}</b></li>`).join('')}</ul>` : '<p>아직 본 모의고사가 없습니다.</p>'}</section>`;
+}
+/** 모의고사 한 벌을 짠다. 새 문제가 모자라면 어떻게 할지 묻고, 그만두면 null */
+async function mockSet(s, w = '풀기') {
+  const m = M[s], C = SUBJECTS[s], a = { seen: seenOf(s), used: doneIds(s) };
+  let x = composeMock(s, m, a), short = false;
+  if (x.idx.length < x.need) {
+    const { v } = await ask(`새 문제로는 ${x.idx.length}문항까지 만들 수 있어요`, `<p>온전한 ${C.name} 모의고사는 ${x.need}문항입니다. 이미 본 문항의 변형을 넣으면 ${x.need}문항을 채울 수 있고, 새 문제만으로 하면 시간을 줄인 축소 연습이 됩니다.</p>`, [['var', `변형을 넣어 온전히 ${w}`], ...(x.idx.length ? [['few', `새 문제 ${x.idx.length}문항 축소 연습`, 's']] : []), ['', '그만두기', 's']]);
+    if (v === 'var') x = composeMock(s, m, { ...a, variant: true });
+    else if (v !== 'few') return null;
+    short = x.idx.length < x.need;
+  }
+  return { min: Math.max(5, Math.round((C.min * x.idx.length) / x.need)), short, set: { title: `${C.name} ${short ? '축소 연습' : '모의고사'}`, items: x.idx.map((i) => [s, m.c_i[i]]), pts: x.pts, short } };
 }
 async function mock(s, plan) {
   await begin('m', async () => {
-    const m = M[s], C = SUBJECTS[s], a = { seen: seenOf(s), used: doneIds(s) };
-    let x = composeMock(s, m, a), short = false;
-    if (x.idx.length < x.need) {
-      const { v } = await ask(`새 문제로는 ${x.idx.length}문항까지 만들 수 있어요`, `<p>온전한 ${C.name} 모의고사는 ${x.need}문항입니다. 이미 본 문항의 변형을 넣으면 ${x.need}문항을 채울 수 있고, 새 문제만으로 하면 시간을 줄인 축소 연습이 됩니다.</p>`, [['var', '변형을 넣어 온전히 풀기'], ...(x.idx.length ? [['few', `새 문제 ${x.idx.length}문항 축소 연습`, 's']] : []), ['', '그만두기', 's']]);
-      if (v === 'var') x = composeMock(s, m, { ...a, variant: true });
-      else if (v !== 'few') return;
-      short = x.idx.length < x.need;
-    }
-    const min = Math.max(5, Math.round((C.min * x.idx.length) / x.need));
-    const { v } = await ask(`${C.name} ${short ? '축소 연습' : '모의고사'}`, `<p>${x.idx.length}문항을 ${min}분 동안 풉니다. 시간이 다 되면 저절로 제출됩니다. 나가면 남은 시간과 함께 보관해서 이어 풀 수 있습니다.</p>${s === 'eng' ? '<p style="margin-top:8px">1번부터 17번까지는 듣기입니다. 소리를 켜 주세요.</p>' : ''}`, [['go', '시험 시작', 'r'], ['', '나중에', 's']]);
+    const x = await mockSet(s); if (!x) return;
+    const { v } = await ask(x.set.title, `<p>${x.set.items.length}문항을 ${x.min}분 동안 풉니다. 시간이 다 되면 저절로 제출됩니다. 나가면 남은 시간과 함께 보관해서 이어 풀 수 있습니다.</p>${s === 'eng' ? '<p style="margin-top:8px">1번부터 17번까지는 듣기입니다. 소리를 켜 주세요.</p>' : ''}`, [['go', '시험 시작', 'r'], ['', '나중에', 's']]);
     if (v !== 'go') return;
-    quiz.start({ k: 'm', title: `${C.name} ${short ? '축소 연습' : '모의고사'}`, items: x.idx.map((i) => [s, m.c_i[i]]), pts: x.pts, limit: min * 60, short, ...(plan ? { plan } : {}) });
+    quiz.start({ k: 'm', ...x.set, limit: x.min * 60, ...(plan ? { plan } : {}) });
   });
 }
+async function mockPrint(s) { const x = await mockSet(s, '만들기'); if (x) return paper.make({ k: 'm', s, name: '모의고사', g: state().grade, min: x.min, ...x.set }); }
 const CROSS = '영역 융합';
 let bankRun = 0;
 function bankView() {
@@ -394,6 +408,8 @@ export const actions = {
   'pk-n': (d) => { ui.pick[d.k] = Number(d.x); repaint(); },
   'pk-way': (d) => { ui.pick.way = d.x; repaint(); },
   'mini-go': miniGo,
+  'prt-mini': miniPrint,
+  'prt-mock': (d) => mockPrint(d.s),
   'irt-go': () => irtGo(),
   'irt-today': (d) => { ui.pick.one = d.s; ui.pick.g = 0; ui.test.mode = 'irt'; $('#tabs [data-x=test]').click(); },
   'irt-open': (d) => { ui.pick.one = d.s; ui.test.mode = 'irt'; repaint(); scrollTo(0, 0); },

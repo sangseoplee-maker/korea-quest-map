@@ -17,8 +17,10 @@ const root = () => $('#quiz');
 export const live = () => Q;
 /** 문항의 학년 기록. 다른 학년 문제를 뽑아 풀면 풀이·복습은 그 학년에, 경험치와 풀던 세트는 지금 학년에 남긴다. */
 const own = () => state().per[Q.g] || me();
-/** 다 풀고 한꺼번에 채점하는 세트(모의고사, '다 풀고 채점'을 고른 미니테스트) */
-const late = (q = Q) => q.k === 'm' || !!q.hold;
+/** 다 풀고 한꺼번에 채점하는 세트(모의고사, 종이로 푼 시험지, '다 풀고 채점'을 고른 미니테스트) */
+const late = (q = Q) => q.k === 'm' || !!q.paper || !!q.hold;
+/** 점수와 등급을 내는 세트: 모의고사(종이로 푼 것도) */
+const exam = (q = Q) => q.k === 'm' || !!(q.paper && q.pts);
 /** 실력 맞춤 테스트는 문항이 하나씩 늘어나므로 목표 수(goal)로 센다 */
 const total = (q = Q) => q.goal || q.items.length;
 /** 다른 기기의 기록이 합쳐져 상태가 새로 만들어졌을 때, 풀고 있던 세트를 새 상태에 다시 잇는다. */
@@ -44,7 +46,7 @@ function open(set) {
     if (Q.t % 10 === 0) save();
     if (Q.limit && Q.t >= Q.limit) finish(true);
   }, 1000);
-  if (Q.end) result(); else show(Q.cur);
+  if (Q.end) result(); else if (Q.paper) { root().innerHTML = `${top()}<div class="qbody" tabindex="-1"></div>`; finish(false); } else show(Q.cur); // 종이로 푼 시험지는 옮겨 적은 답으로 바로 채점한다
 }
 const clock = () => (Q.limit ? mmss(Math.max(0, Q.limit - Q.t)) : mmss(Q.sec[Q.cur] || 0));
 function shut() {
@@ -148,7 +150,8 @@ function showCut(i, on) { $(`.ch[data-i="${i}"]`, root())?.classList.toggle('cut
 
 // ── 채점 ─────────────────────────────
 function record(n, q, a) {
-  const P = own(), W = me(), my = Q.ans[n], blank = my == null || my === '', ok = !blank && Number(my) === a.ans ? 1 : 0, conf = !!Q.conf[n], sec = Math.max(1, Q.sec[n] || 0), key = `${q.s}.${q.id}`;
+  const P = own(), W = me(), my = Q.ans[n], blank = my == null || my === '', ok = !blank && Number(my) === a.ans ? 1 : 0, conf = !!Q.conf[n], sec = Q.paper ? 0 : Math.max(1, Q.sec[n] || 0), // 종이로 푼 문항은 걸린 시간을 모른다
+     key = `${q.s}.${q.id}`;
   const trap = ok || blank ? '' : q.sa ? '계산 과정' : a.trap[my] || '';
   const r = (Q.res[n] = { ok, my: blank ? null : my, sec, ans: a.ans, lv: q.lv, u: q.unit });
   P.rec.push([Date.now() + n, q.id, q.s, q.lv, ok, Math.min(sec, 3600), trap, q.unit]);
@@ -300,15 +303,21 @@ async function finish(timeUp) {
     let score = 0;
     const list = [];
     got.forEach((x, n) => { if (!x) return; const r = record(n, x[0], x[1]); (own().seen[x[0].s] ||= {})[x[0].fam] ||= Date.now(); r.pt = x[0].pt; if (r.ok) score += x[0].pt; list.push([x[0].lv, r.ok]); });
-    if (Q.k === 'm') {
+    if (exam()) {
       const s = Q.items[0][0];
       Q.sum = { score, full: Q.pts.reduce((a, b) => a + b, 0), grade: Q.short ? 0 : mockGrade(s, score, list), late: timeUp };
-      me().mocks.push({ t: Date.now(), s, score, full: Q.sum.full, n: Q.items.length, ok: list.filter((x) => x[1]).length, sec: Q.t, grade: Q.sum.grade, short: !!Q.short });
+      me().mocks.push({ t: Date.now(), s, score, full: Q.sum.full, n: Q.items.length, ok: list.filter((x) => x[1]).length, sec: Q.t, grade: Q.sum.grade, short: !!Q.short, ...(Q.paper ? { paper: 1 } : {}) });
     }
+    const pp = Q.paper && me().papers.find((x) => x.id === Q.paper);
+    if (pp) { pp.done = { t: Date.now(), n: Q.items.length, ok: list.filter((x) => x[1]).length, score: Q.sum?.score, grade: Q.sum?.grade }; pp.at = Date.now(); }
     Q.end = 1; delete Q.busy; save();
     if (timeUp) toast('시간이 다 되어 자동으로 제출했어요.');
     result();
-  } catch { delete Q.busy; toast('해설 파일을 받지 못했어요. 답은 그대로 있으니 다시 제출해 주세요.'); show(Q.cur); }
+  } catch {
+    delete Q.busy; toast('해설 파일을 받지 못했어요. 답은 그대로 있으니 다시 제출해 주세요.');
+    if (Q.paper) { Q.items = []; return shut(); }
+    show(Q.cur);
+  }
 }
 function sheet(end) {
   return `<div class="card-omr">${Q.items.map((_, n) => { const r = Q.res[n], my = Q.ans[n], sa = typeof my === 'string', a = r?.ans; return `<button data-a="${end ? 'q-see' : 'q-go'}" data-n="${n}" class="${n === Q.cur && !end ? 'cur' : ''}" aria-label="${n + 1}번 ${r ? (r.ok ? '맞음' : '틀림') : my != null && my !== '' ? '칠함' : '빈칸'}"><span>${n + 1}</span>${sa || a > 4 ? `<span>${esc(my ?? '')}</span>` : `<span class="o">${[0, 1, 2, 3, 4].map((i) => `<i class="${my === i ? 'on' : ''} ${r && a === i ? 'a' : ''}"></i>`).join('')}</span>`}<em>${r ? (r.ok ? '○' : '／') : Q.conf[n] ? '?' : ''}</em></button>`; }).join('')}</div>`;
@@ -317,7 +326,7 @@ function result() {
   stopAll(); Q.end = 1;
   const R = Object.values(Q.res), ok = R.filter((r) => r.ok).length, sec = R.reduce((a, r) => a + r.sec, 0), xp = R.reduce((a, r) => a + (r.xp || 0), 0), n = Q.items.length;
   let head = '';
-  if (Q.k === 'm') {
+  if (exam()) {
     const s = Q.items[0][0];
     head = `<p class="score">${Q.sum.score}<small>/ ${Q.sum.full}점</small></p>${Q.sum.grade ? `<h2>예상 ${Q.sum.grade}등급</h2><p class="note">${s === 'eng' ? '영어는 90점부터 1등급인 절대평가 기준입니다.' : '맞힌 문항의 난도로 어림한 시뮬레이션이며 실제 등급컷이 아닙니다.'}</p>` : '<p class="note">문항을 줄인 축소 연습이라 예상 등급은 내지 않습니다.</p>'}`;
   } else if (Q.k === 'd') {
@@ -333,12 +342,12 @@ function result() {
   } else head = `<p class="score">${ok}<small>/ ${n}문항</small></p><h2>${ok === n ? '모두 맞혔습니다' : ok / n >= 0.6 ? '틀린 문제만 다시 보면 됩니다' : '해설을 읽고 한 번 더 풀어 보세요'}</h2>`;
   if (Q.plan) { Q.said ??= planned(Q.plan); if (Q.said) head += `<p class="step" style="margin-top:14px">${Q.said}</p>`; }
   delete me().cur[Q.k]; save();
-  root().innerHTML = `<header class="qtop"><button data-a="q-leave" aria-label="닫기">${icon('close')}</button><div class="ttl"><span>${esc(Q.title)} 결과</span></div></header><div class="qbody" tabindex="-1"><div class="qin"><div>${head}</div><dl class="stats"><div><dt>걸린 시간</dt><dd>${dur(late() ? Q.t : sec)}</dd></div><div><dt>문항당</dt><dd>${dur((late() ? Q.t : sec) / n)}</dd></div><div><dt>경험치</dt><dd>+${num(xp)}</dd></div></dl><div><h3 style="margin-bottom:8px">답안지</h3><p class="note" style="margin-bottom:8px">번호를 누르면 문제와 해설을 봅니다. 파란 테두리가 정답입니다.</p>${sheet(true)}</div>${split()}</div></div><div class="qfoot">${Q.plan ? '<button class="btn s" data-a="pl-next">다음 할 일</button>' : Q.mini || Q.k === 'i' ? `<button class="btn s" data-a="${Q.k === 'i' ? 'irt-go' : 'mini-go'}" data-again="1">한 번 더</button>` : ''}<button class="btn" data-a="q-leave">닫기</button></div>`;
+  root().innerHTML = `<header class="qtop"><button data-a="q-leave" aria-label="닫기">${icon('close')}</button><div class="ttl"><span>${esc(Q.title)} 결과</span></div></header><div class="qbody" tabindex="-1"><div class="qin"><div>${head}</div><dl class="stats">${Q.paper ? `<div><dt>맞힌 문항</dt><dd>${ok}</dd></div><div><dt>틀린 문항</dt><dd>${n - ok}</dd></div>` : `<div><dt>걸린 시간</dt><dd>${dur(late() ? Q.t : sec)}</dd></div><div><dt>문항당</dt><dd>${dur((late() ? Q.t : sec) / n)}</dd></div>`}<div><dt>경험치</dt><dd>+${num(xp)}</dd></div></dl><div><h3 style="margin-bottom:8px">답안지</h3><p class="note" style="margin-bottom:8px">번호를 누르면 문제와 해설을 봅니다. 파란 테두리가 정답입니다.</p>${sheet(true)}</div>${split()}</div></div><div class="qfoot">${Q.plan ? '<button class="btn s" data-a="pl-next">다음 할 일</button>' : Q.mini || Q.k === 'i' ? `<button class="btn s" data-a="${Q.k === 'i' ? 'irt-go' : 'mini-go'}" data-again="1">한 번 더</button>` : ''}<button class="btn" data-a="q-leave">닫기</button></div>`;
   $('.qbody').focus();
 }
 /** 미니테스트 결과를 과목별(한 과목이면 단원별)로 나누어 보여 준다 */
 function split() {
-  if (Q.k !== 'p') return '';
+  if (Q.k !== 'p' && !(Q.paper && !Q.pts)) return '';
   const many = new Set(Q.items.map((x) => x[0])).size > 1, G = new Map();
   Object.entries(Q.res).forEach(([n, r]) => { const k = many ? Q.items[n][0] : r.u; if (!k) return; const v = G.get(k) || [0, 0]; v[0] += r.ok; v[1]++; G.set(k, v); });
   if (G.size < 2) return '';
@@ -348,10 +357,10 @@ async function see(n) {
   Q.cur = n;
   const q = await load(n), a = await answer(q.s, q.g, q.i);
   cur = { q, a };
-  const k = Q.k, h = Q.hold; Q.k = Q.k === 'm' ? 'p' : Q.k; Q.hold = false; // 해설 화면은 연습 모양을 쓴다
+  const k = Q.k, h = Q.hold; const pp = Q.paper; Q.k = Q.k === 'm' ? 'p' : Q.k; Q.hold = false; Q.paper = 0; // 해설 화면은 연습 모양을 쓴다
   root().innerHTML = top() + '<div class="qbody" tabindex="-1"></div><div class="qfoot"></div>';
   paint();
-  Q.k = k; Q.hold = h;
+  Q.k = k; Q.hold = h; Q.paper = pp;
   $('.qfoot').innerHTML = `<button class="btn s sm conf" data-a="q-report">${icon('flag')}신고</button><button class="btn" data-a="q-result">답안지로</button>`;
   $('.qbody').scrollTop = 0;
 }
