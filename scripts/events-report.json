@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29T07:10:11.349Z",
+ "at": "2026-12-29T17:19:50.975Z",
  "report": {
   "culture-A": "오류: fetch failed",
   "culture-B": "오류: fetch failed",
@@ -7,25 +7,25 @@
   "tour-en": "오류: fetch failed",
   "tour-zh": "오류: fetch failed",
   "tour-ja": "오류: fetch failed",
-  "seoul": 1663,
-  "keptPast": 113,
+  "seoul": 1644,
+  "keptPast": 117,
   "translate": {
    "engine": "없음(저장된 번역만)",
    "en": {
-    "waiting": 1055,
+    "waiting": 1041,
     "done": 0
    },
    "zh": {
-    "waiting": 1103,
+    "waiting": 1090,
     "done": 0
    },
    "ja": {
-    "waiting": 1103,
+    "waiting": 1090,
     "done": 0
    }
   },
-  "events": 977,
-  "withVenue": 173,
-  "inArea": 510
+  "events": 967,
+  "withVenue": 172,
+  "inArea": 502
  }
 }
