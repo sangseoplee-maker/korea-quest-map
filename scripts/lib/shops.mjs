@@ -62,10 +62,10 @@ export function lotOf(addr) {
 const COLS = { id: "상가업소번호", n: "상호명", br: "지점명", big: "상권업종대분류명", mid: "상권업종중분류명", kind: "상권업종소분류명", addr: "도로명주소", lon: "경도", lat: "위도" };
 
 /** 받아서 읽기 → Shops. nth 1부터는 지난 판(포털에 남아 있을 때) */
-export async function loadShops(areas, { dir, from, nth = 0, report = {}, also }) {
+export async function loadShops(areas, { dir, from, nth = 0, report = {}, also, roads = [] }) {
   const t0 = Date.now(), file = await openFile(SHOPS_PK, dir, { from, nth });
   Object.assign(report, { file: file.name, mb: Math.round(file.size / 1e6), got: Math.round((Date.now() - t0) / 1000), rows: 0, bad: 0, food: 0 });
-  const rows = [];
+  const rows = [], streets = new Set(roads.map((r) => roadOf(r).replace(/ [\d-]+$/, ""))), doors = new Map();
   for (const f of await csvFiles(file)) {
     if (!SIDO.test(f.name) && f.name !== file.name) continue;
     let at = null, need = 0;
@@ -85,6 +85,11 @@ export async function loadShops(areas, { dir, from, nth = 0, report = {}, also }
         report.bad++;
         continue;
       }
+      if (streets.size) {
+        // roads = 새 가게 주소들: 그 길의 건물 번호마다 좌표 (업종과 상관없이 자리만)
+        const door = roadOf(c[at.addr]);
+        if (+c[at.lat] && streets.has(door.replace(/ [\d-]+$/, ""))) doors.set(door, { lat: +(+c[at.lat]).toFixed(6), lon: +(+c[at.lon]).toFixed(6) });
+      }
       if (c[at.big] !== "음식" && !also?.test(c[at.kind])) continue; // also = 음식점 말고도 볼 업종 (빵·과자 소매 등)
       const p = { lat: +c[at.lat], lon: +c[at.lon] };
       if (!p.lat || !p.lon || !areas.some((a) => inBox(p, a.bbox, PAD))) continue;
@@ -94,7 +99,7 @@ export async function loadShops(areas, { dir, from, nth = 0, report = {}, also }
   }
   report.took = Math.round((Date.now() - t0) / 1000);
   report.q = file.name.match(/20\d{4}/)?.[0] ?? "";
-  return Object.assign(new Shops(rows, report.q), { file });
+  return Object.assign(new Shops(rows, report.q), { file, doors });
 }
 
 const CELL = 0.002;
@@ -110,6 +115,14 @@ export class Shops {
       put(this.grid, `${Math.floor(r.lat / CELL)},${Math.floor(r.lon / CELL)}`, r);
       if (r.road) put(this.roads, r.road, r);
     }
+  }
+  /** 도로명 주소의 자리: 같은 건물, 없으면 같은 길에서 번호가 4 안인 옆 건물 (건물 번호 2 = 길로 20m) */
+  door(addr) {
+    const road = roadOf(addr), hit = this.doors?.get(road);
+    if (hit) return { ...hit, off: 0 };
+    const cut = (r) => [r.replace(/ [\d-]+$/, ""), +(r.match(/ (\d+)(?:-\d+)?$/)?.[1] ?? NaN)], [st, no] = cut(road);
+    const side = [...(this.doors ?? [])].map(([r, p]) => ({ p, r: cut(r) })).filter((x) => x.r[0] === st).map((x) => ({ ...x.p, off: Math.abs(x.r[1] - no) + ((x.r[1] - no) % 2 ? 0.5 : 0) })).sort((a, b) => a.off - b.off)[0];
+    return side && side.off <= 4 ? side : null;
   }
   near(p, m) {
     const out = [], a = Math.floor(p.lat / CELL), b = Math.floor(p.lon / CELL);
@@ -144,14 +157,14 @@ export async function saveShopKinds(kinds, { fresh = false } = {}) {
  * GitHub에서는 build-shops가 받은 파일을 SHOPS_KEEP 폴더(작업끼리 나눠 쓰는 캐시)에 두고, 식당·카페 수집기는 그것을 씀 —
  * 자료 사이트에 아예 연결이 안 되는 서버가 걸릴 때가 있어서. fresh = 새로 받아 보고, 안 되면 둔 파일로
  */
-export async function tryShops(areas, report, { fresh = false } = {}) {
+export async function tryShops(areas, report, { fresh = false, roads } = {}) {
   const arg = process.argv.indexOf("--shops"), from = arg > 0 ? process.argv[arg + 1] : undefined, keep = process.env.SHOPS_KEEP;
   if (process.argv.includes("--input") && !from) return null; // 오프라인 시험
   const kept = !from && keep && (await readdir(keep).catch(() => [])).some((f) => f.startsWith(SHOPS_PK)) ? keep : undefined;
   const why = [];
   for (const use of from ? [from] : !kept ? ["new"] : fresh ? ["new", kept] : [kept, "new"]) {
     try {
-      const shops = await loadShops(areas, { dir: join(tmpdir(), "shops"), from: use === "new" ? undefined : use, report });
+      const shops = await loadShops(areas, { dir: join(tmpdir(), "shops"), from: use === "new" ? undefined : use, report, roads });
       if (keep && use === "new") await keepFile(keep, shops.file);
       return shops;
     } catch (e) {

@@ -1,5 +1,6 @@
 /**
  * 사람이 고른 이름난 집 명단(cafePicks·barPicks)과 공공자료의 가게 이름을 견주는 도구 (카페·술집 수집기가 같이 씀)
+ *  - '이름@도로명주소' = 공공자료에 아직 안 올라온 새 가게. 자리는 상가정보에서 같은 건물(없으면 40m 안 옆 번지)의 좌표를 씀
  *  - 명단 한 줄 = "지역 id들: 이름, 이름=다른 이름, …" (술집은 "지역 id들 / 종류: …")
  */
 import { inBox, nameKey } from "./shops.mjs";
@@ -11,7 +12,10 @@ export const parsePicks = (list) =>
     .flatMap((line) => {
       const [head, rest] = [line.slice(0, line.indexOf(":")), line.slice(line.indexOf(":") + 1)];
       const [ids, kind] = head.split("/").map((x) => x.trim());
-      return rest.split(",").map((x) => x.trim()).filter(Boolean).map((x) => ({ names: x.split("=").map((n) => n.trim()), areas: ids.split(/\s+/), ...(kind ? { kind } : {}) }));
+      return rest.split(",").map((x) => x.trim()).filter(Boolean).map((x) => {
+        const [n, at] = x.split("@"); // '이름@도로명주소' = 공공자료에 아직 없는 새 가게
+        return { names: n.split("=").map((y) => y.trim()), areas: ids.split(/\s+/), ...(kind ? { kind } : {}), ...(at ? { at: at.trim() } : {}) };
+      });
     });
 
 /** @param {{ id: string, bbox: number[] }[]} areas @param {{ picks: object[], strip: RegExp, tail?: RegExp }} opt strip = 이름 앞뒤에서 떼고 견줄 업종 말 */

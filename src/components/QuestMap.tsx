@@ -677,9 +677,12 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         const street = !!t.s || FOOD_STREET.test(`${t.n.ko ?? ""} ${t.n.en ?? ""}`);
         // 관광공사는 공연장을 '문화시설'로 묶어 줌 → 이름이 공연장이면 공연·전시로
         const nm = `${t.n.ko ?? ""} ${t.n.en ?? ""}`;
+        // 외국어판에만 있는 곳은 괄호 속 한글 이름으로 ('Always August Roasters (올웨이즈 어거스트 로스터스)')
+        const inKo = t.n.ko || `${t.n.en ?? ""} ${t.n.ja ?? ""}`.match(/[(（]([^()（）]*[가-힣][^()（）]*)[)）]/)?.[1].trim();
+        const ko = inKo && (t.n.ko || !/점$/.test(inKo)) ? inKo : undefined;
         const hallK = !street && t.c !== "food" && t.c !== "cafe" && t.c !== "shop" && isVenueName(nm) ? venueKind(nm) : null;
         return {
-          id: t.id, cat: street ? "food" : hallK ? "show" : t.c, lat: t.lat, lon: t.lon, name: pickName(t.n, L), nameKo: t.n.ko || pickName(t.n, L),
+          id: t.id, cat: street ? "food" : hallK ? "show" : t.c, lat: t.lat, lon: t.lon, name: (L === "ko" && ko) || pickName(t.n, L), nameKo: ko || pickName(t.n, L),
           addr: pickName(t.a, L), addrKo: t.a.ko, img: t.img, tel: t.tel, curated: false, tourId: t.id, enCid: t.f?.en, street, fresh: newSince(t) ?? undefined,
           // 관광공사 '자연' 중 산·봉우리·탐방로 → 등산·하이킹 칩에도
           ...(t.c === "nature" && HIKE_NAME.test((t.n.ko ?? "").replace(/\s*\(.*?\)\s*$/, "").trim()) ? { also: ["hiking" as Category] } : {}),
@@ -4127,7 +4130,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
               </a>
             </div>
           )}
-          {!sel.curated && !sel.biz && !sel.local?.own && !sel.yt?.own && sel.hall?.id !== sel.id && <small className={s.src}>{sel.mich?.own ? t("michSrc") : sel.legacy?.own ? t("legacySrc") : sel.kakao ? t("kakaoSrc") : sel.id.startsWith("sh-") ? t("shopRegSrc") : sel.osmShop ? t("souvenirSrc") : t("tourSrc")}</small>}
+          {!sel.curated && !sel.biz && !sel.local?.own && !sel.yt?.own && sel.hall?.id !== sel.id && <small className={s.src}>{sel.mich?.own ? t("michSrc") : sel.legacy?.own ? t("legacySrc") : sel.kakao ? t("kakaoSrc") : sel.id.startsWith("sh-") ? t("shopRegSrc") : sel.id.startsWith("at-") ? t("newShopSrc") : sel.osmShop ? t("souvenirSrc") : t("tourSrc")}</small>}
         </section>
       )}
 

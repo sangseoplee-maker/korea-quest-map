@@ -22,6 +22,11 @@ const RAW = `
 융|Yung|Yung 咖啡|ユン
 라끌레|La Clé Jazz Club|La Clé 爵士俱乐部|ラ・クレ ジャズクラブ
 전통다원|Traditional Tea House (Jeontong Dawon)|传统茶院|伝統茶院
+스탠다드브레드|Standard Bread|Standard Bread 面包|スタンダードブレッド
+밀스|Mils|Mils 面包|ミルス
+올웨이즈어거스트|Always August|Always August 咖啡|オールウェイズオーガスト
+크레뮤러빙클럽|Cremeux Loving Club|Cremeux Loving Club|クレミューラビングクラブ
+카페잼잼|Cafe Jam Jam|Jam Jam 咖啡|カフェジャムジャム
 어니언|Onion|Onion 咖啡|オニオン
 결 by Bean Brothers|Gyeol by Bean Brothers|纹 by Bean Brothers|キョル by ビーンブラザーズ
 로코랩|Lokolab|Lokolab 咖啡|ロコラボ

@@ -14,6 +14,7 @@
  *   node scripts/build-cafes.mjs
  *   node scripts/build-cafes.mjs --input osm.json   # 저장된 Overpass 응답으로 (오프라인 시험)
  */
+import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -127,7 +128,7 @@ async function main() {
 
   const prevById = new Map((prev.cafes ?? []).map((c) => [c.id, c]));
   const closed = await closedIds(), seen = await seenIds();
-  const shops = await tryShops(AREAS, (report.shops = {}));
+  const shops = await tryShops(AREAS, (report.shops = {}), { roads: CAFE_PICKS.filter((p) => p.at).map((p) => p.at) });
   report.confirmed = 0;
   const cand = [];
   for (const el of els) {
@@ -143,7 +144,9 @@ async function main() {
       continue;
     }
     const all = [t.name, t["name:ko"], t["name:en"], t.brand, t["brand:ko"], t["brand:en"]].filter(Boolean).join(" ");
-    const pick = [t.name, t["name:ko"], t["name:en"]].some((x) => x && pickOf(x, p));
+    const pick = [t.name, t["name:ko"], t["name:en"]].map((x) => x && pickOf(x, p)).find(Boolean);
+    // 로마자 간판 이름만 있는 이름난 집은 명단의 한글 이름으로 ('Mils' → 밀스)
+    if (pick && !/[가-힣]/.test(n.ko) && /[가-힣]/.test(pick.names[0])) Object.assign(n, { en: n.en || n.ko, ko: pick.names[0] });
     if (!pick && (CHAIN.test(all) || t["brand:wikidata"])) {
       report.dropped.chain++;
       continue;
@@ -157,7 +160,7 @@ async function main() {
     const addr = t["addr:full"] || [t["addr:district"], t["addr:street"], t["addr:housenumber"]].filter(Boolean).join(" ");
     const hit = shops?.find(p, [n.ko], addr);
     const cu = [t.shop || (t.amenity === "ice_cream" ? "ice_cream" : ""), ...String(t.cuisine || "").toLowerCase().split(/[;,]/)].map((x) => x.trim()).filter(Boolean).slice(0, 3).join(";") || undefined;
-    cand.push({ id, area, n, lat: r6(p.lat), lon: r6(p.lon), addr: addr || hit?.road || undefined, web: t.website || t["contact:website"] || undefined, cu, kind: hit?.kind, line: lineOf(foodKinds({ names: [n.ko, n.en].filter(Boolean), shop: hit?.kind, osm: cu, cafe: true })), ok: !!hit || (!shops && !!seen[id]), pick, s: score(t, n) + (pick ? 40 : 0) + (hit || (!shops && seen[id]) ? 6 : 0) });
+    cand.push({ id, area, n, lat: r6(p.lat), lon: r6(p.lon), addr: addr || hit?.road || undefined, web: t.website || t["contact:website"] || undefined, cu, kind: hit?.kind, line: lineOf(foodKinds({ names: [n.ko, n.en].filter(Boolean), shop: hit?.kind, osm: cu, cafe: true })), ok: !!hit || (!shops && !!seen[id]), pick: !!pick, s: score(t, n) + (pick ? 40 : 0) + (hit || (!shops && seen[id]) ? 6 : 0) });
   }
   // 같은 카페(노드·건물 둘 다 있음)는 하나만
   cand.sort((a, b) => b.s - a.s);
@@ -191,10 +194,20 @@ async function main() {
       picked.push({ id: `sh-${r.id}`, area: areaOf(r), n: { ko: pickName(r.n, pick) }, lat: r.lat, lon: r.lon, addr: r.road || undefined, cu: { "빵/도넛": "bakery", "떡/한과": "confectionery", "아이스크림/빙수": "ice_cream" }[r.kind], kind: r.kind, line: lineOf(kindsOf(r)), pick: true, ok: true });
       report.picks.added++;
     }
+    // 공공자료에 아직 없는 새 가게: 주소의 자리에 (나중에 상가정보·OSM에 올라오면 그것으로 저절로 바뀜)
+    if (!had && !good.length && pick.at && shops) {
+      const p = shops.door(pick.at), area = p && areaOf(p);
+      if (area) {
+        const id = `at-${createHash("sha1").update(pick.names[0]).digest("hex").slice(0, 8)}`;
+        picked.push({ id, area, n: { ko: pick.names[0] }, lat: p.lat, lon: p.lon, addr: pick.at, line: lineOf(foodKinds({ names: pick.names, cafe: true })), pick: true, ok: true });
+        (report.picks.at ??= []).push(`${pick.names[0]} ${id} 번지 차이 ${p.off}`);
+        continue;
+      }
+    }
     if (had) report.picks.already++;
     else if (!good.length) (rows.length ? report.picks.other : report.picks.none).push(pick.names[0] + (rows.length ? ` [${rows[0].kind}]` : maybe(pick)));
   }
-  if (!shops) picked.push(...(prev.cafes ?? []).filter((c) => c.id.startsWith("sh-") && pickOf(c.n.ko, c)).map((c) => ({ ...c, n: { ko: c.n.ko }, pick: true, line: lineOf(foodKinds({ names: [c.n.ko], osm: c.cu ?? "", cafe: true })) })));
+  if (!shops) picked.push(...(prev.cafes ?? []).filter((c) => /^(sh|at)-/.test(c.id) && pickOf(c.n.ko, c)).map((c) => ({ ...c, n: { ko: c.n.ko }, pick: true, line: lineOf(foodKinds({ names: [c.n.ko], osm: c.cu ?? "", cafe: true })) })));
 
   // 지역마다 상한
   const out = [...picked], pins = twinPins;

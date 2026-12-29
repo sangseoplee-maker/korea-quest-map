@@ -1,7 +1,7 @@
 import { dataFetch } from "@/lib/offline";
 import type { Locale } from "./i18n";
 
-/** OpenStreetMap에서 모은 카페 (public/cafes.json — scripts/build-cafes.mjs가 만듦, 외국어 이름은 번역). id가 sh- 면 상가정보에서 채운 곳 */
+/** OpenStreetMap에서 모은 카페 (public/cafes.json — scripts/build-cafes.mjs가 만듦, 외국어 이름은 번역). id가 sh- 면 상가정보에서 채운 곳, at- 면 주소로 놓은 새 가게 */
 export interface OsmCafe {
   id: string;
   area: string;

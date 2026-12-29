@@ -260,6 +260,7 @@ export const DISHES = {
 
 /** 직접 고른 가게(src/lib/places.ts)의 요리 — 거리·시장은 여러 가지라 넣지 않음 */
 export const CURATED_KINDS = {
+  "at-d2bb3f1b": "cake", "at-36549cc5": "dessert", "cf-n12250270343": "bakery", // 페로몬 · 연남허니밀크 · 밀스
   "lwt-haemok": "unagi", "lwt-seoryeong": "naengmyeon,bossam", "lwt-gordon": "burger", "lwt-cheeseroom": "pasta", "lwt-samsam": "western", "lwt-connectto": "dessert",
   "sr-gingerbear": "tart", "sr-pepper": "cake,scone", "sr-godosik": "samgyeop,porkbbq", "sr-tonari": "udon", "sr-seobo": "jokbal,gukbap", "sr-anakne": "cake", "sr-motown": "brunch", "sr-vuclans": "coffee", "sr-bontan": "donut",
   "hs-knickerbocker": "bagel", "hs-nzstory": "brunch", "hs-cafedrawing": "coffee", "hs-mip": "brunch,pasta", "hs-wickerpark": "coffee",
