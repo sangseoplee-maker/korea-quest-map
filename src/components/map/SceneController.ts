@@ -2142,7 +2142,7 @@ export class SceneController {
     this.wake();
   }
 
-  /** 점프 단추·Space를 누름(on)·뗌. 짧게: 앞에 낮은 담·장애물이 있으면 뛰어넘고 없으면 그 자리에서 뜀. 두 번 이어 누르거나 길게: 10m까지 (street/high.ts) */
+  /** 점프 단추·Space를 누름(on)·뗌. 짧게: 앞에 낮은 담·장애물이 있으면 뛰어넘고 없으면 그 자리에서 뜀. 두 번 이어 누르면 10m, 길게 누르면 30m까지 (street/high.ts) */
   jump(on = true) {
     if (!on) {
       this.jumpHold = -1;
@@ -2336,8 +2336,9 @@ export class SceneController {
       if (!this.soar) this.soar = 1;
       this.soarT = 0;
     }
+    const sky = H.crown(w.pos.y) - 8; // 뛰어오를 높이의 벽·지붕까지 담음
     if (this.soar) {
-      const near = st.aloft.keep(w.pos.x, w.pos.z, 14);
+      const near = st.aloft.keep(w.pos.x, w.pos.z, 14, sky);
       if ((this.soarT += dt) > 1.6 || H.high) this.soar = 0;
       else if (near) {
         H.jump(w.pos, this.soar === 2, st.lead);
@@ -2348,7 +2349,7 @@ export class SceneController {
         S.t = 0.3;
         return;
       }
-    } else if (this.jumped) st.aloft.keep(w.pos.x, w.pos.z, H.on ? 5 : 1.5);
+    } else if (this.jumped) st.aloft.keep(w.pos.x, w.pos.z, H.on ? 5 : 1.5, sky);
     S.t -= dt;
     if ((this.leap && !this.leap.down) || H.fly) {
       this.leapAsk = Math.max(0, this.leapAsk - dt);

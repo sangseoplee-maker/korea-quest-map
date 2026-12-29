@@ -1,15 +1,16 @@
 /**
- * 높은 점프: 점프를 두 번 이어 누르거나 길게 누르면 10m까지 뛰어오름. 지붕·담 위에 내려서면 거기서 걷고, 가장자리에서 다시 내려옴.
+ * 높은 점프: 점프를 두 번 이어 누르면 10m, 길게 누르면 30m까지 뛰어오름. 지붕·담 위에 내려서면 거기서 걷고, 가장자리에서 다시 내려옴.
  *
- * - 길게: 누르는 동안 오르고, 놓으면 거기서 조금 더 떠오른 뒤 내려옴 (누른 만큼 높이). 두 번: 끝까지
+ * - 길게: 누르는 동안 고른 빠르기로 오르고, 놓으면 거기서 조금 더 떠오른 뒤 내려옴 (누른 만큼 높이). 두 번: 한 번에 10m
  * - on인 동안은 자리를 여기서 옮김 (높은 곳의 막힘은 aloft.ts). 땅에 내려서서 바로 걸을 수 있을 때만 끝나고 평소 걷기로 돌아감
  * - 끼지 않게: 내려오는 동안 땅의 물건·담 위로 떨어질 것 같으면 가까운 빈자리 쪽으로 조금씩 옮겨 감
  */
 import type { Air } from "./air";
 import type { Aloft } from "./aloft";
 
-/** 뛰어오르는 높이 (m) */
-export const TOP = 10;
+/** 뛰어오르는 높이 (m): 두 번 이어 누름, 길게 누름 */
+export const TOP = 10, LONG = 30;
+const LIFT = 17; // 누르고 있는 동안 오르는 빠르기 (m/s). 끝에 가까워지면 저절로 줄어듦
 const RISE = 13, FALL = 17, FAST = 21; // 오를 때·내릴 때 당기는 힘 (m/s²), 가장 빠르게 떨어지는 빠르기
 const CUT = 4.6; // 손을 놓으면 남는 빠르기 (0.8m쯤 더 오름)
 const HOP = 1.2; // 지붕 위에서 짧게 누르면: 옥상 난간(0.75m)을 넘을 만큼
@@ -31,7 +32,6 @@ export class High {
   under = 0;
   cam = 0;
   private from = 0;
-  private v0 = 1;
   private held = false;
   private top = 0;
   private t = 0;
@@ -42,16 +42,17 @@ export class High {
   private look = 0;
   private going = false;
   private y = 0;
+  private y0 = 0; // 뛰기 시작한 높이
 
   constructor(private a: Aloft) {}
 
-  /** 뛰어오르기. full = 끝까지, 아니면 누르고 있는 동안만. h = 오를 높이 */
-  jump(p: P, full: boolean, side: 1 | -1, h = TOP) {
+  /** 뛰어오르기. full = 한 번에 끝까지, 아니면 누르고 있는 동안만. h = 오를 높이 */
+  jump(p: P, full: boolean, side: 1 | -1, h = full ? TOP : LONG) {
     const g = this.a.floor(p.x, p.z, p.y), y0 = g === -Infinity ? p.y : g;
     if (!this.on) this.cam = p.y;
     this.on = this.fly = true;
     this.from = this.under = y0;
-    this.y = p.y;
+    this.y = this.y0 = p.y;
     this.top = Math.max(p.y + 0.5, y0 + h);
     // 머리 위가 막혔으면(처마·천장) 옆으로 비켜 오를 자리를 찾고, 없으면 닿는 데까지만
     this.drift = null;
@@ -61,7 +62,7 @@ export class High {
       this.thru = !this.drift && this.a.alley(p.x, p.z);
       if (!this.drift && !this.thru) while (this.top > p.y + 0.4 && this.a.shut(p.x, p.z, p.y, this.top)) this.top -= 0.4;
     }
-    this.v0 = this.vy = Math.sqrt(2 * RISE * Math.max(0.1, this.top - p.y));
+    this.vy = Math.min(full ? Infinity : LIFT, Math.sqrt(2 * RISE * Math.max(0.1, this.top - p.y)));
     this.held = !full;
     this.t = 0;
     this.down = 9;
@@ -69,6 +70,10 @@ export class High {
     this.air.kind = h > 3 ? "soar" : "jump";
     this.air.s = 0;
     this.look = 0;
+  }
+  /** 이번 점프나 여기서 다시 뛰면 닿을 가장 높은 곳 (둘레 모양을 거기까지 담아 두게) */
+  crown(y: number) {
+    return this.fly ? Math.max(y, this.top) : y + LONG;
   }
   /** 이미 높이 뛰어오른 뒤인가 (공중에서 또 못 뜀) */
   get high() {
@@ -127,7 +132,6 @@ export class High {
       if (this.under < p.y - 0.62) {
         this.fly = true; // 가장자리에서 떨어짐
         this.vy = 0;
-        this.v0 = 8;
         this.from = p.y;
         this.top = p.y;
         this.t = 1;
@@ -141,9 +145,9 @@ export class High {
     }
     // 오르내리기
     const up = this.vy > 0;
-    this.vy = Math.max(-FAST, this.vy - (up ? RISE : FALL) * dt);
+    if (!(up && this.held && this.top - p.y > (this.vy * this.vy) / (2 * RISE))) this.vy = Math.max(-FAST, this.vy - (up ? RISE : FALL) * dt);
     let y = p.y + this.vy * dt;
-    if (this.thru && (!up || (p.y > this.from + 2.4 && a.free(p.x, p.z, p.y) && !a.shut(p.x, p.z, p.y, this.top)))) this.thru = false;
+    if (this.thru && (!up || (p.y > this.from + 2.4 && a.free(p.x, p.z, p.y) && !a.shut(p.x, p.z, p.y, Math.min(this.top, this.from + TOP))))) this.thru = false;
     if (up && this.vy > 0 && !this.thru && !a.free(p.x, p.z, y)) {
       // 벽에 스치면 옆으로 밀려나며 오르고, 천장이면 멈춤
       const q = { x: p.x, y, z: p.z };
@@ -226,7 +230,8 @@ export class High {
   pose(dt: number, p: P) {
     const a = this.air;
     if (this.fly) {
-      const k = this.vy > 0 ? 0.5 * (1 - this.vy / this.v0) : 0.5 + 0.5 * sm(0, 1, Math.min(1, (this.top - p.y) / Math.max(1, this.top - this.under)));
+      // 솟는 동안은 남은 높이로 (누르고 있으면 빠르기가 그대로라). 첫 0.4초엔 무릎을 차올린 모습까지
+      const k = this.vy > 0 ? Math.max(0.16 * sm(0, 0.4, this.t), 0.5 * (1 - Math.sqrt(Math.max(0, this.top - p.y) / Math.max(0.5, this.top - this.y0)))) : 0.5 + 0.5 * sm(0, 1, Math.min(1, (this.top - p.y) / Math.max(1, this.top - this.under)));
       a.s += (Math.min(1, Math.max(0, k)) - a.s) * Math.min(1, dt * 14);
       const left = this.vy < 0 ? (p.y - this.under) / Math.max(1, -this.vy) : 1;
       a.w = sm(0, 0.12, this.t) * (1 - 0.35 * (1 - sm(0, 0.09, left)));
