@@ -1,7 +1,7 @@
 {
- "at": "2026-12-28T22:28:33.001Z",
+ "at": "2026-12-29T02:24:58.263Z",
  "report": {
-  "culture-A": "265/265",
+  "culture-A": "267/267",
   "culture-B": "4/4",
   "tour-ko": 208,
   "tour-en": 66,
@@ -26,6 +26,6 @@
   },
   "events": 1100,
   "withVenue": 223,
-  "inArea": 622
+  "inArea": 621
  }
 }
