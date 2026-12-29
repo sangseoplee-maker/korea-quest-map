@@ -22,6 +22,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main # 목록을 나눠 잇따라 돌릴 때 앞 결과 위에 쌓이게 (부른 때의 판이 아니라 지금 판)
       - uses: actions/setup-node@v4
         with:
           node-version: 22
