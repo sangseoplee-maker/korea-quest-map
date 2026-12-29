@@ -4,7 +4,7 @@
  *
  * - 받은 목록([[이름, 주소], …])은 '어떤 가게인지' 찾는 데만 쓰고 저장소·로그에 남기지 않음
  *   (네이버·카카오 같은 업체 자료의 평점·리뷰 수·순위·장소 번호는 약관상 저장하지 않음)
- * - 가게는 소상공인시장진흥공단 상가정보에서 같은 도로명 주소 + 비슷한 이름으로 찾고, 이름·주소·좌표는 모두 이 공공자료 것을 씀.
+ * - 가게는 소상공인시장진흥공단 상가정보에서 같은 도로명 주소 + 비슷한 이름으로 찾고, 이름·주소·좌표는 모두 이 공공자료 것을 씀 (지번만 적힌 주소는 같은 지번으로).
  *   없으면 그 주소 둘레 150m의 상가정보 → OpenStreetMap 식당에서 이름으로 (열쇠가 rs-로 시작하면 OSM)
  * - 프랜차이즈·구내식당 등은 뺌. 이미 지도에 있는 곳은 build-restaurants가 겹치지 않게 걸러 냄
  *
@@ -16,7 +16,7 @@ import { gunzipSync } from "node:zlib";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CHAIN, NOT_FOOD } from "./lib/foodRules.mjs";
-import { closedIds, distM, inBox, likeName, nameKey, roadOf, tryShops } from "./lib/shops.mjs";
+import { closedIds, distM, inBox, likeName, lotOf, nameKey, roadOf, tryShops } from "./lib/shops.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "src/data/foodPicks.json");
@@ -69,6 +69,11 @@ const near = (name, p, rows) => {
   return rows.filter((x) => distM(x, p) < 150 && (likeName(x.n, name) || likeName(x.n, name.replace(/\s+\S*점$/, "")) || words.includes(nameKey(x.n))));
 };
 
+// 도로명 없이 지번으로 적힌 주소: 같은 지번의 비슷한 이름 → 같은 동에서 이름이 똑같은 가게가 하나뿐일 때
+const dongOf = (lot) => lot.replace(/ 산?\d+(-\d+)?$/, "");
+const group = (key) => shops.rows.reduce((m, r) => (r.lot && (m.get(key(r.lot)) ?? m.set(key(r.lot), []).get(key(r.lot))).push(r), m), new Map());
+const lots = group((x) => x), dongs = group(dongOf);
+
 const picks = { ...old.picks }, got = [], out = { chain: [], area: [], none: [] };
 list.forEach(([name, addr], i) => {
   if (CHAIN.test(name) || NOT_FOOD.test(name)) return out.chain.push(i);
@@ -81,9 +86,15 @@ list.forEach(([name, addr], i) => {
     const same = shops.rows.filter((x) => x.road && street(x.road) === street(road) && [name, bare].some((n) => nameKey(x.n) === nameKey(n)));
     if (same.length === 1) r = same[0];
   }
+  const lot = road ? "" : lotOf(addr);
+  if (lot) {
+    r = best((lots.get(lot) ?? []).filter((x) => likeName(x.n, name, true) || likeName(x.n, bare, true)));
+    const same = r ? [] : (dongs.get(dongOf(lot)) ?? []).filter((x) => [name, bare].some((n) => nameKey(x.n) === nameKey(n)));
+    if (same.length === 1) r = same[0];
+  }
   const at = !r && road && spot(road);
   if (at) r = best(near(name, at, shops.near(at, 150))) ?? best(near(name, at, osm));
-  if (!r) return (road && streets.has(street(road)) ? out.none : out.area).push(i);
+  if (!r) return ((road && streets.has(street(road))) || dongs.has(dongOf(lot)) ? out.none : out.area).push(i);
   if (closed.has(`sh-${r.id}`) || closed.has(r.id) || !AREAS.some((a) => inBox(r, a.bbox))) return out.area.push(i);
   picks[r.id] = r.n;
   got.push([i, r.id, r.n, r.kind, AREAS.find((a) => inBox(r, a.bbox)).id, many.get(brand(r.n))]);

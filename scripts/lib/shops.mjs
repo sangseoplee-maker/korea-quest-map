@@ -48,6 +48,17 @@ export function roadOf(addr) {
   return `${gu} ${m[1]} ${m[2]}`.trim();
 }
 
+/** 지번 주소 → "중구 태평로1가 84" (행정동 '거여1동'·'응암제3동'은 법정동 이름으로) */
+export function lotOf(addr) {
+  const s = String(addr || ""), m = s.match(/([가-힣]+(?:동\d+가|\d*가|제?\d*동|리))\s+(산\s*)?(\d+(?:-\d+)?)(?![\d가-힣]*(?:층|호))/);
+  if (!m) return "";
+  const gu = [...s.matchAll(/([가-힣]+(?:구|군|시))(?=\s|$)/g)].map((x) => x[1]).filter((x) => !/특별시|광역시/.test(x)).pop() ?? "";
+  // 제주시 원도심은 법정동 이름이 '일도이동'처럼 한글 숫자
+  const old = m[1].match(/^(일도|이도|삼도|용담|화북|삼양|외도|이호|도두)([1-5])동$/);
+  const dong = gu === "제주시" && old ? `${old[1]}${"일이삼사오"[old[2] - 1]}동` : m[1].replace(/제?\d+동$/, "동");
+  return `${gu} ${dong} ${m[2] ? "산" : ""}${m[3]}`.trim();
+}
+
 const COLS = { id: "상가업소번호", n: "상호명", br: "지점명", big: "상권업종대분류명", mid: "상권업종중분류명", kind: "상권업종소분류명", addr: "도로명주소", lon: "경도", lat: "위도" };
 
 /** 받아서 읽기 → Shops. nth 1부터는 지난 판(포털에 남아 있을 때) */
@@ -63,6 +74,8 @@ export async function loadShops(areas, { dir, from, nth = 0, report = {} }) {
         const head = c.map((h) => h.replace(/^\uFEFF/, "").trim());
         at = Object.fromEntries(Object.entries(COLS).map(([k, h]) => [k, head.indexOf(h)]));
         need = head.length;
+        const lot = head.indexOf("지번주소"); // 없어도 되는 칸 (고른 식당 찾기에서만 씀)
+        if (lot >= 0) at.lot = lot;
         const miss = Object.keys(at).filter((k) => at[k] < 0);
         if (miss.length) throw new Error(`상가정보 칸 이름이 바뀜 (${miss}): ${head.join(",")}`);
         continue;
@@ -76,7 +89,7 @@ export async function loadShops(areas, { dir, from, nth = 0, report = {} }) {
       const p = { lat: +c[at.lat], lon: +c[at.lon] };
       if (!p.lat || !p.lon || !areas.some((a) => inBox(p, a.bbox, PAD))) continue;
       report.food++;
-      rows.push({ id: c[at.id], n: [c[at.n], c[at.br]].map((x) => x.trim()).filter(Boolean).join(" "), mid: c[at.mid].trim(), kind: c[at.kind].trim(), road: roadOf(c[at.addr]), lat: +p.lat.toFixed(6), lon: +p.lon.toFixed(6) });
+      rows.push({ id: c[at.id], n: [c[at.n], c[at.br]].map((x) => x.trim()).filter(Boolean).join(" "), mid: c[at.mid].trim(), kind: c[at.kind].trim(), road: roadOf(c[at.addr]), ...(at.lot >= 0 ? { lot: lotOf(c[at.lot]) } : {}), lat: +p.lat.toFixed(6), lon: +p.lon.toFixed(6) });
     }
   }
   report.took = Math.round((Date.now() - t0) / 1000);
