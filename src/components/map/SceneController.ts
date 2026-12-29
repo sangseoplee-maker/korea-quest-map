@@ -436,8 +436,9 @@ export class SceneController {
 
   private target = new THREE.Vector3();
   private targetGoal = new THREE.Vector3();
-  private az = Math.PI / 4;
-  private azGoal = Math.PI / 4;
+  /** 보는 방향 (rad). 0 = 위쪽이 정북 (기본 방위, 2026-12-29 사용자 요청) */
+  private az = 0;
+  private azGoal = 0;
   private elev = VIEWS.iso.elev;
   private viewH = 1200;
   private viewHGoal = 1200;
@@ -597,6 +598,7 @@ export class SceneController {
     if (v !== "dio" && this.walk) this.setWalk(false); // 골목 걷기는 디오라마 보기에서만
     const dioChanged = (v === "dio") !== (this.view === "dio");
     if (v !== this.view) this.tiltElev = VIEWS[v].elev;
+    if (v !== "anim" && this.view === "anim") this.faceNorth(); // 저절로 돌던 방향에서 다시 정북으로
     this.view = v;
     if (dioChanged) this.syncDio(true);
     this.camera = VIEWS[v].persp ? this.persp : this.ortho;
@@ -666,6 +668,7 @@ export class SceneController {
     this.viewHGoal = this.clampH(this.viewHGoal * f);
   }
 
+  /** 정북을 위로 (가까운 쪽으로 돎) */
   faceNorth() {
     this.azGoal = Math.round(this.azGoal / (Math.PI * 2)) * Math.PI * 2;
   }
@@ -674,7 +677,7 @@ export class SceneController {
     const aspect = this.w / this.h;
     const { hw, hd } = this.extent;
     this.targetGoal.set(0, 0, 0);
-    this.azGoal = Math.PI / 4;
+    this.faceNorth();
     this.tiltElev = VIEWS[this.view].elev; // 처음 시점(나침반 누르기)이면 기울기도 기본으로
     this.viewHGoal = this.clampH(Math.max(hd * 2, (hw * 2) / aspect) * 0.62);
     if (instant) {
@@ -1979,6 +1982,7 @@ export class SceneController {
       this.targetGoal.set(w.pos.x, 0, w.pos.z);
       this.target.copy(this.targetGoal);
       this.azGoal = this.az = w.camYaw + Math.PI;
+      this.faceNorth(); // 걷던 쪽에서 돌아 정북으로
       this.viewHGoal = this.clampH(220);
       this.viewH = 160;
       this.camera = VIEWS[this.view].persp ? this.persp : this.ortho;
