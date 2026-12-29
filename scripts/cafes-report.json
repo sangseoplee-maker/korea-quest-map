@@ -1,29 +1,29 @@
 {
- "at": "2026-12-29T12:45:08.656Z",
+ "at": "2026-12-29T12:53:02.651Z",
  "osm": "2884개 받음",
  "translator": "없음 (저장된 번역만)",
- "kept": 1985,
+ "kept": 2000,
  "byArea": {
-  "gyeongbok": 116,
+  "gyeongbok": 117,
   "jongno": 82,
   "myeongdong": 72,
   "dongdaemun": 81,
-  "hongdae": 120,
-  "seongsu": 70,
-  "jamsil": 58,
+  "hongdae": 123,
+  "seongsu": 74,
+  "jamsil": 59,
   "yeouido": 45,
-  "yongsan": 65,
+  "yongsan": 67,
   "sac": 19,
   "olympic": 20,
   "inwangsan": 54,
   "bukhansan": 29,
   "eunpyeong": 12,
-  "banpo": 18,
+  "banpo": 19,
   "ttukseom": 22,
-  "mangwon": 55,
+  "mangwon": 56,
   "coex": 47,
   "haebangchon": 9,
-  "cheongdam": 84,
+  "cheongdam": 86,
   "hannam": 9,
   "jamwon": 11,
   "gwangnaru": 29,
@@ -100,15 +100,15 @@
  },
  "translate": {
   "en": {
-   "waiting": 1045,
+   "waiting": 1055,
    "done": 0
   },
   "zh": {
-   "waiting": 1045,
+   "waiting": 1055,
    "done": 0
   },
   "ja": {
-   "waiting": 1045,
+   "waiting": 1055,
    "done": 0
   }
  },
@@ -124,11 +124,11 @@
    "스탠다드브레드 / Standard Bread",
    "킵댓 창경궁점 / Keep That Changgyeonggung",
    "다동커피집 / Dadong Coffee House",
+   "데시데 / Deside",
    "태극당 인사동점 / Taegeukdang Insadong",
    "금옥당 인사점 / Geumokdang Insa",
    "어니언 / Onion",
-   "통인동커피공방 / Black Essence",
-   "카페이드라 / Cafe Ideura"
+   "통인동커피공방 / Black Essence"
   ],
   "jongno": [
    "분카샤 / Bunkasya",
@@ -210,10 +210,10 @@
    "보마켓 서울숲점 / Bomarket Seoul Forest",
    "하프커피 로스터스성수점 / Half Coffee Roasters Seongsu",
    "옹근달 / Onggeundal",
-   "쎈느 / Scène",
-   "카멜 / Camel Coffee",
-   "목로정원 / Mongno Garden",
-   "대림창고 / Daerim Changgo"
+   "라에비뉴 / Raebinyu",
+   "후피 / Hupi",
+   "하츠베이커리 / Hacheu Bakery",
+   "페로몬 / Peromon"
   ],
   "jamsil": [
    "진저베어 / Ginger Bear",
@@ -222,6 +222,7 @@
    "카페드로잉 / Cafe Drawing",
    "젠젠 잠실점 / Jenjen Jamsil",
    "슬로우캘리 송리단점 / Slow Cali Songnidan",
+   "크레뮤러빙클럽 / Cremeux Loving Club",
    "백미당 / Baekmidang",
    "이월 로스터스 송파1호점 / February Roasters",
    "웰하우스 / Well House",
@@ -229,8 +230,7 @@
    "커피야 / Coffeeya",
    "의커파크 / Uiker Park",
    "오터 / Otter",
-   "카페헤게 / Cafe Hege",
-   "오설록 / Osulloc"
+   "카페헤게 / Cafe Hege"
   ],
   "yeouido": [
    "브레드05 / Bread 05",
@@ -258,13 +258,13 @@
    "카카오봄 / Cacaoboom",
    "르페셰미뇽 / Le Péché Mignon",
    "모로코코카페 / Morococo Cafe",
+   "아벡쉐리앨리 / Abeksweriaelli",
+   "오도넛 / O Donuts",
    "도토리 / Doturi",
    "콩카페 이태원점 / Cong Caphe Itaewon Branch",
    "엔지니어링클럽 / Engineering Club Coffee House",
    "카프온카우치 Calf on Couch / Calf on Couch",
-   "케르반카페 / Kervan Cafe",
-   "크림커넥션 / Cream Connection",
-   "이코이 카페 ikoi / Ikoi Cafe"
+   "케르반카페 / Kervan Cafe"
   ],
   "sac": [
    "파리크라상 예술의전당점 / Paris Croissant Seoul Arts Center",
@@ -353,6 +353,7 @@
    "카멜커피 / Camel Coffee",
    "키친205 / Kitchen 205",
    "비파티세리 센트럴시티점 / B Patisserie Senteureolsiti",
+   "스탠다드브레드 신세계강남점 / Standard Bread Shinsegae Gangnam",
    "엠디에프 커피바 / MDF Coffee Bar",
    "에어프리시티 / Apricity",
    "Cafe Dolce / Cafe Dolce",
@@ -362,8 +363,7 @@
    "스탠딩커피 / Standing Coffee",
    "공간커피 / Gonggan Coffee",
    "인텔리젠시아커피강남 / Intelligentsia Coffee Gangnam",
-   "룰루커피 / Lulu Coffee",
-   "베이크드뮬란 / Bake Deumyullan"
+   "룰루커피 / Lulu Coffee"
   ],
   "ttukseom": [
    "카페온 / Cafe On",
@@ -390,14 +390,14 @@
    "키오스크 / Kiosk",
    "스몰커피 / Small Coffee",
    "밀로밀MILOMIL / MILOMIL",
+   "올웨이즈어거스트 / Always August",
    "티노마드 / T.nomad",
    "락떼스피릿 / Latte Spirit",
    "카페꼼마 / Cafe Comma",
    "바리아토(Variato) / Variato",
    "오리가미클럽 / Origami Club",
    "가배두림 (Coffee Dream) / Gabaedurim (Coffee Dream)",
-   "엣모스피어 / Atmosphere",
-   "키테넌트 - Keytenant / Keytenant"
+   "엣모스피어 / Atmosphere"
   ],
   "coex": [
    "파리크라상 키친삼성역점 / Paris Croissant Kitchen Samseong Station",
@@ -433,6 +433,8 @@
    "런던베이글뮤지엄 / London Bagel Museum",
    "꽁티드툴레아 도산점 / Conte de Tulear Dosan",
    "합 / Hap",
+   "스탠다드브레드 / Standard Bread",
+   "쿠라리에 / Kurarie",
    "이코복스커피 / Ikovox Coffee",
    "뉴스틸페이퍼커피 newsteelpapercoffee / New Steel Paper Coffee",
    "파이굽는집 / Pie Baking House",
@@ -440,9 +442,7 @@
    "소르비 / Sorbi",
    "베질 루르 / Basilur Tea & Coffee",
    "티 컬렉티브 / Tea Collective",
-   "세로수길 Momo / Momo Serosu-gil",
-   "Twnty 압구정 / Twnty Apgujeong",
-   "웰컴투유토피아 / Welcome to Utopia"
+   "세로수길 Momo / Momo Serosu-gil"
   ],
   "hannam": [
    "언카인드홈 / Unkind Home",
@@ -1208,15 +1208,15 @@
   "rows": 878336,
   "bad": 0,
   "food": 78467,
-  "took": 4,
+  "took": 7,
   "q": "202609"
  },
  "confirmed": 539,
  "picks": {
-  "all": 946,
-  "osm": 62,
-  "already": 160,
-  "added": 163,
+  "all": 963,
+  "osm": 64,
+  "already": 162,
+  "added": 174,
   "other": [
    "펠트 [백반/한정식]",
    "에이스포클럽 [요리 주점]",
@@ -1344,6 +1344,8 @@
    "봉땅",
    "비사이드그라운드",
    "비파티세리",
+   "스탠다드브레드",
+   "ETF베이커리",
    "뷰클런즈",
    "가배도",
    "마치래빗",
@@ -1857,6 +1859,12 @@
    "토끼썸",
    "제주기와",
    "미스틱3도"
+  ],
+  "at": [
+   "연남허니밀크 at-36549cc5 번지 차이 0",
+   "하츠베이커리 at-5807d2c7 번지 차이 0",
+   "페로몬 at-d2bb3f1b 번지 차이 0",
+   "오도넛 at-878ebea5 번지 차이 0"
   ]
  },
  "filled": {
@@ -2555,10 +2563,10 @@
   "아우어베이커리 광화문디팰리스점",
   "우드앤브릭 광화문점",
   "카페이이엄",
-  "스탠다드브레드",
   "오버트서울",
   "킵댓 창경궁점",
   "다동커피집",
+  "데시데",
   "분카샤",
   "섬광",
   "가무",
@@ -2596,6 +2604,8 @@
   "랜디스도넛 연남점",
   "밀로밀MILOMIL",
   "커피냅로스터스",
+  "아꽁뜨",
+  "연남허니밀크",
   "블루보틀커피",
   "할아버지공장",
   "커피냅로스터스",
@@ -2607,6 +2617,10 @@
   "보마켓 서울숲점",
   "하프커피 로스터스성수점",
   "옹근달",
+  "라에비뉴",
+  "후피",
+  "하츠베이커리",
+  "페로몬",
   "진저베어",
   "몽슈슈 현대백화점천호점",
   "라라브레드",
@@ -2626,6 +2640,8 @@
   "르페셰미뇽",
   "베제투스",
   "모로코코카페",
+  "아벡쉐리앨리",
+  "오도넛",
   "김영모과자점",
   "파리크라상 파리바게뜨카페신사점",
   "파리크라상 키친삼성역점",
@@ -2643,6 +2659,8 @@
   "데헤사에프앤비카페드리옹",
   "카페드리옹CAFEDELYON",
   "비파티세리 센트럴시티점",
+  "스탠다드브레드 신세계강남점",
+  "쿠라리에",
   "브레드05",
   "카멜커피",
   "카페진정성한강편커피하우스",
@@ -2866,13 +2884,13 @@
   "동숭떡방앗간",
   "스마일종로뚱꽈배기",
   "연남방앗간",
+  "올웨이즈어거스트 제작소",
   "디폴트밸류 연희점",
   "카페 공명",
   "미카야",
   "그로밋 커피하우스",
   "푸글렌 서울",
   "칼라스",
-  "올웨이즈어거스트 제작소",
   "아올",
   "우마이당고",
   "쥬민센터",
@@ -3510,8 +3528,8 @@
   "서우봉떡집"
  ],
  "lines": {
-  "cafe": 1303,
-  "bakery": 416,
-  "dessert": 266
+  "cafe": 1312,
+  "bakery": 421,
+  "dessert": 267
  }
 }

@@ -32,8 +32,8 @@
    "unknown": 0
   },
   "cafes": {
-   "all": 1984,
-   "dish": 1984,
+   "all": 1997,
+   "dish": 1997,
    "unknown": 0
   },
   "bars": {
@@ -44,10 +44,10 @@
  },
  "byGroup": {
   "korean": 5755,
-  "coffee": 1788,
+  "coffee": 1795,
   "japanese": 573,
-  "bakery": 545,
-  "dessert": 412,
+  "bakery": 550,
+  "dessert": 413,
   "tavern": 357,
   "western": 330,
   "chinese": 314,
@@ -74,10 +74,10 @@
   "spanish": 3
  },
  "byDish": {
-  "coffee": 1752,
+  "coffee": 1759,
   "baekban": 950,
   "hoe": 766,
-  "bakery": 511,
+  "bakery": 516,
   "porkbbq": 394,
   "tavern": 356,
   "western": 301,
@@ -158,10 +158,10 @@
   "jeon": 26,
   "whisky": 26,
   "sotbap": 25,
+  "donut": 24,
   "maeun": 23,
   "hanjeongsik": 23,
   "bok": 23,
-  "donut": 23,
   "tuna": 23,
   "bingsu": 22,
   "indian": 22,
