@@ -34,7 +34,7 @@ const say = (r) => `${r.n} [${r.kind}] ${r.road} (${areaIds(r)})`;
 list.forEach((row, i) => {
   const names = row.slice(0, -1), road = roadOf(row.at(-1)), keys = names.map(nameKey);
   const named = shops.rows.filter((r) => SWEET.test(r.kind) && keys.some((k) => { const a = nameKey(r.n); return k.length >= 3 ? a.includes(k) : a === k || (a.startsWith(k) && /점$/.test(a)); }));
-  const here = road ? (shops.roads.get(road) ?? []).filter((r) => SWEET.test(r.kind) && !named.includes(r)) : [];
+  const here = road ? (shops.roads.get(road) ?? []).filter((r) => !named.includes(r)) : [];
   const map = osm.filter((e) => keys.some((k) => nameKey(e.tags["name:ko"] || e.tags.name).includes(k) || nameKey(e.tags.name).includes(k))).map((e) => `${e.tags["name:ko"] || e.tags.name} ${e.type[0]}${e.id} (${areaIds({ lat: e.lat ?? e.center.lat, lon: e.lon ?? e.center.lon })})`);
   console.log(`#${i} 이름: ${named.slice(0, 6).map(say).join(" / ") || "-"} | 같은 주소: ${here.slice(0, 6).map(say).join(" / ") || "-"} | OSM: ${map.slice(0, 5).join(" / ") || "-"}`);
 });
