@@ -75,6 +75,49 @@
   text-align: center;
   pointer-events: none;
 }
+/* 순간이동: 하늘빛이 0.16초에 덮고 0.6초에 걷힘. 오래 걸릴 때만 글이 나옴 */
+.warp {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 42%, #fff 0%, #e6f0fb 55%, #bcd5ef 100%);
+  color: #26262a;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.6s cubic-bezier(0.23, 1, 0.32, 1),
+    visibility 0s 0.6s;
+}
+.warp[data-night] {
+  background: radial-gradient(circle at 50% 42%, #41588a 0%, #22335c 55%, #16213a 100%);
+  color: #fff;
+}
+.warp[data-on] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.16s ease-out;
+}
+.warp p {
+  margin: 0;
+  max-width: 340px;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+  word-break: keep-all;
+  opacity: 0;
+  transition: opacity 0.2s ease-out;
+}
+.warp[data-on] p {
+  opacity: 1;
+  transition: opacity 0.3s ease-out 0.5s;
+}
 /* 낮은 화면(가로로 든 휴대폰): 위쪽 작은 지도에 닿지 않게 한 줄로 */
 @media (max-height: 560px) {
   .btn {

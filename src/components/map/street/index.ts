@@ -1429,6 +1429,21 @@ export class StreetWorld {
     if (F.mode === "land" || this.alt < 12) this.aloft.keep(p.x, p.z, F.mode === "land" ? 9 : 2, p.y);
     return this.heaven;
   }
+  private came = 0;
+  /** 순간이동한 자리(x, z)의 둘레가 다 지어지고 높이 지도까지 새로 읽었는가. first = 막 옮긴 참. 매 프레임 물음 */
+  arrived(x: number, z: number, first: boolean) {
+    if (first) this.came = 0;
+    if (this.jobs.length && (Math.hypot(this.jobsAt.x - x, this.jobsAt.y - z) > 90 || this.jobs[this.jobs.length - 1].d < 220)) return false;
+    if (this.alt < 45 && this.making) return false;
+    const m = this.skymap;
+    if (!m) return true;
+    if (!this.came) {
+      if (!m.redraw(x, z)) return false;
+      this.came = m.n;
+      this.mapped = this.tall.length;
+    }
+    return m.got >= this.came;
+  }
   /** 내려섬: 지붕이면 지붕 걷기로 이어 줌 */
   alightAt(S: Site) {
     this.unhold();
@@ -1647,9 +1662,9 @@ export class StreetWorld {
   }
   private shown = 0; // 들어온 뒤 그린 장면 수
   private dressing = true; // 내 아바타를 받는 중
-  /** 화면을 열어도 되는가: 내 아바타·둘레 거리·하늘 반사까지 다 갖춰짐 (그전에는 준비 화면이 가림) */
+  /** 화면을 열어도 되는가: 내 아바타·둘레 거리·하늘 반사까지 다 갖춰짐 (그전에는 준비 화면이 가림). 높이 떠서 들어오면 가까운 땅은 짓지 않으니 기다리지 않음 */
   get ready() {
-    return !this.dressing && this.shown > 5 && !this.envDirty && !!this.far && !this.making && !(this.jobs.length && this.jobs[this.jobs.length - 1].d < 160);
+    return !this.dressing && this.shown > 5 && !this.envDirty && !!this.far && (!this.making || this.alt >= 45) && !(this.jobs.length && this.jobs[this.jobs.length - 1].d < 160);
   }
   /** 준비 화면 뒤에서는 부드러움보다 빨리 짓는 게 먼저 */
   hurry = false;

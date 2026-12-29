@@ -767,9 +767,10 @@ export class SceneController {
     return Number.isFinite(px) && px > 0 ? px : null;
   }
 
-  project(p: THREE.Vector3): { x: number; y: number } | null {
+  /** far: 나는 동안엔 높이 뜰수록 멀리까지 (순간이동할 곳을 고르게) */
+  project(p: THREE.Vector3, far = false): { x: number; y: number } | null {
     // 골목 걷기: 멀리 있는 핀은 지평선에 몰려 가리니 가까운 것만
-    if (this.walk && Math.hypot(p.x - this.walk.pos.x, p.z - this.walk.pos.z) > 320) return null;
+    if (this.walk && Math.hypot(p.x - this.walk.pos.x, p.z - this.walk.pos.z) > 320 + (far && this.flight?.up ? Math.min(150, Math.max(0, this.flight.agl)) * 9 : 0)) return null;
     tmpV.copy(p).project(this.camera);
     if (tmpV.z > 1 || tmpV.x < -1.2 || tmpV.x > 1.2 || tmpV.y < -1.2 || tmpV.y > 1.2) return null;
     return { x: ((tmpV.x + 1) / 2) * this.w, y: ((1 - tmpV.y) / 2) * this.h };
@@ -1916,6 +1917,8 @@ export class SceneController {
     at?: [number, number];
     /** 이웃 지역에서 날아옴: 이어 날 자리와 높이 (땅에서) */
     fly?: [number, number, number];
+    /** 다른 지역으로 순간이동: fly 자리가 장소이고, 그 장소가 내려다보이는 상공에서 시작 */
+    over?: boolean;
     pitch: number;
     dist: number;
     moving: number;
@@ -1956,7 +1959,7 @@ export class SceneController {
   }
 
   /** 골목 걷기 시작/끝. 시작 위치는 화면 가운데에서 가장 가까운 길 */
-  setWalk(on: boolean, at?: { lat: number; lon: number; face?: number; look?: boolean; market?: boolean; fly?: number }) {
+  setWalk(on: boolean, at?: { lat: number; lon: number; face?: number; look?: boolean; market?: boolean; fly?: number; over?: boolean }) {
     if (on === !!this.walk) return;
     if (!on) {
       const w = this.walk!;
@@ -1966,6 +1969,7 @@ export class SceneController {
       this.leap = null;
       if (this.flight) this.onFly?.(false);
       this.flight = null;
+      if (this.warp) this.endWarp();
       this.camFly = this.lift = 0;
       this.leapAsk = this.soar = 0;
       this.jumpHold = -1;
@@ -2004,6 +2008,7 @@ export class SceneController {
     this.walk = { pos: new THREE.Vector3(start[0], this.floorAt(start[0], start[1], this.heightAt(start[0], start[1])), start[1]), face, camYaw: face, pitch: 0.12, dist: 5, moving: 0, vx: 0, vz: 0 };
     this.walk.at = at?.market && at0 ? at0 : undefined;
     this.walk.fly = at?.fly && at0 ? [at0[0], at0[1], at.fly] : undefined;
+    this.walk.over = at?.over;
     for (const g of this.dioHomes) g.visible = false;
     this.camera = this.persp;
     this.renderPass.camera = this.avPass.camera = this.camera;
@@ -2051,7 +2056,8 @@ export class SceneController {
         p.z = Math.max(-hd + 90, Math.min(hd - 90, f[1]));
         this.startFlight(w, Math.sin(this.walk.face) * 12, 0, Math.cos(this.walk.face) * 12, true);
         p.y = Math.max(w.floor(p.x, p.z), w.heaven.top(p.x, p.z)) + f[2];
-        this.walk.fly = undefined;
+        if (this.walk.over) this.warp = { x: f[0], z: f[1], at: 0, n: 0 }; // 준비 화면 뒤에서 그 장소 상공으로
+        this.walk.fly = this.walk.over = undefined;
         this.walk.pitch = 0.2;
         this.camFly = 1;
         this.flyCam.d = 0;
@@ -2100,7 +2106,7 @@ export class SceneController {
   /** 준비 화면을 걷을 때가 됐나: 거리·아바타가 다 갖춰졌거나, 너무 오래 걸리면(아바타를 못 받는 등) 있는 대로 엶 */
   private openStreet(now: number) {
     const w = this.wait;
-    if (!w || !this.street || !(this.street.ready || (w.since && now - w.since > 20000))) return;
+    if (!w || !this.street || this.warp || !(this.street.ready || (w.since && now - w.since > 20000))) return;
     this.prep(null);
   }
   /** 걷기를 끝내면 빌린 모형을 지도로 돌려놓고, 잠시 뒤 메모리를 비움 (바로 다시 걸으면 그대로 씀) */
@@ -2185,7 +2191,7 @@ export class SceneController {
   }
   fly() {
     const w = this.walk, st = this.street, F = this.flight, H = st?.high;
-    if (!w || !st || !H || this.wait || this.pick || this.talk) return;
+    if (!w || !st || !H || this.wait || this.warp || this.pick || this.talk) return;
     this.wake();
     if (F?.up) return F.land(F.mode !== "land");
     const up = H.fly || !!this.leap?.flying;
@@ -2205,9 +2211,81 @@ export class SceneController {
     this.wake();
   }
   /** 나는 동안의 한 프레임 (걸음 셈 대신) */
+  // ── 순간이동: 화면을 잠깐 덮고 고른 장소의 하늘로 옮긴 뒤, 둘레가 다 지어지면 걷음
+  /** at = 화면을 덮기 시작한 때, n = 옮긴 뒤 지난 프레임 (0 = 아직 안 옮김, 음수 = 자리를 잡음) */
+  private warp: { x: number; z: number; at: number; n: number } | null = null;
+  private gaze = false; // 순간이동한 뒤 장소를 내려다보는 중: 앞으로 나아가면 다시 앞을 봄
+  /** 화면을 덮을 때(true)와 걷을 때(false) */
+  onWarp?: (on: boolean) => void;
+  /** 나는 중에만: 그 장소 상공으로 바로 옮겨 이어 남. 날고 있지 않거나 지금 지도 밖이면 false */
+  teleport(lat: number, lon: number) {
+    const F = this.flight;
+    if (!this.walk || !this.street || !this.meta || !F?.up || this.wait) return false;
+    const [x, z] = toLocal(lat, lon, areaOrigin(this.meta));
+    if (Math.abs(x) > this.extent.hw || Math.abs(z) > this.extent.hd) return false;
+    if (this.warp) return true;
+    F.land(false);
+    this.warp = { x, z, at: performance.now(), n: 0 };
+    this.onWarp?.(true);
+    this.wake();
+    return true;
+  }
+  private endWarp() {
+    this.warp = null;
+    if (this.street) this.street.hurry = !!this.wait;
+    this.onWarp?.(false);
+  }
+  /** (x, z)가 앞쪽 아래로 내려다보이는 하늘 자리로 옮김: 되도록 yaw 쪽에서, 앞을 가리는 것이 있으면 다른 쪽에서 */
+  private hoverOver(st: StreetWorld, F: Flight, x: number, z: number, yaw: number) {
+    const w = this.walk!, Y = st.heaven, X = this.extent.hw - 24, Z = this.extent.hd - 24, roof = Y.top(x, z);
+    let best = Infinity;
+    for (const a of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]) {
+      const c = Math.cos(yaw + a), s = Math.sin(yaw + a), px = Math.max(-X, Math.min(X, x - s * 48)), pz = Math.max(-Z, Math.min(Z, z - c * 48));
+      let up = 42, near = -Infinity;
+      for (let k = 2; k <= 11; k++) up = Math.max(up, (Y.top(x + ((px - x) * k) / 9, z + ((pz - z) * k) / 9) + 3 - roof) / (k / 9)); // 장소에서 카메라까지 이은 줄이 건물·언덕에 안 걸리게
+      for (let k = 0; k < 8; k++) near = Math.max(near, Y.top(px + Math.cos(k * 0.7854) * 5, pz + Math.sin(k * 0.7854) * 5));
+      const y = Math.min(Y.ceil - 6, Math.max(roof + Math.min(up, 95), near + 9)), cost = y - roof + Math.abs(a) * 7 + Math.max(0, 40 - Math.hypot(px - x, pz - z)) * 2;
+      if (cost >= best) continue;
+      best = cost;
+      w.pos.set(px, y, pz);
+    }
+    const d = Math.hypot(x - w.pos.x, z - w.pos.z), dir = d > 2 ? Math.atan2(x - w.pos.x, z - w.pos.z) : yaw;
+    w.face = w.camYaw = dir;
+    w.pitch = Math.max(0.25, Math.min(0.95, Math.atan2(w.pos.y - roof, d + 5))); // 장소가 아바타 머리 바로 위에 오게 내려다봄
+    this.pitchTo = null;
+    this.gaze = true;
+    F.v.set(0, 0, 0);
+    F.ground = Y.top(w.pos.x, w.pos.z);
+    F.agl = w.pos.y - F.ground;
+    this.camFly = 1;
+    this.flyCam.d = 0;
+  }
+  /** 옮기는 동안 매 프레임. true면 나는 셈을 쉼 */
+  private warpStep(st: StreetWorld, F: Flight) {
+    const W = this.warp!, w = this.walk!, now = performance.now();
+    if (!W.n) {
+      if (now - W.at < 190) return false; // 화면이 다 덮일 때까지는 날던 대로
+      W.at = now;
+      W.n = 1;
+      st.hurry = true;
+      const far = Math.hypot(W.x - w.pos.x, W.z - w.pos.z) > 60;
+      this.hoverOver(st, F, W.x, W.z, far ? Math.atan2(W.x - w.pos.x, W.z - w.pos.z) : w.camYaw);
+      st.arrived(W.x, W.z, true);
+    } else if (W.n > 0) {
+      W.n++;
+      if (!st.arrived(W.x, W.z, false) && now - W.at < 7000) return true;
+      this.hoverOver(st, F, W.x, W.z, w.camYaw); // 높이 지도를 읽었으니 제대로 다시
+      W.n = -3;
+    } else if (++W.n === 0) {
+      this.endWarp();
+      F.v.set(Math.sin(w.face) * 5, -5, Math.cos(w.face) * 5); // 미끄러져 들어와 멈추듯
+    }
+    return true;
+  }
   private updateFlight(st: StreetWorld, F: Flight, t: number, dt: number, ix: number, iy: number) {
     const w = this.walk!, K = this.walkKeys, fx = Math.sin(w.camYaw), fz = Math.cos(w.camYaw), L = Math.max(1, Math.hypot(ix, iy)), was = F.mode;
-    if (dt > 0) {
+    if (this.warp && this.warpStep(st, F)) w.vx = w.vz = 0;
+    else if (dt > 0) {
       const k = { x: (fx * iy - fz * ix) / L, z: (fz * iy + fx * ix) / L, up: K.has("e") ? 1 : K.has("q") ? -1 : this.lift, fast: this.walkIn.run || K.has("shift") };
       w.face = F.step(dt, w.pos, w.face, k, st.soarOn(F, w.pos));
       w.vx = F.v.x;
@@ -2227,6 +2305,10 @@ export class SceneController {
       F.note = 0;
     }
     if (F.wall) this.flyNote = { k: 3, at: performance.now() };
+    if (this.gaze && !this.warp && (F.mode === "land" || Math.hypot(ix, iy) > 0.3)) {
+      this.gaze = false;
+      if (F.mode !== "land") this.pitchTo = 0.25;
+    }
     if (this.pitchTo !== null) {
       w.pitch += (this.pitchTo - w.pitch) * (1 - Math.exp(-dt * 2.6));
       if (Math.abs(this.pitchTo - w.pitch) < 0.01) this.pitchTo = null;
@@ -4536,6 +4618,7 @@ export class SceneController {
         // 걷는 중: 끌면 카메라를 둘러봄
         this.walk.camYaw -= dx * 0.006;
         this.pitchTo = null;
+        this.gaze = false;
         this.walk.pitch = Math.max(this.flight ? -0.5 : -0.12, Math.min(this.flight ? 1.25 : 0.75, this.walk.pitch + dy * 0.003));
         return;
       }

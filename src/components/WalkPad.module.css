@@ -134,9 +134,21 @@
 }
 .next {
   bottom: calc(160px + env(safe-area-inset-bottom));
+  width: max-content; /* 가운데 놓느라 화면 반 너비에서 줄이 바뀌던 것 */
+  max-width: calc(100vw - 40px);
   background: linear-gradient(180deg, #4dabf7, #1c7ed6);
   box-shadow: 0 6px 18px rgba(28, 126, 214, 0.45);
   animation: pulse 1.4s ease-in-out infinite;
+}
+/* 나는 동안엔 아래쪽이 단추와 안내 글로 차 있어 위쪽에 (작은 지도·나침반 아래) */
+.nextFly {
+  top: calc(236px + env(safe-area-inset-top));
+  bottom: auto;
+}
+@media (max-height: 560px) {
+  .nextFly {
+    top: calc(56px + env(safe-area-inset-top));
+  }
 }
 @keyframes pulse {
   50% {

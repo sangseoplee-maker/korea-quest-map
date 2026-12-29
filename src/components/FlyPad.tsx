@@ -13,6 +13,7 @@ const T = {
   alt: { ko: (m: number) => `높이 ${m}m`, en: (m: number) => `${m} m up`, zh: (m: number) => `高度${m}米`, ja: (m: number) => `高さ${m}m` },
   sea: { ko: "이 아래에는 내릴 땅이 없어요. 땅 위로 옮겨 가서 내려 주세요", en: "There is nowhere to land below. Fly over solid ground first", zh: "下面没有可以降落的地方，请先飞到陆地上方", ja: "この下には降りられる場所がありません。陸の上へ移動してください" },
   roof: { ko: "머리 위가 막혀 있어요. 하늘이 트인 곳에서 날아올라 주세요", en: "There is a roof overhead. Take off where the sky is open", zh: "头顶被挡住了，请到露天的地方再起飞", ja: "頭上がふさがっています。空が開けた場所から飛び立ってください" },
+  warp: { ko: (n: string) => `${n} 상공으로 가는 중`, en: (n: string) => `Flying to the sky above ${n}`, zh: (n: string) => `正在前往${n}上空`, ja: (n: string) => `${n}の上空へ移動中` },
   end: { ko: "이 지도는 여기까지예요", en: "This is the edge of the map", zh: "地图到这里为止", ja: "この地図はここまでです" },
 };
 export interface FlyState {
@@ -22,7 +23,7 @@ export interface FlyState {
   alt: number;
 }
 
-export default function FlyPad({ locale, state, hint, onFly, onLift, hidden, slim }: { locale: L; state: () => FlyState | null; hint: () => 0 | 1 | 2 | 3; onFly: () => void; onLift: (v: -1 | 0 | 1) => void; hidden?: boolean; slim?: boolean }) {
+export default function FlyPad({ locale, state, hint, onFly, onLift, hidden, slim, warp, warping, night }: { warp?: string; warping?: boolean; night?: boolean; locale: L; state: () => FlyState | null; hint: () => 0 | 1 | 2 | 3; onFly: () => void; onLift: (v: -1 | 0 | 1) => void; hidden?: boolean; slim?: boolean }) {
   const [v, setV] = useState<{ on: boolean; land: boolean; alt: number; note: 0 | 1 | 2 | 3 }>({ on: false, land: false, alt: 0, note: 0 });
   const see = useRef({ state, hint });
   useEffect(() => {
@@ -66,6 +67,10 @@ export default function FlyPad({ locale, state, hint, onFly, onLift, hidden, sli
   };
   return (
     <>
+      {/* 순간이동: 자리를 옮기는 동안 하늘빛으로 잠깐 덮음 */}
+      <div className={s.warp} data-on={warping || undefined} data-night={night || undefined} aria-hidden={!warping}>
+        {warp && <p role="status">{T.warp[locale](warp)}</p>}
+      </div>
       {v.on ? (
         <>
           <button key="up" className={`${s.btn} ${dim}`} style={css} aria-label={T.up[locale]} {...hold(1)}>

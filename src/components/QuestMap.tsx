@@ -383,10 +383,11 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const kind = kindPick?.cat === cat ? kindPick.id : null;
   const [sel, setSel] = useState<Pin | null>(null);
   const [flying, setFlying] = useState(false); // 걸어보기에서 나는 중
+  const [warp, setWarp] = useState<{ name: string; on: boolean } | null>(null); // 순간이동으로 가는 장소, on = 지금 지도 안에서 옮기느라 화면을 덮는 중
   const [walking, setWalking] = useState(false); // 디오라마 보기: 골목 걷기 (거리 높이 3인칭)
   const [streetLoad, setStreetLoad] = useState<number | null>(null); // 걸어보기 거리를 준비하는 중 0~1 (null = 다 됨)
   const [walkEdge, setWalkEdge] = useState<{ id: string; lat: number; lon: number; face: number; fly?: number } | null>(null); // 지도 끝 → 이웃 지역
-  const walkNext = useRef<{ lat: number; lon: number; face?: number; look?: boolean; market?: boolean; fly?: number } | null>(null); // 이어 걷기: 새 지역이 뜨면 이 자리에서 걷기 시작
+  const walkNext = useRef<{ lat: number; lon: number; face?: number; look?: boolean; market?: boolean; fly?: number; over?: boolean } | null>(null); // 이어 걷기: 새 지역이 뜨면 이 자리에서 걷기 시작
   const [dist, setDist] = useState<{ id: string; place: { name: string; lat: number; lon: number }; night: boolean } | null>(null);
   const [tour, setTour] = useState<TourPlace[]>([]);
   const [shops, setShops] = useState<{ list: PublicMerchant[]; coupons: Coupon[] }>({ list: [], coupons: [] });
@@ -1077,6 +1078,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         setWalkEdge(p && nb ? { id: nb.id, lat: p.lat, lon: p.lon, face: p.face, fly: p.fly } : null);
       };
       c.onFly = setFlying;
+      c.onWarp = (on) => setWarp((w) => (w && w.on !== on ? { ...w, on } : w));
       c.onDaylight = (d) => setDayF((prev) => (Math.abs(prev - d) > 0.05 ? d : prev));
       c.onTap = () => tapRef.current();
       c.onBearing = (deg) => {
@@ -1091,26 +1093,31 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         if (meS) for (let k = 0; k <= 3; k++) taken.push([meS.x, meS.y + k * 22]);
         const selId = selRef.current;
         const shown: { p: Pin; el: HTMLElement; x: number; y: number }[] = [];
-        for (const p of visibleRef.current) {
+        // 걸어보기에서 나는 동안: 멀리 있는 이름난 곳까지 보여 주되(골라서 순간이동), 가까운 핀을 먼저 놓고 겹치면 숨김
+        const up = !!c.flyState, late: Pin[] = [];
+        const put = (p: Pin, far: boolean) => {
           const el = pinRefs.current.get(p.id);
           const a = c.getAnchor(p.id);
-          if (!el || !a) continue;
-          const sc = c.project(a);
+          if (!el || !a) return;
+          const sc = c.project(a, far);
+          if (!sc && up && !far && p.curated) return void late.push(p);
           // 핀끼리 겹치면 우선순위가 낮은 쪽을 숨김 (큐레이션·선택한 핀은 항상 표시)
           // 멀리서 볼 땐 간격을 넓히고 일반 핀 수를 제한해 지도가 덮이지 않게
-          const gap = near ? 34 : 58;
-          const free = p.curated || p.street || p.id === selId;
+          const gap = up ? 46 : near ? 34 : 58;
+          const free = p.id === selId || (!up && (p.curated || p.street));
           const clash = sc && !free && (taken.some(([x, y]) => Math.abs(x - sc.x) < gap && Math.abs(y - sc.y) < gap * 0.8) || (!near && taken.length >= 45));
           if (!sc || clash) {
             el.style.visibility = "hidden";
-            continue;
+            return;
           }
           taken.push([sc.x, sc.y]);
           el.style.visibility = "visible";
           el.dataset.near = near ? "1" : "";
           el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`;
           shown.push({ p, el, x: sc.x, y: sc.y });
-        }
+        };
+        for (const p of visibleRef.current) put(p, false);
+        for (const p of late) put(p, true);
         // 축소하면 이름표 글씨도 지도 따라 작게 (확대 쪽은 지금 크기 그대로)
         const zs = Math.round(c.labelScale * 20) / 20;
         if (zs !== zsLast.current && pinsLayerRef.current) {
@@ -1836,6 +1843,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const walkAtPlace = (p: { lat: number; lon: number; name: string; id?: string }) => {
     setSel(null);
     setPanel("none");
+    setWarp(null);
     const go = () => {
       const c = ctrlRef.current;
       if (!c) return;
@@ -1858,7 +1866,22 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       window.setTimeout(go, 900);
     } else go();
   };
+  // 날고 있을 때는 '걸어보기' 대신 '순간이동': 걷기를 다시 시작하지 않고 그 장소 상공으로 바로 옮겨 이어 남
+  const warpToPlace = (p: { lat: number; lon: number; name: string }) => {
+    const c = ctrlRef.current, there = inBbox(p, area.bbox) ? undefined : AREAS.find((a) => inBbox(p, a.bbox));
+    if (!c) return;
+    if (!there && !c.teleport(p.lat, p.lon)) return walkAtPlace(p); // 그사이 내려섰으면 평소처럼
+    setSel(null);
+    setPanel("none");
+    setWarp({ name: p.name, on: !there });
+    if (there) {
+      walkNext.current = { lat: p.lat, lon: p.lon, fly: 60, over: true };
+      setAreaId(there.id);
+    }
+    flash(`📍 ${t("warpOver").replace("{n}", p.name)}`, 2600);
+  };
   const startWalkHere = () => {
+    setWarp(null);
     const go = (g: { lat: number; lon: number } | null) => {
       const c = ctrlRef.current;
       if (!c) return;
@@ -3736,7 +3759,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           }}
         />
       )}
-      {walking && <WalkVeil key={area.id} k={streetLoad} area={area.id} name={area.name[L]} locale={L} onStop={() => ctrlRef.current?.setWalk(false)} />}
+      {walking && <WalkVeil key={area.id} k={streetLoad} area={area.id} name={area.name[L]} over={warp?.name} locale={L} onStop={() => ctrlRef.current?.setWalk(false)} />}
       {walking && walkEdge && (
         <WalkNext
           locale={L}
@@ -3745,6 +3768,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           onGo={() => {
             walkNext.current = { lat: walkEdge.lat, lon: walkEdge.lon, face: walkEdge.face, fly: walkEdge.fly && Math.max(8, ctrlRef.current?.flyState?.alt ?? walkEdge.fly) };
             setWalkEdge(null);
+            setWarp(null);
             setAreaId(walkEdge.id);
           }}
         />
@@ -3763,7 +3787,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         />
       )}
       {walking && <WalkPad locale={L} onMove={(x, y, run) => ctrlRef.current?.setWalkInput(x, y, run)} onStop={() => ctrlRef.current?.setWalk(false)} onJump={(on) => ctrlRef.current?.jump(on)} hint={() => ctrlRef.current?.jumpHint ?? 0} hidden={picking || talking || !!sel} slim={!hudOn} flying={flying} />}
-      {walking && streetLoad === null && <FlyPad locale={L} state={() => ctrlRef.current?.flyState ?? null} hint={() => ctrlRef.current?.flyHint ?? 0} onFly={() => ctrlRef.current?.fly()} onLift={(v) => ctrlRef.current?.setLift(v)} hidden={picking || talking || !!sel} slim={!hudOn} />}
+      {walking && streetLoad === null && <FlyPad locale={L} state={() => ctrlRef.current?.flyState ?? null} hint={() => ctrlRef.current?.flyHint ?? 0} onFly={() => ctrlRef.current?.fly()} onLift={(v) => ctrlRef.current?.setLift(v)} hidden={picking || talking || !!sel} slim={!hudOn} warp={warp?.name} warping={warp?.on} night={night} />}
       {walking && streetLoad === null && !sel && panel === "none" && (hudOn || talking) && (
         <WalkTalk
           locale={L}
@@ -3839,8 +3863,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
                 {/* 길찾기·막힐 때도 같은 줄에 같은 모양으로 (출시 다듬기: 이름 옆 칩 모양이 제각각이던 것) */}
                 <DirectionsChip name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} />
                 <EssentialsChip locale={L} place={{ name: sel.name, nameKo: sel.nameKo, addrKo: sel.addrKo ?? (sel.tourId ? undefined : sel.addr), lat: sel.lat, lon: sel.lon }} />
-                <button className={s.walkAt} onClick={() => walkAtPlace({ lat: sel.lat, lon: sel.lon, name: sel.name })}>
-                  {t("walkAt")}
+                <button className={s.walkAt} onClick={() => (flying ? warpToPlace : walkAtPlace)({ lat: sel.lat, lon: sel.lon, name: sel.name })}>
+                  {t(flying ? "warpAt" : "walkAt")}
                 </button>
                 {DIORAMA_PLACES.has(sel.id) && (!d || DISTRICT_TOO.has(sel.id)) && (
                   <button

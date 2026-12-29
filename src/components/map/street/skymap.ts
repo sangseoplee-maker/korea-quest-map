@@ -32,8 +32,9 @@ void main(){ float h = clamp((vY - (${LO}.0)) / ${HI - LO}.0, 0.0, 0.9999) * 255
   private dead = false;
   /** 한 번이라도 받았는가 */
   ready = false;
-  /** 그린 횟수 (시험용) */
+  /** 그린 횟수와, 읽어 오기까지 끝난 마지막 그림의 번호 */
   n = 0;
+  got = 0;
 
   constructor(
     private r: THREE.WebGLRenderer,
@@ -50,6 +51,12 @@ void main(){ float h = clamp((vY - (${LO}.0)) / ${HI - LO}.0, 0.0, 0.9999) * 255
     const v = Math.hypot(vx, vz), k = v > 1 ? Math.min(70, v * 1.6) / v : 0, X = x + vx * k, Z = z + vz * k;
     if (!stale && Math.hypot(X - this.x, Z - this.z) < 50 && Math.max(Math.abs(x - this.x), Math.abs(z - this.z)) < SPAN / 2 - 60) return;
     this.draw(X, Z);
+  }
+  /** 이 자리에서 바로 다시 그림 (순간이동). 앞 그림을 아직 읽는 중이면 false */
+  redraw(x: number, z: number) {
+    if (this.busy || this.dead) return false;
+    this.draw(x, z);
+    return true;
   }
   private draw(x: number, z: number) {
     this.tag((o) => o.layers.enable(LAYER));
@@ -72,7 +79,7 @@ void main(){ float h = clamp((vY - (${LO}.0)) / ${HI - LO}.0, 0.0, 0.9999) * 255
     r.autoClear = ac;
     r.setRenderTarget(rt);
     this.busy = true;
-    this.n++;
+    const n = ++this.n;
     r.readRenderTargetPixelsAsync(this.rt, 0, 0, N, N, this.buf)
       .then(() => {
         if (this.dead) return;
@@ -83,7 +90,10 @@ void main(){ float h = clamp((vY - (${LO}.0)) / ${HI - LO}.0, 0.0, 0.9999) * 255
         this.ready = true;
       })
       .catch(() => {}) // 못 읽어 오는 기기: 지도 자료의 건물 높이만으로 셈 (StreetWorld.top)
-      .finally(() => (this.busy = false));
+      .finally(() => {
+        this.busy = false;
+        this.got = n;
+      });
   }
   /** 그 자리에서 가장 높은 겉의 높이. 아직 모르는 자리면 -Infinity */
   at(x: number, z: number) {

@@ -145,7 +145,7 @@ const NEXT_FLY = { ko: (n: string) => `→ ${josaRo(n)} 계속 날기`, en: (n: 
 /** 걷거나 날다가 지도 끝에 닿았을 때: 이웃 지역으로 이어 가기 */
 export function WalkNext({ locale, name, fly, onGo }: { locale: L; name: string; fly?: boolean; onGo: () => void }) {
   return (
-    <button className={`${s.start} ${s.next}`} onClick={onGo}>
+    <button className={`${s.start} ${s.next} ${fly ? s.nextFly : ""}`} onClick={onGo}>
       {(fly ? NEXT_FLY : NEXT)[locale](name)}
     </button>
   );
