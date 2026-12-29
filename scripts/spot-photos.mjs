@@ -33,9 +33,15 @@ for (const k of Object.keys(SAME)) if (/^(area|ev):/.test(k)) want.set(k, { n: k
 
 /** 관광공사에 사진이 없는 곳: 위키미디어 공용 등 자유 이용 사진 (public/photos, 작가·라이선스는 src/data/photoExtra.json) */
 const EXTRA = json("src/data/photoExtra.json").spots;
+/** 한 번 고른 사진은 그대로 둠 (관광공사 목록이 날마다 바뀌어 숭례문이 '숭례문수입상가' 사진으로 바뀌던 것). 바꾸려면 spotPhotoSame.json에 적을 것 */
+const KEEP = json("src/data/spotPhotos.json");
 const out = {}, miss = [];
 for (const [id, w] of want) {
   if (EXTRA[id]) continue;
+  if (!(id in SAME) && KEEP[id]) {
+    out[id] = KEEP[id];
+    continue;
+  }
   let p = byId.get(SAME[id]) ?? byId.get(id) ?? byId.get(w.tour);
   if (!p && SAME[id] !== null) {
     const a = sq(w.n), hit = T.filter((t) => t.ct !== 15).map((t) => ({ t, k: sq(t.n.ko), d: dist(w, t) })).filter(({ k, d }) => (k === a ? d < 1500 : a.length >= 3 && k.length >= 3 && (k.includes(a) || a.includes(k)) && d < (old.has(id) ? 120 : 500)));

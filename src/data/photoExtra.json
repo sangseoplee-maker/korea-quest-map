@@ -124,6 +124,11 @@
    "t": "Dongtae-jjigae.jpg",
    "by": "Chloe Lim",
    "lic": "CC BY 2.0"
+  },
+  "hyangwonjeong": {
+   "t": "Hyangwonjeong (향원정) in spring.jpg",
+   "by": "Noh Mun Duek",
+   "lic": "CC BY-SA 4.0"
   }
  },
  "spots": {
@@ -152,7 +157,8 @@
   "fs-gopchang": "gopchang",
   "fs-pajeon": "pajeon",
   "samjeong-bok": "bokguk",
-  "ayajin": "myeongtae"
+  "ayajin": "myeongtae",
+  "hyangwonjeong": "hyangwonjeong"
  },
  "of": {
   "lwt-cinema": {
