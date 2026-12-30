@@ -96,4 +96,11 @@ export const LIST = [
   { id: "THE HYUNDAI", src: "현대.jpg", k: "w", auto: true, from: FB + "eHYUNDAI" },
   { id: "CGV", src: "CGV_logo.svg.png", k: "w", bg: "#ffffff", from: "Wikimedia Commons: CGV logo.svg" },
   { id: "ARTBOX", src: "Artbox_logo.svg.png", k: "w", from: "Wikimedia Commons: Artbox logo.svg" },
+  { id: "OLIVE YOUNG", src: "Olive_Young_Logo.svg.png", k: "w", from: "Wikimedia Commons: Olive Young Logo.svg" },
+  { id: "MEGA MGC COFFEE", src: "Mega_MGC_Coffee_logo.png", k: "w", from: "Wikimedia Commons: Mega MGC Coffee logo.png" },
+  { id: "PARIS BAGUETTE", src: "Paris_Baguette_logo.svg.png", k: "w", tint: "ffffff", from: "Wikimedia Commons: Paris Baguette logo.svg" },
+  { id: "Homeplus", src: "Homeplus_BI.png", k: "w", from: "Wikimedia Commons: Homeplus BI.png" },
+  { id: "교보문고", src: "Kyobo_Logo.svg.png", k: "w", tint: "ffffff", from: "Wikimedia Commons: Kyobo Logo.svg" },
+  { id: "A TWOSOME PLACE", src: "A_Twosome_Place_square_logo.png", k: "w", auto: true, crop: [0.04, 0.4, 0.96, 0.6], from: "Wikimedia Commons: A Twosome Place square logo.png" },
+  { id: "정관장", src: "정관장=kgcjungkwanjang.jpg", k: "m", auto: true, crop: [0.12, 0.0, 0.88, 0.97], from: FB + "kgcjungkwanjang" },
 ];

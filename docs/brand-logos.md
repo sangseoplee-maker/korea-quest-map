@@ -112,3 +112,10 @@
 | THE HYUNDAI | 가게 공식 페이스북 페이지 그림: eHYUNDAI | 아직 |
 | CGV | Wikimedia Commons: CGV logo.svg | 아직 |
 | ARTBOX | Wikimedia Commons: Artbox logo.svg | 아직 |
+| OLIVE YOUNG | Wikimedia Commons: Olive Young Logo.svg | 아직 |
+| MEGA MGC COFFEE | Wikimedia Commons: Mega MGC Coffee logo.png | 아직 |
+| PARIS BAGUETTE | Wikimedia Commons: Paris Baguette logo.svg | 아직 |
+| Homeplus | Wikimedia Commons: Homeplus BI.png | 아직 |
+| 교보문고 | Wikimedia Commons: Kyobo Logo.svg | 아직 |
+| A TWOSOME PLACE | Wikimedia Commons: A Twosome Place square logo.png | 아직 |
+| 정관장 | 가게 공식 페이스북 페이지 그림: kgcjungkwanjang | 아직 |
