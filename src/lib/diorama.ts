@@ -28,6 +28,7 @@ export const DIORAMA_PLACES = new Set([
   "inwangsan",
   "cheongun-library", // 청운문학도서관 (블렌더 glb + 기와 한 장씩)
   "v-mmca", // 국립현대미술관 서울관 (블렌더 glb + 테라코타 타일·종친부 기와 한 장씩)
+  "t3417988", // 콤포트 서울 (관광공사 장소 id, 블렌더 glb)
   "rainbow-fountain",
   "jabeolle",
   "seoul-dal",

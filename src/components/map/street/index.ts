@@ -124,6 +124,8 @@ const NAMES: Record<string, SolidKind> = {
   // 청계천: 물·풀밭은 못 디디고, 난간은 막히지만 카메라는 지나 봄
   grass: 1, bed: 1, water: 1, foam: 1, fall: 1, rock: 1, reed: -1, bush: -1, crown: -1, railG: 2, railW: 2, railS: 2, bridge: 3,
   GB_water: 1, GB_grass: 0,
+  // 콤포트 서울: 유리벽과 유리 난간은 막히고, 불빛 자국은 없는 셈
+  CF_glass: 2, CF_glassUp: 2, CF_rail: 2, CF_block: 2, CF_glow: -1, CF_led: -1,
 };
 /** 지도에서만 보이는 모형인가: 축제 장식, 거리가 같은 집을 따로 짓는 동네(북촌). 걷는 동안 안 그리고 부딪히지도 않음 */
 const mapOnly = (c: THREE.Object3D) => c.name === "festival" || !!c.userData.mapOnly;

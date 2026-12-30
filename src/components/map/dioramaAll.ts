@@ -23,9 +23,10 @@ import { TEMPLES } from "./dioramaTemples";
 import { cheongunLibrary } from "./cheongunLibrary";
 import { mmcaSeoul } from "./mmcaSeoul";
 import { bukchon } from "./bukchon";
+import { comfortSeoul } from "./comfortSeoul";
 
 /** 블렌더 + 한 장씩 얹은 기와 등 사진 대조로 새로 지은 것 (가장 먼저 찾음) */
-const BUILD21: Record<string, (night: boolean) => DioModel> = { "cheongun-library": cheongunLibrary, "v-mmca": mmcaSeoul, bukchon };
+const BUILD21: Record<string, (night: boolean) => DioModel> = { "cheongun-library": cheongunLibrary, "v-mmca": mmcaSeoul, bukchon, t3417988: comfortSeoul };
 
 /** 디오라마 모형 찾기 (1·2차 dioramaModels, 3차 dioramaModels2, 4차 dioramaModels3, 5차 dioramaModels4, 6차 dioramaModels5, 7차 dioramaModels6, 8차 dioramaModels7, 9차 사진 대조 dioramaModels8, 10차 dioramaModels9, 경회루·향원정 블렌더 glb gyeongbokHallsDio, 11차 제주 블렌더 glb dioramaModels10, 12차 사진 대조로 다시 지은 것 dioramaModels11, 13차 실제 지도 조각 dioramaModels12, 14차 바닷가 dioramaCoast, 15차 골목·시장 dioramaTowns — 뒤 넷을 먼저 찾음) */
 export function buildDioramaAny(id: string, night: boolean): DioModel | null {

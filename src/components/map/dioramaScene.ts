@@ -105,6 +105,7 @@ export interface Built {
   H: number;
   top: number;
   cam?: DioModel["cam"];
+  sun?: DioModel["sun"];
   update: (t: number, eye?: THREE.Vector3) => void;
   /** glb까지 다 채워지고 나무를 심은 뒤 */
   ready: Promise<void>;
@@ -686,6 +687,7 @@ export function buildScene(placeId: string, night: boolean, name: string, sub: s
     H,
     top,
     cam: lm.cam,
+    sun: lm.sun,
     ready,
     update: (t, eye) => {
       lm.update?.(t);
@@ -716,7 +718,8 @@ export function lightScene(scene: THREE.Scene, b: Built, night: boolean) {
   scene.environmentIntensity = night ? 0.7 : 0.62;
   scene.add(new THREE.HemisphereLight(night ? "#6d7cc0" : "#dfefff", night ? "#33293a" : "#a88f6c", (night ? 1.35 : 1.15) * (env ? 0.42 : 1)));
   const sun = new THREE.DirectionalLight(night ? "#9fb4ff" : "#ffeed0", night ? 1.0 : 2.9);
-  sun.position.set(R * 1.4, Math.max(H, R) * 2.2, R * 1.1);
+  const [sx, sy, sz] = b.sun ?? [1.4, 2.2, 1.1];
+  sun.position.set(R * sx, Math.max(H, R) * sy, R * sz);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   const span = Math.max(R, H * 0.6) * 1.5;

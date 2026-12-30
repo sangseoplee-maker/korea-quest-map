@@ -80,27 +80,28 @@ export class Solid {
     const g = m.geometry, p = g.getAttribute("position"), ix = g.index;
     const nt = (ix ? ix.count : p.count) / 3;
     if (!g.boundingSphere) g.computeBoundingSphere();
+    const up = (m.userData.climb as number | undefined) ?? this.up; // 바깥 계단으로 옥상까지 오르는 건물은 제 높이만큼
     let work = 0;
     for (let i = 0; i < count; i++) {
       if (im.isInstancedMesh) {
         im.getMatrixAt(i, M);
         M.premultiply(m.matrixWorld);
         S.copy(g.boundingSphere!).applyMatrix4(M);
-        if (S.radius < 0.06 || Math.hypot(S.center.x - this.x, S.center.z - this.z) - S.radius > this.R || S.center.y - S.radius > this.ground(S.center.x, S.center.z) + this.up) continue;
+        if (S.radius < 0.06 || Math.hypot(S.center.x - this.x, S.center.z - this.z) - S.radius > this.R || S.center.y - S.radius > this.ground(S.center.x, S.center.z) + up) continue;
       } else M.copy(m.matrixWorld);
       for (let t = 0; t < nt; t++) {
         for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(p, ix ? ix.getX(t * 3 + k) : t * 3 + k).applyMatrix4(M);
-        this.tri(kd);
+        this.tri(kd, up);
         if ((++work & 1023) === 0) yield;
       }
     }
   }
-  private tri(kd: number) {
+  private tri(kd: number, up: number) {
     const [a, b, c] = v;
     const x0 = Math.min(a.x, b.x, c.x), x1 = Math.max(a.x, b.x, c.x), z0 = Math.min(a.z, b.z, c.z), z1 = Math.max(a.z, b.z, c.z), y0 = Math.min(a.y, b.y, c.y), y1 = Math.max(a.y, b.y, c.y);
     if (x1 - x0 + z1 - z0 + y1 - y0 < 0.09) return;
     if (x1 < this.x - this.R || x0 > this.x + this.R || z1 < this.z - this.R || z0 > this.z + this.R) return;
-    if (y0 > this.ground((x0 + x1) / 2, (z0 + z1) / 2) + this.up) return;
+    if (y0 > this.ground((x0 + x1) / 2, (z0 + z1) / 2) + up) return;
     if (this.n * 9 + 9 > this.P.length) {
       const P = new Float32Array(this.P.length * 2), K = new Uint8Array(this.K.length * 2);
       P.set(this.P);

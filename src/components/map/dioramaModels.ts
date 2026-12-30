@@ -58,6 +58,8 @@ export interface DioModel {
   /** at = 처음 바라보는 곳 [동, 남] m */
   /** m = 화면 모양에 상관없이 이 거리(m)에서 시작하고 가까이까지 다가갈 수 있게 (골목처럼 안으로 들어가 봐야 하는 곳) */
   cam?: { yaw?: number; dist?: number; m?: number; lift?: number; at?: [number, number, number?] };
+  /** 창의 낮 햇빛이 오는 쪽 [동, 위, 남] (기본 [1.4, 2.2, 1.1] = 남동쪽) — 이름난 얼굴이 서쪽인 건물은 오후 해로 */
+  sun?: [number, number, number];
   /** 모형 파일(glb)을 받아 채운 뒤 (그 전엔 보이지 않는 크기 상자만) */
   ready?: Promise<void>;
   /** 창을 닫을 때 (모형이 따로 받은 그림 비우기) */
