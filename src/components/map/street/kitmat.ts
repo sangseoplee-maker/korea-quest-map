@@ -328,8 +328,10 @@ export function treeMaterial(a: Pick<Assets, "leaf">) {
     vec4 t = leafAt(tLeaf, vUvL, vI.x, vI.w);
     float px = length(fwidth(vUvL)) * 512.0 * max(1.0, vI.w);
     float fr = smoothstep(1.0, 5.0, px);
+    // 눈꽃 없는 빈 가지: 디오라마 창처럼 아주 멀리서 보면 옅어져 사라지므로 짙게 (걸어보기의 모형 나무는 52m 안쪽이라 그대로)
+    float bare = (1.0 - uRime) * step(abs(vI.x - 3.0), 0.5) * smoothstep(24.0, 110.0, px) * smoothstep(60.0, 220.0, length(vViewPosition));
     // 가까이: 또렷한 잎 가장자리, 멀리: 잔가지가 뭉개지지 않게 옅기를 그대로 (alphaToCoverage)
-    float a = mix(clamp((t.a - 0.42) / max(fwidth(t.a), 0.04) + 0.5, 0.0, 1.0), clamp(t.a * (abs(vI.x - 3.0) < 0.5 ? 1.15 : 1.9), 0.0, 1.0), fr);
+    float a = mix(clamp((t.a - 0.42) / max(fwidth(t.a), 0.04) + 0.5, 0.0, 1.0), clamp(t.a * (abs(vI.x - 3.0) < 0.5 ? 1.15 + 2.6 * bare : 1.9), 0.0, 1.0), fr);
     // 눈꽃: 눈이 쌓이면 잔가지마다 하얀 눈이 도톰하게 앉음 (흐린 그림으로 가지 둘레를 부풀리고 송이송이 끊음)
     float twig = uRime * step(abs(vI.x - 3.0), 0.5), rime = 0.0;
     if (twig > 0.0) {
@@ -341,7 +343,7 @@ export function treeMaterial(a: Pick<Assets, "leaf">) {
     }
     if (a < 0.08 || (vI.x > 5.5 && length(vViewPosition) < 1.5)) discard; // 눈앞의 억새·풀은 비켜 줌
     diffuseColor.a = a;
-    diffuseColor.rgb = t.rgb * vT * (0.55 + 0.6 * vC.r);
+    diffuseColor.rgb = t.rgb * vT * (0.55 + 0.6 * vC.r) * (1.0 + 0.9 * bare);
     sRough = 0.85; sSpec = 0.025; sF90 = 0.12;
     // 잎은 위를 보는 둥근 덩어리처럼 빛 받게 + 뒤에서 비치는 빛
     vec3 nu = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);

@@ -21,5 +21,5 @@ export const DRY_LAWN = "#a79a6b";
 export const dryLawn = () => pick.s === "winter";
 /** 눈 내리는 눈 덮인 풍경: 겨울에 '눈 내리기'를 켰을 때만 (기본 겨울은 눈이 없음) */
 export const snowing = () => pick.fx && season() === "winter";
-/** 나뭇가지의 눈꽃: 겨울을 고르면 눈이 없어도 늘 핌 */
-export const rimeOn = () => pick.s === "winter" || snowing();
+/** 나뭇가지의 눈꽃: 눈 덮인 풍경일 때만 (기본 겨울은 눈꽃 없는 빈 가지) */
+export const rimeOn = () => snowing();

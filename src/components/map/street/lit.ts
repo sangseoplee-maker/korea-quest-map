@@ -7,7 +7,7 @@ export const U = {
   uWet: { value: 0 },
   uRoom: { value: 1 }, // 가게 안 보이기 (비교해 볼 때 0)
   uSnow: { value: 0 },
-  uRime: { value: 0 }, // 나무의 눈꽃 (땅에 눈이 없어도)
+  uRime: { value: 0 }, // 나무의 눈꽃 (눈이 올 때만)
   uLitter: { value: 0 }, // 길에 떨어진 것: 1 벚꽃잎 · 2 낙엽
   uEye: { value: new THREE.Vector3() },
   uBounce: { value: new THREE.Color(0.2, 0.19, 0.17) }, // 햇빛 받은 땅·벽에서 되튄 빛
