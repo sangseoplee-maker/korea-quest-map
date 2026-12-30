@@ -1,6 +1,6 @@
 {
- "at": "2026-12-29T12:58:17.667Z",
- "osm": "19016개 받음",
+ "at": "2026-12-29T23:59:09.700Z",
+ "osm": "19017개 받음",
  "translator": "없음 (저장된 번역만)",
  "kept": 4470,
  "byArea": {
@@ -96,7 +96,7 @@
   "notFood": 731,
   "closed": 0,
   "dup": 174,
-  "cap": 14281
+  "cap": 14282
  },
  "translate": {
   "en": {
@@ -361,7 +361,7 @@
    "방배김밥 반포원베일리점 / Bangbae Gimbap Banpo Wonbeilli",
    "더 퍼스트 서래향 / Deo Peoseuteu Seoraehyang",
    "육갑식당 본점 / Yukgap Sikdang",
-   "비비큐 반포3점 / Bibikyu Banpo 3",
+   "비비큐 반포3점 / BBQ Chicken Banpo 3",
    "상상치스넥 / Sangsangchiseunek",
    "소풍가자 / Sopunggaja",
    "터미날 포차 / Teominal Pocha",
@@ -527,7 +527,7 @@
    "서룡 / Seoryong",
    "마이클돈까스 / My Keul Donkatsu",
    "마라로 세끼 / Mararo Sekki",
-   "밥플러스 KBS미디어센터 / Bappeulleoseu KBSmidieosenteo",
+   "밥플러스 KBS미디어센터 / Bappeulleoseu KBSmidieo Center",
    "프레쉬김밥 / Peureswi Gimbap",
    "자연김밥 / Jayeon Gimbap",
    "고향해장국 / Gohyang Haejangguk (Hangover Soup)",
@@ -1112,7 +1112,7 @@
    "옛날식당 / Old-style Sikdang",
    "곽지 박사장네 / Gwakji Baksajangne",
    "애월온기 / Aewol Ongi",
-   "호커센터 / Hokeosenteo",
+   "호커센터 / Hokeo Center",
    "도르르김밥 / Doreureu Gimbap",
    "새큰이가든 / Saekeuni Garden",
    "돈해상제주한림협재흑돼지 / Donhaesang Jeju Hallim Hyeopjae Black Pork",
@@ -1205,7 +1205,7 @@
    "디아넥스 / Dianekseu",
    "마크로비오틱올리브 / Makeurobiotigollibeu",
    "포도호텔레스토랑 / Podo Hotel Restaurant",
-   "비오토피아커뮤니티센터레스토랑 / Biotopiakeomyunitisenteo Restaurant",
+   "비오토피아커뮤니티센터레스토랑 / Biotopiakeomyuniti Center Restaurant",
    "핀크스골프클럽퍼블릭티하우스 / Pinx Golpeukeulleoppeobeullik Tea House",
    "아뜰리에제주명월 / Atteullie Jeju Myeongwol",
    "프롬더힐 / Peuromdeohil",
@@ -1239,7 +1239,7 @@
    "건호네식당 / Geonhone Sikdang",
    "산이물식당 / Sanimul Sikdang",
    "임꺽정 / Imkkeokjeong",
-   "던킨도너츠제주송악산점 / Deonkin Donuts Jeju Songaksanjeom",
+   "던킨도너츠제주송악산점 / Dunkin' Jeju Songaksanjeom",
    "오젠 / Ojen",
    "송악정 / Songakjeong",
    "형제도식당 / Hyeongjedo Restaurant",
@@ -1471,7 +1471,7 @@
   "rows": 878336,
   "bad": 0,
   "food": 78467,
-  "took": 4,
+  "took": 5,
   "q": "202609"
  },
  "confirmed": 2055,
