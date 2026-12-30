@@ -175,15 +175,12 @@ export function estimateHeights(out, meta, opt = {}) {
     let zone = 0;
     for (const { z, f, bb } of zones) if (cx >= bb[0] && cx <= bb[2] && cz >= bb[1] && cz <= bb[3] && inRing(f, cx, cz, 1)) { zone = z; break; }
 
-    // 동네 대장의 층수 분포가 있으면: 같은 넓이 건물들 가운데 큰길가는 높은 쪽, 골목 안은 낮은 쪽에서
+    // 동네 대장의 층수 분포가 있으면(아래 규칙과 반씩 섞음 — 아는 건물로 재 보니 그쪽이 가장 덜 틀림): 같은 넓이 건물들 가운데 큰길가는 높은 쪽, 골목 안은 낮은 쪽에서
+    let real = 0;
     if (m.stat && !PLAIN_TYPES.has(type)) {
       const lift = front >= 18 ? 0.3 : front >= 14 ? 0.18 : front >= 11 ? 0.06 : front && front <= 6 ? -0.06 : 0;
       const u = Math.max(0, Math.min(3.999, ((0.22 + seed * 0.56 + lift - 0.1) / 0.8) * 4)), k = Math.floor(u);
-      let fl = Math.round(m.stat[k] + (m.stat[k + 1] - m.stat[k]) * (u - k));
-      if (nearPalace) fl = Math.min(fl, 4);
-      if (inAny(waters, cx, cz) && !inAny(isles, cx, cz)) fl = Math.min(fl, 2);
-      fl = Math.max(1, fl);
-      return { h: fl === 1 && area < 200 ? 3.8 + seed : fl * FLOOR + ROOF, canopy: false, est: true };
+      real = m.stat[k] + (m.stat[k + 1] - m.stat[k]) * (u - k);
     }
 
     // 바닥 넓이 → 기본 층수 (서울 도심 골목: 작은 필지 2~4층, 큰 바닥일수록 높음)
@@ -222,6 +219,7 @@ export function estimateHeights(out, meta, opt = {}) {
       else if (front >= 11) fl *= 1.15;
       else if (front && front <= 6) fl *= 0.9;
     }
+    if (real) fl = (fl + real) / 2;
     // 낮은 동네: 한옥이 많은 곳(북촌·익선동 등)은 2층까지, 궁궐 담장 둘레는 4층까지
     if (hn >= 12) fl = Math.min(fl, area > 500 ? 3 : 2);
     else if (hn >= 5) fl = Math.min(fl, area > 500 ? 4 : 3);

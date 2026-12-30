@@ -469,11 +469,11 @@ export function applyHeights(out, meta, low = false, to = null) {
   if (to) {
     const got = matchHeights(out.id, out, meta, to);
     if (got) {
-      // 얼마나 맞는지: 대장 높이를 아는 건물에 추정을 돌려 견줌 (분포를 쓴 것 · 예전 규칙 · 둘의 가운데)
+      // 얼마나 맞는지: 대장 높이를 아는 건물에 추정을 돌려 견줌 (지금 방식 · 분포 없는 규칙만)
       const know = meta.map((m, i) => (m.led > 0 && !m.sure && out.b[i][1] !== 1 ? i : -1)).filter((i) => i >= 0);
       const run = (strip) => estimateHeights(out, meta.map((m) => ({ ...m, led: 0, led2: 0, known: null, ...strip })), { low });
       const A = run({}), B = run({ stat: null }), miss = (f) => know.reduce((s, i) => s + Math.abs(f(i) - meta[i].led), 0);
-      console.log(`HT ${JSON.stringify({ id: out.id, n: out.b.length, lots: got.lots, roads: got.roads, know: know.length, miss: [miss((i) => A[i].h), miss((i) => B[i].h), miss((i) => (A[i].h + B[i].h) / 2)].map(Math.round), note: got.note.map((r) => r.map((v) => Math.round(v * 100) / 100)) })}`);
+      console.log(`HT ${JSON.stringify({ id: out.id, n: out.b.length, lots: got.lots, roads: got.roads, know: know.length, miss: [miss((i) => A[i].h), miss((i) => B[i].h)].map(Math.round), note: got.note.map((r) => r.map((v) => Math.round(v * 100) / 100)) })}`);
     }
   }
   const est = estimateHeights(out, meta, { low });
