@@ -1,9 +1,11 @@
 /**
  * 실제 가게 이름 간판의 생김새: 이름·업종으로 글꼴, 색, 간판 꼴, 작은 그림을 정함 (같은 가게는 늘 같은 모습).
  *
- * - 널리 알려진 체인(BRANDS)은 실제 간판에 적힌 말과 색·글씨 느낌을 맞춤. **로고 그림(심벌)은 그리지 않음** — 글자와 색만.
+ * - 널리 알려진 체인(BRANDS)은 실제 상표 그림(brandLogos.json + public/street/logos.webp, 만들기 scripts/street/logos.mjs)을 걺.
+ *   그림이 없는 곳은 실제 간판에 적힌 말과 색·글씨 느낌만. 사용 허가는 앱 주인이 받음(docs/brand-logos.md) — 빼야 하면 LOGO_OFF에 적거나 LOGO_ON을 끔.
  * - 나머지는 업종에 어울리는 공개 글꼴(SIL OFL, scripts/street/signfonts.py)과 직접 그린 그림.
  */
+import LOGOS from "@/data/brandLogos.json";
 import { dataUrl } from "@/lib/offline";
 import { hash } from "./field";
 import type { SignLang, SignName } from "./names";
@@ -22,6 +24,16 @@ export interface SignStyle {
   icon: Icon | "";
   /** 아래 강조 띠 */
   bar: boolean;
+  /** 실제 상표 그림 (있으면 글자 대신·글자와 함께) */
+  logo?: Logo;
+}
+/** 상표 그림 한 칸: r = 그림 판에서 [왼쪽, 위, 너비, 높이], k = w 글자까지 든 상표 · m 표시만(이름은 글자로), bg = 간판 바탕 */
+export interface Logo {
+  r: [number, number, number, number];
+  k: "w" | "m";
+  bg?: string;
+  /** 글자색 (m일 때) */
+  fg?: string;
 }
 
 // ── 글꼴
@@ -76,6 +88,14 @@ const PALS: Record<string, Pal> = {
   etc: [["#ffffff", "#24509a", "#e0752a"], ["#24509a", "#ffffff", "#ffd84a"], ["#e9e4d8", "#1f5a46", "#c8553a"], ["#f2c230", "#2a2410", "#b3261c"]],
   wood: [["#4a3324", "#f3e7cc", "#c98a4a"], ["#efe6d2", "#33261c", "#8c2f22"], ["#2a241f", "#e9d7a8", "#b0693a"], ["#5c4030", "#fbf2dd", "#d8a860"], ["#e6dcc6", "#6b2a20", "#3f5a48"], ["#39453c", "#efe5cb", "#d0a458"]],
 };
+
+/** 상표 그림을 모두 끄고 글자 간판으로 되돌리는 스위치와, 하나씩 빼는 목록 (BRANDS 둘째 칸의 말) */
+const LOGO_ON = true;
+const LOGO_OFF: string[] = [];
+const BOOK = LOGOS as unknown as { size: [number, number]; v: string; logos: Record<string, Logo> };
+export const LOGO_SIZE = BOOK.size;
+export const LOGO_FILE = `/street/logos.webp?v=${BOOK.v}`;
+const logoOf = (id: string): Logo | undefined => (LOGO_ON && !LOGO_OFF.includes(id) ? BOOK.logos[id] : undefined);
 
 // ── 이름난 체인: [이름 규칙(띄어쓰기 없는 소문자), 간판에 적힌 말, 바탕, 글자, 강조(띠, 없으면 ""), 글꼴, 꼴]
 type Brand = [RegExp, string, string, string, string, string, SignForm?];
@@ -240,6 +260,11 @@ export function styleOf(n: SignName, lang: SignLang, craft: boolean): SignStyle 
   const from = <T,>(l: T[], j: number) => l[Math.floor(r(j) * l.length)];
   const b = BRANDS.find((q) => q[0].test(key));
   if (b) {
+    const g = logoOf(b[1]);
+    if (g) {
+      const word = g.k === "w", own = /[가-힣]/.test(b[1]);
+      return { main: word ? b[1] : own && lang !== "ko" ? n.t : b[1], sub: word && own && lang !== "ko" ? n.t : "", bg: g.bg ?? b[2], fg: g.fg ?? b[3], ac: b[4] || b[3], bar: false, font: own && lang !== "ko" ? (lang === "ja" ? "dela" : lang === "zh" ? "huangyou" : "poppins") : b[5], subFont: lang === "ja" ? "dela" : lang === "zh" ? "huangyou" : "poppins", form: 0, icon: "", logo: g };
+    }
     const ko2 = /[가-힣]/.test(b[1]) && lang !== "ko"; // 한글 간판인 체인: 화면 말을 크게
     return { main: ko2 ? n.t : b[1], sub: ko2 ? b[1] : "", bg: b[2], fg: b[3], ac: b[4] || b[3], bar: !!b[4], font: ko2 ? (lang === "en" ? "poppins" : lang === "ja" ? "dela" : "huangyou") : b[5], subFont: "dohyeon", form: b[6] ?? 0, icon: "" };
   }

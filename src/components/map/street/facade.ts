@@ -21,12 +21,13 @@ attribute vec4 aG; // 창 칸 너비, 층고, 1층 높이, 가게 칸 너비
 attribute vec4 aS; // 벽 재질, 창 그림, 1층 그림, 표시(1 가게 거리 2 필로티 4 로비)
 attribute vec4 aT; // 벽 색 물들임 rgb, 씨앗
 attribute float aV; // 하늘 보이는 정도
-varying vec4 vU; flat varying vec4 vG; flat varying vec4 vS; flat varying vec4 vT; varying float vV; flat varying vec3 vWN;`,
-    vertEnd: "vU = aU; vG = aG; vS = aS; vT = aT; vV = aV; vWN = normal;",
+attribute float aK; // 이름 있는 가게의 업종 (일곱 칸씩, 9진수 한 자리에 하나, 0 = 모름)
+flat varying float vK; varying vec4 vU; flat varying vec4 vG; flat varying vec4 vS; flat varying vec4 vT; varying float vV; flat varying vec3 vWN;`,
+    vertEnd: "vU = aU; vG = aG; vS = aS; vT = aT; vV = aV; vK = aK; vWN = normal;",
     fragHead: `
 uniform sampler2DArray tWC; uniform sampler2DArray tWN; uniform sampler2DArray tIC; uniform sampler2DArray tIM;
 uniform sampler2DArray tSC; uniform sampler2DArray tSM; uniform sampler2DArray tRm;
-varying vec4 vU; flat varying vec4 vG; flat varying vec4 vS; flat varying vec4 vT; varying float vV; flat varying vec3 vWN;
+flat varying float vK; varying vec4 vU; flat varying vec4 vG; flat varying vec4 vS; flat varying vec4 vT; varying float vV; flat varying vec3 vWN;
 float wSize(float l){ return ${WALL_SIZE.map((s, i) => (i < WALL_SIZE.length - 1 ? `l < ${i}.5 ? ${s.toFixed(2)} : ` : s.toFixed(2))).join("")}; }
 vec3 roomView(vec2 p, vec3 rd, vec2 size, float lay, float seed, float lod){
   // 유리 뒤 상자 방: 광선이 닿는 벽·바닥 자리를 원근 그림에서 찾음 (방 깊이 = 카메라 거리로 찍은 그림)
@@ -82,6 +83,17 @@ vec3 roomView(vec2 p, vec3 rd, vec2 size, float lay, float seed, float lod){
       lay = floor(rnd * 8.0);
       if (vS.z > 0.5) lay = rnd < 0.36 ? 2.0 : rnd < 0.62 ? 6.0 : rnd < 0.78 ? 4.0 : rnd < 0.88 ? 0.0 : rnd < 0.95 ? 5.0 : 7.0; // 전통 공방 거리
     } else if (flagv < 0.5) lay = rnd < 0.3 ? 9.0 : 10.0;
+    // 이름을 아는 가게: 업종에 맞는 유리창과 가게 안
+    float kd = 0.0;
+    if (vK > 0.5) {
+      float kq = vK, kn = mod(ci, 7.0);
+      for (int i = 0; i < 6; i++) if (float(i) < kn) kq = floor(kq / 9.0 + 0.05);
+      kd = floor(kq - 9.0 * floor(kq / 9.0 + 0.05) + 0.5);
+    }
+    if (kd > 0.5 && flagv < 1.5) {
+      lay = kd < 1.5 ? 0.0 : kd < 2.5 ? 1.0 : kd < 3.5 ? 2.0 : kd < 4.5 ? 3.0 : kd < 5.5 ? 4.0 : kd < 7.5 ? 5.0 : 8.0;
+      if (vS.z > 0.5 && kd < 4.5 && rnd < 0.6) lay = 2.0;
+    }
     if (cuv.y < 1.0) {
       vec2 gx = vec2(ddx.x / sw, ddx.y / (gh - 0.62)), gy = vec2(ddy.x / sw, ddy.y / (gh - 0.62));
       vec4 sm = textureGrad(tSM, vec3(cuv, lay), gx, gy);
@@ -96,6 +108,7 @@ vec3 roomView(vec2 p, vec3 rd, vec2 size, float lay, float seed, float lod){
         vec3 rd = normalize(vW - uEye);
         vec3 rl = vec3(dot(rd, T), rd.y, max(0.02, -dot(rd, vWN)));
         float rlay = lay < 0.5 ? 0.0 : lay < 1.5 ? 1.0 : lay < 2.5 ? 2.0 : lay < 3.5 ? 3.0 : lay < 4.5 ? 7.0 : lay < 5.5 ? (rnd > 0.92 ? 5.0 : 4.0) : lay < 6.5 ? 2.0 : 6.0;
+        if (kd > 0.5) rlay = kd < 4.5 ? kd - 1.0 : kd < 5.5 ? 7.0 : kd - 2.0;
         float lod = log2(max(1.0, px * 512.0 / sw * 0.7));
         vec3 rm = roomView(vec2(cuv.x * sw, v), rl, vec2(sw, gh - 0.62), rlay, rnd, lod);
         float inside = 0.62 + 0.6 * uNight;
@@ -289,11 +302,15 @@ export function patchFacadeHead(m: THREE.MeshStandardMaterial) {
 }
 
 /** 건물 번호 목록을 한 메시로. 가게·실외기 자리도 돌려줌 */
+const ROOM: Record<string, number> = { cafe: 1, mart: 2, pharm: 2, health: 8, shop: 3, wood: 3, food: 4, bar: 4, style: 6, art: 7, stay: 8, bank: 8 };
+/** 가게 안 그림 번호: 1 카페 2 편의점·약국 3 기념품 4 식당 5 책방 6 옷 7 전시 8 접수대 (0 = 모름) */
+const roomOf = (n: SignName) => (/문고|서점|책방|북스|books?\b/i.test(n.ko || n.t) ? 5 : /올리브영|이니스프리|에뛰드|더페이스샵|아리따움|토니모리|미샤|다이소|아트박스|화장품/.test(n.ko || n.t) ? 2 : (ROOM[n.k] ?? 0));
+
 export function buildWalls(f: StreetField, ids: number[], heightAt: (x: number, z: number) => number, y0: number, mat: THREE.Material, shops: ShopSpot[], acs: AcSpot[]): THREE.Mesh | null {
-  const pos: number[] = [], nor: number[] = [], U: number[] = [], Gm: number[] = [], S: number[] = [], T: number[] = [], V: number[] = [], idx: number[] = [];
+  const pos: number[] = [], nor: number[] = [], U: number[] = [], Gm: number[] = [], S: number[] = [], T: number[] = [], V: number[] = [], K: number[] = [], idx: number[] = [];
   const r = new Float64Array(4);
   for (const i of ids) {
-    const b = f.data.b[i], names = f.named.get(i), spots: ShopSpot[] = [];
+    const b = f.data.b[i], names = f.named.get(i), spots: ShopSpot[] = [], rows: [number, number, number][] = [];
     const pitched = f.pitch.has(i), H0 = Math.max(pitched ? 2.3 : 3.4, b[0]);
     let area = 0, cx = 0, cz = 0;
     const n = (b.length - 2) / 2;
@@ -346,7 +363,13 @@ export function buildWalls(f: StreetField, ids: number[], heightAt: (x: number, 
       const s0 = f.sky(mx + nx * 1.6, mz + nz * 1.6, 1.5), s1 = f.sky(mx + nx * 1.6, mz + nz * 1.6, H0);
       const ns = Math.max(1, Math.round(L / (big ? 6 : pk ? 3.6 : zn.craft || zn.look === "market" ? 4.2 : 4.6)));
       const P = sg > 0 ? [[bx, bz, 0], [ax, az, L]] : [[ax, az, 0], [bx, bz, L]]; // 밖에서 볼 때 왼쪽 → 오른쪽
-      for (const [px, pz, pu] of P)
+      const sold = flag === 1 || (flag === 4 && names), cut = names && sold ? Math.ceil(ns / 7) : 1; // 이름 있는 가게 줄은 일곱 칸씩 끊어 업종을 적음
+      const Q = cut < 2 ? P : Array.from({ length: cut * 2 }, (_, q) => {
+        const t = Math.min(1, (((q + 1) >> 1) * 7) / ns);
+        return [P[0][0] + (P[1][0] - P[0][0]) * t, P[0][1] + (P[1][1] - P[0][1]) * t, L * t];
+      });
+      if (names && sold) rows.push([v0, ns, spots.length]);
+      for (const [px, pz, pu] of Q)
         for (const top of [0, 1]) {
           const lo = f.opt.plain ? -1.6 : Math.min(-1.6, y0 + heightAt(px, pz) - g0 - 0.8);
           pos.push(px, top ? g0 + H0 : g0 + lo, pz);
@@ -356,9 +379,13 @@ export function buildWalls(f: StreetField, ids: number[], heightAt: (x: number, 
           S.push(st.wall, shut || blind ? 30 : st.win, pk ? 11 : zn.craft ? 1 : st.shop, flag);
           T.push(st.tint[0], st.tint[1], st.tint[2], seed);
           V.push(0.5 * (top ? s1 : s0) + (top ? 0.5 * s1 : 0.5 * s0));
+          K.push(0);
         }
-      idx.push(v0, v0 + 2, v0 + 1, v0 + 1, v0 + 2, v0 + 3);
-      if (flag === 1 || (flag === 4 && names))
+      for (let q = 0; q < cut; q++) {
+        const w0 = v0 + q * 4;
+        idx.push(w0, w0 + 2, w0 + 1, w0 + 1, w0 + 2, w0 + 3);
+      }
+      if (sold)
         for (let q = 0; q < ns; q++) {
           const t = (q + 0.5) / ns;
           const x = P[0][0] + (P[1][0] - P[0][0]) * t, z = P[0][1] + (P[1][1] - P[0][1]) * t;
@@ -375,6 +402,11 @@ export function buildWalls(f: StreetField, ids: number[], heightAt: (x: number, 
       }
     }
     if (names) giveNames(spots, names);
+    for (const [v0, ns, at] of rows)
+      for (let q = 0; q < ns; q++) {
+        const n = spots[at + q].name, k = n ? roomOf(n) * 9 ** (q % 7) : 0;
+        if (k) for (let c = 0; c < 4; c++) K[v0 + Math.floor(q / 7) * 4 + c] += k;
+      }
     for (const s of spots) if (s.name || !s.big) shops.push(s);
   }
   if (!idx.length) return null;
@@ -387,6 +419,7 @@ export function buildWalls(f: StreetField, ids: number[], heightAt: (x: number, 
   g.setAttribute("aS", new THREE.Uint8BufferAttribute(new Uint8Array(S), 4));
   g.setAttribute("aT", fa(T, 4));
   g.setAttribute("aV", fa(V, 1));
+  g.setAttribute("aK", fa(K, 1));
   g.setIndex(idx);
   g.computeBoundingSphere();
   const m = new THREE.Mesh(g, mat);

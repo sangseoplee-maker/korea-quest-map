@@ -7,12 +7,12 @@
  * - 그림은 칸(짓는 단위)마다 두 채널(글자·강조)짜리 한 장 — 바탕·글자색은 간판마다 값으로 넣음.
  */
 import * as THREE from "three";
-import { dataFetch } from "@/lib/offline";
+import { dataFetch, dataUrl } from "@/lib/offline";
 import { toLocal } from "@/lib/areas";
 import { hash, type StreetField } from "./field";
 import { streetMaterial } from "./lit";
 import type { ShopSpot } from "./facade";
-import { drawIcon, family, GROW, loadFont, roundIcon, styleOf, type SignStyle } from "./signStyle";
+import { drawIcon, family, GROW, loadFont, LOGO_FILE, LOGO_SIZE, roundIcon, styleOf, type SignStyle } from "./signStyle";
 
 export type SignLang = "ko" | "en" | "zh" | "ja";
 /** t = 화면 말 이름, ko = 밑에 작게 적을 실제 이름(같으면 ""), k = 종류 */
@@ -81,7 +81,9 @@ export function giveNames(spots: ShopSpot[], names: SignName[]) {
 
 const COLS = 4, RATIO = 16 / 3; // 간판 한 칸의 가로:세로
 
-type Job = { n: SignName; up: boolean; st: SignStyle; s: ShopSpot; at: number };
+/** 상표 그림이 놓일 자리: 간판에서 [가운데 x, 가운데 y(위에서), 반너비, 반높이], 간판 크기에 대한 비율 */
+type Spot = [number, number, number, number];
+type Job = { p?: Spot; n: SignName; up: boolean; st: SignStyle; s: ShopSpot; at: number };
 /** 간판들을 두 채널 그림 한 장에 (빨강 = 글자, 초록 = 강조색). 세로 간판은 옆으로 눕혀 담음 */
 function draw(jobs: Job[], W: number, aniso: number) {
   const H = W / RATIO, c = document.createElement("canvas"), nc = Math.min(COLS, jobs.length);
@@ -107,13 +109,20 @@ function draw(jobs: Job[], W: number, aniso: number) {
     x.fillText(s, cx, cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
     return m.width;
   };
-  jobs.forEach(({ n, up, st }, i) => {
+  /** 상표 그림을 w×h(간판 단위) 안에 맞춤 */
+  const fit = (st: SignStyle, cx: number, cy: number, w: number, h: number, sw: number, sh: number): Spot => {
+    const [, , a, b] = st.logo!.r, k = Math.min(w / a, h / b) / 2;
+    return [cx / sw, cy / sh, (a * k) / sw, (b * k) / sh];
+  };
+  jobs.forEach((job, i) => {
+    const { n, up, st } = job;
     const X = (i % COLS) * W, Y = Math.floor(i / COLS) * H;
     x.save();
     x.beginPath();
     x.rect(X, Y, W, H);
     x.clip();
-    if (st.form === 4) {
+    if (st.form === 4 && st.logo) job.p = fit(st, 48, 48, st.logo.k === "w" ? 80 : 64, 62, 96, 96);
+    else if (st.form === 4) {
       // 둥근 돌출 간판: 칸의 왼쪽 네모만 씀
       x.setTransform(u, 0, 0, u, X, Y);
       const ic = roundIcon(n, st), s = st.main.replace(/\s/g, ""), short = [...s].length <= (/[A-Za-z]{2}/.test(s) ? 9 : 6);
@@ -123,23 +132,27 @@ function draw(jobs: Job[], W: number, aniso: number) {
       if (short || !ic) line(s, 48, ic ? 70 : 48, ic ? 20 : 34, ic ? 62 : 76, ic ? 18 : 40, st.font);
     } else if (!up) {
       x.setTransform(u, 0, 0, u, X, Y);
-      const ic = st.icon ? 74 : 0, w = 480 - ic, low = st.bar ? 5 : 0;
+      const g = st.logo, word = g?.k === "w", ic = st.icon ? 74 : g?.k === "m" ? 88 : 0, w = 480 - ic, low = st.bar ? 5 : 0;
       x.fillStyle = INK;
       // 그림 + 글자를 함께 가운데로
       const big = st.sub ? 46 : 66, cy = (st.sub ? 34 : 48) - low;
       x.font = `${big * (GROW[st.font] ?? 1)}px ${family(st.font)}`;
       const tw = Math.min(w - 8, x.measureText(st.main).width), cx = 256 + ic / 2;
-      line(st.main, cx, cy, big, w - 8, st.sub ? 43 : 62, st.font);
+      if (word) job.p = fit(st, 256, cy, 440, st.sub ? 50 : 70, 512, 96);
+      else line(st.main, cx, cy, big, w - 8, st.sub ? 43 : 62, st.font);
       if (st.sub) line(st.sub, cx, 74 - low, 27, w - 30, 27, st.subFont);
       x.fillStyle = ACC;
-      if (st.icon) drawIcon(x, st.icon, Math.max(42, cx - tw / 2 - 40), 48 - low, 62);
+      const ix = Math.max(42, cx - tw / 2 - 40);
+      if (st.icon) drawIcon(x, st.icon, ix, 48 - low, 62);
+      else if (g?.k === "m") job.p = fit(st, Math.max(44, cx - tw / 2 - 48), 48, 74, 76, 512, 96);
       if (st.bar) x.fillRect(0, 85, 512, 11);
     } else {
       // 간판 좌표 (sx 0~96, sy 0~512)를 칸에 눕힘
       x.setTransform(0, -u, u, 0, X, Y + H);
-      const cjk = !/[A-Za-z]{2}/.test(st.main), s = cjk ? st.main.replace(/\s/g, "") : st.main, top = st.icon ? 92 : 14, mid = (top + 498) / 2, len = 498 - top;
+      const cjk = !/[A-Za-z]{2}/.test(st.main), s = cjk ? st.main.replace(/\s/g, "") : st.main, g = st.logo, top = st.icon || g ? 92 : 14, mid = (top + 498) / 2, len = 498 - top;
       x.fillStyle = ACC;
       if (st.icon) drawIcon(x, st.icon, 48, 50, 64);
+      else if (g) job.p = fit(st, 48, 50, 84, 70, 96, 512);
       if (st.bar) x.fillRect(0, 502, 96, 10);
       x.fillStyle = INK;
       const L = [...s];
@@ -171,14 +184,27 @@ function draw(jobs: Job[], W: number, aniso: number) {
   return { t, w, h, W, H };
 }
 
-function nameMaterial(tex: THREE.Texture) {
-  const V = "varying vec2 vQ; flat varying vec4 vR; flat varying vec4 vC4; flat varying vec4 vF4; flat varying vec3 vA; varying vec3 vL;";
+/** 상표 그림 판: 상표가 있는 간판을 처음 걸 때 한 번 받아 계속 씀 */
+let book: THREE.Texture | null = null;
+function logoBook() {
+  if (!book) {
+    book = new THREE.TextureLoader().load(dataUrl(LOGO_FILE));
+    book.colorSpace = THREE.SRGBColorSpace;
+    book.premultiplyAlpha = true;
+    book.anisotropy = 8;
+  }
+  return book;
+}
+let blank: THREE.Texture | null = null;
+
+function nameMaterial(tex: THREE.Texture, logos: boolean) {
+  const V = "varying vec2 vQ; flat varying vec4 vR; flat varying vec4 vC4; flat varying vec4 vF4; flat varying vec3 vA; flat varying vec4 vP; flat varying vec4 vG; varying vec3 vL;";
   return streetMaterial({
     key: "signname",
-    uniforms: { tSg: { value: tex } },
-    vertHead: "attribute vec4 iR; attribute vec4 iC; attribute vec4 iF; attribute vec3 iA; " + V,
-    vertEnd: "vQ = uv; vR = iR; vC4 = iC; vF4 = iF; vA = iA; vL = normal;",
-    fragHead: "uniform sampler2D tSg; " + V,
+    uniforms: { tSg: { value: tex }, tLg: { value: logos ? logoBook() : (blank ??= new THREE.DataTexture(new Uint8Array(4), 1, 1)) } },
+    vertHead: "attribute vec4 iR; attribute vec4 iC; attribute vec4 iF; attribute vec3 iA; attribute vec4 iP; attribute vec4 iG; " + V,
+    vertEnd: "vQ = uv; vR = iR; vC4 = iC; vF4 = iF; vA = iA; vP = iP; vG = iG; vL = normal;",
+    fragHead: "uniform sampler2D tSg; uniform sampler2D tLg; " + V,
     // iC.w: 0 벽에 붙음 1 세로 돌출 2 둥근 돌출, iF.w: 꼴 (signStyle SignForm)
     frag: `
   bool side = vC4.w > 0.5, disc = vC4.w > 1.5, face = side ? abs(vL.x) > 0.5 : vL.z > 0.5;
@@ -206,6 +232,12 @@ function nameMaterial(tex: THREE.Texture) {
     }
     c = mix(mix(bg, vA, ink.g), fg, ink.r);
     c = mix(c, vA, rim);
+    if (vG.z > 0.0) {
+      // 상표 그림 (알파를 곱해 둔 그림)
+      vec2 lu = (vec2(vQ.x, 1.0 - vQ.y) - vP.xy) / vP.zw * 0.5 + 0.5;
+      vec4 lg = texture2D(tLg, mix(vG.xy, vG.zw, clamp(lu, 0.0, 1.0)));
+      if (lu.x > 0.0 && lu.x < 1.0 && lu.y > 0.0 && lu.y < 1.0) c = lg.rgb + c * (1.0 - lg.a);
+    }
   }
   float dirt = fbm(vW.xz * 1.3 + vW.y * 2.1);
   diffuseColor.rgb = c * (0.82 + 0.26 * dirt);
@@ -228,8 +260,8 @@ export async function buildNames(shops: ShopSpot[], lang: SignLang, o: { small: 
     // 위층 가게가 없는 자리는 제 이름을 옆으로도 내걺 (카페·술집·공방은 둥근 간판이 많음)
     const r = hash(Math.floor(s.seed * 1e6) + 303);
     if (!s.up && !s.big && !s.low && r < 0.34 && s.H > 4.5) {
-      const round = r < (s.craft || s.name.k === "cafe" || s.name.k === "bar" || s.name.k === "art" ? 0.24 : 0.07) && !!roundIcon(s.name, st);
-      if (round || s.tall) jobs.push({ n: s.name, up: true, st: round ? { ...st, form: 4 } : st, s, at: 0 });
+      const round = (!!st.logo && r < 0.24) || r < (s.craft || s.name.k === "cafe" || s.name.k === "bar" || s.name.k === "art" ? 0.24 : 0.07) && !!(st.logo || roundIcon(s.name, st));
+      if (round || (s.tall && !st.logo)) jobs.push({ n: s.name, up: true, st: round ? { ...st, form: 4 } : st, s, at: 0 });
     }
   }
   if (!jobs.length) return null;
@@ -237,13 +269,13 @@ export async function buildNames(shops: ShopSpot[], lang: SignLang, o: { small: 
   jobs.length = Math.min(jobs.length, COLS * Math.floor(4096 / (W / RATIO)));
   await Promise.all([...new Set(jobs.flatMap((j) => (j.st.sub ? [j.st.font, j.st.subFont] : [j.st.font])))].map(loadFont));
   const A = draw(jobs, W, o.aniso), n = jobs.length;
-  const g = new THREE.BoxGeometry(1, 1, 1), mat = nameMaterial(A.t);
+  const g = new THREE.BoxGeometry(1, 1, 1), mat = nameMaterial(A.t, jobs.some((j) => j.st.logo));
   const at = (k: string, d = 4) => {
     const a = new THREE.InstancedBufferAttribute(new Float32Array(n * d), d);
     g.setAttribute(k, a);
     return a;
   };
-  const R = at("iR"), C = at("iC"), F = at("iF"), Q = at("iA", 3);
+  const R = at("iR"), C = at("iC"), F = at("iF"), Q = at("iA", 3), P = at("iP"), G = at("iG");
   const m = new THREE.InstancedMesh(g, mat, n);
   const q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4(), p = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
   jobs.forEach(({ st, up, s, at }, i) => {
@@ -267,6 +299,11 @@ export async function buildNames(shops: ShopSpot[], lang: SignLang, o: { small: 
     F.setXYZW(i, col.r, col.g, col.b, st.form);
     col.set(st.ac);
     Q.setXYZ(i, col.r, col.g, col.b);
+    if (st.logo && jobs[i].p) {
+      const [x, y, w, h] = st.logo.r, [LW, LH] = LOGO_SIZE;
+      P.setXYZW(i, ...jobs[i].p!);
+      G.setXYZW(i, x / LW, 1 - y / LH, (x + w) / LW, 1 - (y + h) / LH);
+    }
   });
   m.castShadow = m.receiveShadow = true;
   m.computeBoundingSphere();
