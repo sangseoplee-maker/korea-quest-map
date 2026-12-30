@@ -1,21 +1,21 @@
 {
- "at": "2026-12-30T00:34:27.090Z",
+ "at": "2026-12-30T00:44:23.669Z",
  "budget": 700,
  "places": 5229,
  "renew": 104,
  "langs": {
   "ko": {
    "waiting": 131,
-   "called": 130,
-   "withText": 130,
-   "errors": 1,
+   "called": 131,
+   "withText": 131,
+   "errors": 0,
    "stopped": ""
   },
   "en": {
    "waiting": 3,
-   "called": 2,
-   "withText": 2,
-   "errors": 1,
+   "called": 3,
+   "withText": 3,
+   "errors": 0,
    "stopped": ""
   },
   "zh": {
