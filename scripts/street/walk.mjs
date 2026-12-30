@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
-import { BONE as B, Gait } from "../../src/components/map/street/gait.ts";
+import { armBend, armSwing, BONE as B, Gait, HABIT } from "../../src/components/map/street/gait.ts";
 
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "public", "street", "walk.pack");
 const W = 64, SPEEDS = [0.45, 0.9, 1.35, 1.8], JOG = [2.2, 2.6, 3.0, 3.4], IDLE = 12;
@@ -41,7 +41,7 @@ function aim(u, f) {
 }
 
 // ───────── 바탕 걸음: 남·여·조깅 × 빠르기, 서 있기
-const MOD = { m: { list: 0.85, yaw: 1, width: 1.12, cad: 0.93 }, f: { list: 1.45, yaw: 1.2, width: 0.62, cad: 1 }, j: { list: 1, yaw: 1, width: 1, cad: 1 } };
+const MOD = { ...HABIT, j: { list: 1, yaw: 1, width: 1, cad: 1 } };
 function still(g) {
   g.look.set(0, 0);
   g.lookTo.set(0, 0);
@@ -105,8 +105,8 @@ const swing = (k = 1, o = {}) => (c, sg) => {
   const u = c.u + (sg < 0 ? 0.5 : 0) - 0.045, w = Math.min(1.15, 0.35 + 0.42 * c.v) * c.m * k, fw = -c1(u);
   const t = c.u;
   return {
-    flex: mix(-0.02 + 0.015 * s1(2 * t + (sg < 0 ? 0.3 : 0)), 0.3 * fw * w + 0.05, c.m) + (o.flex ?? 0),
-    elb: mix(0.12 + 0.02 * s1(t + (sg < 0 ? 0.2 : 0)), 0.17 + 0.2 * (0.5 - 0.5 * c1(u - 0.05)) * w, c.m) + (o.elb ?? 0),
+    flex: mix(-0.02 + 0.015 * s1(2 * t + (sg < 0 ? 0.3 : 0)), armSwing(fw, w), c.m) + (o.flex ?? 0),
+    elb: mix(0.12 + 0.02 * s1(t + (sg < 0 ? 0.2 : 0)), 0.01 + armBend(-c1(u - 0.06), w), c.m) + (o.elb ?? 0),
     abd: mix(-0.075, -0.05, c.m) + (o.abd ?? 0),
     tw: 0.05 + (o.tw ?? 0),
   };
