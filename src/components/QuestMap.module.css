@@ -5518,6 +5518,9 @@
   .rightCol {
     max-height: calc(100% - 236px - env(safe-area-inset-top, 0px));
   }
+  .rightCol > :is(.ctlToggle, .myLoc) {
+    flex: none; /* 짧은 화면에서 막대 대신 이 단추들이 납작해지던 것 */
+  }
 }
 
 /* ═════════ 나침반을 오른쪽 미니지도 아래로 (2026-12-23 밤, 사용자 요청)
