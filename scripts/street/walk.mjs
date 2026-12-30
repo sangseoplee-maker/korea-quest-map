@@ -17,7 +17,8 @@ const mir = (v) => V(-v.x, v.y, v.z);
 // 군중 모형의 쉬는 자세 관절 (scripts/street/people.py). 왼쪽 = +x
 const HIP = V(0.092, 0.93, 0), KNEE = V(0.1, 0.505, 0.018), ANK = V(0.104, 0.085, -0.012), TOE = V(0.108, 0.03, 0.082);
 const SHO = V(0.176, 1.415, -0.012), ELB = V(0.236, 1.135, -0.034), WRI = V(0.254, 0.885, 0.03);
-const HAND = V(0.254, 0.815, 0.048); // 쥐는 자리
+const HAND = V(0.254, 0.815, 0.048); // 휴대폰을 얹는 자리
+const GRIP = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "grip.json"), "utf8")); // 막대를 감아쥔 손 (griphand.py)
 const ARM = 0.5, spread = (v) => v.clone().sub(SHO).applyAxisAngle(V(0, 0, 1), ARM).add(SHO); // gait.ts는 팔을 벌린 몸을 받음
 const rest = [];
 const put = (k, v) => (rest[B[k]] = v);
@@ -124,7 +125,9 @@ const phone = reach(0.115, 1.145, 0.215, 0.4, -1, -0.5);
 const clasp = reach(0.085, 1.045, 0.19, 0.9, -0.3, -0.5);
 const front = reach(0.086, 0.985, 0.185, 0.9, -0.1, -0.6);
 const back = reach(0.088, 1.01, -0.15, 1, 0.1, -0.45);
-const umb = () => ({ flex: 0.44, elb: 1.92, abd: 0.03, tw: 0.12 });
+/** 막대를 쥔 팔: 위팔만 정하면 아래팔은 막대가 똑바로 서는 방향으로 (우산은 몸 가까이, 팻말은 조금 앞으로) */
+const carry = (flex, abd) => () => ({ flex, abd, rod: true });
+const umb = carry(0.04, 0.09), sign = carry(0.3, 0.16);
 const pair = (l, r) => (c, sg) => (sg > 0 ? l : r)(c, sg);
 const M = swing(1), F = swing(0.82, { elb: 0.07, abd: 0.01 });
 const talk = (c, sg) => {
@@ -137,7 +140,7 @@ const talk = (c, sg) => {
 // 팻말을 든 채 왼손으로 쿠폰 건네기 (한 번에 2초: 내밂 → 기다림 → 거둠, 나머지는 그냥 서 있음. 자리는 앱이 직접 넘김)
 const GIVE = [0.035, 0.1, 0.16];
 const give = (c, sg) => {
-  if (sg < 0) return umb();
+  if (sg < 0) return sign();
   const k = sm(0, GIVE[0], c.u) * (1 - sm(GIVE[1], GIVE[2], c.u));
   return { ik: V(mix(0.235, 0.06, k), mix(0.87, 1.13, k) + 0.05 * Math.sin(Math.PI * k), mix(0.06, 0.42, k)), pole: V(0.6, -0.8, -0.5) };
 };
@@ -164,7 +167,7 @@ function pose(c, arm, o = {}) {
   q[B.neck].copy(q[B.chest]).slerp(q[B.head], 0.5);
   chain(B.neck, B.chest);
   chain(B.head, B.neck);
-  let hand = null, left = null;
+  let hand = null, left = null, rod = null;
   for (const sg of [1, -1]) {
     const s = sg > 0 ? "L" : "R", ua = B["uarm" + s], fa = B["farm" + s];
     const S = SHO.clone().setX(SHO.x * sg), E = ELB.clone().setX(ELB.x * sg), Wr = WRI.clone().setX(WRI.x * sg);
@@ -183,12 +186,19 @@ function pose(c, arm, o = {}) {
       const f1 = a2.clone().addScaledVector(a1, -a2.dot(a1)).normalize(), cc = a1.dot(a2), f2 = f1.clone().multiplyScalar(cc).addScaledVector(a1, -Math.sqrt(1 - cc * cc));
       q[ua].copy(aim(a1, f1)).multiply(aim(E.clone().sub(S), Z).invert());
       q[fa].copy(aim(a2, f2)).multiply(aim(Wr.clone().sub(E), Z).invert());
+    } else if (a.rod) {
+      const a1 = V(sg * Math.sin(a.abd), -Math.cos(a.abd) * Math.cos(a.flex), Math.sin(a.flex)).normalize().applyQuaternion(ch), g = GRIP.q;
+      const G = new THREE.Quaternion(g[0], g[1] * sg, g[2] * sg, g[3]), r0 = spread(ELB), a2 = spread(WRI).sub(r0).multiply(V(sg, 1, 1)).normalize().applyQuaternion(G);
+      q[ua].copy(aim(a1, a2.clone().addScaledVector(a1, -a2.dot(a1)).normalize())).multiply(aim(E.clone().sub(S), Z).invert());
+      q[fa].copy(G).multiply(Q(Z, sg * ARM));
+      rod = (k) => V(...GRIP[k]).sub(r0).multiply(V(sg, 1, 1)).applyQuaternion(G);
     } else {
       q[ua].copy(ch).multiply(Q(X, -a.flex)).multiply(Q(Z, sg * a.abd)).multiply(Q(Y, -sg * a.tw));
       q[fa].copy(q[ua]).multiply(Q(X, -a.elb));
     }
     P[fa].copy(E).sub(S).applyQuaternion(q[ua]).add(P[ua]);
     if (sg > 0) left = HAND.clone().sub(E).applyQuaternion(q[fa]).add(P[fa]);
+    else if (rod) hand = { m: rod("m").add(P[fa]), f: rod("f").add(P[fa]) };
     else hand = HAND.clone().setX(-HAND.x).sub(E).applyQuaternion(q[fa]).add(P[fa]);
   }
   // 모형은 팔을 벌린 채 지어 둠 (people.py) → 그만큼 되돌림
@@ -216,18 +226,21 @@ const head = { w: W, idle: IDLE, qs: QS, ps: PS, speeds: SPEEDS, jog: JOG, rest:
 const base = {};
 for (const [mod, sp] of [["m", SPEEDS], ["f", SPEEDS], ["j", JOG]]) base[mod] = sp.map((v) => walkBase(mod, v));
 const idle = [idleBase(false), idleBase(true)];
+const HANDS = Array.from({ length: W / 2 }, (_, i) => i * 2); // 걷는 손 자리는 두 칸마다
 const r3 = (v) => [v.x, v.y, v.z].map((x) => +x.toFixed(3));
 for (const [n, mod, arm, o] of WALKS) {
   const S = base[mod].map((b) => b.f.map((c) => pose(c, arm, o)));
   head.walks.push([n, base[mod].map((b) => +b.stride.toFixed(4))]);
-  if (n.startsWith("umb") || n.startsWith("phone")) head.hands["w" + (head.walks.length - 1)] = [0, 8, 16, 24, 32, 40, 48, 56].map((i) => r3(S[2][i].hand));
+  if (n.startsWith("umb") || n.startsWith("phone")) S.forEach((f, s) => (head.hands[`w${head.walks.length - 1}_${s}`] = HANDS.map((i) => r3(f[i].hand[mod] ?? f[i].hand)))); // 빠르기마다
   for (let b = 0; b < BONES.length; b++) for (const k of [0, 1]) for (const s of S) row(s.map((f) => (k ? pv : qv)(f.b[b][k])));
 }
 for (const [n, fem, arm, o] of IDLES) {
   const S = idle[fem].f.map((c) => pose(c, arm, o));
   head.idles.push(n);
   if (n === "give") head.hands.give = S.slice(0, 13).map((f) => r3(f.left)); // 건네는 손: u 0 ~ 12/64
-  if (n === "umb" || n === "phone" || n === "give") head.hands["i" + (head.idles.length - 1)] = [0, 8, 16, 24, 32, 40, 48, 56].map((i) => r3(S[i].hand));
+  const all = (f) => S.map((q) => r3(f(q.hand))), key = "i" + (head.idles.length - 1);
+  if (n === "phone") head.hands[key] = all((h) => h);
+  if (n === "umb" || n === "give") [head.hands[key], head.hands[key + "f"]] = [all((h) => h.m), all((h) => h.f)]; // 막대를 쥔 자리는 남녀가 조금 다름
   for (let b = 0; b < BONES.length; b++) for (const k of [0, 1]) row(S.map((f) => (k ? pv : qv)(f.b[b][k])));
 }
 head.n = order.length;

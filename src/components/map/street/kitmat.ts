@@ -1,7 +1,7 @@
 /** 모형(kit.pack) 재질: 사람(걷는 몸짓)·차·소품(바퀴·등·신호)·나무(잎 판) + 그림자용 깊이 재질 */
 import * as THREE from "three";
 import type { Assets } from "./assets";
-import { folkGLSL, type FolkSex, lookOf, type Only } from "./folks";
+import { folkGLSL, type FolkSex, GRIP_RUN, holdsRod, lookOf, type Only } from "./folks";
 import { streetMaterial, U } from "./lit";
 import { walkGLSL, type WalkTable } from "./walkers";
 
@@ -477,6 +477,7 @@ export class Pool {
       if (w & 7) this.parts[8 + (w & 7)]?.add(x, y, z, ry, s, a, sy); // 모자
       if (g) this.parts[11 + g]?.add(x, y, z, ry, s, a, sy); // 안경
       if (w > 63) this.parts[15]?.add(x, y, z, ry, s, a, sy); // 마스크
+      if (holdsRod(a.iG[0])) this.parts[GRIP_RUN]?.add(x, y, z, ry, s, a, sy); // 막대를 쥔 손
       return i;
     }
     const m = this.mesh.instanceMatrix.array as Float32Array, o = i * 16, c = Math.cos(ry), q = Math.sin(ry);

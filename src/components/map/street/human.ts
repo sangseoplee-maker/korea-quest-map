@@ -21,6 +21,8 @@ interface Body {
   rest: THREE.Vector3[];
   hats: Record<string, number[]>;
   hair: THREE.Texture;
+  /** 막대를 쥔 손: 손목에서 쥔 자리, 손·아래팔 방향 (왼손 기준, griphand.py) */
+  grip?: Meta["grip"];
 }
 /** 고른 사람의 얼굴: 머리·눈·속눈썹 모형과 피부 그림 */
 interface Face {
@@ -60,7 +62,7 @@ async function image(f: string, srgb: boolean, aniso: number) {
   return t;
 }
 
-type Meta = { turn?: number; bones: [string, number, number, number][]; skin: number[]; neck?: number[]; iris: number[]; hats: Record<string, number[]>; top: number[]; tip: number[]; span: number[] };
+type Meta = { grip?: { c: number[]; q: number[]; arm: number[] }; turn?: number; bones: [string, number, number, number][]; skin: number[]; neck?: number[]; iris: number[]; hats: Record<string, number[]>; top: number[]; tip: number[]; span: number[] };
 /** 조각 묶음 하나 (몸·머리 모양·옷·소품이 따로) */
 async function pack(name: string) {
   const r = await fetch(url(`me/${name}.pack`));
@@ -126,8 +128,8 @@ function once<K, V>(m: Map<K, Promise<V>>, k: K, f: () => Promise<V>) {
 const loadBody = (sex: Sex, aniso: number) =>
   once(bodies, sex, async () => {
     const [{ geo, meta }, hair] = await Promise.all([pack(`${sex}-body`), image("me/hair.webp", false, aniso)]);
-    for (const nm of ["arm", "hand"]) geo.set(nm + "R", mirror(geo.get(nm)!));
-    return { geo, rest: meta.bones.map((b) => new THREE.Vector3(b[1], b[2], b[3])), hats: meta.hats, hair };
+    for (const nm of ["arm", "hand", "grip"]) if (geo.has(nm)) geo.set(nm + "R", mirror(geo.get(nm)!));
+    return { geo, rest: meta.bones.map((b) => new THREE.Vector3(b[1], b[2], b[3])), hats: meta.hats, hair, grip: meta.grip };
   });
 const loadFace = (id: string, aniso: number) =>
   once(faces, id, async () => {
@@ -224,7 +226,7 @@ vec2 ribs(float x){ float h = abs(sin(3.1416 * x / 0.0056)); return vec2(sqrt(h)
 const PAR = "const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight";
 const ARG = "directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight";
 
-const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1), SIDE = new THREE.Vector3(1, 0, 0), V1 = new THREE.Vector3(), Q1 = new THREE.Quaternion();
+const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1), SIDE = new THREE.Vector3(1, 0, 0), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), Q1 = new THREE.Quaternion();
 const PIVOT = 0.98; // 몸을 눕힐 때 축이 되는 엉덩이 높이
 interface Uni {
   [k: string]: THREE.IUniform;
@@ -553,6 +555,10 @@ export class Human {
   private constructor(b: Body, f: Face, o: Own | null, look: AvatarLook | null, { sex, outfit, skin: own, hair, face }: ReturnType<typeof pickBody>, extra: [string, THREE.BufferGeometry][]) {
     this.gait = new Gait(b.rest);
     // 한복 치마는 잔걸음으로 (보폭이 크면 치마가 기울고 신발이 비어져 나옴)
+    if (b.grip && b.geo.has("gripR")) {
+      const { c, q, arm: a } = b.grip; // 왼손 값을 거울로
+      this.gait.rod = { c: new THREE.Vector3(-c[0], c[1], c[2]), hand: new THREE.Quaternion(q[0], -q[1], -q[2], q[3]), arm: new THREE.Quaternion(a[0], -a[1], -a[2], a[3]) };
+    }
     this.gait.mod = sex === "f" && outfit === "hanbok" ? { ...HABIT.f, list: 0.6, cad: 1.16 } : HABIT[sex];
     this.pack = look?.acc === "backpack";
     this.lid = faceById(face)?.own ? 0 : 0.13; // 사진에서 옮긴 얼굴은 눈매가 이미 그대로
@@ -609,8 +615,10 @@ export class Human {
       s.receiveShadow = true;
       s.name = n;
       this.group.add(s);
+      return s;
     };
     add("head", skin);
+    if (this.gait.rod) (this.fist = add("gripR", skin)).visible = false;
     for (const n of BARE.includes(outfit) ? ["hand", "arm"] : ["hand"]) {
       if (n === "arm" && outfit === "shirt")
         for (const r of ["arm", "armR"]) {
@@ -621,7 +629,8 @@ export class Human {
         }
       else {
         add(n, skin);
-        add(n + "R", skin);
+        const r = add(n + "R", skin);
+        if (n === "hand") this.palm = r;
       }
     }
     add("eye", eye, false);
@@ -648,6 +657,9 @@ export class Human {
     this.group.name = "me";
   }
 
+  /** 오른손: 편 손과 막대를 감아쥔 손 가운데 하나만 보임 */
+  private palm: THREE.Object3D | null = null;
+  private fist: THREE.Object3D | null = null;
   /** 나는 동안 걸음 셈에 넘기는 제자리 */
   private still: GaitIn | null = null;
   /** sun: 해 쪽 (세계) */
@@ -664,6 +676,7 @@ export class Human {
       g.update(dt, p, ground, umbrella);
     }
     if (p.air) fly(g, p.air, p, umbrella);
+    if (this.fist && this.palm) this.palm.visible = !(this.fist.visible = umbrella);
     for (let i = 0; i < this.bones.length; i++) {
       this.bones[i].position.copy(g.pos[i]);
       this.bones[i].quaternion.copy(g.rot[i]);
@@ -684,9 +697,10 @@ export class Human {
   /** 등에 배낭을 멨는지 (쿠폰을 어깨 너머로 넣음) */
   readonly pack: boolean;
   private lid: number;
-  /** 오른손 자리 (아바타 기준) */
+  /** 오른손이 우산대를 쥔 자리 (아바타 기준) */
   get hand() {
-    return this.gait.pos[BONE.handR];
+    const g = this.gait, w = g.pos[BONE.handR];
+    return g.rod ? V2.copy(g.rod.c).applyQuaternion(g.rot[BONE.handR]).add(w) : w;
   }
   dispose() {
     this.group.removeFromParent();

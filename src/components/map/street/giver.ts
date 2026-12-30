@@ -9,8 +9,9 @@ import type { Life, Ped } from "./crowd";
 import { streetMaterial } from "./lit";
 
 export const HOSTS = 2;
-const BW = 0.64, BH = 0.42, BY = 0.74; // 팻말 크기, 손에서 팻말 가운데까지
-const TIE = BY + BH / 2 + 0.03;
+const BW = 0.64, BH = 0.42, BY = 0.875; // 팻말 크기, 손에서 팻말 가운데까지
+const ROD = 0.0125, TAIL = 0.24; // 막대 반지름(감아쥔 손 griphand.py RHO와 같게), 손 아래로 남는 길이
+const TIE = BY + BH / 2 + 0.03, FACE = 0.016; // 풍선 묶는 데, 판은 막대 앞쪽에
 
 function tint(g: THREE.BufferGeometry, c: string, m = 0) {
   const n = g.getAttribute("position").count, k = new THREE.Color(c), a = new Float32Array(n * 4);
@@ -19,10 +20,10 @@ function tint(g: THREE.BufferGeometry, c: string, m = 0) {
   g.deleteAttribute("uv");
   return g.index ? g.toNonIndexed() : g;
 }
-/** 나무 막대와 팻말 테두리 (가운데 = 손) */
+/** 나무 막대와 팻말 테두리 (가운데 = 손아귀, 막대가 그 한가운데를 지남) */
 function poleGeo() {
-  const L = [tint(new THREE.CylinderGeometry(0.0125, 0.0125, TIE + 0.24, 8).translate(0, (TIE - 0.24) / 2, -0.016), "#a87a48")];
-  const bar = (w: number, h: number, x: number, y: number) => L.push(tint(new THREE.BoxGeometry(w, h, 0.03).translate(x, BY + y, 0), "#c8322b"));
+  const L = [tint(new THREE.CylinderGeometry(ROD, ROD, TIE + TAIL, 12, 1, true).translate(0, (TIE - TAIL) / 2, 0), "#a87a48"), tint(new THREE.SphereGeometry(ROD, 12, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).translate(0, -TAIL, 0), "#a87a48")];
+  const bar = (w: number, h: number, x: number, y: number) => L.push(tint(new THREE.BoxGeometry(w, h, 0.03).translate(x, BY + y, FACE), "#c8322b"));
   bar(BW + 0.03, 0.024, 0, BH / 2);
   bar(BW + 0.03, 0.024, 0, -BH / 2);
   bar(0.024, BH, BW / 2, 0);
@@ -31,7 +32,7 @@ function poleGeo() {
 }
 /** 앞뒤가 같은 글씨 판 */
 function boardGeo() {
-  return mergeGeometries([new THREE.PlaneGeometry(BW, BH).translate(0, BY, 0.008), new THREE.PlaneGeometry(BW, BH).rotateY(Math.PI).translate(0, BY, -0.03)])!;
+  return mergeGeometries([new THREE.PlaneGeometry(BW, BH).translate(0, BY, FACE + 0.008), new THREE.PlaneGeometry(BW, BH).rotateY(Math.PI).translate(0, BY, FACE - 0.03)])!;
 }
 /** 풍선 다섯 (가운데 = 묶은 자리) */
 function balloonGeo() {
@@ -155,7 +156,7 @@ export class Givers {
       m4.compose(v0.set(gx, gy, gz), q0, one);
       this.pole.setMatrixAt(n, m4);
       this.board.setMatrixAt(n, m4);
-      v1.set(0, TIE, -0.016).applyQuaternion(q0).add(v0);
+      v1.set(0, TIE, 0).applyQuaternion(q0).add(v0);
       q0.setFromEuler(e0.set(Math.sin(t * 0.9 + i * 3) * 0.09 + Math.sin(t * 7) * 0.05 * this.pop[i], p.ry + Math.sin(t * 0.37 + i) * 0.5, Math.cos(t * 1.13 + i * 5) * 0.1, "YXZ"));
       this.bal.setMatrixAt(n, m4.compose(v1, q0, one));
       n++;
