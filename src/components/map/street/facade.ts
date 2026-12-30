@@ -349,7 +349,8 @@ export function buildWalls(f: StreetField, ids: number[], heightAt: (x: number, 
       const mx = (ax + bx) / 2, mz = (az + bz) / 2;
       // 옆 건물에 붙은 벽은 가게·창 없이
       const nb = L > 1.5 ? f.building(mx + nx * 0.9, mz + nz * 0.9) : -1;
-      const shut = nb >= 0 && f.data.b[nb][0] > H0 * 0.72;
+      const nb2 = f.pitch.size && H0 < 9 && L > 3 ? f.building(mx + nx * 2.2, mz + nz * 2.2) : -1; // 코앞 이웃집의 비탈지붕이 덮는 벽
+      const shut = (nb >= 0 && f.data.b[nb][0] > H0 * 0.72) || (nb2 >= 0 && nb2 !== i && f.pitch.has(nb2));
       f.roads(mx + nx * 2.5, mz + nz * 2.5, r);
       const face = !shut && L > 3 && (r[0] < 13 || r[1] < 5);
       const big = st.shop === 8;
@@ -385,12 +386,15 @@ export function buildWalls(f: StreetField, ids: number[], heightAt: (x: number, 
         const w0 = v0 + q * 4;
         idx.push(w0, w0 + 2, w0 + 1, w0 + 1, w0 + 2, w0 + 3);
       }
-      if (sold)
+      if (sold) {
+        // 비탈지붕 집은 처마가 벽 윗선 바로 앞으로 나와 있어, 간판을 그 밑으로 내려 걺
+        const under = pitched && H0 < 3.7, sy = g0 + Math.min(gh - (big ? 0.95 : 0.62), pitched ? H0 - (under ? 0.86 : 1.0) : 99);
         for (let q = 0; q < ns; q++) {
           const t = (q + 0.5) / ns;
           const x = P[0][0] + (P[1][0] - P[0][0]) * t, z = P[0][1] + (P[1][1] - P[0][1]) * t;
-          spots.push({ x, z, y: g0 + gh - (big ? 0.95 : 0.62), nx, nz, w: L / ns, seed: hash(i * 97 + k * 13 + q), tall: H0 > 7, craft: zn.craft, H: H0, ...(big ? { big } : {}) });
+          spots.push({ x, z, y: sy, nx, nz, w: L / ns, seed: hash(i * 97 + k * 13 + q), tall: H0 > 7, craft: zn.craft, H: H0, ...(big ? { big } : {}), ...(under ? { low: true } : {}) });
         }
+      }
       if (!shop && !shut && H0 > 6 && H0 < 30 && L > 4 && r[1] < 9 && !big && !st.apt) {
         const m = Math.min(3, Math.floor(L / 5));
         for (let q = 0; q < m; q++) {
