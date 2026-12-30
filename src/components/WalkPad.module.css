@@ -197,6 +197,12 @@
   top: calc(236px + env(safe-area-inset-top));
   bottom: auto;
 }
+/* 휴대폰은 장소 메뉴 줄(36px)만큼 더 아래 */
+@media (max-width: 520px) {
+  .nextFly {
+    top: calc(272px + env(safe-area-inset-top));
+  }
+}
 @media (max-height: 560px) {
   .nextFly {
     top: calc(56px + env(safe-area-inset-top));
