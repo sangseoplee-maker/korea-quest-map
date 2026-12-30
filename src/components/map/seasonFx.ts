@@ -113,7 +113,7 @@ void main(){
 // ───────── 쌓인 눈
 /** 모형 지붕·산에 쌓인 눈의 세기 (0 없음) */
 export const SNOW = { value: 0 };
-/** 나무에 핀 눈꽃의 세기 (땅에 눈이 없어도 핌) */
+/** 나무에 핀 눈꽃의 세기 (눈이 올 때만, `rimeOn`) */
 export const RIME = { value: 0 };
 const done = new WeakSet<THREE.Material>();
 const PLAIN = THREE.Material.prototype.customProgramCacheKey;
