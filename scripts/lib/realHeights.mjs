@@ -80,13 +80,24 @@ export function matchHeights(id, out, meta, to) {
 
   // ① 필지: 대장 한 줄은 건물 하나에만. 바닥 넓이가 비슷한 짝부터, OSM에 높이가 적힌 건물은 높이가 맞는 줄을 가져감
   const pairs = [], used = new Map(), done = new Set(); // used: 대장 줄 → 그 줄을 쓴 윤곽 넓이 합
+  // 높이가 적힌 높은 건물(트레이드타워 등)이 가게 자리와 어긋나 있어도 그 줄은 이미 주인이 있는 것으로
+  const tall = meta.map((m, i) => (m.known >= 60 ? i : -1)).filter((i) => i >= 0);
+  data.p.forEach(([, at, of], n) => {
+    for (let k = 0; k < of.length; k += 2) if (of[k] >= 600) {
+      const [x, z] = to(at[0], at[1]), i = tall.find((t) => !lotsOf[t].has(n) && Math.hypot(box[t][0] - x, box[t][1] - z) < 450 && Math.abs(Math.log(meta[t].known / (of[k] / 10))) < 0.04 && Math.abs(Math.log(size[t] / of[k + 1])) < 0.3);
+      if (i !== undefined) used.set(`${n}:${k}`, size[i]);
+    }
+  });
+  // 바늘처럼 가는 고층은 큰 건물에 딸린 작은 윤곽
+  const thin = (i, h) => h > 400 && h / 10 > 7 * Math.sqrt(size[i]);
   lotsOf.forEach((ls, i) => {
     for (const n of ls) {
       const of = data.p[n][2];
       for (let k = 0; k < of.length; k += 2) {
+        if (thin(i, of[k]) || used.has(`${n}:${k}`)) continue;
         let s = of[k + 1] ? Math.abs(Math.log(size[i] / of[k + 1])) : 0.95;
         if (meta[i].known > 0) s += Math.min(1, Math.abs(Math.log(meta[i].known / (of[k] / 10)))) * 0.8 - 0.1;
-        if (s < 1.1) pairs.push([s, i, `${n}:${k}`, of[k]]); // 세 배 넘게 다르면 다른 건물
+        if (s < (of[k] >= 400 ? 0.8 : 1.1)) pairs.push([s, i, `${n}:${k}`, of[k]]); // 넓이가 세 배(고층은 두 배) 넘게 다르면 다른 건물
       }
     }
   });
@@ -99,7 +110,7 @@ export function matchHeights(id, out, meta, to) {
       const of = data.p[n][2];
       for (let k = 0; k < of.length; k += 2) if (!used.has(`${n}:${k}`)) { sum += of[k + 1]; mass += of[k] * of[k + 1]; }
       // 필지에 한 동뿐인데 윤곽이 토막 난 것: 먼저 붙은 윤곽과 더해도 대장의 바닥 넓이 안팎일 때만
-      if (of.length === 2 && (used.get(`${n}:0`) ?? 0) + size[i] < of[1] * 1.2) { one = of[0]; used.set(`${n}:0`, (used.get(`${n}:0`) ?? 0) + size[i]); }
+      if (of.length === 2 && !thin(i, of[0]) && (used.get(`${n}:0`) ?? 0) + size[i] < of[1] * 1.2) { one = of[0]; used.set(`${n}:0`, (used.get(`${n}:0`) ?? 0) + size[i]); }
     }
     const h = one || (sum && Math.abs(Math.log(size[i] / sum)) < 0.7 ? mass / sum : 0); // 여러 동을 한 윤곽으로 그린 것
     if (h) { done.add(i); meta[i].led = h / 10; }
@@ -114,7 +125,7 @@ export function matchHeights(id, out, meta, to) {
       for (const i of hit) {
         if (!free(i)) continue;
         const e = Math.abs(Math.log(size[i] / a));
-        if (e > tol) continue;
+        if (e > tol || thin(i, h)) continue;
         const d = away(out.b[i], x, z);
         if (d <= R) c.push([d / R + e / tol, i, n, h]);
       }
