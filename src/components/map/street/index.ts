@@ -11,7 +11,7 @@ import { SunLight } from "three/examples/jsm/lights/SunLight.js";
 import type { AreaData } from "../areaData";
 import type { CgStream } from "../cheonggyeStream";
 import type { EnvLook, EnvState } from "../environment";
-import { envDate, seasonFxOn, sunPosition } from "../environment";
+import { envDate, seasonFxOn, snowFalling, snowLying, sunPosition } from "../environment";
 import type { AvatarLook } from "@/lib/avatar";
 import { OUTFIT_COLORS, REAL_HAIR } from "@/lib/avatar";
 import { holdAssets, loadAssets, releaseAssets, type Assets } from "./assets";
@@ -538,7 +538,7 @@ export class StreetWorld {
     const N = 256;
     const L = [...(this.look ? FAR_TREES : FAR_TREES.slice(0, 4)), ...ALT];
     this.altCell = L.length - ALT.length;
-    const rt = new THREE.WebGLRenderTarget(N * L.length, N, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+    const rt = this.atlas ?? new THREE.WebGLRenderTarget(N * L.length, N, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     const s = new THREE.Scene();
     s.add(new THREE.HemisphereLight(0xffffff, 0xb8b4a8, 3.1));
     const cam = new THREE.OrthographicCamera(-6, 6, 12, 0, 0.1, 40);
@@ -571,6 +571,8 @@ export class StreetWorld {
     rt.scissorTest = false;
     r.setRenderTarget(old);
     r.setClearColor(cc, ca);
+    this.bakedSnow = U.uSnow.value;
+    if (this.atlas) return;
     this.atlas = rt;
     const q = new THREE.PlaneGeometry(12, 12).translate(0, 6, 0);
     this.far = new Pool(q, billboardMaterial(rt.texture, L.length, !!this.look), this.look ? 2600 : 1600, { iA: 4 }, false);
@@ -580,6 +582,8 @@ export class StreetWorld {
 
   /** 먼 나무 그림판에서 ALT가 시작하는 칸 */
   private altCell = 4;
+  /** 그림판을 찍을 때 눈이 쌓여 있었는지 (바뀌면 다시 찍음) */
+  private bakedSnow = 0;
   /** 느티나무가 두 가지 다른 모습 가운데 어느 것인가 (0 = 보통) */
   private altOf(k: string, h: number, x: number, z: number) {
     if (k !== "t_zelkova0") return 0;
@@ -973,12 +977,12 @@ export class StreetWorld {
     this.night = 1 - THREE.MathUtils.smoothstep(el, -7, 3);
     U.uNight.value = this.night;
     U.uWet.value = env.weather === "rain" ? 1 : 0;
-    const fx = seasonFxOn(), snow = env.weather === "snow" || (fx && this.h.season === "winter");
+    const fx = seasonFxOn(), snow = env.weather === "snow" || snowLying(), falling = env.weather === "snow" || snowFalling();
     U.uSnow.value = snow ? 1 : 0;
     const drift = fx && env.weather !== "rain" && !snow ? driftOf(this.h.season) : "none";
     U.uLitter.value = fx && !snow ? (this.h.season === "spring" ? 1 : this.h.season === "autumn" ? 2 : 0) : 0;
     this.drift.set(drift, day, this.night > 0.5);
-    this.fall.set(env.weather === "rain" ? "rain" : snow ? "snow" : "none", this.h.renderer.domElement.height);
+    this.fall.set(env.weather === "rain" ? "rain" : falling ? "snow" : "none", this.h.renderer.domElement.height);
     const warm = 1 - THREE.MathUtils.smoothstep(el, 3, 30);
     const moon = el < -2;
     this.sunDir.copy(moon ? tmpV.set(-0.45, 0.72, 0.4).normalize() : dir);
@@ -1647,7 +1651,7 @@ export class StreetWorld {
     if (alt < 45 || F?.mode === "land") this.nearGround(p.x, p.z, this.hurry ? 40 : 4); // 높이 뜨면 촘촘한 땅은 안 보임
     if (alt < 60) this.nameBoards(p.x, p.z, this.hurry ? 4 : 1);
     this.work(p.x, p.z, this.hurry ? 60 : this.t0 < 1 ? 14 : F ? 7 : 4);
-    if (!this.far) this.bakeTrees();
+    if (!this.far || this.bakedSnow !== U.uSnow.value) this.bakeTrees();
     if (Math.hypot(this.propsAt.x - p.x, this.propsAt.y - p.z) > 7 + alt * 0.12 + rush * 0.3 || (this.jobs.length && this.built.walls !== this.lastWalls)) {
       this.lastWalls = this.built.walls;
       this.fillProps(p.x, p.z);

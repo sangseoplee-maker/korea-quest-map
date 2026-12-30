@@ -9,10 +9,8 @@
 import * as THREE from "three";
 import type { Air } from "./air";
 
-/** 빠르기 (m/초): 낮게 날 때 ~ 높이 날 때, 빠르게를 켰을 때 */
-export const CRUISE = [11, 25] as const, FAST = [20, 55] as const;
-/** 오르내리는 빠르기: 보통, 빠르게 */
-export const CLIMB = [13, 26] as const;
+/** 속도 단계 1~5마다 [낮게 날 때, 높이 날 때, 오르내릴 때] 빠르기 (m/초). 2 = 처음 값 */
+export const PACE = [[5, 10, 7], [11, 25, 13], [15, 38, 19], [20, 55, 26], [27, 75, 34]] as const;
 /** 땅에서 날아오를 수 있는 높이 (m). 이보다 높은 건물이 있는 지역은 그 꼭대기 위까지 */
 export const CEIL = 350;
 const PRE = 0.2; // 무릎을 굽혀 힘을 모으는 때 (초)
@@ -45,7 +43,8 @@ export interface Stick {
   x: number;
   z: number;
   up: number;
-  fast: boolean;
+  /** 속도 단계 1~5 */
+  lv: number;
 }
 
 const sm = (a: number, b: number, x: number) => {
@@ -120,7 +119,7 @@ export class Flight {
   }
   /** 화면을 넓히고 물러날 정도 0~1 */
   get rush() {
-    return sm(8, FAST[1], this.v.length());
+    return sm(8, 55, this.v.length());
   }
 
   /** 한 프레임. p를 옮기고, 새 얼굴 쪽을 돌려줌 */
@@ -174,10 +173,10 @@ export class Flight {
       ty = off > 0 ? Math.min(9, off * 2.5) : -Math.min(34, 2.2 - off * (d > 0.45 ? 1.1 : 1.35));
       if (Math.abs(off) < 0.3 && want !== S?.y) ty = off * 2.5;
     } else {
-      const top = k.fast ? mix(FAST[0], FAST[1], hi) : mix(CRUISE[0], CRUISE[1], hi);
+      const P = PACE[k.lv - 1], top = mix(P[0], P[1], hi);
       tx = k.x * top;
       tz = k.z * top;
-      ty = k.up * CLIMB[k.fast ? 1 : 0];
+      ty = k.up * P[2];
       if (k.up < 0) {
         ty *= mix(0.3, 1, sm(2, 16, far));
         if (far < 2.4 && this.mode === "fly" && push < 0.5 && this.t > this.deny) this.land(); // 땅에 닿을 만큼 내려왔으면 내려섬. 앞으로 미는 동안은 낮게 스쳐 날기
@@ -190,7 +189,7 @@ export class Flight {
     let turn = 0;
     if (this.mode !== "land" && now > 1.5) {
       // 앞을 살핌: 1.6초 앞까지에서 넘어야 할 것
-      const ux = v.x / now, uz = v.z / now, max = k.fast ? 34 : 19;
+      const ux = v.x / now, uz = v.z / now, max = [16, 19, 26, 34, 44][k.lv - 1];
       const sink = k.up < 0 && far < 20 ? 0 : Math.min(0, v.y) * 0.5, need = this.need(p, ux, uz, now, sky, sink);
       if (need > 0) {
         if (need > max * 0.8 && far < 60) for (const a of TURN) {
@@ -234,7 +233,7 @@ export class Flight {
         break;
       }
       if (ok) continue;
-      v.y = Math.max(v.y, k.fast ? 14 : 9); // 막다른 벽: 벽을 타고 위로
+      v.y = Math.max(v.y, k.lv > 3 ? 14 : 9); // 막다른 벽: 벽을 타고 위로
       break;
     }
     // 실제로 간 만큼만 빠르기로 (벽에 닿으면 줄어듦)

@@ -49,9 +49,61 @@
   cursor: pointer;
   backdrop-filter: blur(4px);
 }
-.on {
-  background: #f76707;
-  border-color: #ffd8a8;
+/* 속도: 위·아래 단추 사이에 지금 단계 */
+.pace {
+  align-self: flex-start;
+  width: 68px;
+  border-radius: 22px;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  background: rgba(20, 24, 32, 0.62);
+  color: #fff;
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+}
+.pace button {
+  width: 100%;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.pace button:active {
+  background: rgba(255, 255, 255, 0.22);
+}
+.pace button[data-end] {
+  opacity: 0.35;
+}
+.lv {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.lv i {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  margin-top: 4px;
+}
+.lv u {
+  width: 8px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.28);
+}
+.lv u[data-on] {
+  background: #ffcc33;
 }
 .hint {
   position: absolute;

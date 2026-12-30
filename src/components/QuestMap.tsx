@@ -597,8 +597,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const night = dayF < 0.35;
   // 깔끔 디자인(새 탭 화면)에서는 밤에도 지도 위 메뉴와 카드가 흰 바탕. 지도에 바로 적은 글씨(출처·축척)만 밤 색
   const clean = useLook(!!me) === "clean", dark = night && !clean;
-  // 날씨·미세먼지: 설정이 '자동'이면 매일 받아 둔 예보에서 지금 시각 값을 씀
-  const fc = useMemo(() => currentWeather(wx, clock ? new Date(clock) : undefined, area.city), [wx, clock, area.city]);
+  // 날씨·미세먼지: 설정이 '자동'이면 받아 둔 예보에서 지금 시각 값을 씀 (이 지역 5km 칸의 초단기예보가 있으면 그것부터)
+  const fc = useMemo(() => currentWeather(wx, clock ? new Date(clock) : undefined, area.city, area.bbox), [wx, clock, area.city, area.bbox]);
   // 지금과 다른 계절을 고르면 오늘 예보(기온·눈비)는 맞지 않으니 맑은 날로
   const realNow = useMemo(() => realSeason(clock ? new Date(clock) : undefined), [clock]);
   const otherSeason = settings.season !== "auto" && settings.season !== realNow ? settings.season : null, seasonShown = settings.season === "auto" ? realNow : settings.season;
@@ -1012,9 +1012,13 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     setPush(loadPrefs());
     loadFoods().then(setFoods);
     loadWeather().then(setWx);
+    const offWx = everyVisible(() => void loadWeather(true).then((d) => d && setWx(d)), 1800_000); // 켜 둔 채로도 눈·비가 시작되면 따라가게
     /* eslint-enable react-hooks/set-state-in-effect */
     const id = window.setInterval(() => setClock(Date.now()), 10 * 60 * 1000); // 10분마다 예보 시각 갱신
-    return () => window.clearInterval(id);
+    return () => {
+      window.clearInterval(id);
+      offWx();
+    };
   }, []);
 
   // 로그인 상태: 로그인하면 계정의 아바타·스탬프를 이 기기와 합침
@@ -3515,7 +3519,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
             <span>{t("season")}</span>
             <div className={s.seg}>
               {(["auto", "spring", "summer", "autumn", "winter"] as const).map((v) => (
-                <button key={v} className={settings.season === v ? s.on : ""} onClick={() => update({ season: v, seasonFx: v !== "auto" })}>
+                <button key={v} className={settings.season === v ? s.on : ""} onClick={() => update({ season: v, seasonFx: v !== "auto" && v !== "winter" })}>
                   {v === "auto" ? t("tNow") : `${SEASON_ICON[v]} ${t(v)}`}
                 </button>
               ))}
@@ -3827,7 +3831,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           }}
         />
       )}
-      {walking && <WalkPad locale={L} onMove={(x, y, run) => ctrlRef.current?.setWalkInput(x, y, run)} onStop={() => ctrlRef.current?.setWalk(false)} onJump={(on) => ctrlRef.current?.jump(on)} hint={() => ctrlRef.current?.jumpHint ?? 0} hidden={picking || talking || !!sel} slim={!hudOn} flying={flying} />}
+      {walking && <WalkPad locale={L} onMove={(x, y) => ctrlRef.current?.setWalkInput(x, y)} pace={() => ctrlRef.current?.pace ?? 2} onPace={(d) => ctrlRef.current?.setPace(d)} onStop={() => ctrlRef.current?.setWalk(false)} onJump={(on) => ctrlRef.current?.jump(on)} hint={() => ctrlRef.current?.jumpHint ?? 0} hidden={picking || talking || !!sel} slim={!hudOn} flying={flying} />}
       {walking && streetLoad === null && <FlyPad locale={L} state={() => ctrlRef.current?.flyState ?? null} hint={() => ctrlRef.current?.flyHint ?? 0} onFly={() => ctrlRef.current?.fly()} onLift={(v) => ctrlRef.current?.setLift(v)} hidden={picking || talking || !!sel} slim={!hudOn} warp={warp?.name} warping={warp?.on} night={night} />}
       {walking && streetLoad === null && !sel && panel === "none" && (hudOn || talking) && (
         <WalkTalk

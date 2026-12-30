@@ -29,9 +29,9 @@ import type { LandmarkKind } from "@/lib/places";
 import { capHeights, dropModernInHeritage, type AreaData } from "./areaData";
 import { buildLandmark, LANDMARK_SCALE } from "./landmarks";
 import { buildGyeongbokHallsMap, GB_SPOTS } from "./gyeongbokHalls";
-import { DEFAULT_ENV, envLook, palette, pickSeason, season, seasonFxOn, type EnvLook, type EnvState } from "./environment";
+import { DEFAULT_ENV, envLook, palette, pickSeason, season, seasonFxOn, snowFalling, snowLying, type EnvLook, type EnvState } from "./environment";
 import { FACADE, Fireworks, patchFacade, Precipitation, SkyBackground, treeSpots } from "./effects";
-import { dressSeason, driftOf, SeasonDrift, SNOW } from "./seasonFx";
+import { dressSeason, driftOf, SeasonDrift, SNOW, snowCrown } from "./seasonFx";
 import type { MapPerson, Stage } from "./mapPeople";
 import { safeBloom } from "./safeShader";
 import type { Traffic } from "./traffic"; // 지도 위 차·사람 — 지도가 뜬 뒤 받아 옴 (syncTraffic)
@@ -1938,7 +1938,9 @@ export class SceneController {
     vx: number; // 지금 움직이는 속도 (m/초, 거리 장면)
     vz: number;
   } = null;
-  private walkIn = { x: 0, y: 0, run: false };
+  private walkIn = { x: 0, y: 0 };
+  /** 속도 단계 1~5 (걷기·날기 따로 기억). Shift를 누르는 동안은 적어도 4 */
+  private paces = { walk: 2, fly: 2 };
   private walkKeys = new Set<string>();
   private walkGrid = new Map<string, number[]>();
   /** 실제 거리처럼 지은 걷기 장면 (street/). 받는 동안은 준비 화면이 지도를 가림 */
@@ -2148,11 +2150,23 @@ export class SceneController {
   }
 
   /** 조이스틱 입력 (x: 오른쪽 +, y: 앞 +, 길이 1 이하) */
-  setWalkInput(x: number, y: number, run?: boolean) {
+  setWalkInput(x: number, y: number) {
     this.walkIn.x = x;
     this.walkIn.y = y;
-    if (run !== undefined) this.walkIn.run = run;
     this.wake();
+  }
+  /** 지금 속도 단계 (날고 있으면 날기 속도) */
+  get pace() {
+    return this.paces[this.flight ? "fly" : "walk"];
+  }
+  /** 속도 한 단계 올리기·내리기 (걷거나 나는 중에도) */
+  setPace(d: 1 | -1) {
+    const k = this.flight ? "fly" : "walk";
+    this.paces[k] = Math.max(1, Math.min(5, this.paces[k] + d));
+    this.wake();
+  }
+  private paceNow() {
+    return this.walkKeys.has("shift") ? Math.max(4, this.pace) : this.pace;
   }
 
   /** 점프 단추·Space를 누름(on)·뗌. 짧게: 앞에 낮은 담·장애물이 있으면 뛰어넘고 없으면 그 자리에서 뜀. 두 번 이어 누르면 10m, 길게 누르면 20m까지 (street/high.ts) */
@@ -2299,7 +2313,7 @@ export class SceneController {
     const w = this.walk!, K = this.walkKeys, fx = Math.sin(w.camYaw), fz = Math.cos(w.camYaw), L = Math.max(1, Math.hypot(ix, iy)), was = F.mode;
     if (this.warp && this.warpStep(st, F)) w.vx = w.vz = 0;
     else if (dt > 0) {
-      const k = { x: (fx * iy - fz * ix) / L, z: (fz * iy + fx * ix) / L, up: K.has("e") ? 1 : K.has("q") ? -1 : this.lift, fast: this.walkIn.run || K.has("shift") };
+      const k = { x: (fx * iy - fz * ix) / L, z: (fz * iy + fx * ix) / L, up: K.has("e") ? 1 : K.has("q") ? -1 : this.lift, lv: this.paceNow() };
       w.face = F.step(dt, w.pos, w.face, k, st.soarOn(F, w.pos));
       w.vx = F.v.x;
       w.vz = F.v.z;
@@ -2487,7 +2501,7 @@ export class SceneController {
     const au = this.pickStep(dt) ?? this.talkStep(dt, Math.hypot(ix, iy));
     if (au) ix = iy = 0;
     const mag = Math.min(1, Math.hypot(ix, iy));
-    const run = !au && (this.walkIn.run || K.has("shift"));
+    const lv = this.paceNow() - 1, run = !au && lv > 2;
     let moving = 0;
     const st = this.street, go = mag > 0.08 || !!au?.v;
     const fx = Math.sin(w.camYaw), fz = Math.cos(w.camYaw);
@@ -2495,8 +2509,8 @@ export class SceneController {
     if (au) [mx, mz] = [au.x, au.z];
     let ml = Math.hypot(mx, mz) || 1;
     if (st) {
-      // 실제 거리에선 사람처럼: 걸음 2.1m/초·달리기 5.6m/초까지 서서히 붙고, 멈출 때도 한두 걸음에 걸쳐 섬
-      const top = au ? au.v : go ? (st.high.fly ? (run ? 6.4 : 3.8) : run ? 5.6 : 2.1) * mag : 0, now = Math.hypot(w.vx, w.vz);
+      // 실제 거리에선 사람처럼: 속도 단계대로(천천히 1.2 · 걷기 2.1 · 빠른 걸음 3.4 · 달리기 5.6 · 전력 7.2m/초) 서서히 붙고, 멈출 때도 한두 걸음에 걸쳐 섬
+      const top = au ? au.v : go ? (st.high.fly ? [2.6, 3.8, 5, 6.4, 8] : [1.2, 2.1, 3.4, 5.6, 7.2])[lv] * mag : 0, now = Math.hypot(w.vx, w.vz);
       const k = 1 - Math.exp(-dt * (top < now - 0.3 ? 6.5 : run ? 3.6 : 6) * (this.leap?.flying ? 0.25 : st.high.fly ? 0.6 : 1)); // 떠 있는 동안엔 방향을 조금만 바꿀 수 있음
       w.vx += ((mx / ml) * top - w.vx) * k;
       w.vz += ((mz / ml) * top - w.vz) * k;
@@ -3973,7 +3987,9 @@ export class SceneController {
     const up = new THREE.Vector3(0, 1, 0);
     for (const [model, idx] of groups) {
       const pine = model.kind === "pine";
-      const crown = new THREE.InstancedMesh(model.crown, new THREE.MeshStandardMaterial({ roughness: 0.92, flatShading: true }), idx.length);
+      const crownMat = new THREE.MeshStandardMaterial({ roughness: 0.92, flatShading: true });
+      if (winter || pine) snowCrown(crownMat, pine);
+      const crown = new THREE.InstancedMesh(model.crown, crownMat, idx.length);
       const trunk = model.trunk ? new THREE.InstancedMesh(model.trunk, trunkMat, idx.length) : null;
       const base: THREE.Color[] = [];
       idx.forEach((si, k) => {
@@ -3993,6 +4009,7 @@ export class SceneController {
       crown.castShadow = true;
       crown.receiveShadow = true;
       crown.userData.base = base;
+      crown.userData.rime = winter || pine; // 눈은 셰이더가 얹음
       this.treesGroup.add(crown);
       if (trunk) {
         trunk.castShadow = true;
@@ -4071,7 +4088,7 @@ export class SceneController {
     const L = envLook(this.env);
     this.look = L;
     const P = this.pal();
-    const se = season(), snow = this.env.weather === "snow" || (se === "winter" && seasonFxOn()) ? 1 : 0;
+    const se = season(), snow = this.env.weather === "snow" || snowLying() ? 1 : 0, falling = this.env.weather === "snow" || snowFalling();
     const wet = this.env.weather === "rain" ? 1 : 0;
     const night = 1 - L.lit; // 건물 벽·물빛 어둡게 하는 정도 (밝기 하한 적용)
 
@@ -4106,12 +4123,12 @@ export class SceneController {
     const dark = Math.max(night, 1 - L.dayF);
     FACADE.uNight.value = dark * 1.25;
     FACADE.uSnow.value = snow * 0.85;
-    SNOW.value = snow * 0.92;
+    SNOW.value = snow * (falling ? 0.92 : 0.8); // 그친 뒤에는 기왓골이 살짝 비치게
     FACADE.uWin.value = P.windows * (0.6 + 0.4 * L.lit);
 
     const m = this.mats;
     const C = (h: string) => new THREE.Color(h);
-    const snowC = this.env.weather === "snow" ? "#f3f5f8" : "#d3dbe4"; // 맑은 날 햇볕 아래 눈밭은 하얗게 날아가지 않게 한 단계 낮춤
+    const snowC = this.env.weather === "snow" ? "#f3f5f8" : "#bccada"; // 맑은 날 햇볕 아래 눈밭은 하얗게 날아가지 않게 한 단계 낮춤
     if (m.top) m.top.color.copy(C(P.ground).lerp(C(snowC), snow * 0.9).multiplyScalar(1 - wet * 0.25));
     if (m.green) m.green.color.copy(C(P.green).lerp(C(snowC), snow * 0.8));
     for (const g of this.groundTints) g.m.color.copy(g.c).lerp(C(snowC), snow * 0.9).multiplyScalar(1 - wet * 0.25);
@@ -4144,7 +4161,7 @@ export class SceneController {
       for (const mesh of this.treesGroup.children as THREE.InstancedMesh[]) {
         const base = mesh.userData.base as THREE.Color[] | undefined;
         if (!base || !mesh.instanceColor) continue;
-        base.forEach((c, i) => mesh.setColorAt(i, c.clone().lerp(white, snow * 0.6)));
+        base.forEach((c, i) => mesh.setColorAt(i, mesh.userData.rime ? c : c.clone().lerp(white, snow * 0.6)));
         mesh.instanceColor.needsUpdate = true;
       }
     }
@@ -4155,7 +4172,7 @@ export class SceneController {
       this.landmarksGroup.visible = this.opts.landmarks;
     }
 
-    const kind = this.env.weather === "rain" ? "rain" : snow ? "snow" : "none";
+    const kind = this.env.weather === "rain" ? "rain" : falling ? "snow" : "none";
     this.drift.set(seasonFxOn() && kind === "none" ? driftOf(se) : "none", L.lit, L.dayF < 0.45);
     this.precip.set(kind, Math.min(1800, this.viewH * 0.9));
     if (this.street && this.walk) this.street.setEnv(L, this.env);
@@ -4752,7 +4769,8 @@ export class SceneController {
         } else if (this.flight && (k === "e" || k === "q")) {
           this.walkKeys.add(k);
           this.wake();
-        } else if (k === "f" && !e.repeat && !e.ctrlKey && !e.metaKey) this.fly();
+        } else if (/^[+=\-_]$/.test(k) && !e.ctrlKey && !e.metaKey) this.setPace(k === "+" || k === "=" ? 1 : -1);
+        else if (k === "f" && !e.repeat && !e.ctrlKey && !e.metaKey) this.fly();
         else if (k === " " && this.street && t?.tagName !== "BUTTON") {
           e.preventDefault();
           if (!e.repeat && !this.pick && !this.talk && !this.nearStreetDrop()) this.jump(); // 쿠폰 앞에서 Space는 줍기 (WalkPick)

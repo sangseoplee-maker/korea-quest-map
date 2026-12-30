@@ -331,7 +331,7 @@ export class Gait {
     const fx = Math.sin(dl), fz = Math.cos(dl);
 
     // ── 발걸음 수와 보폭 (빠를수록 둘 다 늘어남)
-    const cad = this.mod.cad * mix(0.62 + 0.32 * Math.min(v, 2.6), 1.3 + 0.05 * v, r) * (v < 0.5 ? Math.max(0.35, v / 0.5) : 1);
+    const cad = this.mod.cad * mix(0.62 + 0.32 * Math.min(v, 2.6), 1.3 + 0.05 * v + 0.14 * Math.max(0, v - 5.6), r) * (v < 0.5 ? Math.max(0.35, v / 0.5) : 1);
     const T = mix(WALK.T, clamp(0.42 - 0.029 * v, 0.24, 0.35), r);
     const a: number[] = [0, 0, 0], o: number[] = [0, 0, 0, 0, 0];
     const pa = mix(WALK.a, RUN.a, r) * (T / mix(WALK.T, RUN.T, r)), pb = mix(WALK.b, RUN.b, r) * (T / mix(WALK.T, RUN.T, r));

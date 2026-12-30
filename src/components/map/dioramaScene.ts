@@ -14,7 +14,7 @@ import { treeSet, type TreeModel } from "./nature";
 import type { DioKit, Lod } from "./street/assets";
 import { crowdDepth, crowdMaterial, objectMaterial, Pool, treeDepth, treeMaterial } from "./street/kitmat";
 import { apart, sexOf } from "./street/folks";
-import { pickedSeason, seasonFxOn } from "./environment";
+import { pickedSeason, seasonFxOn, snowLying } from "./environment";
 import { SNOW } from "./seasonFx";
 import { CAR, paint } from "./street/layout";
 import { U } from "./street/lit";
@@ -732,7 +732,7 @@ export function holdStreetLight(night: boolean) {
   const old = { n: U.uNight.value, w: U.uWet.value, s: U.uSnow.value, t: U.uTime.value, e: U.uEye.value.clone(), b: U.uBounce.value.clone(), l: U.uLamp.value.map((v) => v.clone()), h: U.uHallP.value.map((v) => v.clone()) };
   U.uNight.value = night ? 1 : 0;
   U.uWet.value = 0;
-  const snow = pickedSeason() === "winter" && seasonFxOn() ? 1 : 0, lie = SNOW.value;
+  const snow = pickedSeason() && snowLying() ? 1 : 0, lie = SNOW.value;
   U.uSnow.value = snow;
   SNOW.value = snow * 0.92;
   for (const v of U.uLamp.value) v.set(0, -999, 0, 0);

@@ -132,6 +132,32 @@ function snowy(m: THREE.Material) {
   m.needsUpdate = true;
 }
 
+/** 지도 나무의 잎덩이에 핀 눈꽃: 활엽수는 하얀 덩이 사이로 가지가 비치고 성긴 틈이 남, 솔은 층층이 윗면에 소복이 */
+export function snowCrown(m: THREE.MeshStandardMaterial, pine: boolean) {
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uLying = SNOW;
+    s.vertexShader = "varying vec3 vCr; varying float vSd;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n  vCr = position; vSd = 0.0;\n#ifdef USE_INSTANCING\n  vSd = fract(instanceMatrix[3].x * 0.137 + instanceMatrix[3].z * 0.071) * 9.0;\n#endif");
+    s.fragmentShader =
+      `uniform float uLying; varying vec3 vCr; varying float vSd;
+float cH(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+float cN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(cH(i), cH(i + vec3(1,0,0)), f.x), mix(cH(i + vec3(0,1,0)), cH(i + vec3(1,1,0)), f.x), f.y),
+    mix(mix(cH(i + vec3(0,0,1)), cH(i + vec3(1,0,1)), f.x), mix(cH(i + vec3(0,1,1)), cH(i + vec3(1,1,1)), f.x), f.y), f.z); }
+` +
+      s.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+  if (uLying > 0.0) {
+    vec3 q = vCr * 9.0 + vSd;
+    float near = 1.0 - smoothstep(0.02, 0.09, length(fwidth(vCr))), up = normalize((vec4(normal, 0.0) * viewMatrix).xyz + vec3(0.0, 1e-6, 0.0)).y;
+    float a = cN(q), b = cN(q * 2.3 + 5.0);
+    ${pine ? `diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.89, 0.94), uLying * smoothstep(0.28, 0.62, 0.36 + 0.42 * up + (a - 0.5) * 0.7 * near));`
+      : `if (near > 0.5 && a * 0.6 + b * 0.4 < 0.33) discard;
+    float tw = smoothstep(0.10, 0.03, abs(cN(q * vec3(1.6, 0.7, 1.6) + 3.0) - 0.5)) * near; // 눈 사이로 비치는 가지
+    diffuseColor.rgb = mix(mix(vec3(0.76, 0.80, 0.88), vec3(0.95, 0.965, 0.99), smoothstep(-0.5, 0.6, up + (b - 0.5) * 0.8)), diffuseColor.rgb * 0.75, tw * 0.75);`}
+  }`);
+  };
+  m.customProgramCacheKey = () => "kqm-rime" + (pine ? 1 : 0);
+}
+
 // ───────── 모형의 나무·잔디
 const base = new WeakMap<THREE.Material, THREE.Color>(), hsl = { h: 0, s: 0, l: 0 };
 const LEAF: Record<Season, [string, number]> = { spring: ["#9fd06a", 0.4], summer: ["#4c8a35", 0.35], autumn: ["#c9702f", 0.85], winter: ["#8a7c6c", 0.85] };

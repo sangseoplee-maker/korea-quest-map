@@ -1,15 +1,17 @@
 #!/usr/bin/env node
 /**
- * 서울·부산·강원 동해안 날씨·미세먼지 예보 — 하루 한 번 받아 public/weather.json 으로 저장
+ * 서울·부산·강원 동해안 ·제주 날씨·미세먼지 예보 — 3시간마다(build-events) 받아 public/weather.json 으로 저장
  *  - 기상청 단기예보 (VilageFcstInfoService_2.0/getVilageFcst): 하늘상태(SKY)·강수형태(PTY)·기온(TMP), 서울 중구 격자 60,127
+ *  - 기상청 초단기예보 (getUltraSrtFcst): 우리 지도 86곳이 드는 5km 칸(61개)마다 앞으로 6시간 — 지금 눈·비가 내리는지
  *  - 에어코리아 대기질 예보통보 (ArpltnInforInqireSvc/getMinuDustFrcstDspth): PM10·PM2.5 서울 등급
  * 앱은 지금 시각에 맞는 시간대 값을 골라 하늘·비·눈·연무 효과에 쓴다.
  *
  *   TOURAPI_KEY=<공공데이터포털 일반 인증키> node scripts/build-weather.mjs
  */
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { kmaGrid } from "../src/lib/kmaGrid.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const KEY = process.env.TOURAPI_KEY || "";
@@ -38,11 +40,11 @@ async function getJson(url) {
 }
 
 async function forecast(report, nx = 60, ny = 127, tag = "kma") {
-  // 02시 발표분: 오늘 03시 ~ 모레까지 1시간 단위
-  const base = kst.getUTCHours() >= 3 ? "0200" : null;
-  let baseDate = ymd;
-  if (!base) baseDate = new Date(kst.getTime() - 864e5).toISOString().slice(0, 10).replace(/-/g, "");
-  const url = `https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getVilageFcst?serviceKey=${keyParam}&pageNo=1&numOfRows=1000&dataType=JSON&base_date=${baseDate}&base_time=${base || "2300"}&nx=${nx}&ny=${ny}`;
+  // 가장 최근 발표분 (02·05·…·23시, 15분쯤 뒤에 나옴): 발표 다음 시각 ~ 모레까지 1시간 단위
+  const b = new Date(kst.getTime() - 15 * 60e3), h = b.getUTCHours(), back = (h - 2 + 24) % 3;
+  b.setUTCHours(h - back);
+  const baseDate = b.toISOString().slice(0, 10).replace(/-/g, ""), base = b.toISOString().slice(11, 13) + "00";
+  const url = `https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getVilageFcst?serviceKey=${keyParam}&pageNo=1&numOfRows=1000&dataType=JSON&base_date=${baseDate}&base_time=${base}&nx=${nx}&ny=${ny}`;
   try {
     const j = await getJson(url);
     const code = j?.response?.header?.resultCode;
@@ -64,6 +66,39 @@ async function forecast(report, nx = 60, ny = 127, tag = "kma") {
     report[tag] = `오류: ${hide(e.message)}`;
     return [];
   }
+}
+
+/** 지역마다 앞으로 6시간 (매시 30분 발표, 45분쯤 나옴) */
+async function nearNow(report) {
+  const areas = JSON.parse(await readFile(join(ROOT, "src", "data", "areas.json"), "utf8"));
+  const grids = [...new Set((areas.areas ?? areas).map((a) => kmaGrid((a.bbox[0] + a.bbox[2]) / 2, (a.bbox[1] + a.bbox[3]) / 2).join(",")))];
+  const b = new Date(kst.getTime() - 46 * 60e3).toISOString(), out = {};
+  let err = "";
+  for (let i = 0; i < grids.length; i += 4)
+    await Promise.all(
+      grids.slice(i, i + 4).map(async (g) => {
+        const [nx, ny] = g.split(",");
+        try {
+          const j = await getJson(`https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtFcst?serviceKey=${keyParam}&pageNo=1&numOfRows=100&dataType=JSON&base_date=${b.slice(0, 10).replace(/-/g, "")}&base_time=${b.slice(11, 13)}30&nx=${nx}&ny=${ny}`);
+          if (j?.response?.header?.resultCode !== "00") throw new Error(j?.response?.header?.resultMsg);
+          const at = new Map();
+          for (const it of j.response.body.items.item || []) {
+            const k = { SKY: 1, PTY: 2, T1H: 3 }[it.category];
+            if (!k) continue;
+            const t = `${it.fcstDate.slice(0, 4)}-${it.fcstDate.slice(4, 6)}-${it.fcstDate.slice(6, 8)}T${it.fcstTime.slice(0, 2)}`;
+            const row = at.get(t) || [t, 1, 0, 0];
+            row[k] = Math.round(Number(it.fcstValue));
+            at.set(t, row);
+          }
+          if (at.size) out[g] = [...at.values()].sort((p, q) => p[0].localeCompare(q[0]));
+        } catch (e) {
+          err = hide(e.message);
+        }
+      }),
+    );
+  const wet = Object.entries(out).filter(([, r]) => r[0][2] > 0).map(([g, r]) => `${g}:${r[0][2]}`);
+  report.near = `${Object.keys(out).length}/${grids.length}칸${wet.length ? ` 눈·비 ${wet.join(" ")}` : ""}${err ? ` 오류: ${err}` : ""}`;
+  return out;
 }
 
 async function dust(report, city = "서울") {
@@ -105,10 +140,11 @@ async function main() {
   // 제주 (제주시 격자 53,38 · 미세먼지 예보 권역 '제주')
   const jHours = await forecast(report, 53, 38, "kma-jeju");
   const jDust = await dust(report, "제주");
+  const near = await nearNow(report);
   console.log(JSON.stringify(report));
   await writeFile(join(ROOT, "scripts", "weather-report.json"), JSON.stringify({ at: new Date().toISOString(), report }, null, 1));
   if (!hours.length && !Object.keys(d).length) return console.warn("받은 날씨가 없어 기존 파일을 유지합니다.");
-  await writeFile(join(ROOT, "public", "weather.json"), JSON.stringify({ updated: ymdDash, hours, dust: d, cities: { busan: { hours: bHours, dust: bDust }, gangwon: { hours: gHours, dust: gDust }, jeju: { hours: jHours, dust: jDust } } }));
+  await writeFile(join(ROOT, "public", "weather.json"), JSON.stringify({ updated: ymdDash, hours, dust: d, cities: { busan: { hours: bHours, dust: bDust }, gangwon: { hours: gHours, dust: gDust }, jeju: { hours: jHours, dust: jDust } }, near }));
 }
 
 main().catch((e) => {

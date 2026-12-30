@@ -5,21 +5,21 @@ import s from "./WalkPad.module.css";
 
 type L = "ko" | "en" | "zh" | "ja";
 const T = {
-  hint: { ko: "끌면 둘러보기 · 화면을 톡 누르면 메뉴 숨기기 · PC: WASD/화살표, Shift 달리기, Space 점프, F 날기, Esc 끝", en: "Drag to look around · Tap the screen to hide menus · PC: WASD/arrows, Shift run, Space jump, F fly, Esc exit", zh: "拖动环顾 · 点一下画面隐藏菜单 · 电脑: WASD/方向键, Shift 跑步, 空格 跳跃, F 飞行, Esc 结束", ja: "ドラッグで見回す · 画面をタップでメニューを隠す · PC: WASD/矢印, Shiftで走る, Spaceでジャンプ, Fで飛ぶ, Escで終了" },
-  fly: { ko: "조이스틱으로 방향, 오른쪽 단추로 높이 · PC: WASD, E 위로, Q 아래로, Shift 빠르게, F 착륙", en: "Joystick to steer, right buttons for height · PC: WASD, E up, Q down, Shift faster, F land", zh: "摇杆控制方向，右侧按钮控制高度 · 电脑: WASD, E 上升, Q 下降, Shift 加速, F 降落", ja: "スティックで方向、右のボタンで高さ · PC: WASD, Eで上昇, Qで下降, Shiftで速く, Fで着陸" },
-  fast: { ko: "빠르게", en: "Faster", zh: "加速", ja: "速く" },
-  run: { ko: "달리기", en: "Run", zh: "跑步", ja: "走る" },
+  hint: { ko: "끌면 둘러보기 · 화면을 톡 누르면 메뉴 숨기기 · PC: WASD/화살표, +/− 속도, Shift 달리기, Space 점프, F 날기, Esc 끝", en: "Drag to look around · Tap the screen to hide menus · PC: WASD/arrows, +/− speed, Shift run, Space jump, F fly, Esc exit", zh: "拖动环顾 · 点一下画面隐藏菜单 · 电脑: WASD/方向键, +/− 速度, Shift 跑步, 空格 跳跃, F 飞行, Esc 结束", ja: "ドラッグで見回す · 画面をタップでメニューを隠す · PC: WASD/矢印, +/−で速度, Shiftで走る, Spaceでジャンプ, Fで飛ぶ, Escで終了" },
+  fly: { ko: "조이스틱으로 방향, 오른쪽 단추로 높이 · PC: WASD, E 위로, Q 아래로, +/− 속도, F 착륙", en: "Joystick to steer, right buttons for height · PC: WASD, E up, Q down, +/− speed, F land", zh: "摇杆控制方向，右侧按钮控制高度 · 电脑: WASD, E 上升, Q 下降, +/− 速度, F 降落", ja: "スティックで方向、右のボタンで高さ · PC: WASD, Eで上昇, Qで下降, +/−で速度, Fで着陸" },
+  speed: { ko: "속도", en: "Speed", zh: "速度", ja: "速度" },
+  faster: { ko: "속도 올리기", en: "Speed up", zh: "提高速度", ja: "速度を上げる" },
+  slower: { ko: "속도 내리기", en: "Slow down", zh: "降低速度", ja: "速度を下げる" },
   jump: { ko: "점프", en: "Jump", zh: "跳跃", ja: "ジャンプ" },
   over: { ko: "뛰어넘기", en: "Leap over", zh: "跃过", ja: "飛び越える" },
   down: { ko: "내려가기", en: "Jump down", zh: "跳下去", ja: "飛び降りる" },
   stop: { ko: "걷기 끝", en: "Stop walking", zh: "结束步行", ja: "散歩をやめる" },
 };
 
-/** 골목 걷기 조작판: 왼쪽 아래 조이스틱(손가락으로 밀기) + 달리기 + 끝, 오른쪽 아래 점프. slim = 메뉴를 숨긴 동안 (조이스틱·달리기·점프만 옅게) */
-export default function WalkPad({ locale, onMove, onStop, onJump, hint, hidden, slim, flying }: { locale: L; onMove: (x: number, y: number, run: boolean) => void; onStop: () => void; onJump: (on: boolean) => void; hint: () => 0 | 1 | 2; hidden?: boolean; slim?: boolean; flying?: boolean }) {
+/** 골목 걷기 조작판: 왼쪽 아래 조이스틱(손가락으로 밀기) + 속도 + 끝, 오른쪽 아래 점프. slim = 메뉴를 숨긴 동안 (조이스틱·속도·점프만 옅게) */
+export default function WalkPad({ locale, onMove, onStop, onJump, hint, pace, onPace, hidden, slim, flying }: { locale: L; onMove: (x: number, y: number) => void; pace: () => number; onPace: (d: 1 | -1) => void; onStop: () => void; onJump: (on: boolean) => void; hint: () => 0 | 1 | 2; hidden?: boolean; slim?: boolean; flying?: boolean }) {
   const base = useRef<HTMLDivElement>(null);
   const [knob, setKnob] = useState<[number, number]>([0, 0]);
-  const [run, setRun] = useState(false);
   const id = useRef<number | null>(null);
   const R = 48;
 
@@ -32,14 +32,14 @@ export default function WalkPad({ locale, onMove, onStop, onJump, hint, hidden, 
       dy = (dy / d) * R;
     }
     setKnob([dx, dy]);
-    onMove(dx / R, -dy / R, run);
+    onMove(dx / R, -dy / R);
   };
   // 지금 밀고 있는 손가락을 뗐을 때만 멈춤 (다른 손가락이 스쳤다 떨어져도 계속 걷게)
   const end = (e: React.PointerEvent) => {
     if (id.current !== e.pointerId) return;
     id.current = null;
     setKnob([0, 0]);
-    onMove(0, 0, run);
+    onMove(0, 0);
   };
 
   return (
@@ -62,15 +62,7 @@ export default function WalkPad({ locale, onMove, onStop, onJump, hint, hidden, 
         <div className={s.knob} style={{ transform: `translate(${knob[0]}px, ${knob[1]}px)` }} />
       </div>
       <div className={s.side}>
-        <button
-          className={`${s.btn} ${run ? s.on : ""}`}
-          onClick={() => {
-            setRun(!run);
-            onMove(knob[0] / R, -knob[1] / R, !run);
-          }}
-        >
-          {flying ? "💨" : "🏃"} {T[flying ? "fast" : "run"][locale]}
-        </button>
+        <Pace locale={locale} pace={pace} onPace={onPace} />
         {!slim && (
           <button className={s.btn} onClick={onStop}>
             ✕ {T.stop[locale]}
@@ -80,6 +72,69 @@ export default function WalkPad({ locale, onMove, onStop, onJump, hint, hidden, 
       {!slim && <p className={`${s.hint} ${flying ? s.hintFly : ""}`}>{T[flying ? "fly" : "hint"][locale]}</p>}
     </div>
     </>
+  );
+}
+
+/** 속도: 위로·아래로 눌러 다섯 단계 (누르고 있으면 이어서). 조이스틱을 민 채로도 먹게 click이 아니라 누르는 순간 바꿈 — 두 손가락일 땐 click이 안 옴 */
+function Pace({ locale, pace, onPace }: { locale: L; pace: () => number; onPace: (d: 1 | -1) => void }) {
+  const [lv, setLv] = useState(2);
+  const see = useRef({ pace, onPace });
+  useEffect(() => {
+    see.current = { pace, onPace };
+  });
+  useEffect(() => {
+    const h = window.setInterval(() => setLv(see.current.pace()), 120); // 자판(+/−)이나 날기·걷기가 바뀐 것도 따라감
+    return () => window.clearInterval(h);
+  }, []);
+  const step = (d: 1 | -1) => {
+    onPace(d);
+    setLv(pace());
+  };
+  return (
+    <div className={s.pace} role="group" aria-label={T.speed[locale]}>
+      <PaceKey d={1} label={T.faster[locale]} end={lv === 5} onStep={step} />
+      <span className={s.lv} aria-live="polite">
+        {T.speed[locale]} <b>{lv}</b>
+        <i aria-hidden>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <u key={n} data-on={n <= lv || undefined} />
+          ))}
+        </i>
+      </span>
+      <PaceKey d={-1} label={T.slower[locale]} end={lv === 1} onStep={step} />
+    </div>
+  );
+}
+
+function PaceKey({ d, label, end, onStep }: { d: 1 | -1; label: string; end: boolean; onStep: (d: 1 | -1) => void }) {
+  const rep = useRef(0), step = useRef(onStep);
+  useEffect(() => {
+    step.current = onStep;
+  });
+  useEffect(() => () => window.clearInterval(rep.current), []);
+  const off = () => window.clearInterval(rep.current);
+  return (
+    <button
+      aria-label={label}
+      data-end={end || undefined}
+      onPointerDown={(e) => {
+        if (e.button) return;
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        off();
+        onStep(d);
+        rep.current = window.setInterval(() => step.current(d), 380);
+      }}
+      onPointerUp={off}
+      onPointerCancel={off}
+      onLostPointerCapture={off}
+      onClick={(e) => e.detail === 0 && onStep(d)}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d={d > 0 ? "m5.5 15 6.5-6.5 6.5 6.5" : "m5.5 9 6.5 6.5L18.5 9"} />
+      </svg>
+    </button>
   );
 }
 

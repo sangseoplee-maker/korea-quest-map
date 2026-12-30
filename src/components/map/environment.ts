@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { pickedSeason, season, type Season } from "@/lib/season";
 
-export { pickSeason, pickedSeason, season, seasonFxOn, type Season } from "@/lib/season";
+export { pickSeason, pickedSeason, season, seasonFxOn, snowFalling, snowLying, type Season } from "@/lib/season";
 
 /** 시간 모드: 자동은 지금 서울 시각 */
 export type TimeMode = "auto" | "morning" | "day" | "sunset" | "night";

@@ -16,3 +16,7 @@ export function realSeason(now = new Date()): Season {
 }
 /** 보여 줄 계절 (나무·잔디 색): 고른 계절이 있으면 그것 */
 export const season = (now = new Date()): Season => pick.s ?? realSeason(now);
+/** 쌓인 눈: 겨울을 고르면 눈이 그친 뒤의 모습(늘 쌓여 있음). '지금'이 겨울이면 '눈 내리기'를 켰을 때만 */
+export const snowLying = () => pick.s === "winter" || snowFalling();
+/** 내리는 눈: 겨울에 '눈 내리기'를 켰을 때 */
+export const snowFalling = () => pick.fx && season() === "winter";

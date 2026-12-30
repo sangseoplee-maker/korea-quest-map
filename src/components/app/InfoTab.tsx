@@ -84,7 +84,7 @@ export default function InfoTab({
     void loadTourPlaces(getArea(area)).then((list) => setTour({ area, list }));
   }, [area]);
 
-  const ar = getArea(area), w = currentWeather(wx, undefined, ar.city);
+  const ar = getArea(area), w = currentWeather(wx, undefined, ar.city, ar.bbox);
   const [today] = useState(todayKST);
   const week = new Date(Date.parse(today) + 7 * 864e5).toISOString().slice(0, 10);
   const evs = useMemo(

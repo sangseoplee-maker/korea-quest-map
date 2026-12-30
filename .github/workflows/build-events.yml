@@ -1,4 +1,4 @@
-# 공연·전시·축제만 3시간마다 새로 받기 (서울윈터페스티벌처럼 진행 중인 행사를 빨리 반영)
+# 공연·전시·축제와 날씨(지금 눈·비)만 3시간마다 새로 받기 (서울윈터페스티벌처럼 진행 중인 행사를 빨리 반영)
 # 관광지·코스·상세 설명은 build-places.yml(하루 2번)이 맡음
 name: Build events
 
@@ -30,15 +30,19 @@ jobs:
           GOOGLE_TRANSLATE_KEY: ${{ secrets.GOOGLE_TRANSLATE_KEY }}
           SEOUL_KEY: ${{ secrets.SEOUL_KEY }}
         run: node scripts/build-events.mjs
+      - name: Fetch weather (지역마다 앞으로 6시간 초단기예보 포함)
+        env:
+          TOURAPI_KEY: ${{ secrets.TOURAPI_KEY }}
+        run: node scripts/build-weather.mjs || true
       - name: Commit events
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in public/events.json scripts/events-report.json scripts/translations.json; do if [ -e "$f" ]; then git add "$f"; fi; done
+          for f in public/events.json scripts/events-report.json scripts/translations.json public/weather.json scripts/weather-report.json; do if [ -e "$f" ]; then git add "$f"; fi; done
           if git diff --cached --quiet; then
             echo "변경 없음"
           else
-            git commit -m "공연·축제 정보 갱신"
+            git commit -m "공연·축제·날씨 정보 갱신"
             for i in 1 2 3 4 5; do
               (git pull --rebase -X theirs origin main || git rebase --abort) && git push && break
               sleep $((i * 10))
