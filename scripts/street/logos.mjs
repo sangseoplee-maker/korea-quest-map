@@ -28,15 +28,24 @@ const out = await p.evaluate(async ([items, W, PAD]) => {
     im.src = it.url;
     await im.decode();
     // 크게 그려 → (색 바꾸기) → 빈 둘레를 자르고 → 칸 크기로 줄임
-    const big = 1200 / Math.max(im.naturalWidth || 100, im.naturalHeight || 100), w = Math.round((im.naturalWidth || 100) * big), h = Math.round((im.naturalHeight || 100) * big);
+    const big = (it.crop ? 2000 : 1200) / Math.max(im.naturalWidth || 100, im.naturalHeight || 100);
+    let w = Math.round((im.naturalWidth || 100) * big), h = Math.round((im.naturalHeight || 100) * big);
     const c = document.createElement("canvas"); c.width = w; c.height = h;
     const x = c.getContext("2d", { willReadFrequently: true });
-    x.drawImage(im, 0, 0, w, h);
+    if (it.crop) x.drawImage(im, it.crop[0] * im.naturalWidth, it.crop[1] * im.naturalHeight, (it.crop[2] - it.crop[0]) * im.naturalWidth, (it.crop[3] - it.crop[1]) * im.naturalHeight, 0, 0, w = Math.round((it.crop[2] - it.crop[0]) * w), h = Math.round((it.crop[3] - it.crop[1]) * h));
+    else x.drawImage(im, 0, 0, w, h);
+    if (it.disc) { x.globalCompositeOperation = "destination-in"; x.beginPath(); x.arc(w / 2, h / 2, Math.min(w, h) * it.disc, 0, 7); x.fill(); x.globalCompositeOperation = "source-over"; }
     const D = x.getImageData(0, 0, w, h), d = D.data;
+    if (it.auto) {
+      // 네모 바탕이 있는 그림: 왼쪽 위 점의 색을 간판 바탕으로 삼고 그 색을 비움
+      const q = (Math.round(h * 0.02) * w + Math.round(w * 0.02)) * 4;
+      it.key = [d[q], d[q + 1], d[q + 2]].map((v) => v.toString(16).padStart(2, "0")).join("");
+      it.bg ??= "#" + (Math.min(d[q], d[q + 1], d[q + 2]) > 246 ? "ffffff" : it.key);
+    }
     if (it.key) {
       // 바탕색(흰색 등)을 비움: 가장자리와 이어진 것만이 아니라 모두
       const k = it.key.match(/\w\w/g).map((v) => parseInt(v, 16));
-      for (let i = 0; i < d.length; i += 4) { const q = Math.max(Math.abs(d[i] - k[0]), Math.abs(d[i + 1] - k[1]), Math.abs(d[i + 2] - k[2])); d[i + 3] = Math.min(d[i + 3], Math.max(0, Math.min(255, (q - 12) * 5))); }
+      for (let i = 0; i < d.length; i += 4) { const q = Math.max(Math.abs(d[i] - k[0]), Math.abs(d[i + 1] - k[1]), Math.abs(d[i + 2] - k[2])); d[i + 3] = Math.min(d[i + 3], Math.max(0, Math.min(255, (q - (it.auto ? 24 : 12)) * 5))); }
     }
     if (it.tint) { const k = it.tint.match(/\w\w/g).map((v) => parseInt(v, 16)); for (let i = 0; i < d.length; i += 4) { d[i] = k[0]; d[i + 1] = k[1]; d[i + 2] = k[2]; } }
     x.putImageData(D, 0, 0);

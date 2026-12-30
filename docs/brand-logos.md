@@ -18,3 +18,97 @@
 
 ## 허가를 받을 곳
 
+| 간판 | 그림을 가져온 곳 | 허가 |
+| --- | --- | --- |
+| 7-ELEVEN | Wikimedia Commons: 7-Eleven logo 2021.svg | 아직 |
+| STARBUCKS | simple-icons 16.42 (CC0) | 아직 |
+| McDonald's | simple-icons 16.42 (CC0) | 아직 |
+| KFC | simple-icons 16.42 (CC0) | 아직 |
+| BURGER KING | simple-icons 16.42 (CC0) | 아직 |
+| NIKE | simple-icons 16.42 (CC0) | 아직 |
+| adidas | simple-icons 16.42 (CC0) | 아직 |
+| new balance | simple-icons 16.42 (CC0) | 아직 |
+| UNIQLO | simple-icons 16.42 (CC0) | 아직 |
+| H&M | simple-icons 16.42 (CC0) | 아직 |
+| CU | 가게 공식 페이스북 페이지 그림: CU.BGFretail.cvs | 아직 |
+| GS25 | 가게 공식 페이스북 페이지 그림: helloGS25 | 아직 |
+| emart24 | 가게 공식 페이스북 페이지 그림: emart24.official | 아직 |
+| EDIYA COFFEE | 가게 공식 페이스북 페이지 그림: iEDIYA | 아직 |
+| COMPOSE COFFEE | 가게 공식 페이스북 페이지 그림: composecoffee.official | 아직 |
+| 빽다방 | 가게 공식 페이스북 페이지 그림: ipaikscoffee | 아직 |
+| The Coffee Bean | 가게 공식 페이스북 페이지 그림: thecoffeebean | 아직 |
+| TOM N TOMS | 가게 공식 페이스북 페이지 그림: tomntomscoffee | 아직 |
+| PAUL BASSETT | 가게 공식 페이스북 페이지 그림: paulbassettkorea | 아직 |
+| banapresso | 가게 공식 페이스북 페이지 그림: banapresso.official | 아직 |
+| MAMMOTH COFFEE | 가게 공식 페이스북 페이지 그림: OfficialMmth | 아직 |
+| THE VENTI | 가게 공식 페이스북 페이지 그림: theventikr | 아직 |
+| 10% COFFEE | 가게 공식 페이스북 페이지 그림: tenpercentcoffee | 아직 |
+| Gong cha | 가게 공식 페이스북 페이지 그림: GongChaTaiwan | 아직 |
+| 설빙 | 가게 공식 페이스북 페이지 그림: sulbing | 아직 |
+| TOUS les JOURS | 가게 공식 페이스북 페이지 그림: TousLesJoursUSA | 아직 |
+| baskin robbins | 가게 공식 페이스북 페이지 그림: baskinrobbins | 아직 |
+| DUNKIN' | 가게 공식 페이스북 페이지 그림: DunkinUS | 아직 |
+| Krispy Kreme | 가게 공식 페이스북 페이지 그림: krispykreme | 아직 |
+| LOTTERIA | 가게 공식 페이스북 페이지 그림: Lotteria | 아직 |
+| MOM'S TOUCH | 가게 공식 페이스북 페이지 그림: momstouchmain | 아직 |
+| SUBWAY | 가게 공식 페이스북 페이지 그림: subway.kr | 아직 |
+| No Brand Burger | 가게 공식 페이스북 페이지 그림: nobrandburger | 아직 |
+| Domino's Pizza | 가게 공식 페이스북 페이지 그림: dominos | 아직 |
+| Pizza Hut | 가게 공식 페이스북 페이지 그림: pizzahutkorea | 아직 |
+| BBQ | 가게 공식 페이스북 페이지 그림: bbqchicken | 아직 |
+| bhc | 가게 공식 페이스북 페이지 그림: bhcchicken | 아직 |
+| 교촌치킨 | 가게 공식 페이스북 페이지 그림: kyochonchicken | 아직 |
+| 굽네치킨 | 가게 공식 페이스북 페이지 그림: goobne | 아직 |
+| 깐부치킨 | 가게 공식 페이스북 페이지 그림: kkanbu | 아직 |
+| 푸라닭 | 가게 공식 페이스북 페이지 그림: puradak | 아직 |
+| 본죽 | 가게 공식 페이스북 페이지 그림: bonjuk01 | 아직 |
+| 본도시락 | 가게 공식 페이스북 페이지 그림: bondosirak | 아직 |
+| 한솥도시락 | 가게 공식 페이스북 페이지 그림: hansot.official | 아직 |
+| DAISO | 가게 공식 페이스북 페이지 그림: daisolife | 아직 |
+| innisfree | 가게 공식 페이스북 페이지 그림: innisfreeHQ | 아직 |
+| ETUDE | 가게 공식 페이스북 페이지 그림: etudeofficial | 아직 |
+| THE FACE SHOP | 가게 공식 페이스북 페이지 그림: thefaceshop.official | 아직 |
+| TONYMOLY | 가게 공식 페이스북 페이지 그림: tonymolyusofficial | 아직 |
+| MISSHA | 가게 공식 페이스북 페이지 그림: missha.germany | 아직 |
+| MUSINSA | 가게 공식 페이스북 페이지 그림: musinsa | 아직 |
+| OSULLOC | 가게 공식 페이스북 페이지 그림: osulloc.official | 아직 |
+| LOTTE Mart | 가게 공식 페이스북 페이지 그림: lottemart | 아직 |
+| LOTTE CINEMA | 가게 공식 페이스북 페이지 그림: LotteCinema | 아직 |
+| LOTTE SUPER | 가게 공식 페이스북 페이지 그림: lottesuper | 아직 |
+| LOTTE | 가게 공식 페이스북 페이지 그림: LOTTEshopping | 아직 |
+| emart | 가게 공식 페이스북 페이지 그림: emart.official | 아직 |
+| 하나로마트 | 가게 공식 페이스북 페이지 그림: nhhanaromart | 아직 |
+| GS THE FRESH | 가게 공식 페이스북 페이지 그림: gsthefresh | 아직 |
+| MEGABOX | 가게 공식 페이스북 페이지 그림: megaboxon | 아직 |
+| 우리은행 | 가게 공식 페이스북 페이지 그림: wooribank | 아직 |
+| KB국민은행 | 가게 공식 페이스북 페이지 그림: KBkookminbank | 아직 |
+| 신한은행 | 가게 공식 페이스북 페이지 그림: ShinhanBank | 아직 |
+| 하나은행 | 가게 공식 페이스북 페이지 그림: HanaBank | 아직 |
+| IBK기업은행 | 가게 공식 페이스북 페이지 그림: IBK.bank.official | 아직 |
+| NH농협은행 | 가게 공식 페이스북 페이지 그림: nhnonghyupbank | 아직 |
+| SC제일은행 | 가게 공식 페이스북 페이지 그림: StandardCharteredKR | 아직 |
+| MG새마을금고 | 가게 공식 페이스북 페이지 그림: kfcc.kr | 아직 |
+| BNK부산은행 | 가게 공식 페이스북 페이지 그림: busanbank | 아직 |
+| DAVICH | 가게 공식 페이스북 페이지 그림: davichoptical | 아직 |
+| RIAHN HAIR | 가게 공식 페이스북 페이지 그림: riahnhair | 아직 |
+| 크린토피아 | 가게 공식 페이스북 페이지 그림: cleantopia | 아직 |
+| NATURE REPUBLIC | 가게 공식 페이스북 페이지 그림: naturerepublickr | 아직 |
+| SKINFOOD | 가게 공식 페이스북 페이지 그림: skinfood.global1957 | 아직 |
+| LANEIGE | 가게 공식 페이스북 페이지 그림: laneige.kr | 아직 |
+| SPAO | 가게 공식 페이스북 페이지 그림: spao.official | 아직 |
+| 8 SECONDS | 가게 공식 페이스북 페이지 그림: 8seconds.philippines | 아직 |
+| MIXXO | 가게 공식 페이스북 페이지 그림: MIXXO.KR | 아직 |
+| WONDER PLACE | 가게 공식 페이스북 페이지 그림: wonderplace.co.kr | 아직 |
+| ABC MART | 가게 공식 페이스북 페이지 그림: abcmart.korea | 아직 |
+| LINE FRIENDS | 가게 공식 페이스북 페이지 그림: linefriends | 아직 |
+| EGGDROP | 가게 공식 페이스북 페이지 그림: 에그드랍 공식 페이지 | 아직 |
+| Mr. Pizza | 가게 공식 페이스북 페이지 그림: mrpizzalove | 아직 |
+| POPEYES | 가게 공식 페이스북 페이지 그림: Popeyes | 아직 |
+| PASCUCCI | 가게 공식 페이스북 페이지 그림: pascuccitorrefazione | 아직 |
+| Pelicana | 가게 공식 페이스북 페이지 그림: pelicanausa | 아직 |
+| YOGERPRESSO | 가게 공식 페이스북 페이지 그림: yogerpresso | 아직 |
+| 커피에반하다 | 가게 공식 페이스북 페이지 그림: icoffeebanhada | 아직 |
+| LOTTE DUTY FREE | 가게 공식 페이스북 페이지 그림: LOTTEDFS | 아직 |
+| THE HYUNDAI | 가게 공식 페이스북 페이지 그림: eHYUNDAI | 아직 |
+| CGV | Wikimedia Commons: CGV logo.svg | 아직 |
+| ARTBOX | Wikimedia Commons: Artbox logo.svg | 아직 |
