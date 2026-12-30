@@ -485,7 +485,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const pinsLayerRef = useRef<HTMLDivElement>(null);
   // 서울시 실시간 도시데이터 (혼잡도·교통) — 지도에서 켜고 끌 수 있음
   const [cityOn, setCityOn] = useState(true);
-  // 휴대폰 첫 화면: 3줄(실시간 혼잡·추천 코스)은 접어 두고 2줄의 '추천 코스 ▾' 칩으로 펼침 (지도를 덜 가리게)
+  // 휴대폰 첫 화면: 실시간 혼잡·추천 코스 줄은 접어 두고 '코스 ▾' 칩으로 펼침 (지도를 덜 가리게). 장소 메뉴 줄은 접지 말 것
   const [row3Open, setRow3Open] = useState(false);
   // 오른쪽 메뉴 막대 펼침 (브라우저에 기억)
   const [ctlOpen, setCtlOpen] = useState(true);
@@ -3205,9 +3205,10 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         </div>
         </div>
 
-        {/* 2줄: 카테고리 | 날씨 */}
-        <div className={s.hudRow}>
-        <div className={`${s.hud} ${s.chips}`}>
+        {/* 2줄: 코스·하루 추천·둘레길 | 장소 메뉴(카테고리) | 날씨 — 휴대폰에선 장소 메뉴만 따로 한 줄로 동네 이름 바로 아래 (CSS .menuRow) */}
+        <div className={`${s.hudRow} ${s.menuRow}`}>
+        {(areaCourses.length > 0 || !area.city || plans.length > 0 || trails.length > 0 || trailPeaks.length > 2) && (
+        <div className={`${s.hud} ${s.chips} ${s.toolChips}`}>
           {(areaCourses.length > 0 || !area.city) && (
             <button className={`${s.row3Btn} ${row3Open || cur ? s.row3BtnOn : ""}`} aria-expanded={row3Open || !!cur} onClick={() => setRow3Open(!row3Open)}>
               🚶 {t("course")}
@@ -3224,6 +3225,9 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
               🥾 {TRAIL_T.chip[L]}
             </button>
           )}
+        </div>
+        )}
+        <div className={`${s.hud} ${s.chips} ${s.placeChips}`}>
           {CATS.map((c) => (
             <button
               key={c}
@@ -3296,7 +3300,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
             )}
           </div>
         )}
-        {/* 3줄: 실시간 혼잡 토글 | 추천 코스 — 휴대폰에선 2줄 '추천 코스 ▾'를 누르거나 코스를 고르면 보임 */}
+        {/* 실시간 혼잡 토글 | 추천 코스 — 휴대폰에선 '코스 ▾'를 누르거나 코스를 고르면 보임 */}
         <div className={`${s.hudRow} ${row3Open || cur ? "" : s.row3Folded}`}>
         {/* 서울시 실시간 도시데이터라 부산 지역에선 숨김 */}
         <div className={`${s.hud} ${cl.toggleRow}`} style={area.city ? { display: "none" } : undefined}>

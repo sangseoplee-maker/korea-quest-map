@@ -5472,6 +5472,54 @@
   }
 }
 
+/* ═════════ 장소 메뉴를 따로 한 줄로 (2026-12-30, 사용자 "제일 중요한 장소메뉴가 기본메뉴에서 안 보여 … 새로운 줄로 추가해줘")
+   코스·하루 추천·둘레길 칩이 앞에 붙으면서 휴대폰에서는 장소 칩이 화면 밖으로 밀려 있었음.
+   휴대폰 차례: 동네 이름 → 장소 메뉴(한 줄 전체) → 고른 장소의 세부 분류 → 코스·하루 추천·둘레길 | 날씨 → (펼친 코스 줄) → 도움말·미니지도 */
+.hudRow > .toolChips {
+  flex: none;
+}
+.hudRow > .placeChips {
+  flex-basis: 0;
+}
+@media (max-width: 520px) {
+  .leftCol {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .leftCol > * {
+    grid-column: 1 / -1;
+    order: 4;
+  }
+  .leftCol > .hudRow:first-child {
+    order: 0;
+  }
+  .leftCol > .hud {
+    justify-self: start;
+  }
+  .leftCol > .menuRow {
+    display: contents;
+  }
+  .menuRow > .placeChips {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+  .leftCol > .subChips {
+    order: 2;
+  }
+  .menuRow > .toolChips {
+    grid-column: 1;
+    order: 3;
+  }
+  .menuRow > .wxPill {
+    grid-column: 2;
+    order: 3;
+  }
+  /* 한 줄(36px) 늘어난 만큼: ☰를 펼쳤을 때 나침반과 겹치지 않게 */
+  .rightCol {
+    max-height: calc(100% - 236px - env(safe-area-inset-top, 0px));
+  }
+}
+
 /* ═════════ 나침반을 오른쪽 미니지도 아래로 (2026-12-23 밤, 사용자 요청)
    미니지도와 가운데를 맞춰 세로로 쌓음. 메뉴를 숨겨도(지도 톡) 나침반은 남고 미니지도는 숨김 */
 .locTools {
