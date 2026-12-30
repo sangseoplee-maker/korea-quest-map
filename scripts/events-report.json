@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29T23:38:39.745Z",
+ "at": "2026-12-30T00:42:03.771Z",
  "report": {
   "culture-A": "281/281",
   "culture-B": "4/4",
@@ -8,7 +8,7 @@
   "tour-zh": 34,
   "tour-ja": 43,
   "seoul": 1644,
-  "keptPast": 118,
+  "keptPast": 115,
   "translate": {
    "engine": "없음(저장된 번역만)",
    "en": {
@@ -26,6 +26,6 @@
   },
   "events": 1100,
   "withVenue": 223,
-  "inArea": 619
+  "inArea": 620
  }
 }
