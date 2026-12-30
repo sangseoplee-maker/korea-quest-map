@@ -9,6 +9,10 @@ on:
     paths:
       - scripts/build-areas.mjs
       - src/data/areas.json
+      - scripts/build-heights.mjs
+      - scripts/lib/ledger.mjs
+      - scripts/lib/realHeights.mjs
+      - scripts/lib/buildingHeight.mjs
       - .github/workflows/build-areas.yml
   schedule:
     - cron: "41 17 1 * *" # 매월 2일 02:41 KST 갱신
@@ -24,7 +28,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -75,6 +79,23 @@ jobs:
           xargs -P 4 -L 1 bash -ec '
             osmium extract --no-progress -s smart -b "$1,$2,$3,$4" filtered.osm.pbf -o "geo/ring-$0.osm.pbf" --overwrite
             osmium export --no-progress "geo/ring-$0.osm.pbf" -f geojsonseq -o "geo/ring-$0.geojsonseq" --overwrite'
+      # 건물 층수·높이: 국토교통부 건축물대장(못 받으면 서울 열린데이터광장) + 상가정보의 필지 자리. 안 되면 예전처럼 추정으로
+      - uses: actions/cache@v4
+        with:
+          path: ~/shops
+          key: shops-${{ github.run_id }}
+          restore-keys: shops-
+      - uses: actions/cache@v4
+        with:
+          path: ~/ledger
+          key: ledger-${{ github.run_id }}
+          restore-keys: ledger-
+      - name: Building heights from the national ledger
+        continue-on-error: true
+        env:
+          SHOPS_KEEP: /home/runner/shops
+          LEDGER_KEEP: /home/runner/ledger
+        run: node scripts/build-heights.mjs
       - name: Convert to app map data
         run: node scripts/build-areas.mjs --geojson-dir geo
       - name: Commit map data
@@ -82,6 +103,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/areas
+          git add scripts/heights-report.json 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "변경된 지도 데이터 없음"
           else

@@ -44,3 +44,6 @@ __pycache__/
 
 # cloudflare
 .wrangler/
+
+# 건물 높이 짝짓기용 중간 자료 (build-heights.mjs가 작업 때마다 만듦)
+/scripts/heights/

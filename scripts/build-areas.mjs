@@ -19,6 +19,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { demGrid } from "./lib/dem.mjs";
 import { estimateHeights } from "./lib/buildingHeight.mjs";
+import { matchHeights } from "./lib/realHeights.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "public", "areas");
@@ -320,7 +321,7 @@ function addSea(coast, box, sea, land, label) {
 /** OSM에 적힌 실제 높이(height, 없으면 building:levels 층수) — 없으면 null */
 function knownHeight(tags) {
   const h = parseFloat(String(tags.height || "").replace(/[^0-9.]/g, ""));
-  if (h > 0) return Math.min(h, 400);
+  if (h > 0) return Math.min(h, 560);
   const lv = parseFloat(tags["building:levels"]);
   if (lv > 0) return Math.min(lv * 3.3 + 1, 400);
   return null;
@@ -464,7 +465,16 @@ async function fetchOverpass(area) {
 // ───────── 변환
 
 /** 추정 높이를 out.b에 넣음 (차양은 b[1]=2) */
-export function applyHeights(out, meta, low = false) {
+export function applyHeights(out, meta, low = false, to = null) {
+  if (to) {
+    matchHeights(out.id, out, meta, to);
+    // 얼마나 맞는지: 대장 높이를 아는 건물에 추정을 돌려 견줌 (분포를 쓴 것 · 예전 규칙)
+    const know = meta.map((m, i) => (m.led > 0 && !m.sure && out.b[i][1] !== 1 ? i : -1)).filter((i) => i >= 0);
+    if (know.length) {
+      const miss = (strip) => { const e = estimateHeights(out, meta.map((m) => ({ ...m, led: 0, known: null, ...strip })), { low }); return (know.reduce((s, i) => s + Math.abs(e[i].h - meta[i].led), 0) / know.length).toFixed(1); };
+      console.log(`  대장으로 맞춘 건물 ${know.length}/${out.b.length} (${Math.round((know.length / out.b.length) * 100)}%) — 추정 오차: 동네 분포 ${miss({})}m, 예전 규칙 ${miss({ stat: null })}m`);
+    }
+  }
   const est = estimateHeights(out, meta, { low });
   out.b.forEach((b, i) => {
     b[0] = Math.round(est[i].h);
@@ -504,7 +514,7 @@ export function convert(area, osm) {
     if (a < (kind === "b" ? 10 : kind === "u" ? 300 : 60)) return;
     if (kind === "b" && fit) {
       out.b.push([0, isTraditional(tags) ? 1 : 0, ...flat(p)]);
-      meta.push({ known: knownHeight(tags), type: tags.building, id });
+      meta.push({ known: knownHeight(tags), sure: parseFloat(String(tags.height || "").replace(/[^0-9.]/g, "")) > 0, type: tags.building, id });
     } else if (kind === "b") out.b.push([Math.round(heightOf(tags, id)), isTraditional(tags) ? 1 : 0, ...flat(p)]);
     else if (kind === "u") out.u.push([zoneOf(tags), ...flat(p)]);
     else out[kind].push(flat(p));
@@ -569,7 +579,7 @@ export function convert(area, osm) {
     }
   }
   addSea(coast, box, (p) => addPoly(p, "w", {}, 0), (p) => addPoly(p, "l", {}, 0), area.id);
-  if (fit) applyHeights(out, meta, rural(area));
+  if (fit) applyHeights(out, meta, rural(area), to);
   // 큰 녹지·물을 먼저(아래에) 그리도록 정렬
   out.g.sort((a, b) => b.length - a.length);
   out.w.sort((a, b) => b.length - a.length);

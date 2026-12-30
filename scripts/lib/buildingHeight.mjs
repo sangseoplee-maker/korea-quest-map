@@ -15,6 +15,8 @@ const ROOF = 1.0; // 옥상 난간
 
 const SMALL_TYPES = new Set(["garage", "garages", "shed", "kiosk", "carport", "hut", "container", "toilets", "cabin", "bunker", "transformer_tower", "service"]);
 const HOUSE_TYPES = new Set(["house", "detached", "hanok", "bungalow", "semidetached_house", "terrace", "farm"]);
+// 쓰임이 층수를 정하는 것은 동네 분포를 쓰지 않음
+const PLAIN_TYPES = new Set(["apartments", "church", "kindergarten", "school", "university", "college", "parking", "garage", "warehouse", "industrial"]);
 export const CANOPY_TYPES = new Set(["roof"]);
 
 function hash(n) {
@@ -137,7 +139,9 @@ export function estimateHeights(out, meta, opt = {}) {
     const m = meta[i] ?? {};
     const type = m.type ?? "yes";
     const canopy = CANOPY_TYPES.has(type);
-    if (m.known > 0) return { h: Math.min(m.known, 400), canopy, est: false };
+    // 차례: OSM에 적힌 높이 → 건축물대장(realHeights.mjs) → OSM 층수 → 추정
+    if (m.led > 0 && !m.sure && !canopy && b[1] !== 1) return { h: Math.min(m.led, 560), canopy, est: false, led: true };
+    if (m.known > 0) return { h: Math.min(m.known, 560), canopy, est: false };
     const seed = hash(m.id ?? i);
     if (canopy) return { h: 4 + seed * 2, canopy, est: true };
     if (b[1] === 1) return { h: 5 + seed * 2, canopy: false, est: true }; // 한옥·전각 (앱은 한옥 지붕 부품으로 그림)
@@ -169,6 +173,17 @@ export function estimateHeights(out, meta, opt = {}) {
     }
     let zone = 0;
     for (const { z, f, bb } of zones) if (cx >= bb[0] && cx <= bb[2] && cz >= bb[1] && cz <= bb[3] && inRing(f, cx, cz, 1)) { zone = z; break; }
+
+    // 동네 대장의 층수 분포가 있으면: 같은 넓이 건물들 가운데 큰길가는 높은 쪽, 골목 안은 낮은 쪽에서
+    if (m.stat && !PLAIN_TYPES.has(type)) {
+      const lift = front >= 18 ? 0.3 : front >= 14 ? 0.18 : front >= 11 ? 0.06 : front && front <= 6 ? -0.06 : 0;
+      const u = Math.max(0, Math.min(3.999, ((0.22 + seed * 0.56 + lift - 0.1) / 0.8) * 4)), k = Math.floor(u);
+      let fl = Math.round(m.stat[k] + (m.stat[k + 1] - m.stat[k]) * (u - k));
+      if (nearPalace) fl = Math.min(fl, 4);
+      if (inAny(waters, cx, cz) && !inAny(isles, cx, cz)) fl = Math.min(fl, 2);
+      fl = Math.max(1, fl);
+      return { h: fl === 1 && area < 200 ? 3.8 + seed : fl * FLOOR + ROOF, canopy: false, est: true };
+    }
 
     // 바닥 넓이 → 기본 층수 (서울 도심 골목: 작은 필지 2~4층, 큰 바닥일수록 높음)
     let fl = area < 45 ? 1.6 : area < 90 ? 2.4 : area < 160 ? 3 : area < 300 ? 3.6 : area < 600 ? 4.3 : area < 1200 ? 5 : area < 2500 ? 5.5 : 6;
