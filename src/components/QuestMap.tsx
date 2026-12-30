@@ -4380,6 +4380,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         </div>
         <footer className={s.attr}>
           {t("osm")}
+          {` · ${t("bldSrc")}`}
           {area.dem && ` · ${t("demSrc")}`}
           {tour.length > 0 && ` · ${t("tourSrc")}`}
           {cityShown.length > 0 && ` · ${CL[L].src.replace(/^[^:：]*[:：]\s*/, "")}`}

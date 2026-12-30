@@ -42,8 +42,8 @@ function visitor(times) {
   };
 }
 
-/** 전국 표제부 가장 새 파일 (1GB 안팎). 받은 자리와 "2026년 11월" 같은 이름을 돌려줌 */
-export async function fetchLedger(dir, times = 12) {
+/** 전국 표제부 가장 새 파일 (680MB 안팎). 받은 자리와 "2026년 11월" 같은 이름을 돌려줌 */
+export async function fetchLedger(dir, times = 25) {
   const go = visitor(times);
   const page = await (await go(LIST)).text();
   const token = page.match(/name="_csrf" value="([^"]+)/)?.[1];
@@ -106,16 +106,13 @@ export async function* seoulRows(path) {
   }
 }
 
-// 전국 파일(mart_djy_03)은 제목 줄 없이 | 로 나뉨. 자리는 '대용량 제공'의 설명 표 차례
+// 전국 파일(mart_djy_03.txt, 3.8GB)은 제목 줄 없이 | 로 나뉨. 자리는 '대용량 제공'의 설명 표 차례
 const COL = { gu: 8, dong: 9, san: 10, bon: 11, bu: 12, sub: 23, area: 26, total: 28, h: 42, fl: 43, under: 44 };
 export async function* ledgerRows(path, keep) {
   const un = spawn("unzip", ["-p", path], { stdio: ["ignore", "pipe", "inherit"] });
-  const conv = spawn("iconv", ["-c", "-f", "CP949", "-t", "UTF-8"], { stdio: ["pipe", "pipe", "ignore"] });
-  pipeline(un.stdout, conv.stdin).catch(() => {});
-  const dec = new TextDecoder("utf-8");
   let was = "", first = true;
-  for await (const buf of conv.stdout) {
-    const lines = (was + dec.decode(buf, { stream: true })).split("\n");
+  for await (const buf of un.stdout) {
+    const lines = (was + buf.toString("latin1")).split("\n"); // 쓰는 칸은 모두 숫자라 한글은 풀지 않음
     was = lines.pop();
     for (const l of lines) {
       const c = l.split("|");
