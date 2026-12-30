@@ -45,7 +45,7 @@ export function kindOf(t) {
 const HAN = /[가-힣]/;
 /** 간판에 적을 만한 꼴로: 괄호 속 말과 지점 이름은 뺌 ("○○ 홍대입구역점" → "○○") */
 export function trim(s) {
-  let t = String(s ?? "").replace(/\s*[(（[【][^)）\]】]*[)）\]】]\s*/g, " ").replace(/\s{2,}/g, " ").trim();
+  let t = String(s ?? "").replace(/㈜|\(주\)|（주）|주식회사/g, " ").replace(/\s*[(（[【][^)）\]】]*[)）\]】]\s*/g, " ").replace(/[()（）[\]【】]/g, " ").replace(/\s{2,}/g, " ").trim();
   const m = t.match(/^(.{2,}?)\s+\S{1,9}(점|支店|分店|店)$/);
   if (m && !/^(제과|양과|반|서|할인)점$/.test(t.slice(m[1].length + 1))) t = m[1].trim();
   return t;

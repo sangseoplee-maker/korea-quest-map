@@ -5,6 +5,7 @@
   python3 scripts/street/signfonts.py <받아 둘 폴더>
 
 글꼴을 더하면 src/components/map/street/signStyle.ts의 표에도 더할 것. 새 가게 이름에 없는 글자가 있으면 기기 글꼴로 나옴 — 가끔 다시 돌리면 됨.
+글꼴을 더하거나 빼면 public/street/fonts/OFL.txt의 목록도 고칠 것.
 """
 import json, re, subprocess, sys, urllib.request
 from pathlib import Path
@@ -57,6 +58,13 @@ def main():
             for _, p in jobs[-4:]: p.wait()
     for n, p in jobs:
         if p.wait(): print("X", n)
+    # OFL의 '예약된 글꼴 이름' 조건: 줄인 파일에는 원래 이름을 쓰지 않음 (만든 사람·저작권 줄은 그대로)
+    from fontTools.ttLib import TTFont
+    for name in FONTS:
+        f = TTFont(out / f"{name}.woff2")
+        f["name"].names = [r for r in f["name"].names if r.nameID in (0, 13, 14)]
+        for i, v in ((1, f"KQM Sign {name}"), (2, "Regular"), (4, f"KQM Sign {name}"), (6, f"KQMSign-{name}")): f["name"].setName(v, i, 3, 1, 0x409)
+        f.save(out / f"{name}.woff2")
     for f in sorted(out.glob("*.woff2")): print(f.stem, f.stat().st_size // 1024, "KB")
 
 

@@ -126,11 +126,11 @@ function draw(jobs: Job[], W: number, aniso: number) {
       const ic = st.icon ? 74 : 0, w = 480 - ic, low = st.bar ? 5 : 0;
       x.fillStyle = INK;
       // 그림 + 글자를 함께 가운데로
-      const big = st.sub ? 48 : 66, cy = (st.sub ? 37 : 48) - low;
+      const big = st.sub ? 46 : 66, cy = (st.sub ? 34 : 48) - low;
       x.font = `${big * (GROW[st.font] ?? 1)}px ${family(st.font)}`;
       const tw = Math.min(w - 8, x.measureText(st.main).width), cx = 256 + ic / 2;
-      line(st.main, cx, cy, big, w - 8, st.sub ? 46 : 62, st.font);
-      if (st.sub) line(st.sub, cx, 77 - low, 23, w - 30, 24, st.subFont);
+      line(st.main, cx, cy, big, w - 8, st.sub ? 43 : 62, st.font);
+      if (st.sub) line(st.sub, cx, 74 - low, 27, w - 30, 27, st.subFont);
       x.fillStyle = ACC;
       if (st.icon) drawIcon(x, st.icon, Math.max(42, cx - tw / 2 - 40), 48 - low, 62);
       if (st.bar) x.fillRect(0, 85, 512, 11);
@@ -210,7 +210,9 @@ function nameMaterial(tex: THREE.Texture) {
   float dirt = fbm(vW.xz * 1.3 + vW.y * 2.1);
   diffuseColor.rgb = c * (0.82 + 0.26 * dirt);
   float lit = form > 1.5 && form < 3.5 ? max(ink.r, ink.g) : 1.0; // 도드라진 글자는 글자만 켜짐
-  sEmis = face ? (c * (0.18 + 0.97 * lit) + gl) * uNight * 1.15 + (form > 2.5 && form < 3.5 ? c * lit * 0.5 + gl * 0.25 : vec3(0.0)) * (1.0 - uNight) : vec3(0.0);
+  // 흰 판이 밤에 번져 글자가 묻히지 않게, 밝은 판일수록 덜 켜고 글자는 어둡게 둠
+  float pale = dot(vC4.rgb, vec3(0.3, 0.59, 0.11)), glow = mix(1.15, 0.52, smoothstep(0.3, 0.9, pale)) * (1.0 - 0.45 * pale * ink.r);
+  sEmis = face ? (c * (0.18 + 0.97 * lit) + gl) * uNight * glow + (form > 2.5 && form < 3.5 ? c * lit * 0.5 + gl * 0.25 : vec3(0.0)) * (1.0 - uNight) : vec3(0.0);
   sRough = 0.42; sSpec = 0.045; sAO = 0.9;`,
   });
 }

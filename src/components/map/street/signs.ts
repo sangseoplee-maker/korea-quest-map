@@ -7,6 +7,7 @@ import { hash } from "./field";
 import { streetMaterial } from "./lit";
 import type { ShopSpot } from "./facade";
 import type { SignLang } from "./names";
+import { drawIcon, family, GROW, loadFont, PLAIN, wordIcon } from "./signStyle";
 
 /** 업종 낱말: 한국어|영어|중국어|일본어 */
 const WORDS: Record<string, string> = Object.fromEntries(
@@ -129,13 +130,33 @@ const WORDS: Record<string, string> = Object.fromEntries(
 부채|Hand Fans|扇子|扇子
 고미술|Antiques|古董|骨董品
 화랑|Art Gallery|画廊|画廊
-다과|Tea & Sweets|茶点|茶菓子`.split("\n").map((l) => [l.split("|")[0], l]),
+다과|Tea & Sweets|茶点|茶菓子`
+    .split("\n")
+    .map((l) => [l.split("|")[0], l]),
 );
 const CITY = "카페 커피 빵집 만두 국수 한식 편의점 책방 약국 안경 분식 치과 문구 숯불구이 미용실 사진관 백반 꽃집 부동산 세탁 돈가스 한의원 순대 피자 과일 디저트 호프 화장품".split(" ");
 const CRAFT = ["전통찻집", "한지", "갤러리", "도자기", "공예품", "한복 대여", "붓·먹", "다과", "부채", "고미술", "화랑", "공방", "기념품", "국수"];
 // [바탕, 글자]
-const PAL: [string, string][] = [["#1d2124", "#f4f0e6"], ["#f3efe4", "#2a2522"], ["#7a2b22", "#f7ecd6"], ["#1f3f34", "#f0e6c8"], ["#22395a", "#ffffff"], ["#d9a52b", "#241c12"], ["#ffffff", "#c22f24"], ["#3a3430", "#e8c98a"], ["#e9e4d8", "#1f5a46"], ["#b7452c", "#ffffff"]];
-const CPAL: [string, string][] = [["#4a3324", "#f3e7cc"], ["#efe6d2", "#33261c"], ["#2a241f", "#e9d7a8"], ["#5c4030", "#fbf2dd"], ["#e6dcc6", "#6b2a20"], ["#39453c", "#efe5cb"]];
+const PAL: [string, string][] = [
+  ["#1d2124", "#f4f0e6"],
+  ["#f3efe4", "#2a2522"],
+  ["#7a2b22", "#f7ecd6"],
+  ["#1f3f34", "#f0e6c8"],
+  ["#22395a", "#ffffff"],
+  ["#d9a52b", "#241c12"],
+  ["#ffffff", "#c22f24"],
+  ["#3a3430", "#e8c98a"],
+  ["#e9e4d8", "#1f5a46"],
+  ["#b7452c", "#ffffff"],
+];
+const CPAL: [string, string][] = [
+  ["#4a3324", "#f3e7cc"],
+  ["#efe6d2", "#33261c"],
+  ["#2a241f", "#e9d7a8"],
+  ["#5c4030", "#fbf2dd"],
+  ["#e6dcc6", "#6b2a20"],
+  ["#39453c", "#efe5cb"],
+];
 const FONT = '"Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif';
 const SERIF = '"Apple Myungjo", "Noto Serif KR", "Nanum Myeongjo", Batang, "Apple SD Gothic Neo", serif';
 
@@ -160,10 +181,91 @@ const POOL: Record<string, string[]> = {
   jejushop: ["소품샵", "모자", "렌터카", "스쿠터 대여", "책방", "사진관", "게스트하우스", "펜션", "카페", "베이커리", "공예품", "감귤", "편의점", "기념품"],
 };
 const THEME: Record<string, string> = {
-  hwajinpo: "gangwon,beach", songjiho: "gangwon,beach", cheonggan: "gangwon,beach", abai: "gangwon,market,gangwon", sokcho: "gangwon,beach,tour", ulsanbawi: "temple,gangwon", seorak: "temple,gangwon", gongryong: "temple", osaek: "temple,gangwon", naksan: "gangwon,beach", hajodae: "beach,gangwon,young", jukdo: "beach,young,gangwon", jumunjin: "gangwon,market", gyeongpo: "gangwon,beach,tour", anmok: "gangwon,beach,young", gangneung: "gangwon,market,home", jeongdongjin: "gangwon,beach",
-  "jeju-oldtown": "jejueat,market,jejushop,home", iho: "jejueat,jejushop,beach", aewol: "jejushop,jejueat", hyeopjae: "jejushop,jejueat,beach", sinchang: "jejueat,jejushop", suwolbong: "jejueat,jejushop", jeoji: "jejushop,jejueat", osulloc: "jejushop,jejueat", bangju: "jejushop,jejueat", sanbang: "jejueat,jejushop", songaksan: "jejueat,jejushop", jungmun: "jejueat,jejushop,tour", hallasan: "jejushop", seogwipo: "jejueat,market,jejushop,home", soesokkak: "jejueat,jejushop", namwon: "jejueat,jejushop", pyoseon: "jejueat,jejushop,home", seongeup: "jejueat,jejushop", seopjikoji: "jejushop,jejueat", seongsan: "jejueat,jejushop", udo: "jejueat,jejushop", sehwa: "jejushop,jejueat", woljeong: "jejushop,jejueat,beach", bijarim: "jejushop,jejueat", jeolmul: "jejushop,jejueat", hamdeok: "jejueat,jejushop,beach",
-  jongno: "market,tour,office", myeongdong: "tour,tour,market,young", dongdaemun: "market,market,tour,home", hongdae: "young,young,brick,home", seongsu: "brick,brick,young,home", jamsil: "young,home,tour", yeouido: "office,office,home", yongsan: "office,young,home", sac: "gangnam,office,home", olympic: "home,young", inwangsan: "home,hill,market", bukhansan: "temple,home", eunpyeong: "temple,hill,home", banpo: "gangnam,home", ttukseom: "home,young", mangwon: "home,market,brick", coex: "gangnam,office,young", haebangchon: "hill,young,brick", cheongdam: "gangnam,gangnam,young", hannam: "gangnam,brick,young", jamwon: "gangnam,home", gwangnaru: "home", yanghwa: "home,brick", nanji: "home,office", gangseo: "home,office",
-  haeundae: "busan,beach,tour", dalmaji: "busan,beach,gangnam", songjeong: "beach,busan", osiria: "busan,beach,tour", gwangalli: "beach,busan,young", centum: "office,busan,gangnam", igidae: "busan,home", seomyeon: "young,busan,tour", busanstation: "china,busan,market", nampo: "busan,market,tour", gamcheon: "hill,busan", songdo: "beach,busan", yeongdo: "hill,busan,beach", taejongdae: "beach,busan", dongnae: "busan,young,home", beomeosa: "temple,busan", dadaepo: "beach,busan,home",
+  hwajinpo: "gangwon,beach",
+  songjiho: "gangwon,beach",
+  cheonggan: "gangwon,beach",
+  abai: "gangwon,market,gangwon",
+  sokcho: "gangwon,beach,tour",
+  ulsanbawi: "temple,gangwon",
+  seorak: "temple,gangwon",
+  gongryong: "temple",
+  osaek: "temple,gangwon",
+  naksan: "gangwon,beach",
+  hajodae: "beach,gangwon,young",
+  jukdo: "beach,young,gangwon",
+  jumunjin: "gangwon,market",
+  gyeongpo: "gangwon,beach,tour",
+  anmok: "gangwon,beach,young",
+  gangneung: "gangwon,market,home",
+  jeongdongjin: "gangwon,beach",
+  "jeju-oldtown": "jejueat,market,jejushop,home",
+  iho: "jejueat,jejushop,beach",
+  aewol: "jejushop,jejueat",
+  hyeopjae: "jejushop,jejueat,beach",
+  sinchang: "jejueat,jejushop",
+  suwolbong: "jejueat,jejushop",
+  jeoji: "jejushop,jejueat",
+  osulloc: "jejushop,jejueat",
+  bangju: "jejushop,jejueat",
+  sanbang: "jejueat,jejushop",
+  songaksan: "jejueat,jejushop",
+  jungmun: "jejueat,jejushop,tour",
+  hallasan: "jejushop",
+  seogwipo: "jejueat,market,jejushop,home",
+  soesokkak: "jejueat,jejushop",
+  namwon: "jejueat,jejushop",
+  pyoseon: "jejueat,jejushop,home",
+  seongeup: "jejueat,jejushop",
+  seopjikoji: "jejushop,jejueat",
+  seongsan: "jejueat,jejushop",
+  udo: "jejueat,jejushop",
+  sehwa: "jejushop,jejueat",
+  woljeong: "jejushop,jejueat,beach",
+  bijarim: "jejushop,jejueat",
+  jeolmul: "jejushop,jejueat",
+  hamdeok: "jejueat,jejushop,beach",
+  jongno: "market,tour,office",
+  myeongdong: "tour,tour,market,young",
+  dongdaemun: "market,market,tour,home",
+  hongdae: "young,young,brick,home",
+  seongsu: "brick,brick,young,home",
+  jamsil: "young,home,tour",
+  yeouido: "office,office,home",
+  yongsan: "office,young,home",
+  sac: "gangnam,office,home",
+  olympic: "home,young",
+  inwangsan: "home,hill,market",
+  bukhansan: "temple,home",
+  eunpyeong: "temple,hill,home",
+  banpo: "gangnam,home",
+  ttukseom: "home,young",
+  mangwon: "home,market,brick",
+  coex: "gangnam,office,young",
+  haebangchon: "hill,young,brick",
+  cheongdam: "gangnam,gangnam,young",
+  hannam: "gangnam,brick,young",
+  jamwon: "gangnam,home",
+  gwangnaru: "home",
+  yanghwa: "home,brick",
+  nanji: "home,office",
+  gangseo: "home,office",
+  haeundae: "busan,beach,tour",
+  dalmaji: "busan,beach,gangnam",
+  songjeong: "beach,busan",
+  osiria: "busan,beach,tour",
+  gwangalli: "beach,busan,young",
+  centum: "office,busan,gangnam",
+  igidae: "busan,home",
+  seomyeon: "young,busan,tour",
+  busanstation: "china,busan,market",
+  nampo: "busan,market,tour",
+  gamcheon: "hill,busan",
+  songdo: "beach,busan",
+  yeongdo: "hill,busan,beach",
+  taejongdae: "beach,busan",
+  dongnae: "busan,young,home",
+  beomeosa: "temple,busan",
+  dadaepo: "beach,busan,home",
 };
 /** 지역의 가게 이름 줄 (앞에서부터 씀) */
 function namesOf(area: string) {
@@ -173,8 +275,14 @@ function namesOf(area: string) {
   return out;
 }
 
-const S = 2048, HW = 512, HH = 96, COLS = 4, ROWS = 14; // 가로 간판 56장
-const VW = 96, VH = 512, VY = ROWS * HH; // 세로 간판 21장
+const S = 2048,
+  HW = 512,
+  HH = 96,
+  COLS = 4,
+  ROWS = 14; // 가로 간판 56장
+const VW = 96,
+  VH = 512,
+  VY = ROWS * HH; // 세로 간판 21장
 let NC = 32; // 앞 32장은 일반, 뒤 24장은 공방 거리 (경복궁 말고는 48장·8장)
 let NV = 13; // 세로 간판도 같은 방식 (13·8장, 다른 곳은 17·4장)
 
@@ -190,7 +298,7 @@ export function signAtlas(aniso: number, area = "gyeongbok", lang: SignLang = "k
   const x = c.getContext("2d")!;
   x.fillStyle = "#222";
   x.fillRect(0, 0, S, S);
-  x.textBaseline = "middle";
+  x.textBaseline = "alphabetic";
   x.textAlign = "center";
   const board = (X: number, Y: number, w: number, h: number, bg: string, wood: boolean, seed: number) => {
     x.fillStyle = bg;
@@ -211,41 +319,63 @@ export function signAtlas(aniso: number, area = "gyeongbok", lang: SignLang = "k
     x.fillStyle = g;
     x.fillRect(X, Y, w, h);
   };
-  for (let i = 0; i < COLS * ROWS; i++) {
-    const craft = i >= NC;
-    const [bg, fg] = craft ? CPAL[i % CPAL.length] : PAL[(i * 7) % PAL.length];
-    const word = craft ? CRAFT[(i - NC) % CRAFT.length] : names[i % names.length], name = say(word);
-    const X = (i % COLS) * HW, Y = Math.floor(i / COLS) * HH;
-    board(X, Y, HW, HH, bg, craft, i);
-    x.fillStyle = fg;
-    const other = LI ? word : WORDS[word].split("|")[1], sub = hash(i * 5 + 1) < (LI ? 1 : 0.5);
-    let fs = craft ? 60 : 62;
-    const font = (n: number) => `${craft ? 700 : 800} ${n}px ${craft ? SERIF : FONT}`;
-    x.font = font(fs);
-    const max = sub ? 300 : 440;
-    while (x.measureText(name).width > max && fs > 28) x.font = font((fs -= 3));
-    const tx = X + (sub ? 180 : HW / 2);
-    x.fillText(name, tx, Y + HH * 0.53);
-    if (sub) {
-      x.font = `600 22px ${FONT}`;
-      x.globalAlpha = 0.85;
-      x.fillText(other, X + 418, Y + HH * 0.55, 165);
-      x.globalAlpha = 1;
-    }
-  }
-  for (let i = 0; i < 21; i++) {
-    const craft = i >= NV;
-    const [bg, fg] = craft ? CPAL[i % CPAL.length] : PAL[(i * 3 + 1) % PAL.length];
-    const word = (craft ? CRAFT[(i * 3) % CRAFT.length] : names[(i * 5 + 2) % (home ? CITY.length : Math.min(48, names.length))]);
-    const name = (lang === "en" ? word : say(word)).replace(/ /g, "").slice(0, 6); // 세로쓰기라 영어 화면도 한글로
-    const X = i * VW;
-    board(X, VY, VW, VH, bg, craft, i + 60);
-    x.fillStyle = fg;
-    const fs = Math.min(70, 440 / name.length);
-    x.font = `800 ${fs}px ${craft ? SERIF : FONT}`;
-    [...name].forEach((ch, k) => x.fillText(ch, X + VW / 2, VY + VH / 2 + (k - (name.length - 1) / 2) * fs * 1.12));
-  }
+  /** 글꼴을 받기 전에는 기기 글꼴로 먼저 그려 두고, 받으면 다시 그림 */
+  const nc = NC,
+    nv = NV,
+    paint = (got: boolean) => {
+      const face = (seed: number) => PLAIN[lang][Math.floor(hash(seed * 17 + 3) * PLAIN[lang].length)];
+      const pen = (n: number, seed: number, craft: boolean) => (got ? `${n * (GROW[face(seed)] ?? 1)}px ${family(face(seed))}` : `${craft ? 700 : 800} ${n}px ${craft ? SERIF : FONT}`);
+      /** 글꼴마다 다른 높이를 실제 글자 모양으로 가운데 맞춤 */
+      const put = (s: string, cx: number, cy: number) => {
+        const m = x.measureText(s);
+        x.fillText(s, cx, cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+      };
+      for (let i = 0; i < COLS * ROWS; i++) {
+        const craft = i >= nc;
+        const [bg, fg] = craft ? CPAL[i % CPAL.length] : PAL[(i * 7) % PAL.length];
+        const word = craft ? CRAFT[(i - nc) % CRAFT.length] : names[i % names.length],
+          name = say(word);
+        const X = (i % COLS) * HW,
+          Y = Math.floor(i / COLS) * HH;
+        board(X, Y, HW, HH, bg, craft, i);
+        x.fillStyle = fg;
+        const other = LI ? word : WORDS[word].split("|")[1],
+          sub = hash(i * 5 + 1) < (LI ? 1 : 0.5);
+        let fs = craft ? 60 : 62;
+        const font = (n: number) => pen(n, i, craft),
+          ic = !sub && !craft && hash(i * 7 + 2) < 0.75 ? wordIcon(word) : "";
+        x.font = font(fs);
+        const max = sub ? 300 : 440;
+        while (x.measureText(name).width > max && fs > 28) x.font = font((fs -= 3));
+        const tx = X + (sub ? 180 : HW / 2);
+        if (ic) drawIcon(x, ic, tx - x.measureText(name).width / 2 - 14, Y + HH / 2, 58);
+        put(name, tx + (ic ? 34 : 0), Y + HH / 2);
+        if (sub) {
+          x.font = `600 22px ${FONT}`;
+          x.globalAlpha = 0.85;
+          x.fillText(other, X + 418, Y + HH * 0.58, 165);
+          x.globalAlpha = 1;
+        }
+      }
+      for (let i = 0; i < 21; i++) {
+        const craft = i >= nv;
+        const [bg, fg] = craft ? CPAL[i % CPAL.length] : PAL[(i * 3 + 1) % PAL.length];
+        const word = craft ? CRAFT[(i * 3) % CRAFT.length] : names[(i * 5 + 2) % (home ? CITY.length : Math.min(48, names.length))];
+        const name = (lang === "en" ? word : say(word)).replace(/ /g, "").slice(0, 6); // 세로쓰기라 영어 화면도 한글로
+        const X = i * VW;
+        board(X, VY, VW, VH, bg, craft, i + 60);
+        x.fillStyle = fg;
+        const fs = Math.min(70, 440 / name.length);
+        x.font = pen(fs, i + 60, craft);
+        [...name].forEach((ch, k) => put(ch, X + VW / 2, VY + VH / 2 + (k - (name.length - 1) / 2) * fs * 1.12));
+      }
+    };
+  paint(false);
   const t = new THREE.CanvasTexture(c);
+  void Promise.all(PLAIN[lang].map(loadFont)).then(() => {
+    paint(true);
+    t.needsUpdate = true;
+  });
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = aniso;
   t.generateMipmaps = true;
@@ -266,7 +396,7 @@ export function signMaterial(atlas: THREE.Texture) {
   if (face) c = texture2D(tSg, vec2(mix(vR.x, vR.z, vQ.x), mix(vR.y, vR.w, vQ.y))).rgb;
   float dirt = fbm(vW.xz * 1.3 + vW.y * 2.1);
   diffuseColor.rgb = c * (0.78 + 0.3 * dirt);
-  sEmis = face ? c * uNight * 1.15 : vec3(0.0);
+  sEmis = face ? c * uNight * mix(1.15, 0.5, smoothstep(0.3, 0.9, dot(c, vec3(0.3, 0.59, 0.11)))) : vec3(0.0); // 흰 판은 덜 켜야 글자가 안 묻힘
   sRough = 0.42; sSpec = 0.045; sAO = 0.9;`,
   });
 }
@@ -279,7 +409,8 @@ export function buildSigns(shops: ShopSpot[], mat: THREE.Material, awnMat: THREE
   const box = new THREE.BoxGeometry(1, 1, 1);
   const mk = (n: number) => {
     const g = box.clone();
-    const R = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), C = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
+    const R = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4),
+      C = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
     g.setAttribute("iR", R);
     g.setAttribute("iC", C);
     const m = new THREE.InstancedMesh(g, mat, n);
@@ -289,29 +420,37 @@ export function buildSigns(shops: ShopSpot[], mat: THREE.Material, awnMat: THREE
   const a = mk(N * 2);
   const awn = new THREE.InstancedMesh(awningGeo(), awnMat, N);
   awn.castShadow = awn.receiveShadow = true;
-  const q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4(), p = new THREE.Vector3(), s = new THREE.Vector3();
+  const q = new THREE.Quaternion(),
+    up = new THREE.Vector3(0, 1, 0),
+    M = new THREE.Matrix4(),
+    p = new THREE.Vector3(),
+    s = new THREE.Vector3();
   const awC = ["#6d2420", "#24433a", "#2b2c2e", "#8a5a2e", "#33475f", "#cfc6b2"].map((c) => new THREE.Color(c));
-  let k = 0, w = 0;
+  let k = 0,
+    w = 0;
   const lin = (hex: string) => new THREE.Color(hex);
   shops.forEach((o, i) => {
     const h = (j: number) => hash(Math.floor(o.seed * 1e6) + j * 101);
     const ry = Math.atan2(o.nx, o.nz);
     q.setFromAxisAngle(up, ry);
-    const ux = o.nz, uz = -o.nx; // 간판 가로 방향 (앞에서 볼 때 오른쪽)
+    const ux = o.nz,
+      uz = -o.nx; // 간판 가로 방향 (앞에서 볼 때 오른쪽)
     if (!o.name && h(1) < 0.86) {
       const id = o.craft ? NC + Math.floor(h(2) * (COLS * ROWS - NC)) : Math.floor(h(2) * NC);
-      const cw = Math.min(o.w * 0.94, 5.4), ch = o.craft ? 0.52 : 0.58;
+      const cw = Math.min(o.w * 0.94, 5.4),
+        ch = o.craft ? 0.52 : 0.58;
       // 글자가 늘어나지 않게 간판 비율(512:96)에 맞춰 너비 제한
       const sw = Math.min(cw, ch * 6.6);
       M.compose(p.set(o.x + o.nx * 0.11, o.y + 0.31, o.z + o.nz * 0.11), q, s.set(sw, ch, 0.16));
       a.m.setMatrixAt(k, M);
-      const X = id % COLS, Y = Math.floor(id / COLS);
+      const X = id % COLS,
+        Y = Math.floor(id / COLS);
       a.R.setXYZW(k, (X * HW + 2) / S, 1 - ((Y + 1) * HH - 2) / S, ((X + 1) * HW - 2) / S, 1 - (Y * HH + 2) / S);
       const bc = lin(o.craft ? CPAL[id % CPAL.length][0] : PAL[(id * 7) % PAL.length][0]).multiplyScalar(0.7);
       a.C.setXYZW(k, bc.r, bc.g, bc.b, 0);
       k++;
     }
-    if (!o.name && !o.up && h(3) < (o.craft ? 0.3 : 0.42) && o.H > 4.5) {
+    if (!o.name && !o.up && h(3) < 0.24 && o.H > 4.5) {
       // 돌출 간판 (세로)
       const id = o.craft ? NV + Math.floor(h(4) * (21 - NV)) : Math.floor(h(4) * NV);
       const ht = o.tall && h(5) < 0.6 ? 2.6 : 1.5;
@@ -343,8 +482,14 @@ export function buildSigns(shops: ShopSpot[], mat: THREE.Material, awnMat: THREE
 function awningGeo() {
   // 비스듬한 천 + 앞 술 (너비 1)
   const P = [
-    [-0.5, 0, 0], [0.5, 0, 0], [0.5, -0.38, 1.0], [-0.5, -0.38, 1.0],
-    [-0.5, -0.38, 1.0], [0.5, -0.38, 1.0], [0.5, -0.56, 1.0], [-0.5, -0.56, 1.0],
+    [-0.5, 0, 0],
+    [0.5, 0, 0],
+    [0.5, -0.38, 1.0],
+    [-0.5, -0.38, 1.0],
+    [-0.5, -0.38, 1.0],
+    [0.5, -0.38, 1.0],
+    [0.5, -0.56, 1.0],
+    [-0.5, -0.56, 1.0],
   ];
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(P.flat(), 3));

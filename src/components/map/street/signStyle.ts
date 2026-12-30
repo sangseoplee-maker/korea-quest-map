@@ -251,5 +251,9 @@ export function styleOf(n: SignName, lang: SignLang, craft: boolean): SignStyle 
   const q = r(3), form: SignForm = n.k === "bar" && !craft && dark && q < 0.6 ? 3 : dark && q < 0.42 ? 2 : q > 0.72 ? 1 : 0;
   return { main: t, sub: n.ko, bg, fg, ac, bar: !craft && form === 0 && r(5) < 0.22, font: from(set[k] ?? set.etc, 4), subFont: craft ? "songmyung" : "dohyeon", form, icon: show ? from(icons, 6) : "" };
 }
+/** 업종 낱말 간판(signs.ts)에 쓰는 글꼴: 말마다 몇 가지만 */
+export const PLAIN: Record<SignLang, string[]> = { ko: w("blackhan dohyeon jua gasoek songmyung"), en: w("poppins bebas righteous lobster playfair"), zh: w("huangyou kuaile xiaowei"), ja: w("dela yusei kaisei") };
+/** 업종 낱말에 어울리는 그림 */
+export const wordIcon = (ko: string): Icon | "" => BY_WORD.find((q) => q[0].test(ko))?.[1] ?? "";
 /** 둥근 돌출 간판에 넣을 그림 */
 export const roundIcon = (n: SignName, s: SignStyle): Icon | "" => s.icon || BY_WORD.find((q) => q[0].test(n.ko || n.t))?.[1] || BY_KIND[n.k]?.[0] || "";
