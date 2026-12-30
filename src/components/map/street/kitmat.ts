@@ -335,7 +335,8 @@ export function treeMaterial(a: Pick<Assets, "leaf">) {
     if (twig > 0.0) {
       float soft = textureLod(tLeaf, vec3(vI.w > 1.5 ? fract(vUvL * vI.w) : vUvL, vI.x), clamp(log2(max(px, 1.0)) + 0.6, 2.4, 6.0)).a;
       float lump = vn(vUvL * 34.0 * max(1.0, vI.w) + vI.y * 17.0) * 0.65 + vn(vUvL * 83.0 * max(1.0, vI.w)) * 0.35;
-      rime = smoothstep(0.16, 0.36, soft * (0.55 + 0.95 * lump));
+      rime = smoothstep(mix(0.16, 0.03, fr), mix(0.36, 0.15, fr), soft * (0.55 + 0.95 * lump)); // 멀면 그림이 뭉개져 옅어지므로 문턱을 낮춤
+      if (vI.w > 1.5) rime *= 1.0 - smoothstep(0.7, 1.05, length(abs(vUvL - 0.5) * 2.0) + 0.5 * (lump - 0.5));
       a = max(a, rime * 0.96 * twig);
     }
     if (a < 0.08 || (vI.x > 5.5 && length(vViewPosition) < 1.5)) discard; // 눈앞의 억새·풀은 비켜 줌
@@ -348,7 +349,7 @@ export function treeMaterial(a: Pick<Assets, "leaf">) {
     sAO = 0.45 + 0.55 * vC.r;
     if (twig > 0.0) {
       float core = smoothstep(0.55, 0.95, t.a) * (1.0 - fr) * 0.8; // 가까이서는 눈 사이로 가지가 비침
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.77, 0.86) * (0.62 + 0.42 * vC.r) * (0.86 + 0.2 * rime), twig * max(0.72, rime) * (1.0 - core));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.77, 0.86) * mix(vec3(0.62 + 0.42 * vC.r), vec3(0.60, 0.67, 0.78) + 0.42 * vC.r, fr) * (0.86 + 0.2 * rime), twig * max(0.72, rime) * (1.0 - core));
       sAO = mix(sAO, 0.8 + 0.2 * vC.r, twig);
       sEmis = vec3(0.86, 0.9, 1.0) * 0.03 * twig * (1.0 - 0.6 * uNight);
     } else if (uSnow > 0.0) {
