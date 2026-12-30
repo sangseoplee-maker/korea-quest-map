@@ -7,6 +7,7 @@ export const U = {
   uWet: { value: 0 },
   uRoom: { value: 1 }, // 가게 안 보이기 (비교해 볼 때 0)
   uSnow: { value: 0 },
+  uRime: { value: 0 }, // 나무의 눈꽃 (땅에 눈이 없어도)
   uLitter: { value: 0 }, // 길에 떨어진 것: 1 벚꽃잎 · 2 낙엽
   uEye: { value: new THREE.Vector3() },
   uBounce: { value: new THREE.Color(0.2, 0.19, 0.17) }, // 햇빛 받은 땅·벽에서 되튄 빛
@@ -107,7 +108,7 @@ export function streetMaterial(p: Patch, params: THREE.MeshStandardMaterialParam
 ${p.vertEnd ?? ""}`,
       );
     sh.fragmentShader =
-      "precision highp sampler2DArray;\nvarying vec3 vW;\nuniform float uTime;\nuniform float uNight;\nuniform float uWet;\nuniform float uRoom;\nuniform float uSnow;\nuniform float uLitter;\nuniform vec3 uEye;\nuniform vec3 uBounce;\nuniform vec4 uLamp[8];\n" +
+      "precision highp sampler2DArray;\nvarying vec3 vW;\nuniform float uTime;\nuniform float uNight;\nuniform float uWet;\nuniform float uRoom;\nuniform float uSnow;\nuniform float uRime;\nuniform float uLitter;\nuniform vec3 uEye;\nuniform vec3 uBounce;\nuniform vec4 uLamp[8];\n" +
       NOISE +
       HALL +
       (p.fragHead ?? "") + "\n" +

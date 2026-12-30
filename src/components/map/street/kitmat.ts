@@ -331,7 +331,7 @@ export function treeMaterial(a: Pick<Assets, "leaf">) {
     // 가까이: 또렷한 잎 가장자리, 멀리: 잔가지가 뭉개지지 않게 옅기를 그대로 (alphaToCoverage)
     float a = mix(clamp((t.a - 0.42) / max(fwidth(t.a), 0.04) + 0.5, 0.0, 1.0), clamp(t.a * (abs(vI.x - 3.0) < 0.5 ? 1.15 : 1.9), 0.0, 1.0), fr);
     // 눈꽃: 눈이 쌓이면 잔가지마다 하얀 눈이 도톰하게 앉음 (흐린 그림으로 가지 둘레를 부풀리고 송이송이 끊음)
-    float twig = uSnow * step(abs(vI.x - 3.0), 0.5), rime = 0.0;
+    float twig = uRime * step(abs(vI.x - 3.0), 0.5), rime = 0.0;
     if (twig > 0.0) {
       float soft = textureLod(tLeaf, vec3(vI.w > 1.5 ? fract(vUvL * vI.w) : vUvL, vI.x), clamp(log2(max(px, 1.0)) + 0.6, 2.4, 6.0)).a;
       float lump = vn(vUvL * 34.0 * max(1.0, vI.w) + vI.y * 17.0) * 0.65 + vn(vUvL * 83.0 * max(1.0, vI.w)) * 0.35;
@@ -352,20 +352,20 @@ export function treeMaterial(a: Pick<Assets, "leaf">) {
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.77, 0.86) * mix(vec3(0.62 + 0.42 * vC.r), vec3(0.60, 0.67, 0.78) + 0.42 * vC.r, fr) * (0.86 + 0.2 * rime), twig * max(0.72, rime) * (1.0 - core));
       sAO = mix(sAO, 0.8 + 0.2 * vC.r, twig);
       sEmis = vec3(0.86, 0.9, 1.0) * 0.03 * twig * (1.0 - 0.6 * uNight);
-    } else if (uSnow > 0.0) {
+    } else if ((vI.x > 5.5 ? uSnow : uRime) > 0.0) { // 풀·억새에는 눈이 덮였을 때만
       float cap = smoothstep(0.42, 0.72, vn(vL.xz * 2.6 + vI.y * 9.0) * 0.55 + vn(vL.xy * 7.0) * 0.25 + 0.42 * vC.r); // 솔잎 뭉치 위에 소복이
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.85, 0.9), uSnow * cap * 0.86);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.85, 0.9), (vI.x > 5.5 ? uSnow : uRime) * cap * 0.86);
     }
     if (abs(vI.x - 3.0) > 0.5) sEmis = diffuseColor.rgb * 0.05 * (1.0 - uNight);
   } else {
     float g = vn(vec2(vL.x * 14.0 + vL.z * 14.0, vL.y * 3.2)) * 0.6 + vn(vL.xy * 31.0) * 0.4;
     diffuseColor.rgb = pow(vC, vec3(2.0)) * (0.62 + 0.75 * g);
     sRough = 0.95; sAO = 0.85;
-    if (uSnow > 0.0) { // 가지 윗면에 얹힌 눈, 줄기 한쪽에 들러붙은 눈
+    if (uRime > 0.0) { // 가지 윗면에 얹힌 눈, 줄기 한쪽에 들러붙은 눈
       vec3 wn = (vec4(normal, 0.0) * viewMatrix).xyz;
       float k = smoothstep(0.02, 0.34, wn.y + (g - 0.5) * 0.35) * smoothstep(1.6, 3.4, vL.y);
       k = max(k, 0.7 * smoothstep(0.62, 0.9, dot(wn.xz, vec2(-0.7, -0.7)) + (g - 0.5) * 0.7));
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.87, 0.92), uSnow * k * 0.95);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.87, 0.92), uRime * k * 0.95);
     }
   }`,
     },
@@ -408,7 +408,7 @@ export function billboardMaterial(atlas: THREE.Texture, cols = 4, rural = false)
   diffuseColor.a = clamp(t.a * 1.25, 0.0, 1.0);
   normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz * 0.8 + normalize(vViewPosition) * 0.6);
   sAO = 0.6 + 0.4 * vQ.y; sRough = 0.95; sF90 = 0.1;
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.83, 0.88), uSnow * 0.15);`,
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.83, 0.88), uRime * 0.15);`,
     },
     { side: THREE.DoubleSide, alphaToCoverage: true },
   );

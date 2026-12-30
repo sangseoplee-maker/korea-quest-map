@@ -43,9 +43,9 @@
 - `src/app/biz` 가맹점 콘솔, `src/app/admin` 관리자 콘솔 (`src/components/console/*`)
 - 3D: `src/components/map/SceneController.ts`, 랜드마크 모형 `landmarks.ts`, 밝기 `environment.ts`
 - 계절 고르기(설정 '계절', 2026-12-30 사용자 요청): `settings.season`(auto·spring·summer·autumn·winter) + 계절 효과 `seasonFx`(봄 벚꽃 날리기·여름밤 반딧불이·가을 낙엽·겨울 눈 내리기, 따로 켜고 끔. 봄·여름·가을을 고르면 켜지고 겨울·'지금'이면 꺼짐). 고른 값은 `lib/season.ts` 한 곳(three.js 없음) — 계절을 보는 코드는 모두 `season()`을 쓸 것(날짜를 직접 보지 말 것), `realSeason()`은 오늘의 계절
-  - 겨울은 **눈이 그친 뒤 쌓인 모습**이 기본(2026-12-31 사용자 요청), 내리는 눈은 '눈 내리기'를 켤 때만: `season.ts` `snowLying()`·`snowFalling()`
+  - 겨울의 기본은 **눈이 없는 겨울 + 나뭇가지 눈꽃**(2026-12-31 사용자 요청으로 다시 바꿈), 눈 덮인 땅·지붕과 내리는 눈은 '눈 내리기'를 켤 때만: `season.ts` `snowing()`(땅·지붕·내리는 눈)·`rimeOn()`(눈꽃). 셰이더 값도 따로 — 거리 `U.uSnow`·`U.uRime`, 지도 `SNOW`·`RIME`(`seasonFx.ts`). 디오라마 창의 풀밭은 `dryLawn()`이면 마른 잔디 빛
   - '지금'에서는 실제 날짜·예보 그대로(효과를 켜지 않으면 눈을 지어내지 않음). 다른 계절을 고르면 오늘 예보·기온은 안 쓰고 맑은 날로, 해 높이·노을 시각은 그 계절의 대표 날짜(`environment.ts` `SEASON_DATE`)
-  - 눈꽃(2026-12-31 사용자 요청): 눈이 쌓이면 앙상한 가지마다 하얗게 — 거리·디오라마 창은 `street/kitmat.ts` `treeMaterial`의 `rime`(잎 그림 3번 = 잔가지), 지도 나무는 `map/seasonFx.ts` `snowCrown`. 먼 나무 그림판은 눈이 바뀌면 다시 찍음(`bakedSnow`)
+  - 눈꽃(2026-12-31 사용자 요청): 겨울을 고르면 앙상한 가지마다 하얗게 — 거리·디오라마 창은 `street/kitmat.ts` `treeMaterial`의 `rime`(잎 그림 3번 = 잔가지), 지도 나무는 `map/seasonFx.ts` `snowCrown`. 먼 나무 그림판은 눈꽃이 바뀌면 다시 찍음(`bakedRime`)
   - 지금 날씨의 눈·비(2026-12-31 사용자 요청): `public/weather.json`의 `near`(지역이 드는 5km 칸마다 기상청 초단기예보 6시간, build-events가 3시간마다) → 없으면 도시 단기예보. 앱은 30분마다 다시 읽음. 관측값을 바로 중계하는 서버 함수는 만들지 않았음(DB 변경 승인 필요)
   - 흩날리는 것·모형의 나무와 잔디 색·지붕에 쌓인 눈은 `map/seasonFx.ts`(지도·걸어보기·디오라마 창이 같이 씀). 벚나무 길은 90m 칸마다 통째로(지도 `cherryAt`, 걸어보기 `cherryRow`), 걸어보기 바닥의 꽃잎·낙엽은 `lit.ts` `uLitter`(`ground.ts`), 걸어보기 느티나무의 다른 모습(벚꽃·단풍 두 가지씩)은 `altOf`·`leafSet`, 먼 산은 `backdrop.ts` `season`, 가을 산 단풍은 `terrain.ts` `fall`
 - 그리기 횟수: 만지거나 카메라가 움직이는 동안(+1.5초)·자동 회전·아바타 걷기·불꽃놀이는 매 프레임, 가만히 두면 초당 12장(비·눈 올 땐 24장) — `SceneController.loop`의 `wake()`·`busy()`·`watchCamera()`. 장면을 바꾸는 새 기능이 즉시 보여야 하면 `wake()` 호출

@@ -3,6 +3,7 @@
  * 모두 셰이더로 그 자리에서 셈하므로 그림 파일이 없음. 조명을 늘리지 않고 uniform도 몇 개뿐이라 휴대폰에서도 안전.
  */
 import * as THREE from "three";
+import { DRY_LAWN, dryLawn } from "@/lib/season";
 import { mergeVertices, toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 const NOISE3 = `
@@ -206,7 +207,7 @@ export function grain(m: THREE.MeshStandardMaterial, unit = 1) {
 
 /** 풀밭 (받침 윗면): 짧은 풀 결 + 마른 자리 */
 export function grassMaterial(night: boolean, unit = 1) {
-  const m = new THREE.MeshStandardMaterial({ color: night ? "#4f6a3c" : "#7d9a52", roughness: 1 });
+  const m = new THREE.MeshStandardMaterial({ color: dryLawn() ? (night ? "#6b6345" : DRY_LAWN) : night ? "#4f6a3c" : "#7d9a52", roughness: 1 });
   return patched(m, "dio-grass" + unit, (s) => {
     s.vertexShader = "varying vec3 vDW;\n" + s.vertexShader.replace("#include <project_vertex>", WPOS_V);
     s.fragmentShader =
@@ -414,6 +415,7 @@ export function meadow(m: THREE.MeshStandardMaterial, unit = 1) {
   if (hsl.h < 0.19 || hsl.h > 0.42 || hsl.s < 0.16) return false;
   const g = grassMaterial(false, unit), c = m.color.clone();
   m.color.setHSL(0.235 + (hsl.h - 0.25) * 0.25, Math.min(0.34, hsl.s * 0.8), Math.min(0.46, hsl.l * 0.92), THREE.SRGBColorSpace);
+  if (dryLawn()) m.color.set(DRY_LAWN);
   m.onBeforeCompile = g.onBeforeCompile;
   m.customProgramCacheKey = g.customProgramCacheKey;
   m.userData.grain = true;

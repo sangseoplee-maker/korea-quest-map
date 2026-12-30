@@ -113,6 +113,8 @@ void main(){
 // ───────── 쌓인 눈
 /** 모형 지붕·산에 쌓인 눈의 세기 (0 없음) */
 export const SNOW = { value: 0 };
+/** 나무에 핀 눈꽃의 세기 (땅에 눈이 없어도 핌) */
+export const RIME = { value: 0 };
 const done = new WeakSet<THREE.Material>();
 const PLAIN = THREE.Material.prototype.customProgramCacheKey;
 function snowy(m: THREE.Material) {
@@ -135,7 +137,7 @@ function snowy(m: THREE.Material) {
 /** 지도 나무의 잎덩이에 핀 눈꽃: 활엽수는 하얀 덩이 사이로 가지가 비치고 성긴 틈이 남, 솔은 층층이 윗면에 소복이 */
 export function snowCrown(m: THREE.MeshStandardMaterial, pine: boolean) {
   m.onBeforeCompile = (s) => {
-    s.uniforms.uLying = SNOW;
+    s.uniforms.uLying = RIME;
     s.vertexShader = "varying vec3 vCr; varying float vSd;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n  vCr = position; vSd = 0.0;\n#ifdef USE_INSTANCING\n  vSd = fract(instanceMatrix[3].x * 0.137 + instanceMatrix[3].z * 0.071) * 9.0;\n#endif");
     s.fragmentShader =
       `uniform float uLying; varying vec3 vCr; varying float vSd;

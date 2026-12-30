@@ -29,9 +29,9 @@ import type { LandmarkKind } from "@/lib/places";
 import { capHeights, dropModernInHeritage, type AreaData } from "./areaData";
 import { buildLandmark, LANDMARK_SCALE } from "./landmarks";
 import { buildGyeongbokHallsMap, GB_SPOTS } from "./gyeongbokHalls";
-import { DEFAULT_ENV, envLook, palette, pickSeason, season, seasonFxOn, snowFalling, snowLying, type EnvLook, type EnvState } from "./environment";
+import { DEFAULT_ENV, envLook, palette, pickSeason, rimeOn, season, seasonFxOn, snowing, type EnvLook, type EnvState } from "./environment";
 import { FACADE, Fireworks, patchFacade, Precipitation, SkyBackground, treeSpots } from "./effects";
-import { dressSeason, driftOf, SeasonDrift, SNOW, snowCrown } from "./seasonFx";
+import { dressSeason, driftOf, RIME, SeasonDrift, SNOW, snowCrown } from "./seasonFx";
 import type { MapPerson, Stage } from "./mapPeople";
 import { safeBloom } from "./safeShader";
 import type { Traffic } from "./traffic"; // 지도 위 차·사람 — 지도가 뜬 뒤 받아 옴 (syncTraffic)
@@ -4088,7 +4088,7 @@ export class SceneController {
     const L = envLook(this.env);
     this.look = L;
     const P = this.pal();
-    const se = season(), snow = this.env.weather === "snow" || snowLying() ? 1 : 0, falling = this.env.weather === "snow" || snowFalling();
+    const se = season(), snow = this.env.weather === "snow" || snowing() ? 1 : 0;
     const wet = this.env.weather === "rain" ? 1 : 0;
     const night = 1 - L.lit; // 건물 벽·물빛 어둡게 하는 정도 (밝기 하한 적용)
 
@@ -4123,7 +4123,8 @@ export class SceneController {
     const dark = Math.max(night, 1 - L.dayF);
     FACADE.uNight.value = dark * 1.25;
     FACADE.uSnow.value = snow * 0.85;
-    SNOW.value = snow * (falling ? 0.92 : 0.8); // 그친 뒤에는 기왓골이 살짝 비치게
+    SNOW.value = snow * 0.92;
+    RIME.value = snow || rimeOn() ? 0.92 : 0;
     FACADE.uWin.value = P.windows * (0.6 + 0.4 * L.lit);
 
     const m = this.mats;
@@ -4172,7 +4173,7 @@ export class SceneController {
       this.landmarksGroup.visible = this.opts.landmarks;
     }
 
-    const kind = this.env.weather === "rain" ? "rain" : falling ? "snow" : "none";
+    const kind = this.env.weather === "rain" ? "rain" : snow ? "snow" : "none";
     this.drift.set(seasonFxOn() && kind === "none" ? driftOf(se) : "none", L.lit, L.dayF < 0.45);
     this.precip.set(kind, Math.min(1800, this.viewH * 0.9));
     if (this.street && this.walk) this.street.setEnv(L, this.env);

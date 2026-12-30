@@ -14,6 +14,7 @@ import { dropModernInHeritage, loadAreaData, type AreaData } from "./areaData";
 import { Batch, dioCtx, makeKit, rng, type DioSpots, type Kit, type TreeKind } from "./dioramaKit";
 import { boulderGeo, grassMaterial, rockMaterial, waterMaterial } from "./dioramaLook";
 import type { DioModel } from "./dioramaModels";
+import { DRY_LAWN, dryLawn } from "@/lib/season";
 import { buildingColors, buildingKind, realFacadeMaterial, RoofProps, tagBuilding } from "./facade";
 import { buildHanokKit, hanokKitParts } from "./hanokKit";
 import { buildStreet, loadStreet, type StreetLookOpt } from "./dioramaStreet";
@@ -240,8 +241,10 @@ function paintGround(o: { data: AreaData; r: number; ox: number; oz: number; nig
   for (const u of data.u ?? []) if (u[0] !== 6) fill(u, 1, U[u[0]] ?? "#a5a198");
   const F = ["", "#4c5a35", "#7f9150", "#8a8556", "#74804a", "#c9cdc8", "#8d877b", "#8f9a52"];
   if (o.grass) F[2] = o.grass;
+  const dry = dryLawn();
+  if (dry) F[2] = F[7] = DRY_LAWN;
   for (const f of data.f ?? []) fill(f, 1, F[f[0]] ?? "#7f9150");
-  for (const g of data.g) fill(g, 0, o.grass ?? "#6e8446");
+  for (const g of data.g) fill(g, 0, dry ? DRY_LAWN : (o.grass ?? "#6e8446"));
   // 숲 바닥: 낙엽·그늘로 짙게
   if (o.forest)
     for (let u = -r; u < r; u += 4)

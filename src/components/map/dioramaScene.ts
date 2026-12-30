@@ -14,8 +14,8 @@ import { treeSet, type TreeModel } from "./nature";
 import type { DioKit, Lod } from "./street/assets";
 import { crowdDepth, crowdMaterial, objectMaterial, Pool, treeDepth, treeMaterial } from "./street/kitmat";
 import { apart, sexOf } from "./street/folks";
-import { pickedSeason, seasonFxOn, snowLying } from "./environment";
-import { SNOW } from "./seasonFx";
+import { pickedSeason, rimeOn, seasonFxOn, snowing } from "./environment";
+import { RIME, SNOW } from "./seasonFx";
 import { CAR, paint } from "./street/layout";
 import { U } from "./street/lit";
 import { replant, type Replant } from "./street/modelTrees";
@@ -729,12 +729,14 @@ export function lightScene(scene: THREE.Scene, b: Built, night: boolean) {
 
 /** 거리 재질이 함께 쓰는 값: 창을 여는 동안만 맑은 낮·밤으로, 닫으면 되돌림 */
 export function holdStreetLight(night: boolean) {
-  const old = { n: U.uNight.value, w: U.uWet.value, s: U.uSnow.value, t: U.uTime.value, e: U.uEye.value.clone(), b: U.uBounce.value.clone(), l: U.uLamp.value.map((v) => v.clone()), h: U.uHallP.value.map((v) => v.clone()) };
+  const old = { n: U.uNight.value, w: U.uWet.value, s: U.uSnow.value, r: U.uRime.value, t: U.uTime.value, e: U.uEye.value.clone(), b: U.uBounce.value.clone(), l: U.uLamp.value.map((v) => v.clone()), h: U.uHallP.value.map((v) => v.clone()) };
   U.uNight.value = night ? 1 : 0;
   U.uWet.value = 0;
-  const snow = pickedSeason() && snowLying() ? 1 : 0, lie = SNOW.value;
+  const snow = snowing() ? 1 : 0, lie = SNOW.value, rime = RIME.value;
   U.uSnow.value = snow;
   SNOW.value = snow * 0.92;
+  U.uRime.value = rimeOn() ? 1 : 0;
+  RIME.value = U.uRime.value * 0.92;
   for (const v of U.uLamp.value) v.set(0, -999, 0, 0);
   for (const v of U.uHallP.value) v.set(0, 0, 0, 0);
   return () => {
@@ -742,6 +744,8 @@ export function holdStreetLight(night: boolean) {
     U.uWet.value = old.w;
     U.uSnow.value = old.s;
     SNOW.value = lie;
+    U.uRime.value = old.r;
+    RIME.value = rime;
     U.uTime.value = old.t;
     U.uEye.value.copy(old.e);
     U.uBounce.value.copy(old.b);

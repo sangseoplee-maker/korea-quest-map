@@ -16,7 +16,10 @@ export function realSeason(now = new Date()): Season {
 }
 /** 보여 줄 계절 (나무·잔디 색): 고른 계절이 있으면 그것 */
 export const season = (now = new Date()): Season => pick.s ?? realSeason(now);
-/** 쌓인 눈: 겨울을 고르면 눈이 그친 뒤의 모습(늘 쌓여 있음). '지금'이 겨울이면 '눈 내리기'를 켰을 때만 */
-export const snowLying = () => pick.s === "winter" || snowFalling();
-/** 내리는 눈: 겨울에 '눈 내리기'를 켰을 때 */
-export const snowFalling = () => pick.fx && season() === "winter";
+/** 디오라마 창의 풀밭 빛깔: 겨울을 고르면 누렇게 마른 잔디 */
+export const DRY_LAWN = "#a79a6b";
+export const dryLawn = () => pick.s === "winter";
+/** 눈 내리는 눈 덮인 풍경: 겨울에 '눈 내리기'를 켰을 때만 (기본 겨울은 눈이 없음) */
+export const snowing = () => pick.fx && season() === "winter";
+/** 나뭇가지의 눈꽃: 겨울을 고르면 눈이 없어도 늘 핌 */
+export const rimeOn = () => pick.s === "winter" || snowing();
