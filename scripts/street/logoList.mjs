@@ -103,4 +103,5 @@ export const LIST = [
   { id: "교보문고", src: "Kyobo_Logo.svg.png", k: "w", tint: "ffffff", from: "Wikimedia Commons: Kyobo Logo.svg" },
   { id: "A TWOSOME PLACE", src: "A_Twosome_Place_square_logo.png", k: "w", auto: true, crop: [0.04, 0.4, 0.96, 0.6], from: "Wikimedia Commons: A Twosome Place square logo.png" },
   { id: "정관장", src: "정관장=kgcjungkwanjang.jpg", k: "m", auto: true, crop: [0.12, 0.0, 0.88, 0.97], from: FB + "kgcjungkwanjang" },
+  { id: "crocs", src: "Crocs_wordmark.svg.png", k: "w", tint: "ffffff", from: "Wikimedia Commons: Crocs wordmark.svg" },
 ];

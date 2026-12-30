@@ -119,3 +119,4 @@
 | 교보문고 | Wikimedia Commons: Kyobo Logo.svg | 아직 |
 | A TWOSOME PLACE | Wikimedia Commons: A Twosome Place square logo.png | 아직 |
 | 정관장 | 가게 공식 페이스북 페이지 그림: kgcjungkwanjang | 아직 |
+| crocs | Wikimedia Commons: Crocs wordmark.svg | 아직 |
