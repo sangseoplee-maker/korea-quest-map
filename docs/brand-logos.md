@@ -49,7 +49,7 @@
 | baskin robbins | 가게 공식 페이스북 페이지 그림: baskinrobbins | 아직 |
 | DUNKIN' | 가게 공식 페이스북 페이지 그림: DunkinUS | 아직 |
 | Krispy Kreme | 가게 공식 페이스북 페이지 그림: krispykreme | 아직 |
-| LOTTERIA | 가게 공식 페이스북 페이지 그림: Lotteria | 아직 |
+| LOTTERIA | 공식 홈페이지: www.lottegrs.com (BI 내려받기) | 아직 |
 | MOM'S TOUCH | 가게 공식 페이스북 페이지 그림: momstouchmain | 아직 |
 | SUBWAY | 가게 공식 페이스북 페이지 그림: subway.kr | 아직 |
 | No Brand Burger | 가게 공식 페이스북 페이지 그림: nobrandburger | 아직 |
@@ -120,3 +120,18 @@
 | A TWOSOME PLACE | Wikimedia Commons: A Twosome Place square logo.png | 아직 |
 | 정관장 | 가게 공식 페이스북 페이지 그림: kgcjungkwanjang | 아직 |
 | crocs | Wikimedia Commons: Crocs wordmark.svg | 아직 |
+| Angel-in-us | 공식 홈페이지: www.lottegrs.com (BI 내려받기) | 아직 |
+| ISAAC | 공식 홈페이지: www.isaac-toast.co.kr | 아직 |
+| FRANK BURGER | 공식 홈페이지: frankburger.co.kr | 아직 |
+| 둘둘치킨 | 공식 홈페이지: www.22chicken.co.kr | 아직 |
+| 김가네 | 공식 홈페이지: www.gimgane.co.kr | 아직 |
+| 싸다김밥 | 공식 홈페이지: ssadagb.com | 아직 |
+| 새마을식당 | 공식 홈페이지: www.theborn.co.kr | 아직 |
+| 투다리 | 공식 홈페이지: tudari.co.kr | 아직 |
+| 역전할머니맥주 | 공식 홈페이지: yeokjeonfnc.com | 아직 |
+| 생활맥주 | 공식 홈페이지: dailybeer.co.kr | 아직 |
+| ARITAUM | 공식 홈페이지: www.aritaum.com | 아직 |
+| JUNO HAIR | 공식 홈페이지: www.junohair.com | 아직 |
+| 알라딘 | 공식 홈페이지: www.aladin.co.kr (CI 내려받기) | 아직 |
+| 신협 | 공식 홈페이지: www.cu.co.kr (CI 내려받기) | 아직 |
+| 우체국 | 공식 홈페이지: www.koreapost.go.kr (디자인 표준 편람) | 아직 |

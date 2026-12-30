@@ -2,6 +2,7 @@
 // tint = 한 색으로 물들임, key = 비울 바탕색, bg·fg = 간판 바탕·글자색(없으면 BRANDS의 색), from = 가져온 곳
 // auto = 네모 바탕이 있는 그림(바탕색을 간판색으로 쓰고 비움), crop = 쓸 부분 [왼쪽, 위, 오른쪽, 아래] 0~1, disc = 둥글게 오림(반지름)
 const FB = "가게 공식 페이스북 페이지 그림: ";
+const HP = "공식 홈페이지: ";
 const SI = "simple-icons 16.42 (CC0)";
 export const LIST = [
   { id: "7-ELEVEN", src: "seven.svg", k: "m", from: "Wikimedia Commons: 7-Eleven logo 2021.svg" },
@@ -33,7 +34,7 @@ export const LIST = [
   { id: "baskin robbins", src: "배라=baskinrobbins.jpg", k: "m", auto: true, fg: "#ec1c8d", from: FB + "baskinrobbins" },
   { id: "DUNKIN'", src: "던킨=DunkinUS.jpg", k: "w", auto: true, from: FB + "DunkinUS" },
   { id: "Krispy Kreme", src: "크리스피=krispykreme.jpg", k: "w", auto: true, crop: [0, 0.05, 1, 0.445], from: FB + "krispykreme" },
-  { id: "LOTTERIA", src: "롯데리아.jpg", k: "m", auto: true, crop: [0.1, 0.1, 0.86, 0.72], fg: "#e60012", from: FB + "Lotteria" },
+  { id: "LOTTERIA", src: "롯데리아_BI.png", k: "w", bg: "#ffffff", from: HP + "www.lottegrs.com (BI 내려받기)" },
   { id: "MOM'S TOUCH", src: "맘스터치.jpg", k: "w", auto: true, from: FB + "momstouchmain" },
   { id: "SUBWAY", src: "써브=subway.kr.jpg", k: "w", auto: true, from: FB + "subway.kr" },
   { id: "No Brand Burger", src: "노브랜드=nobrandburger.jpg", k: "m", disc: 0.495, bg: "#ffffff", from: FB + "nobrandburger" },
@@ -104,4 +105,19 @@ export const LIST = [
   { id: "A TWOSOME PLACE", src: "A_Twosome_Place_square_logo.png", k: "w", auto: true, crop: [0.04, 0.4, 0.96, 0.6], from: "Wikimedia Commons: A Twosome Place square logo.png" },
   { id: "정관장", src: "정관장=kgcjungkwanjang.jpg", k: "m", auto: true, crop: [0.12, 0.0, 0.88, 0.97], from: FB + "kgcjungkwanjang" },
   { id: "crocs", src: "Crocs_wordmark.svg.png", k: "w", tint: "ffffff", from: "Wikimedia Commons: Crocs wordmark.svg" },
+  { id: "Angel-in-us", src: "엔제리너스.png", k: "w", bg: "#f4f3f1", from: HP + "www.lottegrs.com (BI 내려받기)" },
+  { id: "ISAAC", src: "이삭.svg", k: "w", bg: "#ffffff", from: HP + "www.isaac-toast.co.kr" },
+  { id: "FRANK BURGER", src: "프랭크버거.png", k: "w", bg: "#1b1b1b", from: HP + "frankburger.co.kr" },
+  { id: "둘둘치킨", src: "둘둘.png", k: "w", bg: "#ffffff", fg: "#1a1a1a", from: HP + "www.22chicken.co.kr" },
+  { id: "김가네", src: "김가네.png", k: "w", bg: "#ffffff", from: HP + "www.gimgane.co.kr" },
+  { id: "싸다김밥", src: "싸다김밥.svg", k: "w", bg: "#ffffff", from: HP + "ssadagb.com" },
+  { id: "새마을식당", src: "새마을식당.png", k: "w", bg: "#ffffff", fg: "#c3202c", from: HP + "www.theborn.co.kr" },
+  { id: "투다리", src: "투다리.png", k: "w", crop: [0, 0, 0.56, 1], bg: "#ffffff", fg: "#e5202a", from: HP + "tudari.co.kr" },
+  { id: "역전할머니맥주", src: "역전.webp", k: "w", bg: "#f7f3ea", fg: "#1f1a17", from: HP + "yeokjeonfnc.com" },
+  { id: "생활맥주", src: "생활맥주.svg", k: "w", key: "ffffff", bg: "#ffffff", fg: "#141414", from: HP + "dailybeer.co.kr" },
+  { id: "ARITAUM", src: "아리따움.png", k: "w", bg: "#ffffff", from: HP + "www.aritaum.com" },
+  { id: "JUNO HAIR", src: "준오헤어.png", k: "w", bg: "#ffffff", from: HP + "www.junohair.com" },
+  { id: "알라딘", src: "알라딘_kor.png", k: "w", key: "ffffff", bg: "#ffffff", from: HP + "www.aladin.co.kr (CI 내려받기)" },
+  { id: "신협", src: "신협.png", k: "w", bg: "#ffffff", from: HP + "www.cu.co.kr (CI 내려받기)" },
+  { id: "우체국", src: "우체국_심벌.png", k: "m", key: "ffffff", bg: "#ffffff", fg: "#161616", from: HP + "www.koreapost.go.kr (디자인 표준 편람)" },
 ];

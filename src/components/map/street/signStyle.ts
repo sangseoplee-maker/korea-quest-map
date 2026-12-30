@@ -197,8 +197,8 @@ const BRANDS: Brand[] = [
   [/^(mg)?새마을금고/, "MG새마을금고", "#0f5fae", "#ffffff", "", "dohyeon"],
   [/^(bnk)?부산은행/, "BNK부산은행", "#c8202a", "#ffffff", "", "dohyeon"],
   [/^제주은행/, "제주은행", "#0a46d8", "#ffffff", "", "dohyeon"],
-  [/^신협/, "신협", "#ffffff", "#1d5fae", "#1d5fae", "dohyeon"],
-  [/^우체국/, "우체국", "#ffffff", "#d8232a", "#d8232a", "dohyeon"],
+  [/^신협|^(?!극단).*신협$/, "신협", "#ffffff", "#1d5fae", "#1d5fae", "dohyeon"],
+  [/우체국$/, "우체국", "#ffffff", "#d8232a", "#d8232a", "dohyeon"],
   [/^온누리약국/, "온누리약국", "#0a7a4c", "#ffffff", "", "dohyeon"],
   [/^(다비치안경|davich)/, "DAVICH", "#ffffff", "#1d3f9a", "#e0752a", "poppins"],
   [/^(준오헤어|juno)/, "JUNO HAIR", "#ffffff", "#1a1a1a", "", "poppins"],
@@ -281,7 +281,7 @@ export function styleOf(n: SignName, lang: SignLang, craft: boolean): SignStyle 
     const g = logoOf(b[1]);
     if (g) {
       const word = g.k === "w", own = /[가-힣]/.test(b[1]);
-      return { main: word ? b[1] : own && lang !== "ko" ? n.t : b[1], sub: word && own && lang !== "ko" ? n.t : "", bg: g.bg ?? b[2], fg: g.fg ?? b[3], ac: b[4] || b[3], bar: false, font: own && lang !== "ko" ? (lang === "ja" ? "dela" : lang === "zh" ? "huangyou" : "poppins") : b[5], subFont: lang === "ja" ? "dela" : lang === "zh" ? "huangyou" : "poppins", form: 0, icon: "", logo: g };
+      return { main: word ? b[1] : own && lang !== "ko" ? n.t : b[1] === "우체국" ? ko : b[1], sub: word && own && lang !== "ko" ? n.t : "", bg: g.bg ?? b[2], fg: g.fg ?? b[3], ac: b[4] || b[3], bar: false, font: own && lang !== "ko" ? (lang === "ja" ? "dela" : lang === "zh" ? "huangyou" : "poppins") : b[5], subFont: lang === "ja" ? "dela" : lang === "zh" ? "huangyou" : "poppins", form: 0, icon: "", logo: g };
     }
     const ko2 = /[가-힣]/.test(b[1]) && lang !== "ko"; // 한글 간판인 체인: 화면 말을 크게
     return { main: ko2 ? n.t : b[1], sub: ko2 ? b[1] : "", bg: b[2], fg: b[3], ac: b[4] || b[3], bar: !!b[4], font: ko2 ? (lang === "en" ? "poppins" : lang === "ja" ? "dela" : "huangyou") : b[5], subFont: "dohyeon", form: b[6] ?? 0, icon: "" };
