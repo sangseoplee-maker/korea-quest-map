@@ -1,15 +1,15 @@
 {
- "at": "2026-12-29T23:59:10.008Z",
- "osm": "2884개 받음",
+ "at": "2026-12-30T00:27:43.582Z",
+ "osm": "2895개 받음",
  "translator": "없음 (저장된 번역만)",
- "kept": 2000,
+ "kept": 2014,
  "byArea": {
   "gyeongbok": 117,
   "jongno": 82,
   "myeongdong": 72,
   "dongdaemun": 81,
   "hongdae": 123,
-  "seongsu": 74,
+  "seongsu": 89,
   "jamsil": 59,
   "yeouido": 45,
   "yongsan": 67,
@@ -19,7 +19,7 @@
   "bukhansan": 29,
   "eunpyeong": 12,
   "banpo": 19,
-  "ttukseom": 22,
+  "ttukseom": 21,
   "mangwon": 56,
   "coex": 47,
   "haebangchon": 9,
@@ -94,21 +94,21 @@
  "dropped": {
   "chain": 842,
   "notCafe": 127,
-  "closed": 1,
+  "closed": 2,
   "dup": 3,
   "cap": 520
  },
  "translate": {
   "en": {
-   "waiting": 1052,
+   "waiting": 1061,
    "done": 0
   },
   "zh": {
-   "waiting": 1052,
+   "waiting": 1061,
    "done": 0
   },
   "ja": {
-   "waiting": 1052,
+   "waiting": 1061,
    "done": 0
   }
  },
@@ -202,18 +202,18 @@
    "블루보틀커피 / Blue Bottle Coffee",
    "할아버지공장 / Grandpa Factory",
    "커피냅로스터스 / Coffee Nap Roasters",
+   "코끼리베이글 / Kokkiri Bagel",
    "슈퍼말차 / Super Matcha",
    "한정선 / Hanjeongseon",
    "카페포제 / Cafe Poze",
    "도렐 / Dorrell",
    "아우프글렛 / Aufglet",
    "보마켓 서울숲점 / Bomarket Seoul Forest",
+   "프롤라 / Peurolla",
    "하프커피 로스터스성수점 / Half Coffee Roasters Seongsu",
    "옹근달 / Onggeundal",
    "라에비뉴 / Raebinyu",
-   "후피 / Hupi",
-   "하츠베이커리 / Hacheu Bakery",
-   "페로몬 / Pheromone"
+   "후피 / Hupi"
   ],
   "jamsil": [
    "진저베어 / Ginger Bear",
@@ -372,7 +372,6 @@
    "자양 / Jayang Cafe",
    "카페이르 / Cafe Ire",
    "라이프온마스 / Life on Mars",
-   "작은공간 / Small Space Cafe",
    "온더코너 / On the Corner",
    "카페율콩 / Cafe Yulkong",
    "생마차 / Saengmacha (Fresh Matcha)",
@@ -380,7 +379,8 @@
    "모서리에 커피집 / Corner Coffee House",
    "인큐즈미(Incuse Me) / Incuse Me",
    "노기믹카페 / No Gimmick Cafe",
-   "카페자양동 / Cafe Jayangdong"
+   "카페자양동 / Cafe Jayangdong",
+   "로이베이커리카페 / Roy Bakery Cafe"
   ],
   "mangwon": [
    "앤트러사이트 서교점 / Anthracite Coffee Seogyo",
@@ -1207,16 +1207,16 @@
   "got": 0,
   "rows": 878336,
   "bad": 0,
-  "food": 78467,
+  "food": 78654,
   "took": 8,
   "q": "202609"
  },
- "confirmed": 539,
+ "confirmed": 542,
  "picks": {
   "all": 963,
-  "osm": 64,
-  "already": 162,
-  "added": 174,
+  "osm": 66,
+  "already": 163,
+  "added": 176,
   "other": [
    "펠트 [백반/한정식]",
    "에이스포클럽 [요리 주점]",
@@ -1315,7 +1315,6 @@
    "카페스콘",
    "케이크숍",
    "무슈부부",
-   "어니언",
    "오르에르",
    "천상가옥",
    "밀도",
@@ -1323,17 +1322,15 @@
    "베통",
    "포배커피",
    "묘사서울",
-   "코끼리베이글",
    "이월로스터스",
    "텅플래닛",
    "그린랩",
    "재인",
    "보난자커피",
    "최가커피",
-   "에르제",
+   "에르제 ← 에르제Herge",
    "노티드",
    "센터커피",
-   "프롤라",
    "브레디포스트",
    "소금집델리",
    "르타오",
@@ -1344,8 +1341,6 @@
    "봉땅",
    "비사이드그라운드",
    "비파티세리",
-   "스탠다드브레드",
-   "ETF베이커리",
    "뷰클런즈",
    "가배도",
    "마치래빗",
@@ -1862,10 +1857,10 @@
   ],
   "at": [
    "연남허니밀크 at-36549cc5 번지 차이 0",
-   "스탠다드브레드 지도 밖 37.541645,127.061136",
+   "스탠다드브레드 at-586e06c1 번지 차이 0",
    "하츠베이커리 at-5807d2c7 번지 차이 0",
    "페로몬 at-d2bb3f1b 번지 차이 0",
-   "ETF베이커리 지도 밖 37.54015,127.059924",
+   "ETF베이커리 at-347aa55d 번지 차이 0",
    "오도넛 at-878ebea5 번지 차이 0"
   ]
  },
@@ -2610,17 +2605,20 @@
   "블루보틀커피",
   "할아버지공장",
   "커피냅로스터스",
+  "코끼리베이글",
   "슈퍼말차",
   "한정선",
   "카페포제",
   "도렐",
   "아우프글렛",
   "보마켓 서울숲점",
+  "프롤라",
   "하프커피 로스터스성수점",
   "옹근달",
   "라에비뉴",
   "후피",
   "하츠베이커리",
+  "ETF베이커리",
   "진저베어",
   "몽슈슈 현대백화점천호점",
   "라라브레드",
@@ -2931,11 +2929,15 @@
   "연남동구슬아이스크림",
   "도쿄빙수",
   "버터링링 케이크",
+  "러프러프(RUFRUF)",
+  "Horno 오르노성수점",
   "호랑도",
   "자연도소금빵",
   "샹도르",
   "본 노엘",
+  "니커버커베이글성수",
   "오로라 베이커리 카페",
+  "피디삐(PDBB)",
   "투데이즈위켄드",
   "당도 젤라또",
   "민트초코월드",
@@ -3527,8 +3529,8 @@
   "서우봉떡집"
  ],
  "lines": {
-  "cafe": 1312,
-  "bakery": 421,
+  "cafe": 1321,
+  "bakery": 426,
   "dessert": 267
  }
 }
