@@ -334,6 +334,7 @@ export function plantWoods(f: StreetField, cx: number, cz: number, heightAt: (x:
 export function placeShops(f: StreetField, shops: ShopSpot[], acs: AcSpot[], heightAt: (x: number, z: number) => number, y0: number, props: Spots) {
   for (const a of acs) props.add({ k: "s_ac", x: a.x + a.nx * 0.27, y: a.y, z: a.z + a.nz * 0.27, ry: Math.atan2(a.nx, a.nz), s: 1, a: [0, 0, 0, 0], t: [1, 1, 1] });
   for (const o of shops) {
+    if (o.big) continue;
     const h = (j: number) => hash(Math.floor(o.seed * 1e6) + j * 211);
     const ry = Math.atan2(o.nx, o.nz), ux = o.nz, uz = -o.nx;
     const place = (k: string, along: number, out: number, extra: Partial<Item> = {}) => {

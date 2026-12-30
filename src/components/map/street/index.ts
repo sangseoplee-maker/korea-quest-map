@@ -49,6 +49,7 @@ import { buildPonds, POND, pondMaterial, type Pond } from "./pond";
 import { StreetPost } from "./post";
 import { replant, type Replant } from "./modelTrees";
 import { awningMaterial, buildSigns, signAtlas, signMaterial } from "./signs";
+import { bindNames, buildNames, fetchNames, signLang } from "./names";
 import { StreetSky } from "./sky";
 import { BODY, DROP as FALL, Solid, type SolidKind } from "./solid";
 import { buildPalaceWalls, buildWires, palaceWallMaterial } from "./walls";
@@ -146,6 +147,9 @@ const streamOver = (c: CgStream): Over => ({
   sunk: (x, z) => (c.floorY(x, z) !== null || c.inside(x, z, 3.4)) && !c.under(x, z),
 });
 
+/** 이름 간판을 한꺼번에 그리는 칸 (m)과 그려 두는 거리 */
+const BOARD = 56, BOARD_FAR = 165;
+
 export class StreetWorld {
   readonly scene = new THREE.Scene();
   readonly field: StreetField;
@@ -157,6 +161,8 @@ export class StreetWorld {
   private post: StreetPost;
   /** 강원·제주: 모래·바위·바다 빛 (다른 곳은 null) */
   private look: CoastLook | null = null;
+  private lang = signLang();
+  private gone = false;
   private mats: ReturnType<StreetWorld["makeMats"]>;
   private jobs: { d: number; run: () => void }[] = [];
   private jobsAt = new THREE.Vector2(1e9, 0);
@@ -195,8 +201,8 @@ export class StreetWorld {
     const lanes = Lanes.make(h.data, h.origin, h.hw, h.hd);
     const got = loadAssets(an, isRural(h.area), h.step);
     if (h.me) Human.warm(h.me, an);
-    const [a, ring, goods] = await Promise.all([got, fetchRing(h.area.id), lanes ? loadMarket(an, small || !!h.low, got.then((q) => q.kit)).catch(() => null) : null]);
-    return alive() ? new StreetWorld(h, a, ring, goods && lanes, goods) : null;
+    const [a, ring, names, goods] = await Promise.all([got, fetchRing(h.area.id), fetchNames(h.area.id), lanes ? loadMarket(an, small || !!h.low, got.then((q) => q.kit)).catch(() => null) : null]);
+    return alive() ? new StreetWorld(h, a, ring, goods && lanes, goods, names) : null;
   }
 
   private makeMats(a: Assets) {
@@ -211,7 +217,7 @@ export class StreetWorld {
       hanok: hanokMaterial(a),
       roof: roofMaterial(),
       wall: palaceWallMaterial(a),
-      sign: signMaterial(signAtlas(Math.min(8, this.h.renderer.capabilities.getMaxAnisotropy()), this.h.area.id)),
+      sign: signMaterial(signAtlas(Math.min(8, this.h.renderer.capabilities.getMaxAnisotropy()), this.h.area.id, this.lang)),
       awn: awningMaterial(),
       pond: pondMaterial(),
       crowd: crowdMaterial(a),
@@ -229,6 +235,7 @@ export class StreetWorld {
     ring: RingData | null,
     lanes: Lanes | null,
     goods: MarketAssets | null,
+    names: Awaited<ReturnType<typeof fetchNames>>,
   ) {
     if (lanes) this.h = h = { ...h, data: lanes.data };
     this.heaven = { top: (x, z) => this.top(x, z), ceil: 0, hw: h.hw - 3, hd: h.hd - 3, site: (x, z, y) => this.landing(x, z, y) };
@@ -265,6 +272,7 @@ export class StreetWorld {
       lanes,
       palace: this.firm ? { yards: yardsOf(this.halls), pads: [...palacePads(h.landmarks, this.halls), ...court.pads], courts: court.walls, shrine: court.shrine } : undefined,
     }));
+    bindNames(f, names, this.lang, (x, z) => f.cleared(x, z) || !!lanes?.inside(x, z, 0.5));
     this.H = (x, z) => f.level(x, z);
     // 궁궐 담 (부딪힘·바닥 때를 함께 셈하도록 가장 먼저)
     this.raise(buildPalaceWalls(f, this.H, Y0, this.mats.wall, this.firm ? (x, z) => cleared(x, z, GATE) || inGate(h.landmarks, x, z) : h.cleared, court.walls));
@@ -367,6 +375,17 @@ export class StreetWorld {
       if (!t) tiles.set(key, (t = { w: [], k: [], x: (Math.floor(cx / T) + 0.5) * T, z: (Math.floor(cz / T) + 0.5) * T }));
       (hk ? t.k : t.w).push(i);
     });
+    const phone = Math.min(screen.width, screen.height) < 700, aniso = Math.min(8, h.renderer.capabilities.getMaxAnisotropy());
+    /** 실제 이름 간판 */
+    this.hang = (l) => buildNames(l, this.lang, { small: phone, aniso });
+    const hang = (shops: ShopSpot[]) => {
+      for (const s of shops) {
+        if (!s.name) continue;
+        const i = Math.floor(s.x / BOARD), j = Math.floor(s.z / BOARD), k = `${i},${j}`, c = this.boards.get(k);
+        if (!c) this.boards.set(k, { x: (i + 0.5) * BOARD, z: (j + 0.5) * BOARD, l: [s], n: 0, o: null, busy: false });
+        else c.l.push(s);
+      }
+    };
     const walls = (ids: number[], tx: number, tz: number) => {
       const shops: ShopSpot[] = [], acs: AcSpot[] = [];
       const m = buildWalls(f, ids, this.H, Y0, mats.facade, shops, acs);
@@ -378,6 +397,7 @@ export class StreetWorld {
         this.scene.add(o);
         this.small.push({ o, x: tx, z: tz, d: 230 });
       }
+      hang(own(shops));
       placeShops(f, own(shops), own(acs), this.H, Y0, this.placed.props);
     };
     for (const t of tiles.values()) {
@@ -388,10 +408,42 @@ export class StreetWorld {
         });
       if (t.k.length)
         job(t.x, t.z, () => {
-          const { mesh, rest } = buildHanok(f, t.k, this.H, Y0, mats.hanok);
+          const { mesh, rest, signs } = buildHanok(f, t.k, this.H, Y0, mats.hanok);
           this.raise(mesh);
+          hang(signs);
           if (rest.length) walls(rest, t.x, t.z);
         });
+    }
+  }
+  /** 실제 가게 이름 간판: 글자 그림이 커서 걷는 곳 둘레만 그려 두고 멀어지면 비움 */
+  private boards = new Map<string, { x: number; z: number; l: ShopSpot[]; n: number; o: THREE.InstancedMesh | null; busy: boolean }>();
+  private hang: (l: ShopSpot[]) => Promise<THREE.InstancedMesh | null> = async () => null;
+  private nameBoards(x: number, z: number, many: number) {
+    let next: { d: number; c: { l: ShopSpot[]; n: number; o: THREE.InstancedMesh | null; busy: boolean } }[] = [];
+    for (const c of this.boards.values()) {
+      const d = Math.hypot(c.x - x, c.z - z);
+      if (d > BOARD_FAR + 60 && c.o) {
+        this.scene.remove(c.o);
+        c.o.userData.free();
+        c.o = null;
+        c.n = 0;
+      } else if (d < BOARD_FAR && !c.busy && c.n !== c.l.length) next.push({ d, c }); // 새로 지은 집이 더해졌으면 다시
+    }
+    next = next.sort((p, q) => p.d - q.d).slice(0, many);
+    for (const { c } of next) {
+      c.busy = true;
+      const n = c.l.length;
+      void this.hang(c.l.slice()).then((o) => {
+        c.busy = false;
+        c.n = n;
+        if (this.gone) return void o?.userData.free();
+        if (c.o) {
+          this.scene.remove(c.o);
+          c.o.userData.free();
+        }
+        c.o = o;
+        if (o) this.scene.add(o);
+      });
     }
   }
   /** 둘레 150m 안은 촘촘한 땅 (한 번에 몇 칸씩), 멀어지면 버림 */
@@ -1564,6 +1616,7 @@ export class StreetWorld {
     this.stand.z = p.z;
     this.fences(p.x, p.z, 3);
     if (alt < 45 || F?.mode === "land") this.nearGround(p.x, p.z, this.hurry ? 40 : 4); // 높이 뜨면 촘촘한 땅은 안 보임
+    if (alt < 60) this.nameBoards(p.x, p.z, this.hurry ? 4 : 1);
     this.work(p.x, p.z, this.hurry ? 60 : this.t0 < 1 ? 14 : F ? 7 : 4);
     if (!this.far) this.bakeTrees();
     if (Math.hypot(this.propsAt.x - p.x, this.propsAt.y - p.z) > 7 + alt * 0.12 + rush * 0.3 || (this.jobs.length && this.built.walls !== this.lastWalls)) {
@@ -1721,6 +1774,7 @@ export class StreetWorld {
   }
 
   dispose() {
+    this.gone = true;
     this.exit();
     this.meGen++;
     this.coupons.dispose();
@@ -1740,6 +1794,7 @@ export class StreetWorld {
     this.scene.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
+      (m.userData.free as (() => void) | undefined)?.();
       m.geometry.dispose();
       if ((m as unknown as THREE.InstancedMesh).isInstancedMesh) (m as unknown as THREE.InstancedMesh).dispose();
     });

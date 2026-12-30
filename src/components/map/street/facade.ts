@@ -9,6 +9,7 @@ import { W, WALL_SIZE, type Assets } from "./assets";
 import { hash, type StreetField } from "./field";
 import { streetMaterial } from "./lit";
 import type { StreetZone } from "./zones";
+import { giveNames, type SignName } from "./names";
 
 export function facadeMaterial(a: Assets) {
   return streetMaterial({
@@ -172,6 +173,12 @@ export interface ShopSpot {
   tall: boolean; // 2층 이상 (돌출 간판 자리)
   craft: boolean;
   H: number;
+  /** 큰 건물 로비 층·한옥 처마 밑: 실제 이름이 있을 때만 간판을 걺 */
+  big?: boolean;
+  low?: boolean;
+  name?: SignName;
+  /** 위층 가게 (옆으로 내건 세로 간판) */
+  up?: SignName[];
 }
 export interface AcSpot {
   x: number;
@@ -286,7 +293,7 @@ export function buildWalls(f: StreetField, ids: number[], heightAt: (x: number, 
   const pos: number[] = [], nor: number[] = [], U: number[] = [], Gm: number[] = [], S: number[] = [], T: number[] = [], V: number[] = [], idx: number[] = [];
   const r = new Float64Array(4);
   for (const i of ids) {
-    const b = f.data.b[i];
+    const b = f.data.b[i], names = f.named.get(i), spots: ShopSpot[] = [];
     const pitched = f.pitch.has(i), H0 = Math.max(pitched ? 2.3 : 3.4, b[0]);
     let area = 0, cx = 0, cz = 0;
     const n = (b.length - 2) / 2;
@@ -330,9 +337,9 @@ export function buildWalls(f: StreetField, ids: number[], heightAt: (x: number, 
       const face = !shut && L > 3 && (r[0] < 13 || r[1] < 5);
       const big = st.shop === 8;
       const lively = zn.craft || zn.look === "market" || (zn.look === "young" && zn.nocar);
-      const pk = !!st.pilotis && face && r[0] > 9 && hash(i * 37 + 9) < 0.5; // 빌라 1층 주차 필로티
+      const pk = !names && !!st.pilotis && face && r[0] > 9 && hash(i * 37 + 9) < 0.5; // 빌라 1층 주차 필로티
       const rise = f.opt.plain ? 0 : y0 + heightAt(mx + nx, mz + nz) - g0; // 비탈: 이 벽 앞 땅이 1층 바닥보다 얼마나 높은가
-      const shop = !pk && face && rise > -0.6 && rise < 0.45 && !st.apt && (big || H0 < 60) && st.win !== 8 && (lively || (r[0] < 13 && zn.look !== "choga") || hash(i * 31 + 1) < (zn.look === "villa" ? (zn.id === "home" ? 0.2 : 0.5) : zn.look === "pastel" || zn.look === "white" ? 0.24 : zn.look === "jeju" || zn.look === "village" ? (pitched ? 0.12 : 0.42) : zn.look === "choga" ? 0.1 : 0.62));
+      const shop = !pk && face && rise > -0.6 && rise < 0.45 && !st.apt && (big || H0 < 60) && (st.win !== 8 || !!names) && (!!names || lively || (r[0] < 13 && zn.look !== "choga") || hash(i * 31 + 1) < (zn.look === "villa" ? (zn.id === "home" ? 0.2 : 0.5) : zn.look === "pastel" || zn.look === "white" ? 0.24 : zn.look === "jeju" || zn.look === "village" ? (pitched ? 0.12 : 0.42) : zn.look === "choga" ? 0.1 : 0.62));
       const flag = pk ? 2 : shop || (st.apt && big && face) ? (big ? 4 : 1) : 0;
       const blind = st.apt && L < mL * 0.42 && L < 16;
       const v0 = pos.length / 3;
@@ -351,11 +358,11 @@ export function buildWalls(f: StreetField, ids: number[], heightAt: (x: number, 
           V.push(0.5 * (top ? s1 : s0) + (top ? 0.5 * s1 : 0.5 * s0));
         }
       idx.push(v0, v0 + 2, v0 + 1, v0 + 1, v0 + 2, v0 + 3);
-      if (flag === 1)
+      if (flag === 1 || (flag === 4 && names))
         for (let q = 0; q < ns; q++) {
           const t = (q + 0.5) / ns;
           const x = P[0][0] + (P[1][0] - P[0][0]) * t, z = P[0][1] + (P[1][1] - P[0][1]) * t;
-          shops.push({ x, z, y: g0 + gh - 0.62, nx, nz, w: L / ns, seed: hash(i * 97 + k * 13 + q), tall: H0 > 7, craft: zn.craft, H: H0 });
+          spots.push({ x, z, y: g0 + gh - (big ? 0.95 : 0.62), nx, nz, w: L / ns, seed: hash(i * 97 + k * 13 + q), tall: H0 > 7, craft: zn.craft, H: H0, ...(big ? { big } : {}) });
         }
       if (!shop && !shut && H0 > 6 && H0 < 30 && L > 4 && r[1] < 9 && !big && !st.apt) {
         const m = Math.min(3, Math.floor(L / 5));
@@ -367,6 +374,8 @@ export function buildWalls(f: StreetField, ids: number[], heightAt: (x: number, 
         }
       }
     }
+    if (names) giveNames(spots, names);
+    for (const s of spots) if (s.name || !s.big) shops.push(s);
   }
   if (!idx.length) return null;
   const g = new THREE.BufferGeometry();

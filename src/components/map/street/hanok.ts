@@ -7,6 +7,8 @@ import * as THREE from "three";
 import { W, type Assets } from "./assets";
 import { hash, type StreetField } from "./field";
 import { BACK, LEAF, palOf, PLINTH, POST, unitsOf, wallBox } from "./gates";
+import type { ShopSpot } from "./facade";
+import { giveNames } from "./names";
 import { streetMaterial } from "./lit";
 
 /** 기와골: p.x 처마 방향 m, p.y 비탈 방향 m → c 색, r 볼록함, sl 옆 기울기 */
@@ -179,9 +181,11 @@ varying vec4 vU; flat varying vec4 vT; varying vec3 vT3;${TILE}`,
 }
 
 /** 한옥 무리 → 메시 하나. 채로 나누지 못한 건물 번호는 rest로 돌려줌 */
+const RD = new Float64Array(4);
 export function buildHanok(f: StreetField, ids: number[], heightAt: (x: number, z: number) => number, gy: number, mat: THREE.Material) {
   const pos: number[] = [], nor: number[] = [], U: number[] = [], Tt: number[] = [], idx: number[] = [];
   const rest: number[] = [];
+  const signs: ShopSpot[] = [];
   for (const i of ids) {
     const b = f.data.b[i];
     const her = f.heritage(b), units = unitsOf(b, her && !!f.opt.palace);
@@ -189,6 +193,8 @@ export function buildHanok(f: StreetField, ids: number[], heightAt: (x: number, 
       rest.push(i);
       continue;
     }
+    const names = her ? undefined : f.named.get(i);
+    let front: { s: number; spots: ShopSpot[] } | null = null; // 길에 가장 가까운 벽
     units.forEach((un, k) => {
       const sd = hash(i * 17 + k * 5 + 1);
       const pal = her ? palOf(un) : 0, tone = pal && f.plainRed(un.cx, un.cz) ? pal + 3 : pal;
@@ -202,6 +208,19 @@ export function buildHanok(f: StreetField, ids: number[], heightAt: (x: number, 
       const rise = Math.min(pal ? 4.6 : 2.5, 0.5 * ce + 0.12);
       const gable = a / c > 2.1 || c < 1.6;
       const vg = gable ? 0 : 0.52;
+      if (names)
+        for (const [lx, lz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+          const nx = lx * cs - lz * sn, nz = lx * sn + lz * cs, d = lx ? a : c, L = 2 * (lx ? c : a), mx = un.cx + nx * d, mz = un.cz + nz * d;
+          if (L < 2 || f.building(mx + nx * 1.1, mz + nz * 1.1) >= 0) continue;
+          f.roads(mx + nx * 1.5, mz + nz * 1.5, RD);
+          const s = Math.min(RD[0], RD[1]) - Math.min(L, 8) * 0.3;
+          if (front && s >= front.s) continue;
+          const m = Math.max(1, Math.floor(L / 3));
+          front = { s, spots: Array.from({ length: m }, (_, q) => {
+            const t = ((q + 0.5) / m - 0.5) * L;
+            return { x: mx + nz * t, z: mz - nx * t, y: g0 + H - 0.78, nx, nz, w: L / m, seed: hash(i * 53 + k * 7 + q), tall: false, craft: true, H, low: true };
+          }) };
+        }
       const yE = g0 + H - 0.16;
       const sky = (lx: number, lz: number) => 0.3 + 0.7 * f.sky(un.cx + lx * cs - lz * sn, un.cz + lx * sn + lz * cs, 1.5);
       const vtx = (lx: number, y: number, lz: number, n: [number, number, number], u: number, v: number, kd: number, ao: number, L = 0) => {
@@ -446,8 +465,12 @@ export function buildHanok(f: StreetField, ids: number[], heightAt: (x: number, 
           if (!gable) bar([vg, 0.3, 0.12, 0.01].map((v) => P(sx * 0.995, v, sz)), 0.1, pal ? 0.32 : 0.2);
         }
     });
+    if (names && front) {
+      giveNames((front as { spots: ShopSpot[] }).spots, names);
+      signs.push(...(front as { spots: ShopSpot[] }).spots.filter((s) => s.name));
+    }
   }
-  if (!idx.length) return { mesh: null, rest };
+  if (!idx.length) return { mesh: null, rest, signs };
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("normal", new THREE.Int8BufferAttribute(new Int8Array(nor.map((v) => Math.round(v * 127))), 3, true));
@@ -458,5 +481,5 @@ export function buildHanok(f: StreetField, ids: number[], heightAt: (x: number, 
   const m = new THREE.Mesh(g, mat);
   m.castShadow = m.receiveShadow = true;
   m.matrixAutoUpdate = false;
-  return { mesh: m, rest };
+  return { mesh: m, rest, signs };
 }

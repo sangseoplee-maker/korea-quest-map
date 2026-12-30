@@ -253,7 +253,7 @@ export async function downloadArea(id: string, onProgress?: (p: DlProgress) => v
   } catch {
     /* 관광지 없이도 지도는 됨 */
   }
-  const rest = [`/areas/ring/${id}.json`, ...detailIds.map((x) => `/details/${x}.json`)];
+  const rest = [`/areas/ring/${id}.json`, `/signs/${id}.json`, ...detailIds.map((x) => `/details/${x}.json`)];
   const shared = man.shared ? [] : SHARED_FILES;
   const all = [...rest, ...shared];
   let done = 0;
@@ -307,7 +307,7 @@ export async function removeArea(id: string): Promise<void> {
       /* 무시 */
     }
   }
-  const drop = [`/areas/${id}.json`, `/areas/ring/${id}.json`, `/places/${id}.json`, ...mine.filter((k) => !keep.has(k))];
+  const drop = [`/areas/${id}.json`, `/areas/ring/${id}.json`, `/signs/${id}.json`, `/places/${id}.json`, ...mine.filter((k) => !keep.has(k))];
   if (!Object.keys(m.areas).length) {
     drop.push(...SHARED_FILES);
     delete m.shared;

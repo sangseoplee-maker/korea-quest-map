@@ -1,13 +1,138 @@
-/** 간판: 지어낸 가게 이름을 기기 글꼴로 한 장에 그려 두고(실제 상표 아님) 상자 간판마다 한 칸씩 씀 */
+/**
+ * 간판. 실제 가게 이름은 names.ts가 걸고, 여기는 이름을 모르는 자리에 거는 업종 낱말 간판(카페·약국·칼국수 …)과 차양.
+ * 실제 이름과 섞이므로 그럴듯한 상호를 지어내지 말 것. 화면 말로 적음(한국어 밖에서는 한글을 작게 곁들임).
+ */
 import * as THREE from "three";
 import { hash } from "./field";
 import { streetMaterial } from "./lit";
 import type { ShopSpot } from "./facade";
+import type { SignLang } from "./names";
 
-const CITY = ["온기커피", "달보드레 카페", "모퉁이 빵집", "소담만두", "하루국수", "솔내음 한식", "누리편의점", "별마루 서점", "푸른약국", "늘봄안경", "구름분식", "바른치과", "도담 문구", "참숯골", "이음 미용실", "느린우체통", "담소 식당", "새벽꽃집", "두레 부동산", "해오름 세탁", "바삭 돈까스", "다락방 책방", "옥상달빛", "정다운 순대국", "맑은 한의원", "오롯이 커피", "길모퉁이 피자", "우리동네 과일"];
-const CRAFT = ["달빛찻집", "한지공방 결", "여백 갤러리", "꽃담 도자기", "청자랑", "바람개비 공예", "다온 한복", "붓과 먹", "소반 전통찻집", "나비 매듭", "고운 부채", "옹기종기", "모시와 삼베", "은은 공방", "해달 화랑", "마당국시", "오래된 서랍", "사랑채 다과", "풍경소리", "가온 필방"];
-const EN = ["COFFEE & TEA", "BAKERY", "SINCE 1987", "HANDMADE", "KOREAN FOOD", "GALLERY", "OPEN", "CRAFT SHOP", "BOOKS", "TEA HOUSE"];
-const EN2 = ["SINCE 1987", "HANDMADE", "OPEN", "CRAFT SHOP", "INSADONG", "SEOUL"];
+/** 업종 낱말: 한국어|영어|중국어|일본어 */
+const WORDS: Record<string, string> = Object.fromEntries(
+  `카페|Cafe|咖啡馆|カフェ
+커피|Coffee|咖啡|コーヒー
+베이커리|Bakery|面包房|ベーカリー
+빵집|Bakery|面包店|パン屋
+디저트|Desserts|甜品|スイーツ
+빙수|Shaved Ice|刨冰|かき氷
+아이스크림|Ice Cream|冰淇淋|アイスクリーム
+브런치|Brunch|早午餐|ブランチ
+샐러드|Salad|沙拉|サラダ
+주스|Fresh Juice|鲜榨果汁|ジュース
+한식|Korean Food|韩餐|韓国料理
+백반|Korean Set Meal|家常套餐|定食
+국밥|Gukbap|汤饭|クッパ
+국수|Noodles|面条|ククス
+칼국수|Kalguksu|刀削面|カルグクス
+냉면|Naengmyeon|冷面|冷麺
+막국수|Makguksu|荞麦面|マッククス
+만두|Dumplings|饺子|マンドゥ
+분식|Snack Bar|小吃店|軽食
+떡볶이|Tteokbokki|炒年糕|トッポッキ
+김밥|Gimbap|紫菜包饭|キンパ
+순대|Sundae|血肠|スンデ
+비빔밥|Bibimbap|拌饭|ビビンバ
+불고기|Bulgogi|烤肉|プルコギ
+갈비|Galbi|排骨|カルビ
+삼겹살|Samgyeopsal|五花肉|サムギョプサル
+숯불구이|Charcoal BBQ|炭火烤肉|炭火焼き
+흑돼지|Black Pork|黑猪肉|黒豚
+치킨|Fried Chicken|炸鸡|チキン
+호프|Beer Pub|啤酒屋|ビアホール
+포차|Pojangmacha|大排档|屋台居酒屋
+족발|Jokbal|猪蹄|チョッパル
+감자탕|Gamjatang|土豆脊骨汤|カムジャタン
+해장국|Haejangguk|醒酒汤|ヘジャンクク
+찌개|Stew|炖汤|チゲ
+두부|Tofu|豆腐|豆腐料理
+생선구이|Grilled Fish|烤鱼|焼き魚
+횟집|Raw Fish|生鱼片|刺身
+해산물|Seafood|海鲜|海鮮
+조개구이|Grilled Clams|烤贝|貝焼き
+물회|Mulhoe|冷汤生鱼片|ムルフェ
+전복죽|Abalone Porridge|鲍鱼粥|アワビ粥
+갈치조림|Braised Hairtail|炖带鱼|太刀魚煮
+돼지국밥|Dwaeji Gukbap|猪肉汤饭|デジクッパ
+밀면|Milmyeon|小麦冷面|ミルミョン
+중화요리|Chinese Food|中华料理|中華料理
+초밥|Sushi|寿司|寿司
+라멘|Ramen|拉面|ラーメン
+돈가스|Tonkatsu|炸猪排|とんかつ
+피자|Pizza|披萨|ピザ
+파스타|Pasta|意面|パスタ
+햄버거|Burgers|汉堡|ハンバーガー
+와인|Wine|葡萄酒|ワイン
+산채비빔밥|Mountain Greens Bibimbap|山菜拌饭|山菜ビビンバ
+막걸리|Makgeolli|米酒|マッコリ
+편의점|Convenience Store|便利店|コンビニ
+마트|Mart|超市|マート
+약국|Pharmacy|药店|薬局
+안경|Optician|眼镜店|メガネ
+치과|Dental Clinic|牙科|歯科
+한의원|Korean Medicine|韩医院|韓医院
+의원|Clinic|诊所|医院
+피부과|Dermatology|皮肤科|皮膚科
+미용실|Hair Salon|美发店|美容室
+네일|Nail|美甲|ネイル
+세탁|Laundry|洗衣店|クリーニング
+부동산|Real Estate|房产中介|不動産
+학원|Academy|补习班|塾
+태권도|Taekwondo|跆拳道|テコンドー
+필라테스|Pilates|普拉提|ピラティス
+철물|Hardware|五金店|金物店
+문구|Stationery|文具店|文具
+책방|Bookshop|书店|本屋
+꽃집|Florist|花店|花屋
+과일|Fruit|水果|果物
+정육점|Butcher|肉铺|精肉店
+반찬|Side Dishes|小菜店|おかず屋
+떡집|Rice Cakes|年糕店|餅屋
+건어물|Dried Seafood|干海产|乾物
+화장품|Cosmetics|化妆品|化粧品
+옷가게|Clothing|服装店|洋服
+신발|Shoes|鞋店|靴
+가방|Bags|箱包|バッグ
+모자|Hats|帽子|帽子
+원단|Fabric|布料|生地
+구두|Handmade Shoes|皮鞋|革靴
+가죽공방|Leather Craft|皮革工坊|革工房
+쥬얼리|Jewelry|珠宝|ジュエリー
+소품샵|Gift Shop|杂货店|雑貨店
+기념품|Souvenirs|纪念品|お土産
+환전|Money Exchange|货币兑换|両替
+인쇄|Printing|印刷|印刷
+사진관|Photo Studio|照相馆|写真館
+노래방|Karaoke|练歌房|カラオケ
+오락실|Arcade|游戏厅|ゲームセンター
+방탈출|Escape Room|密室逃脱|脱出ゲーム
+갤러리|Gallery|画廊|ギャラリー
+공방|Workshop|工坊|工房
+편집숍|Select Shop|买手店|セレクトショップ
+게스트하우스|Guesthouse|民宿|ゲストハウス
+호텔|Hotel|酒店|ホテル
+펜션|Pension|度假屋|ペンション
+렌터카|Car Rental|租车|レンタカー
+스쿠터 대여|Scooter Rental|摩托车租赁|スクーターレンタル
+서핑스쿨|Surf School|冲浪学校|サーフスクール
+튜브 대여|Tube Rental|泳圈租赁|浮き輪レンタル
+등산용품|Hiking Gear|登山用品|登山用品
+감귤|Tangerines|柑橘|みかん
+오메기떡|Omegi Tteok|黍米年糕|オメギ餅
+건어물 직판|Seafood Direct|海产直销|海産物直売
+전통찻집|Tea House|传统茶馆|伝統茶屋
+공예품|Crafts|工艺品|工芸品
+도자기|Ceramics|陶瓷|陶磁器
+한지|Hanji Paper|韩纸|韓紙
+한복 대여|Hanbok Rental|韩服租赁|韓服レンタル
+붓·먹|Brushes & Ink|笔墨|筆・墨
+부채|Hand Fans|扇子|扇子
+고미술|Antiques|古董|骨董品
+화랑|Art Gallery|画廊|画廊
+다과|Tea & Sweets|茶点|茶菓子`.split("\n").map((l) => [l.split("|")[0], l]),
+);
+const CITY = "카페 커피 빵집 만두 국수 한식 편의점 책방 약국 안경 분식 치과 문구 숯불구이 미용실 사진관 백반 꽃집 부동산 세탁 돈가스 한의원 순대 피자 과일 디저트 호프 화장품".split(" ");
+const CRAFT = ["전통찻집", "한지", "갤러리", "도자기", "공예품", "한복 대여", "붓·먹", "다과", "부채", "고미술", "화랑", "공방", "기념품", "국수"];
 // [바탕, 글자]
 const PAL: [string, string][] = [["#1d2124", "#f4f0e6"], ["#f3efe4", "#2a2522"], ["#7a2b22", "#f7ecd6"], ["#1f3f34", "#f0e6c8"], ["#22395a", "#ffffff"], ["#d9a52b", "#241c12"], ["#ffffff", "#c22f24"], ["#3a3430", "#e8c98a"], ["#e9e4d8", "#1f5a46"], ["#b7452c", "#ffffff"]];
 const CPAL: [string, string][] = [["#4a3324", "#f3e7cc"], ["#efe6d2", "#33261c"], ["#2a241f", "#e9d7a8"], ["#5c4030", "#fbf2dd"], ["#e6dcc6", "#6b2a20"], ["#39453c", "#efe5cb"]];
@@ -15,24 +140,24 @@ const FONT = '"Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui,
 const SERIF = '"Apple Myungjo", "Noto Serif KR", "Nanum Myeongjo", Batang, "Apple SD Gothic Neo", serif';
 
 /**
- * 동네마다 다른 가게 이름 (모두 지어낸 이름). 지역 이름 → 묶음, 묶음에서 섞어 뽑음.
+ * 동네마다 흔한 업종. 지역 이름 → 묶음, 묶음에서 섞어 뽑음.
  */
 const POOL: Record<string, string[]> = {
-  young: ["네컷사진 찰칵", "코인노래방 별", "타로 달빛", "빈티지 서랍", "소품샵 콩콩", "마라탕 홍홍", "탕후루 반짝", "버블티 몽글", "떡볶이 연구소", "수제버거 두툼", "라멘 온", "이자카야 밤결", "포차 달밤", "안경점 또렷", "헤어 살롱 결", "방탈출 열쇠", "보드게임 주사위", "크로플 바삭", "치킨 공방", "곱창 이야기"],
-  tour: ["K-뷰티 마루", "화장품 물빛", "면세 기념품", "환전 EXCHANGE", "명품 칼국수", "인삼·홍삼 가게", "김 선물세트", "양말 천국", "캐리어 백화점", "길거리 토스트", "비빔밥 한상", "삼계탕 마당", "숯불갈비 정원", "한류 굿즈", "호텔 다온", "면옥 하늘"],
-  market: ["할매 빈대떡", "꼬마김밥 순이네", "만물상회", "은혜 수예", "삼거리 방앗간", "시장 손칼국수", "족발 골목집", "건어물 큰손", "그릇도매 한빛", "이불나라 포근", "청과 싱싱", "정육 한우마을", "반찬 엄마손", "떡집 보름달", "모자 도매", "원단 금실"],
-  gangnam: ["편집숍 여백", "피부과 맑음", "성형외과 라인", "쥬얼리 온빛", "플라워 살롱", "브런치 테라스", "와인바 저녁", "오마카세 결", "필라테스 숨", "갤러리 흰벽", "향수 공방", "가죽 공방 손", "디저트 바 설탕", "커피 로스터 재", "네일 살롱 톡", "부티크 하루"],
-  brick: ["수제화 구두골", "가죽시장 한일", "공장 커피", "로스터리 굴뚝", "베이커리 밀밭", "팝업 스토어", "철공소 옆 카페", "인쇄소 책방", "디자인 창고", "플랜트 숍 초록", "수제맥주 톱니", "감자탕 큰솥", "편집숍 붉은벽", "목공방 나이테"],
-  office: ["직장인 백반", "김치찌개 점심", "국밥 든든", "샐러드 한그릇", "커피 스탠드", "문서복사 빠른", "은행 옆 카페", "제본 바로", "우동 한그릇", "초밥 정오", "회의실 대여", "약국 바른"],
-  home: ["우리동네 마트", "세탁소 하얀", "태권도 용기", "피아노 도레미", "미술학원 물감", "수학학원 정답", "철물점 만능", "치킨 온동네", "부동산 우리집", "과일 가게 새벽", "반찬가게 오늘", "소아과 튼튼", "꽈배기 달인", "김밥 한줄", "문방구 삼총사", "이발관 단정"],
-  busan: ["갈매기 돼지국밥", "동백 밀면", "파도소리 횟집", "오륙도 조개구이", "해무 커피", "등대 빵집", "씨앗호떡 고소", "어묵 공방 바다", "곰장어 불꽃", "부두 식당", "할매 재첩국", "완당 구름", "냉채족발 골목", "낙곱새 큰불", "영도다리 분식", "물떡 아지매", "부둣가 선술집", "아귀찜 갯마을", "고등어 백반", "사투리 책방"],
-  beach: ["서핑스쿨 물결", "튜브·파라솔 대여", "오션뷰 카페 수평선", "조개찜 모래톱", "수상레저 바람", "펜션 바다창", "아이스크림 파도", "선셋 바", "해변 버거", "게스트하우스 돛단배", "회센터 갯바람", "대게 만선"],
-  hill: ["골목 점방", "어린 화가 공방", "엽서 가게", "하늘 전망 카페", "계단집 국수", "지붕 위 책방", "사진관 옛날", "물고기 공예", "담벼락 갤러리", "고양이 찻집", "감자전 언덕", "스탬프 가게"],
-  china: ["만리장성 반점", "홍등 만두", "향원 짜장", "월병 가게", "용문각 요리", "차이나 식료품", "오향장육 명가", "꽃빵 마당"],
-  temple: ["산채비빔밥 솔숲", "산마을 막걸리", "파전 산마루", "등산용품 정상", "두부 요리 맷돌", "사찰음식 연꽃", "도토리묵 다람쥐", "염소불고기 산장", "약초 찻집", "칼국수 계곡"],
-  gangwon: ["막국수 동치미", "초당 두부마을", "오징어순대 갯배", "물회 갯마을", "감자옹심이", "장칼국수 큰솥", "황태해장국 덕장", "섭국 바위섬", "명태회냉면", "감자전 할머니", "도루묵 구이", "곰치국 새벽", "닭강정 바삭", "수제맥주 동해", "솔향 커피", "로스터리 해송", "커피콩빵 가게", "건오징어 직판장", "설악 산나물", "동해 횟집"],
-  jejueat: ["흑돼지 돌담집", "고기국수 올레", "갈치조림 포구", "보말칼국수", "해녀의 부엌", "전복죽 숨비소리", "돔베고기 오름", "몸국 할망집", "고등어회 바당", "성게국수", "오메기떡 곱닥", "한라봉 주스", "감귤 카페 노랑", "당근케이크 구좌", "우도 땅콩 간식", "빙떡 한입", "옥돔구이 정식", "딱새우 바다향", "해물라면 파도", "귤 체험농장"],
-  jejushop: ["소품샵 돌하르방", "감귤모자 가게", "렌터카 바람", "스쿠터 대여", "스노클링 물빛", "서점 오름책방", "사진관 노을", "게스트하우스 돌담", "독채민박 귤꽃", "카페 현무암", "베이커리 바당", "수공예 동백", "향초 공방 숲", "플리마켓 바람", "올레길 쉼터"],
+  young: ["사진관", "노래방", "떡볶이", "라멘", "햄버거", "포차", "안경", "미용실", "방탈출", "디저트", "치킨", "숯불구이", "옷가게", "신발", "모자", "소품샵", "오락실", "네일", "카페", "분식"],
+  tour: ["화장품", "기념품", "환전", "칼국수", "떡집", "신발", "가방", "분식", "비빔밥", "한식", "갈비", "불고기", "호텔", "냉면", "쥬얼리", "소품샵"],
+  market: ["만두", "김밥", "순대", "칼국수", "족발", "건어물", "과일", "정육점", "반찬", "떡집", "모자", "원단", "옷가게", "신발", "가방", "철물"],
+  gangnam: ["편집숍", "피부과", "치과", "쥬얼리", "꽃집", "브런치", "와인", "초밥", "필라테스", "갤러리", "가죽공방", "디저트", "커피", "네일", "옷가게", "파스타"],
+  brick: ["구두", "가죽공방", "커피", "베이커리", "카페", "인쇄", "책방", "공방", "꽃집", "호프", "감자탕", "편집숍", "옷가게", "소품샵", "브런치"],
+  office: ["백반", "찌개", "국밥", "샐러드", "커피", "인쇄", "카페", "초밥", "돈가스", "약국", "의원", "문구", "편의점", "냉면"],
+  home: ["마트", "세탁", "태권도", "학원", "철물", "치킨", "부동산", "과일", "반찬", "의원", "분식", "김밥", "문구", "미용실", "약국", "정육점"],
+  busan: ["돼지국밥", "밀면", "횟집", "조개구이", "커피", "빵집", "분식", "해산물", "족발", "생선구이", "호프", "국밥", "한식", "만두", "책방", "카페"],
+  beach: ["서핑스쿨", "튜브 대여", "카페", "조개구이", "펜션", "아이스크림", "햄버거", "게스트하우스", "횟집", "물회", "치킨", "편의점"],
+  hill: ["공방", "기념품", "카페", "국수", "책방", "사진관", "공예품", "갤러리", "소품샵", "분식", "주스", "백반"],
+  china: ["중화요리", "만두", "중화요리", "마트", "디저트", "환전", "중화요리", "건어물"],
+  temple: ["산채비빔밥", "막걸리", "등산용품", "두부", "칼국수", "한식", "해장국", "전통찻집", "기념품", "숯불구이"],
+  gangwon: ["막국수", "두부", "물회", "칼국수", "해장국", "횟집", "생선구이", "냉면", "호프", "커피", "빵집", "건어물 직판", "해산물", "한식", "국밥", "펜션"],
+  jejueat: ["흑돼지", "국수", "갈치조림", "칼국수", "전복죽", "해산물", "횟집", "오메기떡", "감귤", "카페", "디저트", "생선구이", "한식", "해장국", "주스"],
+  jejushop: ["소품샵", "모자", "렌터카", "스쿠터 대여", "책방", "사진관", "게스트하우스", "펜션", "카페", "베이커리", "공예품", "감귤", "편의점", "기념품"],
 };
 const THEME: Record<string, string> = {
   hwajinpo: "gangwon,beach", songjiho: "gangwon,beach", cheonggan: "gangwon,beach", abai: "gangwon,market,gangwon", sokcho: "gangwon,beach,tour", ulsanbawi: "temple,gangwon", seorak: "temple,gangwon", gongryong: "temple", osaek: "temple,gangwon", naksan: "gangwon,beach", hajodae: "beach,gangwon,young", jukdo: "beach,young,gangwon", jumunjin: "gangwon,market", gyeongpo: "gangwon,beach,tour", anmok: "gangwon,beach,young", gangneung: "gangwon,market,home", jeongdongjin: "gangwon,beach",
@@ -53,12 +178,13 @@ const VW = 96, VH = 512, VY = ROWS * HH; // 세로 간판 21장
 let NC = 32; // 앞 32장은 일반, 뒤 24장은 공방 거리 (경복궁 말고는 48장·8장)
 let NV = 13; // 세로 간판도 같은 방식 (13·8장, 다른 곳은 17·4장)
 
-export function signAtlas(aniso: number, area = "gyeongbok") {
+export function signAtlas(aniso: number, area = "gyeongbok", lang: SignLang = "ko") {
   const home = area === "gyeongbok";
   NC = home ? 32 : 48;
   NV = home ? 13 : 17;
   const names = home ? CITY : namesOf(area);
-  const SUB = home ? EN2 : [...EN2.filter((s) => s !== "INSADONG"), "TEA"];
+  const LI = ["ko", "en", "zh", "ja"].indexOf(lang);
+  const say = (w: string) => (WORDS[w] ?? w).split("|")[LI] || w;
   const c = document.createElement("canvas");
   c.width = c.height = S;
   const x = c.getContext("2d")!;
@@ -88,29 +214,30 @@ export function signAtlas(aniso: number, area = "gyeongbok") {
   for (let i = 0; i < COLS * ROWS; i++) {
     const craft = i >= NC;
     const [bg, fg] = craft ? CPAL[i % CPAL.length] : PAL[(i * 7) % PAL.length];
-    const name = craft ? CRAFT[(i - NC) % CRAFT.length] : names[i % names.length];
+    const word = craft ? CRAFT[(i - NC) % CRAFT.length] : names[i % names.length], name = say(word);
     const X = (i % COLS) * HW, Y = Math.floor(i / COLS) * HH;
     board(X, Y, HW, HH, bg, craft, i);
     x.fillStyle = fg;
-    const sub = hash(i * 5 + 1) < 0.55;
+    const other = LI ? word : WORDS[word].split("|")[1], sub = hash(i * 5 + 1) < (LI ? 1 : 0.5);
     let fs = craft ? 60 : 62;
     const font = (n: number) => `${craft ? 700 : 800} ${n}px ${craft ? SERIF : FONT}`;
     x.font = font(fs);
-    const max = sub ? 310 : 440;
+    const max = sub ? 300 : 440;
     while (x.measureText(name).width > max && fs > 28) x.font = font((fs -= 3));
     const tx = X + (sub ? 180 : HW / 2);
     x.fillText(name, tx, Y + HH * 0.53);
     if (sub) {
       x.font = `600 22px ${FONT}`;
       x.globalAlpha = 0.85;
-      x.fillText(craft ? SUB[(i * 5) % SUB.length] : EN[(i * 3) % EN.length], X + 415, Y + HH * 0.55, 170);
+      x.fillText(other, X + 418, Y + HH * 0.55, 165);
       x.globalAlpha = 1;
     }
   }
   for (let i = 0; i < 21; i++) {
     const craft = i >= NV;
     const [bg, fg] = craft ? CPAL[i % CPAL.length] : PAL[(i * 3 + 1) % PAL.length];
-    const name = (craft ? CRAFT[(i * 3) % CRAFT.length] : names[(i * 5 + 2) % (home ? CITY.length : Math.min(48, names.length))]).replace(/ /g, "").slice(0, 6);
+    const word = (craft ? CRAFT[(i * 3) % CRAFT.length] : names[(i * 5 + 2) % (home ? CITY.length : Math.min(48, names.length))]);
+    const name = (lang === "en" ? word : say(word)).replace(/ /g, "").slice(0, 6); // 세로쓰기라 영어 화면도 한글로
     const X = i * VW;
     board(X, VY, VW, VH, bg, craft, i + 60);
     x.fillStyle = fg;
@@ -146,6 +273,7 @@ export function signMaterial(atlas: THREE.Texture) {
 
 /** 간판·차양을 한 InstancedMesh씩 */
 export function buildSigns(shops: ShopSpot[], mat: THREE.Material, awnMat: THREE.Material): THREE.Object3D[] {
+  shops = shops.filter((o) => !o.big);
   if (!shops.length) return [];
   const N = shops.length;
   const box = new THREE.BoxGeometry(1, 1, 1);
@@ -170,7 +298,7 @@ export function buildSigns(shops: ShopSpot[], mat: THREE.Material, awnMat: THREE
     const ry = Math.atan2(o.nx, o.nz);
     q.setFromAxisAngle(up, ry);
     const ux = o.nz, uz = -o.nx; // 간판 가로 방향 (앞에서 볼 때 오른쪽)
-    if (h(1) < 0.9) {
+    if (!o.name && h(1) < 0.86) {
       const id = o.craft ? NC + Math.floor(h(2) * (COLS * ROWS - NC)) : Math.floor(h(2) * NC);
       const cw = Math.min(o.w * 0.94, 5.4), ch = o.craft ? 0.52 : 0.58;
       // 글자가 늘어나지 않게 간판 비율(512:96)에 맞춰 너비 제한
@@ -183,7 +311,7 @@ export function buildSigns(shops: ShopSpot[], mat: THREE.Material, awnMat: THREE
       a.C.setXYZW(k, bc.r, bc.g, bc.b, 0);
       k++;
     }
-    if (h(3) < (o.craft ? 0.3 : 0.42) && o.H > 4.5) {
+    if (!o.name && !o.up && h(3) < (o.craft ? 0.3 : 0.42) && o.H > 4.5) {
       // 돌출 간판 (세로)
       const id = o.craft ? NV + Math.floor(h(4) * (21 - NV)) : Math.floor(h(4) * NV);
       const ht = o.tall && h(5) < 0.6 ? 2.6 : 1.5;

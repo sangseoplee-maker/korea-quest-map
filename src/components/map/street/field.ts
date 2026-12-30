@@ -16,6 +16,7 @@ import { infill } from "./infill";
 import { WANGGOK, wanggokHomes } from "./wanggok";
 import { Rural } from "./rural";
 import { pitchOf, type Pitch } from "./village";
+import type { SignName } from "./names";
 import { hanokUnits } from "../hanokKit";
 import { Shore, WATER_Y } from "./shore";
 import { zoneAt, type StreetZone } from "./zones";
@@ -123,6 +124,8 @@ export class StreetField {
   private bG = new Map<number, number[]>();
   /** 건물 번호 → 채마다의 통로 (궁궐 안 전각만) */
   readonly passes = new Map<number, (Pass | null)[]>();
+  /** 건물 번호 → 그 안의 실제 가게 이름 (names.ts) */
+  readonly named = new Map<number, SignName[]>();
   private sets: Record<"g" | "h" | "q" | "p" | "w", PolySet>;
   private uses: PolySet; // 토지 용도 (첫 값이 종류)
   readonly shore: Shore | null;

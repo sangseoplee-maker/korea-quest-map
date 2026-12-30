@@ -1,6 +1,6 @@
 /**
  * 골목·시장 디오라마: 실제 지도 조각(dioramaSlice) 위에 걸어보기와 같은 거리를 지음.
- * 걸어보기의 짓는 도구(street/)를 그대로 씀 — 벽돌·타일 벽과 가게 속이 보이는 유리창, 지어낸 이름의 간판·차양, 한옥, 연석·보도블록 바닥,
+ * 걸어보기의 짓는 도구(street/)를 그대로 씀 — 벽돌·타일 벽과 가게 속이 보이는 유리창, 실제 가게 이름 간판(names.ts)·차양, 한옥, 연석·보도블록 바닥,
  * 가로등·전봇대·가로수, 재래시장 통로(street/market, 가운데는 지붕을 걷어 안이 보이게).
  * 걸어보기는 걷는 둘레만 조금씩 짓지만 여기서는 네모 안을 한꺼번에 지음.
  */
@@ -22,6 +22,7 @@ import { U } from "./street/lit";
 import { dropMarket, folkLook, Lanes, pullMarket, stillMarket, type MarketAssets } from "./street/market";
 import { buildMarks, marksMaterial } from "./street/marks";
 import { awningMaterial, buildSigns, signAtlas, signMaterial } from "./street/signs";
+import { bindNames, buildNames, fetchNames, signLang } from "./street/names";
 import { buildFences, fenceMaterial } from "./street/stonewall";
 import { buildVillage, villageMaterial } from "./street/village";
 import type { StreetZone } from "./street/zones";
@@ -45,6 +46,8 @@ export interface StreetStuff {
   a: Assets;
   goods: MarketAssets | null;
   lanes: Lanes | null;
+  /** 실제 가게 이름 */
+  names: Awaited<ReturnType<typeof fetchNames>>;
 }
 
 const rural = (m: AreaMeta) => cityOf(m) === "gangwon" || cityOf(m) === "jeju";
@@ -55,8 +58,8 @@ export async function loadStreet(meta: AreaMeta, data: AreaData, org: [number, n
   const all = Lanes.make(data, org, hw, hd);
   const lanes = all?.lanes.some((l) => l.box[0] < ox + r && l.box[2] > ox - r && l.box[1] < oz + r && l.box[3] > oz - r) ? all : null;
   const got = pullAssets(8, rural(meta), phone() ? 256 : undefined);
-  const [a, goods] = await Promise.all([got, lanes ? pullMarket(8, phone(), got.then((q) => q.kit)).catch(() => null) : null]);
-  return { a, goods, lanes: goods && lanes };
+  const [a, names, goods] = await Promise.all([got, fetchNames(meta.id), lanes ? pullMarket(8, phone(), got.then((q) => q.kit)).catch(() => null) : null]);
+  return { a, goods, lanes: goods && lanes, names };
 }
 
 const reach = (p: number[], o: number, x0: number, z0: number, x1: number, z1: number) => {
@@ -122,6 +125,8 @@ export function buildStreet(q: {
   const data = { ...D, b: near(D.b, 2).map(trim).filter((b): b is number[] => !!b), r: near(D.r, 1), g: near(D.g, 0), h: near(D.h, 0), k: near(D.k, 0), c: near(D.c, 0), q: near(D.q, 0), p: near(D.p, 0), u: near(D.u, 1), w: near(D.w, 0), f: near(D.f, 1), x: near(D.x, 1) } as AreaData;
   const ry = rural(meta), look = ry ? coastLook(cityOf(meta), meta.id) : null;
   const f = new StreetField(data, q.hw, q.hd, org, (x, z) => !!q.look.bare?.(x - ox, z - oz), { y0: 0, heightAt: (x, z) => q.Y(x - ox, z - oz), dem: q.dem, city: cityOf(meta), area: meta.id, lanes, dense: (x, z) => !q.look.loose && Math.abs(x - ox) < r + 4 && Math.abs(z - oz) < r + 4 && !q.look.bare?.(x - ox, z - oz), tone: q.look.tone, built: q.look.slope });
+  const lang = signLang();
+  bindNames(f, q.stuff.names, lang, (x, z) => f.cleared(x, z) || !!lanes?.inside(x, z, 0.5));
   const H = (x: number, z: number) => f.level(x, z);
   const floor = (x: number, z: number) => H(x + ox, z + oz) + f.step(x + ox, z + oz);
   const inBox = (x: number, z: number, e = 0) => Math.abs(x - ox) < r - e && Math.abs(z - oz) < r - e;
@@ -133,7 +138,7 @@ export function buildStreet(q: {
     hanok: hanokMaterial(a),
     roof: roofMaterial(),
     wall: palaceWallMaterial(a),
-    sign: signMaterial(signAtlas(8, meta.id)),
+    sign: signMaterial(signAtlas(8, meta.id, lang)),
     awn: awningMaterial(),
     obj: objectMaterial(),
     crowd: crowdMaterial(a),
@@ -159,6 +164,17 @@ export function buildStreet(q: {
   }
 
   // ── 건물
+  const frees: (() => void)[] = [];
+  let gone = false;
+  const hang = (l: ShopSpot[]) => {
+    void buildNames(l.filter((s) => inBox(s.x, s.z, 1.5)), lang, { small: phone(), aniso: 8 }).then((o) => {
+      if (!o) return;
+      const free = o.userData.free as () => void;
+      if (gone) return free();
+      add(o);
+      frees.push(free);
+    });
+  };
   const walls: number[] = [], hanok: number[] = [], seen = new Set<string>();
   f.data.b.forEach((b, i) => {
     if (b[1] === 2 || !home(b.slice(2))) return;
@@ -180,8 +196,9 @@ export function buildStreet(q: {
     (b[1] === 1 || q.look.hanok?.(cx - ox, cz - oz) || (b[0] <= 11 && A > 24 && A < 420 && hash(i * 71 + 5) < f.zone(cx, cz).hanok) ? hanok : walls).push(i);
   });
   if (hanok.length) {
-    const { mesh, rest } = buildHanok(f, hanok, H, 0, mats.hanok);
+    const { mesh, rest, signs } = buildHanok(f, hanok, H, 0, mats.hanok);
     add(mesh);
+    hang(signs);
     walls.push(...rest);
   }
   const shops: ShopSpot[] = [], acs: AcSpot[] = [];
@@ -190,6 +207,7 @@ export function buildStreet(q: {
   if (ry) add(buildVillage(f, walls, H, 0, villageMaterial()));
   const own = <V extends { x: number; z: number }>(l: V[]) => l.filter((s) => inBox(s.x, s.z, 1.5) && !lanes?.inside(s.x, s.z, 0.5)); // 시장 안 가게는 시장이 지음
   for (const o of buildSigns(own(shops), mats.sign, mats.awn)) add(o);
+  hang(own(shops));
   placeShops(f, own(shops), own(acs), H, 0, P.props);
 
   // ── 시장 통로
@@ -253,6 +271,8 @@ export function buildStreet(q: {
       mkt?.dispose();
       for (const p of pools) p.dispose();
       for (const x of Object.values(mats)) x.dispose();
+      gone = true;
+      for (const x of frees) x();
       freeAssets(a);
       if (goods) dropMarket(goods);
     },
