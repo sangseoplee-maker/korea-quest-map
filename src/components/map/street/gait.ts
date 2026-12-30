@@ -34,12 +34,14 @@ function curve(k: number[]) {
     return t[i] + (t[Math.min(N, i + 1)] - t[i]) * (f - i);
   };
 }
-// 발뒤꿈치 닿는 순간 0, 도: 엉덩이 굽힘 / 무릎 굽힘 / 발목 젖힘 / 발가락 젖힘
+// 발뒤꿈치 닿는 순간 0, 도: 넓적다리(곧게 선 자리에서 앞으로) / 무릎 굽힘 / 발목 젖힘 / 발가락 젖힘.
+// 걷기의 넓적다리는 골반에서 잰 엉덩이 굽힘이 아니라 수직에서 잰 각이어야 함(골반이 10°쯤 앞으로 숙어 있어 둘이 다름 —
+// 그대로 쓰면 뒷다리가 몸 뒤로 안 가고 무릎을 굽힌 채 걷게 됨). 실제 걷는 사람 영상·보행 분석 값과 견줘 맞춤
 const WALK = {
-  T: 0.62, a: 0.07, b: 0.45, mean: 10,
-  hip: curve([0, 29, 0.1, 25, 0.2, 17, 0.3, 7, 0.4, -3, 0.5, -10, 0.56, -9, 0.62, -2, 0.7, 14, 0.8, 27, 0.88, 32, 0.95, 31]),
-  knee: curve([0, 4, 0.05, 9, 0.1, 15, 0.15, 18, 0.2, 17, 0.3, 10, 0.4, 6, 0.46, 8, 0.52, 16, 0.58, 32, 0.64, 48, 0.71, 60, 0.77, 56, 0.84, 36, 0.91, 14, 0.96, 4]),
-  ank: curve([0, 0, 0.06, -5, 0.12, -2, 0.2, 3, 0.3, 7, 0.4, 10, 0.46, 9, 0.52, 1, 0.58, -12, 0.63, -18, 0.7, -9, 0.78, 0, 0.88, 3, 0.95, 2]),
+  T: 0.62, a: 0.03, b: 0.5, mean: 3,
+  hip: curve([0, 22, 0.1, 18.5, 0.2, 10.5, 0.3, 1, 0.4, -9, 0.5, -17.5, 0.55, -18.5, 0.62, -11, 0.7, 4, 0.8, 19, 0.88, 25, 0.95, 24]),
+  knee: curve([0, 4, 0.05, 9.5, 0.1, 15, 0.15, 17.5, 0.2, 16, 0.3, 9.5, 0.4, 5.5, 0.46, 7.5, 0.52, 14, 0.58, 27, 0.64, 44, 0.72, 62, 0.78, 57, 0.85, 35, 0.92, 12, 0.97, 3]),
+  ank: curve([0, 0, 0.06, -5, 0.12, -2, 0.2, 3.5, 0.3, 7.5, 0.4, 10.5, 0.46, 10, 0.52, 4, 0.58, -9, 0.63, -17, 0.7, -9, 0.78, 0, 0.88, 3, 0.95, 1]),
 };
 const RUN = {
   T: 0.37, a: 0.05, b: 0.31, mean: 15,
@@ -52,12 +54,17 @@ const RUN = {
 export const L1 = Math.hypot(0.008, 0.425, 0.018), L2 = Math.hypot(0.004, 0.42, 0.03);
 const ARM = 0.5; // 쉬는 자세에서 팔을 벌린 만큼 (scripts/street/people.py)
 const REACH = (L1 + L2) * 0.9985;
-const ANK_H = 0.085, HEEL = 0.066, BALL = 0.094;
+const ANK_H = 0.085, HEEL = 0.066, BALL = 0.094, TOE = 0.072;
+
+/** 발꿈치를 많이 들면(29°부터) 발가락 뿌리도 떨어지고 발끝으로 민다: 발가락이 땅과 이루는 각 */
+const tip = (p: number) => Math.max(0, -p - 0.5);
 
 /** 발목 각(위로 +)일 때 발목 높이와, 발바닥을 다 댔을 때 자리에서 앞으로 간 거리 */
 function roll(p: number): [number, number] {
   const c = Math.cos(p), s = Math.sin(p);
-  return p >= 0 ? [ANK_H * c + HEEL * s, HEEL * c - ANK_H * s - HEEL] : [ANK_H * c - BALL * s, BALL - BALL * c - ANK_H * s];
+  if (p >= 0) return [ANK_H * c + HEEL * s, HEEL * c - ANK_H * s - HEEL];
+  const e = tip(p);
+  return [ANK_H * c - BALL * s + TOE * Math.sin(e), BALL - BALL * c - ANK_H * s + TOE * (1 - Math.cos(e))];
 }
 
 interface Foot {
@@ -91,6 +98,11 @@ const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new TH
 const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), v5 = new THREE.Vector3();
 const m1 = new THREE.Matrix4();
+/** 남녀 걸음 버릇: 골반 기울기·돌림, 두 발 사이, 잰걸음 (내 아바타와 군중 walk.mjs가 같이 씀) */
+export const HABIT = { m: { list: 0.9, yaw: 1, width: 1.05, cad: 0.98 }, f: { list: 1.35, yaw: 1.15, width: 0.72, cad: 1.04 } };
+/** 걸을 때 팔: 앞보다 뒤로 더 많이 가고(위팔 앞 12°·뒤 24°쯤), 뒤에서는 거의 펴지고 앞에서만 굽음. fw -1 뒤 ~ 1 앞, w 세기. 군중 걸음을 굽는 walk.mjs도 씀 */
+export const armSwing = (fw: number, w: number) => (0.32 * fw - 0.08) * w;
+export const armBend = (fw: number, w: number) => 0.07 + 0.3 * (0.5 + 0.5 * fw) ** 1.5 * w;
 /** 뻗은 방향 u, 앞 f로 뼈 돌리기 */
 export function aim(out: THREE.Quaternion, u: THREE.Vector3, f: THREE.Vector3) {
   v3.copy(u).negate().normalize();
@@ -212,7 +224,7 @@ export class Gait {
   }
   /** 시험: 걸음 자리 */
   ph = 0.62;
-  /** 사람마다 다른 버릇 (군중 걸음을 구울 때: scripts/street/walk.mjs). 골반 기울기·돌림, 두 발 사이, 잰걸음 */
+  /** 사람마다 다른 버릇 (HABIT) */
   mod = { list: 1, yaw: 1, width: 1, cad: 1 };
   // 공중 몸짓(air.ts)도 같이 씀
   readonly rest: THREE.Vector3[];
@@ -331,8 +343,8 @@ export class Gait {
     const fx = Math.sin(dl), fz = Math.cos(dl);
 
     // ── 발걸음 수와 보폭 (빠를수록 둘 다 늘어남)
-    const cad = this.mod.cad * mix(0.62 + 0.32 * Math.min(v, 2.6), 1.3 + 0.05 * v + 0.14 * Math.max(0, v - 5.6), r) * (v < 0.5 ? Math.max(0.35, v / 0.5) : 1);
-    const T = mix(WALK.T, clamp(0.42 - 0.029 * v, 0.24, 0.35), r);
+    const cad = this.mod.cad * mix(0.83 * Math.pow(clamp(v, 0.12, 3), 0.47), 1.3 + 0.05 * v + 0.14 * Math.max(0, v - 5.6), r);
+    const T = mix(clamp(0.665 - 0.044 * v, 0.56, 0.65), clamp(0.42 - 0.029 * v, 0.24, 0.35), r);
     const a: number[] = [0, 0, 0], o: number[] = [0, 0, 0, 0, 0];
     const pa = mix(WALK.a, RUN.a, r) * (T / mix(WALK.T, RUN.T, r)), pb = mix(WALK.b, RUN.b, r) * (T / mix(WALK.T, RUN.T, r));
     const want = (v / Math.max(cad, 0.05)) * (pb - pa);
@@ -358,22 +370,24 @@ export class Gait {
       const N = 12, zs = this.fk(this.legAt(0, T, r, s, a), o)[3] - 0.03 * r, V = v / Math.max(cad, 0.05), lim = this.lim;
       for (let j = 0; j < N; j++) {
         const f = (j * 0.5) / N;
-        let l = 9;
+        let l = 9, wh = 0, ww = 1e-4;
         for (let k = 0; k < 2; k++) {
           const u = (f + 0.5 * k) % 1;
           if (u >= T) continue;
-          const pp = this.fk(this.legAt(u, T, r, s, a), o)[2], [ht, dz] = roll(pp), zc = zs - V * u + dz;
-          l = Math.min(l, ht + Math.sqrt(Math.max(0.05, (REACH * 0.99) ** 2 - zc * zc)));
+          const q = this.fk(this.legAt(u, T, r, s, a), o), [ht, dz] = roll(q[2]), zc = zs - V * u + dz, e = Math.sin((Math.PI * u) / T);
+          l = Math.min(l, ht + Math.sqrt(Math.max(0.05, (REACH * mix(0.9985, 0.99, r)) ** 2 - zc * zc)) + 0.06 * (1 - r) * sm(T - 0.1, T, u)); // 밀고 난 발끝은 조금 일찍 떨어져도 됨
+          wh += e * q[4]; // 디딘 다리가 떠받치는 높이 (두 발을 디딘 동안은 나눠 받침)
+          ww += e;
         }
         lim[j] = l;
-        const y = Math.min(l, hipH + mix(0.010 - 0.030 * c1(2 * (f - 0.045)), -0.044 * c1(2 * (f - 0.15)), r) * amp);
+        const y = Math.min(l, mix((ww > 0.01 ? wh / ww : hipH) + 0.005 + 0.007 * c1(2 * f), hipH - 0.044 * c1(2 * (f - 0.15)) * amp, r));
         h0 += y / N;
         hc += (2 / N) * y * c1(2 * f);
         hs += (2 / N) * y * s1(2 * f);
       }
       let over = 0;
       for (let j = 0; j < N; j++) over = Math.max(over, h0 + hc * c1(j / N) + hs * s1(j / N) - lim[j]);
-      h0 -= over * 0.55;
+      h0 -= over * 0.55 * r;
     }
     const bob = hc * c1(2 * ph) + hs * s1(2 * ph);
     if (t > this.shiftAt) {
@@ -385,7 +399,7 @@ export class Gait {
     const lean = clamp(this.acc * 0.022, -0.11, 0.17) * (0.4 + 0.6 * m) + mix(0.035, 0.115 + 0.008 * v, r) * m;
     let hy = mix(Re[B.thighL].y - 0.006 + 0.0015 * breath, h0 + bob, m) - Re[B.thighL].y;
     hy -= 0.5 * C + this.dip;
-    const hipX = this.shiftX * idle * (1 - C) + mix(0.021, 0.008, r) * s1(ph - 0.05) * amp + Math.sin(t * 0.7) * 0.003 * idle;
+    const hipX = this.shiftX * idle * (1 - C) + mix(0.023, 0.008, r) * s1(ph - 0.05) * amp + Math.sin(t * 0.7) * 0.003 * idle;
     const pyaw = -mix(0.095, 0.15, r) * this.mod.yaw * c1(ph - 0.02) * amp + dl * 0.55 + (this.shiftX / 0.026) * 0.04 * idle;
     const list = mix(0.07, 0.085, r) * this.mod.list * s1(ph + 0.1) * amp + (this.shiftX / 0.026) * 0.045 * idle;
     Q[B.hips].setFromAxisAngle(Y, pyaw + this.tw * 0.3).multiply(q1.setFromAxisAngle(Z, list - this.bank * 0.5 - this.jx * 0.3)).multiply(q2.setFromAxisAngle(X, 0.04 * m + lean * 0.45 + 0.34 * C + 0.5 * this.dip + this.jz * 0.3));
@@ -405,9 +419,10 @@ export class Gait {
       if (jump) Object.assign(f, foot(), this.stand(p, sg));
       const u = (ph + (i ? 0.5 : 0)) % 1;
       this.fk(this.legAt(u, T, r, s, a), o);
-      const sx = sg * mix(mix(0.092, 0.066, Math.min(1, s)), 0.04, r) * this.mod.width;
+      const by = u < T ? 0 : Math.sin((Math.PI * (u - T)) / (1 - T)); // 내딛는 발은 디딘 다리 곁을 스치듯 지나감
+      const sx = sg * (mix(mix(0.092, 0.055, Math.min(1, s)), 0.04, r) * this.mod.width - 0.011 * by * (1 - r) * m);
       const mz = o[3] + mix(0.0, -0.03, r), mx = sx * fz + mz * fx, mzz = mz * fz - sx * fx;
-      const wx = p.x + mx * cf + mzz * sf, wz = p.z - mx * sf + mzz * cf, wyaw = p.face + dl * 0.8 + sg * 0.07;
+      const wx = p.x + mx * cf + mzz * sf, wz = p.z - mx * sf + mzz * cf, wyaw = p.face + dl * 0.8 + sg * mix(0.105, 0.07, r);
       if (u < T) {
         if (!f.on) {
           f.on = true;
@@ -433,7 +448,7 @@ export class Gait {
         f.eyaw *= q;
       }
       const rx = wx + f.ex, rz = wz + f.ez, g = gy(rx, rz);
-      const ws = u < T ? 1 : Math.max(1 - sm(T, T + 0.03, u), sm(0.965, 1, u));
+      const ws = u < T * 0.5 ? 1 : Math.max(1 - sm(T - 0.055 * (1 - r), T + mix(0.055, 0.03, r), u), sm(0.965, 1, u)); // 발끝은 툭 떼지 않고 무릎이 굽는 대로 살며시 떨어짐
       const [ht, dz] = roll(o[2]);
       const swing = Math.max(this.ys + Re[B.thighL].y + hy + o[1], g + ht + 0.012 + 0.012 * r);
       const cy = mix(swing, g + ht, ws);
@@ -473,7 +488,7 @@ export class Gait {
       inv(ax, az, A[i]);
       A[i].y = mix(ig + iht + f.lift, cy, m) - p.y;
       fyaw[i] = wrap(yw - p.face);
-      te[i] = pit[i] < 0 ? Math.min(-pit[i], 0.95) * (m > 0.5 ? (u < T ? 1 : Math.max(0.25, 1 - sm(T, T + 0.13, u))) : 1) : 0.12 * m;
+      te[i] = pit[i] < 0 ? Math.min(-pit[i] - tip(pit[i]), 0.95) * (m > 0.5 ? (u < T ? 1 : Math.max(0.25, 1 - sm(T, T + 0.13, u))) : 1) : 0.12 * m;
       // 이 발이 닿으려면 골반이 얼마나 높아도 되나
       v3.subVectors(Re[i ? B.thighR : B.thighL], Re[B.hips]).applyQuaternion(Q[B.hips]);
       const hx = v3.x + hipX, hz = v3.z + hipZ, dd = (A[i].x - hx) ** 2 + (A[i].z - hz) ** 2;
@@ -491,7 +506,7 @@ export class Gait {
       const sg = i ? -1 : 1, H = P[th].subVectors(Re[th], Re[B.hips]).applyQuaternion(Q[B.hips]).add(P[B.hips]);
       const T_ = A[i], u = v3.subVectors(T_, H);
       let d = u.length();
-      const da = REACH * 0.985;
+      const da = REACH * mix(0.995, 0.985, r);
       if (d > da) {
         // 다 뻗기 직전부터 살살 (무릎이 톡 튕기지 않게)
         const e = da + (REACH - da) * (1 - Math.exp((da - d) / (REACH - da)));
@@ -515,7 +530,7 @@ export class Gait {
 
     // ── 몸통·머리
     this.eyes(dt, t, m, v);
-    const cyaw = mix(0.105, 0.21, r) * c1(ph - 0.045) * amp + dl * 0.25 + this.shift * -0.02 * idle + this.tw;
+    const cyaw = mix(0.12, 0.21, r) * c1(ph - 0.045) * amp + dl * 0.25 + this.shift * -0.02 * idle + this.tw;
     const wob = Math.sin(t * 0.83 + 1) * 0.012;
     const ch = Q[B.chest].setFromAxisAngle(Y, cyaw + this.look.x * 0.16);
     if (C > 0.001) ch.premultiply(q1.setFromAxisAngle(Y, 0.3 * C));
@@ -534,9 +549,9 @@ export class Gait {
       const [ua, fa, ha] = i ? [B.uarmR, B.farmR, B.handR] : [B.uarmL, B.farmL, B.handL];
       const sg = i ? -1 : 1, u = ph + (i ? 0.5 : 0) - 0.045;
       const w = Math.min(1.15, 0.35 + 0.42 * v) * m, fw = -c1(u);
-      const run = 0.61 * fw + 0.07 * c1(2 * u) - 0.16, wk = 0.3 * fw * w + 0.05;
+      const run = 0.61 * fw + 0.07 * c1(2 * u) - 0.16, wk = armSwing(fw, w);
       let flex = mix(mix(-0.02 + 0.015 * Math.sin(t * 0.9 + i * 2), wk, m), run, r * m);
-      let elb = mix(mix(0.1 + 0.02 * Math.sin(t * 0.6 + i), 0.16 + 0.2 * (0.5 + 0.5 * -c1(u - 0.05)) * w, m), 1.42 + 0.24 * fw, r * m);
+      let elb = mix(mix(0.1 + 0.02 * Math.sin(t * 0.6 + i), armBend(-c1(u - 0.06), w), m), 1.42 + 0.24 * fw, r * m);
       let abd = mix(mix(-0.075, -0.05, m), 0.12, r * m), tw = mix(0.05, 0.5, r * m);
       const up = 0.006 * breath * idle;
       chain(ua, B.chest);
@@ -555,7 +570,8 @@ export class Gait {
       q0.copy(Q[fa]);
       Q[fa].multiply(q2);
       chain(ha, fa);
-      Q[ha].copy(q0).multiply(q1.setFromAxisAngle(X, i && umbrella ? 0.35 : 0.06 - 0.12 * fw * w * (1 - r) + 0.1 * r * m)).multiply(q2.setFromAxisAngle(Z, sg * (0.05 * r - ARM)));
+      const hg = i && umbrella ? 0 : 1 - r * m; // 늘어뜨린 손: 손가락이 앞으로 모이지 않고 바지 옆을 따라 아래로
+      Q[ha].copy(q0).multiply(q1.setFromAxisAngle(Y, sg * 0.1 * hg)).multiply(q1.setFromAxisAngle(X, i && umbrella ? 0.35 : 0.06 + 0.08 * hg - 0.12 * fw * w * (1 - r) + 0.1 * r * m)).multiply(q2.setFromAxisAngle(Z, sg * (0.35 * hg + 0.05 * r - ARM)));
       if (act) this.hold(act, i, C, ua, fa, ha);
     }
     if (act && act.t >= PICK.end) this.act = null;

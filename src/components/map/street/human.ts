@@ -5,7 +5,7 @@ import type { AvatarLook } from "@/lib/avatar";
 import { OUTFIT_COLORS, REAL_HAIR, faceById, faceOf, hairFor } from "@/lib/avatar";
 import { url } from "./assets";
 import { fly, type Air } from "./air";
-import { BONE, Gait, type GaitIn } from "./gait";
+import { BONE, Gait, type GaitIn, HABIT } from "./gait";
 import { streetMaterial } from "./lit";
 
 type Sex = "m" | "f";
@@ -550,8 +550,10 @@ export class Human {
     return new Human(b, f, o, look, p, extra);
   }
 
-  private constructor(b: Body, f: Face, o: Own | null, look: AvatarLook | null, { outfit, skin: own, hair, face }: ReturnType<typeof pickBody>, extra: [string, THREE.BufferGeometry][]) {
+  private constructor(b: Body, f: Face, o: Own | null, look: AvatarLook | null, { sex, outfit, skin: own, hair, face }: ReturnType<typeof pickBody>, extra: [string, THREE.BufferGeometry][]) {
     this.gait = new Gait(b.rest);
+    // 한복 치마는 잔걸음으로 (보폭이 크면 치마가 기울고 신발이 비어져 나옴)
+    this.gait.mod = sex === "f" && outfit === "hanbok" ? { ...HABIT.f, list: 0.6, cad: 1.16 } : HABIT[sex];
     this.pack = look?.acc === "backpack";
     this.lid = faceById(face)?.own ? 0 : 0.13; // 사진에서 옮긴 얼굴은 눈매가 이미 그대로
     this.bones = b.rest.map((r) => {
