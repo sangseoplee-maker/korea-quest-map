@@ -1,4 +1,7 @@
 import * as THREE from "three";
+import { pickedSeason, season, type Season } from "@/lib/season";
+
+export { pickSeason, pickedSeason, season, seasonFxOn, type Season } from "@/lib/season";
 
 /** 시간 모드: 자동은 지금 서울 시각 */
 export type TimeMode = "auto" | "morning" | "day" | "sunset" | "night";
@@ -13,6 +16,10 @@ export interface EnvState {
   quality: "high" | "low";
   /** 화면 효과: 끔 · 은은한 빛 */
   fx?: "off" | "glow";
+  /** 고른 계절 (없으면 오늘 날짜의 계절) */
+  season?: Season | null;
+  /** 계절 효과: 벚꽃·반딧불이·낙엽·눈 내리기 */
+  seasonFx?: boolean;
 }
 
 export const DEFAULT_ENV: EnvState = { time: "auto", weather: "clear", dust: 1, style: "anime", quality: "high" };
@@ -20,13 +27,23 @@ export const DEFAULT_ENV: EnvState = { time: "auto", weather: "clear", dust: 1, 
 const SEOUL = { lat: 37.5665, lon: 126.978 };
 const rad = Math.PI / 180;
 
-/** 표시할 시각: 자동이면 지금, 아니면 오늘 날짜의 대표 시각(KST) */
+/** 고른 계절의 대표 날짜 (월, 일): 벚꽃 · 한여름 · 단풍 · 한겨울 */
+const SEASON_DATE: Record<Season, [number, number]> = { spring: [3, 10], summer: [6, 20], autumn: [9, 28], winter: [0, 12] };
+
+/** 표시할 시각: 자동이면 지금, 아니면 오늘 날짜의 대표 시각(KST). 계절을 고르면 그 계절의 대표 날짜로 (해 높이·해 지는 때가 달라짐) */
 export function envDate(mode: TimeMode, now = new Date()): Date {
-  if (mode === "auto") return now;
-  const hour = { morning: 8.3, day: 13, sunset: 17.1, night: 21.5 }[mode];
+  if (mode === "auto" && !pickedSeason()) return now;
   const kst = new Date(now.getTime() + 9 * 3600e3);
-  const utcMid = Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate()) - 9 * 3600e3;
-  return new Date(utcMid + hour * 3600e3);
+  const ps = pickedSeason(), [mo, da] = ps ? SEASON_DATE[ps] : [kst.getUTCMonth(), kst.getUTCDate()];
+  const mid = Date.UTC(kst.getUTCFullYear(), mo, da) - 9 * 3600e3, at = (h: number) => new Date(mid + h * 3600e3);
+  if (mode === "auto") return at(kst.getUTCHours() + kst.getUTCMinutes() / 60 + kst.getUTCSeconds() / 3600);
+  if (mode === "sunset") {
+    // 해가 지평선 가까이 내려온 때 (겨울 17시쯤, 여름 19시 반쯤)
+    let h = 16;
+    while (h < 20.5 && sunPosition(at(h)).el > 2.6) h += 0.1;
+    return at(h);
+  }
+  return at({ morning: 8.3, day: 13, night: 21.5 }[mode]);
 }
 
 /** 서울에서 본 해의 고도(도)와 방향(world 좌표: x=동, y=위, z=남) */
@@ -73,6 +90,13 @@ export interface EnvLook {
   label: string;
 }
 
+const SKY: Record<Season, [string, string, number]> = {
+  spring: ["#7fb6e4", "#f3e3ea", 0.34],
+  summer: ["#2a7bd0", "#c3e4f6", 0.42],
+  autumn: ["#3277c6", "#efe6d6", 0.38],
+  winter: ["#6b9cc9", "#dfe9f1", 0.22],
+};
+
 /** 시간·날씨·미세먼지 → 빛·하늘·안개 */
 export function envLook(state: EnvState, now = new Date()): EnvLook {
   const date = envDate(state.time, now);
@@ -92,6 +116,10 @@ export function envLook(state: EnvState, now = new Date()): EnvLook {
   // 하늘
   let top = mix(C("#0a1026"), C("#4c8ed2"), skyF);
   let hor = mix(C("#1e2648"), C("#cde3f3"), skyF);
+  // 계절 하늘: 봄은 부옇고 연하게, 여름은 짙게, 가을은 높고 파랗게, 겨울은 옅고 차갑게
+  const [st, sh, sk] = SKY[season(now)];
+  top = mix(top, C(st), sk * skyF);
+  hor = mix(hor, C(sh), sk * skyF);
   const glow = golden * sm(-6, 2, el) * dayF;
   hor = mix(hor, C("#f4a675"), glow * 0.85);
   top = mix(top, C("#5b6fa6"), glow * 0.4);
@@ -144,23 +172,16 @@ export function envLook(state: EnvState, now = new Date()): EnvLook {
   };
 }
 
-/** 계절 (나무·잔디 색) */
-export function season(now = new Date()): "spring" | "summer" | "autumn" | "winter" {
-  const m = new Date(now.getTime() + 9 * 3600e3).getUTCMonth() + 1;
-  if (m >= 3 && m <= 5) return "spring";
-  if (m >= 6 && m <= 8) return "summer";
-  if (m >= 9 && m <= 11) return "autumn";
-  return "winter";
-}
-
 /** 스타일별 색 */
-export function palette(style: Style, s: ReturnType<typeof season>) {
+export function palette(style: Style, s: Season) {
   const grass = { spring: "#8fbf6a", summer: "#6fa356", autumn: "#a8a060", winter: "#a7a27f" }[s];
+  /** 만화풍 녹지·산: 가을엔 단풍 빛 */
+  const by = (warm: string, cold: string, usual: string) => (s === "autumn" ? warm : s === "winter" ? cold : usual);
   if (style === "anime") {
     // 애니풍 동네: 연둣빛 땅, 크림색 길, 파스텔 벽, 알록달록 지붕
     return {
       ground: s === "winter" ? "#eef0e2" : "#e6efc8", side: "#c9b28a", road: "#fbf6ea", roadMajor: "#fffdf6", water: "#62c6e8",
-      green: s === "winter" ? "#c9dfae" : "#a9d97a", hill: s === "winter" ? "#b6d39a" : "#8ccf6a",
+      green: by("#e2cf7c", "#c9dfae", "#a9d97a"), hill: by("#e0a75e", "#b6d39a", "#8ccf6a"),
       walls: ["#fff4e0", "#fde2cf", "#fbe9a9", "#dcefff", "#e4f6dc", "#fde0ea", "#efe4ff", "#fff8ee", "#d9f2ee", "#ffe8c2"],
       glass: ["#cfe8ff", "#e1f3ff"],
       tradWall: "#fff6e6", tradRoof: "#6f82a8", windows: 0.18, desk: "#e8cf9f",
@@ -170,7 +191,7 @@ export function palette(style: Style, s: ReturnType<typeof season>) {
     // 동화풍 유럽 거리: 풀빛 땅, 돌길, 깊은 바다색 물, 크림·황토·살구빛 회벽 (지붕 색은 addTaleHouses)
     return {
       ground: s === "winter" ? "#e4e2d2" : "#d3d9a8", side: "#a07a52", road: "#efe5cf", roadMajor: "#f6eedb", water: "#3c9ac4",
-      green: s === "winter" ? "#a9bf8a" : "#86b25e", hill: s === "winter" ? "#97b07a" : "#6f9f4e",
+      green: by("#bfa653", "#a9bf8a", "#86b25e"), hill: by("#b97b3a", "#97b07a", "#6f9f4e"),
       walls: ["#f3e6c8", "#ecd5a8", "#f1d9c0", "#ece4d2", "#dcc9a3", "#e9c9a6", "#d3dcc4", "#cfd9df", "#efd2c6", "#f7f0e2"],
       glass: ["#b9d4e2", "#cfe0ea"],
       tradWall: "#f6eedf", tradRoof: "#4f5d78", windows: 0.22, desk: "#d9c49a",
@@ -179,7 +200,7 @@ export function palette(style: Style, s: ReturnType<typeof season>) {
   if (style === "game") {
     return {
       ground: "#f1ead6", side: "#c9b48c", road: "#fdfbf6", roadMajor: "#ffeac2", water: "#7cc4ea",
-      green: "#a9dc9c", hill: "#8fcf8a",
+      green: by("#e3cf86", "#c2d8b4", "#a9dc9c"), hill: by("#e0a873", "#aecba6", "#8fcf8a"),
       walls: ["#f7d6c4", "#f9e7b5", "#cfe3f2", "#d8d1f0", "#f2c9d4", "#cdebd7", "#f4dfcf", "#ebe6dc"],
       glass: ["#cfe3f2", "#d8d1f0"],
       tradWall: "#f3eee2", tradRoof: "#4b5563", windows: 0.25, desk: "#d8c39e",
@@ -187,7 +208,7 @@ export function palette(style: Style, s: ReturnType<typeof season>) {
   }
   return {
     ground: "#cdc8bd", side: "#8a7f6c", road: "#6f747c", roadMajor: "#5c6169", water: "#3d6b8e",
-    green: grass, hill: s === "winter" ? "#6f7356" : "#4f7a45",
+    green: grass, hill: { spring: "#64904e", summer: "#467239", autumn: "#a4763a", winter: "#6f7356" }[s],
     walls: ["#d9d5cc", "#c9c3b8", "#e7e2d8", "#bdb7ac", "#d3c9b6", "#ad9f8f", "#e0dbd2", "#c3ae96", "#b8a28a", "#9e9890"],
     glass: ["#8ea5b8", "#7d97ad", "#a7b8c6", "#6f8699"],
     tradWall: "#e8e1d2", tradRoof: "#3c434e", windows: 0.62, desk: "#a8957a",

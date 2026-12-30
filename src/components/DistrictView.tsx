@@ -7,6 +7,7 @@ import { DISTRICT_OPEN, DISTRICTS } from "@/lib/district";
 import type { DistrictData } from "./district/buildDistrict";
 import { createDistrictScene, lowEndDevice, skyCss, toDistrictXZ, type DistrictScene } from "./district/scene";
 import type { Season } from "./district/sun";
+import { season as currentSeason } from "@/lib/season";
 import { loadNature } from "./map/nature";
 import s from "./DistrictView.module.css";
 
@@ -41,7 +42,8 @@ export const DISTRICT_TEXT = {
 } satisfies Record<string, Record<Locale, string>>;
 
 const SEASONS: Season[] = ["spring", "summer", "autumn", "winter"];
-const seasonNow = (): Season => SEASONS[Math.floor((((new Date().getMonth() - 2 + 12) % 12) / 3))];
+/** 지도 설정에서 고른 계절, 없으면 오늘의 계절 */
+const seasonNow = (): Season => currentSeason();
 
 export default function DistrictView({
   districtId,

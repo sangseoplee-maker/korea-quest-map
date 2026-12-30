@@ -7,6 +7,7 @@
  * - 지도 가장자리는 디오라마처럼 흙 단면 벽으로 막음
  */
 import * as THREE from "three";
+import { season } from "@/lib/season";
 import type { AreaData } from "./areaData";
 
 export interface Dem {
@@ -170,6 +171,8 @@ function paint(d: Dem, data: AreaData, P: Pal, real: boolean): THREE.CanvasTextu
   // 숲 밖 맨땅도 산 위로 올라가면 숲빛 (설악산·동해안 산은 거의 숲)
   const wildS = S(wild), forestS = S(forest), wild255 = [wildS.r * 255, wildS.g * 255, wildS.b * 255];
   const rock = new THREE.Color();
+  // 가을 산: 붉은 단풍·주황·솔숲이 무더기로 섞임
+  const fall = season() === "autumn" ? [S("#a8482a"), S("#d08a34"), S("#5f6d3c")] : null;
   const sx = (2 * hw) / W, sz = (2 * hd) / H;
   const wr = S(P.water);
   const isWater = (i: number) => Math.abs(a[i] - wr.r * 255) < 3 && Math.abs(a[i + 1] - wr.g * 255) < 3 && Math.abs(a[i + 2] - wr.b * 255) < 3;
@@ -195,6 +198,15 @@ function paint(d: Dem, data: AreaData, P: Pal, real: boolean): THREE.CanvasTextu
         r += (forestS.r - r) * f;
         g += (forestS.g - g) * f;
         b += (forestS.b - b) * f;
+      }
+      if (fall) {
+        const w = 1 - smooth(0.05, 0.2, Math.abs(r - forestS.r) + Math.abs(g - forestS.g) + Math.abs(b - forestS.b));
+        // 큰 무더기(n1)로 빛깔이 천천히 바뀌고, 그 위에 나무 한 그루만 한 잔알(n3)이 섞임
+        const q = n1(x + 9, y + 40) * 0.5 + n2(x + 31, y) * 0.16 + n3(x + 5, y + 3) * 0.34, t = w * 0.62;
+        const f = rock.copy(fall[2]).lerp(fall[1], smooth(0.34, 0.52, q)).lerp(fall[0], smooth(0.5, 0.7, q));
+        r += (f.r - r) * t;
+        g += (f.g - g) * t;
+        b += (f.b - b) * t;
       }
       // 가파른 곳 → 화강암 (잔무늬로 경계를 들쭉날쭉하게)
       const rk = smooth(0.55, 0.95, slope + (v - 0.5) * 0.35);

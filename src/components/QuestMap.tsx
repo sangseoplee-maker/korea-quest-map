@@ -12,6 +12,7 @@ import { CAFE_NAME, CAT_COLOR, CAT_ICON, HIKE_NAME, PLACES, type Category, type 
 import { loadAreaData, loadTourPlaces, newSince, type TourPlace } from "./map/areaData";
 import type { MapPoint, SceneController, ViewMode } from "./map/SceneController";
 import type { Style, TimeMode, Weather } from "./map/environment";
+import { realSeason, type Season } from "@/lib/season";
 import { currentWeather, loadWeather, type WeatherData } from "@/lib/weather";
 import AreaPicker from "./AreaPicker";
 import FoodDex, { dishesFor, foodName, loadFoods, type Food } from "./FoodDex";
@@ -133,11 +134,13 @@ interface Settings {
   bike: boolean;
   trails: boolean;
   share: boolean; // 주변 여행자에게 내 아바타 보이기 (동네 단위)
+  season: "auto" | Season; // 보여 줄 계절
+  seasonFx: boolean; // 벚꽃·반딧불이·낙엽·눈 내리기
   autoLoc: boolean; // 앱을 열면 내 위치 켜기
 }
 
 const DEFAULTS: Settings = {
-  view: "dio", time: "auto", weather: "auto", dust: -1, style: "real", quality: true, fx: "glow",
+  view: "dio", time: "auto", season: "auto", seasonFx: false, weather: "auto", dust: -1, style: "real", quality: true, fx: "glow",
   labels: true, buildings: true, landmarks: true, shadows: true, speed: 1, bike: true, trails: true, share: false, autoLoc: false,
 };
 const LABEL_SIZES = [
@@ -147,6 +150,7 @@ const LABEL_SIZES = [
   { v: 1.4, k: "lblXL" },
 ] as const;
 const MARKET_NAME = /시장|상가|market|市场|市場/i; // 걸어보기를 시장 통로 안에서 시작할 장소
+const SEASON_ICON: Record<Season, string> = { spring: "🌸", summer: "🌿", autumn: "🍁", winter: "⛄" };
 const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️" };
 const STREET_FAIL = { ko: "거리를 받아 오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요", en: "The street could not be downloaded. Check your connection and try again", zh: "无法下载街景。请检查网络后再试一次", ja: "街を読み込めませんでした。接続を確認してもう一度お試しください" };
 const WalkPad = dynamic(() => import("./WalkPad"), { ssr: false }); // 골목 걷기 조작판
@@ -595,7 +599,10 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const clean = useLook(!!me) === "clean", dark = night && !clean;
   // 날씨·미세먼지: 설정이 '자동'이면 매일 받아 둔 예보에서 지금 시각 값을 씀
   const fc = useMemo(() => currentWeather(wx, clock ? new Date(clock) : undefined, area.city), [wx, clock, area.city]);
-  const weatherNow: Weather = settings.weather === "auto" ? (fc?.weather ?? "clear") : settings.weather;
+  // 지금과 다른 계절을 고르면 오늘 예보(기온·눈비)는 맞지 않으니 맑은 날로
+  const realNow = useMemo(() => realSeason(clock ? new Date(clock) : undefined), [clock]);
+  const otherSeason = settings.season !== "auto" && settings.season !== realNow ? settings.season : null, seasonShown = settings.season === "auto" ? realNow : settings.season;
+  const weatherNow: Weather = settings.weather === "auto" ? (otherSeason ? "clear" : (fc?.weather ?? "clear")) : settings.weather;
   const dustNow = settings.dust >= 0 ? settings.dust : (fc?.dust ?? 1);
   // 이 지역 장소 + 이웃 지역 장소라도 이 지도 네모 안이면 함께 (종로·을지로처럼 겹친 지역)
   // 이 지역 퀘스트 = 이 지역 큐레이션 명소 (도착 체크인으로 스탬프)
@@ -1467,7 +1474,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     const c = ctrlRef.current;
     if (!c) return;
     c.setView(settings.view);
-    c.setEnv({ time: settings.time, weather: weatherNow, dust: dustNow, style: settings.style, quality: settings.quality ? "high" : "low", fx: settings.fx === "off" ? "off" : "glow" });
+    c.setEnv({ time: settings.time, weather: weatherNow, dust: dustNow, style: settings.style, quality: settings.quality ? "high" : "low", fx: settings.fx === "off" ? "off" : "glow", season: settings.season === "auto" ? null : settings.season, seasonFx: settings.seasonFx });
     c.setFx({ ...FX_DEFAULT, ...settings.fxs });
     c.setOptions({ buildings: settings.buildings, landmarks: settings.landmarks, shadows: settings.shadows, speed: settings.speed, bike: settings.bike, trails: settings.trails });
   }, [ready, settings, weatherNow, dustNow]);
@@ -3228,11 +3235,11 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           ))}
         </div>
         <div className={`${s.hud} ${s.wxPill}`} title={t("weather")}>
-          <span className={s.wxIco}>{WX_ICON[weatherNow]}</span>
+          <span className={s.wxIco}>{otherSeason && settings.weather === "auto" ? SEASON_ICON[otherSeason] : WX_ICON[weatherNow]}</span>
           <span className={s.wxTxt}>
             <b>
-              {t(weatherNow)}
-              {fc?.tmp !== undefined && settings.weather === "auto" ? ` ${fc.tmp}°` : ""}
+              {t(otherSeason && settings.weather === "auto" ? otherSeason : weatherNow)}
+              {fc?.tmp !== undefined && settings.weather === "auto" && !otherSeason ? ` ${fc.tmp}°` : ""}
             </b>
             <small>
               {t("dust")} <b className={s[`dust${dustNow}`]}>{t(`dust${dustNow}` as DictKey)}</b>
@@ -3504,6 +3511,20 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
               ))}
             </div>
           </div>
+          <div className={s.row}>
+            <span>{t("season")}</span>
+            <div className={s.seg}>
+              {(["auto", "spring", "summer", "autumn", "winter"] as const).map((v) => (
+                <button key={v} className={settings.season === v ? s.on : ""} onClick={() => update({ season: v, seasonFx: v !== "auto" })}>
+                  {v === "auto" ? t("tNow") : `${SEASON_ICON[v]} ${t(v)}`}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className={s.row}>
+            <span>{t(`fx_${seasonShown}` as DictKey)}</span>
+            <input type="checkbox" checked={settings.seasonFx} onChange={(e) => update({ seasonFx: e.target.checked })} />
+          </label>
           <div className={s.row}>
             <span>{t("weather")}</span>
             <div className={s.seg}>

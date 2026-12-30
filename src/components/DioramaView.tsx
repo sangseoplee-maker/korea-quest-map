@@ -5,7 +5,9 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Locale } from "@/lib/i18n";
 import { buildScene, holdStreetLight, isJeju, lightScene, skyTexture, type Built } from "./map/dioramaScene";
+import { pickedSeason, seasonFxOn } from "./map/environment";
 import { loadNature } from "./map/nature";
+import { dressSeason, driftOf, SeasonDrift } from "./map/seasonFx";
 import { loadDioKit } from "./map/street/assets";
 import s from "./DioramaView.module.css";
 
@@ -84,6 +86,13 @@ export default function DioramaView({ placeId, name, nameKo, locale, initialNigh
     ro.observe(el);
 
     const back = holdStreetLight(night);
+    // 설정에서 고른 계절: 나무·잔디 빛깔, 흩날리는 꽃잎·낙엽·눈
+    const picked = pickedSeason(), drift = picked && seasonFxOn() ? new SeasonDrift(true) : null;
+    if (drift && picked) {
+      drift.set(picked === "winter" ? "snow" : driftOf(picked), night ? 0.35 : 1, night);
+      scene.add(drift.points);
+    }
+    let last = 0;
     // 나무·사람 모형을 받음. 못 받으면(오프라인) 예전 각진 나무로
     const getKit = loadDioKit(isJeju(placeId)).catch(() => null);
     getKit.then(async (kit) => [kit, kit ? null : await loadNature()] as const).then(([kit, trees]) => {
@@ -92,6 +101,11 @@ export default function DioramaView({ placeId, name, nameKo, locale, initialNigh
       built = buildScene(placeId, night, name, sub, trees, kit, renderer);
       if (!built) return;
       scene.add(built.root);
+      if (picked) {
+        const root = built.root;
+        dressSeason(root, picked);
+        built.ready.then(() => alive && dressSeason(root, picked));
+      }
       const { R, H } = built;
       lightScene(scene, built, night);
       const tall = H > R * 1.6;
@@ -129,6 +143,8 @@ export default function DioramaView({ placeId, name, nameKo, locale, initialNigh
         q.set(x, reach.y, z);
       }
       controls.update();
+      drift?.update(Math.min(0.1, t - last), controls.target, camera.position.distanceTo(controls.target) * 0.6, el.clientHeight, renderer.getPixelRatio());
+      last = t;
       renderer.render(scene, camera);
     };
     loop();
@@ -148,6 +164,7 @@ export default function DioramaView({ placeId, name, nameKo, locale, initialNigh
       ro.disconnect();
       controls.dispose();
       built?.dispose();
+      drift?.dispose();
       if (built) disposeAll(built.root);
       back();
       (scene.background as THREE.Texture | null)?.dispose();

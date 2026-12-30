@@ -11,11 +11,12 @@ import { SunLight } from "three/examples/jsm/lights/SunLight.js";
 import type { AreaData } from "../areaData";
 import type { CgStream } from "../cheonggyeStream";
 import type { EnvLook, EnvState } from "../environment";
-import { envDate, sunPosition } from "../environment";
+import { envDate, seasonFxOn, sunPosition } from "../environment";
 import type { AvatarLook } from "@/lib/avatar";
 import { OUTFIT_COLORS, REAL_HAIR } from "@/lib/avatar";
 import { holdAssets, loadAssets, releaseAssets, type Assets } from "./assets";
 import { StreetFall } from "./fall";
+import { driftOf, SeasonDrift } from "../seasonFx";
 import { fetchRing, type RingData } from "../outerCity";
 import { cityOf } from "@/lib/cities";
 import type { AreaMeta } from "@/lib/areas";
@@ -109,6 +110,10 @@ const isRural = (a: AreaMeta) => cityOf(a) === "gangwon" || cityOf(a) === "jeju"
 /** 먼 나무 그림판에 찍어 두는 나무 (앞의 넷은 모든 도시, 뒤는 강원·제주) */
 const FAR_TREES = ["t_ginkgo0", "t_zelkova0", "t_pine0", "t_pine1", "t_palm0", "t_palm1", "t_citrus0", "t_ever0"];
 const farCell = (k: string) => (k === "t_ever1" ? 7 : Math.max(0, FAR_TREES.indexOf(k)));
+/** 느티나무의 다른 모습 두 칸 (그림판 맨 끝): 봄 = 벚꽃 둘, 가을 = 노란·붉은 단풍 */
+const ALT = ["t_zelkova0", "t_zelkova0"];
+/** 봄에 벚나무 길인가 (90m 칸마다 통째로) */
+const cherryRow = (x: number, z: number) => hash(Math.floor(x / 90) * 13.7 + Math.floor(z / 90) * 5.3 + 2) < 0.55;
 /** 강원·제주 나무·풀의 잎 그림 번호 (leaf-coast.webp는 4번부터) */
 const LEAVES: Record<string, number> = { t_palm0: 4, t_palm1: 4, t_citrus0: 5, t_ever0: 5, t_ever1: 5, t_reed0: 6, t_canola0: 7, t_tuft0: 8 };
 const HERBS = new Set(["t_reed0", "t_canola0", "t_tuft0"]);
@@ -158,6 +163,8 @@ export class StreetWorld {
   private fog = new THREE.FogExp2(0xbfd0dd, 0.0004);
   private sky: StreetSky;
   private fall = new StreetFall();
+  /** 벚꽃잎·낙엽·반딧불이 */
+  private drift = new SeasonDrift(false);
   private post: StreetPost;
   /** 강원·제주: 모래·바위·바다 빛 (다른 곳은 null) */
   private look: CoastLook | null = null;
@@ -248,7 +255,7 @@ export class StreetWorld {
     this.mats = this.makeMats(a);
     this.own = new Set(Object.values(this.mats));
     this.scene.fog = this.fog;
-    this.scene.add(this.sky.dome, this.sun, this.fill, this.fall.group);
+    this.scene.add(this.sky.dome, this.sun, this.fill, this.fall.group, this.drift.points);
     this.sun.castShadow = true;
     this.sun.shadow.camera.far = 150;
     this.sun.shadow.bias = -0.0004;
@@ -306,7 +313,7 @@ export class StreetWorld {
       this.extra(br);
       this.tall.push(br);
     }
-    this.extra(buildBackdrop({ origin: h.origin, hw: h.hw, hd: h.hd, winter: h.season === "winter", city: cityOf(h.area), dem: h.dem, soft: !f.opt.plain, edgeY: (x, z) => Y0 + h.heightAt(x, z), water: !!f.shore, ring }));
+    this.extra(buildBackdrop({ origin: h.origin, hw: h.hw, hd: h.hd, season: h.season, city: cityOf(h.area), dem: h.dem, soft: !f.opt.plain, edgeY: (x, z) => Y0 + h.heightAt(x, z), water: !!f.shore, ring }));
     this.makePools();
     this.plan();
   }
@@ -529,7 +536,8 @@ export class StreetWorld {
   private bakeTrees() {
     const r = this.h.renderer;
     const N = 256;
-    const L = this.look ? FAR_TREES : FAR_TREES.slice(0, 4);
+    const L = [...(this.look ? FAR_TREES : FAR_TREES.slice(0, 4)), ...ALT];
+    this.altCell = L.length - ALT.length;
     const rt = new THREE.WebGLRenderTarget(N * L.length, N, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     const s = new THREE.Scene();
     s.add(new THREE.HemisphereLight(0xffffff, 0xb8b4a8, 3.1));
@@ -544,7 +552,7 @@ export class StreetWorld {
     const W = this.leafSet();
     L.forEach((k, i) => {
       const p = new Pool(this.a.kit.get(k)![0].geo, this.mats.tree, 1, { iA: 4, iT: 3 }, false);
-      const w = W(k, 0.4);
+      const w = W(k, 0.4, Math.max(0, i - this.altCell + 1));
       p.add(k.startsWith("t_pine") ? -1 : 0, 0.15, 0, 0.7, 1, { iA: w.a, iT: w.t });
       p.flush();
       s.add(p.mesh);
@@ -565,15 +573,24 @@ export class StreetWorld {
     r.setClearColor(cc, ca);
     this.atlas = rt;
     const q = new THREE.PlaneGeometry(12, 12).translate(0, 6, 0);
-    this.far = new Pool(q, billboardMaterial(rt.texture, L.length), this.look ? 2600 : 1600, { iA: 4 }, false);
+    this.far = new Pool(q, billboardMaterial(rt.texture, L.length, !!this.look), this.look ? 2600 : 1600, { iA: 4 }, false);
     this.far.mesh.renderOrder = 2;
     this.scene.add(this.far.mesh);
   }
 
+  /** 먼 나무 그림판에서 ALT가 시작하는 칸 */
+  private altCell = 4;
+  /** 느티나무가 두 가지 다른 모습 가운데 어느 것인가 (0 = 보통) */
+  private altOf(k: string, h: number, x: number, z: number) {
+    if (k !== "t_zelkova0") return 0;
+    const s = this.h.season;
+    if (s === "spring") return seasonFxOn() && cherryRow(x, z) ? (h < 0.5 ? 1 : 2) : 0;
+    return s === "autumn" ? (h < 0.36 ? 1 : h < 0.68 ? 2 : 0) : 0;
+  }
   /** 계절마다 잎 그림·빛깔 */
   private leafSet() {
     const s = this.h.season;
-    return (k: string, h: number): { a: [number, number, number, number]; t: [number, number, number] } => {
+    return (k: string, h: number, alt = 0): { a: [number, number, number, number]; t: [number, number, number] } => {
       const pine = k.startsWith("t_pine"), gk = k.startsWith("t_ginkgo");
       const ln = LEAVES[k];
       if (ln) {
@@ -583,6 +600,11 @@ export class StreetWorld {
       }
       if (pine) return { a: [2, h, 1, 0], t: [0.42 + h * 0.12, 0.56, 0.34] };
       if (s === "winter") return { a: [3, h, 1, 0], t: [1, 1, 1] };
+      if (alt) {
+        const p = h * 0.3;
+        if (s === "spring") return { a: [1, h, 1, 0], t: alt === 1 ? [2.5, 1.62 + p, 1.95] : [2.6, 2.0 + p * 0.5, 2.2] };
+        return { a: [1, h, 1, 0], t: alt === 1 ? [2.35, 1.5 + p, 0.3] : [1.95, 0.52 + p * 0.5, 0.26] };
+      }
       if (s === "autumn") return gk ? { a: [0, h, 1, 0], t: [2.6 + h * 0.5, 1.9 + h * 0.25, 0.4] } : { a: [1, h, 1, 0], t: [2.3 - h * 0.5, 0.95 + h * 0.35, 0.45] };
       // 잎 그림은 무채색이라 여기서 초록을 입힘 (봄은 조금 밝은 연두)
       const v = s === "spring" ? 1.3 : 1;
@@ -667,7 +689,7 @@ export class StreetWorld {
       if (i.lim && d > i.lim) return;
       if (d < nearR) {
         if (d < 30) this.propHits.push({ x: i.x, z: i.z, r: 0.28 });
-        const w = W(i.k, i.a[1]);
+        const w = W(i.k, i.a[1], this.altOf(i.k, i.a[1], i.x, i.z));
         if (this.trees.get(i.k)!.add(i.x, i.y, i.z, i.ry, i.s, { iA: w.a, iT: w.t }) >= 0) return;
       }
       farT.push({ i, d });
@@ -688,7 +710,10 @@ export class StreetWorld {
     }
     // 나무가 자리보다 많으면 가까운 것부터
     if (farT.length > (this.look ? 2600 : 1600)) farT.sort((p, q) => p.d - q.d);
-    for (const { i } of farT) if (this.far && this.far.add(i.x, i.y, i.z, 0, i.s, { iA: [farCell(i.k), 0, 0, 0] }) < 0) break;
+    for (const { i } of farT) {
+      const alt = this.altOf(i.k, i.a[1], i.x, i.z);
+      if (this.far && this.far.add(i.x, i.y, i.z, 0, i.s, { iA: [alt ? this.altCell + alt - 1 : farCell(i.k), 0, 0, 0] }) < 0) break;
+    }
     for (const p of this.props.values()) p.flush();
     for (const p of this.trees.values()) p.flush();
     this.far?.flush();
@@ -948,8 +973,12 @@ export class StreetWorld {
     this.night = 1 - THREE.MathUtils.smoothstep(el, -7, 3);
     U.uNight.value = this.night;
     U.uWet.value = env.weather === "rain" ? 1 : 0;
-    U.uSnow.value = env.weather === "snow" ? 1 : 0;
-    this.fall.set(env.weather === "rain" || env.weather === "snow" ? env.weather : "none", this.h.renderer.domElement.height);
+    const fx = seasonFxOn(), snow = env.weather === "snow" || (fx && this.h.season === "winter");
+    U.uSnow.value = snow ? 1 : 0;
+    const drift = fx && env.weather !== "rain" && !snow ? driftOf(this.h.season) : "none";
+    U.uLitter.value = fx && !snow ? (this.h.season === "spring" ? 1 : this.h.season === "autumn" ? 2 : 0) : 0;
+    this.drift.set(drift, day, this.night > 0.5);
+    this.fall.set(env.weather === "rain" ? "rain" : snow ? "snow" : "none", this.h.renderer.domElement.height);
     const warm = 1 - THREE.MathUtils.smoothstep(el, 3, 30);
     const moon = el < -2;
     this.sunDir.copy(moon ? tmpV.set(-0.45, 0.72, 0.4).normalize() : dir);
@@ -1676,6 +1705,7 @@ export class StreetWorld {
   render(cam: THREE.PerspectiveCamera, dt: number) {
     const r = this.h.renderer;
     U.uEye.value.copy(cam.position);
+    this.drift.update(dt, cam.position, 30, r.domElement.height);
     this.sky.dome.position.copy(cam.position);
     this.sky.dome.updateMatrixWorld();
     // 둘레 반사: 첫 프레임은 하늘만으로, 그다음 실제 거리까지 찍음. 70m 옮기면 다시
@@ -1690,7 +1720,7 @@ export class StreetWorld {
         this.scene.environment = this.sky.capture(s, at);
         this.scene.add(this.sky.dome);
       } else {
-        const hide = [this.life.group, this.fall.group, this.coupons.group, ...this.home.keys()].filter((o) => o.visible);
+        const hide = [this.life.group, this.fall.group, this.drift.points, this.coupons.group, ...this.home.keys()].filter((o) => o.visible);
         hide.forEach((o) => (o.visible = false));
         this.scene.environment = this.sky.capture(this.scene, at);
         hide.forEach((o) => (o.visible = true));
@@ -1787,6 +1817,7 @@ export class StreetWorld {
     this.life.dispose();
     this.sky.dispose();
     this.fall.dispose();
+    this.drift.dispose();
     this.post.dispose();
     this.atlas?.dispose();
     this.far?.dispose();

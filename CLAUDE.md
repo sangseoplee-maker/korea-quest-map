@@ -42,6 +42,9 @@
 - `src/app/[locale]/demo` 구경용 주소(`/ko/demo/`, 앱에서 이어지는 링크 없음, 검색 제외): 출시 화면과 같은 AppShell에 내 정보만 예시 계정으로. 이 주소에서만 `src/lib/demo.ts`가 localStorage를 메모리로 바꾸고 서버 저장·로그인 요청을 안에서 답함(공개 정보 읽기만 실제로). 로그인 안 하고도 읽는 서버 함수를 새로 만들면 `READ_RPC`에 더해야 구경용에도 보임
 - `src/app/biz` 가맹점 콘솔, `src/app/admin` 관리자 콘솔 (`src/components/console/*`)
 - 3D: `src/components/map/SceneController.ts`, 랜드마크 모형 `landmarks.ts`, 밝기 `environment.ts`
+- 계절 고르기(설정 '계절', 2026-12-30 사용자 요청): `settings.season`(auto·spring·summer·autumn·winter) + 계절 효과 `seasonFx`(봄 벚꽃 날리기·여름밤 반딧불이·가을 낙엽·겨울 눈 내리기, 따로 켜고 끔. 계절을 고르면 켜지고 '지금'으로 돌리면 꺼짐). 고른 값은 `lib/season.ts` 한 곳(three.js 없음) — 계절을 보는 코드는 모두 `season()`을 쓸 것(날짜를 직접 보지 말 것), `realSeason()`은 오늘의 계절
+  - '지금'에서는 실제 날짜·예보 그대로(효과를 켜지 않으면 눈을 지어내지 않음). 다른 계절을 고르면 오늘 예보·기온은 안 쓰고 맑은 날로, 해 높이·노을 시각은 그 계절의 대표 날짜(`environment.ts` `SEASON_DATE`)
+  - 흩날리는 것·모형의 나무와 잔디 색·지붕에 쌓인 눈은 `map/seasonFx.ts`(지도·걸어보기·디오라마 창이 같이 씀). 벚나무 길은 90m 칸마다 통째로(지도 `cherryAt`, 걸어보기 `cherryRow`), 걸어보기 바닥의 꽃잎·낙엽은 `lit.ts` `uLitter`(`ground.ts`), 걸어보기 느티나무의 다른 모습(벚꽃·단풍 두 가지씩)은 `altOf`·`leafSet`, 먼 산은 `backdrop.ts` `season`, 가을 산 단풍은 `terrain.ts` `fall`
 - 그리기 횟수: 만지거나 카메라가 움직이는 동안(+1.5초)·자동 회전·아바타 걷기·불꽃놀이는 매 프레임, 가만히 두면 초당 12장(비·눈 올 땐 24장) — `SceneController.loop`의 `wake()`·`busy()`·`watchCamera()`. 장면을 바꾸는 새 기능이 즉시 보여야 하면 `wake()` 호출
 - 지역 데이터(`public/areas/*.json`)의 `u` 토지 용도·`p` 지상 주차장·`q` 광장은 빈터 바닥 무늬로 그림(`addGroundZones`). 강원·제주에는 `f` = [종류, …다각형](1 숲·2 풀밭·3 밭·4 과수원·5 비닐하우스·6 바위·7 논), `x` = [종류, …선](1 벼랑·2 담·3 부두·방파제)도 있음(걸어보기용)
 - 실사 화풍 건물(`map/facade.ts`): 높이·바닥 모양으로 종류(사무 콘크리트·유리 고층 커튼월·벽돌 빌라·아파트·저층 상가)를 나누고 셰이더로 벽면(창틀·창살·창턱·블라인드, 벽돌 줄눈, 발코니 난간, 1층 가게 유리·간판 띠, 빌라 필로티, 옥상 난간·두겁, 빗물 얼룩, 밤 불빛) — 꼭짓점 속성 `aBld`=(종류, 바닥, 높이). 멀면 잔무늬를 픽셀 크기(fwidth)로 흐림. 옥상 초록 방수 페인트·계단실·물탱크·실외기(`RoofProps`, 인스턴싱). 겹친 OSM 건물 벽 깜빡임 막으려 건물마다 바닥을 몇 cm 안으로

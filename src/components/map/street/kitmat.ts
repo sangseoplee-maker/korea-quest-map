@@ -362,10 +362,10 @@ export const treeDepth = (a: Pick<Assets, "leaf">) => {
 };
 
 /** 멀리 있는 나무: 카메라를 보는 판 한 장 (가까운 나무를 미리 찍은 그림) */
-export function billboardMaterial(atlas: THREE.Texture, cols = 4) {
+export function billboardMaterial(atlas: THREE.Texture, cols = 4, rural = false) {
   return streetMaterial(
     {
-      key: "treefar" + cols,
+      key: "treefar" + cols + (rural ? "r" : ""),
       uniforms: { tAt: { value: atlas } },
       vertHead: "attribute vec4 iA; varying vec2 vQ; flat varying float vS4;",
       vert: `
@@ -381,7 +381,7 @@ export function billboardMaterial(atlas: THREE.Texture, cols = 4) {
       frag: `
   vec4 t = texture2D(tAt, vec2((vQ.x + vS4) / ${cols}.0, vQ.y));
   if (t.a < 0.08) discard;
-  diffuseColor.rgb = t.rgb / max(t.a, 0.001)${cols > 4 ? " * vec3(0.68, 0.71, 0.63)" : ""};
+  diffuseColor.rgb = t.rgb / max(t.a, 0.001)${rural ? " * vec3(0.68, 0.71, 0.63)" : ""};
   diffuseColor.a = clamp(t.a * 1.25, 0.0, 1.0);
   normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz * 0.8 + normalize(vViewPosition) * 0.6);
   sAO = 0.6 + 0.4 * vQ.y; sRough = 0.95; sF90 = 0.1;

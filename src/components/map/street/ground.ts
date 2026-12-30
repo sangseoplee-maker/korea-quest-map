@@ -220,6 +220,26 @@ ${rural ? RURAL(rural) : ""}`,
     furrow += steep * (vec2(fbm(P * 0.9 + vec2(0.3, 0.0)) - fbm(P * 0.9 - vec2(0.3, 0.0)), fbm(P * 0.9 + vec2(0.0, 0.3)) - fbm(P * 0.9 - vec2(0.0, 0.3)))) * -1.6;
     nr.b = mix(nr.b, 0.86, steep);
   }` : ""}
+  // 떨어진 꽃잎·낙엽: 군데군데 모이고, 연석·벽 밑에 더 쌓임
+  if (uLitter > 0.5 && kind < 1.5) {
+    bool lf = uLitter > 1.5;
+    float gather = smoothstep(0.48, 0.74, fbm(P * 0.42 + 11.0)), side = max(1.0 - smoothstep(0.0, 0.7, abs(vA.x)), 1.0 - smoothstep(0.1, 1.0, vA.z));
+    float dens = (kind < 0.5 ? 0.05 : 0.14) + (kind < 0.5 ? 0.10 : 0.32) * gather + 0.34 * side;
+    dens *= lf ? 0.72 : 0.9;
+    vec3 far_ = lf ? vec3(0.36, 0.17, 0.04) : vec3(0.86, 0.60, 0.67);
+    float cell = lf ? 0.13 : 0.055, far = smoothstep(0.25, 0.9, px / cell);
+    vec2 g = P / cell; vec3 one = vec3(0.0); float on = 0.0;
+    for (int i = 0; i < 2; i++) {
+      vec2 q = g + float(i) * vec2(0.5, 0.37), id = floor(q) + float(i) * 31.0; vec2 r = h22(id);
+      if (h21(id + 3.7) > dens) continue;
+      float an = r.x * 6.283; vec2 f = fract(q) - 0.5 - (r - 0.5) * 0.35; f = mat2(cos(an), -sin(an), sin(an), cos(an)) * f;
+      float d = lf ? abs(f.x) / (0.24 * (1.0 - min(1.0, f.y * f.y * 7.0)) + 1e-3) : length(f * vec2(3.6, 2.5));
+      float m = 1.0 - smoothstep(0.85, 1.15, d);
+      vec3 c = lf ? (r.y < 0.34 ? vec3(0.62, 0.36, 0.045) : r.y < 0.6 ? vec3(0.46, 0.10, 0.03) : r.y < 0.82 ? vec3(0.52, 0.20, 0.04) : vec3(0.22, 0.12, 0.055)) : mix(vec3(0.82, 0.50, 0.59), vec3(0.95, 0.80, 0.84), r.y);
+      one = mix(one, c, m); on = max(on, m);
+    }
+    base = mix(base, mix(one, far_, far), mix(on, dens * 0.34, far));
+  }
   // 벽 밑·연석 밑 때와 그늘
   float wall = vA.z;
   float con = 1.0 - smoothstep(0.0, 1.1, wall);

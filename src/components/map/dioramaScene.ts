@@ -14,6 +14,8 @@ import { treeSet, type TreeModel } from "./nature";
 import type { DioKit, Lod } from "./street/assets";
 import { crowdDepth, crowdMaterial, objectMaterial, Pool, treeDepth, treeMaterial } from "./street/kitmat";
 import { apart, sexOf } from "./street/folks";
+import { pickedSeason, seasonFxOn } from "./environment";
+import { SNOW } from "./seasonFx";
 import { CAR, paint } from "./street/layout";
 import { U } from "./street/lit";
 import { replant, type Replant } from "./street/modelTrees";
@@ -146,6 +148,14 @@ function thin(l: Lod, keep: number, grow: number) {
 
 /** 나무 종류마다: 모형 이름, 키(m), 잎 그림 번호, 빛깔 */
 function species(k: TreeKind, h: number, jeju: boolean): [string, number, number, [number, number, number]] {
+  // 설정에서 계절을 골랐으면 활엽수를 그 계절 모습으로 (늘푸른 제주 나무·솔은 그대로)
+  const s = pickedSeason(), broad = k === "leaf" || k === "yellow" || k === "blossom" || k === "bush";
+  if (s && broad && (!jeju || k !== "leaf")) {
+    if (s === "winter" && k !== "bush") return ["t_zelkova0", 11.4, 3, [1, 1, 1]];
+    if (s === "autumn" && k !== "bush") return h < 0.34 ? ["t_ginkgo0", 10.5, 0, [1.7, 1.1, 0.1]] : ["t_zelkova0", 11.4, 1, h < 0.62 ? [1.5, 0.95, 0.2] : [1.25, 0.36 + h * 0.2, 0.16]];
+    if (s === "spring" && k === "leaf" && h < 0.45 && seasonFxOn()) return species("blossom", h, jeju);
+    if (s === "summer" && k === "blossom") return species("leaf", h, jeju);
+  }
   switch (k) {
     case "pine":
       return [h < 0.5 ? "t_pine0" : "t_pine1", 9, 2, [0.2 + h * 0.07, 0.34, 0.13]];
@@ -721,13 +731,17 @@ export function lightScene(scene: THREE.Scene, b: Built, night: boolean) {
 export function holdStreetLight(night: boolean) {
   const old = { n: U.uNight.value, w: U.uWet.value, s: U.uSnow.value, t: U.uTime.value, e: U.uEye.value.clone(), b: U.uBounce.value.clone(), l: U.uLamp.value.map((v) => v.clone()), h: U.uHallP.value.map((v) => v.clone()) };
   U.uNight.value = night ? 1 : 0;
-  U.uWet.value = U.uSnow.value = 0;
+  U.uWet.value = 0;
+  const snow = pickedSeason() === "winter" && seasonFxOn() ? 1 : 0, lie = SNOW.value;
+  U.uSnow.value = snow;
+  SNOW.value = snow * 0.92;
   for (const v of U.uLamp.value) v.set(0, -999, 0, 0);
   for (const v of U.uHallP.value) v.set(0, 0, 0, 0);
   return () => {
     U.uNight.value = old.n;
     U.uWet.value = old.w;
     U.uSnow.value = old.s;
+    SNOW.value = lie;
     U.uTime.value = old.t;
     U.uEye.value.copy(old.e);
     U.uBounce.value.copy(old.b);

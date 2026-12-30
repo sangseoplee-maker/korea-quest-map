@@ -29,8 +29,9 @@ import type { LandmarkKind } from "@/lib/places";
 import { capHeights, dropModernInHeritage, type AreaData } from "./areaData";
 import { buildLandmark, LANDMARK_SCALE } from "./landmarks";
 import { buildGyeongbokHallsMap, GB_SPOTS } from "./gyeongbokHalls";
-import { DEFAULT_ENV, envLook, palette, season, type EnvLook, type EnvState } from "./environment";
+import { DEFAULT_ENV, envLook, palette, pickSeason, season, seasonFxOn, type EnvLook, type EnvState } from "./environment";
 import { FACADE, Fireworks, patchFacade, Precipitation, SkyBackground, treeSpots } from "./effects";
+import { dressSeason, driftOf, SeasonDrift, SNOW } from "./seasonFx";
 import type { MapPerson, Stage } from "./mapPeople";
 import { safeBloom } from "./safeShader";
 import type { Traffic } from "./traffic"; // 지도 위 차·사람 — 지도가 뜬 뒤 받아 옴 (syncTraffic)
@@ -65,9 +66,12 @@ export interface MapPoint {
  * 밤에는 빛줄기·빛무리(덧셈 섞기 면)는 숨기고 발광 재질은 0.7배로. 불꽃(점)은 그대로
  */
 /** 경복궁 연못 모형(gyeongbokHalls)이 맡는 핀 */
+/** 봄에 벚나무가 선 토막인가 (90m 칸마다) */
+const cherryAt = (x: number, z: number) => hash(Math.floor(x / 90) * 131 + Math.floor(z / 90) * 57 + 9) < 0.5;
 const GB_PINS = new Set(GB_SPOTS.flatMap((s) => (s.pin ? [s.pin] : [])));
 
 function dimNightGlow(root: THREE.Object3D, night: boolean) {
+  dressSeason(root, season());
   const lights: THREE.Object3D[] = [];
   const seen = new Set<THREE.Material>();
   root.traverse((o) => {
@@ -386,6 +390,8 @@ export class SceneController {
   private sky = new SkyBackground();
   private fog = new THREE.Fog(0xcde3f3, 1000, 10000);
   private precip = new Precipitation();
+  /** 벚꽃잎·낙엽·반딧불이 */
+  private drift = new SeasonDrift(true);
   private world = new THREE.Group();
   private ground?: THREE.Mesh;
   private fogLand?: FogLand;
@@ -407,6 +413,7 @@ export class SceneController {
     hill?: THREE.MeshStandardMaterial;
   } = {};
   /** 빈터 바닥(용도 구역·주차장·광장): 눈·비에 같이 물들 원래 색 */
+  private terrain?: THREE.Object3D;
   private groundTints: { m: THREE.MeshStandardMaterial; c: THREE.Color }[] = [];
   private crowns?: THREE.InstancedMesh;
   // 명소 애니메이션 (케이블카·조명·후광·불꽃놀이)
@@ -487,7 +494,7 @@ export class SceneController {
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     pmrem.dispose();
 
-    this.scene.add(this.hemi, this.sun, this.sun.target, this.world, this.precip.group);
+    this.scene.add(this.hemi, this.sun, this.sun.target, this.world, this.precip.group, this.drift.points);
     this.avScene.add(this.avHemi, this.avSun, this.avSun.target, this.avatarRoot, this.othersRoot, this.dropsRoot, this.routeRoot);
     this.avatarRoot.visible = false;
     this.scene.background = this.sky.texture;
@@ -615,7 +622,10 @@ export class SceneController {
   setEnv(e: Partial<EnvState>) {
     const prev = this.env;
     this.env = { ...this.env, ...e };
-    const restyle = prev.style !== this.env.style;
+    const was = season(), fx = seasonFxOn();
+    pickSeason(this.env.season ?? null, !!this.env.seasonFx);
+    // 계절이 바뀌면 나무·산·청계천까지 새로 지음. 봄에는 벚나무도 효과를 따라 심음
+    const restyle = prev.style !== this.env.style || was !== season() || (was === "spring" && fx !== seasonFxOn());
     if (restyle && this.data) this.rebuild();
     else this.applyEnv();
   }
@@ -1440,6 +1450,7 @@ export class SceneController {
     for (const id of [...this.others.keys()]) this.dropOther(id);
     this.stage?.dispose();
     this.precip.dispose();
+    this.drift.dispose();
     this.composer.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
@@ -1529,7 +1540,8 @@ export class SceneController {
     // 물을 녹지보다 위에: 공원 안의 호수(석촌호수 등)가 공원 녹지에 덮이지 않게
     if (this.dem) {
       // 실제 지형: 녹지·모래·시가지·물을 땅 그림으로 칠한 지형 메시 (납작한 바닥 무늬는 산에 묻혀서 대신함)
-      this.world.add(buildTerrain(this.dem, data, P, this.env.style === "real").group);
+      this.terrain = buildTerrain(this.dem, data, P, this.env.style === "real").group;
+      this.world.add(this.terrain);
       // 화강암: 울산바위 봉우리 줄 + 가파른 산비탈 바위 무더기
       const meta = this.meta;
       const rock = meta ? buildGranite(this.dem, (la, lo) => toLocal(la, lo, areaOrigin(meta))) : null;
@@ -1542,6 +1554,7 @@ export class SceneController {
       this.sightTops = sg?.tops ?? new Map();
       this.rockCovers = rock || sg ? (x: number, z: number) => !!rock?.covers(x, z) || !!sg?.covers(x, z) : undefined;
     } else {
+      this.terrain = undefined;
       this.rocks = [];
       this.sightClears = [];
       this.sightTops = new Map();
@@ -3784,6 +3797,7 @@ export class SceneController {
       const place = (parts: GlbPart[]) => {
         const kit = buildHanokKit(blds, parts, (x, z) => this.heightAt(x, z), false);
         this.buildingsGroup.add(kit.group);
+        if (SNOW.value > 0) dressSeason(kit.group, season()); // 늦게 받은 지붕에도 눈
         const rest = boxes(kit.fallback);
         if (rest) this.buildingsGroup.add(rest);
       };
@@ -3892,7 +3906,7 @@ export class SceneController {
     const v = new THREE.Vector3();
     const sc = new THREE.Vector3();
     const leafColor = {
-      spring: ["#8cc66a", "#a6d47c", "#f2b8c6"],
+      spring: ["#8cc66a", "#a6d47c", "#9bcf72"],
       summer: ["#4f8f3f", "#5e9e48", "#3f7a37"],
       autumn: ["#d08a3c", "#c4582f", "#d9b04a", "#7f9a45"],
       winter: ["#8b7d6d", "#7a6e62", "#9a8b78"],
@@ -3902,10 +3916,13 @@ export class SceneController {
       leafColor.forEach((c) => c.offsetHSL(0, 0.12, -0.02));
     }
     if (anime) leafColor.forEach((c) => c.lerp(new THREE.Color("#ffffff"), 0.12)); // 파스텔 톤
+    // 벚나무: 큰길·공원 한 토막씩 통째로 벚꽃이 피게
+    const pink = s === "spring" && seasonFxOn() ? ["#f6bfd0", "#fbd5e0", "#f2abc2"].map((c) => new THREE.Color(c)) : null;
+    const leafOf = (x: number, z: number, h: number) => (pink && cherryAt(x, z) ? pink[Math.floor(h * 3)] : leafColor[Math.floor(h * leafColor.length)]);
     const pineColor = (anime ? ["#4fae63", "#5cbd6e", "#46a05a"] : this.toon ? ["#2f6b45", "#3a7a4c", "#2b5f3e"] : ["#2f5d3a", "#35683f", "#28503a"]).map((c) => new THREE.Color(c));
     this.crownBase = [];
     if (this.nature) {
-      this.plantModels(spots, leafColor, pineColor);
+      this.plantModels(spots, leafOf, pineColor);
       return;
     }
     spots.forEach((t, i) => {
@@ -3923,7 +3940,7 @@ export class SceneController {
       const k = s === "winter" ? 0.72 : 1; // 겨울 낙엽수는 앙상하게
       m.compose(v.set(t.x, t.y, t.z), q, sc.set(t.s * k, t.s * (s === "winter" ? 0.85 : 1), t.s * k));
       leafMesh.setMatrixAt(i, m);
-      const c = leafColor[Math.floor(hash(i * 3) * leafColor.length)];
+      const c = leafOf(t.x, t.z, hash(i * 3));
       leafMesh.setColorAt(i, c);
       this.crownBase.push(c);
     });
@@ -3936,7 +3953,7 @@ export class SceneController {
   }
 
   /** 모델 나무 심기: 종류마다 잎·줄기 InstancedMesh 한 쌍, 잎 색은 계절·화풍 팔레트 */
-  private plantModels(spots: { x: number; y: number; z: number; s: number; pine: boolean }[], leafColor: THREE.Color[], pineColor: THREE.Color[]) {
+  private plantModels(spots: { x: number; y: number; z: number; s: number; pine: boolean }[], leafOf: (x: number, z: number, h: number) => THREE.Color, pineColor: THREE.Color[]) {
     const set = treeSet(this.nature!, this.env.style);
     const winter = season() === "winter";
     const trunkMat = new THREE.MeshStandardMaterial({ color: this.anime ? "#8a6448" : "#6b4f3a", roughness: 1, flatShading: true });
@@ -3967,7 +3984,7 @@ export class SceneController {
         mat.compose(v.set(t.x, t.y - 0.2, t.z), q, sc.set(H * thin, H, H * thin));
         crown.setMatrixAt(k, mat);
         trunk?.setMatrixAt(k, mat);
-        const c = (pine ? pineColor[si % pineColor.length] : leafColor[Math.floor(hash(si * 3) * leafColor.length)]).clone();
+        const c = (pine ? pineColor[si % pineColor.length] : leafOf(t.x, t.z, hash(si * 3))).clone();
         c.offsetHSL(0, 0, (hash(si * 11) - 0.5) * 0.06); // 나무마다 살짝 다른 초록
         crown.setColorAt(k, c);
         base.push(c);
@@ -4054,7 +4071,7 @@ export class SceneController {
     const L = envLook(this.env);
     this.look = L;
     const P = this.pal();
-    const snow = this.env.weather === "snow" ? 1 : 0;
+    const se = season(), snow = this.env.weather === "snow" || (se === "winter" && seasonFxOn()) ? 1 : 0;
     const wet = this.env.weather === "rain" ? 1 : 0;
     const night = 1 - L.lit; // 건물 벽·물빛 어둡게 하는 정도 (밝기 하한 적용)
 
@@ -4089,13 +4106,15 @@ export class SceneController {
     const dark = Math.max(night, 1 - L.dayF);
     FACADE.uNight.value = dark * 1.25;
     FACADE.uSnow.value = snow * 0.85;
+    SNOW.value = snow * 0.92;
     FACADE.uWin.value = P.windows * (0.6 + 0.4 * L.lit);
 
     const m = this.mats;
     const C = (h: string) => new THREE.Color(h);
-    if (m.top) m.top.color.copy(C(P.ground).lerp(C("#f3f5f8"), snow * 0.9).multiplyScalar(1 - wet * 0.25));
-    if (m.green) m.green.color.copy(C(P.green).lerp(C("#eef1f4"), snow * 0.85));
-    for (const g of this.groundTints) g.m.color.copy(g.c).lerp(C("#f3f5f8"), snow * 0.9).multiplyScalar(1 - wet * 0.25);
+    const snowC = this.env.weather === "snow" ? "#f3f5f8" : "#d3dbe4"; // 맑은 날 햇볕 아래 눈밭은 하얗게 날아가지 않게 한 단계 낮춤
+    if (m.top) m.top.color.copy(C(P.ground).lerp(C(snowC), snow * 0.9).multiplyScalar(1 - wet * 0.25));
+    if (m.green) m.green.color.copy(C(P.green).lerp(C(snowC), snow * 0.8));
+    for (const g of this.groundTints) g.m.color.copy(g.c).lerp(C(snowC), snow * 0.9).multiplyScalar(1 - wet * 0.25);
     if (m.hill) m.hill.color.copy(C(P.hill).lerp(C("#e8ecf0"), snow * 0.7));
     if (this.fogLand) {
       // 바깥 땅: 지도 땅색을 거의 다 뺀 옅은 회색, 밤엔 어둡게
@@ -4119,6 +4138,8 @@ export class SceneController {
     if (m.water) m.water.color.copy(C(P.water).multiplyScalar(0.55 + 0.45 * L.lit));
     if (this.treeSnow !== snow) {
       this.treeSnow = snow;
+      // 산·바위·명소·한옥 지붕에도 (재질에 눈 셈을 끼우는 것은 처음 눈이 올 때만)
+      if (snow) for (const g of [this.terrain, ...this.rocks, this.landmarksGroup, this.stream?.group, this.buildingsGroup.getObjectByName("hanokKit")]) if (g) dressSeason(g, se);
       const white = C("#f2f4f7");
       for (const mesh of this.treesGroup.children as THREE.InstancedMesh[]) {
         const base = mesh.userData.base as THREE.Color[] | undefined;
@@ -4134,7 +4155,8 @@ export class SceneController {
       this.landmarksGroup.visible = this.opts.landmarks;
     }
 
-    const kind = this.env.weather === "rain" ? "rain" : this.env.weather === "snow" ? "snow" : "none";
+    const kind = this.env.weather === "rain" ? "rain" : snow ? "snow" : "none";
+    this.drift.set(seasonFxOn() && kind === "none" ? driftOf(se) : "none", L.lit, L.dayF < 0.45);
     this.precip.set(kind, Math.min(1800, this.viewH * 0.9));
     if (this.street && this.walk) this.street.setEnv(L, this.env);
     this.onDaylight?.(L.dayF);
@@ -4280,7 +4302,7 @@ export class SceneController {
   /** 가만히 둘 때 초당 몇 장: 차·사람이 다니는 게 보이면 부드럽게, 손을 뗀 지 오래면 조금 줄임 */
   private idleFps(now: number) {
     if (this.traffic && this.trafficOn && this.viewH < 1500) return this.env.quality === "low" ? 18 : now - this.activeUntil < 45000 ? 30 : 20;
-    return this.precip.falling ? IDLE_FPS_PRECIP : IDLE_FPS;
+    return this.precip.falling || this.drift.on ? IDLE_FPS_PRECIP : IDLE_FPS;
   }
 
   private loop(now: number) {
@@ -4307,6 +4329,7 @@ export class SceneController {
     if (this.view === "anim") this.updateAnim(dt);
     this.updateTraffic(dt);
     this.precip.update(dt, this.target);
+    this.drift.update(dt, this.target, this.viewH * 1.25, this.h, this.renderer.getPixelRatio());
     const t = now / 1000;
     for (const a of this.animators) a(t, dt);
     for (const a of this.worldAnimators) a(t);

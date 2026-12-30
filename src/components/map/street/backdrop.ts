@@ -2,6 +2,7 @@
  * 지도 밖 배경: 도시마다 실제 자리·높이의 산줄기(모양은 셈으로 만든 것) + 바다·한강이 이어지는 자리 + 둘레 1.1km 실제 건물(상자).
  */
 import * as THREE from "three";
+import type { Season } from "../environment";
 import { toLocal } from "@/lib/areas";
 import { BUSAN_LAND } from "@/lib/busanShape";
 import { GANGWON_LAND } from "@/lib/gangwonShape";
@@ -64,7 +65,7 @@ export interface BackdropOpt {
   origin: [number, number];
   hw: number;
   hd: number;
-  winter: boolean;
+  season: Season;
   city: string;
   dem: boolean;
   /** 지도 끝에 바로 붙은 높은 산은 벼랑처럼 서지 않게 멀리서부터 올라감 */
@@ -78,11 +79,11 @@ export interface BackdropOpt {
 const FAR = 11500;
 
 /** 바깥 들판: 밭 조각보. 제주는 밭마다 검은 돌담 줄, 중산간은 억새·목장 풀밭 */
-const FIELDS = (jeju: boolean, winter: boolean) => `
+const FIELDS = (jeju: boolean, winter: boolean, fall: boolean) => `
   vec2 fp = vec2(vW.x * 0.94 + vW.z * 0.34, vW.z * 0.94 - vW.x * 0.34) / vec2(${jeju ? "46.0, 34.0" : "62.0, 30.0"});
   fp += vec2(vn(vW.xz * 0.006), vn(vW.xz * 0.006 + 9.0)) * 2.2;
   vec2 fi = floor(fp), ff = fract(fp); float fh = h21(fi);
-  vec3 fc = fh < 0.3 ? ${jeju ? "vec3(0.075, 0.115, 0.032)" : winter ? "vec3(0.205, 0.165, 0.105)" : "vec3(0.10, 0.16, 0.04)"} : fh < 0.55 ? ${winter ? "vec3(0.19, 0.155, 0.10)" : "vec3(0.12, 0.17, 0.05)"} : fh < 0.8 ? ${jeju ? "vec3(0.05, 0.085, 0.03)" : "vec3(0.15, 0.125, 0.085)"} : vec3(0.105, 0.085, 0.062);
+  vec3 fc = fh < 0.3 ? ${jeju ? "vec3(0.075, 0.115, 0.032)" : winter ? "vec3(0.205, 0.165, 0.105)" : fall ? "vec3(0.34, 0.25, 0.06)" : "vec3(0.10, 0.16, 0.04)"} : fh < 0.55 ? ${winter ? "vec3(0.19, 0.155, 0.10)" : fall ? "vec3(0.28, 0.22, 0.07)" : "vec3(0.12, 0.17, 0.05)"} : fh < 0.8 ? ${jeju ? "vec3(0.05, 0.085, 0.03)" : "vec3(0.15, 0.125, 0.085)"} : vec3(0.105, 0.085, 0.062);
   fc *= 0.75 + 0.5 * n2;
   float fe = min(min(ff.x, 1.0 - ff.x) * ${jeju ? "46.0" : "62.0"}, min(ff.y, 1.0 - ff.y) * ${jeju ? "34.0" : "30.0"});
   fc = mix(${jeju ? "vec3(0.035)" : "vec3(0.12, 0.11, 0.07)"}, fc, smoothstep(0.6, 2.2, fe));
@@ -129,7 +130,7 @@ function farRange(q: BackdropOpt, height: (x: number, z: number) => number) {
 }
 
 export function buildBackdrop(q: BackdropOpt) {
-  const { origin: o, hw, hd, winter } = q;
+  const { origin: o, hw, hd, season } = q, winter = season === "winter", fall = season === "autumn";
   const rural = q.city === "gangwon" || q.city === "jeju", coast = q.city !== "seoul", jeju = q.city === "jeju";
   const P = { seoul: SEOUL, busan: BUSAN, gangwon: GANGWON, jeju: JEJU }[q.city]!.map(([la, lo, h, r, k]) => {
     const [x, z] = toLocal(la, lo, o);
@@ -234,7 +235,7 @@ export function buildBackdrop(q: BackdropOpt) {
   g.computeVertexNormals();
   const mat = streetMaterial(
     {
-      key: "backdrop" + (winter ? "w" : "s") + (jeju ? "j" : rural ? "g" : ""),
+      key: "backdrop-" + season + (jeju ? "j" : rural ? "g" : ""),
       vertHead: "attribute float aK; varying float vK;",
       vertEnd: "vK = aK;",
       fragHead: "varying float vK;",
@@ -242,7 +243,7 @@ export function buildBackdrop(q: BackdropOpt) {
   vec3 nW = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
   float n = fbm(vW.xz * 0.009), n2 = vn(vW.xz * 0.045 + vW.y * 0.05), n3 = vn(vec2(vW.x + vW.z, vW.y * 2.2) * 0.022);
   vec3 pine = mix(vec3(0.036, 0.043, 0.028), vec3(0.058, 0.064, 0.042), n2);
-  vec3 oak = ${winter ? "mix(vec3(0.115, 0.092, 0.068), vec3(0.165, 0.135, 0.10), n2)" : "mix(vec3(0.050, 0.090, 0.026), vec3(0.10, 0.145, 0.042), n2)"};
+  vec3 oak = ${winter ? "mix(vec3(0.115, 0.092, 0.068), vec3(0.165, 0.135, 0.10), n2)" : fall ? "mix(mix(vec3(0.21, 0.125, 0.03), vec3(0.25, 0.075, 0.028), smoothstep(0.35, 0.65, vn(vW.xz * 0.021 + 4.0))), vec3(0.30, 0.20, 0.045), n2 * 0.7)" : season === "spring" ? "mix(mix(vec3(0.085, 0.13, 0.038), vec3(0.15, 0.20, 0.06), n2), vec3(0.42, 0.29, 0.31), 0.75 * smoothstep(0.62, 0.74, vn(vW.xz * 0.028 + 17.0)))" : "mix(vec3(0.050, 0.090, 0.026), vec3(0.10, 0.145, 0.042), n2)"};
   vec3 c = mix(oak, pine, smoothstep(0.46, 0.68, n));
   vec3 gran = mix(vec3(0.17, 0.16, 0.145), vec3(0.29, 0.275, 0.255), n3) * (0.75 + 0.35 * n2);
   float rk = smoothstep(0.66, 0.82, n * 0.55 + vK * 0.36 + (1.0 - nW.y) * 0.36) * 0.85;
@@ -250,7 +251,7 @@ export function buildBackdrop(q: BackdropOpt) {
   c *= mix(0.42 + 1.15 * cn, 1.0, smoothstep(2500.0, 6000.0, length(vW - uEye))); // 나무 우듬지 결
   c = mix(c, gran, rk * step(0.04, vK));
   float low = smoothstep(26.0, 4.0, vW.y);
-  ${rural ? FIELDS(jeju, winter) : "c = mix(c, vec3(0.24, 0.235, 0.23) * (0.7 + 0.6 * vn(vW.xz * 0.05)), low);"}
+  ${rural ? FIELDS(jeju, winter, fall) : "c = mix(c, vec3(0.24, 0.235, 0.23) * (0.7 + 0.6 * vn(vW.xz * 0.05)), low);"}
   c = mix(c, vec3(0.8, 0.83, 0.88), uSnow * 0.7 * nW.y);
   diffuseColor.rgb = c; sRough = 1.0; sSpec = 0.01; sAO = 0.8;
   sEmis = vec3(1.0, 0.72, 0.4) * low * uNight * 0.35 * step(${rural ? "0.985" : "0.86"}, h21(floor(vW.xz / 14.0)));`,
