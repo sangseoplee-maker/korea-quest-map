@@ -79,7 +79,7 @@ export function matchHeights(id, out, meta, to) {
   });
 
   // ① 필지: 대장 한 줄은 건물 하나에만. 바닥 넓이가 비슷한 짝부터, OSM에 높이가 적힌 건물은 높이가 맞는 줄을 가져감
-  const pairs = [], used = new Set(), done = new Set();
+  const pairs = [], used = new Map(), done = new Set(); // used: 대장 줄 → 그 줄을 쓴 윤곽 넓이 합
   lotsOf.forEach((ls, i) => {
     for (const n of ls) {
       const of = data.p[n][2];
@@ -91,16 +91,17 @@ export function matchHeights(id, out, meta, to) {
     }
   });
   pairs.sort((a, b) => a[0] - b[0]);
-  for (const [, i, key, h] of pairs) if (!done.has(i) && !used.has(key)) { done.add(i); used.add(key); meta[i].led = h / 10; }
+  for (const [, i, key, h] of pairs) if (!done.has(i) && !used.has(key)) { done.add(i); used.set(key, size[i]); meta[i].led = h / 10; }
   lotsOf.forEach((ls, i) => {
     if (done.has(i) || !ls.size) return;
     let sum = 0, mass = 0, one = 0;
     for (const n of ls) {
       const of = data.p[n][2];
-      for (let k = 0; k < of.length; k += 2) { sum += of[k + 1]; mass += of[k] * of[k + 1]; }
-      if (of.length === 2 && size[i] < of[1]) one = of[0]; // 필지에 한 동뿐인데 윤곽이 토막 난 것
+      for (let k = 0; k < of.length; k += 2) if (!used.has(`${n}:${k}`)) { sum += of[k + 1]; mass += of[k] * of[k + 1]; }
+      // 필지에 한 동뿐인데 윤곽이 토막 난 것: 먼저 붙은 윤곽과 더해도 대장의 바닥 넓이 안팎일 때만
+      if (of.length === 2 && (used.get(`${n}:0`) ?? 0) + size[i] < of[1] * 1.2) { one = of[0]; used.set(`${n}:0`, (used.get(`${n}:0`) ?? 0) + size[i]); }
     }
-    const h = sum && Math.abs(Math.log(size[i] / sum)) < 0.7 ? mass / sum : one; // 여러 동을 한 윤곽으로 그린 것
+    const h = one || (sum && Math.abs(Math.log(size[i] / sum)) < 0.7 ? mass / sum : 0); // 여러 동을 한 윤곽으로 그린 것
     if (h) { done.add(i); meta[i].led = h / 10; }
   });
 
