@@ -1,18 +1,18 @@
 {
- "at": "2026-12-29T23:59:09.462Z",
- "osm": "1009개 받음",
+ "at": "2026-12-30T00:27:41.115Z",
+ "osm": "1011개 받음",
  "translator": "없음 (저장된 번역만)",
- "kept": 852,
+ "kept": 859,
  "byKind": {
   "craft": 42,
   "hof": 126,
   "wine": 34,
-  "lp": 20,
-  "jazz": 13,
-  "tradliquor": 4,
+  "lp": 21,
+  "jazz": 14,
+  "tradliquor": 5,
   "cocktailbar": 14,
   "pocha": 125,
-  "tavern": 288,
+  "tavern": 292,
   "whisky": 24,
   "makgeolli": 34,
   "pub": 85,
@@ -26,7 +26,7 @@
   "myeongdong": 49,
   "dongdaemun": 47,
   "hongdae": 57,
-  "seongsu": 19,
+  "seongsu": 26,
   "jamsil": 17,
   "yeouido": 18,
   "yongsan": 59,
@@ -113,20 +113,20 @@
   "bad": 57,
   "closed": 0,
   "dup": 5,
-  "cap": 343,
+  "cap": 341,
   "here": 21
  },
  "translate": {
   "en": {
-   "waiting": 784,
+   "waiting": 791,
    "done": 0
   },
   "zh": {
-   "waiting": 784,
+   "waiting": 791,
    "done": 0
   },
   "ja": {
-   "waiting": 784,
+   "waiting": 791,
    "done": 0
   }
  },
@@ -136,8 +136,8 @@
   "got": 0,
   "rows": 878336,
   "bad": 0,
-  "food": 78467,
-  "took": 4,
+  "food": 78654,
+  "took": 3,
   "q": "202609"
  },
  "picks": {
@@ -258,7 +258,7 @@
    "마틸다"
   ]
  },
- "confirmed": 331,
+ "confirmed": 332,
  "filled": {
   "gyeongbok sool": [
    "이화주막",
@@ -314,11 +314,18 @@
    "와인&파스타블랑누아",
    "와빠파와인빠&파스타"
   ],
+  "seongsu sool": [
+   "우리술당당"
+  ],
   "seongsu pocha": [
    "성수동골룸서울숲해산물포장마차"
   ],
   "seongsu wine": [
    "보또비노"
+  ],
+  "seongsu tunes": [
+   "콤팩트레코드바3호",
+   "재즈엑스오버"
   ],
   "jamsil beer": [
    "크래프트한스",
@@ -859,6 +866,6 @@
    "우리들의별포차"
   ]
  },
- "named": 728,
+ "named": 735,
  "same": 16
 }
