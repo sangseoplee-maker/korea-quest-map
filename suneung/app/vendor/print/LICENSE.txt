@@ -4,9 +4,10 @@ pm.ttf, pb.ttf (Sunung Paper): NanumMyeongjo, NanumMyeongjo ExtraBold
   Copyright © 2010 NHN Corporation. All rights reserved. Font designed by FONTRIX.
 pg.ttf, ph.ttf (Sunung Sheet): NanumGothic, NanumGothic ExtraBold
   Copyright © 2011 NHN Corporation. All rights reserved. Font designed by Sandoll Communications Inc.
-pm.ttf, pb.ttf, pg.ttf, ph.ttf 가운데 나눔 글꼴에 없는 글자, 제목·머리글(pt.ttf, pd.ttf, px.ttf)은 아래 글꼴에서 왔습니다.
+pm.ttf, pb.ttf, pg.ttf, ph.ttf 가운데 나눔 글꼴에 없는 글자, 제목·머리글·답안지(pt.ttf, pd.ttf, po.ttf, px.ttf)는 아래 글꼴에서 왔습니다.
   Noto Serif KR: (c) 2017-2024 Adobe (http://www.adobe.com/).
   Hahmlet: Copyright 2020 The Hahmlet Project Authors (https://github.com/hyper-type/hahmlet)
+  Do Hyeon: Copyright 2018 The Do Hyeon Project Authors (획을 가늘게 깎고 장평을 바꿈)
   Gothic A1: (C) Copyright HanYang I&C Co.,Ltd. All rights reserved.
 pr.ttf, prb.ttf, pri.ttf (Sunung Roman): Tinos
   Copyright 2026 The Tinos Project Authors (https://github.com/googlefonts/tinos)

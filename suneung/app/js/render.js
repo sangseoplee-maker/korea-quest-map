@@ -13,6 +13,7 @@ export function rich(s) {
 /** 지문: 줄이 짧으면 시처럼, 길면 문단으로 */
 export function passage(s, subject) {
   if (!s) return '';
+  s = s.replace(/^\* .*$/gm, (l) => l.replace(/ \* /g, '\n* ')); // 낱말 풀이는 한 줄에 하나씩
   if (/<(p|div)[ >]/.test(s)) return rich(s);
   const L = s.split('\n').filter((x, i, a) => x.trim() || (a[i - 1] || '').trim()), full = L.filter((x) => x.trim()), avg = full.reduce((a, x) => a + x.length, 0) / full.length;
   if (avg < 34 && full.length > 3) return `<div class="verse">${rich(L.map((x) => x.trim()).join('\n'))}</div>`;

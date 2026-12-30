@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as C from '../app/js/core.js';
 import { Font, Pdf, pathOf } from '../app/js/pdf.js';
-import { omr, PERIOD } from '../app/js/print-omr.js';
+import { omr, omrBack, PERIOD, TITLE } from '../app/js/print-omr.js';
+import { prep, iga } from '../app/js/print.js';
 
 globalThis.self ??= globalThis; // 브라우저 이름
 const APP = new URL('../app/', import.meta.url), D = new URL('data/', APP), J = (f) => JSON.parse(readFileSync(new URL(f, D)));
@@ -42,13 +43,26 @@ test('OMR 답안지: 문항마다 다섯 칸, 수학 단답형은 백·십·일,
   for (const [s, n, sa, pages] of [['kor', 45, 0, 1], ['math', 30, 9, 1], ['eng', 45, 0, 1], ['soc', 25, 0, 1], ['sci', 25, 0, 1], ['kor', 50, 0, 2], ['soc', 50, 0, 2], ['math', 50, 14, 2]]) {
     const L = omr(s, '모의고사', rows(n, sa)); assert(L.length >= 1 && L.length <= pages + 1, `${s} ${n}문항 ${L.length}장`); if (pages === 1) assert.equal(L.length, 1, `${s} ${n}`);
     const all = L.join(''); for (let i = 1; i <= n; i++) assert(new RegExp(`>${i}(번)?<`).test(all), `${s} ${i}번`);
-    assert(!/undefined|NaN/.test(all)); assert(all.includes('감독관') && all.includes('모의고사 답안지'));
+    assert(!/undefined|NaN/.test(all)); assert(all.includes('감독관') && all.includes('모의고사 답안지') && all.includes('2028학년도'));
   }
   assert.deepEqual(Object.keys(PERIOD).sort(), [...C.SUBJECT_KEYS].sort());
 });
 test('답안지와 문제지에 실제 시험 기관의 이름을 쓰지 않는다', () => {
   const src = ['js/print.js', 'js/print-omr.js', 'js/paper.js'].map((f) => readFileSync(new URL(f, APP), 'utf8')).join('');
-  assert(!/교육과정평가원|대학수학능력시험|저작권은/.test(src));
+  assert(!/교육과정평가원/.test(src)); assert(TITLE.includes('대비')); // 실제 수능이 아니라 대비용이라고 늘 적는다
+});
+test('답안지에 쓴 글자가 답안지 글꼴에 있고, 뒷면에 준수사항이 있다', () => {
+  const t = [...C.SUBJECT_KEYS.map((s) => omr(s, '모의고사', [[1, false], [2, s === 'math']], true).join('')), omrBack()].join('').replace(/<[^>]*>/g, '').replace(/&[a-z]+;|\s/g, '');
+  assert.equal(lack(font('pd'), new Set(t)), ''); assert.equal(lack(font('po'), new Set(t)), '');
+  assert(omrBack().includes('수험생 준수사항')); assert(omr('kor', '모의고사', [[1, false]], true).join('').includes('문제지 표지에 안내된')); assert(!omr('kor', '미니테스트', [[1, false]]).join('').includes('표지'));
+});
+test('문항을 시험지의 적는 법으로 바꾼다', () => {
+  const m = (q, o = {}) => prep({ s: 'math', sa: true, q, ...o }).q, e = (o) => prep({ s: 'eng', q: '', ...o });
+  assert.equal(m('$a$의 값은?'), '$a$의 값을 구하시오.'); assert.equal(m('경우의 수는?'), '경우의 수를 구하시오.'); assert.equal(m('$a$의 값은? (단, $a$는 상수이다.)'), '$a$의 값을 구하시오. (단, $a$는 상수이다.)'); assert.equal(m('몇 cm인가?'), '몇 cm인가?'); assert.equal(m('$a$의 값은?', { sa: false }), '$a$의 값은?');
+  assert.equal(e({ q: '밑줄 친 부분이 다음 글에서 의미하는 바로 가장 적절한 것은?', pas: 'It is <u>a tool</u>.' }).q, '밑줄 친 <u>a tool</u>이 다음 글에서 의미하는 바로 가장 적절한 것은?');
+  assert.equal(e({ pas: "It's the boys' room, <i class='x'>" }).pas, "It’s the boys’ room, <i class='x'>"); assert.deepEqual(e({ ch: ['(B)-(A)-(C)'] }).ch, ['(B) – (A) – (C)']);
+  assert(m('$f(x)=\\begin{cases}x\\\\1\\end{cases}$에 대하여 $(f\\circ f)(1)$과 $30^{\\circ}$', { sa: false }).startsWith('<span class="dsp">$f(x)=')); assert(m('$(f\\circ f)(1)$ $30^\\circ$', { sa: false }).includes('{\\circ}') && m('$30^\\circ$', { sa: false }) === '$30^\\circ$');
+  for (const [w, j] of [['within reach', '가'], ['walk away', '가'], ['the modern map', '이'], ['a tool', '이'], ['tilling a field', '가'], ['an anchor', '가'], ['the season', '이'], ['a book', '이']]) assert.equal(iga(w), j, w);
 });
 test('인쇄한 시험지: 두 기기의 것을 합치고, 채점한 쪽을 남기며, 최근 10개만 둔다', () => {
   const a = C.blankState(), b = C.blankState(), pp = (id, o = {}) => ({ id, at: id, k: 'm', items: [], ans: {}, ...o }); a.grade = b.grade = 1; a.at = 10; b.at = 20;

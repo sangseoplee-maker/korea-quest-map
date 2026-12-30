@@ -12,7 +12,14 @@ const root = () => $('#prt');
 let id = 0, mode = '', B = null, run = 0, pct = [0, ''], sa = [], L = null; // B: 지금 짜 둔 시험지 {id, tag, …build()}
 /** 다른 기기의 기록이 합쳐지면 상태가 새로 만들어지므로 늘 번호로 찾아 쓴다 */
 const paper = () => me().papers.find((x) => x.id === id);
-const conf = () => (state().opt.prt ||= { size: 'a4', use: ['paper', 'omr', 'key'], tag: false });
+function conf() {
+  const c = (state().opt.prt ||= { size: 'a4', use: ['cover', 'paper', 'omr', 'key'], tag: false, two: true });
+  if (c.two == null) { c.two = true; if (c.use.includes('paper')) c.use = ['cover', ...c.use]; } // 표지와 양면 맞춤이 없던 때에 고른 것
+  return c;
+}
+/** 이 시험지에 넣을 수 있는 묶음. 표지는 모의고사에만 있다 */
+const kindsOf = (p) => USE.filter(([k]) => k !== 'cover' || p.k === 'm');
+const picked = (p) => kindsOf(p).map(([k]) => k).filter((k) => conf().use.includes(k));
 export const live = () => !root().hidden;
 let done = () => {};
 export const onClose = (f) => { done = f; };
@@ -66,24 +73,24 @@ const bar = () => { const e = $('#prt-v .prt-bar'); if (!e) return; $('i', e).st
 /** 미리보기와 단추. 아직 채점하지 않은 시험지의 정답표와 해설은 여기에서 보이지 않게 한다 */
 function pages() {
   if (mode !== 'view') return;
-  const v = $('#prt-v'), p = paper(), on = !!B, use = conf().use;
+  const v = $('#prt-v'), p = paper(), on = !!B, use = picked(p);
   for (const b of $$('[data-need]', root())) b.disabled = !on || (b.dataset.need === 'use' && !use.length);
-  $$('[data-prt-n]', root()).forEach((e) => { const x = B?.parts.find((y) => y.id === e.dataset.prtN); e.textContent = x ? `${x.pages.length}${x.id === 'omr' ? '장' : '쪽'}` : ''; });
+  $$('[data-prt-n]', root()).forEach((e) => { const x = B?.parts.find((y) => y.id === e.dataset.prtN); e.textContent = !x ? '' : x.id === 'omr' ? `앞뒤 ${x.pages.length / 2}장` : `${x.pages.length}쪽`; });
   if (!on) {
     v.className = 'prt-v wait';
     v.innerHTML = pct[0] < 0 ? '<p>글꼴이나 문제 파일을 받지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.</p><button class="btn sm" data-a="prt-retry">다시 만들기</button>' : `<div class="prt-bar" aria-hidden="true"><i></i></div><p role="status">${pct[1]}</p>`;
     return bar();
   }
-  const show = B.parts.filter((x) => use.includes(x.id) && (p.done || x.id === 'paper' || x.id === 'omr')), hid = use.some((x) => x === 'key' || x === 'exp') && !p.done;
+  const show = B.parts.filter((x) => use.includes(x.id) && (p.done || (x.id !== 'key' && x.id !== 'exp'))), hid = use.some((x) => x === 'key' || x === 'exp') && !p.done;
   v.className = 'prt-v';
   v.innerHTML = `<div class="prt-s" tabindex="0" role="group" aria-label="미리보기, 옆으로 넘겨 보세요"></div><p class="note">${show.length ? '옆으로 넘겨 볼 수 있습니다.' : '아래에서 넣을 것을 골라 주세요.'}${hid ? ' 정답이 미리 보이지 않도록 정답표와 해설은 여기에 그리지 않습니다.' : ''}</p>`;
   const r = B.host.shadowRoot; $('.shelf', r)?.remove(); $('.wrap', r).hidden = true;
   const row = document.createElement('div'); row.className = 'shelf';
-  show.forEach((x) => x.pages.forEach((g, i) => { const f = document.createElement('div'); f.className = x.id === 'omr' ? 'th o' : 'th'; f.setAttribute('role', 'img'); f.setAttribute('aria-label', `${x.name} ${i + 1}쪽`); f.append(g); row.append(f); }));
+  show.forEach((x) => x.pages.forEach((g, i) => { const f = document.createElement('div'); f.className = x.id === 'omr' ? 'th o' : 'th'; f.setAttribute('role', 'img'); f.setAttribute('aria-label', x.id === 'omr' ? `${x.name} ${i % 2 ? '뒷면' : '앞면'}` : `${x.name} ${i + 1}쪽`); f.append(g); row.append(f); }));
   r.append(row); $('.prt-s', v).append(B.host);
 }
 const SIZE = [['a4', 'A4'], ['b4', 'B4'], ['a3', 'A3']], SAY = { a4: 'A4로 뽑으면 실제 시험지의 80% 크기입니다.', b4: 'B4가 실제 시험지 크기와 가장 비슷합니다.', a3: 'A3로 뽑으면 실제 시험지보다 조금 큽니다.' };
-const USE = [['paper', '문제지'], ['omr', 'OMR 답안지'], ['key', '정답표'], ['exp', '해설']];
+const USE = [['cover', '표지'], ['paper', '문제지'], ['omr', 'OMR 답안지'], ['key', '정답표'], ['exp', '해설']];
 function draw() {
   const p = paper(), c = conf(), top = (t, sub, a) => `<header class="qtop"><button data-a="${a}" aria-label="${a === 'prt-close' ? '닫기' : '시험지로 돌아가기'}">${icon('back')}</button><div class="ttl"><span>${t}</span><small>${sub}</small></div></header>`;
   if (mode === 'mark') { root().innerHTML = `${top('답 옮겨 적기', '', 'prt-view')}<div class="qbody" tabindex="-1"><div class="qin">${sheet(p)}</div></div><div class="qfoot"><button class="btn s" data-a="prt-view">시험지로</button><button class="btn r" data-a="prt-grade">채점하기</button></div>`; return left(); }
@@ -91,12 +98,14 @@ function draw() {
   root().innerHTML = `${top(esc(p.title), `${p.items.length}문항`, 'prt-close')}<div class="qbody" tabindex="-1"><div class="qin">
     ${p.done ? `<div class="tip"><h2>${doneText(p)}</h2><p>채점을 마친 시험지입니다. 정답표와 해설까지 넣어 저장할 수 있습니다.</p></div>` : ''}
     <div id="prt-v" class="prt-v wait"></div>
-    <fieldset><legend>PDF에 넣을 것</legend><div class="prt-u">${USE.map(([k, t]) => `<label class="chk"><input type="checkbox" data-a-in="prt-use" value="${k}" ${c.use.includes(k) ? 'checked' : ''}><span>${t} <small data-prt-n="${k}"></small></span></label>`).join('')}</div></fieldset>
+    <fieldset><legend>PDF에 넣을 것</legend><div class="prt-u">${kindsOf(p).map(([k, t]) => `<label class="chk"><input type="checkbox" data-a-in="prt-use" value="${k}" ${c.use.includes(k) ? 'checked' : ''}><span>${t} <small data-prt-n="${k}"></small></span></label>`).join('')}</div></fieldset>
     <fieldset><legend>종이 크기</legend><div class="seg" role="radiogroup" aria-label="종이 크기">${SIZE.map(([k, t]) => `<button role="radio" aria-checked="${c.size === k}" data-a="prt-size" data-x="${k}">${t}</button>`).join('')}</div><p class="note" id="prt-z">${SAY[c.size]} 답안지는 늘 A4 가로입니다.</p></fieldset>
+    <div><label class="chk"><input type="checkbox" data-a-in="prt-two" ${c.two ? 'checked' : ''}><span>양면 인쇄에 맞추기</span></label>
+    <p class="note">표지·문제지·답안지가 저마다 새 종이의 앞면에서 시작하도록 필요한 자리에 빈 쪽을 넣습니다. 한 면씩 뽑을 때는 꺼 주세요.</p></div>
     <div><label class="chk"><input type="checkbox" data-a-in="prt-tag" ${c.tag ? 'checked' : ''}><span>문제마다 난도·유형·단원도 적기</span></label>
     <p class="note">정답표와 해설에는 고르지 않아도 문항마다 난도·유형·단원이 들어갑니다.</p></div>
     ${eng ? '<section id="prt-l"></section>' : ''}
-    <div class="prt-how"><h3>종이로 푸는 차례</h3><ol><li>PDF로 저장한 뒤, 그 파일을 열어 인쇄합니다. 양면으로 뽑으면 실제 시험지처럼 넘겨 볼 수 있습니다.</li><li>${p.min ? `${p.min}분을 재고 ` : ''}답안지에 답을 칠합니다.</li><li>‘답 옮겨 적기’를 누르고 칠한 답을 옮기면 점수와 해설이 나옵니다.</li></ol></div>
+    <div class="prt-how"><h3>종이로 푸는 차례</h3><ol><li>PDF로 저장한 뒤, 그 파일을 열어 인쇄합니다. 양면으로 뽑으면 실제 시험지처럼 넘겨 볼 수 있고, 답안지 뒷면에는 준수사항이 찍힙니다.</li><li>${p.min ? `${p.min}분을 재고 ` : ''}답안지에 답을 칠합니다.</li><li>‘답 옮겨 적기’를 누르고 칠한 답을 옮기면 점수와 해설이 나옵니다.</li></ol></div>
   </div></div><div class="qfoot">${p.done ? '' : '<button class="btn s" data-a="prt-mark">답 옮겨 적기</button>'}<button class="btn r" data-a="prt-save" data-need="use" disabled>PDF 저장</button></div>`;
   if (eng) listen();
 }
@@ -104,13 +113,13 @@ function draw() {
 // ── PDF 저장 ────────────────────────────────
 let dl; // 아티팩트 안에서 파일을 건네는 길. 아직 모르면 undefined, 쓸 수 없으면 null
 const asked = window.claude?.use ? window.claude.use('downloads').then((d) => (dl = d || null), () => (dl = null)) : Promise.resolve((dl = null));
-export const fileName = (p, use, t = dayKey(new Date(p.id))) => `수능자판기_${p.title.replace(/[^가-힣A-Za-z0-9·]+/g, '_')}${use.length === 1 ? { paper: '_문제지', omr: '_답안지', key: '_정답표', exp: '_해설' }[use[0]] : ''}_${t}.pdf`;
+export const fileName = (p, use, t = dayKey(new Date(p.id))) => `수능자판기_${p.title.replace(/[^가-힣A-Za-z0-9·]+/g, '_')}${use.length === 1 ? { cover: '_표지', paper: '_문제지', omr: '_답안지', key: '_정답표', exp: '_해설' }[use[0]] : ''}_${t}.pdf`;
 async function store(b) {
   if (!B || b.disabled) return;
-  const p = paper(), c = conf(), use = USE.map(([k]) => k).filter((k) => c.use.includes(k)), name = fileName(p, use);
+  const p = paper(), c = conf(), use = picked(p), name = fileName(p, use);
   b.disabled = true; b.textContent = '저장하는 중';
   try {
-    const data = await B.file(c.size, use);
+    const data = await B.file(c.size, use, c.two);
     if (dl === undefined) await Promise.race([asked, new Promise((r) => setTimeout(r, 4000))]);
     if (dl) { await dl.save({ filename: name, data }); toast('PDF를 저장했어요.'); } else if (window.self !== window.top || window.claude) await cannot();
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast('PDF를 저장했어요.'); }
@@ -192,6 +201,7 @@ export const actions = {
   'prt-hop': (d) => { const on = L.P?.on || L.gap, i = L.i + Number(d.d); if (on) return play(i); hush(); L.i = i; L.P = null; ear(); },
 };
 export const inputs = {
-  'prt-use': () => { conf().use = $$('[data-a-in=prt-use]:checked', root()).map((x) => x.value); save(); pages(); },
+  'prt-use': () => { const c = conf(), hid = c.use.includes('cover') && paper().k !== 'm' ? ['cover'] : []; c.use = [...hid, ...$$('[data-a-in=prt-use]:checked', root()).map((x) => x.value)]; save(); pages(); },
+  'prt-two': (el) => { conf().two = el.checked; save(); },
   'prt-tag': (el) => { conf().tag = el.checked; save(); compose(); },
 };
