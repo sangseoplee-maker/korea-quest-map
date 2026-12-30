@@ -2,10 +2,12 @@ import { AREAS } from "./areas";
 import { VENUES, VENUE_ICON, type CultureEvent } from "./events";
 import { CAFE_NAME, CAT_ICON, PLACES, type Category } from "./places";
 import type { Locale } from "./i18n";
+import { ALSO_CALLED } from "@/data/alsoCalled.mjs";
 import { FOOD_STREET } from "@/data/foodStreet.mjs";
 import { FOOD_STREETS, streetArea } from "./foodStreets";
 import { LIVE_ICON, type LiveVenue } from "./liveVenues";
 import { catOfKind, kindIcon, type FoodKinds } from "./foodKind";
+import { sameName } from "./sameName";
 
 /**
  * 통합 검색: 지역 · 꼭 가볼 곳 · 공연장·미술관 · 공연·전시·축제 · 관광공사 장소 · 가맹점
@@ -22,6 +24,7 @@ export interface Entry {
   lat: number;
   lon: number;
   names: Names;
+  alt?: string[]; // 찾기에만 쓰는 다른 이름 (합쳐진 자료의 이름)
   sub?: Names; // 주소·장소 등 한 줄
   icon: string;
   cat?: Category;
@@ -79,7 +82,7 @@ export function chosung(s: string) {
 }
 
 function entry(e: Omit<Entry, "norm" | "cho">): Entry {
-  const all = Object.values(e.names).filter(Boolean) as string[];
+  const all = [...Object.values(e.names), ...(e.alt ?? []), ...(ALSO_CALLED[e.id] ?? [])].filter(Boolean) as string[];
   return { ...e, norm: all.map(norm).join("|"), cho: chosung(e.names.ko ?? "") };
 }
 
@@ -128,15 +131,34 @@ export function buildIndex(tour: Record<string, TourLite[]>, events: CultureEven
       out.push(entry({ key: `t-${t.id}`, kind: "tour", id: t.id, area, lat: t.lat, lon: t.lon, names: t.n, sub: t.a, icon: fk && !street ? kindIcon(fk[0]) : CAT_ICON[c], cat: c, fk, boost: street && c !== t.c ? 10 : 0 }));
     }
   }
-  // 식당·카페: 같은 이름이 80m 안에 이미 있으면(관광공사·큐레이션·앞의 명단) 하나로
+  // 식당·카페: 같은 이름이 80m 안에 이미 있으면(관광공사·큐레이션·앞의 명단) 하나로.
+  // 카페는 이름이 조금 달라도 지도가 관광공사·큐레이션 핀 하나로 합치는 곳('콤포트'와 '까페 콤포트')이면 목록에서도 한 줄로
   const spots = new Map<string, Entry[]>();
   const mark = (e: Entry) => {
     for (const k of new Set([norm(e.names.ko ?? ""), norm(e.names.en ?? "")])) if (k) spots.set(k, [...(spots.get(k) ?? []), e]);
   };
-  if (eats.length) out.forEach((e) => (e.kind === "place" || e.kind === "tour") && mark(e));
+  const cells = new Map<string, Entry[]>(); // 0.001도(약 100m) 칸마다 관광공사·큐레이션의 카페
+  const cell = (p: { lat: number; lon: number }, dy = 0, dx = 0) => `${Math.floor(p.lat * 1000) + dy},${Math.floor(p.lon * 1000) + dx}`;
+  const distM = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => Math.hypot((a.lon - b.lon) * 88300, (a.lat - b.lat) * 110540);
+  if (eats.length)
+    for (const e of out) {
+      if (e.kind !== "place" && e.kind !== "tour") continue;
+      mark(e);
+      if (e.cat === "cafe") cells.set(cell(e), [...(cells.get(cell(e)) ?? []), e]);
+    }
+  const near = (t: EatLite) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].flatMap((x) => cells.get(cell(t, y, x)) ?? [])).filter((e) => distM(e, t) < 60);
   for (const t of eats) {
-    const twin = (spots.get(norm(t.n.ko ?? "")) ?? spots.get(norm(t.n.en ?? "")))?.find((e) => Math.hypot((e.lon - t.lon) * 88300, (e.lat - t.lat) * 110540) < 80);
-    if (twin) continue;
+    const twin =
+      (spots.get(norm(t.n.ko ?? "")) ?? spots.get(norm(t.n.en ?? "")))?.find((e) => distM(e, t) < 80) ??
+      (t.cat === "cafe" ? near(t) : []).find((e) => sameName(e.names.ko ?? "", t.n.ko ?? "") || sameName(e.names.en ?? "", t.n.en ?? ""));
+    if (twin) {
+      // 합쳐도 어느 이름으로든 찾아지게: 빠진 말의 이름·번지 있는 주소를 이어받고, 나머지는 찾기에만
+      const names = { ...twin.names };
+      for (const l of ["ko", "en", "zh", "ja"] as const) if (!names[l] && t.n[l]) names[l] = t.n[l];
+      const sub = t.a && !/\d/.test(twin.sub?.ko ?? "") && twin.kind !== "place" ? { ...twin.sub, ko: t.a } : twin.sub;
+      Object.assign(twin, entry({ ...twin, names, sub, alt: [...(twin.alt ?? []), ...(Object.values(t.n) as string[])] }));
+      continue;
+    }
     const fk = kinds[t.id] ?? kinds[t.id.replace(/^lp-/, "")];
     const e = entry({ key: `k-${t.id}`, kind: "eat", id: t.id, area: t.area, lat: t.lat, lon: t.lon, names: t.n, sub: t.a ? { ko: t.a } : undefined, icon: fk ? kindIcon(fk[0]) : CAT_ICON[t.cat], cat: t.cat, fk, boost: 0 });
     mark(e);
