@@ -10,7 +10,7 @@ import { banpoFrame, buildBanpoMap, type BanpoFrame } from "./banpoBridge";
 import { dioCtx } from "./dioramaKit";
 import { buildTerrain, demHeight, demSlope, makeDem, type Dem } from "./terrain";
 import { TrailLayer } from "./trailLayer";
-import { shapeSites } from "./terrainSites";
+import { hillSite, shapeSites, type HillSite } from "./terrainSites";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -456,6 +456,8 @@ export class SceneController {
   private places: MapPoint[] = [];
   private anchors = new Map<string, THREE.Vector3>();
   private hills: { x: number; z: number; r: number; h: number }[] = [];
+  /** 단면도대로 언덕을 깎아 앉힌 집터 (콤포트 서울) */
+  private site: HillSite | null = null;
   private dem?: Dem;
   private sightClears: { x: number; z: number; r: number }[] = []; // 강원 명소 모형 자리 (OSM 건물 상자 지움)
   private gwangan: GwanganFrame | null = null; // 광안대교 (실물 크기, 모든 보기)
@@ -576,6 +578,7 @@ export class SceneController {
       this.hills = [];
       shapeSites(meta.id, this.dem, (lat, lon) => toLocal(lat, lon, o));
     }
+    this.site = this.hills.length ? hillSite(meta.id, (x, z) => this.hillAt(x, z), (lat, lon) => toLocal(lat, lon, o)) : null;
     this.rebuild();
     this.resetCamera(true);
   }
@@ -1460,6 +1463,10 @@ export class SceneController {
 
   private heightAt(x: number, z: number) {
     if (this.dem) return demHeight(this.dem, x, z);
+    const y = this.hillAt(x, z);
+    return this.site ? this.site.h(x, z, y) : y;
+  }
+  private hillAt(x: number, z: number) {
     let y = 0;
     for (const h of this.hills) {
       const d = Math.hypot(x - h.x, z - h.z) / h.r;
@@ -3265,6 +3272,14 @@ export class SceneController {
     // 모래사장 (해운대·광안리 등): 녹지보다 위, 바다보다 아래
     const beach = byType.get(6);
     if (beach) this.addFlat(beach, mat(C(ZONE_TINT[6]).lerp(C(P.ground), real ? 0.25 : 0.12)), 0.34);
+    if (this.site) {
+      // 단면도대로 깎은 집터: 둘레 주거지 땅색으로, 가장자리는 스미듯
+      const m = mat(C(P.ground).lerp(C(ZONE_TINT[1]), real ? 0.22 : 0.42));
+      m.vertexColors = m.transparent = true;
+      const skin = new THREE.Mesh(this.site.skin(), m);
+      skin.receiveShadow = true;
+      this.world.add(skin);
+    }
     if (data.p?.length) {
       const c = real ? C(P.ground).lerp(C("#d4d6d8"), 0.5) : C(P.road).lerp(C("#b4b9bf"), 0.3);
       this.addFlat(data.p, mat(c, groundTexture("p")), 0.2, [10, 20]);

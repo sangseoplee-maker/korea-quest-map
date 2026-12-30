@@ -17,7 +17,7 @@ execFileSync("npx", ["esbuild", join(here, "model.ts"), "--bundle", `--tsconfig=
 const { chromium } = require("playwright");
 const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), p = await b.newPage();
 p.on("pageerror", (e) => console.log("오류", e.message.slice(0, 200)));
-await p.route("**/__h.html", (r) => r.fulfill({ contentType: "text/html", body: '<body style="margin:0"><script src="/__m.js"></script>' }));
+await p.route("**/__h.html", (r) => r.fulfill({ contentType: "text/html", body: '<meta charset=utf-8><body style="margin:0"><script src="/__m.js"></script>' }));
 await p.route("**/__m.js", (r) => r.fulfill({ contentType: "text/javascript", body: readFileSync(bundle) }));
 await p.goto((process.env.BASEU ?? "http://localhost:8765") + "/__h.html");
 await p.waitForFunction(() => window.ready);
