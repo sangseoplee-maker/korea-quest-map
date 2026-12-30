@@ -52,7 +52,15 @@ jobs:
           curl -fsSL --retry 2 --max-time 1500 -o kr.osm.pbf https://download.geofabrik.de/asia/south-korea-latest.osm.pbf \
             || curl -fsSL --retry 2 --max-time 420 -o kr.osm.pbf https://download.bbbike.org/osm/bbbike/Seoul/Seoul.osm.pbf
           ls -lh kr.osm.pbf
+      # 지역마다 자른 것 (areas.json·이 작업 파일이 그대로면 다시 자르지 않음, 12분 아낌)
+      - name: Cache cut areas
+        id: geo
+        uses: actions/cache@v4
+        with:
+          path: geo/*.geojsonseq
+          key: geo-${{ steps.month.outputs.key }}-${{ hashFiles('src/data/areas.json', '.github/workflows/build-areas.yml') }}
       - name: Filter map features
+        if: steps.geo.outputs.cache-hit != 'true'
         run: |
           osmium tags-filter kr.osm.pbf \
             nwr/building \
@@ -65,6 +73,7 @@ jobs:
             wr/historic=palace,tomb,castle wr/name=종묘,경복궁,창덕궁,창경궁,덕수궁,경희궁,운현궁 wr/name:ko=종묘,경복궁,창덕궁,창경궁,덕수궁,경희궁 \
             -o filtered.osm.pbf --overwrite
       - name: Cut each area
+        if: steps.geo.outputs.cache-hit != 'true'
         run: |
           mkdir -p geo
           # 네 지역씩 나란히 (한 곳이라도 실패하면 xargs가 실패로 끝남)
@@ -74,6 +83,7 @@ jobs:
             osmium export --no-progress "geo/$0.osm.pbf" -f geojsonseq -o "geo/$0.geojsonseq" --overwrite
             ls -lh "geo/$0.geojsonseq"'
       - name: Cut ring around each area (지도 바깥 회색 도시용)
+        if: steps.geo.outputs.cache-hit != 'true'
         run: |
           node scripts/build-areas.mjs --ring-bboxes | \
           xargs -P 4 -L 1 bash -ec '

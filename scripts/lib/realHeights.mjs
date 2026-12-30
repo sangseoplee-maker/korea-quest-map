@@ -17,6 +17,9 @@ export function metres(fl, h) {
   return h > 0 && one >= 2.3 && (one <= 7 || (fl <= 2 && h <= 16)) ? Math.min(h, 560) : fl * 3.3 + 1;
 }
 
+/** 도로명 번호로 어림한 자리에서 찾는 거리(m)와 바닥 넓이 차이(로그) */
+const PICK = [18, 0.3];
+
 const load = (id) => {
   try {
     return JSON.parse(readFileSync(join(DIR, `${id}.json`), "utf8"));
@@ -41,10 +44,10 @@ function away(f, x, z) {
   return inside ? 0 : d;
 }
 
-/** meta[i].led = 대장 높이(m), meta[i].stat = 동네 층수 분포 [10·30·50·70·90%]. 맞춘 수를 돌려줌 */
+/** meta[i].led = 대장 높이(m), meta[i].stat = 동네 층수 분포 [10·30·50·70·90%]. meta[i].led2 = 도로명 번호로 맞춘 것 */
 export function matchHeights(id, out, meta, to) {
   const data = load(id);
-  if (!data) return 0;
+  if (!data) return null;
   const CELL = 40, grid = new Map(), put = (m, k, v) => (m.get(k) ?? m.set(k, []).get(k)).push(v);
   const box = out.b.map((b, i) => {
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
@@ -52,37 +55,83 @@ export function matchHeights(id, out, meta, to) {
     for (let i2 = Math.floor((x0 - 4) / CELL); i2 <= Math.floor((x1 + 4) / CELL); i2++) for (let j = Math.floor((z0 - 4) / CELL); j <= Math.floor((z1 + 4) / CELL); j++) put(grid, `${i2},${j}`, i);
     return [(x0 + x1) / 2, (z0 + z1) / 2];
   });
-  const found = out.b.map(() => []), near = new Map(), LOT = 60;
-  for (const [dong, at, of] of data.p) {
+  const near = new Map(), LOT = 60, size = out.b.map(area2), lotsOf = out.b.map(() => new Set());
+  const inCell = (x, z) => grid.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`) ?? [];
+  data.p.forEach(([dong, at, of], n) => {
     for (let k = 0; k < at.length; k += 2) {
       const [x, z] = to(at[k], at[k + 1]);
       put(near, `${Math.floor(x / LOT)},${Math.floor(z / LOT)}`, [x, z, dong]);
       if (!of.length) continue;
       let best = -1, bd = 4; // 자리가 건물 밖에 찍혔으면 4m까지
-      for (const i of grid.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`) ?? []) {
+      for (const i of inCell(x, z)) {
         const d = away(out.b[i], x, z);
         if (d < bd) { bd = d; best = i; if (!d) break; }
       }
-      if (best >= 0) found[best].push(of);
+      if (best >= 0) lotsOf[best].add(n);
     }
-  }
-  let n = 0;
-  out.b.forEach((b, i) => {
-    const a = area2(b), m = meta[i];
-    // 동네 분포: 가까운 필지의 법정동
+  });
+  // 동네 분포: 가까운 필지의 법정동
+  meta.forEach((m, i) => {
     const [cx, cz] = box[i], gx = Math.floor(cx / LOT), gz = Math.floor(cz / LOT);
     let bd = Infinity, dong = -1;
     for (let r = 0; r <= 5 && dong < 0; r++) for (let p = -r; p <= r; p++) for (let q = -r; q <= r; q++) if (Math.max(Math.abs(p), Math.abs(q)) === r) for (const [x, z, d] of near.get(`${gx + p},${gz + q}`) ?? []) { const l = Math.hypot(x - cx, z - cz); if (l < bd) { bd = l; dong = d; } }
-    if (dong >= 0) m.stat = data.d[dong][EDGES.findIndex((e) => a < e)] || undefined;
-    if (!found[i].length) return;
-    let pick = 0, score = 1.1, sum = 0, mass = 0; // 바닥 넓이가 세 배 넘게 다르면 다른 건물
-    for (const of of new Set(found[i])) for (let k = 0; k < of.length; k += 2) {
-      const s = of[k + 1] ? Math.abs(Math.log(a / of[k + 1])) : 0.95;
-      sum += of[k + 1]; mass += of[k] * of[k + 1];
-      if (s < score) { score = s; pick = of[k]; }
-    }
-    if (!pick && sum && Math.abs(Math.log(a / sum)) < 0.7) pick = mass / sum; // 여러 동을 한 윤곽으로 그린 것
-    if (pick) { m.led = pick / 10; n++; }
+    if (dong >= 0) m.stat = data.d[dong][EDGES.findIndex((e) => size[i] < e)] || undefined;
   });
-  return n;
+
+  // ① 필지: 대장 한 줄은 건물 하나에만. 바닥 넓이가 비슷한 짝부터, OSM에 높이가 적힌 건물은 높이가 맞는 줄을 가져감
+  const pairs = [], used = new Set(), done = new Set();
+  lotsOf.forEach((ls, i) => {
+    for (const n of ls) {
+      const of = data.p[n][2];
+      for (let k = 0; k < of.length; k += 2) {
+        let s = of[k + 1] ? Math.abs(Math.log(size[i] / of[k + 1])) : 0.95;
+        if (meta[i].known > 0) s += Math.min(1, Math.abs(Math.log(meta[i].known / (of[k] / 10)))) * 0.8 - 0.1;
+        if (s < 1.1) pairs.push([s, i, `${n}:${k}`, of[k]]); // 세 배 넘게 다르면 다른 건물
+      }
+    }
+  });
+  pairs.sort((a, b) => a[0] - b[0]);
+  for (const [, i, key, h] of pairs) if (!done.has(i) && !used.has(key)) { done.add(i); used.add(key); meta[i].led = h / 10; }
+  lotsOf.forEach((ls, i) => {
+    if (done.has(i) || !ls.size) return;
+    let sum = 0, mass = 0, one = 0;
+    for (const n of ls) {
+      const of = data.p[n][2];
+      for (let k = 0; k < of.length; k += 2) { sum += of[k + 1]; mass += of[k] * of[k + 1]; }
+      if (of.length === 2 && size[i] < of[1]) one = of[0]; // 필지에 한 동뿐인데 윤곽이 토막 난 것
+    }
+    const h = sum && Math.abs(Math.log(size[i] / sum)) < 0.7 ? mass / sum : one; // 여러 동을 한 윤곽으로 그린 것
+    if (h) { done.add(i); meta[i].led = h / 10; }
+  });
+
+  // ② 가게가 없는 건물: 도로명 번호로 어림한 자리 둘레에서 바닥 넓이가 거의 같은 건물
+  const put2 = (rows, free, R, tol) => {
+    const c = [];
+    rows.forEach(([la, lo, h, a], n) => {
+      const [x, z] = to(la, lo), hit = new Set();
+      for (let p = Math.floor((x - R) / CELL); p <= Math.floor((x + R) / CELL); p++) for (let q = Math.floor((z - R) / CELL); q <= Math.floor((z + R) / CELL); q++) for (const i of grid.get(`${p},${q}`) ?? []) hit.add(i);
+      for (const i of hit) {
+        if (!free(i)) continue;
+        const e = Math.abs(Math.log(size[i] / a));
+        if (e > tol) continue;
+        const d = away(out.b[i], x, z);
+        if (d <= R) c.push([d / R + e / tol, i, n, h]);
+      }
+    });
+    c.sort((p, q) => p[0] - q[0]);
+    const got = new Map(), took = new Set();
+    for (const [, i, n, h] of c) if (!got.has(i) && !took.has(n)) { got.set(i, h / 10); took.add(n); }
+    return got;
+  };
+  const rows = data.r ?? [], note = [];
+  if (rows.length) {
+    // 자리를 이미 아는 건물을 모르는 척하고 맞춰 봄: 높이가 2.5m 안으로 맞은 비율
+    const t = rows.filter((r) => r[4]);
+    for (const [R, tol] of [[12, 0.15], [18, 0.15], [18, 0.3], [28, 0.15], [28, 0.3]]) {
+      const got = [...put2(t, () => true, R, tol)], ok = got.filter(([i, h]) => done.has(i) && Math.abs(h - meta[i].led) < 2.5).length, off = got.reduce((s, [i, h]) => s + (done.has(i) ? Math.abs(h - meta[i].led) : 0), 0);
+      note.push([R, tol, t.length, got.length, ok, off]);
+    }
+    for (const [i, h] of put2(rows.filter((r) => !r[4]), (i) => !done.has(i) && !(meta[i].known > 0), PICK[0], PICK[1])) meta[i].led2 = h;
+  }
+  return { lots: done.size, roads: meta.filter((m) => m.led2).length, note };
 }

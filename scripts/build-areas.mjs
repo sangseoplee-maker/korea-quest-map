@@ -467,12 +467,13 @@ async function fetchOverpass(area) {
 /** 추정 높이를 out.b에 넣음 (차양은 b[1]=2) */
 export function applyHeights(out, meta, low = false, to = null) {
   if (to) {
-    matchHeights(out.id, out, meta, to);
-    // 얼마나 맞는지: 대장 높이를 아는 건물에 추정을 돌려 견줌 (분포를 쓴 것 · 예전 규칙)
-    const know = meta.map((m, i) => (m.led > 0 && !m.sure && out.b[i][1] !== 1 ? i : -1)).filter((i) => i >= 0);
-    if (know.length) {
-      const miss = (strip) => { const e = estimateHeights(out, meta.map((m) => ({ ...m, led: 0, known: null, ...strip })), { low }); return (know.reduce((s, i) => s + Math.abs(e[i].h - meta[i].led), 0) / know.length).toFixed(1); };
-      console.log(`  대장으로 맞춘 건물 ${know.length}/${out.b.length} (${Math.round((know.length / out.b.length) * 100)}%) — 추정 오차: 동네 분포 ${miss({})}m, 예전 규칙 ${miss({ stat: null })}m`);
+    const got = matchHeights(out.id, out, meta, to);
+    if (got) {
+      // 얼마나 맞는지: 대장 높이를 아는 건물에 추정을 돌려 견줌 (분포를 쓴 것 · 예전 규칙 · 둘의 가운데)
+      const know = meta.map((m, i) => (m.led > 0 && !m.sure && out.b[i][1] !== 1 ? i : -1)).filter((i) => i >= 0);
+      const run = (strip) => estimateHeights(out, meta.map((m) => ({ ...m, led: 0, led2: 0, known: null, ...strip })), { low });
+      const A = run({}), B = run({ stat: null }), miss = (f) => know.reduce((s, i) => s + Math.abs(f(i) - meta[i].led), 0);
+      console.log(`HT ${JSON.stringify({ id: out.id, n: out.b.length, lots: got.lots, roads: got.roads, know: know.length, miss: [miss((i) => A[i].h), miss((i) => B[i].h), miss((i) => (A[i].h + B[i].h) / 2)].map(Math.round), note: got.note.map((r) => r.map((v) => Math.round(v * 100) / 100)) })}`);
     }
   }
   const est = estimateHeights(out, meta, { low });

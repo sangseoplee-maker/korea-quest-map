@@ -91,6 +91,9 @@ export const nameLot = (gu, dong, san, bon, bu) => `${String(gu).replace(/^(..)\
 /** 강원은 2023년에 42 → 51, 전북은 45 → 52로 바뀜: 어느 쪽으로 적혀 있어도 같게 */
 export const codeLot = (dong, san, bon, bu) => `${String(dong).replace(/^42/, "51").replace(/^45/, "52")} ${+san} ${+bon || 0}-${+bu || 0}`;
 
+/** 도로명코드도 앞 두 자리가 시도 */
+export const roadCode = (r) => String(r).trim().replace(/^42/, "51").replace(/^45/, "52");
+
 export async function* seoulRows(path) {
   let at = null;
   for await (const c of csvRows(createReadStream(path))) {
@@ -107,7 +110,7 @@ export async function* seoulRows(path) {
 }
 
 // 전국 파일(mart_djy_03.txt, 3.8GB)은 제목 줄 없이 | 로 나뉨. 자리는 '대용량 제공'의 설명 표 차례
-const COL = { gu: 8, dong: 9, san: 10, bon: 11, bu: 12, sub: 23, area: 26, total: 28, h: 42, fl: 43, under: 44 };
+const COL = { road: 17, down: 19, no: 20, sub2: 21, gu: 8, dong: 9, san: 10, bon: 11, bu: 12, sub: 23, area: 26, total: 28, h: 42, fl: 43, under: 44 };
 export async function* ledgerRows(path, keep) {
   const un = spawn("unzip", ["-p", path], { stdio: ["ignore", "pipe", "inherit"] });
   let was = "", first = true;
@@ -123,7 +126,7 @@ export async function* ledgerRows(path, keep) {
       const fl = num(c[COL.fl]);
       if (c.length < 60 || c[COL.sub] !== "0" || !fl || !keep(c[COL.gu])) continue;
       const dong = c[COL.gu] + c[COL.dong];
-      yield { key: codeLot(dong, c[COL.san], c[COL.bon], c[COL.bu]), dong: codeLot(dong, 0, 0, 0).slice(0, 10), area: foot(num(c[COL.area]), num(c[COL.total]), fl, num(c[COL.under])), fl, h: num(c[COL.h]) };
+      yield { key: codeLot(dong, c[COL.san], c[COL.bon], c[COL.bu]), dong: codeLot(dong, 0, 0, 0).slice(0, 10), area: foot(num(c[COL.area]), num(c[COL.total]), fl, num(c[COL.under])), fl, h: num(c[COL.h]), ...(+c[COL.no] && c[COL.down] === "0" ? { road: roadCode(c[COL.road]), no: +c[COL.no], no2: +c[COL.sub2] || 0 } : {}) };
     }
   }
 }

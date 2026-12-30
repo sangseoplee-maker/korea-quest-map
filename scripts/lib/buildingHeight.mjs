@@ -142,6 +142,7 @@ export function estimateHeights(out, meta, opt = {}) {
     // 차례: OSM에 적힌 높이 → 건축물대장(realHeights.mjs) → OSM 층수 → 추정
     if (m.led > 0 && !m.sure && !canopy && b[1] !== 1) return { h: Math.min(m.led, 560), canopy, est: false, led: true };
     if (m.known > 0) return { h: Math.min(m.known, 560), canopy, est: false };
+    if (m.led2 > 0 && !canopy && b[1] !== 1) return { h: m.led2, canopy, est: false, led: true };
     const seed = hash(m.id ?? i);
     if (canopy) return { h: 4 + seed * 2, canopy, est: true };
     if (b[1] === 1) return { h: 5 + seed * 2, canopy: false, est: true }; // 한옥·전각 (앱은 한옥 지붕 부품으로 그림)
