@@ -81,6 +81,7 @@ import { loadWikivoyage, type WvItem } from "@/lib/wikivoyage";
 import { loadLegacy, legacyLine, LEGACY_ICON, LEGACY_NAME, LEGACY_ORDER, type LegacyData, type LegacyKind } from "@/lib/legacy";
 import { AGE_NOTE, loadBars, type BarSpot } from "@/lib/bars";
 import { loadCafes, type OsmCafe } from "@/lib/cafes";
+import { sameName } from "@/lib/sameName";
 import { loadRestaurants, type OsmRestaurant } from "@/lib/restaurants";
 import type { SearchAct } from "@/lib/searchCmds";
 import { catOfKind, hasKind, KIND_TEXT, kindIcon, kindName, kindPath, kindSay, loadFoodKinds, subKinds, type FoodKinds, type EatCat } from "@/lib/foodKind";
@@ -280,12 +281,6 @@ function lblRank(p: Pin, selId: string | null | undefined) {
   return p.street ? 1 : 0;
 }
 
-// 같은 곳의 다른 표기인지 (공백·괄호·점 빼고 같거나, 3글자 넘게 서로 포함)
-const nk0 = (x: string) => x.replace(/\s|\(.*?\)|[·.,'’-]/g, "").toLowerCase();
-function sameName(a: string, b: string) {
-  const x = nk0(a), y = nk0(b);
-  return !!x && !!y && (x === y || (Math.min(x.length, y.length) >= 3 && (x.includes(y) || y.includes(x))));
-}
 /** 지도 네모 안의 점인지 (지역끼리 겹친 곳은 양쪽 지도에 다 보이게) */
 const inBbox = (p: { lat: number; lon: number }, [s, w, n, e]: readonly number[]) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e;
 function nearM(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
