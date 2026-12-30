@@ -83,7 +83,7 @@ import { AGE_NOTE, loadBars, type BarSpot } from "@/lib/bars";
 import { loadCafes, type OsmCafe } from "@/lib/cafes";
 import { loadRestaurants, type OsmRestaurant } from "@/lib/restaurants";
 import type { SearchAct } from "@/lib/searchCmds";
-import { catOfKind, hasKind, KIND_TEXT, kindIcon, kindSay, loadFoodKinds, type FoodKinds, type EatCat } from "@/lib/foodKind";
+import { catOfKind, hasKind, KIND_TEXT, kindIcon, kindName, kindPath, kindSay, loadFoodKinds, subKinds, type FoodKinds, type EatCat } from "@/lib/foodKind";
 import FoodChips, { PinDish } from "./FoodChips";
 import LiveTicker, { type FeedItem } from "./LiveTicker";
 import { PlanBubble, PlanPanel, type PlanLib } from "./DayPlan";
@@ -193,6 +193,7 @@ const SUBS: Record<Sub, { icon: string; test: RegExp }> = {
   stage: { icon: "🎭", test: /$^/ },
 };
 const SUB_OF: Partial<Record<CatFilter, Sub[]>> = { shop: ["mart"], food: ["top", "best", "yt", "worth", "mich", "a50", "t100", "heri", "h100", "vj", "jhy", "jmo"], cafe: ["yt", "worth", "d50", "heri", "h100", "vj"], show: ["live", "club", "stage"] };
+const SUB_MORE = new Set<Sub>(["best", "yt"]); // 고른 뒤 같은 줄에 목록·유튜버 고르기가 이어지는 것: 골라도 저절로 접지 않음
 const SEOUL_ONLY_SUB = new Set<Sub>(["a50", "t100", "d50", "heri"]); // 서울 명단(아시아 50·서울미식·디저트 50·서울미래유산)은 부산에서 숨김
 const JEJU_ONLY_SUB = new Set<Sub>(["vj", "jhy", "jmo"]); // 제주 명단(비짓제주·향토음식점·모범음식점)은 제주에서만
 const SUB_LABEL: Record<Sub, DictKey> = { top: "subTop", best: "subBest", yt: "subYt", local: "subLocal", worth: "subWorth", h100: "subH100", heri: "subHeri", t100: "subT100", d50: "subD50", a50: "subA50", vj: "subVj", jhy: "subJhy", jmo: "subJmo", mich: "subMich", market: "subMarket", mart: "subMart", live: "subLive", club: "subClub", stage: "subStage" };
@@ -387,6 +388,9 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const [clock, setClock] = useState(0);
   const [cat, setCat] = useState<CatFilter>("all");
   const [sub, setSub] = useState<Sub | null>(null);
+  // 장소 메뉴 아래 세부 줄(요리 종류·명단) 펼침: 칩을 누르면 펼치고, 켜진 칩을 다시 누르거나 하나 고르면 접음 (고른 분류는 그대로)
+  const [subOpen, setSubOpen] = useState(false);
+  const placeRow = useRef<HTMLDivElement>(null);
   const [kindPick, setKind] = useState<{ cat: CatFilter; id: string } | null>(null); // 요리 종류 칩: 고른 칸(먹거리·카페)에서만
   const kind = kindPick?.cat === cat ? kindPick.id : null;
   const [sel, setSel] = useState<Pin | null>(null);
@@ -951,6 +955,18 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const hasBest = useMemo(() => pins.some((p) => p.best), [pins]);
   const bestList = useMemo(() => pins.filter((p) => p.best && (!kind || hasKind(p.fk, kind))).sort((a, b) => b.best!.v - a.best!.v || b.best!.why.length - a.best!.why.length || a.name.localeCompare(b.name, L)).map((p) => ({ id: p.id, name: p.name, fk: p.fk, best: p.best! })), [pins, kind, L]);
   const kindList = useMemo(() => (isEat(cat) ? pins.filter((p) => p.fk && inCat(p)).map((p) => p.fk!) : []), [pins, cat, inCat]);
+  // 지금 켠 장소 칩에 펼칠 세부 줄이 있나, 접었을 때 칩에 이어 쓸 고른 분류 ('먹거리 · 한식 ▾')
+  const hasSubRows = useMemo(() => !!SUB_OF[cat] || (isEat(cat) && (!!kind || subKinds(kindList, null, cat).length > 0)), [cat, kind, kindList]);
+  const picked = [kind && kindName(kind, L), sub === "yt" && ytWho ? creatorName(yts, ytWho, L).split(" · ")[0] : sub && t(SUB_LABEL[sub])].filter(Boolean).join(" · ");
+  // 켜진 칩의 글이 길어져 오른쪽으로 넘치면 보이는 데까지 밀어 줌
+  useEffect(() => {
+    const row = placeRow.current;
+    const on = row?.querySelector<HTMLElement>(`.${s.on}`);
+    if (!row || !on) return;
+    const over = on.offsetLeft + on.offsetWidth + 6 - (row.scrollLeft + row.clientWidth);
+    if (over > 0) row.scrollLeft += over;
+    if (on.offsetLeft - 6 < row.scrollLeft) row.scrollLeft = on.offsetLeft - 6;
+  }, [cat, picked, hasSubRows]);
   const visible = useMemo(() => {
     // 고른 칩에 드는 핀 → 요리 종류를 골랐으면 그 요리만 (칩의 곳 수는 요리로 거르기 전의 것으로)
     const v = pins.filter((p) => stepOf.has(p.id) || (inCat(p) && (!kind || hasKind(p.fk, kind))));
@@ -1719,6 +1735,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     setPanel("none");
     setCat("food"); // 유튜버 맛집 칩은 켠 채로 (다른 유튜버 맛집도 같이 보이게)
     setSub("yt");
+    setSubOpen(false);
     if (v.area === area.id) {
       const p = findYt(v);
       if (p) pick(p);
@@ -2061,6 +2078,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       setCat(a.cat as CatFilter);
       setSub((a.sub as Sub | undefined) ?? null);
       setKind(a.kind ? { cat: a.cat as CatFilter, id: a.kind } : null);
+      setSubOpen(false);
       setSel(null);
       if (a.area && a.area !== area.id) setAreaId(a.area);
     }
@@ -3227,18 +3245,27 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           )}
         </div>
         )}
-        <div className={`${s.hud} ${s.chips} ${s.placeChips}`}>
+        <div className={`${s.hud} ${s.chips} ${s.placeChips}`} ref={placeRow}>
           {CATS.map((c) => (
             <button
               key={c}
               className={c === cat ? s.on : ""}
+              aria-expanded={c === cat && hasSubRows ? subOpen : undefined}
               onClick={() => {
+                if (c === cat && hasSubRows) return setSubOpen(!subOpen);
                 setCat(c);
                 setSub(null);
                 setKind(null);
+                setSubOpen(true);
               }}
             >
               {c === "all" ? t("all") : c === "must" ? `⭐ ${t("must")}` : c === "market" ? `${SUBS.market.icon} ${t("marketStreet")}` : <><Ico i={CAT_ICON[c]} /> {t(c === "view" ? "catView" : c === "service" ? "catService" : c === "souvenir" ? "catSouvenir" : c)}</>}
+              {c === cat && hasSubRows && (
+                <>
+                  {picked && <span className={s.pickedSub}>· {picked}</span>}
+                  <span aria-hidden>{subOpen ? "▴" : "▾"}</span>
+                </>
+              )}
             </button>
           ))}
         </div>
@@ -3255,11 +3282,29 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           </span>
         </div>
         </div>
-        {isEat(cat) && <FoodChips list={kindList} sel={kind} chip={cat} locale={L} onPick={(id) => setKind(id ? { cat, id } : null)} />}
-        {SUB_OF[cat] && (
+        {subOpen && isEat(cat) && (
+          <FoodChips
+            list={kindList}
+            sel={kind}
+            chip={cat}
+            locale={L}
+            onPick={(id) => {
+              setKind(id ? { cat, id } : null);
+              if (id && !(kind && kindPath(kind).includes(id))) setSubOpen(false); // 새로 고르면 접고, ✕로 한 층 위로 갈 땐 펼친 채로
+            }}
+          />
+        )}
+        {subOpen && SUB_OF[cat] && (
           <div className={`${s.hud} ${s.chips} ${s.subChips}`}>
             {SUB_OF[cat]!.filter((k) => (!area.city || !SEOUL_ONLY_SUB.has(k)) && (area.city === "jeju" || !JEJU_ONLY_SUB.has(k))).filter((k) => k !== "best" || hasBest).map((k) => (
-              <button key={k} className={sub === k ? s.on : ""} onClick={() => setSub(sub === k ? null : k)}>
+              <button
+                key={k}
+                className={sub === k ? s.on : ""}
+                onClick={() => {
+                  setSub(sub === k ? null : k);
+                  if (sub !== k && !SUB_MORE.has(k)) setSubOpen(false);
+                }}
+              >
                 {SUBS[k].icon} {t(SUB_LABEL[k])}
               </button>
             ))}
@@ -3278,7 +3323,14 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
               sub === "yt" &&
               ytCreators.length > 1 &&
               ytCreators.map((c) => (
-                <button key={c} className={ytWho === c ? s.on : ""} onClick={() => setYtWho(ytWho === c ? "" : c)}>
+                <button
+                  key={c}
+                  className={ytWho === c ? s.on : ""}
+                  onClick={() => {
+                    setYtWho(ytWho === c ? "" : c);
+                    if (ytWho !== c) setSubOpen(false);
+                  }}
+                >
                   {yts.creators[c].icon} {creatorName(yts, c, L).split(" · ")[0]}
                 </button>
               ))}
@@ -3891,6 +3943,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
               setCat(sel.cat);
               setSub(null);
               setKind({ cat: sel.cat, id });
+              setSubOpen(false);
             };
             return (
               <p className={s.kindLine} title={KIND_TEXT[L].same}>

@@ -5481,6 +5481,12 @@
 .hudRow > .placeChips {
   flex-basis: 0;
 }
+/* 켜진 칩에 이어 쓰는 고른 분류: '먹거리 · 한식 ▾' */
+.pickedSub {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 @media (max-width: 520px) {
   .leftCol {
     display: grid;

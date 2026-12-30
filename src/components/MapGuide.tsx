@@ -25,7 +25,7 @@ const T: Record<Locale, Tx> = {
     steps: [
       { icon: "🖐️", h: "지도 움직이기", p: ["구글 지도처럼(모든 보기): 한 손가락으로 끌면 옮기기, 벌리거나 오므리면 확대·축소, 두 손가락을 비틀면 돌리기, 두 손가락을 나란히 위아래로 밀면 기울이기", "PC: 왼쪽 끌기 옮기기 · 오른쪽(또는 Shift) 끌기 돌리기·기울이기 · 휠 확대", "나침반을 누르면 북쪽이 위로 와요"] },
       { icon: "📍", h: "장소 핀 누르기", p: ["핀을 누르면 설명·가이드 해설·사진이 나와요", "장소 이름 옆 🧭 길찾기로 Google·네이버 지도 길안내", "⭐ 금색 테두리는 꼭 가볼 곳, 🔥는 요즘 인기, 🆕는 새로 생긴 곳"] },
-      { icon: "🗂️", h: "위쪽 메뉴", p: ["맨 위: 🗺️ 동네 바꾸기 · 🔍 검색 · 언어 · 내 레벨", "장소 메뉴: ⭐ 꼭 가볼 곳 · 먹거리 · 카페처럼 보고 싶은 핀만 (옆으로 밀면 더 있어요)", "그 밖에: 🚶 추천 코스 · 🚦 실시간 혼잡 · 🧭 하루 추천 · 🥾 둘레길·등산로 · 오늘 날씨·미세먼지"] },
+      { icon: "🗂️", h: "위쪽 메뉴", p: ["맨 위: 🗺️ 동네 바꾸기 · 🔍 검색 · 언어 · 내 레벨", "장소 메뉴: ⭐ 꼭 가볼 곳 · 먹거리 · 카페처럼 보고 싶은 핀만 (옆으로 밀면 더 있고, 켜진 칸을 다시 누르면 아래 줄이 접혀요)", "그 밖에: 🚶 추천 코스 · 🚦 실시간 혼잡 · 🧭 하루 추천 · 🥾 둘레길·등산로 · 오늘 날씨·미세먼지"] },
       { icon: "☰", h: "오른쪽 메뉴", p: ["📣 지금 여기 제보 · 🔥 인기 · 👥 커뮤니티 · 🎒 쿠폰함", "📍 내 위치 · ⚙️ 설정 · 🎤 공연·축제 · 🍲 음식 도감 · 🎥 보는 각도", "» 를 누르면 메뉴가 숨겨지고 ☰ 로 다시 꺼내요"] },
       { icon: "🎮", h: "여행을 게임처럼", p: ["장소에 가까이 가서 스탬프를 찍으면 XP가 쌓이고 레벨이 올라요", "지도 위 🎁 상자를 누르면 동네 가게 쿠폰", "언제든 오른쪽 위 ❓ 를 누르면 이 안내와 범례를 다시 볼 수 있어요"] },
     ],
@@ -43,7 +43,7 @@ const T: Record<Locale, Tx> = {
     steps: [
       { icon: "🖐️", h: "Move the map", p: ["Like Google Maps (all views): drag with one finger to move, pinch to zoom, twist two fingers to rotate, slide two fingers up or down together to tilt", "PC: left-drag to move · right-drag (or Shift) to rotate and tilt · scroll to zoom", "Tap the compass to face north"] },
       { icon: "📍", h: "Tap a pin", p: ["See the description, audio-guide text and photos", "🧭 Directions next to the name opens Google or NAVER Maps", "⭐ gold ring = must-see, 🔥 = trending, 🆕 = newly added"] },
-      { icon: "🗂️", h: "Menus on top", p: ["Top: 🗺️ change area · 🔍 search · language · your level", "Places: show only the pins you want, like ⭐ must-see, food or cafés (swipe for more)", "Also: 🚶 suggested routes · 🚦 live crowds · 🧭 day plans · 🥾 trails · today's weather & air"] },
+      { icon: "🗂️", h: "Menus on top", p: ["Top: 🗺️ change area · 🔍 search · language · your level", "Places: show only the pins you want, like ⭐ must-see, food or cafés (swipe for more; tap the lit one again to fold the rows below)", "Also: 🚶 suggested routes · 🚦 live crowds · 🧭 day plans · 🥾 trails · today's weather & air"] },
       { icon: "☰", h: "Right-side menu", p: ["📣 report what's happening · 🔥 trending · 👥 community · 🎒 coupons", "📍 my location · ⚙️ settings · 🎤 shows & festivals · 🍲 food dex · 🎥 view angle", "Tap » to hide the menu, ☰ to bring it back"] },
       { icon: "🎮", h: "Travel like a game", p: ["Get close to a place and stamp it to earn XP and level up", "Tap 🎁 boxes on the map for local shop coupons", "Tap ❓ at the top right anytime to see this guide and the legend"] },
     ],
@@ -61,7 +61,7 @@ const T: Record<Locale, Tx> = {
     steps: [
       { icon: "🖐️", h: "移动地图", p: ["像谷歌地图一样(所有视图)：单指拖动移动，双指张合缩放，双指扭转旋转，双指一起上下滑动倾斜", "电脑：左键拖动移动 · 右键(或Shift)拖动旋转·倾斜 · 滚轮缩放", "点指南针让北方朝上"] },
       { icon: "📍", h: "点击地点图钉", p: ["查看介绍、语音导览文字和照片", "名称旁的 🧭 路线 可用谷歌或 NAVER 地图导航", "⭐ 金边 = 必去，🔥 = 热门，🆕 = 新开"] },
-      { icon: "🗂️", h: "顶部菜单", p: ["最上面：🗺️ 切换区域 · 🔍 搜索 · 语言 · 等级", "地点菜单：⭐ 必去、美食、咖啡·甜品等，只看想看的图标（向左滑动查看更多）", "其他：🚶 推荐路线 · 🚦 实时人流 · 🧭 一日推荐 · 🥾 步道·登山路 · 今日天气与空气"] },
+      { icon: "🗂️", h: "顶部菜单", p: ["最上面：🗺️ 切换区域 · 🔍 搜索 · 语言 · 等级", "地点菜单：⭐ 必去、美食、咖啡·甜品等，只看想看的图标（向左滑动查看更多，再点一次已选项可收起下面的菜单）", "其他：🚶 推荐路线 · 🚦 实时人流 · 🧭 一日推荐 · 🥾 步道·登山路 · 今日天气与空气"] },
       { icon: "☰", h: "右侧菜单", p: ["📣 现场报告 · 🔥 热门 · 👥 社区 · 🎒 优惠券", "📍 我的位置 · ⚙️ 设置 · 🎤 演出·庆典 · 🍲 美食图鉴 · 🎥 视角", "点 » 收起菜单，点 ☰ 再展开"] },
       { icon: "🎮", h: "像游戏一样旅行", p: ["走近地点盖章即可获得 XP 升级", "点地图上的 🎁 宝箱领取商店优惠券", "随时点右上角 ❓ 再看本指南和图例"] },
     ],
@@ -79,7 +79,7 @@ const T: Record<Locale, Tx> = {
     steps: [
       { icon: "🖐️", h: "地図を動かす", p: ["Googleマップのように(全表示)：1本指ドラッグで移動、ピンチで拡大・縮小、2本指をひねって回転、2本指をそろえて上下に動かすと傾き", "PC：左ドラッグで移動 · 右ドラッグ(またはShift)で回転・傾き · ホイールで拡大", "コンパスを押すと北が上に"] },
       { icon: "📍", h: "ピンを押す", p: ["説明・ガイド解説・写真が見られます", "名前の横の 🧭 行き方 でGoogle・NAVERマップの経路案内", "⭐ 金の縁は必見、🔥 は人気、🆕 は新しくできた場所"] },
-      { icon: "🗂️", h: "上のメニュー", p: ["一番上：🗺️ エリア変更 · 🔍 検索 · 言語 · レベル", "スポットのメニュー：⭐ 必見・グルメ・カフェなど、見たいピンだけ表示（横にスワイプ）", "その他：🚶 コース · 🚦 リアルタイム混雑 · 🧭 おすすめコース · 🥾 トレイル・登山道 · 今日の天気・PM"] },
+      { icon: "🗂️", h: "上のメニュー", p: ["一番上：🗺️ エリア変更 · 🔍 検索 · 言語 · レベル", "スポットのメニュー：⭐ 必見・グルメ・カフェなど、見たいピンだけ表示（横にスワイプ。選択中の項目をもう一度押すと下の行が閉じます）", "その他：🚶 コース · 🚦 リアルタイム混雑 · 🧭 おすすめコース · 🥾 トレイル・登山道 · 今日の天気・PM"] },
       { icon: "☰", h: "右のメニュー", p: ["📣 いまここ投稿 · 🔥 人気 · 👥 コミュニティ · 🎒 クーポン", "📍 現在地 · ⚙️ 設定 · 🎤 公演・祭り · 🍲 グルメ図鑑 · 🎥 視点", "» でメニューを隠し、☰ で再表示"] },
       { icon: "🎮", h: "ゲームのように旅する", p: ["場所に近づいてスタンプを押すとXPが貯まりレベルアップ", "地図上の 🎁 箱で近くのお店のクーポン", "右上の ❓ でいつでもこの案内と凡例を表示"] },
     ],
