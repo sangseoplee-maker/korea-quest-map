@@ -1,13 +1,13 @@
 {
- "at": "2026-12-30T14:46:43.965Z",
+ "at": "2026-12-31T00:33:31.197Z",
  "budget": 700,
- "places": 5229,
+ "places": 5223,
  "renew": 105,
  "langs": {
   "ko": {
-   "waiting": 105,
-   "called": 104,
-   "withText": 104,
+   "waiting": 103,
+   "called": 102,
+   "withText": 102,
    "errors": 1,
    "stopped": ""
   },
@@ -19,24 +19,24 @@
    "stopped": ""
   },
   "zh": {
-   "waiting": 0,
-   "called": 0,
-   "withText": 0,
-   "errors": 0,
+   "waiting": 5,
+   "called": 4,
+   "withText": 4,
+   "errors": 1,
    "stopped": ""
   },
   "ja": {
-   "waiting": 0,
-   "called": 0,
-   "withText": 0,
-   "errors": 0,
+   "waiting": 16,
+   "called": 15,
+   "withText": 15,
+   "errors": 1,
    "stopped": ""
   }
  },
  "intro": {
-  "waiting": 105,
-  "called": 105,
-  "withInfo": 105,
+  "waiting": 102,
+  "called": 102,
+  "withInfo": 102,
   "errors": 0,
   "stopped": ""
  },
