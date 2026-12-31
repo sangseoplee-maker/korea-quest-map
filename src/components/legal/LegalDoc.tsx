@@ -1,4 +1,4 @@
-// 개인정보처리방침·이용약관 공용 틀 (정적 페이지, 앱 안 계정 화면에서 링크)
+// 개인정보처리방침·이용약관·자료 출처 공용 틀 (정적 페이지, 앱 안 계정 화면에서 링크). date가 없으면 초안 안내와 시행일을 뺌
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -14,7 +14,7 @@ export default function LegalDoc({
 }: {
   title: string;
   en: string;
-  date: string;
+  date?: string;
   ko: Sec[];
   enSecs: Sec[];
   other: { href: string; label: string };
@@ -43,21 +43,24 @@ export default function LegalDoc({
           minHeight: "100dvh",
         }}
       >
-        <p
-          style={{
-            background: "#fff4d6",
-            border: "1px solid #f0d28a",
-            borderRadius: 10,
-            padding: "10px 12px",
-            fontSize: 14,
-          }}
-        >
-          초안이에요. 출시 전에 운영자 정보와 내용을 확인해 확정합니다. · Draft,
-          to be finalized before launch.
-        </p>
+        {date && (
+          <p
+            style={{
+              background: "#fff4d6",
+              border: "1px solid #f0d28a",
+              borderRadius: 10,
+              padding: "10px 12px",
+              fontSize: 14,
+            }}
+          >
+            초안이에요. 출시 전에 운영자 정보와 내용을 확인해 확정합니다. · Draft,
+            to be finalized before launch.
+          </p>
+        )}
         <h1 style={{ fontSize: 24, margin: "18px 0 4px" }}>{title}</h1>
         <p style={{ color: "#667085", margin: 0 }}>
-          {en} · 시행일 {date}
+          {en}
+          {date && ` · 시행일 ${date}`}
         </p>
         <nav
           style={{
@@ -87,8 +90,8 @@ export default function LegalDoc({
         />
         <h1 style={{ fontSize: 22, margin: "18px 0 4px" }}>{en}</h1>
         <p style={{ color: "#667085", margin: 0 }}>
-          Effective date {date}. If the Korean and English versions differ, the
-          Korean version applies.
+          {date && `Effective date ${date}. `}If the Korean and English versions
+          differ, the Korean version applies.
         </p>
         {enSecs.map((s) => (
           <section key={s.h}>

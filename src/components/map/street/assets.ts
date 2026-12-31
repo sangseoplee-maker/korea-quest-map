@@ -1,6 +1,6 @@
 /**
  * 걸어보기 자산 받기: 재질 띠 그림(webp) → 텍스처 배열, 모형 묶음(kit.pack) → 인스턴싱용 geometry.
- * 모두 scripts/street/*.py 로 직접 만든 것 (public/street/, 출처는 public/street/README.md). 걷기를 처음 시작할 때만 받음.
+ * 모두 scripts/street/*.py 로 직접 만든 것 (public/street/, 출처는 docs/street-assets.md). 걷기를 처음 시작할 때만 받음.
  */
 import * as THREE from "three";
 import { folkInto } from "./folks";

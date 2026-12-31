@@ -49,6 +49,8 @@ jobs:
         env:
           NEXT_PUBLIC_BASE_PATH: ${{ steps.site.outputs.base }}
           NEXT_PUBLIC_BUILD_ID: ${{ github.sha }}
+          # 지금 이 사이트가 열리는 주소. 베껴 올린 사이트를 거르는 덮개(src/lib/homeGuard.ts)가 진짜 손님을 막지 않게 함
+          NEXT_PUBLIC_HOST_OK: ${{ steps.pages.outputs.host }}
           # 카카오 장소 실시간 검색 (JavaScript 키, 카카오 개발자 콘솔에 사이트 도메인 등록 필요). 없으면 기능만 꺼짐
           NEXT_PUBLIC_KAKAO_JS_KEY: ${{ secrets.KAKAO_JS_KEY }}
           NEXT_PUBLIC_GOOGLE_MAPS_KEY: ${{ secrets.GOOGLE_MAPS_KEY }}

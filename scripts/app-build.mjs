@@ -7,4 +7,5 @@ const origin = process.env.NEXT_PUBLIC_DATA_ORIGIN ?? JSON.parse(readFileSync(ne
 const env = { ...process.env, NEXT_PUBLIC_BASE_PATH: "", NEXT_PUBLIC_DATA_ORIGIN: origin };
 console.log(`앱 빌드: 데이터 출처 = ${origin || "(앱에 들어 있는 사본만)"}`);
 const r = spawnSync("npx", ["next", "build"], { stdio: "inherit", env, shell: process.platform === "win32" });
-process.exit(r.status ?? 1);
+if (r.status) process.exit(r.status);
+process.exit(spawnSync("node", ["scripts/stamp.mjs", "out"], { stdio: "inherit" }).status ?? 1); // 권리 표시

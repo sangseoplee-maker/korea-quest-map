@@ -184,15 +184,15 @@ export default function AccountPanel({
         </>
       )}
       <p className={s.note}>
-        <Link href="/privacy/">{LEGAL[locale][0]}</Link> · <Link href="/terms/">{LEGAL[locale][1]}</Link>
+        <Link href="/privacy/">{LEGAL[locale][0]}</Link> · <Link href="/terms/">{LEGAL[locale][1]}</Link> · <Link href="/licenses/">{LEGAL[locale][2]}</Link>
       </p>
     </section>
   );
 }
 
-const LEGAL: Record<Locale, [string, string]> = {
-  ko: ["개인정보처리방침", "이용약관"],
-  en: ["Privacy Policy", "Terms of Use"],
-  zh: ["隐私政策", "使用条款"],
-  ja: ["プライバシーポリシー", "利用規約"],
+const LEGAL: Record<Locale, [string, string, string]> = {
+  ko: ["개인정보처리방침", "이용약관", "자료 출처"],
+  en: ["Privacy Policy", "Terms of Use", "Sources"],
+  zh: ["隐私政策", "使用条款", "资料来源"],
+  ja: ["プライバシーポリシー", "利用規約", "データの出典"],
 };

@@ -4456,7 +4456,9 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           <div ref={scaleBar} />
         </div>
         <footer className={s.attr}>
-          {t("osm")}
+          {t("osm").split("OpenStreetMap")[0]}
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>
+          {t("osm").split("OpenStreetMap")[1]}
           {` · ${t("bldSrc")}`}
           {area.dem && ` · ${t("demSrc")}`}
           {tour.length > 0 && ` · ${t("tourSrc")}`}

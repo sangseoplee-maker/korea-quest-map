@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import LegalDoc, { type Sec } from "@/components/legal/LegalDoc";
 
 export const metadata: Metadata = { title: "이용약관 · Terms of Use", description: "마이투어맵 이용약관 (초안)" };
@@ -25,11 +26,26 @@ const ko: Sec[] = [
     ),
   },
   { h: "제7조 게시물", body: <p>이용자가 올린 글의 권리는 이용자에게 있습니다. 운영자는 앱 안에서 보여 주는 데 필요한 범위에서만 씁니다. 제6조를 어기거나 신고된 게시물은 운영자가 가리거나 지울 수 있고, 반복되면 이용을 제한할 수 있습니다. 동네 정보는 직접 아는 내용만 올릴 수 있고, 운영자가 확인한 뒤 싣거나 돌려보낼 수 있습니다. &lsquo;정보 기여자&rsquo;와 &lsquo;로컬 가이드&rsquo;는 이 앱 안의 표시일 뿐, 돈을 받고 관광객을 안내할 수 있는 자격(관광통역안내사 등)을 뜻하지 않습니다.</p> },
-  { h: "제8조 위치 기반 기능", body: <p>위치 사용과 &lsquo;주변 여행자&rsquo; 공유는 이용자가 직접 켤 때만 작동하고, 설정에서 언제든 끌 수 있습니다. 위치정보 처리는 개인정보처리방침을 따릅니다. [위치기반서비스 이용약관 별도 작성·신고 여부 확인 필요]</p> },
-  { h: "제9조 쿠폰", body: <p>쿠폰은 각 가게가 정하고 제공합니다. 쿠폰의 내용, 사용 조건, 상품·서비스에 대한 책임은 해당 가게에 있으며, 운영자는 쿠폰을 소개하는 역할만 합니다.</p> },
-  { h: "제10조 탈퇴와 이용 제한", body: <p>이용자는 앱의 내 정보 화면에서 언제든 탈퇴할 수 있습니다. 탈퇴하면 계정과 기록은 바로 지워지고 되살릴 수 없습니다. 이용자가 이 약관을 크게 어기면 운영자는 이용을 제한하거나 계정을 해지할 수 있습니다.</p> },
-  { h: "제11조 책임의 한계", body: <p>운영자는 천재지변, 통신 장애 등 운영자가 막을 수 없는 사유로 생긴 손해, 이용자의 잘못으로 생긴 손해, 이용자끼리 또는 이용자와 가게 사이에 생긴 다툼에 대해서는 고의나 중대한 과실이 없는 한 책임지지 않습니다. 다만 법이 정한 책임은 그대로 집니다.</p> },
-  { h: "제12조 분쟁 해결", body: <p>이 약관은 대한민국 법을 따르며, 분쟁이 생기면 「민사소송법」에 따른 관할 법원에서 해결합니다.</p> },
+  {
+    h: "제8조 앱 자료의 권리",
+    body: (
+      <>
+        <p>앱의 프로그램, 화면 디자인, 직접 만든 3D 모형과 그림, 직접 쓴 글, 이름과 로고의 권리는 운영자에게 있습니다. 운영자의 허락 없이 다음과 같이 할 수 없습니다.</p>
+        <ul>
+          <li>앱이나 그 일부를 복제하거나 고쳐서 다른 서비스로 내놓는 일</li>
+          <li>3D 모형, 그림, 글을 따로 꺼내 쓰거나 나누어 주는 일</li>
+          <li>프로그램 등 자동화된 방법으로 자료를 대량으로 모으거나, 인공지능 학습 자료나 비슷한 서비스를 만드는 재료로 쓰는 일</li>
+          <li>앱 화면을 다른 사이트 안에 끼워 넣거나, 운영자의 서비스로 오해하게 하는 일</li>
+        </ul>
+        <p>여행 기록이나 후기에 앱 화면을 찍어 올리는 것은 괜찮습니다. OpenStreetMap에서 온 지도 자료, 공공데이터, 위키보야주 글, 자유 이용 사진, 글꼴, 오픈소스 프로그램은 각각의 이용 조건을 따르며, 이 조항은 그 조건이 허락하는 이용을 막지 않습니다. 목록은 <Link href="/licenses/">자료 출처와 오픈소스</Link>에 있습니다.</p>
+      </>
+    ),
+  },
+  { h: "제9조 위치 기반 기능", body: <p>위치 사용과 &lsquo;주변 여행자&rsquo; 공유는 이용자가 직접 켤 때만 작동하고, 설정에서 언제든 끌 수 있습니다. 위치정보 처리는 개인정보처리방침을 따릅니다. [위치기반서비스 이용약관 별도 작성·신고 여부 확인 필요]</p> },
+  { h: "제10조 쿠폰", body: <p>쿠폰은 각 가게가 정하고 제공합니다. 쿠폰의 내용, 사용 조건, 상품·서비스에 대한 책임은 해당 가게에 있으며, 운영자는 쿠폰을 소개하는 역할만 합니다.</p> },
+  { h: "제11조 탈퇴와 이용 제한", body: <p>이용자는 앱의 내 정보 화면에서 언제든 탈퇴할 수 있습니다. 탈퇴하면 계정과 기록은 바로 지워지고 되살릴 수 없습니다. 이용자가 이 약관을 크게 어기면 운영자는 이용을 제한하거나 계정을 해지할 수 있습니다.</p> },
+  { h: "제12조 책임의 한계", body: <p>운영자는 천재지변, 통신 장애 등 운영자가 막을 수 없는 사유로 생긴 손해, 이용자의 잘못으로 생긴 손해, 이용자끼리 또는 이용자와 가게 사이에 생긴 다툼에 대해서는 고의나 중대한 과실이 없는 한 책임지지 않습니다. 다만 법이 정한 책임은 그대로 집니다.</p> },
+  { h: "제13조 분쟁 해결", body: <p>이 약관은 대한민국 법을 따르며, 분쟁이 생기면 「민사소송법」에 따른 관할 법원에서 해결합니다.</p> },
   { h: "문의", body: <p>{OP} · [문의용 이메일] · [사업자등록번호, 주소 등 표시 사항 확인 필요]</p> },
 ];
 
@@ -37,6 +53,7 @@ const en: Sec[] = [
   { h: "The service", body: <p>The app offers a free tourist map of Seoul, Busan and other areas, place, event and weather information, stamp collecting, a user community and coupon alerts from shops. You can use the map without an account.</p> },
   { h: "Information accuracy", body: <p>Place, opening-hour, event and crowd information comes from public data and open map sources and may differ from reality. Please check with the venue before you go.</p> },
   { h: "Your conduct", body: <p>Do not post abusive, illegal or spam content, share others&rsquo; personal data or location without consent, disrupt the service, or fake your location to collect stamps. Local tips must be your own knowledge and may be checked before they appear; &ldquo;contributor&rdquo; and &ldquo;local guide&rdquo; are badges in this app, not a license to guide tourists for pay. We may hide reported posts and restrict accounts that break these rules.</p> },
+  { h: "Rights in the app", body: <p>The software, screen design, original 3D models and artwork, original text, name and logo belong to the operator. Without permission you may not copy or adapt the app into another service, extract or redistribute its models, artwork or text, collect its content in bulk by automated means or use it as AI training data or as material for a similar service, or embed the app in another site. Sharing screenshots of your trip is fine. OpenStreetMap-based map data, public data, Wikivoyage text, freely licensed photos, fonts and open-source software stay under their own licenses, and nothing here limits what those licenses allow. See <Link href="/licenses/">Sources and licenses</Link>.</p> },
   { h: "Coupons and liability", body: <p>Coupons are offered and honoured by each shop. We are not liable for disputes between users or with shops, or for losses beyond our control, except as required by law.</p> },
   { h: "Account deletion and law", body: <p>You can delete your account at any time in the app. These terms are governed by the laws of the Republic of Korea. Contact: [contact email].</p> },
 ];
