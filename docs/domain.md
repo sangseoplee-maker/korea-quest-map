@@ -24,6 +24,8 @@
 
 (권장) GitHub 계정 Settings › Pages › **Add a domain**으로 도메인 소유 확인까지 해 두면 남이 이 도메인을 자기 저장소에 붙이지 못함.
 
+도메인이 `livetouristmap.com`이 아니면 붙이기 전에 `src/lib/homeGuard.ts`의 `HOSTS`에 새 주소를 넣어 먼저 배포할 것 (공식 주소가 아니라는 덮개가 뜸).
+
 ## 2. 도메인이 켜진 뒤 할 일 (개발)
 
 1. `src/data/site.json`을 `https://livetouristmap.com`으로 바꿔 푸시. `deploy.yml`은 GitHub Pages가 지금 쓰는 주소를 읽어(`configure-pages`) 하위 경로 없이 빌드함 — site.json을 안 바꿔도 화면은 맞게 나오고 경고만 뜸

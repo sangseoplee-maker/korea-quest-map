@@ -1,0 +1,31 @@
+Copyright (c) 2026 Live Tourist Map (마이투어맵). All rights reserved.
+
+이 저장소의 프로그램, 화면 디자인, 3D 모형, 그림, 글, 제작 스크립트와 문서는
+권리자의 서면 허락 없이 복제, 수정, 배포, 공중송신, 재사용하거나 인공지능 학습
+자료로 쓸 수 없습니다. 이 저장소를 볼 수 있다는 것이 이용을 허락한다는 뜻은
+아닙니다.
+
+No license is granted. Without prior written permission from the copyright
+holder you may not copy, modify, distribute, publish, reuse, or train AI models
+on the software, screen design, 3D models, artwork, text, build scripts or
+documents in this repository. Being able to view this repository does not grant
+any right to use it.
+
+예외 / Exceptions
+
+다음은 각각의 이용 조건을 따르며, 위 내용은 그 조건이 허락하는 이용을 막지 않습니다.
+The following remain under their own terms, and nothing above limits what those
+terms allow.
+
+- OpenStreetMap에서 만든 데이터 / Data derived from OpenStreetMap
+  (public/areas, public/signs, public/trails.json 등):
+  (c) OpenStreetMap contributors, Open Database License 1.0
+- 한국관광공사, 서울특별시, 기상청 등의 공공데이터 / Korean public data
+- 영어 위키보야주에서 온 글 / Text from Wikivoyage (public/wikivoyage.json):
+  CC BY-SA 4.0
+- 자유 이용 사진 / Freely licensed photos (public/photos):
+  src/data/photoExtra.json에 적은 조건 / terms listed in that file
+- 글꼴 / Fonts (public/fonts, public/street/fonts): SIL Open Font License 1.1
+- Kenney Nature Kit, MakeHuman: CC0 1.0
+- 오픈소스 라이브러리 / Open-source libraries: public/oss-licenses.txt
+- 상표와 로고는 각 회사의 것입니다 / Trademarks belong to their owners

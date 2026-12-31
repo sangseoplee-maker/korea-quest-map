@@ -493,6 +493,13 @@
   color: var(--mu);
   text-shadow: 0 0 3px var(--panel), 0 0 2px var(--panel);
 }
+/* 지도 자료의 이용 조건(ODbL)으로 가는 링크 — 빼지 말 것 */
+.attr a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  pointer-events: auto;
+}
 
 /* 관광지 핀 */
 .pins {

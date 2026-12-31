@@ -2,9 +2,11 @@
   "name": "korea-quest-map",
   "version": "0.1.0",
   "private": true,
+  "license": "UNLICENSED",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "postbuild": "node scripts/stamp.mjs out",
     "start": "next start",
     "lint": "eslint",
     "app:build": "node scripts/app-build.mjs",

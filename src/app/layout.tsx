@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { guardScript } from "@/lib/homeGuard";
 import "./globals.css";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -21,7 +22,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" suppressHydrationWarning>
-      <body>{children}</body>
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: guardScript() }} />
+        {children}
+      </body>
     </html>
   );
 }
