@@ -2,7 +2,7 @@
 # - 보통은 "App store build"가 scripts/ios-build-check.sh 로 이 작업을 맡기고 결과를 기다림.
 #   GitHub 맥 컴퓨터가 모자라 배정을 못 받으면 그쪽에서 새로 맡김
 # - 직접 돌리려면 Actions 탭 > "iPhone simulator build" > Run workflow
-# - 맥 종류는 공개 저장소에서 무료인 표준 두 가지만 둠 (이름에 large·xlarge가 붙은 것은 유료라 넣지 않음)
+# - 저장소가 비공개면 한 번에 1달러쯤 듦(맥 1분 0.062달러, 16분 안팎). 맥 종류는 공개 저장소에서 무료인 표준 두 가지만 둠 (이름에 large·xlarge가 붙은 것은 유료라 넣지 않음)
 name: iPhone simulator build
 run-name: "아이폰 시뮬레이터 빌드 · ${{ inputs.runner || 'macos-26-intel' }}"
 
@@ -58,4 +58,4 @@ jobs:
         with:
           name: kqm-ios-simulator-app
           path: kqm-ios-simulator.zip
-          retention-days: 7
+          retention-days: 3

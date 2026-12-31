@@ -92,12 +92,12 @@ jobs:
         with:
           name: kqm-android-debug-apk
           path: out-app/*.apk
-          retention-days: 14
+          retention-days: 3
       - uses: actions/upload-artifact@v4
         with:
           name: kqm-android-release-aab
           path: out-app/*.aab
-          retention-days: 14
+          retention-days: 3
 
   ios:
     name: 아이폰 시뮬레이터 빌드 확인 (서명 없음)
