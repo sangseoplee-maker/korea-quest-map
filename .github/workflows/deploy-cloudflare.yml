@@ -1,14 +1,12 @@
-# 같은 사이트를 Cloudflare Workers(정적 파일)에도 올린다. GitHub Pages 배포(deploy.yml)와 나란히 돌다가, 새 주소가 확인되면 이쪽이 본 주소가 됨
-# 필요한 비밀값(Settings › Secrets and variables › Actions): CLOUDFLARE_API_TOKEN 하나. 없으면 조용히 건너뜀
+# 같은 사이트를 Cloudflare Workers(정적 파일)에도 올린다. 예비 주소라 하루 한 번
+# 필요한 비밀값(Settings › Secrets and variables › Actions): CLOUDFLARE_API_TOKEN 하나. 없으면 멈추고 알림
 # (계정이 여럿이면 CLOUDFLARE_ACCOUNT_ID도. 하나면 배포 도구가 알아서 찾음)
 name: Deploy to Cloudflare
 
 on:
-  push:
-    branches: [main]
-  workflow_run:
-    workflows: ["Build area maps", "Build places (TourAPI)", "Build live venues", "Build events", "Build buzz", "Build souvenirs", "Build michelin", "Build cafes", "Build restaurants", "Build hangang", "Build legacy restaurants", "Build local picks", "Build wikivoyage", "Build youtuber restaurants", "Build food kinds", "Build open shops", "Build bars", "Build trails", "Build street signs", "우수식당 표시"]
-    types: [completed]
+  # 예비 주소라 하루 한 번만(새벽 4시 20분쯤). 본 주소로 바꾸게 되면 deploy.yml처럼 main 푸시·자료 갱신 때마다로 되돌릴 것
+  schedule:
+    - cron: "20 19 * * *"
   workflow_dispatch:
 
 permissions:
@@ -19,22 +17,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  key:
+  deploy:
     runs-on: ubuntu-latest
-    outputs:
-      ok: ${{ steps.k.outputs.ok }}
     steps:
-      - id: k
+      - name: 비밀값이 없으면 여기서 멈춤
         env:
           TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          if [ -n "$TOKEN" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"
-          else echo "::notice::Cloudflare 비밀값(CLOUDFLARE_API_TOKEN)이 아직 없어 건너뜀"; fi
-  deploy:
-    needs: key
-    if: needs.key.outputs.ok == '1'
-    runs-on: ubuntu-latest
-    steps:
+          [ -n "$TOKEN" ] || { echo "::error::Cloudflare 비밀값(CLOUDFLARE_API_TOKEN)이 없음"; exit 1; }
       - uses: actions/checkout@v4
         with:
           ref: main

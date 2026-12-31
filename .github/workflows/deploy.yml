@@ -21,6 +21,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,12 +59,6 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
+      # 올리기까지 한 작업에서: 비공개 저장소는 작업마다 1분 단위로 올림해서 셈하므로 둘로 나누면 그만큼 더 듦
       - id: deployment
         uses: actions/deploy-pages@v4

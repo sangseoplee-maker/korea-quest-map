@@ -18,7 +18,7 @@ GitHub Pages 배포는 새 주소가 확인될 때까지 그대로 둔다(두 �
 
 - `wrangler.jsonc` 배포 설정(이름 `live-tourist-map`)
 - `cloudflare/_headers` 브라우저 저장 규칙. 배포할 때 `out/_headers`로 복사
-- `.github/workflows/deploy-cloudflare.yml` main 푸시·데이터 갱신 때 자동 배포. 비밀값이 없으면 건너뜀. 올린 뒤 `scripts/cloudflare-check.mjs`가 새 주소에서 화면·자료 12곳을 열어 봄(결과와 새 주소는 실행 기록의 알림에)
+- `.github/workflows/deploy-cloudflare.yml` 하루 한 번 자동 배포(예비 주소라 줄임, 급하면 Run workflow). 비밀값이 없으면 멈추고 알림. 올린 뒤 `scripts/cloudflare-check.mjs`가 새 주소에서 화면·자료 12곳을 열어 봄(결과와 새 주소는 실행 기록의 알림에)
 - `cloudflare/speed.html` 속도 견주기 화면. 새 주소의 `/speed/`에만 있음
 - `src/data/site.json` 본 주소 한 곳. github.io가 아니면 GitHub Pages에는 넘겨주는 화면만 올라감(`scripts/move-site.mjs`)
 - `public/move/index.html` 예전 주소에서 보낸 기록을 받는 화면
