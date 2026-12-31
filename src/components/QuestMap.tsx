@@ -154,6 +154,23 @@ const MARKET_NAME = /시장|상가|market|市场|市場/i; // 걸어보기를 �
 const SEASON_ICON: Record<Season, string> = { spring: "🌸", summer: "🌿", autumn: "🍁", winter: "⛄" };
 const WX_ICON: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️" };
 const STREET_FAIL = { ko: "거리를 받아 오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요", en: "The street could not be downloaded. Check your connection and try again", zh: "无法下载街景。请检查网络后再试一次", ja: "街を読み込めませんでした。接続を確認してもう一度お試しください" };
+/** 지도를 못 띄울 때: gl = 이 브라우저가 3D(WebGL)를 못 함, net = 지도 프로그램을 못 받음. 전에는 '불러오는 중'에서 끝없이 멈췄음 */
+const MAP_FAIL = {
+  gl: {
+    ko: ["이 브라우저에서는 입체 지도를 열 수 없어요", "크롬이나 사파리를 최신 버전으로 바꿔 다시 열어 주세요. 검색과 다른 메뉴는 그대로 쓸 수 있어요."],
+    en: ["This browser can’t open the 3D map", "Please try again in an up-to-date Chrome or Safari. Search and the other menus still work here."],
+    zh: ["此浏览器无法打开3D地图", "请用最新版 Chrome 或 Safari 重新打开。搜索和其他菜单仍可使用。"],
+    ja: ["このブラウザーでは3Dマップを開けません", "最新のChromeかSafariで開き直してください。検索やほかのメニューはそのまま使えます。"],
+  },
+  net: {
+    ko: ["지도를 받아 오지 못했어요", "인터넷 연결을 확인하고 다시 눌러 주세요."],
+    en: ["The map could not be downloaded", "Check your connection and try again."],
+    zh: ["无法下载地图", "请检查网络后再试一次。"],
+    ja: ["マップを読み込めませんでした", "接続を確認してもう一度お試しください。"],
+  },
+} as const;
+const RETRY = { ko: "다시 열기", en: "Try again", zh: "重新打开", ja: "もう一度開く" };
+const MENU_TOGGLE = { ko: ["메뉴 숨기기", "메뉴 펼치기"], en: ["Hide menu", "Show menu"], zh: ["收起菜单", "展开菜单"], ja: ["メニューを隠す", "メニューを開く"] };
 const WalkPad = dynamic(() => import("./WalkPad"), { ssr: false }); // 골목 걷기 조작판
 const DioramaView = dynamic(() => import("./DioramaView"), { ssr: false }); // 주요 랜드마크 디오라마 창 (열 때만 받음)
 const WalkMap = dynamic(() => import("./WalkHud").then((m) => m.WalkMap), { ssr: false });
@@ -580,6 +597,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const [eaten, setEaten] = useState<string[]>([]);
   const [dexAt, setDexAt] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
+  const [mapFail, setMapFail] = useState<keyof typeof MAP_FAIL | null>(null);
   // 메뉴 막대: 5초 동안 안 쓰면 접음
   useEffect(() => {
     if (!ctlOpen || loading) return; // 지도가 다 뜬 뒤부터 셈
@@ -1100,7 +1118,12 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
     let disposed = false;
     import("./map/SceneController").then(({ SceneController }) => {
       if (disposed || !hostRef.current) return;
-      const c = new SceneController(hostRef.current);
+      let c: InstanceType<typeof SceneController>;
+      try {
+        c = new SceneController(hostRef.current);
+      } catch {
+        return setMapFail("gl");
+      }
       c.onWalk = (on) => {
         setWalking(on);
         setHudOn(true); // 걷기를 시작하거나 마치면 메뉴는 보이는 채로
@@ -1268,7 +1291,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
       if ((window as Window & { __kqmPaused?: boolean }).__kqmPaused) c.setPaused(true);
       if (window.location.search.includes("debug3d")) (window as Window & { __kqmCtrl?: unknown }).__kqmCtrl = c; // 시험용 (카메라 직접 옮기기)
       setReady(true);
-    });
+    }, () => !disposed && setMapFail("net"));
     return () => {
       disposed = true;
       ctrlRef.current?.dispose();
@@ -2377,10 +2400,10 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
   const [feedPin, setFeedPin] = useState<string | null>(null);
   const feed = useMemo<FeedItem[]>(() => {
     const FT = {
-      ko: { rep: "지금 제보", today: "오늘", fest: "축제 중", fresh: "새로 생긴 곳", hot: (n: number) => `요즘 인기 ${n}위` },
-      en: { rep: "Live report", today: "Today", fest: "Festival on", fresh: "New place", hot: (n: number) => `Trending #${n}` },
-      zh: { rep: "实时报料", today: "今天", fest: "节庆进行中", fresh: "新地点", hot: (n: number) => `热门第${n}` },
-      ja: { rep: "いま投稿", today: "今日", fest: "開催中の祭り", fresh: "新スポット", hot: (n: number) => `人気${n}位` },
+      ko: { rep: "지금 제보", today: "오늘", fest: "축제 중", fresh: "새로 올라온 곳", hot: (n: number) => `요즘 인기 ${n}위` },
+      en: { rep: "Live report", today: "Today", fest: "Festival on", fresh: "New on the map", hot: (n: number) => `Trending #${n}` },
+      zh: { rep: "实时报料", today: "今天", fest: "节庆进行中", fresh: "新收录", hot: (n: number) => `热门第${n}` },
+      ja: { rep: "いま投稿", today: "今日", fest: "開催中の祭り", fresh: "新しく追加", hot: (n: number) => `人気${n}位` },
     }[L];
     const byId = new Map(pins.map((p) => [p.id, p]));
     const open = (p: Pin | undefined, lat: number, lon: number) => {
@@ -2950,6 +2973,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
           title={t(permAsk === "loc" ? "permLocTitle" : "permNoteTitle")}
           body={t(permAsk === "loc" ? "permLocBody" : "permNoteBody")}
           go={t("permGo")}
+          more={permAsk === "loc" ? { href: "/terms/", label: t("permLocMore") } : undefined}
           later={t("permLater")}
           onGo={() => {
             markExplained(permAsk);
@@ -3482,8 +3506,8 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
         className={`${s.hud} ${s.ctlToggle}`}
         onClick={toggleCtl}
         aria-expanded={ctlOpen}
-        aria-label={ctlOpen ? "메뉴 숨기기" : "메뉴 펼치기"}
-        title={ctlOpen ? "메뉴 숨기기" : "메뉴 펼치기"}
+        aria-label={MENU_TOGGLE[L][ctlOpen ? 0 : 1]}
+        title={MENU_TOGGLE[L][ctlOpen ? 0 : 1]}
       >
         {ctlOpen ? "»" : "☰"}
         {!ctlOpen && ((uid && unread > 0) || wallet.some((w) => !w.used_at)) && <i className={s.ctlDot} />}
@@ -3958,7 +3982,7 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
             return (
               <div className={s.cardRow}>
                 {/* 길찾기·막힐 때도 같은 줄에 같은 모양으로 (출시 다듬기: 이름 옆 칩 모양이 제각각이던 것) */}
-                <DirectionsChip name={sel.nameKo} lat={sel.lat} lon={sel.lon} locale={L} />
+                <DirectionsChip name={sel.nameKo} label={sel.name} lat={sel.lat} lon={sel.lon} locale={L} />
                 <EssentialsChip locale={L} place={{ name: sel.name, nameKo: sel.nameKo, addrKo: sel.addrKo ?? (sel.tourId ? undefined : sel.addr), lat: sel.lat, lon: sel.lon }} />
                 <button className={s.walkAt} onClick={() => (flying ? warpToPlace : walkAtPlace)({ lat: sel.lat, lon: sel.lon, name: sel.name })}>
                   {t(flying ? "warpAt" : "walkAt")}
@@ -4424,7 +4448,16 @@ export default function QuestMap({ locale, app }: { locale: Locale; app?: AppLin
 
       {toast && <div className={`${s.hud} ${s.toast}`}>{toast}</div>}
       {fly && <AreaFlyIn key={fly.n} areaId={fly.id} locale={L} onDone={() => setFly(null)} />}
-      {loading && <div className={`${s.hud} ${s.loading}`}>{t("loading")}</div>}
+      {loading && !mapFail && <div className={`${s.hud} ${s.loading}`}>{t("loading")}</div>}
+      {mapFail && (
+        <div className={`${s.hud} ${s.mapFail}`} role="alert">
+          <b>{MAP_FAIL[mapFail][L][0]}</b>
+          <p>{MAP_FAIL[mapFail][L][1]}</p>
+          <button className={s.primary} onClick={() => window.location.reload()}>
+            {RETRY[L]}
+          </button>
+        </div>
+      )}
       {sample && !loading && <div className={`${s.hud} ${s.sample}`}>{t("sample")}</div>}
       {panel === "search" && (
         <SearchPanel

@@ -467,6 +467,23 @@
 .loading {
   top: 50%;
 }
+/* 지도를 못 띄울 때: 왜인지와 할 일 */
+.mapFail {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(300px, calc(100% - 136px));
+  padding: 18px 14px 14px;
+  text-align: center;
+  line-height: 1.5;
+}
+.mapFail:lang(ko) {
+  word-break: keep-all;
+}
+.mapFail p {
+  margin: 6px 0 12px;
+  color: var(--tx2);
+}
 .sample {
   top: calc(108px + env(safe-area-inset-top, 0px));
   font-size: var(--fs-xs);
@@ -2401,6 +2418,41 @@
 .authForm > b {
   font-size: var(--fs-md);
   margin-top: 4px;
+}
+/* 가입 동의 세 가지 */
+.agree {
+  display: grid;
+  gap: 2px;
+  border-top: 1px solid var(--bd);
+  padding-top: 8px;
+}
+.agree > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.agree label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  line-height: 1.4;
+}
+.agree input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ac);
+}
+.agree a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--tx2);
 }
 .authSteps {
   list-style: none;

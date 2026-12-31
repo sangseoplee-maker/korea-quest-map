@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AREAS, getArea } from "@/lib/areas";
 import type { DictKey, Locale } from "@/lib/i18n";
+import { isNative } from "@/lib/native";
 import { downloadArea, fmtBytes, offlineAreas, removeArea, sharedBytes, storageUse, type OfflineArea } from "@/lib/offline";
 import q from "./QuestMap.module.css";
 import s from "./AppExtras.module.css";
@@ -71,6 +72,7 @@ export default function OfflineMaps({ locale, t, areaId }: { locale: Locale; t: 
     <>
       <h4 className={q.subHead}>📦 {t("offTitle")}</h4>
       <p className={q.note}>{t("offHint")}</p>
+      {!isNative() && <p className={q.note}>{t("offWeb")}</p>}
       {row(areaId)}
       {err && <p className={q.note}>⚠️ {err}</p>}
       {more && <div className={s.offList}>{AREAS.filter((a) => a.id !== areaId).map((a) => row(a.id))}</div>}

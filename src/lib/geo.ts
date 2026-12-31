@@ -2,7 +2,7 @@ import { isNative } from "./native";
 
 /**
  * 내 위치 지켜보기. 앱에서는 Capacitor 위치 플러그인(운영체제 권한 창 한 번), 웹에서는 브라우저 위치를 씀.
- * 위치는 앱을 쓰는 동안만 받음(백그라운드 위치 없음). 받은 좌표는 이 기기 안에서만 비교에 쓰고 저장하지 않음.
+ * 위치는 앱을 쓰는 동안만 받음(백그라운드 위치 없음). 받은 좌표는 이 기기 안에서 비교하고, 제보·쿠폰을 확인할 때만 서버로 보냄.
  */
 export interface Fix {
   coords: { latitude: number; longitude: number; accuracy: number };

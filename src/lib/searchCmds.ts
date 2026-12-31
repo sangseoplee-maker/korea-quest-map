@@ -126,7 +126,7 @@ export const SEARCH_CMDS: SearchCmd[] = [
   {
     id: "hot", icon: "🔥", words: W("요즘|인기|핫플|핫한|새로\\s?생긴|신상|새\\s?장소|hot|trending|popular|new\\s?places?|热门|新店|人気|話題|新しい"),
     label: { ko: "요즘 인기·새 장소", en: "Trending & new", zh: "热门·新地点", ja: "人気・新スポット" },
-    act: { ko: "요즘 뜨는 곳·새로 생긴 곳 보기", en: "See trending & newly added places", zh: "查看热门和新地点", ja: "人気・新スポットを見る" },
+    act: { ko: "요즘 뜨는 곳·새로 올라온 곳 보기", en: "See trending & newly added places", zh: "查看热门和新地点", ja: "人気・新スポットを見る" },
     go: { panel: "hot" },
   },
   {

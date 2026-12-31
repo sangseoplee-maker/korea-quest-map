@@ -735,7 +735,7 @@ export class StreetWorld {
           }
           let n = 0;
           c.traverse(() => n++);
-          c.userData.streetFar = n > 200 ? 230 : n > 80 ? 420 : 800; // 조각이 많은 모형일수록 가까이서만
+          c.userData.streetFar = b.radius > 150 ? 2600 : n > 200 ? 230 : n > 80 ? 420 : 800; // 조각이 많은 모형일수록 가까이서만. 아주 큰 건물(엘시티)은 땅에서도 멀리 보여야 함: 날다 내려오는 순간 통째로 사라지던 것
         }
         c.visible = !mapOnly(c) && !(this.market && MARKET_MODELS.some((id) => c.name === `dio:${id}`)) && Math.hypot(b.center.x - x, b.center.z - z) - b.radius < c.userData.streetFar * (1 + Math.min(1.6, this.alt / 40)) && !this.swaps.some((s) => s.src === c);
       }

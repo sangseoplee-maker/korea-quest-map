@@ -1,6 +1,7 @@
 // 개인정보처리방침·이용약관 공용 틀 (정적 페이지, 앱 안 계정 화면에서 링크)
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { legalReady } from "@/lib/operator";
 
 export type Sec = { h: string; body: ReactNode };
 
@@ -43,6 +44,7 @@ export default function LegalDoc({
           minHeight: "100dvh",
         }}
       >
+        {!legalReady() && (
         <p
           style={{
             background: "#fff4d6",
@@ -55,6 +57,7 @@ export default function LegalDoc({
           초안이에요. 출시 전에 운영자 정보와 내용을 확인해 확정합니다. · Draft,
           to be finalized before launch.
         </p>
+        )}
         <h1 style={{ fontSize: 24, margin: "18px 0 4px" }}>{title}</h1>
         <p style={{ color: "#667085", margin: 0 }}>
           {en} · 시행일 {date}

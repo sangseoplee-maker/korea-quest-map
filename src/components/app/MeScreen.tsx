@@ -8,6 +8,7 @@ import type { Txt } from "@/lib/biz";
 import type { KeptDrop, MyCoupon } from "@/lib/drops";
 import { LOCALES, LOCALE_LABEL, type Locale } from "@/lib/i18n";
 import { useLook } from "@/lib/look";
+import { feedbackHref } from "@/lib/operator";
 import { PLACES } from "@/lib/places";
 import type { TravelStyle } from "@/lib/travelStyle";
 import { CodeScreen, type WalletLabels } from "../CouponWallet";
@@ -301,6 +302,7 @@ function Bag({ wallet, kept, canClaim, onClaim, onWhere, onDiscard, onShop, onCo
 
 function Rows({ me, signedIn, onSettings, langHref }: MeProps) {
   const { l, v } = useUi(), x = useLx(), look = useLook();
+  const [feedback] = useState(() => feedbackHref(v.feedbackSubject, v.feedbackAsk));
   const row = (n: string, go: () => void) => (
     <button type="button" onClick={go}>
       {n}
@@ -312,6 +314,7 @@ function Rows({ me, signedIn, onSettings, langHref }: MeProps) {
       {row(v.helper, () => me.open("helper"))}
       {row(v.settings, onSettings)}
       {row(look === "basic" ? v.replay : x.replay, me.replay)}
+      {feedback && <a href={feedback}>{v.feedback}</a>}
       <nav aria-label={v.lang}>
         {LOCALES.map((x) => (
           <Link key={x} href={langHref(x)} prefetch={false} hrefLang={x} lang={x} aria-current={x === l ? "true" : undefined}>
@@ -319,6 +322,14 @@ function Rows({ me, signedIn, onSettings, langHref }: MeProps) {
           </Link>
         ))}
       </nav>
+      <p className={s.legal}>
+        <Link href="/terms/" prefetch={false}>
+          {v.terms}
+        </Link>
+        <Link href="/privacy/" prefetch={false}>
+          {v.privacy}
+        </Link>
+      </p>
     </section>
   );
 }
