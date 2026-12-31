@@ -62,10 +62,17 @@
 }
 
 /* 권한을 묻기 전 안내 (접근 권한 고지) */
+.sheetMore {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--tx2);
+  font-size: var(--fs-md);
+}
 .sheetBack {
   position: absolute;
   inset: 0;
-  z-index: 9;
+  z-index: 61; /* 지도 위 단추(걷기 60)보다 위. 전에는 걷기 단추가 글을 가렸음 */
   background: rgba(0, 0, 0, 0.35);
   display: flex;
   align-items: flex-end;

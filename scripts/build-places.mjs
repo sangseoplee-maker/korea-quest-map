@@ -25,11 +25,12 @@ const BASE = "https://apis.data.go.kr/B551011";
 
 // 언어별 서비스와 콘텐츠 타입 (우리 카테고리로 변환)
 const LANGS = {
-  // 2025 분류 개편 이후 타입 필터로 받으면 누락이 많아, 타입 없이 받은 뒤 아래 표로 분류 (숙박·코스는 제외)
-  ko: { svc: "KorService", types: { 12: "sight", 14: "culture", 15: "fun", 28: "fun", 38: "shop", 39: "food" } },
-  en: { svc: "EngService", types: { 76: "sight", 78: "culture", 85: "fun", 75: "fun", 79: "shop", 82: "food" } },
-  zh: { svc: "ChsService", types: { 76: "sight", 78: "culture", 85: "fun", 75: "fun", 79: "shop", 82: "food" } },
-  ja: { svc: "JpnService", types: { 76: "sight", 78: "culture", 85: "fun", 75: "fun", 79: "shop", 82: "food" } },
+  // 2025 분류 개편 이후 타입 필터로 받으면 누락이 많아, 타입 없이 받은 뒤 아래 표로 분류 (숙박·코스는 제외).
+  // 축제·행사(15, 외국어 85)도 제외: 이 목록에는 날짜가 없어 끝난 축제가 남음. 날짜 있는 축제는 build-events가 맡음
+  ko: { svc: "KorService", types: { 12: "sight", 14: "culture", 28: "fun", 38: "shop", 39: "food" } },
+  en: { svc: "EngService", types: { 76: "sight", 78: "culture", 75: "fun", 79: "shop", 82: "food" } },
+  zh: { svc: "ChsService", types: { 76: "sight", 78: "culture", 75: "fun", 79: "shop", 82: "food" } },
+  ja: { svc: "JpnService", types: { 76: "sight", 78: "culture", 75: "fun", 79: "shop", 82: "food" } },
 };
 const MAX_PER_AREA = 420;
 

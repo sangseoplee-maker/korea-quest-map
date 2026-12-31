@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { COUNTRIES, flag, forgotPassword, ID_RE, idAvailable, recoveryStatus, removeRecovery, resendRecovery, resetPassword, setRecovery, signIn, signUp, verifyRecovery, type RecoveryStatus, type Resident, type TravelPrefs } from "@/lib/account";
 import { useEffect } from "react";
 import type { Locale } from "@/lib/i18n";
 import { PALACE } from "@/lib/icons";
+import { isNative } from "@/lib/native";
 import { NO_HELPER, saveHelper, tipsReady, type HelperPick } from "@/lib/localTips";
 import { Ico } from "./Ico";
 import { HelperFields, LG_TX } from "./LocalGuide";
@@ -26,6 +28,7 @@ const LIKES = [
 
 export const AUTH_TX = {
   ko: {
+    okAge: "만 14세 이상이에요 (필수)", okTerms: "이용약관과 위치기반서비스 조건에 동의해요 (필수)", okPriv: "개인정보처리방침을 읽었고 동의해요 (필수)", see: "보기",
     login: "로그인", signup: "회원가입",
     recEmail: "복구용 이메일 (선택)", recHint: "비밀번호를 잊었을 때 재설정 코드를 받을 곳이에요. 인증한 주소로만 보내요.", forgot: "비밀번호를 잊었어요", forgotTitle: "비밀번호 찾기", sendCode: "코드 받기", codeSent: "등록·인증된 복구 이메일이 있으면 6자리 코드를 보냈어요.", codeSentTo: "으로 6자리 코드를 보냈어요.", code: "6자리 코드", newPw: "새 비밀번호", changePw: "비밀번호 바꾸기", toLogin: "로그인으로", noEmailHelp: "복구 이메일이 없다면 관리자에게 문의해 주세요.", recTitle: "복구 이메일", recNone: "아직 없어요. 등록해 두면 비밀번호를 잊어도 찾을 수 있어요.", recAdd: "등록", recChange: "변경", recRemove: "삭제", recVerified: "인증됨", recNeed: "인증 필요", recVerify: "인증", recResend: "코드 다시 보내기", recSentNote: "메일로 받은 6자리 코드를 넣어 주세요.", recDone: "인증했어요. 이제 비밀번호를 잊어도 찾을 수 있어요.", mailOff: "메일 발송을 준비 중이에요. 주소는 저장해 두었고, 준비되면 인증할 수 있어요.", id: "아이디", idOrEmail: "아이디 (예전 이메일 계정은 이메일)", pw: "비밀번호", pw2: "비밀번호 확인", nick: "닉네임 (지도·커뮤니티에 보이는 이름)",
     idRule: "영어 소문자·숫자·_ 4~20자", idOk: "쓸 수 있는 아이디예요", idTaken: "이미 쓰는 아이디예요", pwRule: "8자 이상, 아이디가 들어가지 않게",
@@ -36,12 +39,13 @@ export const AUTH_TX = {
     likeQ: "서울에서 뭐가 제일 끌리세요? (여러 개)", likes: { palace: "고궁·역사", street_food: "맛집·길거리 음식", cafe: "카페", kbeauty: "쇼핑·K뷰티", kpop: "K-pop·공연", nature: "자연·산책", night: "야경·전망", photo: "사진 명소", market: "전통시장", activity: "놀거리·체험" } as Record<string, string>,
     styleQ: "어떤 스타일로 다니세요?", style: { relaxed: "🐢 여유롭게 천천히", packed: "🏃 알차게 많이" },
     withQ: "누구와 함께예요?", with: { solo: "🙋 혼자", friends: "👯 친구", couple: "💑 연인", family: "👨‍👩‍👧 가족" },
-    locTitle: "내 위치는 이렇게 쓸게요", locUse: "📍 앱을 열면 내 위치 켜기", locUseHint: "근처 명소 스탬프, 쿠폰 줍기, 바로 앞 버스킹 알림에 필요해요. 정확한 위치는 서버에 저장하지 않아요.",
+    locTitle: "내 위치는 이렇게 쓸게요", locUse: "📍 앱을 열면 내 위치 켜기", locUseHint: "근처 명소 스탬프, 쿠폰 줍기, 바로 앞 버스킹 알림에 필요해요. 제보나 쿠폰을 확인할 때만 그 순간의 위치를 서버로 보내요.",
     share: "👋 주변 여행자에게 내 아바타 보이기", shareHint: "정확한 자리가 아니라 동네(약 500m) 단위로만 보여요.", later: "둘 다 언제든 ⚙️ 설정에서 바꿀 수 있어요.",
     noRecover: "⚠️ 이메일 없이 가입해서 비밀번호를 잊으면 찾을 수 없어요. 잘 기억해 주세요.", welcome: "가입 완료! 환영해요",
     err: { wrong: "아이디 또는 비밀번호가 맞지 않아요", id_taken: "이미 쓰는 아이디예요", id_format: "아이디는 영어 소문자·숫자·_ 4~20자예요", pw_length: "비밀번호는 8자 이상이에요", pw_weak: "비밀번호에 아이디가 들어가거나 너무 쉬워요", slowdown: "잠시 후 다시 해 주세요", network: "인터넷 연결을 확인해 주세요", error: "잠시 후 다시 해 주세요", code_wrong: "코드가 맞지 않아요", code_expired: "코드가 만료됐어요. 다시 받아 주세요", code_locked: "여러 번 틀려서 막혔어요. 코드를 다시 받아 주세요", email_format: "이메일 주소를 확인해 주세요", mail_off: "메일 발송을 준비 중이에요", } as Record<string, string>,
   },
   en: {
+    okAge: "I am 14 or older (required)", okTerms: "I agree to the Terms of Use, including the location service terms (required)", okPriv: "I have read and agree to the Privacy Policy (required)", see: "View",
     login: "Sign in", signup: "Sign up",
     recEmail: "Recovery email (optional)", recHint: "Where we send a reset code if you forget your password. We only send to a verified address.", forgot: "Forgot password?", forgotTitle: "Reset password", sendCode: "Send code", codeSent: "If this ID has a verified recovery email, we sent a 6-digit code.", codeSentTo: ": we sent a 6-digit code.", code: "6-digit code", newPw: "New password", changePw: "Change password", toLogin: "Back to sign in", noEmailHelp: "No recovery email? Please contact support.", recTitle: "Recovery email", recNone: "None yet. Add one so you can recover a forgotten password.", recAdd: "Add", recChange: "Change", recRemove: "Remove", recVerified: "Verified", recNeed: "Needs verification", recVerify: "Verify", recResend: "Resend code", recSentNote: "Enter the 6-digit code from the email.", recDone: "Verified. You can now recover a forgotten password.", mailOff: "Email sending is being set up. Your address is saved and can be verified soon.", id: "User ID", idOrEmail: "User ID (or email for older accounts)", pw: "Password", pw2: "Confirm password", nick: "Nickname (shown on the map & community)",
     idRule: "4–20 lowercase letters, numbers or _", idOk: "Available", idTaken: "Already taken", pwRule: "8+ characters, not containing your ID",
@@ -52,12 +56,13 @@ export const AUTH_TX = {
     likeQ: "What excites you most in Seoul? (pick any)", likes: { palace: "Palaces & history", street_food: "Food & street food", cafe: "Cafés", kbeauty: "Shopping & K-beauty", kpop: "K-pop & shows", nature: "Nature & walks", night: "Night views", photo: "Photo spots", market: "Traditional markets", activity: "Fun & activities" } as Record<string, string>,
     styleQ: "Your travel style?", style: { relaxed: "🐢 Slow & easy", packed: "🏃 See it all" },
     withQ: "Who are you with?", with: { solo: "🙋 Solo", friends: "👯 Friends", couple: "💑 Partner", family: "👨‍👩‍👧 Family" },
-    locTitle: "How we use your location", locUse: "📍 Turn on my location when the app opens", locUseHint: "Needed for nearby stamps, grabbing coupons and live busking alerts. Your exact location is never stored on our server.",
+    locTitle: "How we use your location", locUse: "📍 Turn on my location when the app opens", locUseHint: "Needed for nearby stamps, grabbing coupons and live busking alerts. Your location is sent to our server only at the moment you post a live report or pick up a coupon.",
     share: "👋 Show my avatar to nearby travelers", shareHint: "Only your neighborhood (~500m), never your exact spot.", later: "You can change both anytime in ⚙️ Settings.",
     noRecover: "⚠️ No email means a forgotten password can't be recovered. Please remember it.", welcome: "Welcome aboard!",
     err: { wrong: "Wrong ID or password", id_taken: "That ID is taken", id_format: "ID: 4–20 lowercase letters, numbers or _", pw_length: "Password must be 8+ characters", pw_weak: "Password is too easy or contains your ID", slowdown: "Please try again shortly", network: "Check your internet connection", error: "Please try again", code_wrong: "Wrong code", code_expired: "Code expired. Please request a new one", code_locked: "Too many tries. Please request a new code", email_format: "Please check the email address", mail_off: "Email sending is being set up", } as Record<string, string>,
   },
   zh: {
+    okAge: "我已年满14周岁（必选）", okTerms: "同意使用条款及位置服务条件（必选）", okPriv: "已阅读并同意隐私政策（必选）", see: "查看",
     login: "登录", signup: "注册",
     recEmail: "恢复邮箱（可选）", recHint: "忘记密码时用于接收重置验证码。只发送到已验证的邮箱。", forgot: "忘记密码？", forgotTitle: "找回密码", sendCode: "获取验证码", codeSent: "如果该账号有已验证的恢复邮箱，我们已发送6位验证码。", codeSentTo: "：已发送6位验证码。", code: "6位验证码", newPw: "新密码", changePw: "修改密码", toLogin: "返回登录", noEmailHelp: "没有恢复邮箱？请联系客服。", recTitle: "恢复邮箱", recNone: "还没有。绑定后忘记密码也能找回。", recAdd: "绑定", recChange: "更改", recRemove: "删除", recVerified: "已验证", recNeed: "需要验证", recVerify: "验证", recResend: "重新发送", recSentNote: "请输入邮件中的6位验证码。", recDone: "验证成功。忘记密码时可以找回了。", mailOff: "邮件发送正在准备中。地址已保存，准备好后即可验证。", id: "账号", idOrEmail: "账号（旧邮箱账号请填邮箱）", pw: "密码", pw2: "确认密码", nick: "昵称（在地图和社区显示）",
     idRule: "4~20位小写字母、数字或 _", idOk: "可以使用", idTaken: "已被使用", pwRule: "8位以上，不能包含账号",
@@ -68,12 +73,13 @@ export const AUTH_TX = {
     likeQ: "首尔最吸引你的是什么？（可多选）", likes: { palace: "古宫·历史", street_food: "美食·街头小吃", cafe: "咖啡馆", kbeauty: "购物·韩妆", kpop: "K-pop·演出", nature: "自然·散步", night: "夜景·观景", photo: "拍照圣地", market: "传统市场", activity: "游玩·体验" } as Record<string, string>,
     styleQ: "你的旅行风格？", style: { relaxed: "🐢 悠闲慢游", packed: "🏃 行程满满" },
     withQ: "和谁一起？", with: { solo: "🙋 独自", friends: "👯 朋友", couple: "💑 恋人", family: "👨‍👩‍👧 家人" },
-    locTitle: "我们这样使用你的位置", locUse: "📍 打开应用时开启我的位置", locUseHint: "用于附近景点打卡、捡优惠券和街头表演提醒。精确位置不会保存在服务器上。",
+    locTitle: "我们这样使用你的位置", locUse: "📍 打开应用时开启我的位置", locUseHint: "用于附近景点打卡、捡优惠券和街头表演提醒。只有发布报料或领取优惠券的那一刻才会把位置发送到服务器。",
     share: "👋 向附近游客显示我的头像", shareHint: "只显示所在街区（约500米），不显示精确位置。", later: "两项都可随时在 ⚙️ 设置中更改。",
     noRecover: "⚠️ 未绑定邮箱，忘记密码将无法找回，请牢记。", welcome: "注册成功，欢迎！",
     err: { wrong: "账号或密码错误", id_taken: "账号已被使用", id_format: "账号为4~20位小写字母、数字或 _", pw_length: "密码至少8位", pw_weak: "密码太简单或包含账号", slowdown: "请稍后再试", network: "请检查网络连接", error: "请稍后再试", code_wrong: "验证码错误", code_expired: "验证码已过期，请重新获取", code_locked: "错误次数过多，请重新获取验证码", email_format: "请检查邮箱地址", mail_off: "邮件发送正在准备中", } as Record<string, string>,
   },
   ja: {
+    okAge: "14歳以上です（必須）", okTerms: "利用規約と位置情報サービスの条件に同意します（必須）", okPriv: "プライバシーポリシーを読み、同意します（必須）", see: "見る",
     login: "ログイン", signup: "新規登録",
     recEmail: "復旧用メール（任意）", recHint: "パスワードを忘れたときに再設定コードを送る宛先です。認証済みのアドレスにだけ送ります。", forgot: "パスワードを忘れた", forgotTitle: "パスワード再設定", sendCode: "コードを受け取る", codeSent: "このIDに認証済みの復旧用メールがあれば、6桁のコードを送りました。", codeSentTo: "に6桁のコードを送りました。", code: "6桁のコード", newPw: "新しいパスワード", changePw: "パスワードを変更", toLogin: "ログインへ戻る", noEmailHelp: "復旧用メールがない場合はサポートにお問い合わせください。", recTitle: "復旧用メール", recNone: "まだありません。登録しておくとパスワードを忘れても再設定できます。", recAdd: "登録", recChange: "変更", recRemove: "削除", recVerified: "認証済み", recNeed: "認証が必要", recVerify: "認証", recResend: "コードを再送", recSentNote: "メールで届いた6桁のコードを入力してください。", recDone: "認証しました。パスワードを忘れても再設定できます。", mailOff: "メール送信を準備中です。アドレスは保存済みで、準備ができ次第認証できます。", id: "ID", idOrEmail: "ID（以前のメールアカウントはメール）", pw: "パスワード", pw2: "パスワード（確認）", nick: "ニックネーム（地図・コミュニティに表示）",
     idRule: "英小文字・数字・_ で4〜20文字", idOk: "使えるIDです", idTaken: "すでに使われています", pwRule: "8文字以上、IDを含めない",
@@ -84,7 +90,7 @@ export const AUTH_TX = {
     likeQ: "ソウルで一番惹かれるものは？（複数可）", likes: { palace: "王宮・歴史", street_food: "グルメ・屋台", cafe: "カフェ", kbeauty: "ショッピング・Kビューティー", kpop: "K-pop・公演", nature: "自然・散歩", night: "夜景・展望", photo: "写真スポット", market: "伝統市場", activity: "遊び・体験" } as Record<string, string>,
     styleQ: "旅のスタイルは？", style: { relaxed: "🐢 のんびり", packed: "🏃 たくさん回る" },
     withQ: "誰と一緒ですか？", with: { solo: "🙋 ひとり", friends: "👯 友だち", couple: "💑 恋人", family: "👨‍👩‍👧 家族" },
-    locTitle: "位置情報の使い方", locUse: "📍 アプリを開いたら位置情報をオン", locUseHint: "近くのスタンプ、クーポン拾い、目の前の路上ライブのお知らせに必要です。正確な位置はサーバーに保存しません。",
+    locTitle: "位置情報の使い方", locUse: "📍 アプリを開いたら位置情報をオン", locUseHint: "近くのスタンプ、クーポン拾い、目の前の路上ライブのお知らせに必要です。速報の投稿やクーポンを拾うときだけ、その時の位置をサーバーに送ります。",
     share: "👋 近くの旅行者に自分のアバターを見せる", shareHint: "正確な場所ではなく、エリア（約500m）単位だけです。", later: "どちらもいつでも ⚙️ 設定で変更できます。",
     noRecover: "⚠️ メールなしで登録するため、パスワードを忘れると復旧できません。必ず覚えてください。", welcome: "登録完了！ようこそ",
     err: { wrong: "IDまたはパスワードが違います", id_taken: "そのIDは使われています", id_format: "IDは英小文字・数字・_ で4〜20文字です", pw_length: "パスワードは8文字以上です", pw_weak: "パスワードが簡単すぎるか、IDを含んでいます", slowdown: "少し後でもう一度どうぞ", network: "インターネット接続を確認してください", error: "少し後でもう一度どうぞ", code_wrong: "コードが違います", code_expired: "コードの期限が切れました。もう一度受け取ってください", code_locked: "間違いが多すぎます。コードを再取得してください", email_format: "メールアドレスを確認してください", mail_off: "メール送信を準備中です", } as Record<string, string>,
@@ -371,6 +377,7 @@ export function SignupFlow({
   const [share, setShare] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [ok, setOk] = useState({ age: false, terms: false, priv: false }); // 가입 전에 꼭 받아야 하는 동의 (만 14세 미만은 법정대리인 동의가 필요해 받지 않음)
   const names = (() => {
     try {
       return new Intl.DisplayNames([locale], { type: "region" });
@@ -382,7 +389,7 @@ export function SignupFlow({
   const idClean = id.trim().toLowerCase();
   const pwErr = pw && (pw.length < 8 ? T.err.pw_length : pw.toLowerCase().includes(idClean) && idClean ? T.err.pw_weak : "");
   const recOk = !recEmail.trim() || /^\S+@\S+\.\S+$/.test(recEmail.trim());
-  const step0ok = ID_RE.test(idClean) && idOk !== false && pw.length >= 8 && !pwErr && pw === pw2 && recOk;
+  const step0ok = ID_RE.test(idClean) && idOk !== false && pw.length >= 8 && !pwErr && pw === pw2 && recOk && ok.age && ok.terms && ok.priv;
 
   const checkId = async () => {
     if (!ID_RE.test(idClean)) return setIdOk(null);
@@ -472,6 +479,27 @@ export function SignupFlow({
             <small className={s.note}>{T.recHint}</small>
           </label>
           {!recEmail.trim() && <p className={s.note}>{T.noRecover}</p>}
+          <div className={s.agree}>
+            {(
+              [
+                ["age", T.okAge, ""],
+                ["terms", T.okTerms, "/terms/"],
+                ["priv", T.okPriv, "/privacy/"],
+              ] as const
+            ).map(([k, label, href]) => (
+              <div key={k}>
+                <label>
+                  <input type="checkbox" checked={ok[k]} onChange={(e) => setOk({ ...ok, [k]: e.target.checked })} />
+                  <span>{label}</span>
+                </label>
+                {href && (
+                  <Link href={href} prefetch={false} target={isNative() ? undefined : "_blank"} aria-label={`${T.see}: ${label}`}>
+                    {T.see}
+                  </Link>
+                )}
+              </div>
+            ))}
+          </div>
         </>
       )}
 

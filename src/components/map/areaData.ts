@@ -45,11 +45,12 @@ export interface TourPlace {
   tel?: string;
   f?: Partial<Record<"en" | "zh" | "ja", number>>; // 외국어 서비스 콘텐츠 id
   s?: 1; // 먹자골목·음식문화거리
+  ct?: number; // 관광공사 콘텐츠 종류 (15 = 축제·행사)
   since?: string; // 우리 지도에 처음 들어온 날 (YYYY-MM-DD, 60일까지만)
   cr?: string; // 관광공사 등록일 (YYYYMMDD, 90일 안일 때만)
 }
 
-/** 🆕 새로 생긴 곳: 우리 지도에 들어온 지 14일, 또는 관광공사 등록 30일 안 */
+/** 🆕 새로 올라온 곳(문을 새로 연 곳이라는 뜻이 아님): 우리 지도에 들어온 지 14일, 또는 관광공사 등록 30일 안 */
 export function newSince(t: Pick<TourPlace, "since" | "cr">, now = Date.now()): string | null {
   const day = 864e5;
   if (t.since && now - Date.parse(t.since) < 14 * day) return t.since;
@@ -65,7 +66,8 @@ export async function loadTourPlaces(area: AreaMeta): Promise<TourPlace[]> {
     const res = await dataFetch(`/places/${area.id}.json?v=${VER}`);
     if (!res.ok) return [];
     const data = (await res.json()) as { places?: TourPlace[] };
-    return data.places ?? [];
+    // 축제·행사(15)는 날짜가 없어 끝난 뒤에도 남음 (겨울에 '서울썸머비치 무료'가 뜨던 것). 날짜 있는 축제는 events.json이 맡음
+    return (data.places ?? []).filter((p) => p.ct !== 15);
   } catch {
     return [];
   }

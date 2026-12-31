@@ -125,7 +125,7 @@ export default function InfoTab({
       ].slice(0, 6),
     };
   }, [eat, ar.bbox, area, l, v]);
-  // 새로 생긴 곳: 사진 있는 곳은 사진으로 먼저, 모자라면 이름만
+  // 새로 올라온 곳(우리 지도에 새로 들어온 곳. 새로 문 연 곳이 아님): 사진 있는 곳은 사진으로 먼저, 모자라면 이름만
   const fresh = useMemo(
     () =>
       tour.area === area
@@ -175,7 +175,7 @@ export default function InfoTab({
           </button>
         </div>
         <div className={s.also}>
-          <DirectionsChip name={p.ko} lat={p.lat} lon={p.lon} locale={l} plain className={u.text} />
+          <DirectionsChip name={p.ko} label={p.name} lat={p.lat} lon={p.lon} locale={l} plain className={u.text} />
           {n > 0 && openPosts && (
             <button type="button" className={u.text} onClick={() => openPosts(ref)}>
               {v.talks(n)}
@@ -425,7 +425,7 @@ export default function InfoTab({
                     <Photo src={x.img} name={pickL(x.n, l) || x.n.ko || ""} />
                   </span>
                   <b>{pickL(x.n, l) || x.n.ko}</b>
-                  <span>{v.from(d!)}</span>
+                  <span>{v.added(d!)}</span>
                 </button>
               ))}
             </div>
@@ -435,7 +435,7 @@ export default function InfoTab({
               <li key={x.id}>
                 <button type="button" className={u.press} onClick={() => goMap({ id: x.id, area, lat: x.lat, lon: x.lon, name: x.n.ko })}>
                   <b>{pickL(x.n, l) || x.n.ko}</b>
-                  <span>{v.from(d!)}</span>
+                  <span>{v.added(d!)}</span>
                 </button>
               </li>
             ))}

@@ -126,7 +126,7 @@ const ko = {
   wwMore: (n: number) => `${n}곳 더 보기`,
   wwLess: "접기",
   wwNote: "바깥 사이트로 이동해요. 글쓰기는 그곳 규칙을 따르고, 가격·운영 시간은 꼭 다시 확인하세요.",
-  freshH: "새로 생긴 곳",
+  freshH: "새로 올라온 곳",
   daily: "매일 업데이트",
 };
 type AppText = typeof ko;
@@ -245,7 +245,7 @@ const en: AppText = {
   wwMore: (n) => `Show ${n} more`,
   wwLess: "Show less",
   wwNote: "These open other websites. Follow each site's rules, and double-check prices and opening hours.",
-  freshH: "Newly opened",
+  freshH: "New on the map",
   daily: "Updated daily",
 };
 
@@ -363,7 +363,7 @@ const zh: AppText = {
   wwMore: (n) => `再看 ${n} 个`,
   wwLess: "收起",
   wwNote: "将打开外部网站。发帖请遵守该站规则,价格和营业时间请再次确认。",
-  freshH: "新开的地方",
+  freshH: "新收录的地方",
   daily: "每日更新",
 };
 
@@ -481,7 +481,7 @@ const ja: AppText = {
   wwMore: (n) => `あと${n}件を見る`,
   wwLess: "閉じる",
   wwNote: "外部サイトが開きます。投稿は各サイトのルールに従い、料金や営業時間は必ずご確認ください。",
-  freshH: "新しくできた場所",
+  freshH: "新しく載った場所",
   daily: "毎日更新",
 };
 
