@@ -13,6 +13,7 @@ import type { TravelStyle } from "@/lib/travelStyle";
 import { CodeScreen, type WalletLabels } from "../CouponWallet";
 import q from "../QuestMap.module.css";
 import type { StampRow } from "../StampLog";
+import { AppSoon } from "./AppSoon";
 import { Journey, type TripLink } from "./Journey";
 import { faceImg } from "./look/faces";
 import { LookPick } from "./look/LookPick";
@@ -78,6 +79,7 @@ export default function MeScreen(p: MeProps) {
           <Trail {...p} />
           <Bag {...p} onCode={setCode} />
           <LookPick toast={me.toast} />
+          <AppSoon locale={l} className={s.soon} full />
           <Rows {...p} />
         </div>
       </div>
