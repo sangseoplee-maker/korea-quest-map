@@ -476,6 +476,8 @@
   padding: 18px 14px 14px;
   text-align: center;
   line-height: 1.5;
+}
+.mapFail:lang(ko) {
   word-break: keep-all;
 }
 .mapFail p {
