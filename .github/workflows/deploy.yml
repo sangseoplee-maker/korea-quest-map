@@ -20,6 +20,8 @@ concurrency:
 
 jobs:
   build:
+    # 저장소를 비공개로 바꾸면 GitHub Pages가 내려가므로 쉼 (본 주소는 deploy-cloudflare.yml이 올림)
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

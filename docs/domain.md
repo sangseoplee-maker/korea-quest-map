@@ -1,5 +1,7 @@
 # 우리 도메인을 GitHub Pages에 붙이기
 
+본 주소를 Cloudflare로 정하면 이 문서 대신 `docs/cloudflare.md` 3단계대로 Worker에 붙일 것(DNS 두 줄은 넣지 않음).
+
 서버는 지금 것(GitHub Pages) 그대로 두고 주소만 바꾼다. Cloudflare 서버는 한국 휴대폰에서 로스앤젤레스로 연결돼 느렸으므로(`docs/cloudflare.md`) 도메인을 사고 DNS를 두는 데만 쓴다.
 
 ## 이름 (2026-12-28 등록 기관 RDAP로 확인)
