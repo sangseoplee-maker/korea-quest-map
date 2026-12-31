@@ -266,6 +266,16 @@
   padding: 3px 0 18px;
 }
 
+.soon {
+  margin: 28px var(--side) 0;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: #eef4ff;
+}
+.soon p {
+  margin: 4px 0 0;
+  color: var(--mu);
+}
 .list {
   padding: 18px var(--side) 34px;
 }

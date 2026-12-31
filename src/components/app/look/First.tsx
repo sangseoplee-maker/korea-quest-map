@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LOCALES, type Locale } from "@/lib/i18n";
 import { PLACES, type Place } from "@/lib/places";
+import { AppSoon } from "../AppSoon";
 import { pickL } from "../appText";
 import { calm, OUT, play } from "../motion";
 import { Seg } from "../Seg";
@@ -101,6 +102,7 @@ export default function First({ locale, ask, base, onIdle, onLeave }: { locale: 
       <div className={s.talk}>
         <h1 ref={say}>{x.moment[moment]}</h1>
         <p>{x.sub}</p>
+        <AppSoon locale={locale} className={s.soon} />
         <div>
           <button type="button" className={u.press} onClick={() => leave("map")}>
             {x.go}
