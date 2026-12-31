@@ -109,15 +109,18 @@ export function stepOn(T: WalkTable, p: Step, style: number, dist: number, dt: n
 }
 
 const HT = [0, 0, 0];
-/** 우산·휴대폰을 쥔 손 자리 (몸 기준) */
+/** 우산·팻말·휴대폰을 쥔 손 자리 (몸 기준) */
 export function handAt(T: WalkTable, walk: number, idle: number, p: Step, seed: number, time: number) {
   const at = (l: number[][] | undefined, x: number, k: number, w: number) => {
     if (!l) return 0;
-    const f = (x - Math.floor(x)) * 8, i = Math.floor(f);
-    return (l[i % 8][k] + (l[(i + 1) % 8][k] - l[i % 8][k]) * (f - i)) * w;
+    const n = l.length, f = (x - Math.floor(x)) * n, i = Math.floor(f);
+    return (l[i % n][k] + (l[(i + 1) % n][k] - l[i % n][k]) * (f - i)) * w;
   };
-  const w = T.hands["w" + walk], i = T.hands["i" + idle], e = p.id * p.id * (3 - 2 * p.id), a = w ? (i ? e : 0) : 1;
-  for (let k = 0; k < 3; k++) HT[k] = at(w, p.ph / TAU, k, 1 - a) + at(i, idle === IDLE.give ? (p.id > 0.98 ? p.ph / TAU : CALM) : time / 12 + seed * 7.3, k, a);
+  // 셰이더(wk)가 표를 읽는 자리와 똑같이: 걸음은 빠르기 두 줄 사이, 서 있기는 반 칸 뒤 (어긋나면 막대가 손아귀에서 밀림)
+  const v = Math.min(S - 1, Math.max(0, (p.am * 1.25 - V0) / DV)), s = Math.min(S - 2, Math.floor(v));
+  const w = T.hands[`w${walk}_${s}`], w1 = T.hands[`w${walk}_${s + 1}`], i = (walk === WALK.umbF && T.hands["i" + idle + "f"]) || T.hands["i" + idle], e = p.id * p.id * (3 - 2 * p.id), a = w ? (i ? e : 0) : 1;
+  const u = (idle === IDLE.give ? (p.id > 0.98 ? p.ph / TAU : CALM) : time / 12 + seed * 7.3) - 0.5 / 64;
+  for (let k = 0; k < 3; k++) HT[k] = at(w, p.ph / TAU, k, (1 - a) * (1 - v + s)) + at(w1, p.ph / TAU, k, (1 - a) * (v - s)) + at(i, u, k, a);
   return HT;
 }
 

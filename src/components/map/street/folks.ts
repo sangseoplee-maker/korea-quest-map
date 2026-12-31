@@ -45,7 +45,11 @@ export interface Only {
   acc?: number[];
 }
 /** 소품 번호 (folk.pack 넷째 부위, scripts/street/folkwear.py) */
-export const ACC = { cap: 0, beanie: 1, bucket: 2, round: 3, horn: 4, sun: 5, mask: 6 } as const;
+export const ACC = { cap: 0, beanie: 1, bucket: 2, round: 3, horn: 4, sun: 5, mask: 6, /** 막대를 감아쥔 오른손 (griphand.py) */ grip: 7 } as const;
+/** 벌 번호: 쥔 손 */
+export const GRIP_RUN = 9 + ACC.grip;
+/** 오른손에 우산·팻말을 든 걸음인가 (walkers.ts WALK.umb·umbF) */
+export const holdsRod = (walk: number) => walk === 6 || walk === 11;
 /** 윗옷마다 어울리는 무늬: 0 민무늬 · 1 가는 줄 · 2 넓은 줄 · 3 체크 · 4 가슴 띠 · 5 어깨 배색 · 6 물방울 */
 const DESIGN: Record<"f" | "m", number[][]> = { f: [[0, 0, 1, 2, 5], [0, 0, 3, 6], [0, 0, 4, 5, 1]], m: [[0, 0, 1, 2, 4], [0, 3, 3, 6], [0, 0, 5, 4, 1]] };
 
@@ -260,6 +264,9 @@ export async function folkInto(kit: Promise<Map<string, Lod[]>>, tally: { n: num
 export const folkGLSL = `
 attribute vec3 iH; attribute vec4 iF; attribute vec2 aUv;
 bool mine() {
+  bool rod = abs(iG.x - 6.0) < 0.5 || abs(iG.x - 11.0) < 0.5; // 우산·팻말을 들면 펴진 오른손 대신 감아쥔 손
+  if (abs(aCol.x - 16.0) < 0.5) return rod;
+  if (rod && aCol.z > 0.5 && aCol.z < 1.5 && aLimb.x > 2.5 && aLimb.x < 3.5) return false;
   float p = floor(aCol.x / 3.0 + 0.01), j = aCol.x - p * 3.0;
   if (p > 2.5) {
     float hat = mod(iF.w, 8.0) - 1.0, gl = mod(floor(iF.w / 8.0), 8.0) + 2.0; j = aCol.x - 9.0;

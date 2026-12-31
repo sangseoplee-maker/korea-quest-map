@@ -231,6 +231,8 @@ export class Gait {
   readonly invT: THREE.Quaternion;
   readonly invS: THREE.Quaternion;
   readonly invA: THREE.Quaternion[] = [];
+  /** 막대(우산)를 감아쥔 오른손: 손목에서 쥔 자리까지, 막대가 똑바로 서는 손·아래팔 방향 (griphand.py) */
+  rod: { c: THREE.Vector3; hand: THREE.Quaternion; arm: THREE.Quaternion } | null = null;
   armL: [number, number] = [0.28, 0.25];
   private bend = 0;
   private F = [foot(), foot()];
@@ -572,6 +574,16 @@ export class Gait {
       chain(ha, fa);
       const hg = i && umbrella ? 0 : 1 - r * m; // 늘어뜨린 손: 손가락이 앞으로 모이지 않고 바지 옆을 따라 아래로
       Q[ha].copy(q0).multiply(q1.setFromAxisAngle(Y, sg * 0.1 * hg)).multiply(q1.setFromAxisAngle(X, i && umbrella ? 0.35 : 0.06 + 0.08 * hg - 0.12 * fw * w * (1 - r) + 0.1 * r * m)).multiply(q2.setFromAxisAngle(Z, sg * (0.35 * hg + 0.05 * r - ARM)));
+      if (i && umbrella && this.rod) {
+        // 위팔은 몸 가까이, 아래팔과 손은 우산대가 똑바로 서게. 걸음에 따라 위팔만 조금 흔들림
+        const f = 0.04 + 0.03 * fw * m, a1 = hv1.set(-Math.sin(0.09), -Math.cos(0.09) * Math.cos(f), Math.sin(f)).normalize().applyQuaternion(ch);
+        const a2 = hv2.subVectors(Re[ha], Re[fa]).normalize().applyQuaternion(this.rod.arm);
+        aim(Q[ua], a1, hv3.copy(a2).addScaledVector(a1, -a2.dot(a1)).normalize()).multiply(this.invA[2]);
+        chain(fa, ua);
+        Q[fa].copy(this.rod.arm);
+        chain(ha, fa);
+        Q[ha].copy(this.rod.hand);
+      }
       if (act) this.hold(act, i, C, ua, fa, ha);
     }
     if (act && act.t >= PICK.end) this.act = null;

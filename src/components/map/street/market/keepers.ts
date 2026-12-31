@@ -3,7 +3,7 @@
  *  무게 칸: 5 = 일하는 손(오르내림), 6 = 고개(천천히 둘러봄), 나머지 0 (walkers.ts pose). 걷지 않음 */
 import * as THREE from "three";
 import { url, type Lod } from "../assets";
-import type { FolkSex, Only } from "../folks";
+import { type FolkSex, GRIP_RUN, type Only } from "../folks";
 
 type V3 = [number, number, number];
 interface Pose {
@@ -111,7 +111,7 @@ export async function pullExtra(tally: { n: number }): Promise<Extra> {
 type Run = { id: number; a: number; n: number };
 function dress(lod: Lod, near: boolean, spec: Spec, sex: FolkSex, x: Extra, row?: [number, number, number, number]): Lod {
   const G = lod.geo, at = (k: string) => G.getAttribute(k).array, P = at("position"), N = at("normal"), L = at("aLimb"), UV = at("aUv"), C = at("aCol"), I = G.index!.array, fem = sex === "f";
-  const uses = (id: number) => (id < 3 ? !spec.pick.heads || spec.pick.heads.includes(id) : id < 6 ? !spec.pick.tops || spec.pick.tops.includes(id - 3) : id < 9 || !spec.pick.acc || spec.pick.acc.includes(id - 9));
+  const uses = (id: number) => id < GRIP_RUN && (id < 3 ? !spec.pick.heads || spec.pick.heads.includes(id) : id < 6 ? !spec.pick.tops || spec.pick.tops.includes(id - 3) : id < 9 || !spec.pick.acc || spec.pick.acc.includes(id - 9));
   const runs = (G.userData.runs as Run[]).filter((q) => uses(q.id)), map = new Int32Array(P.length / 3).fill(-1);
   let nv = 0, ni = 0;
   for (const q of runs) for (let i = q.a; i < q.a + q.n; i++, ni++) if (map[I[i]] < 0) map[I[i]] = nv++;

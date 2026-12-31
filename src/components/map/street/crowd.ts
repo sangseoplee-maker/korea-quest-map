@@ -767,8 +767,13 @@ export class Life {
     const h = giveAt(this.a.walk, p.ph);
     return h && this.palm(p, h);
   }
+  /** 몸 기울기: 빨라질 때 앞으로 + 부딪힌 뒤 고개 숙임 */
+  private stoop(p: Ped) {
+    return p.lean + 0.13 * Math.sin(Math.min(1, p.bow / 1.0) * Math.PI) * (p.bow < 1 ? 1 : 0);
+  }
+  /** 몸 기준 손 자리 → 세계 (어깨 틀기·몸 기울기는 셰이더 pose와 같게) */
   private palm(p: Ped, h: number[]): [number, number, number] {
-    const c = Math.cos(p.ry), s = Math.sin(p.ry), ct = Math.cos(p.tw), st = Math.sin(p.tw), hx = (h[0] * ct + h[2] * st) * p.tall, hz = (h[2] * ct - h[0] * st) * p.tall;
+    const c = Math.cos(p.ry), s = Math.sin(p.ry), ct = Math.cos(p.tw), st = Math.sin(p.tw), hx = (h[0] * ct + h[2] * st) * p.tall, hz = (h[2] * ct - h[0] * st + this.stoop(p) * h[1] * h[1] * 0.6) * p.tall;
     return [p.x + c * hx + s * hz, p.y + h[1] * p.tall, p.z - s * hx + c * hz];
   }
 
@@ -1342,15 +1347,14 @@ export class Life {
       const L = this.pools.get(KINDS[p.kind])!;
       const i = lod0 || d < 9 ? 0 : d < 30 ? 1 : 2;
       const sty = this.sty(p, lod0), [w, i0] = sty, um = sty !== p.sty;
-      const at_ = { iA: [p.ph, p.am, p.seed, p.id], iG: [w, i0 + p.tw * 0.5, p.look, p.lean + 0.13 * Math.sin(Math.min(1, p.bow / 1.0) * Math.PI) * (p.bow < 1 ? 1 : 0)], iT: p.t, iB: p.b, iH: p.h };
+      const at_ = { iA: [p.ph, p.am, p.seed, p.id], iG: [w, i0 + p.tw * 0.5, p.look, this.stoop(p)], iT: p.t, iB: p.b, iH: p.h };
       if (L[i].add(p.x, p.y, p.z, p.ry, p.tall, at_) < 0 && i < 2) L[i + 1].add(p.x, p.y, p.z, p.ry, p.tall, at_);
       const phone = d < 26 && holdsPhone(w, i0, p.id);
       if ((!um || d > 75) && !phone) return;
       // 손에 쥔 우산·휴대폰 (걸음 표의 손 자리)
-      const c = Math.cos(p.ry), s = Math.sin(p.ry), h = handAt(this.a.walk, w, i0, p, p.seed, t), ct = Math.cos(p.tw), st = Math.sin(p.tw), hx = (h[0] * ct + h[2] * st) * p.tall, hz = (h[2] * ct - h[0] * st) * p.tall;
-      const X = p.x + c * hx + s * hz, Z = p.z - s * hx + c * hz;
-      if (phone) this.pools.get("phone")![0].add(X, p.y + h[1] * p.tall, Z, p.ry, 1, { iA: [0, 0, p.seed, 0], iT: UMB[Math.floor(p.seed * 97) % 8], iW: [0, 0.3, 0] });
-      else this.pools.get("umbrella")![0].add(X, p.y + (h[1] - GRIP) * p.tall, Z, p.ry, p.tall, { iA: [0, 0, p.seed, 0], iT: pick(UMB, (p.seed * 13.7) % 1), iW: [0, 0.3, 0] });
+      const [X, Y, Z] = this.palm(p, handAt(this.a.walk, w, i0, p, p.seed, t));
+      if (phone) this.pools.get("phone")![0].add(X, Y, Z, p.ry, 1, { iA: [0, 0, p.seed, 0], iT: UMB[Math.floor(p.seed * 97) % 8], iW: [0, 0.3, 0] });
+      else this.pools.get("umbrella")![0].add(X, Y - GRIP * p.tall, Z, p.ry, p.tall, { iA: [0, 0, p.seed, 0], iT: pick(UMB, (p.seed * 13.7) % 1), iW: [0, 0.3, 0] });
     };
     for (const p of this.peds) if (p.kind !== undefined) drawPed(p, false);
     if (me) drawPed(me, true);
@@ -1423,12 +1427,17 @@ function umbrellaGeo() {
       const t = [[q[0], q[2], q[1]], [q[1], q[2], q[4]], [q[1], q[4], q[3]]];
       for (const [A, B, C] of t) idx.push(...(side > 0 ? [A, B, C] : [A, C, B]));
     }
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * 6.2832 + 0.785, b = a + 1.5708, r = 0.008;
-    const n = [Math.cos(a + 0.785), 0, Math.sin(a + 0.785)];
-    const q = [v(Math.cos(a) * r, 1.02, Math.sin(a) * r, n, steel, 200), v(Math.cos(b) * r, 1.02, Math.sin(b) * r, n, steel, 200), v(Math.cos(b) * r, top + 0.05, Math.sin(b) * r, n, steel, 200), v(Math.cos(a) * r, top + 0.05, Math.sin(a) * r, n, steel, 200)];
-    idx.push(q[0], q[2], q[1], q[0], q[3], q[2]);
-  }
+  // 대: [높이, 반지름]… 손잡이는 감아쥔 손(griphand.py RHO)에 꼭 차게
+  const tube = (M: number, R: [number, number][], c: number[]) => {
+    for (let i = 0; i < M; i++)
+      for (let k = 0; k + 1 < R.length; k++) {
+        const a = (i / M) * 6.2832, b = ((i + 1) / M) * 6.2832, [y0, r0] = R[k], [y1, r1] = R[k + 1], P = (g: number, y: number, r: number) => v(Math.cos(g) * r, y, Math.sin(g) * r, [Math.cos(g), 0, Math.sin(g)], c, 200);
+        const q = [P(a, y0, r0), P(b, y0, r0), P(b, y1, r1), P(a, y1, r1)];
+        idx.push(q[0], q[2], q[1], q[0], q[3], q[2]);
+      }
+  };
+  tube(4, [[GRIP + 0.07, 0.006], [top + 0.05, 0.006]], steel);
+  tube(8, [[GRIP - 0.105, 0.0001], [GRIP - 0.1, 0.0125], [GRIP + 0.07, 0.0122], [GRIP + 0.078, 0.006]], [34, 32, 31, 0]);
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
