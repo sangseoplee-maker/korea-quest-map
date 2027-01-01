@@ -1,5 +1,6 @@
 {
- "made": "2026-12-30",
+ "made": "2027-01-01",
+ "ledgerError": "pn/lps/idx-lgcpt-pvsn-srvc-list.do: fetch failed UND_ERR_CONNECT_TIMEOUT",
  "lots": 81974,
  "rows": 985488,
  "hit": 93823,
