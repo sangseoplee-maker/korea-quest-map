@@ -1,14 +1,14 @@
 {
- "at": "2026-12-31T00:28:25.365Z",
+ "at": "2027-01-01T15:25:48.474Z",
  "report": {
   "ko": "0/0",
-  "en": "751/751",
-  "zh": "749/749",
-  "ja": "728/728"
+  "en": "786/786",
+  "zh": "784/784",
+  "ja": "768/768"
  },
  "diag": {
   "목록(언어 미지정)": {
-   "total": 3239,
+   "total": 3390,
    "sample": [
     "Abalone Hot Stone Pot Rice (전복돌솥밥 / Jeonbokdolsotbap)",
     "Abalone Kimchi (전복김치 / Jeonbokkimchi)",
@@ -26,7 +26,7 @@
    ]
   },
   "동기화목록(eng)": {
-   "total": 752,
+   "total": 786,
    "sample": [
     "Abalone Hot Stone Pot Rice (전복돌솥밥 / Jeonbokdolsotbap)",
     "Abalone Kimchi (전복김치 / Jeonbokkimchi)",
@@ -34,8 +34,8 @@
    ]
   }
  },
- "foods": 746,
- "withDesc": 746,
- "detailCallsThisRun": 113,
- "totalCalls": 141
+ "foods": 781,
+ "withDesc": 781,
+ "detailCallsThisRun": 112,
+ "totalCalls": 140
 }

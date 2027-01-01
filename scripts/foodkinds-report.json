@@ -2,8 +2,8 @@
  "borrowed": 113,
  "bySource": {
   "tour": {
-   "all": 2202,
-   "dish": 2017,
+   "all": 2201,
+   "dish": 2016,
    "unknown": 1
   },
   "michelin": {
@@ -43,7 +43,7 @@
   }
  },
  "byGroup": {
-  "korean": 5752,
+  "korean": 5751,
   "coffee": 1808,
   "japanese": 573,
   "bakery": 556,
@@ -239,7 +239,6 @@
   "thai": 7,
   "world": 7,
   "gogiguksu": 7,
-  "juk": 7,
   "jrice": 7,
   "rooftop": 7,
   "peking": 6,
@@ -250,6 +249,7 @@
   "kebab": 6,
   "mala": 6,
   "galbijjim": 6,
+  "juk": 6,
   "tradliquor": 6,
   "dimsum": 5,
   "dakbal": 5,
