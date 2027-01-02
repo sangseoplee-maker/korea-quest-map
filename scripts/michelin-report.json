@@ -1,11 +1,11 @@
 {
- "at": "2026-12-28T09:36:32.264Z",
+ "at": "2027-01-02T00:49:25.036Z",
  "edition": "2026",
- "osmFood": 54807,
+ "osmFood": 54811,
  "shops": {
   "src": "소상공인시장진흥공단 상가(상권)정보 (공공데이터포털)",
   "q": "202609",
-  "food": 78467
+  "food": 78654
  },
  "found": 117,
  "picked": [
@@ -14,7 +14,7 @@
   "2★ 권숙수 → cheongdam (osm-addr)",
   "2★ 라연 → 지역 밖 (node/5218972121)",
   "2★ 레스토랑 알렌 → 지역 밖 (osm-addr)",
-  "2★ 모수 → yongsan (nominatim)",
+  "2★ 모수 → yongsan (node/14532997091)",
   "2★ 미토우 → cheongdam (미토우 · 강남구 도산대로70길 24)",
   "2★ 스와니예 → cheongdam (node/12074633495)",
   "2★ 알라 프리마 → 지역 밖 (node/13946797486)",
@@ -51,7 +51,7 @@
   "1★ 이타닉 가든 → 지역 밖 (osm-addr)",
   "1★ 익스퀴진 → cheongdam (node/13946799211)",
   "1★ 제로 콤플렉스 → yongsan (nominatim)",
-  "Bib 3대 삼계장인 → 지역 밖 (osm-addr)",
+  "Bib 3대 삼계장인 → 지역 밖 (nominatim)",
   "Bib 고사리 익스프레스 → dongdaemun (node/13851758727)",
   "Bib 소바키리 스즈 → 지역 밖 (osm-addr)",
   "Bib 안덕 → inwangsan (같은 건물 · 종로구 자하문로17길 18)",
